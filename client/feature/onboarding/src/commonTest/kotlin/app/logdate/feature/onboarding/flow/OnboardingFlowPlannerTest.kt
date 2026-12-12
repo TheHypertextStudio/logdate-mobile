@@ -23,11 +23,19 @@ class OnboardingFlowPlannerTest {
         )
         kotlin.test.assertEquals(
             OnboardingStep.COMPLETE,
-            nextOnboardingStepAfter(OnboardingStep.NOTIFICATIONS, OnboardingEntryMode.FRESH, present.copy(watchHandledOnThisDevice = true)),
+            nextOnboardingStepAfter(
+                OnboardingStep.NOTIFICATIONS,
+                OnboardingEntryMode.FRESH,
+                present.copy(watchHandledOnThisDevice = true),
+            ),
         )
         kotlin.test.assertEquals(
             OnboardingStep.COMPLETE,
-            nextOnboardingStepAfter(OnboardingStep.NOTIFICATIONS, OnboardingEntryMode.FRESH, present.copy(watchAvailable = false)),
+            nextOnboardingStepAfter(
+                OnboardingStep.NOTIFICATIONS,
+                OnboardingEntryMode.FRESH,
+                present.copy(watchAvailable = false),
+            ),
         )
     }
 

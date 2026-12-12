@@ -105,7 +105,8 @@ class DatabaseSyncMetadataService(
     ): Boolean {
         val scope = pending.scope ?: return false
         val operationId = pending.operationId ?: return false
-        return dao.getPending(scope.ownerId, scope.serverOrigin, entityType.name, pending.entityId)?.operationId == operationId
+        return dao.getPending(scope.ownerId, scope.serverOrigin, entityType.name, pending.entityId)?.operationId ==
+            operationId
     }
 
     override suspend fun incrementRetryIfCurrent(
@@ -114,7 +115,8 @@ class DatabaseSyncMetadataService(
     ): Boolean {
         val scope = pending.scope ?: return false
         val operationId = pending.operationId ?: return false
-        return dao.incrementRetryIfCurrent(scope.ownerId, scope.serverOrigin, entityType.name, pending.entityId, operationId)
+        return dao
+            .incrementRetryIfCurrent(scope.ownerId, scope.serverOrigin, entityType.name, pending.entityId, operationId)
     }
 
     override suspend fun getLastSyncTime(entityType: EntityType): Instant? {
@@ -251,7 +253,13 @@ class DatabaseSyncMetadataService(
     }
 
     override suspend fun enqueueTranscriptMutation(noteId: String): Boolean =
-        dao.enqueueTranscriptMutation(currentOwnerId(), currentOrigin(), noteId, Clock.System.now().toEpochMilliseconds())
+        dao
+            .enqueueTranscriptMutation(
+                currentOwnerId(),
+                currentOrigin(),
+                noteId,
+                Clock.System.now().toEpochMilliseconds(),
+            )
 
     override suspend fun bindCreateToServerVersion(
         entityType: EntityType,
@@ -304,7 +312,15 @@ class DatabaseSyncMetadataService(
         val owner = currentOwnerId()
         check(origin == currentOrigin()) { "Sync scope changed" }
         // One SQL statement protects both scoped and legacy mutations without a Room/mutex inversion.
-        dao.insertRepairIfAbsent(owner, origin, entityType.name, entityId, Clock.System.now().toEpochMilliseconds(), expectedServerVersion)
+        dao
+            .insertRepairIfAbsent(
+                owner,
+                origin,
+                entityType.name,
+                entityId,
+                Clock.System.now().toEpochMilliseconds(),
+                expectedServerVersion,
+            )
     }
 
     override suspend fun resetSyncStatus(

@@ -32,7 +32,13 @@ class DefaultServerDiscoveryClient(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (e.isTimeout()) return failure(DiscoveryFailure.NOT_RESPONDING, "$normalizedOrigin timed out: ${e.message}", e)
+                if (e.isTimeout()) {
+                    return failure(
+                        DiscoveryFailure.NOT_RESPONDING,
+                        "$normalizedOrigin timed out: ${e.message}",
+                        e,
+                    )
+                }
                 return failure(DiscoveryFailure.UNREACHABLE, "Could not reach $normalizedOrigin: ${e.message}", e)
             }
         if (response.status.value >= 500) {

@@ -31,7 +31,11 @@ class OAuthClientDocumentFetchTest {
             val engine =
                 MockEngine { request ->
                     requests++
-                    respond(clientMetadataJson(request.url.toString(), "http://localhost:3000/callback"), HttpStatusCode.OK, jsonHeaders)
+                    respond(
+                        clientMetadataJson(request.url.toString(), "http://localhost:3000/callback"),
+                        HttpStatusCode.OK,
+                        jsonHeaders,
+                    )
                 }
 
             val production = OAuthClientMetadataResolver(httpClient = HttpClient(engine))
@@ -72,7 +76,11 @@ class OAuthClientDocumentFetchTest {
             val padding = " ".repeat(MAX_METADATA_BYTES.toInt())
             val engine =
                 MockEngine {
-                    respond(clientMetadataJson(clientId, "https://viewer.example.com/callback") + padding, HttpStatusCode.OK, jsonHeaders)
+                    respond(
+                        clientMetadataJson(clientId, "https://viewer.example.com/callback") + padding,
+                        HttpStatusCode.OK,
+                        jsonHeaders,
+                    )
                 }
             val resolver = OAuthClientMetadataResolver(httpClient = HttpClient(engine))
 
@@ -90,7 +98,11 @@ class OAuthClientDocumentFetchTest {
             val engine =
                 MockEngine { request ->
                     if (request.url.toString() == jwksUri) {
-                        respond("""{"keys":[]}""" + " ".repeat(MAX_METADATA_BYTES.toInt()), HttpStatusCode.OK, jsonHeaders)
+                        respond(
+                            """{"keys":[]}""" + " ".repeat(MAX_METADATA_BYTES.toInt()),
+                            HttpStatusCode.OK,
+                            jsonHeaders,
+                        )
                     } else {
                         respond(
                             clientMetadataJson(
@@ -181,7 +193,12 @@ class OAuthClientDocumentFetchTest {
                 OAuthAuthorizationService(
                     clientMetadataResolver = OAuthClientMetadataResolver(httpClient = HttpClient(engine), clock = clock),
                     dpopVerifier = OAuthDpopVerifier(clock = clock),
-                    accessTokenService = OAuthAccessTokenService(OAuthConfig(issuer = "https://logdate.app"), keyService, clock),
+                    accessTokenService =
+                        OAuthAccessTokenService(
+                            OAuthConfig(issuer = "https://logdate.app"),
+                            keyService,
+                            clock,
+                        ),
                     nonceService = OAuthNonceService(clock = clock),
                     authorizationServerIssuer = "https://logdate.app",
                     clock = clock,

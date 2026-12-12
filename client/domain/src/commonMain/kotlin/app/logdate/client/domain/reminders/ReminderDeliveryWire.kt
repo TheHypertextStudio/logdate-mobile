@@ -39,7 +39,8 @@ class ReminderDeliveryResponder(
         request: ByteArray,
     ): ByteArray? {
         if (request.size > WearProtocol.MAX_STATE_BYTES || !enabled()) return null
-        val decoded = WearJson.decode(request, 1, ReminderDeliveryRequest.serializer()) as? Decoded.Supported ?: return null
+        val decoded =
+            WearJson.decode(request, 1, ReminderDeliveryRequest.serializer()) as? Decoded.Supported ?: return null
         val delivery = decoded.value
         val claim = delivery.claim
         if (claim.role != PeerRole.PHONE ||
@@ -63,6 +64,10 @@ class ReminderDeliveryResponder(
             } else {
                 ReminderDeliveryStatus.NOT_POSTED
             }
-        return WearJson.encodeToBytes(ReminderDeliveryResponse.serializer(), ReminderDeliveryResponse(claim = claim, status = status))
+        return WearJson
+            .encodeToBytes(
+                ReminderDeliveryResponse.serializer(),
+                ReminderDeliveryResponse(claim = claim, status = status),
+            )
     }
 }

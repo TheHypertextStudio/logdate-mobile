@@ -83,6 +83,10 @@ class SyncMomentConcurrencyRoutesTest {
                         }.awaitAll()
                         .sorted()
                 }
-            assertEquals(listOf(200, 409), statuses, "Two requests read the same real stored version; only one may commit")
+            assertEquals(
+                listOf(200, 409),
+                statuses,
+                "Two requests read the same real stored version; only one may commit",
+            )
         }
 }

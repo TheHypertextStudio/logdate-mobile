@@ -88,7 +88,8 @@ class TodaySummaryTileService : Material3TileService() {
                         .getKoin()
                         .get<DayClock>()
                         .current()
-                val notes = repository.observeNotesInRange(day.start, day.end).first().filter { it.creationTimestamp in day }
+                val notes =
+                    repository.observeNotesInRange(day.start, day.end).first().filter { it.creationTimestamp in day }
                 summarizeMomentsToday(notes)
             } else {
                 val today =
@@ -171,7 +172,9 @@ internal fun MaterialScope.todaySummaryLayout(summary: TodaySummary): LayoutElem
                     .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
                     .addContent(text(entryLabel.layoutString, typography = Typography.TITLE_MEDIUM))
             moodLine?.let { column.addContent(text(it.layoutString, typography = Typography.BODY_SMALL)) }
-            latestLine?.let { column.addContent(text(it.layoutString, typography = Typography.BODY_SMALL, maxLines = 2)) }
+            latestLine?.let {
+                column.addContent(text(it.layoutString, typography = Typography.BODY_SMALL, maxLines = 2))
+            }
             column.build()
         },
         bottomSlot = {

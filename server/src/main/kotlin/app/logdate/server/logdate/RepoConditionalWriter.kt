@@ -54,9 +54,20 @@ internal class RepoConditionalWriter(
     ): ConditionalCreate<Long> {
         val recordKey = recordId.recordKey.toString()
         when (val state = state(userId, collection, recordKey)) {
-            is LogDateRecordState.Live -> return ConditionalCreate.Exists(state.serverVersion)
-            is LogDateRecordState.Deleted -> if (respectTombstones) return ConditionalCreate.Deleted(state.deletedAt, state.serverVersion)
-            LogDateRecordState.Absent -> Unit
+            is LogDateRecordState.Live -> {
+                return ConditionalCreate.Exists(state.serverVersion)
+            }
+
+            is LogDateRecordState.Deleted -> {
+                if (respectTombstones) {
+                    return ConditionalCreate
+                        .Deleted(state.deletedAt, state.serverVersion)
+                }
+            }
+
+            LogDateRecordState.Absent -> {
+                Unit
+            }
         }
         val written =
             repoEngine.putRecordIfAbsent(recordId, value).getOrElse { failure ->
@@ -68,7 +79,9 @@ internal class RepoConditionalWriter(
                 metadataStore.upsert(userId, repoDid, collection, recordKey)
             } catch (failure: Throwable) {
                 runCatching { repoEngine.deleteRecord(recordId, swapRecord = written.cid).getOrThrow() }
-                    .onFailure { Napier.e("Conditional create could not remove its record after the metadata write failed", it) }
+                    .onFailure {
+                        Napier.e("Conditional create could not remove its record after the metadata write failed", it)
+                    }
                 throw failure
             }
         return ConditionalCreate.Created(metadata.version)

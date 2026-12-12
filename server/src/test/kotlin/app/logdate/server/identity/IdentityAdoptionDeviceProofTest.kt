@@ -32,9 +32,12 @@ class IdentityAdoptionDeviceProofTest {
         assertTrue(IdentityAdoptionDeviceProof.verify(OPERATION, DECISION, CHALLENGE, key, signature))
         assertFalse(IdentityAdoptionDeviceProof.verify(OPERATION, Uuid.random(), CHALLENGE, key, signature))
         assertFalse(IdentityAdoptionDeviceProof.verify(OPERATION, DECISION, "b".repeat(43), key, signature))
-        assertFalse(IdentityAdoptionDeviceProof.verify(OPERATION.copy(revision = 2), DECISION, CHALLENGE, key, signature))
         assertFalse(
-            IdentityAdoptionDeviceProof.verify(OPERATION, DECISION, CHALLENGE, key.copy(origin = "https://other.example"), signature),
+            IdentityAdoptionDeviceProof.verify(OPERATION.copy(revision = 2), DECISION, CHALLENGE, key, signature),
+        )
+        assertFalse(
+            IdentityAdoptionDeviceProof
+                .verify(OPERATION, DECISION, CHALLENGE, key.copy(origin = "https://other.example"), signature),
         )
     }
 
@@ -54,9 +57,16 @@ class IdentityAdoptionDeviceProofTest {
                 OPERATION.copy(binding = b.copy(sourceEpoch = 1)),
                 OPERATION.copy(binding = b.copy(deviceId = "other-device")),
             )
-        for (other in alternatives) assertFalse(IdentityAdoptionDeviceProof.verify(other, DECISION, CHALLENGE, key, signature))
+        for (other in alternatives) {
+            assertFalse(
+                IdentityAdoptionDeviceProof.verify(other, DECISION, CHALLENGE, key, signature),
+            )
+        }
         val otherKey =
-            IdentityAdoptionDeviceKey(ORIGIN, encode(publicBytes(EcKeySupport.generateKeyPair(EcCurve.P256).public as ECPublicKey)))
+            IdentityAdoptionDeviceKey(
+                ORIGIN,
+                encode(publicBytes(EcKeySupport.generateKeyPair(EcCurve.P256).public as ECPublicKey)),
+            )
         assertFalse(IdentityAdoptionDeviceProof.verify(OPERATION, DECISION, CHALLENGE, otherKey, signature))
     }
 

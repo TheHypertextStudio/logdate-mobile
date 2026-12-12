@@ -179,7 +179,10 @@ class NativeCurrentDraftRecoveryProbeTest {
             )
         drafts.saveDraftSnapshot(
             original.copy(
-                notes = original.notes.map { if (it.uid == imageId) (it as JournalNote.Image).copy(mediaRef = uri.toString()) else it },
+                notes =
+                    original.notes.map {
+                        if (it.uid == imageId) (it as JournalNote.Image).copy(mediaRef = uri.toString()) else it
+                    },
                 pendingMedia = listOf(pending),
             ),
         )
@@ -219,7 +222,10 @@ class NativeCurrentDraftRecoveryProbeTest {
                 "The base fixture must retain provenance for its earlier original reference",
             )
             val bytes = proof() + byteArrayOf(99)
-            val replacement = koin.get<MediaManager>().saveMedia(MediaPayload("replacement.png", "image/png", bytes.size.toLong(), bytes))
+            val replacement =
+                koin
+                    .get<MediaManager>()
+                    .saveMedia(MediaPayload("replacement.png", "image/png", bytes.size.toLong(), bytes))
             drafts.saveDraftSnapshot(
                 EntryDraft(
                     id,
@@ -297,7 +303,12 @@ class NativeCurrentDraftRecoveryProbeTest {
         assertEquals("Replacement attachment", saved.caption)
         assertEquals(committed.creationTimestamp, saved.creationTimestamp)
         assertFailsWith<EntryEditConflictException> {
-            save(listOf(saved.copy(caption = "Conflicting later change")), emptyList(), captureCurrentLocation = false, editBase = base)
+            save(
+                listOf(saved.copy(caption = "Conflicting later change")),
+                emptyList(),
+                captureCurrentLocation = false,
+                editBase = base,
+            )
         }
         assertEquals(saved, notes.getNoteById(id(4)))
         assertEquals(actual, drafts.getDraft(id).first().getOrThrow())
@@ -343,7 +354,8 @@ class NativeCurrentDraftRecoveryProbeTest {
         assertEquals(expectedOther, actual.notes.filterNot { it.uid == imageId })
     }
 
-    private suspend fun snapshot() = koin.get<EntryDraftRecoveryRepository>().getDraftSnapshotsForRecovery().single { it.id == draftId }
+    private suspend fun snapshot() =
+        koin.get<EntryDraftRecoveryRepository>().getDraftSnapshotsForRecovery().single { it.id == draftId }
 
     private fun image(draft: EntryDraft) = draft.notes.single { it.uid == imageId } as JournalNote.Image
 
@@ -380,7 +392,9 @@ class NativeCurrentDraftRecoveryProbeTest {
 
     private fun report(phase: String) {
         android.util.Log.i("NativeCurrentDraftRecovery", phase)
-        InstrumentationRegistry.getInstrumentation().sendStatus(0, Bundle().apply { putString("currentDraftPhase", phase) })
+        InstrumentationRegistry
+            .getInstrumentation()
+            .sendStatus(0, Bundle().apply { putString("currentDraftPhase", phase) })
     }
 
     private fun writeDurably(

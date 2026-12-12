@@ -333,7 +333,9 @@ private fun LlmResponseStep(
                 stringResource(Res.string.let_me_think_about_that)
             },
         onBack = null,
-        hero = { StepHeroIcon(Icons.Rounded.WavingHand, mark = StepMark(MaterialShapes.SoftBoom, StepMarkTone.Secondary)) },
+        hero = {
+            StepHeroIcon(Icons.Rounded.WavingHand, mark = StepMark(MaterialShapes.SoftBoom, StepMarkTone.Secondary))
+        },
         headerAlignment = Alignment.CenterHorizontally,
         actions = {
             Presence(visible = response != null) {

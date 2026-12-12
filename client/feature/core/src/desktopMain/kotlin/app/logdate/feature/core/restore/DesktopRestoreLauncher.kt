@@ -171,7 +171,9 @@ class DesktopRestoreLauncher :
                 createArchiveMediaImporter(
                     mediaManager = mediaManager,
                     references = getKoin().get(),
-                    contains = { exportPath -> zipFile.getEntry(root + exportPath.trimStart('/'))?.isDirectory == false },
+                    contains = { exportPath ->
+                        zipFile.getEntry(root + exportPath.trimStart('/'))?.isDirectory == false
+                    },
                     importFile = { exportPath -> importMedia(zipFile, root, exportPath, archive.mediaIntegrity) },
                 )
 
@@ -225,7 +227,12 @@ class DesktopRestoreLauncher :
                     copyArchiveMedia(input.source(), output.sink(), normalizedPath, integrity)
                 }
             }
-            mediaManager.saveMediaFromFile(temporary.absolutePath, normalizedPath.substringAfterLast('/'), resolveMimeType(normalizedPath))
+            mediaManager
+                .saveMediaFromFile(
+                    temporary.absolutePath,
+                    normalizedPath.substringAfterLast('/'),
+                    resolveMimeType(normalizedPath),
+                )
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
@@ -236,7 +243,8 @@ class DesktopRestoreLauncher :
         }
     }
 
-    private fun resolveMimeType(fileName: String): String = URLConnection.guessContentTypeFromName(fileName) ?: "application/octet-stream"
+    private fun resolveMimeType(fileName: String): String =
+        URLConnection.guessContentTypeFromName(fileName) ?: "application/octet-stream"
 
     private fun createOpenDialog(): FileDialog =
         FileDialog(null as Frame?, "Select LogDate Backup", FileDialog.LOAD).apply {

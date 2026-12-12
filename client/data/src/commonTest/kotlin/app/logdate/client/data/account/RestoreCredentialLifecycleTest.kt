@@ -57,7 +57,12 @@ class RestoreCredentialLifecycleTest {
                 override suspend fun clearRestoreCredential(): Result<Unit> {
                     clears++
                     clearGate?.await()
-                    return if (failClear) Result.failure(IllegalStateException("provider unavailable")) else Result.success(Unit)
+                    return if (failClear) {
+                        Result.failure(IllegalStateException("provider unavailable"))
+                    } else {
+                        Result
+                            .success(Unit)
+                    }
                 }
 
                 override suspend fun createRestoreKey(options: PasskeyRegistrationOptions): Result<String> {
@@ -96,7 +101,10 @@ class RestoreCredentialLifecycleTest {
         }
 
         suspend fun options() =
-            DefaultPasskeyAccountRepositoryTest().FakePasskeyApiClient().beginRestoreKeyRegistration("access").getOrThrow()
+            DefaultPasskeyAccountRepositoryTest()
+                .FakePasskeyApiClient()
+                .beginRestoreKeyRegistration("access")
+                .getOrThrow()
     }
 
     @Test

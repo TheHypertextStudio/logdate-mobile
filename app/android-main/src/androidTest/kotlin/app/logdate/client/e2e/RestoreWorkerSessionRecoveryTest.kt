@@ -281,7 +281,8 @@ private class SessionRecoveryContext(
 ) : ContextWrapper(base) {
     override fun getApplicationContext(): Context = this
 
-    override fun getApplicationInfo(): ApplicationInfo = ApplicationInfo(super.getApplicationInfo()).apply { dataDir = root.absolutePath }
+    override fun getApplicationInfo(): ApplicationInfo =
+        ApplicationInfo(super.getApplicationInfo()).apply { dataDir = root.absolutePath }
 
     override fun getFilesDir(): File = File(root, "files").apply { mkdirs() }
 

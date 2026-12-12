@@ -146,7 +146,10 @@ class ProfileViewModel(
                     _uiState.value =
                         _uiState.value.copy(
                             updateState =
-                                ProfileUpdateState.Error(Res.string.profile_error_save_locally.toUiText(exception?.message.toString())),
+                                ProfileUpdateState
+                                    .Error(
+                                        Res.string.profile_error_save_locally.toUiText(exception?.message.toString()),
+                                    ),
                         )
                     return@launch
                 }
@@ -177,7 +180,9 @@ class ProfileViewModel(
                 Napier.e("Unexpected error saving display name", e)
                 _uiState.value =
                     _uiState.value.copy(
-                        updateState = ProfileUpdateState.Error(Res.string.profile_error_unexpected.toUiText(e.message.toString())),
+                        updateState =
+                            ProfileUpdateState
+                                .Error(Res.string.profile_error_unexpected.toUiText(e.message.toString())),
                     )
             }
         }
@@ -191,7 +196,10 @@ class ProfileViewModel(
             val localResult = profileRepository.updateBio(original, original)
             if (localResult.isFailure) {
                 Napier.e("Failed to update local bio", localResult.exceptionOrNull())
-                _uiState.value = _uiState.value.copy(updateState = ProfileUpdateState.Error(Res.string.profile_error_save_bio.toUiText()))
+                _uiState.value =
+                    _uiState.value.copy(
+                        updateState = ProfileUpdateState.Error(Res.string.profile_error_save_bio.toUiText()),
+                    )
                 return@launch
             }
             if (_uiState.value.hasCloudAccount) {
@@ -234,7 +242,9 @@ class ProfileViewModel(
                 Napier.e("Unexpected error saving birthday", e)
                 _uiState.value =
                     _uiState.value.copy(
-                        updateState = ProfileUpdateState.Error(Res.string.profile_error_unexpected.toUiText(e.message.toString())),
+                        updateState =
+                            ProfileUpdateState
+                                .Error(Res.string.profile_error_unexpected.toUiText(e.message.toString())),
                     )
             }
         }

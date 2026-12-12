@@ -1,1 +1,67 @@
-{"journals":[{"createdAt":"2026-09-18T03:30:05.123456789Z","description":"A **portable** journal.","favorite":true,"id":"00000000-0000-4000-8000-000000000001","nativeCreatedAtMilliseconds":1789702205123,"title":"Daily","updatedAt":"2026-09-19T10:00:06.987654321Z"},{"createdAt":"2026-09-18T03:30:05.123456789Z","description":"","favorite":false,"id":"00000000-0000-4000-8000-000000000002","nativeCreatedAtMilliseconds":1789702205123,"title":"Travel","updatedAt":"2026-09-19T10:00:06.987654321Z"},{"createdAt":null,"description":null,"favorite":null,"id":"16eb2c36-bc80-4b3f-950d-bb2f10a6913e","nativeCreatedAtMilliseconds":9223372036854775807,"title":"Exact native creation range","updatedAt":null},{"createdAt":null,"description":null,"favorite":null,"id":"630c9404-f172-4f40-9032-7d4f32b10477","nativeCreatedAtMilliseconds":0,"title":"Unknown legacy metadata","updatedAt":null},{"createdAt":null,"description":null,"favorite":null,"id":"8a6b32ea-3330-454a-8b96-0b15b681ba7b","nativeCreatedAtMilliseconds":-9223372036854775808,"title":"Exact native creation range","updatedAt":null},{"createdAt":null,"description":null,"favorite":null,"id":"b92e875d-727c-4e81-b237-1ef07f09a8a2","nativeCreatedAtMilliseconds":253402300800001,"title":"Exact native creation range","updatedAt":null},{"createdAt":"1970-01-01T00:00:00.000000000Z","description":"","favorite":false,"id":"ba2cbc5c-3ad8-424f-828a-97aea2c19636","nativeCreatedAtMilliseconds":0,"title":"Known empty and epoch zero","updatedAt":"1970-01-01T00:00:00.000000000Z"}]}
+{
+  "journals": [
+    {
+      "createdAt": "2026-09-18T03:30:05.123456789Z",
+      "description": "A **portable** journal.",
+      "favorite": true,
+      "id": "00000000-0000-4000-8000-000000000001",
+      "nativeCreatedAtMilliseconds": 1789702205123,
+      "title": "Daily",
+      "updatedAt": "2026-09-19T10:00:06.987654321Z"
+    },
+    {
+      "createdAt": "2026-09-18T03:30:05.123456789Z",
+      "description": "",
+      "favorite": false,
+      "id": "00000000-0000-4000-8000-000000000002",
+      "nativeCreatedAtMilliseconds": 1789702205123,
+      "title": "Travel",
+      "updatedAt": "2026-09-19T10:00:06.987654321Z"
+    },
+    {
+      "createdAt": null,
+      "description": null,
+      "favorite": null,
+      "id": "16eb2c36-bc80-4b3f-950d-bb2f10a6913e",
+      "nativeCreatedAtMilliseconds": 9223372036854775807,
+      "title": "Exact native creation range",
+      "updatedAt": null
+    },
+    {
+      "createdAt": null,
+      "description": null,
+      "favorite": null,
+      "id": "630c9404-f172-4f40-9032-7d4f32b10477",
+      "nativeCreatedAtMilliseconds": 0,
+      "title": "Unknown legacy metadata",
+      "updatedAt": null
+    },
+    {
+      "createdAt": null,
+      "description": null,
+      "favorite": null,
+      "id": "8a6b32ea-3330-454a-8b96-0b15b681ba7b",
+      "nativeCreatedAtMilliseconds": -9223372036854775808,
+      "title": "Exact native creation range",
+      "updatedAt": null
+    },
+    {
+      "createdAt": null,
+      "description": null,
+      "favorite": null,
+      "id": "b92e875d-727c-4e81-b237-1ef07f09a8a2",
+      "nativeCreatedAtMilliseconds": 253402300800001,
+      "title": "Exact native creation range",
+      "updatedAt": null
+    },
+    {
+      "createdAt": "1970-01-01T00:00:00.000000000Z",
+      "description": "",
+      "favorite": false,
+      "id": "ba2cbc5c-3ad8-424f-828a-97aea2c19636",
+      "nativeCreatedAtMilliseconds": 0,
+      "title": "Known empty and epoch zero",
+      "updatedAt": "1970-01-01T00:00:00.000000000Z"
+    }
+  ]
+}

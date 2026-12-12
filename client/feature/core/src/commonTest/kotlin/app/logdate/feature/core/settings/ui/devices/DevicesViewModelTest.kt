@@ -170,7 +170,9 @@ class DevicesViewModelTest {
             val names =
                 viewModel.uiState.value.devices
                     .map { it.name }
-            assertTrue(Res.string.devices_fallback_name.toUiText(Res.string.devices_platform_android.toUiText()) in names)
+            assertTrue(
+                Res.string.devices_fallback_name.toUiText(Res.string.devices_platform_android.toUiText()) in names,
+            )
             assertFalse("sdk_gphone16k_arm64".toUiText() in names)
         }
 
@@ -431,8 +433,14 @@ class DevicesViewModelTest {
             advanceUntilIdle()
 
             val devices = (viewModel.uiState.value.linked as LinkedDevicesUiState.Listed).devices
-            assertEquals(UiRes.string.date_formatting_today.toUiText(), devices.single { it.id == "today" }.lastSeenFormatted)
-            assertEquals(UiRes.string.date_formatting_yesterday.toUiText(), devices.single { it.id == "yesterday" }.lastSeenFormatted)
+            assertEquals(
+                UiRes.string.date_formatting_today.toUiText(),
+                devices.single { it.id == "today" }.lastSeenFormatted,
+            )
+            assertEquals(
+                UiRes.string.date_formatting_yesterday.toUiText(),
+                devices.single { it.id == "yesterday" }.lastSeenFormatted,
+            )
         }
 
     @Test
@@ -488,7 +496,10 @@ class DevicesViewModelTest {
 
             viewModel.removeLinkedDevice(linkedWatch.id)
             advanceUntilIdle()
-            assertEquals(LinkedDevicesUiState.Listed(listOf(linkedWatchUi), removingId = linkedWatch.id), viewModel.uiState.value.linked)
+            assertEquals(
+                LinkedDevicesUiState.Listed(listOf(linkedWatchUi), removingId = linkedWatch.id),
+                viewModel.uiState.value.linked,
+            )
 
             removal.complete(LinkedDeviceRemoval.Removed())
             advanceUntilIdle()
@@ -511,7 +522,10 @@ class DevicesViewModelTest {
             viewModel.loadDevices()
             viewModel.renameDevice("Kitchen phone")
             advanceUntilIdle()
-            assertEquals(LinkedDevicesUiState.Listed(listOf(linkedWatchUi), removingId = linkedWatch.id), viewModel.uiState.value.linked)
+            assertEquals(
+                LinkedDevicesUiState.Listed(listOf(linkedWatchUi), removingId = linkedWatch.id),
+                viewModel.uiState.value.linked,
+            )
             assertTrue(linked.removalActive)
 
             removal.complete(LinkedDeviceRemoval.Removed())
@@ -551,7 +565,8 @@ class DevicesViewModelTest {
             advanceUntilIdle()
 
             assertEquals(
-                LinkedDevicesUiState.Listed(emptyList(), notice = LinkedDeviceNotice.ErasesOnNextConnect("Pixel Watch 3")),
+                LinkedDevicesUiState
+                    .Listed(emptyList(), notice = LinkedDeviceNotice.ErasesOnNextConnect("Pixel Watch 3")),
                 viewModel.uiState.value.linked,
             )
             viewModel.dismissLinkedDeviceNotice()

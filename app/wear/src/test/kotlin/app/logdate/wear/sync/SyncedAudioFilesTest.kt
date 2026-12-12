@@ -61,7 +61,8 @@ class SyncedAudioFilesTest {
 
     @Test
     fun `ignores references that are not local paths`() {
-        listOf(null, "", "content://media/external/audio/1", "https://example.test/a.m4a", "recording_1.m4a").forEach { ref ->
+        listOf(null, "", "content://media/external/audio/1", "https://example.test/a.m4a", "recording_1.m4a").forEach {
+            ref ->
             assertFalse(deleteLocalAudio(ref, mediaFiles), "ref=$ref")
         }
     }

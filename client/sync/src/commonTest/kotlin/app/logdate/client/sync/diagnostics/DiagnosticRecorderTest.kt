@@ -55,10 +55,19 @@ class DiagnosticRecorderTest {
                     reason = app.logdate.shared.model.diagnostics.DiagnosticReason.OFFLINE,
                 ),
             )
-            assertEquals(app.logdate.shared.model.diagnostics.DiagnosticSchedulerState.RUNNING, events[0].context?.scheduler)
+            assertEquals(
+                app.logdate.shared.model.diagnostics.DiagnosticSchedulerState.RUNNING,
+                events[0].context?.scheduler,
+            )
             assertEquals(app.logdate.shared.model.diagnostics.DiagnosticNetworkState.ONLINE, events[1].context?.network)
-            assertEquals(app.logdate.shared.model.diagnostics.DiagnosticNetworkState.OFFLINE, events[2].context?.network)
-            assertEquals(app.logdate.shared.model.diagnostics.DiagnosticSchedulerState.WAITING, events[2].context?.scheduler)
+            assertEquals(
+                app.logdate.shared.model.diagnostics.DiagnosticNetworkState.OFFLINE,
+                events[2].context?.network,
+            )
+            assertEquals(
+                app.logdate.shared.model.diagnostics.DiagnosticSchedulerState.WAITING,
+                events[2].context?.scheduler,
+            )
         }
 
     @Test
@@ -95,7 +104,10 @@ class DiagnosticRecorderTest {
                 )
             recorder.record(SyncDiagnosticEvent(DiagnosticPhase.UPLOAD, DiagnosticOutcome.STARTED))
             val first = recorder.report().events.first()
-            assertEquals(expected.copy(scheduler = app.logdate.shared.model.diagnostics.DiagnosticSchedulerState.RUNNING), first.context)
+            assertEquals(
+                expected.copy(scheduler = app.logdate.shared.model.diagnostics.DiagnosticSchedulerState.RUNNING),
+                first.context,
+            )
             assertEquals(app.logdate.shared.model.diagnostics.DiagnosticCode.ATTEMPT_STARTED, first.code)
             assertEquals(first.code, captured.first().code)
             broken = true
@@ -153,7 +165,8 @@ class DiagnosticRecorderTest {
             val scope = kotlinx.coroutines.CoroutineScope(backgroundScope.coroutineContext + job)
             val recorder = SyncDiagnosticRecorder(DiagnosticHistory(storage, { 1L }), scope)
             runCurrent()
-            kotlin.test.assertFalse(recorder.record(SyncDiagnosticEvent(DiagnosticPhase.FETCH, DiagnosticOutcome.STARTED)))
+            kotlin.test
+                .assertFalse(recorder.record(SyncDiagnosticEvent(DiagnosticPhase.FETCH, DiagnosticOutcome.STARTED)))
             val failure = runCatching { kotlinx.coroutines.withTimeout(1000) { recorder.report() } }.exceptionOrNull()
             assertTrue(failure != null && failure !is kotlinx.coroutines.TimeoutCancellationException)
         }

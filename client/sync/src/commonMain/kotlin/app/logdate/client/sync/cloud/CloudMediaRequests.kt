@@ -98,7 +98,9 @@ internal suspend fun LogDateCloudApiClient.requestDownloadMedia(
                 when (binaryResponse.status) {
                     HttpStatusCode.OK -> {
                         val bytes = binaryResponse.body<ByteArray>()
-                        require(metadata.sizeBytes >= 0 && bytes.size.toLong() == metadata.sizeBytes) { "Media length mismatch" }
+                        require(metadata.sizeBytes >= 0 && bytes.size.toLong() == metadata.sizeBytes) {
+                            "Media length mismatch"
+                        }
                         Result.success(
                             MediaDownloadResponse(
                                 contentId = metadata.contentId,
@@ -165,7 +167,9 @@ private suspend fun LogDateCloudApiClient.requestUploadBackupFileInOneRequest(
                             append("manifest", backup.manifest)
                             append(
                                 "data",
-                                InputProvider(backup.sizeBytes) { SystemFileSystem.source(backup.sourcePath).buffered() },
+                                InputProvider(backup.sizeBytes) {
+                                    SystemFileSystem.source(backup.sourcePath).buffered()
+                                },
                                 Headers.build {
                                     append(HttpHeaders.ContentDisposition, "filename=\"backup.bin\"")
                                     append(HttpHeaders.ContentType, ContentType.Application.OctetStream.toString())
@@ -357,9 +361,19 @@ internal suspend fun LogDateCloudApiClient.requestMediaUploadReceipt(
                 headers.append(HttpHeaders.CacheControl, "no-store")
             }
         when (response.status) {
-            HttpStatusCode.OK -> Result.success(response.body<app.logdate.shared.model.sync.MediaUploadReceiptResponse>().receipt)
-            HttpStatusCode.NotFound -> Result.failure(UnsupportedOperationException("Server does not support upload receipts"))
-            else -> handleApiError(response)
+            HttpStatusCode.OK -> {
+                Result
+                    .success(response.body<app.logdate.shared.model.sync.MediaUploadReceiptResponse>().receipt)
+            }
+
+            HttpStatusCode.NotFound -> {
+                Result
+                    .failure(UnsupportedOperationException("Server does not support upload receipts"))
+            }
+
+            else -> {
+                handleApiError(response)
+            }
         }
     } catch (cause: Exception) {
         if (cause is CancellationException) throw cause

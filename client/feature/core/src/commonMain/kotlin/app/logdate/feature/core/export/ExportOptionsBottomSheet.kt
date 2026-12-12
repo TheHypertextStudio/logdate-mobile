@@ -216,28 +216,40 @@ internal fun ExportConfigContent(
         SettingsSection(title = stringResource(Res.string.export_categories_label)) {
             ToggleSettingsItem(
                 title = stringResource(Res.string.export_category_journals),
-                description = counts?.journalCount?.let { pluralStringResource(Res.plurals.export_category_item_count, it, it) },
+                description =
+                    counts?.journalCount?.let {
+                        pluralStringResource(Res.plurals.export_category_item_count, it, it)
+                    },
                 checked = options.includeJournals,
                 onCheckedChange = { onOptionsChanged(options.copy(includeJournals = it)) },
                 enabled = buttonsEnabled,
             )
             ToggleSettingsItem(
                 title = stringResource(Res.string.export_category_notes),
-                description = counts?.noteCount?.let { pluralStringResource(Res.plurals.export_category_item_count, it, it) },
+                description =
+                    counts?.noteCount?.let {
+                        pluralStringResource(Res.plurals.export_category_item_count, it, it)
+                    },
                 checked = options.includeNotes,
                 onCheckedChange = { onOptionsChanged(options.copy(includeNotes = it)) },
                 enabled = buttonsEnabled,
             )
             ToggleSettingsItem(
                 title = stringResource(Res.string.export_category_drafts),
-                description = counts?.draftCount?.let { pluralStringResource(Res.plurals.export_category_item_count, it, it) },
+                description =
+                    counts?.draftCount?.let {
+                        pluralStringResource(Res.plurals.export_category_item_count, it, it)
+                    },
                 checked = options.includeDrafts,
                 onCheckedChange = { onOptionsChanged(options.copy(includeDrafts = it)) },
                 enabled = buttonsEnabled,
             )
             ToggleSettingsItem(
                 title = stringResource(Res.string.export_category_media),
-                description = counts?.mediaCount?.let { pluralStringResource(Res.plurals.export_category_item_count, it, it) },
+                description =
+                    counts?.mediaCount?.let {
+                        pluralStringResource(Res.plurals.export_category_item_count, it, it)
+                    },
                 checked = options.includeMedia,
                 onCheckedChange = { onOptionsChanged(options.copy(includeMedia = it)) },
                 enabled = buttonsEnabled,

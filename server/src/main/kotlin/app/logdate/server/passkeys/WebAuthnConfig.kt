@@ -48,7 +48,8 @@ data class WebAuthnConfig(
             val resolvedOrigin = normalizeOrigin(origin, serverOrigin)
             val resolvedRpId = relyingPartyId?.trim().orEmpty().ifBlank { deriveRpId(resolvedOrigin) ?: "logdate.app" }
             // The canonical web origin always leads so [origin] resolves to it deterministically.
-            val origins = linkedSetOf(resolvedOrigin, "$HTTPS_PREFIX$resolvedRpId") + parseAllowedOrigins(allowedOrigins)
+            val origins =
+                linkedSetOf(resolvedOrigin, "$HTTPS_PREFIX$resolvedRpId") + parseAllowedOrigins(allowedOrigins)
             // A ceremony rejected for a mismatched origin reports the origin it presented but not
             // the set it was checked against, which leaves an operator guessing. Record the
             // resolved set once at startup so the two can be compared.
@@ -74,7 +75,8 @@ data class WebAuthnConfig(
                         .ifBlank { "https://app.logdate.com" }
                 }.removeSuffix("/")
 
-        private fun deriveRpId(origin: String): String? = runCatching { URI(origin).host?.trim()?.ifBlank { null } }.getOrNull()
+        private fun deriveRpId(origin: String): String? =
+            runCatching { URI(origin).host?.trim()?.ifBlank { null } }.getOrNull()
 
         /**
          * Parses the comma-separated `WEBAUTHN_ALLOWED_ORIGINS`. Each entry must be an `https://` URL

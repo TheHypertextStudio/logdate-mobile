@@ -229,7 +229,13 @@ val MIGRATION_18_19 =
             connection.execSQL("ALTER TABLE journal_content_links_new RENAME TO journal_content_links")
 
             // Recreate indices exactly as Room expects them
-            connection.execSQL("CREATE INDEX IF NOT EXISTS index_journal_content_links_journal_id ON journal_content_links(journal_id)")
-            connection.execSQL("CREATE INDEX IF NOT EXISTS index_journal_content_links_content_id ON journal_content_links(content_id)")
+            connection
+                .execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_journal_content_links_journal_id ON journal_content_links(journal_id)",
+                )
+            connection
+                .execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_journal_content_links_content_id ON journal_content_links(content_id)",
+                )
         }
     }

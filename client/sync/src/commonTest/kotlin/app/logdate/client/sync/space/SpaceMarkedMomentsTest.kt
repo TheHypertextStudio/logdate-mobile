@@ -82,7 +82,12 @@ class SpaceMarkedMomentsTest {
                 phone.marks.rows
                     .getValue(made.id)
                     .copy(state = MarkState.DISMISSED, lastUpdated = Instant.parse("2026-10-19T17:00:00Z"))
-            phone.metadata.enqueuePending(made.id.toString(), EntityType.MOMENT, app.logdate.client.sync.metadata.PendingOperation.UPDATE)
+            phone.metadata
+                .enqueuePending(
+                    made.id.toString(),
+                    EntityType.MOMENT,
+                    app.logdate.client.sync.metadata.PendingOperation.UPDATE,
+                )
 
             assertTrue(watch.manager.uploadPendingChanges().success)
             val phoneUpload = phone.manager.uploadPendingChanges()

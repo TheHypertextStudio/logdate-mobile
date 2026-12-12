@@ -34,7 +34,8 @@ internal class PasskeyTestAuthenticator(
     private val rpId: String = "logdate.app",
     private val origin: String = "https://$rpId",
 ) {
-    private val key = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
+    private val key =
+        KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
     private val credentialId = ByteArray(32).also(SecureRandom()::nextBytes)
     private var signCount = 0
 
@@ -56,7 +57,10 @@ internal class PasskeyTestAuthenticator(
         val data =
             AuthenticatorData<RegistrationExtensionAuthenticatorOutput>(
                 hash(rpId.toByteArray()),
-                (AuthenticatorData.BIT_UP.toInt() or AuthenticatorData.BIT_UV.toInt() or AuthenticatorData.BIT_AT.toInt()).toByte(),
+                (
+                    AuthenticatorData.BIT_UP.toInt() or AuthenticatorData.BIT_UV.toInt() or
+                        AuthenticatorData.BIT_AT.toInt()
+                ).toByte(),
                 0L,
                 AttestedCredentialData(
                     AAGUID.ZERO,
@@ -64,7 +68,9 @@ internal class PasskeyTestAuthenticator(
                     EC2COSEKey.create(key.public as ECPublicKey, COSEAlgorithmIdentifier.ES256),
                 ),
             )
-        val attestation = AttestationObjectConverter(ObjectConverter()).convertToBytes(AttestationObject(data, NoneAttestationStatement()))
+        val attestation =
+            AttestationObjectConverter(ObjectConverter())
+                .convertToBytes(AttestationObject(data, NoneAttestationStatement()))
         return PasskeyRegistrationResponse(
             credentialIdB64,
             credentialIdB64,
@@ -80,7 +86,8 @@ internal class PasskeyTestAuthenticator(
         val clientData = clientData("webauthn.get", challenge)
         signCount += 1
         val flags = (AuthenticatorData.BIT_UP.toInt() or AuthenticatorData.BIT_UV.toInt()).toByte()
-        val authenticatorData = hash(rpId.toByteArray()) + byteArrayOf(flags) + ByteBuffer.allocate(4).putInt(signCount).array()
+        val authenticatorData =
+            hash(rpId.toByteArray()) + byteArrayOf(flags) + ByteBuffer.allocate(4).putInt(signCount).array()
         val signature =
             Signature.getInstance("SHA256withECDSA").run {
                 initSign(key.private)

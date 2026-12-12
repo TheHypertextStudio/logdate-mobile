@@ -71,7 +71,9 @@ internal fun PrivacyPreferenceItem(
                     headlineContent = { Text(title) },
                     supportingContent = { Text(stringResource(Res.string.privacy_preference_read_failed)) },
                     trailingContent = {
-                        TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_retry)) }
+                        TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
+                            Text(stringResource(UiRes.string.common_retry))
+                        }
                     },
                 )
             }
@@ -135,7 +137,9 @@ internal fun PrivacyPreferenceItem(
             horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Presence(visible = pending || available.isRefreshing, axis = PresenceAxis.Horizontal) { PrivacyPreferenceProgress() }
+            Presence(visible = pending || available.isRefreshing, axis = PresenceAxis.Horizontal) {
+                PrivacyPreferenceProgress()
+            }
             Text(
                 text = status,
                 modifier = Modifier.weight(1f),
@@ -147,8 +151,13 @@ internal fun PrivacyPreferenceItem(
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
             )
-            Presence(visible = failedOperation != null || (available.refreshFailed && !pending), axis = PresenceAxis.Horizontal) {
-                TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_retry)) }
+            Presence(
+                visible = failedOperation != null || (available.refreshFailed && !pending),
+                axis = PresenceAxis.Horizontal,
+            ) {
+                TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(UiRes.string.common_retry))
+                }
             }
         }
     }

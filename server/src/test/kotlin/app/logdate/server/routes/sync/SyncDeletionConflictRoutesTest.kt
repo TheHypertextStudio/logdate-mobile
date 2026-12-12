@@ -27,7 +27,10 @@ class SyncDeletionConflictRoutesTest {
         testApplication {
             val auth = authHeader(configureInMemorySyncApp())
             val associationPath = "/api/v1/associations/journal/note"
-            assertEquals(HttpStatusCode.NoContent, client.delete(associationPath) { header(HttpHeaders.Authorization, auth) }.status)
+            assertEquals(
+                HttpStatusCode.NoContent,
+                client.delete(associationPath) { header(HttpHeaders.Authorization, auth) }.status,
+            )
             val batch =
                 client.post("/api/v1/associations") {
                     header(HttpHeaders.Authorization, auth)
@@ -64,7 +67,10 @@ class SyncDeletionConflictRoutesTest {
             val auth = authHeader(configureInMemorySyncApp())
             for (collection in listOf("contents", "journals")) {
                 val path = "/api/v1/$collection/deleted"
-                assertEquals(HttpStatusCode.NoContent, client.delete(path) { header(HttpHeaders.Authorization, auth) }.status)
+                assertEquals(
+                    HttpStatusCode.NoContent,
+                    client.delete(path) { header(HttpHeaders.Authorization, auth) }.status,
+                )
                 val putBody =
                     if (collection == "contents") {
                         """{"id":"deleted","type":"TEXT","content":"edit","mediaUri":null,

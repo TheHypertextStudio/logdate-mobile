@@ -149,7 +149,8 @@ class WebAuthnPasskeyServiceBehaviorContractTest {
         runBlocking<Unit> {
             val repository = mockk<PasskeyRepository>()
             coEvery { repository.getCredentialIdsForUser(any()) } returns emptyList()
-            coEvery { repository.storePasskey(any(), any(), any(), any(), any()) } throws IllegalStateException("store boom")
+            coEvery { repository.storePasskey(any(), any(), any(), any(), any()) } throws
+                IllegalStateException("store boom")
             coEvery { repository.getPasskeyByCredentialId(any()) } throws IllegalStateException("lookup boom")
             val service = WebAuthnPasskeyService(passkeyRepository = repository, strictVerificationEnabled = false)
             val userId = Uuid.random()
@@ -317,7 +318,8 @@ class WebAuthnPasskeyServiceBehaviorContractTest {
             assertContains(storeFailed.error.orEmpty(), "Failed to store passkey")
 
             val options5 = service.generateRegistrationOptions(userId, "strict7", "Strict7")
-            every { manager.verify(any<RegistrationRequest>(), any<RegistrationParameters>()) } throws DataConversionException("dc")
+            every { manager.verify(any<RegistrationRequest>(), any<RegistrationParameters>()) } throws
+                DataConversionException("dc")
             val conversionError = service.verifyRegistration(userId, options5.challenge, response)
             assertFalse(conversionError.success)
             assertContains(conversionError.error.orEmpty(), "Registration data conversion failed")
@@ -431,7 +433,13 @@ class WebAuthnPasskeyServiceBehaviorContractTest {
                     PasskeyAuthenticationResponse(
                         id = credentialId,
                         rawId = credentialId,
-                        response = AuthenticatorAssertionResponse("*invalid*", encodeBase64Url("ad".encodeToByteArray()), "sg", null),
+                        response =
+                            AuthenticatorAssertionResponse(
+                                "*invalid*",
+                                encodeBase64Url("ad".encodeToByteArray()),
+                                "sg",
+                                null,
+                            ),
                     ),
                 )
             assertFalse(invalidClientData.success)
@@ -664,7 +672,8 @@ class WebAuthnPasskeyServiceBehaviorContractTest {
             coEvery { repository.getPasskeyByCredentialId(canonicalCredentialId) } returns (userId to stored)
             coEvery { repository.updateSignCount(canonicalCredentialId, 11L) } returns true
             every { converter.convert(stored.publicKey) } returns attestedCredentialData
-            every { manager.verify(capture(authenticationRequest), any<AuthenticationParameters>()) } returns authenticationData
+            every { manager.verify(capture(authenticationRequest), any<AuthenticationParameters>()) } returns
+                authenticationData
             every { authenticationData.authenticatorData } returns authenticatorData
             every { authenticatorData.signCount } returns 11L
 
@@ -748,7 +757,8 @@ class WebAuthnPasskeyServiceBehaviorContractTest {
             assertContains(result.error.orEmpty(), "Authentication data conversion failed")
         }
 
-    private fun encodeBase64Url(bytes: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+    private fun encodeBase64Url(bytes: ByteArray): String =
+        Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
 
     private fun challenge(
         userId: Uuid,

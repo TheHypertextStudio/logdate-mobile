@@ -386,7 +386,9 @@ fun EntryEditorContent(
     val capturePlaceSaving by viewModel.cameraPlaceTagging.collectAsState()
     val cameraPlace =
         capturePlace?.name?.let { name ->
-            remember(name, capturePlaceSaving) { CameraPlaceUi(name, capturePlaceSaving, viewModel::setCameraPlaceTagging) }
+            remember(name, capturePlaceSaving) {
+                CameraPlaceUi(name, capturePlaceSaving, viewModel::setCameraPlaceTagging)
+            }
         }
     SharedTransitionLayout {
         CompositionLocalProvider(
@@ -445,7 +447,11 @@ fun EntryEditorContent(
                         Presence(visible = !isImmersiveBlockActive) {
                             Column(Modifier.fillMaxWidth()) {
                                 Presence(value = editorState.markId) {
-                                    MarkContextBanner(it, editorState.errorMessage, viewModel::continueWithoutMarkedMoment)
+                                    MarkContextBanner(
+                                        it,
+                                        editorState.errorMessage,
+                                        viewModel::continueWithoutMarkedMoment,
+                                    )
                                 }
                                 Presence(value = editorState.visitContext) { VisitMemoryContextBanner(it) }
                                 Presence(visible = showsWatchProvenance(editorState.capturedOnWatch)) {
@@ -477,7 +483,9 @@ fun EntryEditorContent(
                             onDismissFocusedInput = returnToEntry,
                             focusBackEnabled = !leavesOnBack,
                             onBlockFocusTransitionProgress = { handwritingProgress = it },
-                            onBlockFocusTargetChanged = { expanded -> handwritingTarget = expanded && activeHandwriting },
+                            onBlockFocusTargetChanged = { expanded ->
+                                handwritingTarget = expanded && activeHandwriting
+                            },
                             onAudioResolverReady = bindAudioResolver,
                         )
                     }

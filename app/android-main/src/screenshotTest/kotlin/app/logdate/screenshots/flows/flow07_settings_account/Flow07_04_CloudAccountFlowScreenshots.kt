@@ -51,7 +51,10 @@ fun S02b_CloudAccountChooseServer() {
     ScreenshotTheme {
         CloudAccountHostingContent(
             serverSelectionState =
-                ServerSelectionState(selectedPreset = ServerPreset.CUSTOM, customServerUrl = "https://notes.example.org"),
+                ServerSelectionState(
+                    selectedPreset = ServerPreset.CUSTOM,
+                    customServerUrl = "https://notes.example.org",
+                ),
             onSelectServerPreset = {},
             onCustomServerUrlChange = {},
             onShowCustomServerInfo = {},

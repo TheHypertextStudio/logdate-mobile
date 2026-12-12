@@ -100,7 +100,8 @@ class RecoveryPhraseViewModelTest {
             return ByteArray(32) { index -> phraseBytes[index % phraseBytes.size] }
         }
 
-        override fun validateRecoveryPhrase(phrase: List<String>): Boolean = phrase.size == 12 && phrase.all { it.isNotBlank() }
+        override fun validateRecoveryPhrase(phrase: List<String>): Boolean =
+            phrase.size == 12 && phrase.all { it.isNotBlank() }
 
         override fun encryptSink(
             sink: okio.Sink,

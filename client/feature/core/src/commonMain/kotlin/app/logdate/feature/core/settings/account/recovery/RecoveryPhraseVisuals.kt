@@ -62,7 +62,10 @@ internal fun RecoveryPhrasePrivacyVisual(
         }
     Box(modifier.size(176.dp * scale, 136.dp * scale)) {
         Surface(
-            modifier = Modifier.align(Alignment.TopStart).size(152.dp * scale, 112.dp * scale).graphicsLayer { rotationZ = -5f },
+            modifier =
+                Modifier.align(Alignment.TopStart).size(152.dp * scale, 112.dp * scale).graphicsLayer {
+                    rotationZ = -5f
+                },
             shape = scaledCardShape,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
@@ -119,20 +122,28 @@ internal fun RecoveryRestoreDiagram(modifier: Modifier = Modifier) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
-            RecoveryDiagramNode { Icon(Icons.Outlined.Cloud, contentDescription = null, modifier = Modifier.size(36.dp)) }
+            RecoveryDiagramNode {
+                Icon(Icons.Outlined.Cloud, contentDescription = null, modifier = Modifier.size(36.dp))
+            }
             Text(
                 stringResource(Res.string.recovery_phrase_backup_visual),
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
             )
         }
-        Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, modifier = Modifier.padding(top = 24.dp).size(24.dp))
+        Icon(
+            Icons.AutoMirrored.Outlined.ArrowForward,
+            contentDescription = null,
+            modifier = Modifier.padding(top = 24.dp).size(24.dp),
+        )
         Column(
             Modifier.weight(1f),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
-            RecoveryDiagramNode { Icon(Icons.Outlined.Smartphone, contentDescription = null, modifier = Modifier.size(36.dp)) }
+            RecoveryDiagramNode {
+                Icon(Icons.Outlined.Smartphone, contentDescription = null, modifier = Modifier.size(36.dp))
+            }
             Text(
                 stringResource(Res.string.recovery_phrase_device_visual),
                 style = MaterialTheme.typography.bodyMedium,

@@ -101,7 +101,10 @@ class GenerateAmbientPromptCandidatesUseCaseTest {
             val harness =
                 testHarness(
                     now = now,
-                    notes = listOf(textNote(createdAt = Instant.parse("2025-04-02T12:30:00Z"), content = "Met old friends")),
+                    notes =
+                        listOf(
+                            textNote(createdAt = Instant.parse("2025-04-02T12:30:00Z"), content = "Met old friends"),
+                        ),
                     settings =
                         MemoriesSettings(
                             memoryRecallNotificationsEnabled = true,
@@ -358,7 +361,10 @@ private class TestEntryDraftRepository(
     override fun getDrafts(): Flow<List<EntryDraft>> = state
 
     override fun getDraft(uid: Uuid): Flow<Result<EntryDraft>> =
-        flowOf(state.value.firstOrNull { it.id == uid }?.let(Result.Companion::success) ?: Result.failure(NoSuchElementException()))
+        flowOf(
+            state.value.firstOrNull { it.id == uid }?.let(Result.Companion::success)
+                ?: Result.failure(NoSuchElementException()),
+        )
 
     override suspend fun createDraft(notes: List<JournalNote>): Uuid = Uuid.random()
 
@@ -398,9 +404,11 @@ private class TestLocationHistoryRepository(
         endTime: Instant,
     ): List<LocationHistoryItem> = state.value.filter { it.timestamp in startTime..endTime }
 
-    override suspend fun getLastLocation(): LocationHistoryItem? = state.value.maxByOrNull(LocationHistoryItem::timestamp)
+    override suspend fun getLastLocation(): LocationHistoryItem? =
+        state.value.maxByOrNull(LocationHistoryItem::timestamp)
 
-    override fun observeLastLocation(): Flow<LocationHistoryItem?> = flowOf(state.value.maxByOrNull(LocationHistoryItem::timestamp))
+    override fun observeLastLocation(): Flow<LocationHistoryItem?> =
+        flowOf(state.value.maxByOrNull(LocationHistoryItem::timestamp))
 
     override suspend fun logLocation(
         location: Location,

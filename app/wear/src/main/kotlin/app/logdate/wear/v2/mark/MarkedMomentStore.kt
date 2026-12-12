@@ -38,7 +38,12 @@ class MarkedMomentStore(
         captureGuard.write {
             transactions.withTransaction {
                 if (markedMomentDao.getById(mark.id) != null) return@withTransaction
-                val stored = mark.copy(capturedAt = mark.capturedAt.milliseconds(), lastUpdated = mark.lastUpdated.milliseconds())
+                val stored =
+                    mark
+                        .copy(
+                            capturedAt = mark.capturedAt.milliseconds(),
+                            lastUpdated = mark.lastUpdated.milliseconds(),
+                        )
                 markedMomentDao.upsert(stored)
                 syncMetadataService.enqueuePending(mark.id.toString(), EntityType.MOMENT, PendingOperation.CREATE)
                 recordWaiting(stored)
@@ -58,7 +63,8 @@ class MarkedMomentStore(
                     return@withTransaction current
                 }
                 val addLocation =
-                    current.latitude == null && current.longitude == null && mark.latitude != null && mark.longitude != null
+                    current.latitude == null && current.longitude == null && mark.latitude != null &&
+                        mark.longitude != null
                 val sensed =
                     current.copy(
                         latitude = if (addLocation) mark.latitude else current.latitude,

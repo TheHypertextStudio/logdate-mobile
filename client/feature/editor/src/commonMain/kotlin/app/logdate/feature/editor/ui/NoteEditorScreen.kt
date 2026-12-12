@@ -122,7 +122,8 @@ fun NoteEditorScreen(
             try {
                 Napier.d("NoteEditorScreen: Loading draft: $resolvedDraftId")
                 val retained = viewModel.editorState.value
-                if ((retained.draftState as? app.logdate.feature.editor.ui.editor.DraftState.Active)?.id != resolvedDraftId ||
+                if ((retained.draftState as? app.logdate.feature.editor.ui.editor.DraftState.Active)?.id !=
+                    resolvedDraftId ||
                     retained.blocks.isEmpty()
                 ) {
                     viewModel.loadDraft(resolvedDraftId)
@@ -188,7 +189,8 @@ fun NoteEditorScreen(
             markId == null &&
             (launchMode == EditorLaunchMode.Default || launchMode == EditorLaunchMode.Text)
         ) {
-            viewModel.initializePreferredEntryMode(if (launchMode == EditorLaunchMode.Text) EntryStartMode.TEXT else null)
+            viewModel
+                .initializePreferredEntryMode(if (launchMode == EditorLaunchMode.Text) EntryStartMode.TEXT else null)
         } else {
             viewModel.initializeLaunchMode(launchMode)
         }

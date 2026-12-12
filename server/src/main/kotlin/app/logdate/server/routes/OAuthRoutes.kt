@@ -94,11 +94,19 @@ fun Route.oauthRoutes(
     pushedAuthorizationRateLimiter: SlidingWindowRateLimiter = SlidingWindowRateLimiter(),
 ) {
     browserGet("/.well-known/oauth-authorization-server", OAuthDocs.getAuthorizationServerMetadata) {
-        call.respond(HttpStatusCode.OK, discoveryService?.authorizationServerMetadata() ?: config.authorizationServerMetadata())
+        call
+            .respond(
+                HttpStatusCode.OK,
+                discoveryService?.authorizationServerMetadata() ?: config.authorizationServerMetadata(),
+            )
     }
 
     browserGet("/.well-known/oauth-protected-resource", OAuthDocs.getProtectedResourceMetadata) {
-        call.respond(HttpStatusCode.OK, discoveryService?.protectedResourceMetadata() ?: config.protectedResourceMetadata())
+        call
+            .respond(
+                HttpStatusCode.OK,
+                discoveryService?.protectedResourceMetadata() ?: config.protectedResourceMetadata(),
+            )
     }
 
     browserGet("/oauth/jwks", OAuthDocs.getJwks) {
@@ -111,7 +119,14 @@ fun Route.oauthRoutes(
                 HttpStatusCode.NotImplemented,
                 OAuthErrorResponse("server_error", "OAuth PAR is not configured"),
             )
-        if (!call.allowOAuthRequest(pushedAuthorizationRateLimiter, "par", PUSHED_AUTHORIZATION_RATE_LIMIT, PAR_RATE_LIMITED)) {
+        if (!call
+                .allowOAuthRequest(
+                    pushedAuthorizationRateLimiter,
+                    "par",
+                    PUSHED_AUTHORIZATION_RATE_LIMIT,
+                    PAR_RATE_LIMITED,
+                )
+        ) {
             return@browserPost
         }
         val parameters = call.receiveParameters()
@@ -249,7 +264,9 @@ fun Route.oauthRoutes(
         if (!call.allowPasskeyAttempt(passkeyRateLimiter, "options")) return@post
         val request =
             runCatching { call.receive<OAuthPasskeyOptionsRequest>() }
-                .getOrElse { return@post call.respondOAuthError(OAuthInvalidRequestException("request_uri is required")) }
+                .getOrElse {
+                    return@post call.respondOAuthError(OAuthInvalidRequestException("request_uri is required"))
+                }
         runCatching { signIn.options(request.requestUri.trim()) }
             .onSuccess { options ->
                 call.response.header(HttpHeaders.CacheControl, "no-store")
@@ -263,7 +280,10 @@ fun Route.oauthRoutes(
         val request =
             runCatching { call.receive<OAuthPasskeyApprovalRequest>() }
                 .getOrElse {
-                    return@post call.respondOAuthError(OAuthInvalidRequestException("request_uri, challenge and credential are required"))
+                    return@post call
+                        .respondOAuthError(
+                            OAuthInvalidRequestException("request_uri, challenge and credential are required"),
+                        )
                 }
         runCatching { signIn.approve(request.requestUri.trim(), request.challenge, request.credential) }
             .onSuccess { redirectUri ->
@@ -448,13 +468,18 @@ private suspend fun ApplicationCall.respondServerFailure(error: Throwable) {
         )
         return
     }
-    respond(HttpStatusCode.InternalServerError, OAuthErrorResponse("server_error", "The server could not complete this request."))
+    respond(
+        HttpStatusCode.InternalServerError,
+        OAuthErrorResponse("server_error", "The server could not complete this request."),
+    )
 }
 
-private fun Throwable.isDatabaseFailure(): Boolean = generateSequence(this) { it.cause }.any { it is java.sql.SQLException }
+private fun Throwable.isDatabaseFailure(): Boolean =
+    generateSequence(this) { it.cause }.any { it is java.sql.SQLException }
 
 /** A browser arriving from another app has no LogDate bearer token; the LogDate apps always send one. */
-private fun ApplicationCall.isBrowserWithoutLogDateSession(): Boolean = request.header(HttpHeaders.Authorization) == null
+private fun ApplicationCall.isBrowserWithoutLogDateSession(): Boolean =
+    request.header(HttpHeaders.Authorization) == null
 
 /**
  * Handles the authorization page's own form post. Only cancelling is possible without a bearer
@@ -466,7 +491,10 @@ private suspend fun ApplicationCall.respondBrowserDecision(
 ) {
     val requestUri = parameters["request_uri"]?.trim().orEmpty()
     if (parameters["decision"]?.trim() != "deny") {
-        respond(HttpStatusCode.Unauthorized, OAuthErrorResponse("login_required", "Sign in with a passkey to approve this request"))
+        respond(
+            HttpStatusCode.Unauthorized,
+            OAuthErrorResponse("login_required", "Sign in with a passkey to approve this request"),
+        )
         return
     }
     if (requestUri.isBlank()) {
@@ -561,13 +589,21 @@ private suspend fun resolveOAuthAccount(
     identityService: AtprotoIdentityService?,
 ): Account? {
     if (accountRepository == null || tokenService == null || identityService == null) {
-        call.respond(HttpStatusCode.NotImplemented, OAuthErrorResponse("server_error", "OAuth account resolution is not configured"))
+        call
+            .respond(
+                HttpStatusCode.NotImplemented,
+                OAuthErrorResponse("server_error", "OAuth account resolution is not configured"),
+            )
         return null
     }
 
     val authHeader = call.request.header(HttpHeaders.Authorization)
     if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-        call.respond(HttpStatusCode.Unauthorized, OAuthErrorResponse("login_required", "LogDate bearer authentication is required"))
+        call
+            .respond(
+                HttpStatusCode.Unauthorized,
+                OAuthErrorResponse("login_required", "LogDate bearer authentication is required"),
+            )
         return null
     }
 
@@ -582,7 +618,11 @@ private suspend fun resolveOAuthAccount(
 
     val account = accountRepository.findById(accountId)?.let { identityService.ensureIdentity(it) }
     if (account == null) {
-        call.respond(HttpStatusCode.Unauthorized, OAuthErrorResponse("login_required", "Authenticated LogDate account was not found"))
+        call
+            .respond(
+                HttpStatusCode.Unauthorized,
+                OAuthErrorResponse("login_required", "Authenticated LogDate account was not found"),
+            )
         return null
     }
     return account

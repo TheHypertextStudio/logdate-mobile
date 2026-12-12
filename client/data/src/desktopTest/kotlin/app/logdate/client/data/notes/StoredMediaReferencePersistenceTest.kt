@@ -122,7 +122,12 @@ class StoredMediaReferencePersistenceTest {
             dao.addNote(legacy.toEntity())
             dao.updateContentUri(legacy.uid, "logdate-media://library/repaired.jpg")
 
-            dao.updateContentUriIfUnchanged(legacy.uid, "file:///install/media/old.jpg", "logdate-media://library/old.jpg")
+            dao
+                .updateContentUriIfUnchanged(
+                    legacy.uid,
+                    "file:///install/media/old.jpg",
+                    "logdate-media://library/old.jpg",
+                )
 
             assertEquals("logdate-media://library/repaired.jpg", contentUriOf(legacy.uid))
         }
@@ -198,7 +203,12 @@ class StoredMediaReferencePersistenceTest {
             val journals = database.journalDao()
             val cover = journal("file:///install/media/old.jpg")
             journals.create(cover)
-            journals.updateCoverImageUriIfUnchanged(cover.id, "file:///install/media/other.jpg", "logdate-media://library/other.jpg")
+            journals
+                .updateCoverImageUriIfUnchanged(
+                    cover.id,
+                    "file:///install/media/other.jpg",
+                    "logdate-media://library/other.jpg",
+                )
 
             assertEquals("file:///install/media/old.jpg", journals.getJournalById(cover.id)?.coverImageUri)
         }
@@ -266,11 +276,19 @@ class StoredMediaReferencePersistenceTest {
         )
 
     private fun journal(coverImageUri: String?) =
-        JournalEntity(title = "Trip", description = "", created = created, lastUpdated = created, coverImageUri = coverImageUri)
+        JournalEntity(
+            title = "Trip",
+            description = "",
+            created = created,
+            lastUpdated = created,
+            coverImageUri = coverImageUri,
+        )
 
     private suspend fun contentUriOf(uid: Uuid): String? = repository.getNoteById(uid)?.mediaRefOrNull()
 
-    private fun image(mediaRef: String) = JournalNote.Image(creationTimestamp = created, lastUpdated = created, mediaRef = mediaRef)
+    private fun image(mediaRef: String) =
+        JournalNote.Image(creationTimestamp = created, lastUpdated = created, mediaRef = mediaRef)
 
-    private fun audio(mediaRef: String) = JournalNote.Audio(creationTimestamp = created, lastUpdated = created, mediaRef = mediaRef)
+    private fun audio(mediaRef: String) =
+        JournalNote.Audio(creationTimestamp = created, lastUpdated = created, mediaRef = mediaRef)
 }

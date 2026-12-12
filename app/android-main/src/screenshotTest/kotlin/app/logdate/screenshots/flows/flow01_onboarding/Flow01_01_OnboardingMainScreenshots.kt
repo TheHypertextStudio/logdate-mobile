@@ -60,7 +60,8 @@ fun S10_OnboardingRecommendations() = SharedOnboardingMainScene(SharedScreenshot
 @PreviewTest
 @ScreenshotPreviewMatrix
 @Composable
-fun S11_OnboardingDayBoundariesConnected() = SharedOnboardingMainScene(SharedScreenshotSceneId.OnboardingDayBoundariesConnected)
+fun S11_OnboardingDayBoundariesConnected() =
+    SharedOnboardingMainScene(SharedScreenshotSceneId.OnboardingDayBoundariesConnected)
 
 @PreviewTest
 @ScreenshotPreviewMatrix

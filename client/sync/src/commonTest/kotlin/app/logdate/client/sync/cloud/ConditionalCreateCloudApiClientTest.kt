@@ -47,7 +47,8 @@ class ConditionalCreateCloudApiClientTest {
     @Test
     fun `a content create asks for a strict create and reads the created version`() =
         runTest {
-            val client = client { respondJson("""{"id":"$ID","serverVersion":7,"uploadedAt":1000}""", HttpStatusCode.Created) }
+            val client =
+                client { respondJson("""{"id":"$ID","serverVersion":7,"uploadedAt":1000}""", HttpStatusCode.Created) }
 
             val result = client.createContentIfAbsent("token", content())
 
@@ -61,9 +62,18 @@ class ConditionalCreateCloudApiClientTest {
     @Test
     fun `an existing record answers with its server version`() =
         runTest {
-            val client = client { respondJson(existsBody("CONTENT_EXISTS", """"serverVersion":"9""""), HttpStatusCode.PreconditionFailed) }
+            val client =
+                client {
+                    respondJson(
+                        existsBody("CONTENT_EXISTS", """"serverVersion":"9""""),
+                        HttpStatusCode.PreconditionFailed,
+                    )
+                }
 
-            assertEquals(ConditionalCreateResult.AlreadyExists(9), client.createContentIfAbsent("token", content()).getOrThrow())
+            assertEquals(
+                ConditionalCreateResult.AlreadyExists(9),
+                client.createContentIfAbsent("token", content()).getOrThrow(),
+            )
         }
 
     @Test
@@ -81,7 +91,12 @@ class ConditionalCreateCloudApiClientTest {
     fun `a deleted record answers with when it was deleted`() =
         runTest {
             val client =
-                client { respondJson(existsBody("CONTENT_DELETED", """"deletedAt":"1234","serverVersion":"5""""), HttpStatusCode.Gone) }
+                client {
+                    respondJson(
+                        existsBody("CONTENT_DELETED", """"deletedAt":"1234","serverVersion":"5""""),
+                        HttpStatusCode.Gone,
+                    )
+                }
 
             assertEquals(
                 ConditionalCreateResult.Deleted(Instant.fromEpochMilliseconds(1_234)),
@@ -105,17 +120,24 @@ class ConditionalCreateCloudApiClientTest {
         runTest {
             val client = client(conditionalCreate = false) { respondJson("{}", HttpStatusCode.Created) }
 
-            assertIs<ConditionalCreateUnsupportedException>(client.createContentIfAbsent("token", content()).exceptionOrNull())
-            assertIs<ConditionalCreateUnsupportedException>(client.createJournalIfAbsent("token", journal()).exceptionOrNull())
+            assertIs<ConditionalCreateUnsupportedException>(
+                client.createContentIfAbsent("token", content()).exceptionOrNull(),
+            )
+            assertIs<ConditionalCreateUnsupportedException>(
+                client.createJournalIfAbsent("token", journal()).exceptionOrNull(),
+            )
             assertIs<ConditionalCreateUnsupportedException>(client.contentState("token", ID).exceptionOrNull())
-            assertIs<ConditionalCreateUnsupportedException>(client.uploadAssociationsIfAbsent("token", links()).exceptionOrNull())
+            assertIs<ConditionalCreateUnsupportedException>(
+                client.uploadAssociationsIfAbsent("token", links()).exceptionOrNull(),
+            )
             assertTrue(requests.isEmpty())
         }
 
     @Test
     fun `an update that answers ok means the server ignored the condition`() =
         runTest {
-            val client = client { respondJson("""{"id":"$ID","serverVersion":7,"uploadedAt":1000}""", HttpStatusCode.OK) }
+            val client =
+                client { respondJson("""{"id":"$ID","serverVersion":7,"uploadedAt":1000}""", HttpStatusCode.OK) }
 
             val error = assertIs<CloudApiException>(client.createContentIfAbsent("token", content()).exceptionOrNull())
 
@@ -136,7 +158,12 @@ class ConditionalCreateCloudApiClientTest {
     fun `a conflict with another code keeps that code`() =
         runTest {
             val client =
-                client { respondJson(existsBody("VERSION_CONFLICT", """"serverVersion":"9""""), HttpStatusCode.PreconditionFailed) }
+                client {
+                    respondJson(
+                        existsBody("VERSION_CONFLICT", """"serverVersion":"9""""),
+                        HttpStatusCode.PreconditionFailed,
+                    )
+                }
 
             val error = assertIs<CloudApiException>(client.createContentIfAbsent("token", content()).exceptionOrNull())
 
@@ -147,7 +174,8 @@ class ConditionalCreateCloudApiClientTest {
     @Test
     fun `a journal create uses the journals path and its own codes`() =
         runTest {
-            val created = client { respondJson("""{"id":"$ID","serverVersion":3,"uploadedAt":5}""", HttpStatusCode.Created) }
+            val created =
+                client { respondJson("""{"id":"$ID","serverVersion":3,"uploadedAt":5}""", HttpStatusCode.Created) }
 
             assertEquals(
                 ConditionalCreateResult.Created(3, Instant.fromEpochMilliseconds(5)),
@@ -156,11 +184,24 @@ class ConditionalCreateCloudApiClientTest {
             assertEquals("$API/journals/$ID?ifAbsent=true", requests.single().url.toString())
 
             val existing =
-                client { respondJson(existsBody("JOURNAL_EXISTS", """"serverVersion":"4""""), HttpStatusCode.PreconditionFailed) }
-            assertEquals(ConditionalCreateResult.AlreadyExists(4), existing.createJournalIfAbsent("token", journal()).getOrThrow())
+                client {
+                    respondJson(
+                        existsBody("JOURNAL_EXISTS", """"serverVersion":"4""""),
+                        HttpStatusCode.PreconditionFailed,
+                    )
+                }
+            assertEquals(
+                ConditionalCreateResult.AlreadyExists(4),
+                existing.createJournalIfAbsent("token", journal()).getOrThrow(),
+            )
 
             val deleted =
-                client { respondJson(existsBody("JOURNAL_DELETED", """"deletedAt":"8","serverVersion":"2""""), HttpStatusCode.Gone) }
+                client {
+                    respondJson(
+                        existsBody("JOURNAL_DELETED", """"deletedAt":"8","serverVersion":"2""""),
+                        HttpStatusCode.Gone,
+                    )
+                }
             assertEquals(
                 ConditionalCreateResult.Deleted(Instant.fromEpochMilliseconds(8)),
                 deleted.createJournalIfAbsent("token", journal()).getOrThrow(),
@@ -182,7 +223,10 @@ class ConditionalCreateCloudApiClientTest {
     @Test
     fun `content state reports absent and deleted records`() =
         runTest {
-            assertEquals(ContentState.Absent, client { respond("", HttpStatusCode.NotFound) }.contentState("token", ID).getOrThrow())
+            assertEquals(
+                ContentState.Absent,
+                client { respond("", HttpStatusCode.NotFound) }.contentState("token", ID).getOrThrow(),
+            )
 
             val gone =
                 client {
@@ -192,13 +236,19 @@ class ConditionalCreateCloudApiClientTest {
                         headersOf(SERVER_VERSION_HEADER to listOf("5"), DELETED_AT_HEADER to listOf("1234")),
                     )
                 }
-            assertEquals(ContentState.Deleted(Instant.fromEpochMilliseconds(1_234)), gone.contentState("token", ID).getOrThrow())
+            assertEquals(
+                ContentState.Deleted(Instant.fromEpochMilliseconds(1_234)),
+                gone.contentState("token", ID).getOrThrow(),
+            )
         }
 
     @Test
     fun `content state without a version is a parse error`() =
         runTest {
-            val error = assertIs<CloudApiException>(client { respond("", HttpStatusCode.OK) }.contentState("token", ID).exceptionOrNull())
+            val error =
+                assertIs<CloudApiException>(
+                    client { respond("", HttpStatusCode.OK) }.contentState("token", ID).exceptionOrNull(),
+                )
 
             assertEquals("PARSE_ERROR", error.errorCode)
             assertEquals(200, error.statusCode)
@@ -256,9 +306,18 @@ class ConditionalCreateCloudApiClientTest {
                 DefaultCloudContentDataSource(api).createNoteIfAbsent("token", note).getOrThrow(),
             )
             assertEquals(ID, api.createContentIfAbsentCalls.single().id)
-            assertTrue(DefaultCloudJournalDataSource(api).createJournalIfAbsent("token", Journal(id = Uuid.parse(ID))).isSuccess)
-            assertTrue(DefaultCloudAssociationDataSource(api).uploadAssociationsIfAbsent("token", listOf(link)).isSuccess)
-            assertEquals(listOf("createContentIfAbsent", "createJournalIfAbsent", "uploadAssociationsIfAbsent"), api.methodCalls)
+            assertTrue(
+                DefaultCloudJournalDataSource(api)
+                    .createJournalIfAbsent("token", Journal(id = Uuid.parse(ID)))
+                    .isSuccess,
+            )
+            assertTrue(
+                DefaultCloudAssociationDataSource(api).uploadAssociationsIfAbsent("token", listOf(link)).isSuccess,
+            )
+            assertEquals(
+                listOf("createContentIfAbsent", "createJournalIfAbsent", "uploadAssociationsIfAbsent"),
+                api.methodCalls,
+            )
         }
 
     @Test
@@ -307,7 +366,10 @@ class ConditionalCreateCloudApiClientTest {
             val inbox = DownloadInbox(database, database, { DownloadScope("a", "server") }, { 1L })
             val durable = DurableCloudApiClient(api, inbox)
 
-            assertEquals(ConditionalCreateResult.AlreadyExists(3), durable.createContentIfAbsent("token", content()).getOrThrow())
+            assertEquals(
+                ConditionalCreateResult.AlreadyExists(3),
+                durable.createContentIfAbsent("token", content()).getOrThrow(),
+            )
         }
 
     private suspend fun client(
@@ -352,7 +414,14 @@ class ConditionalCreateCloudApiClientTest {
     ) = """{"code":"$code","message":"conflict","details":{$details},"timestamp":"2026-01-01T00:00:00Z"}"""
 
     private fun content() =
-        ContentUploadRequest(id = ID, type = "TEXT", content = "LDSE2:ciphertext", mediaUri = null, createdAt = 1, lastUpdated = 1)
+        ContentUploadRequest(
+            id = ID,
+            type = "TEXT",
+            content = "LDSE2:ciphertext",
+            mediaUri = null,
+            createdAt = 1,
+            lastUpdated = 1,
+        )
 
     private fun journal() = JournalUploadRequest(ID, "title", "", createdAt = 1, lastUpdated = 1)
 

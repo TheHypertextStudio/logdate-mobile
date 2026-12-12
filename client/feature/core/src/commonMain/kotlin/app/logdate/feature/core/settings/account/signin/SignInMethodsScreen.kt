@@ -153,7 +153,9 @@ fun SignInMethodsContent(
     var pendingRemoval by remember { mutableStateOf<PasskeyRow?>(null) }
     LaunchedEffect(state) {
         val loaded = state as? SignInMethodsUiState.Loaded
-        if (loaded == null || loaded.isBusy || loaded.passkeys.none { it.credentialId == pendingRemoval?.credentialId && it.canRemove }) {
+        if (loaded == null || loaded.isBusy ||
+            loaded.passkeys.none { it.credentialId == pendingRemoval?.credentialId && it.canRemove }
+        ) {
             pendingRemoval = null
         }
     }
@@ -317,7 +319,11 @@ private fun PasskeyItem(
                     else -> null
                 }
             Presence(value = trailing, axis = PresenceAxis.None) { shownTrailing ->
-                ContentSwap(targetState = shownTrailing, contentAlignment = Alignment.Center, label = "passkey_trailing") { kind ->
+                ContentSwap(
+                    targetState = shownTrailing,
+                    contentAlignment = Alignment.Center,
+                    label = "passkey_trailing",
+                ) { kind ->
                     when (kind) {
                         PasskeyTrailing.REMOVING -> {
                             LoadingIndicator(modifier = Modifier.size(24.dp))
@@ -327,7 +333,11 @@ private fun PasskeyItem(
                             IconButton(onClick = onRemove, enabled = enabled) {
                                 Icon(
                                     Icons.Outlined.Delete,
-                                    contentDescription = stringResource(Res.string.sign_in_methods_remove_passkey_action, name),
+                                    contentDescription =
+                                        stringResource(
+                                            Res.string.sign_in_methods_remove_passkey_action,
+                                            name,
+                                        ),
                                 )
                             }
                         }
@@ -378,10 +388,15 @@ private fun AddPasskeyItem(
     onClick: () -> Unit,
 ) {
     SimpleSettingsItem(
-        title = stringResource(if (isAdding) Res.string.sign_in_methods_adding_passkey else Res.string.sign_in_methods_add_passkey),
+        title =
+            stringResource(
+                if (isAdding) Res.string.sign_in_methods_adding_passkey else Res.string.sign_in_methods_add_passkey,
+            ),
         description = stringResource(failure?.message ?: Res.string.sign_in_methods_add_passkey_description),
         leadingContent = {
-            ContentSwap(targetState = isAdding, contentAlignment = Alignment.Center, label = "add_passkey_mark") { adding ->
+            ContentSwap(targetState = isAdding, contentAlignment = Alignment.Center, label = "add_passkey_mark") {
+                adding,
+                ->
                 if (adding) {
                     LoadingIndicator(modifier = Modifier.size(24.dp))
                 } else {
@@ -461,7 +476,9 @@ private fun LoadFailed(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Presence(visible = reason != SignInMethodsLoadError.NOT_SIGNED_IN) {
-            FilledTonalButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_retry)) }
+            FilledTonalButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(UiRes.string.common_retry))
+            }
         }
     }
 }

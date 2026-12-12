@@ -35,7 +35,11 @@ class SigningKeyImportValidationTest {
                     ),
                 )
             val id = Uuid.random()
-            val owner = identity.ensureIdentity(accounts.save(Account(id, id.toHexString(), "Owner", createdAt = Clock.System.now())))
+            val owner =
+                identity
+                    .ensureIdentity(
+                        accounts.save(Account(id, id.toHexString(), "Owner", createdAt = Clock.System.now())),
+                    )
             val original = assertNotNull(repository.findActiveByAccountId(id))
             val originalHistory = history.listByAccountId(id)
             val donor = Uuid.random()
@@ -44,7 +48,9 @@ class SigningKeyImportValidationTest {
                     publicKeyMultibase = original.publicKeyMultibase,
                     publicKeyDidKey = didKeyFor(original.publicKeyMultibase),
                 )
-            assertFailsWith<IdentityLifecycleValidationException> { identity.importSigningKey(owner, exported, PASSPHRASE) }
+            assertFailsWith<IdentityLifecycleValidationException> {
+                identity.importSigningKey(owner, exported, PASSPHRASE)
+            }
             assertEquals(original, repository.findActiveByAccountId(id))
             assertEquals(owner, accounts.findById(id))
             assertEquals(originalHistory, history.listByAccountId(id))

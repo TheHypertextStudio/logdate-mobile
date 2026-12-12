@@ -167,7 +167,12 @@ class CloudAccountStepsLayoutTest {
             oneLine.forEach { text ->
                 assertEquals(1, lines(onNodeWithText(text, useUnmergedTree = true)), "\"$text\" wraps on $name")
             }
-            step = Step(name, onNodeWithTag(STEP_TITLE_TAG).getUnclippedBoundsInRoot(), action().getUnclippedBoundsInRoot())
+            step =
+                Step(
+                    name,
+                    onNodeWithTag(STEP_TITLE_TAG).getUnclippedBoundsInRoot(),
+                    action().getUnclippedBoundsInRoot(),
+                )
         }
         return step
     }

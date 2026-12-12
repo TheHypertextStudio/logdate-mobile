@@ -125,7 +125,11 @@ fun PaperPiece(
                     val shift = shadowShift()
                     radius = (10f + 22f * height).dp.toPx()
                     this.color = shade
-                    offset = Offset((-shift.x * 0.5f * height).dp.toPx(), (4f + 12f * height - shift.y * 0.5f * height).dp.toPx())
+                    offset =
+                        Offset(
+                            (-shift.x * 0.5f * height).dp.toPx(),
+                            (4f + 12f * height - shift.y * 0.5f * height).dp.toPx(),
+                        )
                     alpha = 0.14f
                 }.dropShadow(shape) {
                     radius = 2.dp.toPx()
@@ -140,4 +144,5 @@ fun PaperPiece(
 
 /** The colour of a piece's shadow: black in the dark, and a warm brown on light paper. */
 @Composable
-private fun paperShade(): Color = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color.Black else Color(0xFF3B2530)
+private fun paperShade(): Color =
+    if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color.Black else Color(0xFF3B2530)

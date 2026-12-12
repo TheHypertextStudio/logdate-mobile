@@ -75,7 +75,15 @@ class WatchDeliveryScheduleTest {
     @Test
     fun `a current operation follows its stored receipt deadline`() =
         runTest {
-            val entry = ledger.track(peer.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.NOTE, "${pending.entityId}@operation", 5)
+            val entry =
+                ledger
+                    .track(
+                        peer.ledgerScope,
+                        DeliveryDirection.TO_PHONE,
+                        EntityType.NOTE,
+                        "${pending.entityId}@operation",
+                        5,
+                    )
             ledger.recordAttempt(entry, 20_000)
             assertEquals(NoteSchedule.Ledger(20_000), runner.schedule())
         }
@@ -83,7 +91,15 @@ class WatchDeliveryScheduleTest {
     @Test
     fun `obsolete operation deadlines never create a busy loop`() =
         runTest {
-            val old = ledger.track(peer.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.NOTE, "${pending.entityId}@old-operation", 5)
+            val old =
+                ledger
+                    .track(
+                        peer.ledgerScope,
+                        DeliveryDirection.TO_PHONE,
+                        EntityType.NOTE,
+                        "${pending.entityId}@old-operation",
+                        5,
+                    )
             ledger.recordAttempt(old, 1)
             coEvery { outbox.getPendingUploads(EntityType.NOTE) } returns emptyList()
             assertEquals(NoteSchedule.Ledger(null), runner.schedule())
@@ -99,8 +115,24 @@ class WatchDeliveryScheduleTest {
     @Test
     fun `a persisted backup receipt wakes settlement after a restart`() =
         runTest {
-            val entry = ledger.track(peer.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.NOTE, "${pending.entityId}@operation", 5)
-            ledger.applyReceipt(entry.scope, entry.direction, entry.entityType, entry.entityId, 5, DeliveryState.BACKED_UP)
+            val entry =
+                ledger
+                    .track(
+                        peer.ledgerScope,
+                        DeliveryDirection.TO_PHONE,
+                        EntityType.NOTE,
+                        "${pending.entityId}@operation",
+                        5,
+                    )
+            ledger
+                .applyReceipt(
+                    entry.scope,
+                    entry.direction,
+                    entry.entityType,
+                    entry.entityId,
+                    5,
+                    DeliveryState.BACKED_UP,
+                )
             assertEquals(NoteSchedule.Ledger(10_000), runner.schedule())
         }
 

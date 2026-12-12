@@ -9,10 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "entry",
-          "evidenceId"
-        ],
+        "required": ["entry", "evidenceId"],
         "properties": {
           "entry": {
             "type": "ref",

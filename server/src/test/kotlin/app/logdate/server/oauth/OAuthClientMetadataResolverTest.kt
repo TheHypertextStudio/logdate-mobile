@@ -38,7 +38,11 @@ class OAuthClientMetadataResolverTest {
                 MockEngine { request ->
                     requests++
                     respond(
-                        content = clientMetadataJson(request.url.toString(), "https://journal-viewer.example.com/callback"),
+                        content =
+                            clientMetadataJson(
+                                request.url.toString(),
+                                "https://journal-viewer.example.com/callback",
+                            ),
                         status = HttpStatusCode.OK,
                         headers = headersOf("Content-Type", ContentType.Application.Json.toString()),
                     )
@@ -67,7 +71,11 @@ class OAuthClientMetadataResolverTest {
                         HttpClient(
                             MockEngine {
                                 respond(
-                                    content = clientMetadataJson("https://other.example.com/client.json", "https://example.com/callback"),
+                                    content =
+                                        clientMetadataJson(
+                                            "https://other.example.com/client.json",
+                                            "https://example.com/callback",
+                                        ),
                                     status = HttpStatusCode.OK,
                                     headers = headersOf("Content-Type", ContentType.Application.Json.toString()),
                                 )
@@ -76,7 +84,8 @@ class OAuthClientMetadataResolverTest {
                 )
 
             val invalidScheme = resolver.resolve("http://example.com/client.json").exceptionOrNull()
-            val mismatchedClientId = resolver.resolve("https://journal-viewer.example.com/client.json").exceptionOrNull()
+            val mismatchedClientId =
+                resolver.resolve("https://journal-viewer.example.com/client.json").exceptionOrNull()
 
             assertIs<OAuthInvalidClientException>(invalidScheme)
             assertIs<OAuthInvalidClientException>(mismatchedClientId)
@@ -441,7 +450,12 @@ class OAuthClientMetadataResolverTest {
                                             redirectUri = redirectUri,
                                             tokenEndpointAuthMethod = "private_key_jwt",
                                             tokenEndpointAuthSigningAlg = "ES256K",
-                                            jwksJson = clientJwksJson(clientKeyPair, alg = "ES256K", curve = EcCurve.K256),
+                                            jwksJson =
+                                                clientJwksJson(
+                                                    clientKeyPair,
+                                                    alg = "ES256K",
+                                                    curve = EcCurve.K256,
+                                                ),
                                         ),
                                     status = HttpStatusCode.OK,
                                     headers = headersOf("Content-Type", ContentType.Application.Json.toString()),

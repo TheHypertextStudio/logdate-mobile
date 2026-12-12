@@ -178,9 +178,20 @@ class InMemoryAccountRepository : AccountRepository {
                         identityEpoch = existing.identityEpoch,
                     ).let { if (replaceIdentity) it else it.withIdentityOf(existing) }
             }
-        require(usernameIndex[stored.username].let { it == null || it == stored.id }) { "Username already belongs to an account" }
-        require(stored.did?.let { didIndex[it] }.let { it == null || it == stored.id }) { "DID already belongs to an account" }
-        require(stored.handle?.let { handleIndex[it] }.let { it == null || it == stored.id }) { "Handle already belongs to an account" }
+        require(
+            usernameIndex[stored.username].let {
+                it == null || it == stored.id
+            },
+        ) { "Username already belongs to an account" }
+        require(stored.did?.let { didIndex[it] }.let { it == null || it == stored.id }) {
+            "DID already belongs to an account"
+        }
+        require(
+            stored.handle
+                ?.let {
+                    handleIndex[it]
+                }.let { it == null || it == stored.id },
+        ) { "Handle already belongs to an account" }
         existing?.let {
             usernameIndex.remove(it.username)
             it.email?.let(emailIndex::remove)
@@ -225,7 +236,9 @@ class InMemoryAccountRepository : AccountRepository {
         expected: AccountStorageMode,
         new: AccountStorageMode,
     ): Boolean {
-        require(new != AccountStorageMode.UNRECOGNIZED) { "An account can't be moved to a storage mode this server doesn't know" }
+        require(new != AccountStorageMode.UNRECOGNIZED) {
+            "An account can't be moved to a storage mode this server doesn't know"
+        }
         if (expected == AccountStorageMode.UNRECOGNIZED) return false
         return synchronized(accounts) {
             val account = accounts[accountId]?.takeIf { it.storageMode == expected } ?: return@synchronized false
@@ -354,7 +367,9 @@ internal fun Account.requireValidNewIdentity() {
     require(storageMode != AccountStorageMode.UNRECOGNIZED) { "A new account needs a known storage mode" }
     if (identityKind == AccountIdentityKind.EXTERNAL) {
         require(did != null && AtprotoDid.parse(did).isSuccess) { "An external account needs an AT Protocol DID" }
-        require(storageMode == AccountStorageMode.PERSONAL_SPACE_V1) { "An external account needs personal space storage" }
+        require(storageMode == AccountStorageMode.PERSONAL_SPACE_V1) {
+            "An external account needs personal space storage"
+        }
         require(signingKeyPublic == null && plcRecoveryDidKey == null && publicIdentityDid == null) {
             "An external identity cannot have hosted keys or hosted publication consent"
         }

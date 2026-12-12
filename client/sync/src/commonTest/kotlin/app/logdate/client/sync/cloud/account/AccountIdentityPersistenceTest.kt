@@ -79,7 +79,11 @@ class AccountIdentityPersistenceTest {
                     currentOrigin = ORIGIN
                     saveSession(UserSession("access", "refresh", ID))
                 }
-            val created = CompleteAccountCreationResponse(true, CompleteAccountCreationData(account, AccountTokens("access", "refresh")))
+            val created =
+                CompleteAccountCreationResponse(
+                    true,
+                    CompleteAccountCreationData(account, AccountTokens("access", "refresh")),
+                )
             val api = FakeCloudApiClient(completeAccountCreationResult = created)
 
             fun repository() = DefaultCloudAccountRepository(api, metadata, config, backgroundScope, sessions)
@@ -89,7 +93,9 @@ class AccountIdentityPersistenceTest {
             val reloaded = repository()
             runCurrent()
             assertEquals(AccountIdentityKind.EXTERNAL, reloaded.getCurrentAccount()?.identityKind)
-            assertNull(metadata.getString(cloudAccountScopedKey("cloud_account_identity_kind", "https://other.logdate.app")))
+            assertNull(
+                metadata.getString(cloudAccountScopedKey("cloud_account_identity_kind", "https://other.logdate.app")),
+            )
             metadata.remove(cloudAccountScopedKey("cloud_account_identity_kind", ORIGIN))
             val oldCache = repository()
             runCurrent()

@@ -21,8 +21,14 @@ class AccountSyncPresentationTest {
         assertEquals(Res.string.sync_account_wifi, AccountSyncStatus.WAITING_FOR_WIFI.messageResource())
         assertEquals(Res.string.sync_account_server_unavailable, AccountSyncStatus.SERVER_UNAVAILABLE.messageResource())
         assertEquals(Res.string.sync_account_device_access, AccountSyncStatus.DEVICE_ACCESS_REQUIRED.messageResource())
-        assertEquals(Res.string.sync_account_local_unavailable, AccountSyncStatus.LOCAL_DATA_UNAVAILABLE.messageResource())
-        assertEquals(Res.string.sync_account_recovery_required, AccountSyncStatus.KEY_RECOVERY_REQUIRED.messageResource())
+        assertEquals(
+            Res.string.sync_account_local_unavailable,
+            AccountSyncStatus.LOCAL_DATA_UNAVAILABLE.messageResource(),
+        )
+        assertEquals(
+            Res.string.sync_account_recovery_required,
+            AccountSyncStatus.KEY_RECOVERY_REQUIRED.messageResource(),
+        )
     }
 
     @Test

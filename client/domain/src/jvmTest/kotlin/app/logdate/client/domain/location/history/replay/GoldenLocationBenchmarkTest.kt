@@ -61,13 +61,19 @@ class GoldenLocationBenchmarkTest {
         assertEquals(10, report.scenarios.size)
         assertTrue(report.stayPrecision >= 0.95, "Expected stayPrecision >= 0.95, was ${report.stayPrecision}")
         assertTrue(report.stayRecall >= 0.92, "Expected stayRecall >= 0.92, was ${report.stayRecall}")
-        assertTrue(report.boundaryMaeSeconds <= 90.0, "Expected boundaryMaeSeconds <= 90.0, was ${report.boundaryMaeSeconds}")
+        assertTrue(
+            report.boundaryMaeSeconds <= 90.0,
+            "Expected boundaryMaeSeconds <= 90.0, was ${report.boundaryMaeSeconds}",
+        )
         assertTrue(
             report.medianCentroidErrorMeters <= 25.0,
             "Expected medianCentroidErrorMeters <= 25.0, was ${report.medianCentroidErrorMeters}",
         )
         assertEquals(0, report.totalFalseBurstSplits, "Expected 0 false burst splits")
-        assertTrue(report.travelModeAccuracy >= 0.90, "Expected travelModeAccuracy >= 0.90, was ${report.travelModeAccuracy}")
+        assertTrue(
+            report.travelModeAccuracy >= 0.90,
+            "Expected travelModeAccuracy >= 0.90, was ${report.travelModeAccuracy}",
+        )
         assertTrue(
             report.meanDistanceErrorFraction <= 0.08,
             "Expected meanDistanceErrorFraction <= 0.08, was ${report.meanDistanceErrorFraction}",
@@ -85,7 +91,10 @@ class GoldenLocationBenchmarkTest {
 
         val b04Items = scenarioOutputs.getValue("B04")
         assertEquals(1, b04Items.filterIsInstance<PlaceVisit>().count { it.confirmedStay })
-        assertEquals(listOf(TravelMode.WALKING, TravelMode.WALKING), b04Items.filterIsInstance<JourneyLeg>().map { it.mode })
+        assertEquals(
+            listOf(TravelMode.WALKING, TravelMode.WALKING),
+            b04Items.filterIsInstance<JourneyLeg>().map { it.mode },
+        )
 
         assertEquals(1, scores.first { it.scenarioId == "B05" }.predictedStays)
 
@@ -108,7 +117,8 @@ class GoldenLocationBenchmarkTest {
         val b09Visit = scenarioOutputs.getValue("B09").filterIsInstance<PlaceVisit>().single()
         assertTrue(b09Visit.confirmedStay)
         assertTrue(
-            geographicDistance(b09Visit.latitude, b09Visit.longitude, 37.7749, -122.4194) <= b09Visit.uncertaintyRadiusMeters,
+            geographicDistance(b09Visit.latitude, b09Visit.longitude, 37.7749, -122.4194) <=
+                b09Visit.uncertaintyRadiusMeters,
         )
 
         val b10Visits = scenarioOutputs.getValue("B10").filterIsInstance<PlaceVisit>()
@@ -155,7 +165,8 @@ class GoldenLocationBenchmarkTest {
 
     private fun locateVectorDir(): File {
         val roots = listOf(File("."), File(".."), File("../.."), File("../../.."))
-        val repoRoot = roots.firstOrNull { it.resolve("shared").isDirectory && it.resolve("client").isDirectory } ?: File("../..")
+        val repoRoot =
+            roots.firstOrNull { it.resolve("shared").isDirectory && it.resolve("client").isDirectory } ?: File("../..")
         return repoRoot.resolve("shared/test-vectors/location-history-v4")
     }
 }

@@ -20,7 +20,8 @@ class IdentityAdoptionRetiredSourcesPostgresTest {
                 hold()
                 auth.mapStorageAuthority(current)
                 retainLegacySource()
-                val proof = assertNotNull(PostgreSQLIdentityAdoptionCoverage(auth.source).read(current, auth.clock.now()))
+                val proof =
+                    assertNotNull(PostgreSQLIdentityAdoptionCoverage(auth.source).read(current, auth.clock.now()))
                 assertEquals(2L, proof.mappingCount)
                 assertEquals(0L, proof.targetRecords)
                 assertEquals(0L, proof.originCount)

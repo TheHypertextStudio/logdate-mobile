@@ -48,9 +48,16 @@ import kotlin.uuid.Uuid
 private val rewindId = Uuid.parse("00000000-0000-0000-0000-000000000020")
 private val sampleTime = Instant.parse("2026-09-24T18:00:00Z")
 private const val PHOTO_URI = "android.resource://studio.hypertext.logdate.debug/drawable/workspace_sample_photo"
-private val cover = SubtitledRewindPanelUiState("A few quiet moments", "September 21–27, 2026".toUiText(), backgroundUri = PHOTO_URI)
+private val cover =
+    SubtitledRewindPanelUiState("A few quiet moments", "September 21–27, 2026".toUiText(), backgroundUri = PHOTO_URI)
 private val photo =
-    ImageRewindPanelUiState(rewindId, sampleTime, PHOTO_URI, "An afternoon outside", "Thursday, September 24".toUiText())
+    ImageRewindPanelUiState(
+        rewindId,
+        sampleTime,
+        PHOTO_URI,
+        "An afternoon outside",
+        "Thursday, September 24".toUiText(),
+    )
 
 @PreviewTest @WorkspacePreviewMatrix @Composable
 fun ImmersiveRewindPhoto() = ImmersiveRewindScreenshot(photo)
@@ -89,7 +96,11 @@ fun ImmersiveRewindAudio() =
 fun ImmersiveRewindBook() =
     ImmersiveRewindScreenshot(
         photo,
-        foldable = playbackFold(FoldableHingeOrientation.Vertical, FoldableHingeBounds(590.dp, 0.dp, 610.dp, 800.dp, 20.dp, 800.dp)),
+        foldable =
+            playbackFold(
+                FoldableHingeOrientation.Vertical,
+                FoldableHingeBounds(590.dp, 0.dp, 610.dp, 800.dp, 20.dp, 800.dp),
+            ),
     )
 
 @PreviewTest
@@ -98,7 +109,11 @@ fun ImmersiveRewindBook() =
 fun ImmersiveRewindNarrowBook() =
     ImmersiveRewindScreenshot(
         photo,
-        foldable = playbackFold(FoldableHingeOrientation.Vertical, FoldableHingeBounds(200.dp, 0.dp, 220.dp, 900.dp, 20.dp, 900.dp)),
+        foldable =
+            playbackFold(
+                FoldableHingeOrientation.Vertical,
+                FoldableHingeBounds(200.dp, 0.dp, 220.dp, 900.dp, 20.dp, 900.dp),
+            ),
     )
 
 @PreviewTest
@@ -107,7 +122,11 @@ fun ImmersiveRewindNarrowBook() =
 fun ImmersiveRewindMobileBook() =
     ImmersiveRewindScreenshot(
         photo,
-        foldable = playbackFold(FoldableHingeOrientation.Vertical, FoldableHingeBounds(327.dp, 0.dp, 347.dp, 900.dp, 20.dp, 900.dp)),
+        foldable =
+            playbackFold(
+                FoldableHingeOrientation.Vertical,
+                FoldableHingeBounds(327.dp, 0.dp, 347.dp, 900.dp, 20.dp, 900.dp),
+            ),
     )
 
 @PreviewTest
@@ -116,7 +135,11 @@ fun ImmersiveRewindMobileBook() =
 fun ImmersiveRewindWideMobileBook() =
     ImmersiveRewindScreenshot(
         photo,
-        foldable = playbackFold(FoldableHingeOrientation.Vertical, FoldableHingeBounds(410.dp, 0.dp, 430.dp, 900.dp, 20.dp, 900.dp)),
+        foldable =
+            playbackFold(
+                FoldableHingeOrientation.Vertical,
+                FoldableHingeBounds(410.dp, 0.dp, 430.dp, 900.dp, 20.dp, 900.dp),
+            ),
     )
 
 @PreviewTest
@@ -125,7 +148,11 @@ fun ImmersiveRewindWideMobileBook() =
 fun ImmersiveRewindTabletop() =
     ImmersiveRewindScreenshot(
         photo,
-        foldable = playbackFold(FoldableHingeOrientation.Horizontal, FoldableHingeBounds(0.dp, 440.dp, 1000.dp, 460.dp, 1000.dp, 20.dp)),
+        foldable =
+            playbackFold(
+                FoldableHingeOrientation.Horizontal,
+                FoldableHingeBounds(0.dp, 440.dp, 1000.dp, 460.dp, 1000.dp, 20.dp),
+            ),
     )
 
 @PreviewTest

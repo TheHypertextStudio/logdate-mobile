@@ -3,10 +3,19 @@
   "rkey": "5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b",
   "record": {
     "$type": "app.logdate.share.share",
-    "item": { "collection": "app.logdate.journal.entry", "rkey": "3a1c2b4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d" },
+    "item": {
+      "collection": "app.logdate.journal.entry",
+      "rkey": "3a1c2b4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+    },
     "audience": [
-      { "$type": "app.logdate.share.share#circleAudience", "circle": { "collection": "app.logdate.graph.circle", "rkey": "family" } },
-      { "$type": "app.logdate.share.share#personAudience", "subject": "did:plc:ewvi7nxzyoun6zhxrhs64oiz" }
+      {
+        "$type": "app.logdate.share.share#circleAudience",
+        "circle": { "collection": "app.logdate.graph.circle", "rkey": "family" }
+      },
+      {
+        "$type": "app.logdate.share.share#personAudience",
+        "subject": "did:plc:ewvi7nxzyoun6zhxrhs64oiz"
+      }
     ],
     "includeLocation": false,
     "createdAt": "2026-10-10T20:15:00.000Z"

@@ -76,7 +76,9 @@ internal fun accountSyncStatus(
     ) {
         return AccountSyncStatus.RECOVERING
     }
-    if (status.hasErrors || status.lastError != null || reasons.isNotEmpty() || status.requestState == BackupRequestState.FAILED) {
+    if (status.hasErrors || status.lastError != null || reasons.isNotEmpty() ||
+        status.requestState == BackupRequestState.FAILED
+    ) {
         return AccountSyncStatus.UNKNOWN
     }
     return if (status.pendingUploads > 0 ||

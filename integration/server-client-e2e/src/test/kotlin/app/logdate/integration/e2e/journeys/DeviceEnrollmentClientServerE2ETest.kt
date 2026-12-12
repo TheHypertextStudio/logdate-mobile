@@ -30,7 +30,8 @@ class DeviceEnrollmentClientServerE2ETest {
                 val enrollmentClient = DeviceEnrollmentApiClient(httpClient, config)
                 val owner = apiClient.createAccountWithSyntheticPasskey("reject_${Random.nextInt(100000, 999999)}").data
                 val publicKey = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32) { it.toByte() })
-                val claimSecret = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32) { (it + 40).toByte() })
+                val claimSecret =
+                    Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32) { (it + 40).toByte() })
                 val request =
                     enrollmentClient.createFromPhone(
                         deviceName = "Alice's Mac",
@@ -72,7 +73,8 @@ class DeviceEnrollmentClientServerE2ETest {
                 val owner = apiClient.createAccountWithSyntheticPasskey("mac_${Random.nextInt(100000, 999999)}").data
                 val other = apiClient.createAccountWithSyntheticPasskey("other_${Random.nextInt(100000, 999999)}").data
                 val publicKey = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32) { it.toByte() })
-                val claimSecret = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32) { (it + 40).toByte() })
+                val claimSecret =
+                    Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32) { (it + 40).toByte() })
                 val request =
                     enrollmentClient.createFromPhone(
                         deviceName = "Alice's Mac",
@@ -116,13 +118,22 @@ class DeviceEnrollmentClientServerE2ETest {
                         .getValue("status")
                         .jsonPrimitive.content,
                 )
-                enrollmentClient.approve(request.id, request.confirmationCode, "opaque-encrypted-key-and-session", owner.tokens.accessToken)
+                enrollmentClient
+                    .approve(
+                        request.id,
+                        request.confirmationCode,
+                        "opaque-encrypted-key-and-session",
+                        owner.tokens.accessToken,
+                    )
                 val approved = claim()
                 assertEquals(HttpStatusCode.OK, approved.status)
                 val payload = Json.parseToJsonElement(approved.bodyAsText()).jsonObject
                 assertEquals(owner.account.id.toString(), payload.getValue("accountId").jsonPrimitive.content)
                 assertEquals("approved", payload.getValue("status").jsonPrimitive.content)
-                assertEquals("opaque-encrypted-key-and-session", payload.getValue("encryptedEnvelope").jsonPrimitive.content)
+                assertEquals(
+                    "opaque-encrypted-key-and-session",
+                    payload.getValue("encryptedEnvelope").jsonPrimitive.content,
+                )
                 assertEquals(payload, Json.parseToJsonElement(claim().bodyAsText()).jsonObject)
                 val consumed =
                     httpClient.post("$baseUrl/device-enrollments/${request.id}/consume") {

@@ -52,9 +52,11 @@ internal class AtprotoReconnectService(
     private suspend fun externalDid(accountId: Uuid): AtprotoDid {
         val account =
             accounts.findById(accountId)?.takeIf {
-                it.isActive && it.moderation == null && it.identityKind == AccountIdentityKind.EXTERNAL && it.hasSupportedSessionIdentity()
+                it.isActive && it.moderation == null && it.identityKind == AccountIdentityKind.EXTERNAL &&
+                    it.hasSupportedSessionIdentity()
             } ?: throw AtprotoConnectionFailure(ConnectionFailureKind.INELIGIBLE)
-        return AtprotoDid.parse(account.did.orEmpty()).getOrNull() ?: throw AtprotoConnectionFailure(ConnectionFailureKind.INELIGIBLE)
+        return AtprotoDid.parse(account.did.orEmpty()).getOrNull()
+            ?: throw AtprotoConnectionFailure(ConnectionFailureKind.INELIGIBLE)
     }
 
     private fun invalid(): Nothing = throw AtprotoConnectionFailure(ConnectionFailureKind.RECONNECT_INVALID)

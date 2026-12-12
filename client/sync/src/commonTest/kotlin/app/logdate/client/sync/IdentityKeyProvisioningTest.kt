@@ -156,7 +156,10 @@ class IdentityKeyProvisioningTest {
 
             manager.fullSync()
 
-            assertFalse(identityKeyManager.hasIdentityKey(), "A key must never be minted when the account already has cloud data")
+            assertFalse(
+                identityKeyManager.hasIdentityKey(),
+                "A key must never be minted when the account already has cloud data",
+            )
             assertTrue(recoveryStore.isNeeded(), "Sync should record that this device needs its recovery phrase")
             assertEquals(SyncPausedReason.NEEDS_RECOVERY_PHRASE, manager.getSyncStatus().pausedReason)
         }
@@ -168,9 +171,13 @@ class IdentityKeyProvisioningTest {
             val api =
                 fakeCloudApiClient {
                     getJournalChangesResponse =
-                        Result.success(JournalChangesResponse(changes = listOf(), deletions = listOf(), lastTimestamp = 0L))
+                        Result.success(
+                            JournalChangesResponse(changes = listOf(), deletions = listOf(), lastTimestamp = 0L),
+                        )
                     getContentChangesResponse =
-                        Result.success(ContentChangesResponse(changes = listOf(), deletions = listOf(), lastTimestamp = 0L))
+                        Result.success(
+                            ContentChangesResponse(changes = listOf(), deletions = listOf(), lastTimestamp = 0L),
+                        )
                 }
             val recoveryStore = InMemoryIdentityRecoveryNeededStore()
             val manager =
@@ -182,7 +189,10 @@ class IdentityKeyProvisioningTest {
 
             manager.fullSync()
 
-            assertTrue(identityKeyManager.hasIdentityKey(), "A genuinely new, empty account should still provision its first key")
+            assertTrue(
+                identityKeyManager.hasIdentityKey(),
+                "A genuinely new, empty account should still provision its first key",
+            )
             assertFalse(recoveryStore.isNeeded())
         }
 
@@ -196,7 +206,12 @@ class IdentityKeyProvisioningTest {
             metadata.updateLastSyncTime(EntityType.JOURNAL, Instant.fromEpochMilliseconds(500))
             val cryptoManager = TestCryptoManager()
             val mediaKeyProvider =
-                MediaPayloadKeyProvider(InMemorySecureStorage(), cryptoManager, identityKeyManager, KeyDerivation(cryptoManager))
+                MediaPayloadKeyProvider(
+                    InMemorySecureStorage(),
+                    cryptoManager,
+                    identityKeyManager,
+                    KeyDerivation(cryptoManager),
+                )
             val unreadableStore = InMemoryUnreadableCloudRecordStore()
             unreadableStore.record(EntityType.NOTE, listOf(kotlin.uuid.Uuid.random()))
             val useCase =
@@ -292,7 +307,10 @@ class IdentityKeyProvisioningTest {
                 object : IdentityKeyBackupStore by backing {
                     override suspend fun writePhrase(phrase: String) {
                         backing.writePhrase(phrase)
-                        if (switchOnWrite) session.saveSession(UserSession("other-token", "other-refresh", "other-account"))
+                        if (switchOnWrite) {
+                            session
+                                .saveSession(UserSession("other-token", "other-refresh", "other-account"))
+                        }
                     }
                 }
             val storage = InMemorySecureStorage()
@@ -316,7 +334,10 @@ class IdentityKeyProvisioningTest {
                 )
 
             val error = useCase(List(12) { "replacement-$it" }).exceptionOrNull()
-            assertEquals(RecoveryPhraseVerificationReason.UNAVAILABLE, (error as RecoveryPhraseVerificationException).reason)
+            assertEquals(
+                RecoveryPhraseVerificationReason.UNAVAILABLE,
+                (error as RecoveryPhraseVerificationException).reason,
+            )
             assertTrue(recovery.isNeeded())
             assertEquals(syncTime, metadata.getLastSyncTime(EntityType.JOURNAL))
             assertFalse(identity.canUseForAccount("other-account"))
@@ -344,7 +365,10 @@ class IdentityKeyProvisioningTest {
                 )
 
             val error = useCase(List(12) { "replacement-$it" }).exceptionOrNull()
-            assertEquals(RecoveryPhraseVerificationReason.MISMATCH, (error as RecoveryPhraseVerificationException).reason)
+            assertEquals(
+                RecoveryPhraseVerificationReason.MISMATCH,
+                (error as RecoveryPhraseVerificationException).reason,
+            )
             assertContentEquals(originalKey, identity.getIdentityKey())
         }
 
@@ -384,7 +408,12 @@ class IdentityKeyProvisioningTest {
             val mediaSecureStorage = InMemorySecureStorage()
             val cryptoManager = TestCryptoManager()
             val mediaKeyProvider =
-                MediaPayloadKeyProvider(mediaSecureStorage, cryptoManager, identityKeyManager, KeyDerivation(cryptoManager))
+                MediaPayloadKeyProvider(
+                    mediaSecureStorage,
+                    cryptoManager,
+                    identityKeyManager,
+                    KeyDerivation(cryptoManager),
+                )
             // Seed a stale cached media key, the way a real device would have one before its local
             // state (and thus this cache) was wiped by the reinstall that also emptied SecureStorage.
             mediaSecureStorage.putBytes(MEDIA_PAYLOAD_KEY_STORAGE_KEY, ByteArray(32) { it.toByte() })
@@ -412,7 +441,10 @@ class IdentityKeyProvisioningTest {
                 recoveryStore.isNeeded(),
                 "A usable backup must win over pausing for NEEDS_RECOVERY_PHRASE, even though the account has cloud data",
             )
-            assertNull(metadata.getLastSyncTime(EntityType.JOURNAL), "Download cursors must reset after a silent restore")
+            assertNull(
+                metadata.getLastSyncTime(EntityType.JOURNAL),
+                "Download cursors must reset after a silent restore",
+            )
             assertNull(
                 mediaSecureStorage.getBytes(MEDIA_PAYLOAD_KEY_STORAGE_KEY),
                 "The stale cached media key must be forgotten after a silent restore",

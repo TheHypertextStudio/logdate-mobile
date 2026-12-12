@@ -50,7 +50,11 @@ class EntryCreationBaseShapeTest {
             resolved.forEach { (shared, actualButton, large) ->
                 val sharedRounded = assertIs<Outline.Rounded>(shared).roundRect
                 val buttonRounded = assertIs<Outline.Rounded>(actualButton).roundRect
-                assertEquals(buttonRounded, sharedRounded, "Compact source and destination must start from the actual button shape")
+                assertEquals(
+                    buttonRounded,
+                    sharedRounded,
+                    "Compact source and destination must start from the actual button shape",
+                )
                 assertNotEquals(
                     assertIs<Outline.Rounded>(large).roundRect,
                     sharedRounded,

@@ -64,7 +64,10 @@ fun RewindCoverCard(
     val onBackground = if (rewind.rewindAvailable) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
 
     val typographicCover = rewind.rewindAvailable && rewind.heroImageUri == null
-    Column(modifier, verticalArrangement = if (typographicCover) Arrangement.spacedBy(Spacing.xl) else Arrangement.SpaceBetween) {
+    Column(
+        modifier,
+        verticalArrangement = if (typographicCover) Arrangement.spacedBy(Spacing.xl) else Arrangement.SpaceBetween,
+    ) {
         FlowRow(
             horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
             verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
@@ -95,7 +98,9 @@ private fun RewindCoverDates(
     ) {
         val dateColor = onBackground.copy(alpha = if (rewind.rewindAvailable) 0.85f else 1f)
         val dominantActivity = rewind.dominantActivity
-        Presence(value = dominantActivity?.takeIf { rewind.rewindAvailable }, axis = PresenceAxis.Horizontal) { activity ->
+        Presence(value = dominantActivity?.takeIf { rewind.rewindAvailable }, axis = PresenceAxis.Horizontal) {
+            activity,
+            ->
             Icon(
                 painter = activityTypeIcon(activity),
                 contentDescription = null,

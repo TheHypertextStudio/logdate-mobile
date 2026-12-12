@@ -104,7 +104,9 @@ fun ConnectedAssistantsContent(
         } else {
             item(key = "connected") { AssistantSectionLabel(stringResource(Res.string.assistants_connected)) }
             assistants.forEach { assistant ->
-                item(key = assistant.id) { ConnectedAssistantCard(assistant, onClick = { onOpenAssistant(assistant.id) }) }
+                item(key = assistant.id) {
+                    ConnectedAssistantCard(assistant, onClick = { onOpenAssistant(assistant.id) })
+                }
             }
         }
         androidAssistants?.let { allowed ->
@@ -146,7 +148,11 @@ private fun AssistantsHero(onCopyConnectorLink: () -> Unit) {
                 contentPadding = ButtonDefaults.MediumContentPadding,
                 modifier = Modifier.padding(top = Spacing.sm).heightIn(min = ButtonDefaults.MediumContainerHeight),
             ) {
-                Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(ButtonDefaults.MediumIconSize))
+                Icon(
+                    Icons.Rounded.ContentCopy,
+                    contentDescription = null,
+                    modifier = Modifier.size(ButtonDefaults.MediumIconSize),
+                )
                 Text(
                     stringResource(Res.string.assistants_copy_link),
                     style = MaterialTheme.typography.titleMedium,
@@ -167,7 +173,11 @@ private fun ConnectedAssistantCard(
     assistant: ConnectedAssistantSummary,
     onClick: () -> Unit,
 ) {
-    Surface(onClick = onClick, shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
@@ -176,7 +186,10 @@ private fun ConnectedAssistantCard(
             AssistantAvatar(assistant.name, 48.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Text(assistant.name, style = MaterialTheme.typography.titleMedium)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
                     AssistantCapabilityIcons(assistant.capabilities)
                     Text(
                         assistant.lastUsedLabel?.let { stringResource(Res.string.assistants_used, it) }
@@ -200,7 +213,11 @@ private fun AndroidAssistantsCard(
     allowed: Set<AssistantCapability>,
     onClick: () -> Unit,
 ) {
-    Surface(onClick = onClick, shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
@@ -234,14 +251,20 @@ private fun AssistantsAvailability(
 ) {
     ContentSwap(targetState = anytimeAccess, contentKey = { it == null }, label = "AssistantsAvailability") { access ->
         if (access == null) {
-            AssistantFact(Icons.Rounded.Laptop, stringResource(Res.string.assistants_device_only, deviceName), Modifier.padding(Spacing.sm))
+            AssistantFact(
+                Icons.Rounded.Laptop,
+                stringResource(Res.string.assistants_device_only, deviceName),
+                Modifier.padding(Spacing.sm),
+            )
         } else {
             var explained by rememberSaveable { mutableStateOf(false) }
             AssistantToggleTile(
                 icon = Icons.Rounded.Bedtime,
                 title = stringResource(Res.string.assistants_anytime_title, deviceName),
                 subtitle =
-                    stringResource(if (changing) Res.string.assistants_anytime_updating else Res.string.assistants_anytime_description),
+                    stringResource(
+                        if (changing) Res.string.assistants_anytime_updating else Res.string.assistants_anytime_description,
+                    ),
                 checked = access,
                 enabled = !changing,
                 onCheckedChange = onAnytimeAccessChange,
@@ -255,7 +278,9 @@ private fun AssistantsAvailability(
                             modifier = Modifier.padding(top = Spacing.sm),
                         )
                     }
-                    TextButton(onClick = { explained = !explained }) { Text(stringResource(Res.string.assistants_anytime_how)) }
+                    TextButton(onClick = { explained = !explained }) {
+                        Text(stringResource(Res.string.assistants_anytime_how))
+                    }
                     Presence(visible = explained) {
                         Text(
                             stringResource(Res.string.assistants_anytime_explanation),
@@ -331,7 +356,14 @@ fun ConnectedAssistantContent(
             }
         }
         item(key = "access-label") { AssistantSectionLabel(stringResource(Res.string.assistant_can_see_and_do)) }
-        assistantAccessTiles(offered, journals, access, enabled = !disconnecting, onAccessChange, showGroupLabels = false)
+        assistantAccessTiles(
+            offered,
+            journals,
+            access,
+            enabled = !disconnecting,
+            onAccessChange,
+            showGroupLabels = false,
+        )
         item(key = "disconnect") {
             Column(Modifier.padding(top = Spacing.md), verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
                 Presence(value = failure?.takeIf { !disconnecting }) { shown ->
@@ -349,7 +381,9 @@ fun ConnectedAssistantContent(
                     modifier = Modifier.fillMaxWidth().heightIn(min = ButtonDefaults.MediumContainerHeight),
                 ) {
                     Text(
-                        stringResource(if (disconnecting) Res.string.assistant_disconnecting else Res.string.assistant_disconnect),
+                        stringResource(
+                            if (disconnecting) Res.string.assistant_disconnecting else Res.string.assistant_disconnect,
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                     )
                 }
@@ -375,7 +409,11 @@ private fun AssistantActivityRow(entry: AssistantActivity) {
         )
         Column(Modifier.weight(1f)) {
             Text(entry.description, style = MaterialTheme.typography.bodyLarge)
-            Text(entry.timeLabel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                entry.timeLabel,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

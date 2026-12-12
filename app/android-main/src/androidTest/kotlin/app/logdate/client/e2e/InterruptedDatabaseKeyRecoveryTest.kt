@@ -83,7 +83,15 @@ class InterruptedDatabaseKeyRecoveryTest {
                     attempts++
                     val database =
                         try {
-                            CipherDatabase.openDatabase(file.absolutePath, candidate, null, CipherDatabase.OPEN_READONLY, null, null)
+                            CipherDatabase
+                                .openDatabase(
+                                    file.absolutePath,
+                                    candidate,
+                                    null,
+                                    CipherDatabase.OPEN_READONLY,
+                                    null,
+                                    null,
+                                )
                         } catch (_: android.database.sqlite.SQLiteException) {
                             continue
                         }

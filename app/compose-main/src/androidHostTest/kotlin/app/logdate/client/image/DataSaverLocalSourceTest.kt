@@ -20,9 +20,10 @@ class DataSaverLocalSourceTest {
 
     @Test
     fun `network and unknown sources are not local`() {
-        listOf("https://cloud.logdate.app/media/abc", "http://example.test/a.jpg", "ph://ABC/L0/001", "media/a.jpg", "").forEach { source ->
-            assertFalse(source.isLocalMediaSource(), source)
-        }
+        listOf("https://cloud.logdate.app/media/abc", "http://example.test/a.jpg", "ph://ABC/L0/001", "media/a.jpg", "")
+            .forEach { source ->
+                assertFalse(source.isLocalMediaSource(), source)
+            }
         assertFalse(null.isLocalMediaSource())
     }
 }

@@ -89,7 +89,9 @@ class SpaceMediaReferenceTest {
                 .blob.ref.cid.value,
         )
         val notYet =
-            assertFailsWith<SpaceRecordMappingException> { SpaceMediaResolver.mediaFor("file:///a.m4a", "app.logdate.journal.entry/n1") }
+            assertFailsWith<SpaceRecordMappingException> {
+                SpaceMediaResolver.mediaFor("file:///a.m4a", "app.logdate.journal.entry/n1")
+            }
         assertTrue(notYet.retryable)
         val media = SpaceMediaReference.parse(uploaded)!!.toMedia("o")
         assertEquals(uploaded, SpaceMediaResolver.downloaded(contentId, media))

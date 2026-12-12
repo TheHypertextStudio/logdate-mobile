@@ -51,7 +51,8 @@ internal class SpaceHistoryStore(
         requireOwner(ownerId)
         val existing = items.firstOrNull { it.id == record.id }
         if (existing?.deleted == true && !record.deleted) return
-        val observedAt = payloadTime(record) ?: record.observedAtMillis ?: if (record.deleted) existing?.observedAtMillis else null
+        val observedAt =
+            payloadTime(record) ?: record.observedAtMillis ?: if (record.deleted) existing?.observedAtMillis else null
         val stored = record.copy(observedAtMillis = observedAt)
         if (existing == null) items += stored else items[items.indexOf(existing)] = stored
     }
@@ -94,7 +95,14 @@ internal class SpaceHistoryStore(
         val existing = items.firstOrNull { it.id == id } ?: return
         items[items.indexOf(existing)] =
             existing.copy(
-                dirty = if (existing.deviceVersion == deviceVersion && serverVersion >= existing.serverVersion) false else existing.dirty,
+                dirty =
+                    if (existing.deviceVersion == deviceVersion &&
+                        serverVersion >= existing.serverVersion
+                    ) {
+                        false
+                    } else {
+                        existing.dirty
+                    },
                 serverVersion = maxOf(existing.serverVersion, serverVersion),
             )
     }

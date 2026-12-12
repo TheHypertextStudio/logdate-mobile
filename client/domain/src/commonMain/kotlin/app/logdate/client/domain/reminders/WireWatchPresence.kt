@@ -30,7 +30,8 @@ class WireWatchPresence(
                 null
             } ?: return Presence()
         if (bytes.size > WearProtocol.MAX_STATE_BYTES || !isCurrent(context)) return Presence()
-        val decoded = WearJson.decode(bytes, 1, PresenceResponse.serializer()) as? Decoded.Supported ?: return Presence()
+        val decoded =
+            WearJson.decode(bytes, 1, PresenceResponse.serializer()) as? Decoded.Supported ?: return Presence()
         return decoded.value.takeIf { it.context == context }?.presence ?: Presence()
     }
 }

@@ -34,7 +34,8 @@ class RestoreCredentialStrictAuthenticationTest {
     fun `strict authentication validates base64url encoding of payload fields`() =
         runBlocking<Unit> {
             val repository = mockk<RestoreCredentialRepository>()
-            val service = RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = true)
+            val service =
+                RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = true)
             val validId = encodeBase64Url(byteArrayOf(1, 2))
             val stored =
                 StoredRestoreCredentialData(
@@ -99,7 +100,8 @@ class RestoreCredentialStrictAuthenticationTest {
             coEvery { repository.findByCredentialId(credentialId) } returns stored
             every { converter.convert(stored.publicKey) } returns attestedCredentialData
 
-            val service = RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = true)
+            val service =
+                RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = true)
             setPrivateField(service, "webAuthnManager", manager)
             setPrivateField(service, "attestedCredentialDataConverter", converter)
 
@@ -123,7 +125,13 @@ class RestoreCredentialStrictAuthenticationTest {
                     PasskeyAuthenticationResponse(
                         id = credentialId,
                         rawId = credentialId,
-                        response = AuthenticatorAssertionResponse("*invalid*", encodeBase64Url("ad".encodeToByteArray()), "sig", null),
+                        response =
+                            AuthenticatorAssertionResponse(
+                                "*invalid*",
+                                encodeBase64Url("ad".encodeToByteArray()),
+                                "sig",
+                                null,
+                            ),
                     ),
                 )
             assertFalse(invalidCd.success)
@@ -168,7 +176,8 @@ class RestoreCredentialStrictAuthenticationTest {
             coEvery { repository.findByCredentialId(credentialId) } returns stored
             every { converter.convert(stored.publicKey) } throws DataConversionException("bad key")
 
-            val service = RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = true)
+            val service =
+                RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = true)
             setPrivateField(service, "webAuthnManager", manager)
             setPrivateField(service, "attestedCredentialDataConverter", converter)
 
@@ -214,11 +223,13 @@ class RestoreCredentialStrictAuthenticationTest {
             coEvery { repository.findByCredentialId(credentialId) } returns stored
             coEvery { repository.recordAuthentication(stored, 5L) } returns true
             every { converter.convert(stored.publicKey) } returns attestedCredentialData
-            every { manager.verify(any<AuthenticationRequest>(), any<AuthenticationParameters>()) } returns authenticationData
+            every { manager.verify(any<AuthenticationRequest>(), any<AuthenticationParameters>()) } returns
+                authenticationData
             every { authenticationData.authenticatorData } returns authDataObj
             every { authDataObj.signCount } returns 5L
 
-            val service = RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = true)
+            val service =
+                RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = true)
             setPrivateField(service, "webAuthnManager", manager)
             setPrivateField(service, "attestedCredentialDataConverter", converter)
 

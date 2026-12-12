@@ -66,4 +66,5 @@ internal fun conversionVectors(kind: String): List<ConversionVector> =
         }
 
 /** The vectors a 32-bit float carries exactly, which is what a device's accuracy, speed and bearing are. */
-internal fun ConversionVector.floatExact(): Boolean = input.isNaN() || input.isInfinite() || input.toFloat().toDouble() == input
+internal fun ConversionVector.floatExact(): Boolean =
+    input.isNaN() || input.isInfinite() || input.toFloat().toDouble() == input

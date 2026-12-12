@@ -46,7 +46,10 @@ public object IdentityAdoptionLocalCommitments {
                 .signatureGenerator()
         return generator.createSignFunction().use { function ->
             function.update(IdentityAdoptionEncoding.domain(domain))
-            for (value in values) function.update(IdentityAdoptionEncoding.frame(IdentityAdoptionEncoding.encode(value)))
+            for (value in values) {
+                function
+                    .update(IdentityAdoptionEncoding.frame(IdentityAdoptionEncoding.encode(value)))
+            }
             Bytes(function.signToByteArray())
         }
     }

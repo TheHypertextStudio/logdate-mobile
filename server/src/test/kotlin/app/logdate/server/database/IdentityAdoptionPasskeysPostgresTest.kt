@@ -58,7 +58,9 @@ class IdentityAdoptionPasskeysPostgresTest {
             val action = IdentityAdoptionPasskeys(web)
             val challenge = action.begin(account, decision).challenge
             val proof = PasskeyStepUpProof(challenge, key.assert(challenge))
-            assertFalse(IdentityAdoptionPasskeys(service(InMemoryPasskeyRepository())).verify(account, Uuid.random(), proof))
+            assertFalse(
+                IdentityAdoptionPasskeys(service(InMemoryPasskeyRepository())).verify(account, Uuid.random(), proof),
+            )
             assertTrue(action.verify(account, decision, proof))
         }
 

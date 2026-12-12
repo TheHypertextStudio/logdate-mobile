@@ -75,7 +75,9 @@ sealed interface DataUsageMode {
 fun DataUsageMode.shouldSyncMedia(): Boolean = this is DataUsageMode.Unrestricted
 
 /** True for Unrestricted and Conservative — text/metadata sync proceeds on cellular. */
-fun DataUsageMode.shouldSyncMetadata(): Boolean = this is DataUsageMode.Unrestricted || this is DataUsageMode.Conservative
+fun DataUsageMode.shouldSyncMetadata(): Boolean =
+    this is DataUsageMode.Unrestricted || this is DataUsageMode.Conservative
 
 /** True for Unrestricted and Conservative — AI calls allowed on cellular without Data Saver. */
-fun DataUsageMode.shouldAllowAICalls(): Boolean = this is DataUsageMode.Unrestricted || this is DataUsageMode.Conservative
+fun DataUsageMode.shouldAllowAICalls(): Boolean =
+    this is DataUsageMode.Unrestricted || this is DataUsageMode.Conservative

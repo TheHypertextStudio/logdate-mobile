@@ -94,7 +94,8 @@ class PhoneReminderDeliveryTest {
             }, { current && it == context }),
             WireReminderDeliveryPeer { _, _, bytes ->
                 deliveryCalls++
-                val request = (WearJson.decode(bytes, 1, ReminderDeliveryRequest.serializer()) as Decoded.Supported).value
+                val request =
+                    (WearJson.decode(bytes, 1, ReminderDeliveryRequest.serializer()) as Decoded.Supported).value
                 afterDelivery()
                 response?.let {
                     WearJson.encodeToBytes(
@@ -125,7 +126,15 @@ class PhoneReminderDeliveryTest {
             refreshWakingHours = refresh,
             preflight = {
                 PhoneReminderPreflight(
-                    { PhoneReminderEnvironment(state.audience, state.signals.enabled, false, TimeZone.UTC, state.clock.dayStartHour) },
+                    {
+                        PhoneReminderEnvironment(
+                            state.audience,
+                            state.signals.enabled,
+                            false,
+                            TimeZone.UTC,
+                            state.clock.dayStartHour,
+                        )
+                    },
                     budget,
                     history,
                     clock,
@@ -202,7 +211,8 @@ class PhoneReminderDeliveryTest {
             assertEquals(0, deliveryCalls)
         }
 
-    private val walkJustEnded = AgreedActivity(lastEnded = Activity(ActivityKind.MOVING, now - 40.minutes, now - 5.minutes))
+    private val walkJustEnded =
+        AgreedActivity(lastEnded = Activity(ActivityKind.MOVING, now - 40.minutes, now - 5.minutes))
 
     @Test
     fun unknownPresenceUsesThePhoneAfterClaimingTheDay() =

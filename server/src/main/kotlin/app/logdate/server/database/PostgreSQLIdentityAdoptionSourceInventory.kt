@@ -51,7 +51,10 @@ internal class PostgreSQLIdentityAdoptionSourceInventory(
             limit in 1..32 &&
                 (
                     cursor == null ||
-                        (cursor.size == table.keys.size && cursor.all { it.encodeToByteArray().size <= 4096 && '\u0000' !in it })
+                        (
+                            cursor.size == table.keys.size &&
+                                cursor.all { it.encodeToByteArray().size <= 4096 && '\u0000' !in it }
+                        )
                 ),
             IdentityAdoptionStagingFailure.INVALID_REQUEST,
         )
@@ -80,7 +83,16 @@ internal class PostgreSQLIdentityAdoptionSourceInventory(
             }
             val count = count(table, operation)
             val page = read(table, operation, cursor, limit)
-            IdentityAdoptionSourcePage(operation.id, operation.revision, generation, fenced, kind, count, page.first, page.second)
+            IdentityAdoptionSourcePage(
+                operation.id,
+                operation.revision,
+                generation,
+                fenced,
+                kind,
+                count,
+                page.first,
+                page.second,
+            )
         }
     }
 
@@ -134,16 +146,20 @@ internal class PostgreSQLIdentityAdoptionSourceInventory(
     }
 
     private fun Connection.generation(operation: IdentityAdoptionOperation): Long =
-        prepareStatement("SELECT hold_generation FROM identity_adoption_operations WHERE id = ? AND account_id = ?").use {
-            it.setString(1, operation.id)
-            it.setObject(2, operation.binding.accountId.toJavaUUID())
-            it.executeQuery().use { rows ->
-                stagingCheck(rows.next(), IdentityAdoptionStagingFailure.SOURCE_CHANGED)
-                rows.getLong(1).also { value ->
-                    stagingCheck(value > 0 && value <= operation.revision, IdentityAdoptionStagingFailure.SOURCE_CHANGED)
+        prepareStatement("SELECT hold_generation FROM identity_adoption_operations WHERE id = ? AND account_id = ?")
+            .use {
+                it.setString(1, operation.id)
+                it.setObject(2, operation.binding.accountId.toJavaUUID())
+                it.executeQuery().use { rows ->
+                    stagingCheck(rows.next(), IdentityAdoptionStagingFailure.SOURCE_CHANGED)
+                    rows.getLong(1).also { value ->
+                        stagingCheck(
+                            value > 0 && value <= operation.revision,
+                            IdentityAdoptionStagingFailure.SOURCE_CHANGED,
+                        )
+                    }
                 }
             }
-        }
 
     private fun Connection.count(
         table: IdentityAdoptionSourceTable,
@@ -161,7 +177,14 @@ internal class PostgreSQLIdentityAdoptionSourceInventory(
         table: IdentityAdoptionSourceTable,
         operation: IdentityAdoptionOperation,
     ) {
-        if (table.didOwner) setString(1, operation.binding.sourceDid) else setObject(1, operation.binding.accountId.toJavaUUID())
+        if (table.didOwner) {
+            setString(1, operation.binding.sourceDid)
+        } else {
+            setObject(
+                1,
+                operation.binding.accountId.toJavaUUID(),
+            )
+        }
     }
 
     private fun Connection.read(
@@ -184,7 +207,14 @@ internal class PostgreSQLIdentityAdoptionSourceInventory(
                 "octet_length($body)::bigint AS binary_size, encode(sha256($body), 'hex') AS binary_digest, $payload AS binary_payload"
             }
         val comparison = if (exact) "=" else ">"
-        val seek = if (cursor == null) "" else " AND (${table.keySql}) COLLATE \"C\" $comparison ?::text[] COLLATE \"C\""
+        val seek =
+            if (cursor ==
+                null
+            ) {
+                ""
+            } else {
+                " AND (${table.keySql}) COLLATE \"C\" $comparison ?::text[] COLLATE \"C\""
+            }
         val sql =
             "SELECT ${table.keySql} AS source_key, CASE WHEN octet_length(m.fields::text) <= $MAX_METADATA_BYTES " +
                 "THEN m.fields::text END AS metadata, ($nullColumns)::text AS sql_nulls, $binary FROM ${table.from} " +
@@ -226,7 +256,8 @@ internal class PostgreSQLIdentityAdoptionSourceInventory(
                     .map { it.jsonPrimitive.content }
                     .toSet()
             val size =
-                requireNotNull(metadata).encodeToByteArray().size.toLong() + rawNulls.encodeToByteArray().size + (binary?.bytes?.size ?: 0)
+                requireNotNull(metadata).encodeToByteArray().size.toLong() + rawNulls.encodeToByteArray().size +
+                    (binary?.bytes?.size ?: 0)
             stagingCheck(size <= MAX_PAGE_BYTES, IdentityAdoptionStagingFailure.UNSUPPORTED_SOURCE)
             if (bytes + size > MAX_PAGE_BYTES) return items to items.last().key
             val array = rows.getArray("source_key")
@@ -251,7 +282,10 @@ internal class PostgreSQLIdentityAdoptionSourceInventory(
             stagingCheck(table.name != "atproto_repo_blocks", IdentityAdoptionStagingFailure.SOURCE_CHANGED)
             return null
         }
-        stagingCheck(size >= 0 && (!table.returnBytes || size <= table.binaryLimit), IdentityAdoptionStagingFailure.UNSUPPORTED_SOURCE)
+        stagingCheck(
+            size >= 0 && (!table.returnBytes || size <= table.binaryLimit),
+            IdentityAdoptionStagingFailure.UNSUPPORTED_SOURCE,
+        )
         return IdentityAdoptionSourceBinary(
             size,
             rows.getString("binary_digest"),

@@ -17,8 +17,10 @@ internal object SpaceSchemaDocs {
                     mapOf(
                         "space" to SPACE_FIELD,
                         "rkey" to RKEY_FIELD,
-                        "record" to "An `app.logdate.crypto.sealed` envelope (see `Sealed`). Fields it doesn't define are refused.",
-                        "blobs" to "CIDs of the space blobs the record refers to, at most 64. Each must already be uploaded.",
+                        "record" to
+                            "An `app.logdate.crypto.sealed` envelope (see `Sealed`). Fields it doesn't define are refused.",
+                        "blobs" to
+                            "CIDs of the space blobs the record refers to, at most 64. Each must already be uploaded.",
                         "swapCid" to "Only write if the current record's CID equals this; otherwise `InvalidSwap`.",
                         "createOnly" to "Only write if no live record has this key; otherwise `InvalidSwap`.",
                     ),
@@ -36,14 +38,17 @@ internal object SpaceSchemaDocs {
                 SchemaDoc(
                     "What `app.logdate.space.putRecord` stored.",
                     mapOf(
-                        "cid" to "The stored record's CID. Send it as `swapCid` to change the record only if nobody else has.",
+                        "cid" to
+                            "The stored record's CID. Send it as `swapCid` to change the record only if nobody else has.",
                         "seq" to SEQ_FIELD,
                     ),
                 ),
             "DeleteRecordOutput" to
                 SchemaDoc(
                     "What `app.logdate.space.deleteRecord` did.",
-                    mapOf("seq" to "The deletion's sequence number, or the latest one when there was nothing to delete."),
+                    mapOf(
+                        "seq" to "The deletion's sequence number, or the latest one when there was nothing to delete.",
+                    ),
                 ),
             "GetRecordOutput" to
                 SchemaDoc(
@@ -78,8 +83,10 @@ internal object SpaceSchemaDocs {
                 SchemaDoc(
                     "Metadata-only acknowledgement lookup for an opaque upload identity in your own space.",
                     mapOf(
-                        "supported" to "True when this server implements durable upload identities; never inferred from a missing blob.",
-                        "receipt" to "Committed blob metadata, absent when this identity has not committed. No payload is returned.",
+                        "supported" to
+                            "True when this server implements durable upload identities; never inferred from a missing blob.",
+                        "receipt" to
+                            "Committed blob metadata, absent when this identity has not committed. No payload is returned.",
                     ),
                 ),
             "BlobUploadReceipt" to

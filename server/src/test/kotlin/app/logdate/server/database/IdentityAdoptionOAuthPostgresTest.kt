@@ -41,7 +41,10 @@ class IdentityAdoptionOAuthPostgresTest {
             assertTrue(store.complete(id, target))
             val repository = PostgreSQLIdentityAdoptionRepository(source)
             val service = IdentityAdoptionProposals(store, repository, clock)
-            val first = assertIs<IdentityAdoptionOutcome.Accepted<IdentityAdoptionOperation>>(service.exchange(binding, id, verifier)).value
+            val first =
+                assertIs<IdentityAdoptionOutcome.Accepted<IdentityAdoptionOperation>>(
+                    service.exchange(binding, id, verifier),
+                ).value
             assertEquals(binding.proposalId.toString(), first.id)
             assertEquals(target.toString(), first.binding.targetDid)
             assertEquals(IdentityAdoptionPhase.PREPARING, first.phase)
@@ -63,7 +66,14 @@ class IdentityAdoptionOAuthPostgresTest {
                     service.exchange(binding, id, verifier),
                 ).value
             assertIs<IdentityAdoptionOutcome.Accepted<IdentityAdoptionOperation>>(
-                repository.transition(binding.accountId, operation.id, operation.revision, IdentityAdoptionPhase.CANCELED, clock.now()),
+                repository
+                    .transition(
+                        binding.accountId,
+                        operation.id,
+                        operation.revision,
+                        IdentityAdoptionPhase.CANCELED,
+                        clock.now(),
+                    ),
             )
             assertEquals(
                 IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.INVALID_TRANSITION),
@@ -83,7 +93,9 @@ class IdentityAdoptionOAuthPostgresTest {
                 service.exchange(binding, id, "w".repeat(64)),
             )
             assertEquals(0, count("identity_adoption_operations"))
-            assertIs<IdentityAdoptionOutcome.Accepted<IdentityAdoptionOperation>>(service.exchange(binding, id, verifier))
+            assertIs<IdentityAdoptionOutcome.Accepted<IdentityAdoptionOperation>>(
+                service.exchange(binding, id, verifier),
+            )
         }
 
     @Test
@@ -100,7 +112,10 @@ class IdentityAdoptionOAuthPostgresTest {
                     ) = store.exchangeAdoption(id, verifier, binding).also { clock.time += 6.minutes }
                 }
             val service = IdentityAdoptionProposals(delayed, PostgreSQLIdentityAdoptionRepository(source), clock)
-            assertEquals(IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.PROOF_EXPIRED), service.exchange(binding, id, verifier))
+            assertEquals(
+                IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.PROOF_EXPIRED),
+                service.exchange(binding, id, verifier),
+            )
             assertEquals(0, count("identity_adoption_operations"))
         }
 
@@ -248,7 +263,9 @@ class IdentityAdoptionOAuthPostgresTest {
             assertTrue(store.complete(id, target))
             assertNotNull(store.exchangeAdoption(id, verifier, binding))
             source.blueskyTransaction {
-                createStatement().use { it.executeUpdate("UPDATE bluesky_sign_in_attempts SET expires_at = expires_at + INTERVAL '1 day'") }
+                createStatement().use {
+                    it.executeUpdate("UPDATE bluesky_sign_in_attempts SET expires_at = expires_at + INTERVAL '1 day'")
+                }
             }
             clock.time += 6.minutes
             assertNull(store.exchangeAdoption(id, verifier, binding))
@@ -324,7 +341,8 @@ class IdentityAdoptionOAuthPostgresTest {
                     check(it.executeUpdate() == 1)
                 }
             }
-            val binding = IdentityAdoptionOAuthBinding(owner.id, requireNotNull(owner.did), 0, "private-device", Uuid.random())
+            val binding =
+                IdentityAdoptionOAuthBinding(owner.id, requireNotNull(owner.did), 0, "private-device", Uuid.random())
             Fixture(source, clock, binding).block()
         }
 

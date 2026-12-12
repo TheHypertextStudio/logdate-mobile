@@ -19,7 +19,8 @@ class ReminderDayClaimsTest {
     private val phone = ReminderDayClaims(storage, PeerRole.PHONE)
     private val watch = ReminderDayClaims(FakeKeyValueStorage(), PeerRole.WATCH)
     private val context = PeerDeliveryContext(LinkWire.encodeKey(ByteArray(32) { 1 }), "phone", "watch", LinkMode.PAIR)
-    private val phoneClaim = ReminderDayClaim(context, LocalDate(2026, 10, 12), "00000000-0000-4000-8000-000000000001", PeerRole.PHONE)
+    private val phoneClaim =
+        ReminderDayClaim(context, LocalDate(2026, 10, 12), "00000000-0000-4000-8000-000000000001", PeerRole.PHONE)
     private val watchClaim = phoneClaim.copy(id = "00000000-0000-4000-8000-000000000002", role = PeerRole.WATCH)
 
     @Test
@@ -126,7 +127,12 @@ class ReminderDayClaimsTest {
             val results =
                 (1..20)
                     .map { n ->
-                        async { phone.begin(phoneClaim.copy(id = "00000000-0000-4000-8000-${n.toString().padStart(12, '0')}")) }
+                        async {
+                            phone
+                                .begin(
+                                    phoneClaim.copy(id = "00000000-0000-4000-8000-${n.toString().padStart(12, '0')}"),
+                                )
+                        }
                     }.awaitAll()
             assertEquals(1, results.count { it })
         }
@@ -160,9 +166,16 @@ class ReminderDayClaimsTest {
     @Test
     fun relinkingTheSameAccountDoesNotResetTodaysLimit() =
         runTest {
-            val cloud = context.copy(mode = LinkMode.CLOUD, accountId = "account", serverOrigin = "https://api.logdate.app")
+            val cloud =
+                context.copy(mode = LinkMode.CLOUD, accountId = "account", serverOrigin = "https://api.logdate.app")
             assertTrue(phone.grantPeer(watchClaim.copy(context = cloud)))
-            val relinked = cloud.copy(linkId = LinkWire.encodeKey(ByteArray(32) { 4 }), phoneNode = "new-phone", watchNode = "new-watch")
+            val relinked =
+                cloud
+                    .copy(
+                        linkId = LinkWire.encodeKey(ByteArray(32) { 4 }),
+                        phoneNode = "new-phone",
+                        watchNode = "new-watch",
+                    )
             assertFalse(phone.begin(phoneClaim.copy(context = relinked)))
             assertTrue(phone.begin(phoneClaim.copy(context = relinked, day = LocalDate(2026, 10, 13))))
         }
@@ -170,7 +183,8 @@ class ReminderDayClaimsTest {
     @Test
     fun anotherAccountOrServerHasItsOwnBudget() =
         runTest {
-            val cloud = context.copy(mode = LinkMode.CLOUD, accountId = "account", serverOrigin = "https://api.logdate.app")
+            val cloud =
+                context.copy(mode = LinkMode.CLOUD, accountId = "account", serverOrigin = "https://api.logdate.app")
             assertTrue(phone.grantPeer(watchClaim.copy(context = cloud)))
             assertTrue(phone.begin(phoneClaim.copy(context = cloud.copy(accountId = "another"))))
             assertTrue(phone.begin(phoneClaim.copy(context = cloud.copy(serverOrigin = "https://other.example"))))

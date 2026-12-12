@@ -20,7 +20,11 @@ class TestPasskeyStepUp : PasskeyStepUp {
     override suspend fun begin(accountId: Uuid): PasskeyAuthenticationOptions {
         val challenge = "step-up-${issued.size + 1}"
         issued[challenge] = accountId
-        return PasskeyAuthenticationOptions(challenge = challenge, rpId = "logdate.app", allowCredentials = listOf(CREDENTIAL_ID))
+        return PasskeyAuthenticationOptions(
+            challenge = challenge,
+            rpId = "logdate.app",
+            allowCredentials = listOf(CREDENTIAL_ID),
+        )
     }
 
     override suspend fun verify(

@@ -26,7 +26,8 @@ class AndroidMediaSourceOpener(
     private val context: Context,
     private val mediaFiles: MediaFileResolver = androidMediaFileResolver(context),
 ) : MediaSourceOpener {
-    override suspend fun open(reference: String): Source? = withContext(Dispatchers.IO) { openStream(reference)?.source() }
+    override suspend fun open(reference: String): Source? =
+        withContext(Dispatchers.IO) { openStream(reference)?.source() }
 
     private fun openStream(reference: String): InputStream? {
         val path = mediaFiles.filePath(reference) ?: return openContent(reference.toUri())

@@ -90,7 +90,8 @@ private val approvedNotices =
         IdentityPublishingNotices.RUN_STOPPED to "SERVER_IDENTITY_PUBLISHING_STOPPED",
         IdentityPublishingNotices.REFUSED_USAGE to "SERVER_IDENTITY_PUBLISHING_REFUSED_USAGE",
         IdentityPublishingNotices.REFUSED_PUBLISHING_OFF to "SERVER_IDENTITY_PUBLISHING_REFUSED_PUBLISHING_OFF",
-        IdentityPublishingNotices.REFUSED_DIRECTORY_UNCONFIRMED to "SERVER_IDENTITY_PUBLISHING_REFUSED_DIRECTORY_UNCONFIRMED",
+        IdentityPublishingNotices.REFUSED_DIRECTORY_UNCONFIRMED to
+            "SERVER_IDENTITY_PUBLISHING_REFUSED_DIRECTORY_UNCONFIRMED",
         IdentityPublishingNotices.REFUSED_NOT_PLC to "SERVER_IDENTITY_PUBLISHING_REFUSED_NOT_PLC",
         IdentityPublishingNotices.RUN_FAILED to "SERVER_IDENTITY_PUBLISHING_FAILED",
         IdentityPublishingNotices.ACCOUNT_FAILED to "SERVER_IDENTITY_PUBLISH_FAILED",
@@ -341,7 +342,11 @@ class SafeServerMessageConverter : ClassicConverter() {
     override fun convert(event: ILoggingEvent): String {
         if (event.loggerName == SERVER_LOG_NAME) {
             val text = event.formattedMessage
-            if (text in approvedNotices.values || text in setOf("SERVER_ERROR", "SERVER_WARNING", "SERVER_NOTICE")) return text
+            if (text in approvedNotices.values ||
+                text in setOf("SERVER_ERROR", "SERVER_WARNING", "SERVER_NOTICE")
+            ) {
+                return text
+            }
             if (isApprovedCountMessage(text)) return text
             if (IdentityPublishingNotices.isSummary(text)) return text
             validatedEvent(text)?.let { return it }

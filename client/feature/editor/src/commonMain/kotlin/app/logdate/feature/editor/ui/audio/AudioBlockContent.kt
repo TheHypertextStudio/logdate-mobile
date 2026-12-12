@@ -298,7 +298,8 @@ private fun ExpandedAudioContent(
                             val currentPositionMs = (block.duration * progress).toLong()
                             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                 phrases.forEachIndexed { index, utterance ->
-                                    val active = currentPositionMs >= utterance.startMs && currentPositionMs < utterance.endMs
+                                    val active =
+                                        currentPositionMs >= utterance.startMs && currentPositionMs < utterance.endMs
                                     Row(
                                         modifier =
                                             Modifier
@@ -313,7 +314,9 @@ private fun ExpandedAudioContent(
                                     ) {
                                         Text(
                                             utterance.text,
-                                            style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+                                            style =
+                                                MaterialTheme.typography.bodyLarge
+                                                    .copy(textDirection = TextDirection.Content),
                                             color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                         )
                                     }

@@ -22,7 +22,8 @@ class ExistingDidProvisioningTest {
                 val keyService = SigningKeyService(keys, "synthetic-test-key")
                 val service = AtprotoIdentityService(accounts, keyService, AtprotoIdentityConfig())
                 val id = Uuid.random()
-                val owner = Account(id, id.toHexString(), "Stored identity", did = storedDid, createdAt = Clock.System.now())
+                val owner =
+                    Account(id, id.toHexString(), "Stored identity", did = storedDid, createdAt = Clock.System.now())
                 assertTrue(accounts.create(owner))
                 assertFailsWith<IdentityLifecycleConflictException> { service.ensureIdentity(owner) }
                 assertEquals(owner, accounts.findById(id))

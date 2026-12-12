@@ -48,7 +48,8 @@ public object SealedRecordCodec {
         keys: SealingKeys,
         collection: String,
         rkey: String,
-    ): String = Base32.encode(SealingKeys.hmac(keys.indexKey, "$collection/$rkey".encodeToByteArray())).take(SEALED_RKEY_LENGTH)
+    ): String =
+        Base32.encode(SealingKeys.hmac(keys.indexKey, "$collection/$rkey".encodeToByteArray())).take(SEALED_RKEY_LENGTH)
 
     /** Seals [payload] for [space], written by [author]. */
     public suspend fun seal(
@@ -77,7 +78,9 @@ public object SealedRecordCodec {
                 throw e
             } catch (e: Exception) {
                 // The cause would quote the offending value, so it isn't attached.
-                throw SealedRecordException("The record holds a value a sealed record can't encode (${e::class.simpleName})")
+                throw SealedRecordException(
+                    "The record holds a value a sealed record can't encode (${e::class.simpleName})",
+                )
             }
         return SealedWrite(rkey, encrypt(keys, space, author, rkey, SealedPadding.pad(encoded), nonce))
     }
@@ -129,7 +132,12 @@ public object SealedRecordCodec {
             throw SealedRecordException("The envelope's ciphertext isn't a sealed size")
         }
         return try {
-            cipher(keys).decryptWithIv(record.nonce.toByteArray(), record.ciphertext.toByteArray(), aad(space, author, sealedRkey))
+            cipher(keys)
+                .decryptWithIv(
+                    record.nonce.toByteArray(),
+                    record.ciphertext.toByteArray(),
+                    aad(space, author, sealedRkey),
+                )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

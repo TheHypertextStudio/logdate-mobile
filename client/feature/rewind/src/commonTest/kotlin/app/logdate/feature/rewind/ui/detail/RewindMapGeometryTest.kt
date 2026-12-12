@@ -25,7 +25,10 @@ class RewindMapGeometryTest {
     }
 
     @Test fun emptyAndInvalidCoordinatesDoNotInventAMapLocation() {
-        val geometry = rewindMapGeometry(listOf(MapPanelPoint(Double.NaN, 0.0), MapPanelPoint(91.0, 0.0), MapPanelPoint(0.0, 181.0)))
+        val geometry =
+            rewindMapGeometry(
+                listOf(MapPanelPoint(Double.NaN, 0.0), MapPanelPoint(91.0, 0.0), MapPanelPoint(0.0, 181.0)),
+            )
         assertTrue(geometry.points.isEmpty())
         assertTrue(rewindMapGeometry(emptyList()).points.isEmpty())
     }

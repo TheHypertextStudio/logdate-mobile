@@ -20,6 +20,7 @@ internal suspend fun MemoryRecallData.toWidgetStateWithAudio(
     val base = toWidgetState(dateFormatted = date.formatForDisplay(context))
     if (WidgetContentType.AUDIO !in contentTypes || base.summary.isNotBlank() || base.thumbnailUri != null) return base
     val audio = notesRepository.getNotesForDay(date).filterIsInstance<JournalNote.Audio>().firstOrNull() ?: return base
-    val transcript = runCatching { transcriptionRepository.getTranscription(audio.uid)?.displayText() }.getOrNull().orEmpty()
+    val transcript =
+        runCatching { transcriptionRepository.getTranscription(audio.uid)?.displayText() }.getOrNull().orEmpty()
     return base.copy(summary = transcript.take(160), audioNoteId = audio.uid.toString(), audioUri = audio.mediaRef)
 }

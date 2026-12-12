@@ -9,4 +9,5 @@ import androidx.compose.runtime.Composable
  * a non-foldable state.
  */
 @Composable
-actual fun rememberFoldableLayoutInfo(): FoldableLayoutInfo = LocalFoldableLayoutInfoOverride.current ?: FoldableLayoutInfo()
+actual fun rememberFoldableLayoutInfo(): FoldableLayoutInfo =
+    LocalFoldableLayoutInfoOverride.current ?: FoldableLayoutInfo()

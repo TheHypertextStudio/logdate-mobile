@@ -15,7 +15,11 @@ class WindowMessagesTest {
     fun `resync messages preserve the exact link audience`() {
         val request = WindowResyncRequest(context = peer)
         val response =
-            WindowResyncResponse(context = peer, members = listOf(WindowMemberRef(RecordKind.NOTE, id.toString(), 5)), publishedAt = 9)
+            WindowResyncResponse(
+                context = peer,
+                members = listOf(WindowMemberRef(RecordKind.NOTE, id.toString(), 5)),
+                publishedAt = 9,
+            )
         assertEquals(
             Decoded.Supported(request),
             WearJson.decode(
@@ -42,7 +46,12 @@ class WindowMessagesTest {
     @Test
     fun `a resync answer from a newer phone is unsupported`() {
         assertIs<Decoded.Unsupported>(
-            WearJson.decode("""{"schema":3,"members":[],"publishedAt":1}""", WearProtocol.WINDOW_SCHEMA, WindowResyncResponse.serializer()),
+            WearJson
+                .decode(
+                    """{"schema":3,"members":[],"publishedAt":1}""",
+                    WearProtocol.WINDOW_SCHEMA,
+                    WindowResyncResponse.serializer(),
+                ),
         )
     }
 
@@ -62,7 +71,11 @@ class WindowMessagesTest {
     @Test
     fun `a removal carries both its timestamp and exact audience`() {
         assertEquals(
-            mapOf("removedAt" to "7", "context" to WearJson.encode(PeerDeliveryContext.serializer(), peer), "windowRevision" to "1"),
+            mapOf(
+                "removedAt" to "7",
+                "context" to WearJson.encode(PeerDeliveryContext.serializer(), peer),
+                "windowRevision" to "1",
+            ),
             WindowTombstoneDataMap.toDataMap(7, peer, 1),
         )
     }

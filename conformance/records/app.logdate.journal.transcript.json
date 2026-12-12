@@ -21,26 +21,136 @@
   "valid": [
     {
       "name": "minimal",
-      "record": {"$type":"app.logdate.journal.transcript","entry":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"blockId":"Pancakes at the lake","revision":7,"status":"pending"},
+      "record": {
+        "$type": "app.logdate.journal.transcript",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "blockId": "Pancakes at the lake",
+        "revision": 7,
+        "status": "pending"
+      },
       "dagCbor": "a5652474797065781e6170702e6c6f67646174652e6a6f75726e616c2e7472616e73637269707465656e747279a264726b65796d336a7a6663696a706a327a32616a636f6c6c656374696f6e78196170702e6c6f67646174652e6a6f75726e616c2e656e747279667374617475736770656e64696e6767626c6f636b49647450616e63616b657320617420746865206c616b65687265766973696f6e07",
       "cid": "bafyreidwo43mqnrn2vmrsro7atxff25g2eyn3dlmmpesfqaladt7em55wq"
     },
     {
       "name": "every-field",
-      "record": {"$type":"app.logdate.journal.transcript","entry":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"blockId":"Pancakes at the lake","language":"en","segments":[{"id":"b1","startMs":7,"endMs":7,"text":"Pancakes at the lake","words":[{"text":"Pancakes at the lake","normalizedText":"Pancakes at the lake","startMs":7,"endMs":7,"confidence":7,"speaker":"Pancakes at the lake"}],"speaker":"Pancakes at the lake","confidence":7,"source":"imported","final":true}],"speakers":[{"id":"b1","label":"Pancakes at the lake"}],"engine":{"name":"Lake house","modelId":"Pancakes at the lake","version":"Pancakes at the lake"},"soundTags":[{"name":"Lake house","startMs":7,"durationMs":7,"confidence":7}],"revision":7,"status":"pending","createdAt":"2026-10-16T18:30:00.000Z","updatedAt":"2026-10-16T18:30:00.000Z"},
+      "record": {
+        "$type": "app.logdate.journal.transcript",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "blockId": "Pancakes at the lake",
+        "language": "en",
+        "segments": [
+          {
+            "id": "b1",
+            "startMs": 7,
+            "endMs": 7,
+            "text": "Pancakes at the lake",
+            "words": [
+              {
+                "text": "Pancakes at the lake",
+                "normalizedText": "Pancakes at the lake",
+                "startMs": 7,
+                "endMs": 7,
+                "confidence": 7,
+                "speaker": "Pancakes at the lake"
+              }
+            ],
+            "speaker": "Pancakes at the lake",
+            "confidence": 7,
+            "source": "imported",
+            "final": true
+          }
+        ],
+        "speakers": [{ "id": "b1", "label": "Pancakes at the lake" }],
+        "engine": {
+          "name": "Lake house",
+          "modelId": "Pancakes at the lake",
+          "version": "Pancakes at the lake"
+        },
+        "soundTags": [{ "name": "Lake house", "startMs": 7, "durationMs": 7, "confidence": 7 }],
+        "revision": 7,
+        "status": "pending",
+        "createdAt": "2026-10-16T18:30:00.000Z",
+        "updatedAt": "2026-10-16T18:30:00.000Z"
+      },
       "dagCbor": "ac652474797065781e6170702e6c6f67646174652e6a6f75726e616c2e7472616e73637269707465656e747279a264726b65796d336a7a6663696a706a327a32616a636f6c6c656374696f6e78196170702e6c6f67646174652e6a6f75726e616c2e656e74727966656e67696e65a3646e616d656a4c616b6520686f757365676d6f64656c49647450616e63616b657320617420746865206c616b656776657273696f6e7450616e63616b657320617420746865206c616b65667374617475736770656e64696e6767626c6f636b49647450616e63616b657320617420746865206c616b65686c616e677561676562656e687265766973696f6e07687365676d656e747381a962696462623164746578747450616e63616b657320617420746865206c616b6565656e644d73076566696e616cf565776f72647381a664746578747450616e63616b657320617420746865206c616b6565656e644d730767737065616b65727450616e63616b657320617420746865206c616b656773746172744d73076a636f6e666964656e6365076e6e6f726d616c697a6564546578747450616e63616b657320617420746865206c616b6566736f7572636568696d706f7274656467737065616b65727450616e63616b657320617420746865206c616b656773746172744d73076a636f6e666964656e63650768737065616b65727381a2626964626231656c6162656c7450616e63616b657320617420746865206c616b65696372656174656441747818323032362d31302d31365431383a33303a30302e3030305a69736f756e645461677381a4646e616d656a4c616b6520686f7573656773746172744d73076a636f6e666964656e6365076a6475726174696f6e4d7307697570646174656441747818323032362d31302d31365431383a33303a30302e3030305a",
       "cid": "bafyreib6uhvbb6tj676qgdcg7qjiccz6gjbsvonrsnih7ppqlwcfvhyd2e"
     },
     {
       "name": "unknown-field-from-a-newer-version",
-      "record": {"$type":"app.logdate.journal.transcript","entry":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"blockId":"Pancakes at the lake","revision":7,"status":"pending","unknownFutureField":"ignored"},
+      "record": {
+        "$type": "app.logdate.journal.transcript",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "blockId": "Pancakes at the lake",
+        "revision": 7,
+        "status": "pending",
+        "unknownFutureField": "ignored"
+      },
       "dagCbor": "a6652474797065781e6170702e6c6f67646174652e6a6f75726e616c2e7472616e73637269707465656e747279a264726b65796d336a7a6663696a706a327a32616a636f6c6c656374696f6e78196170702e6c6f67646174652e6a6f75726e616c2e656e747279667374617475736770656e64696e6767626c6f636b49647450616e63616b657320617420746865206c616b65687265766973696f6e0772756e6b6e6f776e4675747572654669656c646769676e6f726564",
       "cid": "bafyreiacngxxx5efkzcokwsdlyujcxnlpbg35ui6de73t7c6ao5yfnwszm",
       "modelRoundTrip": false
     },
     {
       "name": "example-journal-transcript",
-      "record": {"$type":"app.logdate.journal.transcript","entry":{"collection":"app.logdate.journal.entry","rkey":"3a1c2b4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"},"blockId":"b4","language":"en-US","segments":[{"id":"seg-0","startMs":0,"endMs":2400,"text":"Okay, everyone say hi to future us.","words":[{"text":"Okay,","normalizedText":"okay","startMs":0,"endMs":380,"confidence":961,"speaker":"s1"},{"text":"everyone","normalizedText":"everyone","startMs":420,"endMs":900,"confidence":948,"speaker":"s1"}],"speaker":"s1","confidence":942,"source":"cloudRefinement","final":true},{"id":"seg-1","startMs":2600,"endMs":3100,"text":"Hi!","speaker":"s2","source":"localLive","final":false}],"speakers":[{"id":"s1","label":"Speaker 1"},{"id":"s2","label":"Speaker 2"}],"engine":{"name":"LogDate Cloud","modelId":"speech-large-2","version":"2026.10"},"soundTags":[{"name":"laughter","startMs":2500,"durationMs":1800,"confidence":811}],"revision":7,"status":"refining","createdAt":"2026-10-10T14:04:02.000Z","updatedAt":"2026-10-10T14:06:40.000Z"},
+      "record": {
+        "$type": "app.logdate.journal.transcript",
+        "entry": {
+          "collection": "app.logdate.journal.entry",
+          "rkey": "3a1c2b4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+        },
+        "blockId": "b4",
+        "language": "en-US",
+        "segments": [
+          {
+            "id": "seg-0",
+            "startMs": 0,
+            "endMs": 2400,
+            "text": "Okay, everyone say hi to future us.",
+            "words": [
+              {
+                "text": "Okay,",
+                "normalizedText": "okay",
+                "startMs": 0,
+                "endMs": 380,
+                "confidence": 961,
+                "speaker": "s1"
+              },
+              {
+                "text": "everyone",
+                "normalizedText": "everyone",
+                "startMs": 420,
+                "endMs": 900,
+                "confidence": 948,
+                "speaker": "s1"
+              }
+            ],
+            "speaker": "s1",
+            "confidence": 942,
+            "source": "cloudRefinement",
+            "final": true
+          },
+          {
+            "id": "seg-1",
+            "startMs": 2600,
+            "endMs": 3100,
+            "text": "Hi!",
+            "speaker": "s2",
+            "source": "localLive",
+            "final": false
+          }
+        ],
+        "speakers": [
+          { "id": "s1", "label": "Speaker 1" },
+          { "id": "s2", "label": "Speaker 2" }
+        ],
+        "engine": { "name": "LogDate Cloud", "modelId": "speech-large-2", "version": "2026.10" },
+        "soundTags": [
+          { "name": "laughter", "startMs": 2500, "durationMs": 1800, "confidence": 811 }
+        ],
+        "revision": 7,
+        "status": "refining",
+        "createdAt": "2026-10-10T14:04:02.000Z",
+        "updatedAt": "2026-10-10T14:06:40.000Z"
+      },
       "dagCbor": "ac652474797065781e6170702e6c6f67646174652e6a6f75726e616c2e7472616e73637269707465656e747279a264726b6579782433613163326234642d356536662d346137622d386339642d3065316632613362346335646a636f6c6c656374696f6e78196170702e6c6f67646174652e6a6f75726e616c2e656e74727966656e67696e65a3646e616d656d4c6f674461746520436c6f7564676d6f64656c49646e7370656563682d6c617267652d326776657273696f6e67323032362e31306673746174757368726566696e696e6767626c6f636b4964626234686c616e677561676565656e2d5553687265766973696f6e07687365676d656e747382a9626964657365672d30647465787478234f6b61792c2065766572796f6e652073617920686920746f206675747572652075732e65656e644d731909606566696e616cf565776f72647382a66474657874654f6b61792c65656e644d7319017c67737065616b65726273316773746172744d73006a636f6e666964656e63651903c16e6e6f726d616c697a656454657874646f6b6179a664746578746865766572796f6e6565656e644d7319038467737065616b65726273316773746172744d731901a46a636f6e666964656e63651903b46e6e6f726d616c697a6564546578746865766572796f6e6566736f757263656f636c6f7564526566696e656d656e7467737065616b65726273316773746172744d73006a636f6e666964656e63651903aea7626964657365672d3164746578746348692165656e644d73190c1c6566696e616cf466736f75726365696c6f63616c4c69766567737065616b65726273326773746172744d73190a2868737065616b65727382a2626964627331656c6162656c69537065616b65722031a2626964627332656c6162656c69537065616b65722032696372656174656441747818323032362d31302d31305431343a30343a30322e3030305a69736f756e645461677381a4646e616d65686c617567687465726773746172744d731909c46a636f6e666964656e636519032b6a6475726174696f6e4d73190708697570646174656441747818323032362d31302d31305431343a30363a34302e3030305a",
       "cid": "bafyreigfmw3fhkvfpg7rrlhhijyxbd5dtglyugvomqu3fshe2qsx4d3ypm"
     }
@@ -48,98 +158,330 @@
   "invalid": [
     {
       "name": "wrong-record-type",
-      "record": {"$type":"app.logdate.not.this","entry":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"blockId":"Pancakes at the lake","revision":7,"status":"pending"},
-      "failure": {"kind":"wrong-record-type","path":"/$type"}
+      "record": {
+        "$type": "app.logdate.not.this",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "blockId": "Pancakes at the lake",
+        "revision": 7,
+        "status": "pending"
+      },
+      "failure": { "kind": "wrong-record-type", "path": "/$type" }
     },
     {
       "name": "missing-entry",
-      "record": {"$type":"app.logdate.journal.transcript","blockId":"Pancakes at the lake","revision":7,"status":"pending"},
-      "failure": {"kind":"missing-required","path":"/entry"}
+      "record": {
+        "$type": "app.logdate.journal.transcript",
+        "blockId": "Pancakes at the lake",
+        "revision": 7,
+        "status": "pending"
+      },
+      "failure": { "kind": "missing-required", "path": "/entry" }
     },
     {
       "name": "wrong-type-entry",
-      "record": {"$type":"app.logdate.journal.transcript","entry":"not the right type","blockId":"Pancakes at the lake","revision":7,"status":"pending"},
-      "failure": {"kind":"wrong-type","path":"/entry"}
+      "record": {
+        "$type": "app.logdate.journal.transcript",
+        "entry": "not the right type",
+        "blockId": "Pancakes at the lake",
+        "revision": 7,
+        "status": "pending"
+      },
+      "failure": { "kind": "wrong-type", "path": "/entry" }
     },
     {
       "name": "missing-entry-collection",
-      "record": {"$type":"app.logdate.journal.transcript","entry":{"rkey":"3jzfcijpj2z2a"},"blockId":"Pancakes at the lake","revision":7,"status":"pending"},
-      "failure": {"kind":"missing-required","path":"/entry/collection"}
+      "record": {
+        "$type": "app.logdate.journal.transcript",
+        "entry": { "rkey": "3jzfcijpj2z2a" },
+        "blockId": "Pancakes at the lake",
+        "revision": 7,
+        "status": "pending"
+      },
+      "failure": { "kind": "missing-required", "path": "/entry/collection" }
     },
     {
       "name": "wrong-type-entry-collection",
-      "record": {"$type":"app.logdate.journal.transcript","entry":{"collection":42,"rkey":"3jzfcijpj2z2a"},"blockId":"Pancakes at the lake","revision":7,"status":"pending"},
-      "failure": {"kind":"wrong-type","path":"/entry/collection"}
+      "record": {
+        "$type": "app.logdate.journal.transcript",
+        "entry": { "collection": 42, "rkey": "3jzfcijpj2z2a" },
+        "blockId": "Pancakes at the lake",
+        "revision": 7,
+        "status": "pending"
+      },
+      "failure": { "kind": "wrong-type", "path": "/entry/collection" }
     },
     {
       "name": "invalid-format-entry-collection",
-      "record": {"$type":"app.logdate.journal.transcript","entry":{"collection":"not an nsid","rkey":"3jzfcijpj2z2a"},"blockId":"Pancakes at the lake","revision":7,"status":"pending"},
-      "failure": {"kind":"invalid-format","path":"/entry/collection"}
+      "record": {
+        "$type": "app.logdate.journal.transcript",
+        "entry": { "collection": "not an nsid", "rkey": "3jzfcijpj2z2a" },
+        "blockId": "Pancakes at the lake",
+        "revision": 7,
+        "status": "pending"
+      },
+      "failure": { "kind": "invalid-format", "path": "/entry/collection" }
     },
     {
       "name": "invalid-format-entry-rkey",
-      "record": {"$type":"app.logdate.journal.transcript","entry":{"collection":"app.logdate.journal.entry","rkey":"a/b"},"blockId":"Pancakes at the lake","revision":7,"status":"pending"},
-      "failure": {"kind":"invalid-format","path":"/entry/rkey"}
+      "record": {
+        "$type": "app.logdate.journal.transcript",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "a/b" },
+        "blockId": "Pancakes at the lake",
+        "revision": 7,
+        "status": "pending"
+      },
+      "failure": { "kind": "invalid-format", "path": "/entry/rkey" }
     },
     {
       "name": "missing-blockId",
-      "record": {"$type":"app.logdate.journal.transcript","entry":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"revision":7,"status":"pending"},
-      "failure": {"kind":"missing-required","path":"/blockId"}
+      "record": {
+        "$type": "app.logdate.journal.transcript",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "revision": 7,
+        "status": "pending"
+      },
+      "failure": { "kind": "missing-required", "path": "/blockId" }
     },
     {
       "name": "too-long-blockId",
-      "record": {"$type":"app.logdate.journal.transcript","entry":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"blockId":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","revision":7,"status":"pending"},
-      "failure": {"kind":"too-long","path":"/blockId"}
+      "record": {
+        "$type": "app.logdate.journal.transcript",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "blockId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "revision": 7,
+        "status": "pending"
+      },
+      "failure": { "kind": "too-long", "path": "/blockId" }
     },
     {
       "name": "invalid-format-language",
-      "record": {"$type":"app.logdate.journal.transcript","entry":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"blockId":"Pancakes at the lake","revision":7,"status":"pending","language":"!!"},
-      "failure": {"kind":"invalid-format","path":"/language"}
+      "record": {
+        "$type": "app.logdate.journal.transcript",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "blockId": "Pancakes at the lake",
+        "revision": 7,
+        "status": "pending",
+        "language": "!!"
+      },
+      "failure": { "kind": "invalid-format", "path": "/language" }
     },
     {
       "name": "wrong-type-segments",
-      "record": {"$type":"app.logdate.journal.transcript","entry":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"blockId":"Pancakes at the lake","revision":7,"status":"pending","segments":"not the right type"},
-      "failure": {"kind":"wrong-type","path":"/segments"}
+      "record": {
+        "$type": "app.logdate.journal.transcript",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "blockId": "Pancakes at the lake",
+        "revision": 7,
+        "status": "pending",
+        "segments": "not the right type"
+      },
+      "failure": { "kind": "wrong-type", "path": "/segments" }
     },
     {
       "name": "wrong-type-segments-0-startMs",
-      "record": {"$type":"app.logdate.journal.transcript","entry":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"blockId":"Pancakes at the lake","revision":7,"status":"pending","segments":[{"id":"b1","startMs":"seven","endMs":7,"text":"Pancakes at the lake"}]},
-      "failure": {"kind":"wrong-type","path":"/segments/0/startMs"}
+      "record": {
+        "$type": "app.logdate.journal.transcript",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "blockId": "Pancakes at the lake",
+        "revision": 7,
+        "status": "pending",
+        "segments": [{ "id": "b1", "startMs": "seven", "endMs": 7, "text": "Pancakes at the lake" }]
+      },
+      "failure": { "kind": "wrong-type", "path": "/segments/0/startMs" }
     },
     {
       "name": "below-minimum-segments-0-startMs",
-      "record": {"$type":"app.logdate.journal.transcript","entry":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"blockId":"Pancakes at the lake","revision":7,"status":"pending","segments":[{"id":"b1","startMs":-1,"endMs":7,"text":"Pancakes at the lake"}]},
-      "failure": {"kind":"out-of-range","path":"/segments/0/startMs"}
+      "record": {
+        "$type": "app.logdate.journal.transcript",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "blockId": "Pancakes at the lake",
+        "revision": 7,
+        "status": "pending",
+        "segments": [{ "id": "b1", "startMs": -1, "endMs": 7, "text": "Pancakes at the lake" }]
+      },
+      "failure": { "kind": "out-of-range", "path": "/segments/0/startMs" }
     },
     {
       "name": "above-maximum-segments-0-words-0-confidence",
-      "record": {"$type":"app.logdate.journal.transcript","entry":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"blockId":"Pancakes at the lake","revision":7,"status":"pending","segments":[{"id":"b1","startMs":7,"endMs":7,"text":"Pancakes at the lake","words":[{"text":"Pancakes at the lake","startMs":7,"endMs":7,"confidence":1001}]}]},
-      "failure": {"kind":"out-of-range","path":"/segments/0/words/0/confidence"}
+      "record": {
+        "$type": "app.logdate.journal.transcript",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "blockId": "Pancakes at the lake",
+        "revision": 7,
+        "status": "pending",
+        "segments": [
+          {
+            "id": "b1",
+            "startMs": 7,
+            "endMs": 7,
+            "text": "Pancakes at the lake",
+            "words": [
+              { "text": "Pancakes at the lake", "startMs": 7, "endMs": 7, "confidence": 1001 }
+            ]
+          }
+        ]
+      },
+      "failure": { "kind": "out-of-range", "path": "/segments/0/words/0/confidence" }
     },
     {
       "name": "wrong-type-segments-0-final",
-      "record": {"$type":"app.logdate.journal.transcript","entry":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"blockId":"Pancakes at the lake","revision":7,"status":"pending","segments":[{"id":"b1","startMs":7,"endMs":7,"text":"Pancakes at the lake","final":"yes"}]},
-      "failure": {"kind":"wrong-type","path":"/segments/0/final"}
+      "record": {
+        "$type": "app.logdate.journal.transcript",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "blockId": "Pancakes at the lake",
+        "revision": 7,
+        "status": "pending",
+        "segments": [
+          { "id": "b1", "startMs": 7, "endMs": 7, "text": "Pancakes at the lake", "final": "yes" }
+        ]
+      },
+      "failure": { "kind": "wrong-type", "path": "/segments/0/final" }
     },
     {
       "name": "too-long-speakers",
-      "record": {"$type":"app.logdate.journal.transcript","entry":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"blockId":"Pancakes at the lake","revision":7,"status":"pending","speakers":[{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"},{"id":"b1","label":"Pancakes at the lake"}]},
-      "failure": {"kind":"too-long","path":"/speakers"}
+      "record": {
+        "$type": "app.logdate.journal.transcript",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "blockId": "Pancakes at the lake",
+        "revision": 7,
+        "status": "pending",
+        "speakers": [
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" },
+          { "id": "b1", "label": "Pancakes at the lake" }
+        ]
+      },
+      "failure": { "kind": "too-long", "path": "/speakers" }
     },
     {
       "name": "missing-revision",
-      "record": {"$type":"app.logdate.journal.transcript","entry":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"blockId":"Pancakes at the lake","status":"pending"},
-      "failure": {"kind":"missing-required","path":"/revision"}
+      "record": {
+        "$type": "app.logdate.journal.transcript",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "blockId": "Pancakes at the lake",
+        "status": "pending"
+      },
+      "failure": { "kind": "missing-required", "path": "/revision" }
     },
     {
       "name": "missing-status",
-      "record": {"$type":"app.logdate.journal.transcript","entry":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"blockId":"Pancakes at the lake","revision":7},
-      "failure": {"kind":"missing-required","path":"/status"}
+      "record": {
+        "$type": "app.logdate.journal.transcript",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "blockId": "Pancakes at the lake",
+        "revision": 7
+      },
+      "failure": { "kind": "missing-required", "path": "/status" }
     },
     {
       "name": "invalid-format-createdAt",
-      "record": {"$type":"app.logdate.journal.transcript","entry":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"blockId":"Pancakes at the lake","revision":7,"status":"pending","createdAt":"yesterday afternoon"},
-      "failure": {"kind":"invalid-format","path":"/createdAt"}
+      "record": {
+        "$type": "app.logdate.journal.transcript",
+        "entry": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "blockId": "Pancakes at the lake",
+        "revision": 7,
+        "status": "pending",
+        "createdAt": "yesterday afternoon"
+      },
+      "failure": { "kind": "invalid-format", "path": "/createdAt" }
     }
   ]
 }

@@ -26,8 +26,9 @@ class PublicIdentityConsentRepositoryTest {
                 transaction {
                     exec("ALTER TABLE accounts DROP COLUMN public_identity_did")
                     val sql =
-                        requireNotNull(javaClass.classLoader.getResource("db/migration/V54__Add_public_identity_consent.sql"))
-                            .readText()
+                        requireNotNull(
+                            javaClass.classLoader.getResource("db/migration/V54__Add_public_identity_consent.sql"),
+                        ).readText()
                     exec(sql)
                 }
                 assertNull(repository.findById(existing.id)?.publicIdentityDid)
@@ -37,7 +38,8 @@ class PublicIdentityConsentRepositoryTest {
         }
 
     @Test
-    fun `in memory profile saves cannot change consent`() = runBlocking { verifyConsentIsolation(InMemoryAccountRepository()) }
+    fun `in memory profile saves cannot change consent`() =
+        runBlocking { verifyConsentIsolation(InMemoryAccountRepository()) }
 
     @Test
     fun `database profile saves cannot change consent and consent survives repository recreation`() =
@@ -50,7 +52,10 @@ class PublicIdentityConsentRepositoryTest {
                         "durable",
                     ).copy(did = "did:web:durable.logdate.app", publicIdentityDid = "did:web:durable.logdate.app")
                 assertTrue(repository.create(publicAccount))
-                assertEquals(publicAccount.did, PostgreSQLAccountRepository().findById(publicAccount.id)?.publicIdentityDid)
+                assertEquals(
+                    publicAccount.did,
+                    PostgreSQLAccountRepository().findById(publicAccount.id)?.publicIdentityDid,
+                )
             }
         }
 
@@ -66,10 +71,14 @@ class PublicIdentityConsentRepositoryTest {
 
         val publicAccount = account("public").copy(publicIdentityDid = PUBLIC_DID)
         assertTrue(repository.createOnly(publicAccount))
-        assertEquals(PUBLIC_DID, repository.save(publicAccount.copy(displayName = "Renamed", publicIdentityDid = null)).publicIdentityDid)
+        assertEquals(
+            PUBLIC_DID,
+            repository.save(publicAccount.copy(displayName = "Renamed", publicIdentityDid = null)).publicIdentityDid,
+        )
         assertEquals(PUBLIC_DID, repository.findById(publicAccount.id)?.publicIdentityDid)
 
-        val replacement = requireNotNull(repository.findById(publicAccount.id)).copy(did = "did:web:replacement.logdate.app")
+        val replacement =
+            requireNotNull(repository.findById(publicAccount.id)).copy(did = "did:web:replacement.logdate.app")
         val updated = requireNotNull(repository.updateIdentityIfUnchanged(publicAccount, replacement))
         assertEquals(replacement.did, updated.did)
         assertEquals(PUBLIC_DID, updated.publicIdentityDid)

@@ -3,7 +3,10 @@
   "rkey": "3a1c2b4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d:b4",
   "record": {
     "$type": "app.logdate.journal.transcript",
-    "entry": { "collection": "app.logdate.journal.entry", "rkey": "3a1c2b4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d" },
+    "entry": {
+      "collection": "app.logdate.journal.entry",
+      "rkey": "3a1c2b4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+    },
     "blockId": "b4",
     "language": "en-US",
     "segments": [
@@ -13,15 +16,37 @@
         "endMs": 2400,
         "text": "Okay, everyone say hi to future us.",
         "words": [
-          { "text": "Okay,", "normalizedText": "okay", "startMs": 0, "endMs": 380, "confidence": 961, "speaker": "s1" },
-          { "text": "everyone", "normalizedText": "everyone", "startMs": 420, "endMs": 900, "confidence": 948, "speaker": "s1" }
+          {
+            "text": "Okay,",
+            "normalizedText": "okay",
+            "startMs": 0,
+            "endMs": 380,
+            "confidence": 961,
+            "speaker": "s1"
+          },
+          {
+            "text": "everyone",
+            "normalizedText": "everyone",
+            "startMs": 420,
+            "endMs": 900,
+            "confidence": 948,
+            "speaker": "s1"
+          }
         ],
         "speaker": "s1",
         "confidence": 942,
         "source": "cloudRefinement",
         "final": true
       },
-      { "id": "seg-1", "startMs": 2600, "endMs": 3100, "text": "Hi!", "speaker": "s2", "source": "localLive", "final": false }
+      {
+        "id": "seg-1",
+        "startMs": 2600,
+        "endMs": 3100,
+        "text": "Hi!",
+        "speaker": "s2",
+        "source": "localLive",
+        "final": false
+      }
     ],
     "speakers": [
       { "id": "s1", "label": "Speaker 1" },

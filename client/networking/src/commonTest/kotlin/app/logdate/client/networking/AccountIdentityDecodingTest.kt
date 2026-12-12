@@ -48,11 +48,18 @@ class AccountIdentityDecodingTest {
                         HttpClient(
                             MockEngine { request ->
                                 assertEquals("/api/v1$path", request.url.encodedPath)
-                                respond(response(field), headers = headersOf(HttpHeaders.ContentType, "application/json"))
+                                respond(
+                                    response(field),
+                                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                                )
                             },
                         ) { install(ContentNegotiation) { json() } }
                     try {
-                        assertEquals(expected, read(PasskeyApiClient(transport, TestConfigRepository())).identityKind, "$path $field")
+                        assertEquals(
+                            expected,
+                            read(PasskeyApiClient(transport, TestConfigRepository())).identityKind,
+                            "$path $field",
+                        )
                     } finally {
                         transport.close()
                     }

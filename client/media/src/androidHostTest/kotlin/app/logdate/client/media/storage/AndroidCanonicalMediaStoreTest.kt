@@ -55,7 +55,10 @@ class AndroidCanonicalMediaStoreTest {
                     activeStagingFile.setLastModified(0L)
 
                     store.store("unrelated import".byteInputStream(), "image/png", 16)
-                    assertTrue(activeStagingFile.exists(), "A second writer must not scavenge an active staging file by age")
+                    assertTrue(
+                        activeStagingFile.exists(),
+                        "A second writer must not scavenge an active staging file by age",
+                    )
 
                     resumeWriter.countDown()
                     assertContentEquals(bytes, File(java.net.URI(slowWrite.await())).readBytes())
@@ -79,7 +82,10 @@ class AndroidCanonicalMediaStoreTest {
                     ): Int =
                         super.read(buffer, offset, length).also { read ->
                             if (read < 0 && stagedInode == null) {
-                                val staged = checkNotNull(File(root, "media/staging").listFiles()).single { it.extension == "tmp" }
+                                val staged =
+                                    checkNotNull(File(root, "media/staging").listFiles()).single {
+                                        it.extension == "tmp"
+                                    }
                                 stagedInode = Files.getAttribute(staged.toPath(), "unix:ino")
                             }
                         }
@@ -202,7 +208,10 @@ class AndroidCanonicalMediaStoreTest {
             assertEquals("$digest.retained-1.jpg", File(java.net.URI(uri)).name)
             assertEquals("partial", interrupted.readText())
             assertContentEquals(bytes, File(java.net.URI(uri)).readBytes())
-            assertEquals(uri, AndroidCanonicalMediaStore(root).store(bytes.inputStream(), "image/jpeg", bytes.size.toLong()))
+            assertEquals(
+                uri,
+                AndroidCanonicalMediaStore(root).store(bytes.inputStream(), "image/jpeg", bytes.size.toLong()),
+            )
         }
 
     @Test
@@ -226,7 +235,10 @@ class AndroidCanonicalMediaStoreTest {
 
             runBlocking {
                 assertFailsWith<IOException> { store.store(bytes.inputStream(), "image/jpeg", bytes.size.toLong()) }
-                assertEquals(reserved.toURI().toString(), store.store(bytes.inputStream(), "image/jpeg", bytes.size.toLong()))
+                assertEquals(
+                    reserved.toURI().toString(),
+                    store.store(bytes.inputStream(), "image/jpeg", bytes.size.toLong()),
+                )
             }
             assertEquals(2, fileSyncAttempts)
             assertContentEquals(bytes, reserved.readBytes())
@@ -342,7 +354,10 @@ class AndroidCanonicalMediaStoreTest {
         val root = Files.createTempDirectory("logdate-collision-interrupted-").toFile()
         try {
             val source = "incoming bytes".encodeToByteArray()
-            val initial = runBlocking { AndroidCanonicalMediaStore(root).store(source.inputStream(), "image/jpeg", source.size.toLong()) }
+            val initial =
+                runBlocking {
+                    AndroidCanonicalMediaStore(root).store(source.inputStream(), "image/jpeg", source.size.toLong())
+                }
             val working = File(java.net.URI(initial))
             working.writeText("working bytes")
             var failSync = true
@@ -352,9 +367,12 @@ class AndroidCanonicalMediaStoreTest {
                 }
 
             runBlocking {
-                assertFailsWith<IOException> { interrupted.store(source.inputStream(), "image/jpeg", source.size.toLong()) }
+                assertFailsWith<IOException> {
+                    interrupted.store(source.inputStream(), "image/jpeg", source.size.toLong())
+                }
                 failSync = false
-                val resumed = AndroidCanonicalMediaStore(root).store(source.inputStream(), "image/jpeg", source.size.toLong())
+                val resumed =
+                    AndroidCanonicalMediaStore(root).store(source.inputStream(), "image/jpeg", source.size.toLong())
 
                 assertTrue(resumed != initial)
                 assertContentEquals("working bytes".encodeToByteArray(), working.readBytes())
@@ -383,7 +401,10 @@ class AndroidCanonicalMediaStoreTest {
             assertTrue(Files.isSymbolicLink(canonical.toPath()))
             assertTrue(Files.isSymbolicLink(firstAlternate.toPath()))
             assertContentEquals(bytes, File(java.net.URI(saved)).readBytes())
-            assertEquals(saved, AndroidCanonicalMediaStore(root).store(bytes.inputStream(), "image/jpeg", bytes.size.toLong()))
+            assertEquals(
+                saved,
+                AndroidCanonicalMediaStore(root).store(bytes.inputStream(), "image/jpeg", bytes.size.toLong()),
+            )
         }
 
     @Test

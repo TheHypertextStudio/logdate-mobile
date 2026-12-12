@@ -98,7 +98,9 @@ class SecureSessionStorage(
     private suspend fun captureSnapshot(explicit: Boolean): SessionAuthenticationSnapshot? {
         val origin = configRepository.getCurrentBackendUrl()
         val current = sessionState.value
-        if (current.origin != origin || current.session == null || current.restoreDecision != nativeRestorePolicy?.decision(origin)) {
+        if (current.origin != origin || current.session == null ||
+            current.restoreDecision != nativeRestorePolicy?.decision(origin)
+        ) {
             loadCurrentSession(origin, refreshMissing = current.origin == origin && current.session == null)
         }
         return identityMutex.withLock {
@@ -108,7 +110,8 @@ class SecureSessionStorage(
             val cached = sessionState.value
             if (cached.origin != origin || configRepository.getCurrentBackendUrl() != origin) return@withLock null
             val expected = cached.session?.let { encodeStoredSession(it) }
-            val hiddenSignedOutRecord = cached.session == null && (record == "null" || !NativeRestorePolicy.allows(decision))
+            val hiddenSignedOutRecord =
+                cached.session == null && (record == "null" || !NativeRestorePolicy.allows(decision))
             if (record != expected && !hiddenSignedOutRecord) {
                 sessionState.compareAndSet(cached, CachedSession(null, null, cached.revision + 1))
                 return@withLock null
@@ -138,7 +141,14 @@ class SecureSessionStorage(
     ): Boolean =
         identityMutex.withLock {
             val publish = suspend { installLocked(expected, session, false, beforePersist) }
-            val installed = if (commitEpoch == null) publish() else commitEpoch.withStableValue(expectedEpoch, publish) ?: false
+            val installed =
+                if (commitEpoch ==
+                    null
+                ) {
+                    publish()
+                } else {
+                    commitEpoch.withStableValue(expectedEpoch, publish) ?: false
+                }
             if (installed) {
                 val host = connectedVault
                 val after = sessionState.value
@@ -203,7 +213,12 @@ class SecureSessionStorage(
         val installed =
             sessionState.compareAndSet(
                 cached,
-                CachedSession(expected.origin, session, cached.revision + 1, nativeRestorePolicy?.decision(expected.origin)),
+                CachedSession(
+                    expected.origin,
+                    session,
+                    cached.revision + 1,
+                    nativeRestorePolicy?.decision(expected.origin),
+                ),
             )
         kotlinx.coroutines.currentCoroutineContext().ensureActive()
         return installed
@@ -257,10 +272,15 @@ class SecureSessionStorage(
                 return@mutateIdentity false
             }
             persistSession(expected.origin, updated)
-            sessionState.compareAndSet(cached, CachedSession(expected.origin, updated, cached.revision + 1, cached.restoreDecision))
+            sessionState
+                .compareAndSet(
+                    cached,
+                    CachedSession(expected.origin, updated, cached.revision + 1, cached.restoreDecision),
+                )
         }
 
-    override fun getSessionFlow() = combine(sessionState, configRepository.backendUrl) { _, _ -> getSession() }.distinctUntilChanged()
+    override fun getSessionFlow() =
+        combine(sessionState, configRepository.backendUrl) { _, _ -> getSession() }.distinctUntilChanged()
 
     override suspend fun runIfSessionCurrent(
         expected: OriginBoundSession?,
@@ -269,7 +289,11 @@ class SecureSessionStorage(
         identityMutex.withLock {
             val current = sessionState.value
             if (expected == null) {
-                if (current.origin != configRepository.getCurrentBackendUrl() || current.session != null) return@withLock false
+                if (current.origin != configRepository.getCurrentBackendUrl() ||
+                    current.session != null
+                ) {
+                    return@withLock false
+                }
                 action()
                 return@withLock true
             }
@@ -278,7 +302,8 @@ class SecureSessionStorage(
                 current.session?.accountId != expected.session.accountId ||
                 current.session.refreshToken != expected.session.refreshToken ||
                 nativeRestorePolicy?.canRestore(expected.origin) == false ||
-                secureStorage.getString(scopedSessionKey(SessionRecordKeys.RECORD, expected.origin)) != encodeStoredSession(current.session)
+                secureStorage.getString(scopedSessionKey(SessionRecordKeys.RECORD, expected.origin)) !=
+                encodeStoredSession(current.session)
             ) {
                 return@withLock false
             }
@@ -357,7 +382,8 @@ class SecureSessionStorage(
         writeSession(origin, session, false)
     }
 
-    override suspend fun saveExplicitSession(session: UserSession) = writeSession(configRepository.getCurrentBackendUrl(), session, true)
+    override suspend fun saveExplicitSession(session: UserSession) =
+        writeSession(configRepository.getCurrentBackendUrl(), session, true)
 
     override suspend fun clearSession() = clear(configRepository.getCurrentBackendUrl())
 
@@ -386,7 +412,9 @@ class SecureSessionStorage(
         session: UserSession,
         explicit: Boolean,
     ) {
-        mutateIdentity({ origin == configRepository.getCurrentBackendUrl() && getSession()?.accountId != session.accountId }) {
+        mutateIdentity(
+            { origin == configRepository.getCurrentBackendUrl() && getSession()?.accountId != session.accountId },
+        ) {
             try {
                 check(explicit || nativeRestorePolicy?.canRestore(origin) != false) { "Session authorization changed" }
                 persistSession(origin, session)
@@ -395,11 +423,19 @@ class SecureSessionStorage(
                     advanceAuthorization(origin)
                 }
             } catch (error: Exception) {
-                if (origin == configRepository.getCurrentBackendUrl()) sessionState.update { CachedSession(null, null, it.revision + 1) }
+                if (origin ==
+                    configRepository.getCurrentBackendUrl()
+                ) {
+                    sessionState.update { CachedSession(null, null, it.revision + 1) }
+                }
                 invalidateConnectedCache(origin)
                 throw error
             }
-            if (origin == configRepository.getCurrentBackendUrl()) cache(origin, session, nativeRestorePolicy?.decision(origin))
+            if (origin ==
+                configRepository.getCurrentBackendUrl()
+            ) {
+                cache(origin, session, nativeRestorePolicy?.decision(origin))
+            }
         }
     }
 
@@ -463,7 +499,9 @@ class SecureSessionStorage(
                         publish()
                     } finally {
                         val after = sessionState.value
-                        if (host !== this && after != before && host.configRepository.getCurrentBackendUrl() == origin) {
+                        if (host !== this && after != before &&
+                            host.configRepository.getCurrentBackendUrl() == origin
+                        ) {
                             if (after.origin == origin) {
                                 host.cache(origin, after.session, after.restoreDecision)
                             }

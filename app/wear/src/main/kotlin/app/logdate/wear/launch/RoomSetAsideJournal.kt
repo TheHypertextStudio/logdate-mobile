@@ -38,7 +38,11 @@ internal fun openSetAsideJournal(
             .filterValues(File::isFile)
     val needed = sources.values.sumOf(File::length) + SCRATCH_MARGIN_BYTES
     scratchRoot.mkdirs()
-    if (scratchRoot.usableSpace < needed) throw IOException("Not enough room to read the set-aside journal ${folder.name}")
+    if (scratchRoot.usableSpace <
+        needed
+    ) {
+        throw IOException("Not enough room to read the set-aside journal ${folder.name}")
+    }
     val setAsideKeys =
         readRetainedDatabasePassphrases(
             folder.listFiles().orEmpty().filter { it.isFile && it.name !in DATABASE_FILES && it.name !in MARKERS },
@@ -64,9 +68,12 @@ internal class RoomSetAsideJournal(
     override suspend fun read(): SetAsideContent {
         unreadable = 0
         val text = rows("text_notes", { database.textNoteDao().getAll() }) { database.textNoteDao().getNoteOneOff(it) }
-        val images = rows("image_notes", { database.imageNoteDao().getAll() }) { database.imageNoteDao().getNoteOneOff(it) }
-        val videos = rows("video_notes", { database.videoNoteDao().getAll() }) { database.videoNoteDao().getNoteOneOff(it) }
-        val audio = rows("audio_notes", { database.audioNoteDao().getAll() }) { database.audioNoteDao().getNoteOneOff(it) }
+        val images =
+            rows("image_notes", { database.imageNoteDao().getAll() }) { database.imageNoteDao().getNoteOneOff(it) }
+        val videos =
+            rows("video_notes", { database.videoNoteDao().getAll() }) { database.videoNoteDao().getNoteOneOff(it) }
+        val audio =
+            rows("audio_notes", { database.audioNoteDao().getAll() }) { database.audioNoteDao().getNoteOneOff(it) }
         val notes =
             buildList<JournalNote> {
                 text.forEach { add(it.toModel()) }
@@ -131,7 +138,8 @@ internal class RoomSetAsideJournal(
             null
         }
 
-    private suspend fun caption(id: Uuid): String = extraOrNull("caption") { database.mediaCaptionDao().getCaption(id)?.caption }.orEmpty()
+    private suspend fun caption(id: Uuid): String =
+        extraOrNull("caption") { database.mediaCaptionDao().getCaption(id)?.caption }.orEmpty()
 
     private suspend fun transcript(id: Uuid): TranscriptDocument? =
         extraOrNull("transcript") {

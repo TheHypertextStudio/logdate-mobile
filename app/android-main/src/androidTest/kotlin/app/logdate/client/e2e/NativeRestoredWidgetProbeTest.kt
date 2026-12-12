@@ -93,7 +93,10 @@ class NativeRestoredWidgetProbeTest {
                         saved.getInt("widgetId").also {
                             assertNotEquals(saved.getInt("oldWidgetId"), it)
                             assertNull(settings.chosenNoteId(saved.getInt("oldWidgetId")))
-                            assertTrue(ownedHost.appWidgetIds.contains(it), "The widget must already exist before cold startup checks")
+                            assertTrue(
+                                ownedHost.appWidgetIds.contains(it),
+                                "The widget must already exist before cold startup checks",
+                            )
                             assertEquals(provider, assertNotNull(manager.getAppWidgetInfo(it)).provider)
                         }
                     } else {
@@ -102,7 +105,11 @@ class NativeRestoredWidgetProbeTest {
                             if (stage == "restore") {
                                 val sourceId = requireNotNull(arguments.getString("nativeOldWidgetId")).toInt()
                                 val restored = restoredSystemWidget(ownedHost, sourceId)
-                                assertNotEquals(sourceId, restored, "Native delivery must exercise a real nonidentity widget remap")
+                                assertNotEquals(
+                                    sourceId,
+                                    restored,
+                                    "Native delivery must exercise a real nonidentity widget remap",
+                                )
                                 restored
                             } else {
                                 assertTrue(ownedHost.appWidgetIds.isEmpty())
@@ -115,7 +122,14 @@ class NativeRestoredWidgetProbeTest {
                                 sendUpdate(source)
                                 source
                             }
-                        val oldId = if (stage == "restore") requireNotNull(arguments.getString("nativeOldWidgetId")).toInt() else -1
+                        val oldId =
+                            if (stage ==
+                                "restore"
+                            ) {
+                                requireNotNull(arguments.getString("nativeOldWidgetId")).toInt()
+                            } else {
+                                -1
+                            }
                         JSONObject().put("widgetId", allocated).put("oldWidgetId", oldId).also {
                             checkpoint.writeText(it.toString())
                         }
@@ -140,7 +154,10 @@ class NativeRestoredWidgetProbeTest {
     private fun bind(widgetId: Int) {
         instrumentation.uiAutomation.adoptShellPermissionIdentity("android.permission.BIND_APPWIDGET")
         try {
-            assertTrue(manager.bindAppWidgetIdIfAllowed(widgetId, provider), "The synthetic host must obtain a real platform binding")
+            assertTrue(
+                manager.bindAppWidgetIdIfAllowed(widgetId, provider),
+                "The synthetic host must obtain a real platform binding",
+            )
         } finally {
             instrumentation.uiAutomation.dropShellPermissionIdentity()
         }
@@ -198,7 +215,8 @@ class NativeRestoredWidgetProbeTest {
                 snapshot.put("$id.choice", settings.chosenNoteId(id))
                 snapshot.put("$id.shape", settings.photoShape(id).name)
             }
-            instrumentation.sendStatus(0, Bundle().apply { putString("nativeWidgetRestoreFailure", snapshot.toString()) })
+            instrumentation
+                .sendStatus(0, Bundle().apply { putString("nativeWidgetRestoreFailure", snapshot.toString()) })
             throw failure
         }
     }
@@ -244,7 +262,8 @@ class NativeRestoredWidgetProbeTest {
                 val widget = host.createView(activity, widgetId, assertNotNull(manager.getAppWidgetInfo(widgetId)))
                 container.addView(
                     widget,
-                    FrameLayout.LayoutParams((320 * density).roundToInt(), (200 * density).roundToInt(), Gravity.CENTER),
+                    FrameLayout
+                        .LayoutParams((320 * density).roundToInt(), (200 * density).roundToInt(), Gravity.CENTER),
                 )
                 activity.addContentView(
                     container,

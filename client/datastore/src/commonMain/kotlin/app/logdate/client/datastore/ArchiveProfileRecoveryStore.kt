@@ -37,7 +37,8 @@ class ArchiveProfileRecoveryStore(
                 updated[DISPLAY_NAME] = replacement.displayName
                 replacement.birthday?.let { updated[BIRTHDAY] = it.asBirthdayDateInstant().toEpochMilliseconds() }
                     ?: updated.remove(BIRTHDAY)
-                replacement.profilePhotoUri?.let { updated[PROFILE_PHOTO_URI] = it } ?: updated.remove(PROFILE_PHOTO_URI)
+                replacement.profilePhotoUri?.let { updated[PROFILE_PHOTO_URI] = it }
+                    ?: updated.remove(PROFILE_PHOTO_URI)
                 replacement.bio?.let { updated[BIO] = it } ?: updated.remove(BIO)
                 replacement.originalBio?.let { updated[ORIGINAL_BIO] = it } ?: updated.remove(ORIGINAL_BIO)
                 updated[PROFILE_CREATED_AT] = replacement.createdAt.toEpochMilliseconds()
@@ -77,7 +78,11 @@ class ArchiveProfileRecoveryStore(
             profilePhotoUri = this[PROFILE_PHOTO_URI],
             bio = this[BIO],
             originalBio = this[ORIGINAL_BIO],
-            createdAt = this[PROFILE_CREATED_AT]?.takeIf { it != 0L }?.let(Instant::fromEpochMilliseconds) ?: Instant.DISTANT_PAST,
-            lastUpdatedAt = this[PROFILE_LAST_UPDATED_AT]?.takeIf { it != 0L }?.let(Instant::fromEpochMilliseconds) ?: Instant.DISTANT_PAST,
+            createdAt =
+                this[PROFILE_CREATED_AT]?.takeIf { it != 0L }?.let(Instant::fromEpochMilliseconds)
+                    ?: Instant.DISTANT_PAST,
+            lastUpdatedAt =
+                this[PROFILE_LAST_UPDATED_AT]?.takeIf { it != 0L }?.let(Instant::fromEpochMilliseconds)
+                    ?: Instant.DISTANT_PAST,
         )
 }

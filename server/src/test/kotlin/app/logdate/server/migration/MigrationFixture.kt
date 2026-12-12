@@ -62,7 +62,18 @@ internal class MigrationFixture(
     val inventory = LegacyInventoryReader(metadata, history, media)
     val service = SpaceMigrationService(store, accounts, spaces, inventory, config, clock)
     val holds = SpaceMigrationHolds(store, config, clock)
-    val eraser = InMemoryLegacyJournalEraser(accounts, store, repositories, metadata, history, mediaRecords, atprotoBlobs, merges, storage)
+    val eraser =
+        InMemoryLegacyJournalEraser(
+            accounts,
+            store,
+            repositories,
+            metadata,
+            history,
+            mediaRecords,
+            atprotoBlobs,
+            merges,
+            storage,
+        )
     val cleanup = LegacyCopyCleanup(store, accounts, eraser, config, clock)
     val copier = LegacyMediaCopier(media, storage, spaces)
 
@@ -83,7 +94,12 @@ internal class MigrationFixture(
 
     /** Puts [accountId] in its personal space the way a new account starts there, with no move. */
     suspend fun moveWithoutMigration(accountId: UUID) {
-        accounts.updateStorageModeIfUnchanged(accountId.toKotlinUuid(), AccountStorageMode.LEGACY, AccountStorageMode.PERSONAL_SPACE_V1)
+        accounts
+            .updateStorageModeIfUnchanged(
+                accountId.toKotlinUuid(),
+                AccountStorageMode.LEGACY,
+                AccountStorageMode.PERSONAL_SPACE_V1,
+            )
     }
 
     suspend fun did(accountId: UUID): String = requireNotNull(accounts.findById(accountId.toKotlinUuid())?.did)
@@ -101,7 +117,11 @@ internal class MigrationFixture(
         accountId: UUID,
         id: String,
     ) {
-        history.upload(accountId, listOf(LocationHistoryUpload(id, "place", "LDSE2:opaque", deviceId = "device", deviceVersion = 1)))
+        history
+            .upload(
+                accountId,
+                listOf(LocationHistoryUpload(id, "place", "LDSE2:opaque", deviceId = "device", deviceVersion = 1)),
+            )
     }
 
     suspend fun putSpaceRecord(
@@ -109,7 +129,8 @@ internal class MigrationFixture(
         rkey: String,
     ) {
         val did = did(accountId)
-        spaces.put(SpaceRecordWrite(accountId, SpaceRef.personal(did).uri, did, rkey, sealed(), emptyList(), null, false))
+        spaces
+            .put(SpaceRecordWrite(accountId, SpaceRef.personal(did).uri, did, rkey, sealed(), emptyList(), null, false))
     }
 
     /** The proof a device that checked everything correctly sends. */
@@ -141,4 +162,5 @@ internal fun sealed(): JsonObject =
     }
 
 /** A did:plc of random letters, as a new account would have. */
-internal fun randomPlcDid(): String = "did:plc:" + (1..24).map { "abcdefghijklmnopqrstuvwxyz234567".random() }.joinToString("")
+internal fun randomPlcDid(): String =
+    "did:plc:" + (1..24).map { "abcdefghijklmnopqrstuvwxyz234567".random() }.joinToString("")

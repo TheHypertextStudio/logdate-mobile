@@ -105,7 +105,12 @@ internal object BlueskyAccountDocs {
             a LogDate session or journal key. Responses are not cacheable.
             """,
         )
-        request { jsonBody(BlueskyStartRequest("alex.example", APP_CHALLENGE), "The handle and originating app's proof challenge.") }
+        request {
+            jsonBody(
+                BlueskyStartRequest("alex.example", APP_CHALLENGE),
+                "The handle and originating app's proof challenge.",
+            )
+        }
         response {
             ok(
                 "Open this server-generated URL only after saving the private app proof.",
@@ -130,9 +135,14 @@ internal object BlueskyAccountDocs {
             launch either credential ceremony.
             """,
         )
-        request { jsonBody(BlueskyExchangeRequest(attempt, attempt), "The public attempt and its separate private verifier.") }
+        request {
+            jsonBody(BlueskyExchangeRequest(attempt, attempt), "The public attempt and its separate private verifier.")
+        }
         response {
-            ok("A mandatory account/passkey continuation.", BlueskyExchangeResponse(CONTINUATION, BlueskyAccountNextStep.CREATE_ACCOUNT))
+            ok(
+                "A mandatory account/passkey continuation.",
+                BlueskyExchangeResponse(CONTINUATION, BlueskyAccountNextStep.CREATE_ACCOUNT),
+            )
             failures(Stage.EXCHANGE)
         }
     }
@@ -159,7 +169,10 @@ internal object BlueskyAccountDocs {
             )
         }
         response {
-            ok("Save these account-bound native registration options.", BlueskyRegistrationBeginResponse(ENROLLMENT, registrationOptions))
+            ok(
+                "Save these account-bound native registration options.",
+                BlueskyRegistrationBeginResponse(ENROLLMENT, registrationOptions),
+            )
             failures(Stage.REGISTRATION_BEGIN)
         }
     }
@@ -205,7 +218,9 @@ internal object BlueskyAccountDocs {
             means 300000 milliseconds. Malformed values are not defaults.
             """,
         )
-        request { jsonBody(BlueskyAuthenticationBeginRequest(CONTINUATION), "The saved existing-account continuation.") }
+        request {
+            jsonBody(BlueskyAuthenticationBeginRequest(CONTINUATION), "The saved existing-account continuation.")
+        }
         response {
             ok(
                 "Save these options and wait for an explicit passkey action.",
@@ -245,7 +260,10 @@ internal object BlueskyAccountDocs {
     private enum class Stage { START, EXCHANGE, REGISTRATION_BEGIN, REGISTRATION_COMPLETE, AUTHENTICATION_BEGIN, AUTHENTICATION_COMPLETE }
 
     private fun ResponsesConfig.failures(stage: Stage) {
-        val invalid = mutableListOf(ErrorCase("INVALID_REQUEST", "The body or required input is invalid.", "Request body is invalid"))
+        val invalid =
+            mutableListOf(
+                ErrorCase("INVALID_REQUEST", "The body or required input is invalid.", "Request body is invalid"),
+            )
         if (stage ==
             Stage.REGISTRATION_BEGIN
         ) {
@@ -255,7 +273,11 @@ internal object BlueskyAccountDocs {
             Stage.EXCHANGE
         ) {
             invalid +=
-                ErrorCase("BLUESKY_CANCELED", "The person declined this bound provider attempt.", "Bluesky sign-in was canceled")
+                ErrorCase(
+                    "BLUESKY_CANCELED",
+                    "The person declined this bound provider attempt.",
+                    "Bluesky sign-in was canceled",
+                )
         }
         apiError(HttpStatusCode.BadRequest, *invalid.toTypedArray())
         if (stage != Stage.START) {
@@ -286,15 +308,22 @@ internal object BlueskyAccountDocs {
             )
         }
         code(HttpStatusCode.TooManyRequests) {
-            description = "The sign-in request limit was exceeded. Wait for the Retry-After interval before trying again."
+            description =
+                "The sign-in request limit was exceeded. Wait for the Retry-After interval before trying again."
             header<Int>("Retry-After") { description = "Seconds to wait before trying again." }
             body<ApiErrorResponse> {
-                example("RATE_LIMIT_EXCEEDED") { value = ApiErrorResponse(ApiError("RATE_LIMIT_EXCEEDED", "Too many sign-in requests")) }
+                example("RATE_LIMIT_EXCEEDED") {
+                    value = ApiErrorResponse(ApiError("RATE_LIMIT_EXCEEDED", "Too many sign-in requests"))
+                }
             }
         }
         apiError(
             HttpStatusCode.ServiceUnavailable,
-            ErrorCase("BLUESKY_UNAVAILABLE", "The provider or required service is unavailable.", "Bluesky sign-in is unavailable"),
+            ErrorCase(
+                "BLUESKY_UNAVAILABLE",
+                "The provider or required service is unavailable.",
+                "Bluesky sign-in is unavailable",
+            ),
         )
     }
 }

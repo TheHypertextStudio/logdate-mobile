@@ -47,12 +47,16 @@ class AndroidCloudArchiveStatusSource(
                 readinessGate.reason,
             ) { immediate, periodic, _, _ -> immediate to periodic }.collect { (immediate, periodic) ->
                 val current = sessionStorage.getOriginBoundSession()
-                if (scope == null || current?.origin != scope.origin || current.session.accountId != session.accountId) {
+                if (scope == null || current?.origin != scope.origin ||
+                    current.session.accountId != session.accountId
+                ) {
                     emit(CloudArchiveStatus(CloudArchivePhase.UNAVAILABLE))
                     return@collect
                 }
                 try {
-                    if (!identityKeyManager.hasIdentityKey() || !identityKeyManager.canUseForAccount(session.accountId)) {
+                    if (!identityKeyManager.hasIdentityKey() ||
+                        !identityKeyManager.canUseForAccount(session.accountId)
+                    ) {
                         emit(CloudArchiveStatus(CloudArchivePhase.NEEDS_RECOVERY))
                         return@collect
                     }
@@ -69,7 +73,10 @@ class AndroidCloudArchiveStatusSource(
                         }
                         confirmedAt = remote.getOrNull()?.let { confirmedArchiveAt(selected, it) }
                         lookupFailed = remote.isFailure ||
-                            (selected?.state == ArchiveWorkState.SUCCEEDED && selected.backupId != null && confirmedAt == null)
+                            (
+                                selected?.state == ArchiveWorkState.SUCCEEDED && selected.backupId != null &&
+                                    confirmedAt == null
+                            )
                         lastWorkKey = key
                         lastLookupSession = current.session
                     }
@@ -185,7 +192,10 @@ private fun archiveWorkSelection(
     }
     val matchingImmediate = immediate.filter { scope == null || workMatchesScope(it, scope) }
     val matchingPeriodic = periodic.filter { scope == null || workMatchesScope(it, scope) }
-    return selectArchiveWork(matchingImmediate.map { snapshot(it, false) } + matchingPeriodic.map { snapshot(it, true) }, recorded)
+    return selectArchiveWork(
+        matchingImmediate.map { snapshot(it, false) } + matchingPeriodic.map { snapshot(it, true) },
+        recorded,
+    )
 }
 
 private fun workMatchesScope(

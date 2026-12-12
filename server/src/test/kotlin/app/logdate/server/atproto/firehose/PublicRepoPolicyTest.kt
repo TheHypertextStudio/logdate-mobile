@@ -61,8 +61,11 @@ class PublicRepoPolicyTest {
 
     @Test
     fun `a LogDate journal collection cannot be made public through the open collections`() {
-        listOf("studio.hypertext.logdate.content", "app.logdate.journal.entry", "app.logdate.space.personal").forEach { collection ->
-            assertFailsWith<IllegalArgumentException>(collection) { PublicRepoPolicy(collectionsOpenToApps = setOf(collection)) }
+        listOf("studio.hypertext.logdate.content", "app.logdate.journal.entry", "app.logdate.space.personal").forEach {
+            collection ->
+            assertFailsWith<IllegalArgumentException>(collection) {
+                PublicRepoPolicy(collectionsOpenToApps = setOf(collection))
+            }
         }
     }
 

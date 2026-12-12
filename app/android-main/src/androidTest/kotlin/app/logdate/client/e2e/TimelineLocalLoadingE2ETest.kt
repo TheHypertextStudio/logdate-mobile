@@ -47,7 +47,10 @@ class TimelineLocalLoadingE2ETest {
         check(Build.HARDWARE in setOf("ranchu", "goldfish") && context.packageName.endsWith(".debug"))
         val device = UiDevice.getInstance(instrumentation)
         val output =
-            File(checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")), "timeline-local-loading")
+            File(
+                checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")),
+                "timeline-local-loading",
+            )
         check(output.mkdirs() || output.isDirectory)
         val container = GlobalContext.get()
         val notes = container.get<JournalNotesRepository>()
@@ -75,14 +78,20 @@ class TimelineLocalLoadingE2ETest {
         try {
             device.executeShellCommand("svc wifi disable")
             device.executeShellCommand("svc data disable")
-            assertTrue(runBlocking { notes.observeRecentNotes(1).first().isEmpty() }, "Expected an empty isolated managed test database")
+            assertTrue(
+                runBlocking { notes.observeRecentNotes(1).first().isEmpty() },
+                "Expected an empty isolated managed test database",
+            )
             val emptyIntent =
                 Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java).apply {
                     putOnboardingTestFixture(OnboardingTestFixture.ONBOARDED_HOME)
                 }
             val emptyStart = SystemClock.elapsedRealtimeNanos()
             ActivityScenario.launch<MainActivity>(emptyIntent).use {
-                assertTrue(device.wait(Until.hasObject(By.text("Start your timeline")), 15_000), "Empty local data stayed in loading")
+                assertTrue(
+                    device.wait(Until.hasObject(By.text("Start your timeline")), 15_000),
+                    "Empty local data stayed in loading",
+                )
                 timings += "empty-freshActivityMs=${(SystemClock.elapsedRealtimeNanos() - emptyStart) / 1_000_000.0}"
                 check(device.takeScreenshot(File(output, "phone-empty.png")))
             }
@@ -99,14 +108,20 @@ class TimelineLocalLoadingE2ETest {
                 val start = SystemClock.elapsedRealtimeNanos()
                 val first =
                     runBlocking {
-                        timeline().first { snapshot -> snapshot.days.any { day -> day.entries.any { entry -> entry.uid in corpusIds } } }
+                        timeline().first { snapshot ->
+                            snapshot.days.any { day -> day.entries.any { entry -> entry.uid in corpusIds } }
+                        }
                     }
                 val elapsed = (SystemClock.elapsedRealtimeNanos() - start) / 1_000_000.0
                 timings += "${if (sample == 0) "fresh-subscription" else "warm-subscription-$sample"}Ms=$elapsed"
                 assertTrue(first.days.isNotEmpty())
                 assertTrue(elapsed < 1_000, "Local data waited for optional metadata: $elapsed ms")
             }
-            for ((name, size) in listOf("phone" to (411 to 891), "foldable-sized" to (720 to 960), "landscape-tablet" to (1280 to 800))) {
+            for ((name, size) in listOf(
+                "phone" to (411 to 891),
+                "foldable-sized" to (720 to 960),
+                "landscape-tablet" to (1280 to 800),
+            )) {
                 device.executeShellCommand("wm density 160")
                 device.executeShellCommand("wm size ${size.first}x${size.second}")
                 val intent =
@@ -115,16 +130,24 @@ class TimelineLocalLoadingE2ETest {
                     }
                 val start = SystemClock.elapsedRealtimeNanos()
                 ActivityScenario.launch<MainActivity>(intent).use {
-                    val entry = checkNotNull(device.wait(Until.findObject(By.textStartsWith("Synthetic retained memory")), 15_000))
+                    val entry =
+                        checkNotNull(
+                            device.wait(Until.findObject(By.textStartsWith("Synthetic retained memory")), 15_000),
+                        )
                     assertTrue(!entry.visibleBounds.isEmpty)
-                    timings += "$name-freshActivityFirstEntryMs=${(SystemClock.elapsedRealtimeNanos() - start) / 1_000_000.0}"
+                    timings +=
+                        "$name-freshActivityFirstEntryMs=${(SystemClock.elapsedRealtimeNanos() - start) / 1_000_000.0}"
                     device.waitForIdle(1_000)
                     check(device.takeScreenshot(File(output, "$name.png")))
                     val warmStart = SystemClock.elapsedRealtimeNanos()
                     it.recreate()
-                    val warmEntry = checkNotNull(device.wait(Until.findObject(By.textStartsWith("Synthetic retained memory")), 15_000))
+                    val warmEntry =
+                        checkNotNull(
+                            device.wait(Until.findObject(By.textStartsWith("Synthetic retained memory")), 15_000),
+                        )
                     assertTrue(!warmEntry.visibleBounds.isEmpty)
-                    timings += "$name-recreatedActivityFirstEntryMs=${(SystemClock.elapsedRealtimeNanos() - warmStart) / 1_000_000.0}"
+                    timings +=
+                        "$name-recreatedActivityFirstEntryMs=${(SystemClock.elapsedRealtimeNanos() - warmStart) / 1_000_000.0}"
                 }
             }
         } finally {

@@ -37,7 +37,12 @@ import kotlin.uuid.Uuid
 class AmbientPromptDeliveryRaceTest {
     private val context = RuntimeEnvironment.getApplication()
     private val candidate =
-        AmbientPromptCandidate(AmbientPromptFamily.DRAFT_RESCUE, 1, "retained-draft", AmbientPromptPayload.DraftRescue(Uuid.random()))
+        AmbientPromptCandidate(
+            AmbientPromptFamily.DRAFT_RESCUE,
+            1,
+            "retained-draft",
+            AmbientPromptPayload.DraftRescue(Uuid.random()),
+        )
     private val values = mutableMapOf<String, String>()
     private val storage =
         mockk<KeyValueStorage> {
@@ -161,6 +166,14 @@ class AmbientPromptDeliveryRaceTest {
             mockk<GenerateAmbientPromptCandidatesUseCase> {
                 coEvery { this@mockk.invoke(any()) } returns listOf(candidate)
             }
-        return AmbientPromptWorker(context, parameters, flags, mockk<PhoneReminderDelivery>(relaxed = true), generate, history, coordinator)
+        return AmbientPromptWorker(
+            context,
+            parameters,
+            flags,
+            mockk<PhoneReminderDelivery>(relaxed = true),
+            generate,
+            history,
+            coordinator,
+        )
     }
 }

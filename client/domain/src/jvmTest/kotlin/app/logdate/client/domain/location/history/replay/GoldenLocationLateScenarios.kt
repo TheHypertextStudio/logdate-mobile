@@ -98,11 +98,13 @@ private fun b08DualDeviceFusion(
         }
     val tabletFill =
         (0..5).map { i ->
-            GoldenLocationCorpus.obs("b08-tab-$i", base + 125.minutes + (i * 10).minutes, 1200.0, 0.0, 20f, deviceId = "tablet-1")
+            GoldenLocationCorpus
+                .obs("b08-tab-$i", base + 125.minutes + (i * 10).minutes, 1200.0, 0.0, 20f, deviceId = "tablet-1")
         }
     val phonePart2 =
         (0..12).map { i ->
-            GoldenLocationCorpus.obs("b08-p2-$i", base + 185.minutes + (i * 10).minutes, 0.0, 0.0, 15f, deviceId = "phone-1")
+            GoldenLocationCorpus
+                .obs("b08-p2-$i", base + 185.minutes + (i * 10).minutes, 0.0, 0.0, 15f, deviceId = "phone-1")
         }
     val (tabLat, tabLon) = GoldenLocationCorpus.offset(originLat, originLon, 1200.0, 0.0)
     return GoldenLocationVector(
@@ -189,7 +191,8 @@ private fun b10MockGpsContamination(
     val realStay = (0..6).map { i -> GoldenLocationCorpus.obs("b10-real-$i", base + (i * 3).minutes, 0.0, 0.0, 12f) }
     val mockStay =
         (0..5).map { i ->
-            GoldenLocationCorpus.obs("b10-mock-$i", base + 25.minutes + (i * 2).minutes, 5000.0, 5000.0, 5f, isMock = true)
+            GoldenLocationCorpus
+                .obs("b10-mock-$i", base + 25.minutes + (i * 2).minutes, 5000.0, 5000.0, 5f, isMock = true)
         }
     return GoldenLocationVector(
         scenarioId = "B10",

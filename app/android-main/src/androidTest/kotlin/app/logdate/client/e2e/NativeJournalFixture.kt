@@ -143,7 +143,14 @@ internal class NativeJournalFixture(
         // D2D selects live journal references; an orphan file is deliberately not a selected original.
         val recording = File(context.filesDir, "audio_notes/transfer-recording.m4a").toURI().toString()
         notes.create(
-            JournalNote.Audio(uid = id(15), creationTimestamp = now, lastUpdated = now, mediaRef = recording, durationMs = 500L),
+            JournalNote
+                .Audio(
+                    uid = id(15),
+                    creationTimestamp = now,
+                    lastUpdated = now,
+                    mediaRef = recording,
+                    durationMs = 500L,
+                ),
             id(2),
         )
         assertEquals(
@@ -151,7 +158,12 @@ internal class NativeJournalFixture(
             assertIs<JournalNote.Audio>(notes.getNoteById(id(15))).mediaRef,
         )
         notes.create(JournalNote.Image(id(4), now, now, image, caption = "Original photo"), id(1))
-        notes.create(JournalNote.Audio(uid = id(5), creationTimestamp = now, lastUpdated = now, mediaRef = audio, durationMs = 500L), id(2))
+        notes
+            .create(
+                JournalNote
+                    .Audio(uid = id(5), creationTimestamp = now, lastUpdated = now, mediaRef = audio, durationMs = 500L),
+                id(2),
+            )
         notes.create(JournalNote.Video(id(6), now, now, video, caption = "Original video"), id(1))
         notes.create(JournalNote.Text(id(7), now, now, "Deleted before transfer"), id(1))
         notes.removeById(id(7))
@@ -298,13 +310,17 @@ internal class NativeJournalFixture(
         assertEquals("Text retained through native backup", (notes.getNoteById(id(3)) as? JournalNote.Text)?.content)
         assertNull(notes.getNoteById(id(7)), "deleted content reappeared")
         require(expectedMissingMediaPath.startsWith("files/media/objects/"))
-        val missingReference = LocalMediaRef(MediaCollection.Library, expectedMissingMediaPath.removePrefix("files/media/")).toString()
+        val missingReference =
+            LocalMediaRef(MediaCollection.Library, expectedMissingMediaPath.removePrefix("files/media/")).toString()
         val missingFile =
             File(
                 InstrumentationRegistry.getInstrumentation().targetContext.filesDir,
                 expectedMissingMediaPath.removePrefix("files/"),
             )
-        assertFalse(missingFile.exists(), "The native transport unexpectedly delivered its deliberately omitted original")
+        assertFalse(
+            missingFile.exists(),
+            "The native transport unexpectedly delivered its deliberately omitted original",
+        )
         val mediaReferences =
             withTimeout(30_000) {
                 var references = readPartialMediaReferences()
@@ -322,22 +338,38 @@ internal class NativeJournalFixture(
                 }
                 references
             }
-        val unavailable = mediaReferences.filter { (reference, _) -> UnavailableMediaReferences.isUnavailable(reference) }
-        val available = mediaReferences.filterNot { (reference, _) -> UnavailableMediaReferences.isUnavailable(reference) }
+        val unavailable =
+            mediaReferences.filter { (reference, _) -> UnavailableMediaReferences.isUnavailable(reference) }
+        val available =
+            mediaReferences.filterNot { (reference, _) -> UnavailableMediaReferences.isUnavailable(reference) }
         assertTrue(unavailable.isNotEmpty(), "The omitted original was not retained as recoverable media")
         assertTrue(available.isNotEmpty(), "The partial restore incorrectly marked every original unavailable")
         unavailable.forEach { (reference, _) ->
-            assertNotNull(UnavailableMediaReferences.nativeSource(reference), "Missing original lost its source reference")
+            assertNotNull(
+                UnavailableMediaReferences.nativeSource(reference),
+                "Missing original lost its source reference",
+            )
         }
         available.forEach { (reference, name) -> verifyMedia(reference, name) }
 
         val missingNote =
             listOf(
-                assertNotNull(notes.getNoteById(id(4)) as? JournalNote.Image).let { Triple(it.uid, "image", it.mediaRef) },
-                assertNotNull(notes.getNoteById(id(5)) as? JournalNote.Audio).let { Triple(it.uid, "audio", it.mediaRef) },
-                assertNotNull(notes.getNoteById(id(6)) as? JournalNote.Video).let { Triple(it.uid, "video", it.mediaRef) },
+                assertNotNull(notes.getNoteById(id(4)) as? JournalNote.Image).let {
+                    Triple(it.uid, "image", it.mediaRef)
+                },
+                assertNotNull(notes.getNoteById(id(5)) as? JournalNote.Audio).let {
+                    Triple(it.uid, "audio", it.mediaRef)
+                },
+                assertNotNull(notes.getNoteById(id(6)) as? JournalNote.Video).let {
+                    Triple(it.uid, "video", it.mediaRef)
+                },
             ).first { (_, _, reference) -> UnavailableMediaReferences.isUnavailable(reference) }
-        verifyMissingOriginalCanWaitForSignIn(missingNote.first, missingNote.second, missingNote.third, missingNote.third)
+        verifyMissingOriginalCanWaitForSignIn(
+            missingNote.first,
+            missingNote.second,
+            missingNote.third,
+            missingNote.third,
+        )
     }
 
     private suspend fun readPartialMediaReferences(): List<Pair<String, String>> {
@@ -362,7 +394,10 @@ internal class NativeJournalFixture(
         sourceReference: String,
         unavailableReference: String,
     ) {
-        assertNull(GlobalContext.get().get<SessionStorage>().getSession(), "Native restore unexpectedly recovered sign-in")
+        assertNull(
+            GlobalContext.get().get<SessionStorage>().getSession(),
+            "Native restore unexpectedly recovered sign-in",
+        )
         val owner =
             GlobalContext
                 .get()

@@ -36,7 +36,13 @@ class SyncPassReadCountTest {
             val api =
                 fakeCloudApiClient {
                     getContentChangesResponse =
-                        Result.success(ContentChangesResponse(listOf(remote), listOf(deletion), Clock.System.now().toEpochMilliseconds()))
+                        Result.success(
+                            ContentChangesResponse(
+                                listOf(remote),
+                                listOf(deletion),
+                                Clock.System.now().toEpochMilliseconds(),
+                            ),
+                        )
                 }
 
             val result =

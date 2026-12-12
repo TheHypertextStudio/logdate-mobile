@@ -205,7 +205,8 @@ internal class PostgreSQLLogDateMediaRepository : LogDateMediaRepository {
                     (LogDateMediaRecordsTable.mediaId eq mediaId)
             }) {
                 it[deleted] = true
-                it[LogDateMediaRecordsTable.deletedAt] = maxOf(deletedAt, existing[LogDateMediaRecordsTable.deletedAt] ?: deletedAt)
+                it[LogDateMediaRecordsTable.deletedAt] =
+                    maxOf(deletedAt, existing[LogDateMediaRecordsTable.deletedAt] ?: deletedAt)
                 it[version] = nextLogDateMediaVersion(existing[LogDateMediaRecordsTable.version])
             }
         }

@@ -21,7 +21,11 @@ interface ProfileRepository {
         if (getCurrentProfile() != expected) return false
         if (expected.displayName != replacement.displayName) updateDisplayName(replacement.displayName).getOrThrow()
         if (expected.birthday != replacement.birthday) updateBirthday(replacement.birthday).getOrThrow()
-        if (expected.profilePhotoUri != replacement.profilePhotoUri) updateProfilePhoto(replacement.profilePhotoUri).getOrThrow()
+        if (expected.profilePhotoUri !=
+            replacement.profilePhotoUri
+        ) {
+            updateProfilePhoto(replacement.profilePhotoUri).getOrThrow()
+        }
         if (expected.bio != replacement.bio ||
             expected.originalBio != replacement.originalBio
         ) {

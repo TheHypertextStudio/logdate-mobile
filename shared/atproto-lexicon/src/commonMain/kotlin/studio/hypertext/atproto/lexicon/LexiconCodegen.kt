@@ -270,7 +270,9 @@ public object LexiconCodegen {
                     appendLine("    public const val TYPE: String = \"${document.id}\"")
                     space.name?.let { spaceName ->
                         appendLine()
-                        appendLine("    /** What people see this kind of space called when an app asks for access to it. */")
+                        appendLine(
+                            "    /** What people see this kind of space called when an app asks for access to it. */",
+                        )
                         appendLine("    public const val NAME: String = ${spaceName.asKotlinString()}")
                     }
                     appendLine()
@@ -378,7 +380,12 @@ public object LexiconCodegen {
                 buildString {
                     appendUnionInterface(name, field, members)
                     appendLine()
-                    appendUnionSerializer(name, unionId = "${document.id}#$name", closed = field.closed, members = members)
+                    appendUnionSerializer(
+                        name,
+                        unionId = "${document.id}#$name",
+                        closed = field.closed,
+                        members = members,
+                    )
                 }
             return name
         }
@@ -432,7 +439,11 @@ public object LexiconCodegen {
                 appendLine("                    value.value,")
                 appendLine("                )")
             }
-            if (!closed) appendLine("            is $name.Unknown -> LexiconUnions.encodeUnknown(encoder, value.type, value.value)")
+            if (!closed) {
+                appendLine(
+                    "            is $name.Unknown -> LexiconUnions.encodeUnknown(encoder, value.type, value.value)",
+                )
+            }
             appendLine("        }")
             appendLine("    }")
             appendLine()
@@ -456,7 +467,14 @@ public object LexiconCodegen {
             return refs.map { reference ->
                 val shortName = reference.memberName(qualified = false)
                 UnionMember(
-                    name = if (shortNames.count { it == shortName } > 1) reference.memberName(qualified = true) else shortName,
+                    name =
+                        if (shortNames.count { it == shortName } >
+                            1
+                        ) {
+                            reference.memberName(qualified = true)
+                        } else {
+                            shortName
+                        },
                     type = reference.unionTypeId,
                     valueType = typeName(reference),
                     qualifiedValueType = qualifiedTypeName(reference),

@@ -34,7 +34,13 @@ internal fun Module.passkeyServices(isDatabaseAvailable: Boolean) {
         // verification has to accept it whenever the page is on.
         val oauthConfig: OAuthConfig = get()
         val pageOrigin = oauthConfig.passkeySignInOrigin(config.relyingPartyId)
-        if (oauthConfig.passkeySignInEnabled && pageOrigin != null) config.copy(origins = config.origins + pageOrigin) else config
+        if (oauthConfig.passkeySignInEnabled &&
+            pageOrigin != null
+        ) {
+            config.copy(origins = config.origins + pageOrigin)
+        } else {
+            config
+        }
     }
     single { AssetLinksConfig.fromEnvironment() }
     single {

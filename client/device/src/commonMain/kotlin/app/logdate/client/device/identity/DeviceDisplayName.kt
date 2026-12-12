@@ -10,6 +10,8 @@ fun safeDeviceDisplayName(
     fallback: String,
 ): String {
     val name = candidate?.trim().orEmpty()
-    return name.takeUnless { it.isBlank() || it.equals("unknown", ignoreCase = true) || internalDeviceName.containsMatchIn(it) }
+    return name.takeUnless {
+        it.isBlank() || it.equals("unknown", ignoreCase = true) || internalDeviceName.containsMatchIn(it)
+    }
         ?: fallback
 }

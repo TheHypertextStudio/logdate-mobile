@@ -1,10 +1,13 @@
 package app.logdate.feature.editor.ui.editor
 
-private val imageExtensions = setOf("jpg", "jpeg", "png", "gif", "webp", "heic", "heif", "heics", "heifs", "avif", "bmp")
+private val imageExtensions =
+    setOf("jpg", "jpeg", "png", "gif", "webp", "heic", "heif", "heics", "heifs", "avif", "bmp")
 
-private val videoExtensions = setOf("mp4", "m4v", "mov", "webm", "mkv", "3gp", "3g2", "avi", "mpg", "mpeg", "ogv", "wmv")
+private val videoExtensions =
+    setOf("mp4", "m4v", "mov", "webm", "mkv", "3gp", "3g2", "avi", "mpg", "mpeg", "ogv", "wmv")
 
-private val audioExtensions = setOf("m4a", "mp3", "ogg", "oga", "aac", "amr", "flac", "mid", "midi", "opus", "wav", "weba")
+private val audioExtensions =
+    setOf("m4a", "mp3", "ogg", "oga", "aac", "amr", "flac", "mid", "midi", "opus", "wav", "weba")
 
 /**
  * The kind of block an attachment at [uri] opens as. LogDate stores media under its type's file

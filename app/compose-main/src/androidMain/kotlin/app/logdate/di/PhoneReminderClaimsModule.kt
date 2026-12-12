@@ -47,7 +47,9 @@ val phoneReminderClaimsModule =
         single { ReminderDayClaims(get(), PeerRole.PHONE) }
         single {
             val messages = Wearable.getMessageClient(androidContext())
-            WireReminderClaimPeer(PeerRole.PHONE) { node, path, request -> messages.sendRequest(node, path, request).await() }
+            WireReminderClaimPeer(PeerRole.PHONE) { node, path, request ->
+                messages.sendRequest(node, path, request).await()
+            }
         }
         single {
             val flags = get<FeatureFlagStore>()

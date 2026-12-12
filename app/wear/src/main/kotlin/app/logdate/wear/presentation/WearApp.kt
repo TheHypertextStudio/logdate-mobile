@@ -105,7 +105,9 @@ fun WearApp(
                         )
                     }
                     entry<WearVoiceMemoriesRoute> {
-                        WearVoiceMemoriesScreen(onOpenMemory = { noteId -> backStack.add(WearMemoryPlayerRoute(noteId)) })
+                        WearVoiceMemoriesScreen(
+                            onOpenMemory = { noteId -> backStack.add(WearMemoryPlayerRoute(noteId)) },
+                        )
                     }
                     entry<WearMemoryPlayerRoute> { route ->
                         WearMemoryPlayerScreen(noteId = route.noteId)

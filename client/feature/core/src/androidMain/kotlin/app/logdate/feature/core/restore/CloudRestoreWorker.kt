@@ -82,14 +82,17 @@ class CloudRestoreWorker(
             sessionStorage.getOriginBoundSession()
                 ?: return if (sessionAvailable || sessionBoundWork) Result.retry() else Result.success()
         val deliveryId = inputData.getString(NativeRestoreWorkState.DELIVERY_KEY)
-        if (deliveryId != null && hasActiveRestoreForDelivery(deliveryId, expectedSession.session.accountId, expectedSession.origin)) {
+        if (deliveryId != null &&
+            hasActiveRestoreForDelivery(deliveryId, expectedSession.session.accountId, expectedSession.origin)
+        ) {
             files.preserveArchive = true
             return Result.success()
         }
         files.archiveOwnershipResolved = true
         pruneAbandonedCloudArchives(context)
         val tokenRefresher = CloudBackupTokenRefresher(sessionStorage, cloudBackupDataSource)
-        val listResult = tokenRefresher.execute(expectedSession) { accessToken -> cloudBackupDataSource.listBackups(accessToken) }
+        val listResult =
+            tokenRefresher.execute(expectedSession) { accessToken -> cloudBackupDataSource.listBackups(accessToken) }
         expectedSession = listResult.session
         val backup =
             listResult.result
@@ -102,7 +105,14 @@ class CloudRestoreWorker(
         files.clearBeforeDownload()
         if (sessionStorage.getOriginBoundSession() != expectedSession) return Result.retry()
         expectedSession =
-            downloadAndDecrypt(tokenRefresher, expectedSession, backup.id, files.encrypted, files.plaintextPart, files.archive)
+            downloadAndDecrypt(
+                tokenRefresher,
+                expectedSession,
+                backup.id,
+                files.encrypted,
+                files.plaintextPart,
+                files.archive,
+            )
                 ?: return Result.retry()
         return handoffArchive(workState, files, expectedSession)
     }
@@ -163,7 +173,9 @@ class CloudRestoreWorker(
         }
         val request = requestBuilder.build()
         val enqueueResult =
-            WorkManager.getInstance(context).enqueueUniqueWork(RestoreWorker.WORK_NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+            WorkManager
+                .getInstance(context)
+                .enqueueUniqueWork(RestoreWorker.WORK_NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         enqueueResult.result.awaitResult()
     }
 

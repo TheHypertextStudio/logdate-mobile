@@ -60,7 +60,10 @@ class HistoryOwnerAdoptionTest {
                     calls++
                     owner.adoptRemoteOwnerIfUninitialized(it)
                 })
-            assertEquals(CanonicalOwnerBindingGuard.OwnerBinding.NEEDS_LOCAL_DATA_CONSENT, guard.ownerBindingFor(account, false))
+            assertEquals(
+                CanonicalOwnerBindingGuard.OwnerBinding.NEEDS_LOCAL_DATA_CONSENT,
+                guard.ownerBindingFor(account, false),
+            )
             assertEquals(0, calls)
             assertEquals("offline", owner.id)
             assertEquals(CanonicalOwnerBindingGuard.OwnerBinding.ALLOWED, guard.ownerBindingFor(account, true))
@@ -71,7 +74,9 @@ class HistoryOwnerAdoptionTest {
 
     @Test
     fun `rewrites local payload owner before encryption and rejects inconsistent ownership`() {
-        val payload = HistoryPayload.Observation(LocationObservation("sample", "old", "device", Instant.fromEpochMilliseconds(1), 1.0, 2.0))
+        val payload =
+            HistoryPayload
+                .Observation(LocationObservation("sample", "old", "device", Instant.fromEpochMilliseconds(1), 1.0, 2.0))
         val record =
             HistoryRecordEntity(
                 "old",

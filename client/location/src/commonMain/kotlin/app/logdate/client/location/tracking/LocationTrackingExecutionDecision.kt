@@ -14,7 +14,9 @@ internal data class LocationTrackingExecutionDecision(
     val shouldStopActivityAwareTracking: Boolean,
 )
 
-internal fun computeLocationTrackingExecutionDecision(settings: LocationTrackingSettings): LocationTrackingExecutionDecision {
+internal fun computeLocationTrackingExecutionDecision(
+    settings: LocationTrackingSettings,
+): LocationTrackingExecutionDecision {
     if (!settings.backgroundTrackingEnabled) {
         return LocationTrackingExecutionDecision(
             shouldStartScheduledTracking = false,

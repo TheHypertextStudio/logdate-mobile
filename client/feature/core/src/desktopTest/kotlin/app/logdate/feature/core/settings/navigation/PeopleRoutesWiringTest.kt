@@ -44,10 +44,12 @@ import kotlin.uuid.Uuid
 @OptIn(ExperimentalTestApi::class)
 class PeopleRoutesWiringTest {
     @Test
-    fun `with People off the settings route closes once and builds no page`() = assertClosedWhileOff(PeopleSettingsRoute)
+    fun `with People off the settings route closes once and builds no page`() =
+        assertClosedWhileOff(PeopleSettingsRoute)
 
     @Test
-    fun `with People off the directory route closes once and builds no page`() = assertClosedWhileOff(PeopleDirectoryRoute)
+    fun `with People off the directory route closes once and builds no page`() =
+        assertClosedWhileOff(PeopleDirectoryRoute)
 
     @Test
     fun `with People off the inbox route closes once and builds no page`() = assertClosedWhileOff(PeopleInboxRoute)
@@ -56,17 +58,20 @@ class PeopleRoutesWiringTest {
     fun `with People off the person route closes once and builds no page`() = assertClosedWhileOff(personRoute)
 
     @Test
-    fun `until the stored switch is read the settings route stays open and builds no page`() = assertWaitingWhileUnread(PeopleSettingsRoute)
+    fun `until the stored switch is read the settings route stays open and builds no page`() =
+        assertWaitingWhileUnread(PeopleSettingsRoute)
 
     @Test
     fun `until the stored switch is read the directory route stays open and builds no page`() =
         assertWaitingWhileUnread(PeopleDirectoryRoute)
 
     @Test
-    fun `until the stored switch is read the inbox route stays open and builds no page`() = assertWaitingWhileUnread(PeopleInboxRoute)
+    fun `until the stored switch is read the inbox route stays open and builds no page`() =
+        assertWaitingWhileUnread(PeopleInboxRoute)
 
     @Test
-    fun `until the stored switch is read the person route stays open and builds no page`() = assertWaitingWhileUnread(personRoute)
+    fun `until the stored switch is read the person route stays open and builds no page`() =
+        assertWaitingWhileUnread(personRoute)
 
     @Test
     fun `with People on the settings route builds its page and stays open`() = assertShownWhileOn(PeopleSettingsRoute)

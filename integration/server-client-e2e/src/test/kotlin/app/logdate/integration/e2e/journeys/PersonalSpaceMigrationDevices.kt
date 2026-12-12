@@ -146,7 +146,8 @@ internal class MovingDevice(
     private val file = Files.createTempFile("moving-device", ".db")
     val database = getRoomDatabase(Room.databaseBuilder<LogDateDatabase>(file.toString()))
     val config = DefaultLogDateConfigRepository(initialBackendUrl = account.origin)
-    private val ownerProvider = mockk<CanonicalOwnerProvider> { coEvery { getCanonicalOwnerId() } returns account.owner }
+    private val ownerProvider =
+        mockk<CanonicalOwnerProvider> { coEvery { getCanonicalOwnerId() } returns account.owner }
     val metadata = DatabaseSyncMetadataService(database.syncMetadataDao(), config, ownerProvider)
     private val transactions = RoomSyncTransactionManager(database)
     val inbox =
@@ -192,7 +193,8 @@ internal class MovingDevice(
             transcriptionRepository = transcripts,
             syncScope = scope,
         )
-    val content = OfflineFirstJournalContentRepository(database.journalContentDao(), journals, notes, metadata, transactions)
+    val content =
+        OfflineFirstJournalContentRepository(database.journalContentDao(), journals, notes, metadata, transactions)
     val media = FileReadingMediaManager()
     val mediaRefs = InMemoryMediaRefs()
     val historyStore = RoomHistoryRecordStore(database.historyRecordDao())
@@ -246,9 +248,16 @@ internal class MovingDevice(
     private val durable = DurableCloudApiClient(api, inbox)
     private val crypto = DesktopCryptoManager()
     val identity = IdentityKeyManager(MovingDeviceSecrets(), crypto)
-    private val cipher = SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto)
+    private val cipher =
+        SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto)
     private val mediaCrypto: MediaPayloadCrypto =
-        if (version == AppVersion.BEFORE_MEDIA_ENCRYPTION) NoOpMediaPayloadCrypto else AesGcmMediaPayloadCrypto(MOVE_MEDIA_KEY)
+        if (version ==
+            AppVersion.BEFORE_MEDIA_ENCRYPTION
+        ) {
+            NoOpMediaPayloadCrypto
+        } else {
+            AesGcmMediaPayloadCrypto(MOVE_MEDIA_KEY)
+        }
     private val homes = XrpcSpaceDataHomes(http)
     private val serverAccounts = ServerAccountStore(storage)
     private val storageMode = ServerAccountStorageMode(sessions, serverAccounts)
@@ -328,7 +337,10 @@ internal class MovingDevice(
             noteConflictResolver = noteResolver,
             conflictStore = ListedConflicts(),
             deadLetterStore = mockk(relaxed = true),
-            retryScheduleStore = mockk<SyncRetryScheduleStore>(relaxed = true) { coEvery { nextAttemptAt(any(), any()) } returns null },
+            retryScheduleStore =
+                mockk<SyncRetryScheduleStore>(relaxed = true) {
+                    coEvery { nextAttemptAt(any(), any()) } returns null
+                },
             syncMetadataService = metadata,
             transactionManager = transactions,
             dataUsagePolicy = Unrestricted,
@@ -347,8 +359,15 @@ internal class MovingDevice(
             syncScope = scope,
             supportsRichDrafts = { true },
             locationHistorySyncEngine = history,
-            momentSyncConfig = MomentSyncConfig(DefaultCloudMomentDataSource(durable, MarkedMomentPayloadCodec(cipher)), marks) { true },
-            spaceSync = spaceSync.takeIf { version == AppVersion.CURRENT || version == AppVersion.CURRENT_WITHOUT_SPACES },
+            momentSyncConfig =
+                MomentSyncConfig(
+                    DefaultCloudMomentDataSource(durable, MarkedMomentPayloadCodec(cipher)),
+                    marks,
+                ) { true },
+            spaceSync =
+                spaceSync.takeIf {
+                    version == AppVersion.CURRENT || version == AppVersion.CURRENT_WITHOUT_SPACES
+                },
             spaceMigration =
                 SpaceMigrationDependencies(
                     api = HttpSpaceMigrationApi(http) { account.apiBaseUrl },
@@ -365,7 +384,8 @@ internal class MovingDevice(
         )
 
     /** Installs the account's identity key, as a device does once the person signs in or enters their recovery phrase. */
-    suspend fun holdIdentityKey(account: SpaceAccount) = identity.installAccountKey(account.owner, IDENTITY_KEY.copyOf())
+    suspend fun holdIdentityKey(account: SpaceAccount) =
+        identity.installAccountKey(account.owner, IDENTITY_KEY.copyOf())
 
     /**
      * Stops the device. Its background work must have finished, not just been told to stop, before

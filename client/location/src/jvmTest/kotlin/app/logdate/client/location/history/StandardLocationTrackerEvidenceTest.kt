@@ -46,7 +46,8 @@ class StandardLocationTrackerEvidenceTest {
 
                     override suspend fun hasBoundOwner() = true
                 }
-            val tracker = StandardLocationTracker(provider, repository, "device", canonicalOwnerProvider = ownerProvider)
+            val tracker =
+                StandardLocationTracker(provider, repository, "device", canonicalOwnerProvider = ownerProvider)
             val capturedAt = Instant.fromEpochMilliseconds(1000)
             val recordedAt = Instant.fromEpochMilliseconds(2000)
             val result =
@@ -101,7 +102,8 @@ class StandardLocationTrackerEvidenceTest {
 
                     override suspend fun getCurrentLocation() = location
 
-                    override suspend fun getCurrentFix() = LocationFix(location, fixTime, accuracyMeters = 35f, isMock = true)
+                    override suspend fun getCurrentFix() =
+                        LocationFix(location, fixTime, accuracyMeters = 35f, isMock = true)
 
                     override suspend fun refreshLocation() = Unit
                 }

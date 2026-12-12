@@ -33,7 +33,11 @@ class PlacesSheetGestureE2ETest {
         val oldSize = overrideValue(device.executeShellCommand("wm size"))
         val oldDensity = overrideValue(device.executeShellCommand("wm density"))
         val oldImePolicy = device.executeShellCommand("settings get secure show_ime_with_hard_keyboard").trim()
-        val output = File(checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")), "places-sheet")
+        val output =
+            File(
+                checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")),
+                "places-sheet",
+            )
         check(output.mkdirs() || output.isDirectory)
         try {
             device.executeShellCommand("settings put secure show_ime_with_hard_keyboard 1")
@@ -56,46 +60,57 @@ class PlacesSheetGestureE2ETest {
                         activity.setContent { PlacesSheetFixture() }
                     }
                     device.waitForIdle(2_000)
-                    scenario.onActivity { check(it.window.decorView.width == size.first && it.window.decorView.height == size.second) }
+                    scenario.onActivity {
+                        check(it.window.decorView.width == size.first && it.window.decorView.height == size.second)
+                    }
                     checkNotNull(device.wait(Until.findObject(By.textContains("Riverside Café")), 15_000))
                     if (label == "normal-mobile") {
                         PlacesSheetRecording(instrumentation, device, output).record {
-                            fun headerTop() = checkNotNull(device.findObject(By.desc("Choose section"))).visibleBounds.top
+                            fun headerTop() =
+                                checkNotNull(device.findObject(By.desc("Choose section"))).visibleBounds.top
                             val start = headerTop()
                             val header = checkNotNull(device.findObject(By.desc("Choose section"))).visibleBounds
-                            PlacesSheetPointer(instrumentation, Offset(header.exactCenterX(), header.exactCenterY())).use { pointer ->
-                                pointer.moveBy(Offset(0f, -90f), 400)
-                                device.waitForIdle(1_000)
-                                val raised = headerTop()
-                                assertTrue(raised < start - 50, "Native sheet must track a finger before release")
-                                pointer.moveBy(Offset(0f, 45f), 300)
-                                device.waitForIdle(1_000)
-                                assertEquals(45f, (headerTop() - raised).toFloat(), 3f)
-                                val beforeRapidReversal = headerTop()
-                                pointer.moveBy(Offset(0f, -100f), 160)
-                                pointer.moveBy(Offset(0f, 90f), 140)
-                                device.waitForIdle(1_000)
-                                assertEquals(
-                                    (beforeRapidReversal - 10).toFloat(),
-                                    headerTop().toFloat(),
-                                    3f,
-                                    "Rapid reversal must keep following the same finger",
-                                )
-                            }
+                            PlacesSheetPointer(instrumentation, Offset(header.exactCenterX(), header.exactCenterY()))
+                                .use { pointer ->
+                                    pointer.moveBy(Offset(0f, -90f), 400)
+                                    device.waitForIdle(1_000)
+                                    val raised = headerTop()
+                                    assertTrue(raised < start - 50, "Native sheet must track a finger before release")
+                                    pointer.moveBy(Offset(0f, 45f), 300)
+                                    device.waitForIdle(1_000)
+                                    assertEquals(45f, (headerTop() - raised).toFloat(), 3f)
+                                    val beforeRapidReversal = headerTop()
+                                    pointer.moveBy(Offset(0f, -100f), 160)
+                                    pointer.moveBy(Offset(0f, 90f), 140)
+                                    device.waitForIdle(1_000)
+                                    assertEquals(
+                                        (beforeRapidReversal - 10).toFloat(),
+                                        headerTop().toFloat(),
+                                        3f,
+                                        "Rapid reversal must keep following the same finger",
+                                    )
+                                }
                             val memory =
                                 checkNotNull(
                                     device.wait(Until.findObject(By.textContains("Coffee before the train")), 5_000),
                                 ).visibleBounds
                             val beforeScroll = headerTop()
-                            PlacesSheetPointer(instrumentation, Offset(memory.exactCenterX(), memory.exactCenterY())).use { pointer ->
-                                pointer.moveBy(Offset(0f, -100f), 500)
-                                device.waitForIdle(1_000)
-                                val afterScroll = headerTop()
-                                assertTrue(afterScroll < beforeScroll - 60, "Native list drag must expand before scrolling rows")
-                                pointer.moveBy(Offset(0f, 70f), 400)
-                                device.waitForIdle(1_000)
-                                assertTrue(headerTop() > afterScroll + 60, "At the list top, downward drag must return to the sheet")
-                            }
+                            PlacesSheetPointer(instrumentation, Offset(memory.exactCenterX(), memory.exactCenterY()))
+                                .use { pointer ->
+                                    pointer.moveBy(Offset(0f, -100f), 500)
+                                    device.waitForIdle(1_000)
+                                    val afterScroll = headerTop()
+                                    assertTrue(
+                                        afterScroll < beforeScroll - 60,
+                                        "Native list drag must expand before scrolling rows",
+                                    )
+                                    pointer.moveBy(Offset(0f, 70f), 400)
+                                    device.waitForIdle(1_000)
+                                    assertTrue(
+                                        headerTop() > afterScroll + 60,
+                                        "At the list top, downward drag must return to the sheet",
+                                    )
+                                }
                             device.waitForIdle(1_000)
                             val beforeIme = headerTop()
                             check(device.click(device.displayWidth / 2, 68))
@@ -114,7 +129,8 @@ class PlacesSheetGestureE2ETest {
                             device.pressBack()
                             checkNotNull(device.wait(Until.findObject(By.desc("Browse")), 5_000))
                             val peek = headerTop()
-                            val collapsedHeader = checkNotNull(device.findObject(By.desc("Choose section"))).visibleBounds
+                            val collapsedHeader =
+                                checkNotNull(device.findObject(By.desc("Choose section"))).visibleBounds
                             PlacesSheetPointer(
                                 instrumentation,
                                 Offset(collapsedHeader.exactCenterX(), collapsedHeader.exactCenterY()),

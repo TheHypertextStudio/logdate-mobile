@@ -65,7 +65,10 @@ class WatchMomentDeliveryTest {
             assertEquals(1, f.delivery.deliverIfActive()?.uploadedItems)
             assertTrue(f.queue.isEmpty())
             assertTrue(f.transport.puts.isEmpty())
-            assertEquals(listOf(WearPaths.watchRecord(RecordKind.MOMENT, f.moment.id, f.peer, "mark-operation")), f.transport.deleted)
+            assertEquals(
+                listOf(WearPaths.watchRecord(RecordKind.MOMENT, f.moment.id, f.peer, "mark-operation")),
+                f.transport.deleted,
+            )
         }
 
     @Test fun localPhoneReceiptSettlesPairOnlyButNotPendingCloudBackup() =

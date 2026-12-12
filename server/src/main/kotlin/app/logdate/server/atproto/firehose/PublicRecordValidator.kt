@@ -45,7 +45,10 @@ class PublicRecordValidator(
         if (!hasSchema(collection)) return
         val issues = validator.validateRecord(collection, record).issues
         if (issues.isEmpty()) return
-        val problems = issues.joinToString("; ") { issue -> if (issue.path.isEmpty()) issue.message else "${issue.path}: ${issue.message}" }
+        val problems =
+            issues.joinToString("; ") { issue ->
+                if (issue.path.isEmpty()) issue.message else "${issue.path}: ${issue.message}"
+            }
         throw InvalidPublicRecordException("The record does not follow the $collection lexicon: $problems")
     }
 
@@ -64,7 +67,9 @@ class PublicRecordValidator(
 
         /** LogDate's schemas plus the bundled Standard.site ones. */
         fun defaultRegistry(): LexiconRegistry =
-            LexiconRegistry(LogDateLexicons.registry.documents() + bundledSchemas.map { LexiconParser.parse(readSchema(it)) })
+            LexiconRegistry(
+                LogDateLexicons.registry.documents() + bundledSchemas.map { LexiconParser.parse(readSchema(it)) },
+            )
 
         private fun readSchema(path: String): String {
             val stream =

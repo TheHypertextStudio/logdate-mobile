@@ -67,7 +67,11 @@ class PlatformComponentToggler(
         try {
             switch.setEnabled(className, enabled)
         } catch (error: IllegalArgumentException) {
-            Napier.w("Could not ${if (enabled) "enable" else "disable"} $className; is it declared in the manifest?", error)
+            Napier
+                .w(
+                    "Could not ${if (enabled) "enable" else "disable"} $className; is it declared in the manifest?",
+                    error,
+                )
         }
     }
 

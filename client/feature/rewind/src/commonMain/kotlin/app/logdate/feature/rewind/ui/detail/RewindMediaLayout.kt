@@ -27,7 +27,16 @@ internal fun resolveRewindMediaLayout(
     var caption = 0f
     var media = 0f
     repeat(200) {
-        caption = if (hasCaption) minOf(heightLimit * 0.32f, heightLimit - header, maxOf(width * 0.12f, measureCaption(width))) else 0f
+        caption =
+            if (hasCaption) {
+                minOf(
+                    heightLimit * 0.32f,
+                    heightLimit - header,
+                    maxOf(width * 0.12f, measureCaption(width)),
+                )
+            } else {
+                0f
+            }
         media = width / aspect
         if (header + media + caption <= heightLimit || width <= minimumWidth) {
             media = minOf(media, (heightLimit - header - caption).coerceAtLeast(0f))
@@ -35,5 +44,11 @@ internal fun resolveRewindMediaLayout(
         }
         width = (width * 0.96f).coerceAtLeast(minimumWidth)
     }
-    return RewindMediaLayout(width, heightLimit, header, media.coerceAtMost((heightLimit - header - caption).coerceAtLeast(0f)), caption)
+    return RewindMediaLayout(
+        width,
+        heightLimit,
+        header,
+        media.coerceAtMost((heightLimit - header - caption).coerceAtLeast(0f)),
+        caption,
+    )
 }

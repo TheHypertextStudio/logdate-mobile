@@ -193,7 +193,8 @@ class CloudArchiveCipher(
                     require(count in 0..CHUNK_SIZE) { "Cloud archive chunk is invalid" }
                     if (count == 0) {
                         val finalTag = encrypted.readExactly(TAG_BYTES)
-                        val finalBytes = chunkCipher(Cipher.DECRYPT_MODE, key, noncePrefix, counter, 0).doFinal(finalTag)
+                        val finalBytes =
+                            chunkCipher(Cipher.DECRYPT_MODE, key, noncePrefix, counter, 0).doFinal(finalTag)
                         require(finalBytes.isEmpty()) { "Cloud archive final marker is invalid" }
                         require(encrypted.read() == -1) { "Cloud archive has trailing data" }
                         break
@@ -201,7 +202,8 @@ class CloudArchiveCipher(
 
                     require(!previousChunkWasShort) { "Cloud archive chunk sequence is invalid" }
                     val ciphertext = encrypted.readExactly(count + TAG_BYTES)
-                    val plaintext = chunkCipher(Cipher.DECRYPT_MODE, key, noncePrefix, counter, count).doFinal(ciphertext)
+                    val plaintext =
+                        chunkCipher(Cipher.DECRYPT_MODE, key, noncePrefix, counter, count).doFinal(ciphertext)
                     require(plaintext.size == count) { "Cloud archive chunk length is invalid" }
                     if (first < 0 && plaintext.isNotEmpty()) first = plaintext[0].toInt() and 0xff
                     if (second < 0 && plaintext.size > 1) second = plaintext[1].toInt() and 0xff
@@ -284,6 +286,7 @@ private fun Int.toBigEndianBytes(): ByteArray =
         toByte(),
     )
 
-private fun ByteArray.startsWith(prefix: ByteArray): Boolean = size >= prefix.size && prefix.indices.all { this[it] == prefix[it] }
+private fun ByteArray.startsWith(prefix: ByteArray): Boolean =
+    size >= prefix.size && prefix.indices.all { this[it] == prefix[it] }
 
 private fun ByteArray.isZip(): Boolean = size >= 2 && this[0] == 'P'.code.toByte() && this[1] == 'K'.code.toByte()

@@ -50,7 +50,11 @@ private fun Route.registerXrpcCreateRecord(context: XrpcRouteContext) {
                         PdsErrorResponse("InvalidRequest", "Invalid repo"),
                     )
             if (!ownsRepo(principal.account, wireRequest.repo)) {
-                call.respond(HttpStatusCode.Forbidden, PdsErrorResponse("RepoMismatch", "Authenticated account does not own repo"))
+                call
+                    .respond(
+                        HttpStatusCode.Forbidden,
+                        PdsErrorResponse("RepoMismatch", "Authenticated account does not own repo"),
+                    )
                 return@post
             }
             val request =
@@ -104,7 +108,11 @@ private fun Route.registerXrpcPutRecord(context: XrpcRouteContext) {
                         PdsErrorResponse("InvalidRequest", "Invalid repo"),
                     )
             if (!ownsRepo(principal.account, wireRequest.repo)) {
-                call.respond(HttpStatusCode.Forbidden, PdsErrorResponse("RepoMismatch", "Authenticated account does not own repo"))
+                call
+                    .respond(
+                        HttpStatusCode.Forbidden,
+                        PdsErrorResponse("RepoMismatch", "Authenticated account does not own repo"),
+                    )
                 return@post
             }
             val request =
@@ -158,7 +166,11 @@ private fun Route.registerXrpcDeleteRecord(context: XrpcRouteContext) {
                         PdsErrorResponse("InvalidRequest", "Invalid repo"),
                     )
             if (!ownsRepo(principal.account, wireRequest.repo)) {
-                call.respond(HttpStatusCode.Forbidden, PdsErrorResponse("RepoMismatch", "Authenticated account does not own repo"))
+                call
+                    .respond(
+                        HttpStatusCode.Forbidden,
+                        PdsErrorResponse("RepoMismatch", "Authenticated account does not own repo"),
+                    )
                 return@post
             }
             val request =

@@ -44,7 +44,10 @@ fun PhoneActivityOnboardingOffer(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
         Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs)) {
             Text(
-                text = stringResource(if (linked) Res.string.phone_activity_linked else Res.string.phone_activity_offer_title),
+                text =
+                    stringResource(
+                        if (linked) Res.string.phone_activity_linked else Res.string.phone_activity_offer_title,
+                    ),
                 style = MaterialTheme.typography.headlineSmall,
             )
             Text(

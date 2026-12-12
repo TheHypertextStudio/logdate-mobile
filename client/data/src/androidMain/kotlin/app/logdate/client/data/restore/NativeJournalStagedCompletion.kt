@@ -20,11 +20,17 @@ internal fun refreshStagedNativeMediaInventories(context: Context) {
         }
     for (payload in payloads) {
         val hash = nativeSnapshotChecksum(payload.file)
-        if (authority.completedSourceReceipt()?.mediaInventorySha256 == hash) authority.retainCompletedMediaInventory(payload.file)
+        if (authority.completedSourceReceipt()?.mediaInventorySha256 ==
+            hash
+        ) {
+            authority.retainCompletedMediaInventory(payload.file)
+        }
         for ((receipt, record) in index.admittedSources()) {
             if (record.receipt.mediaInventorySha256 == hash) index.retainMediaInventory(receipt, payload.file)
         }
-        if (authority.completedSourceReceipt()?.mediaInventorySha256 == hash && authority.completedMediaInventory() != null) {
+        if (authority.completedSourceReceipt()?.mediaInventorySha256 == hash &&
+            authority.completedMediaInventory() != null
+        ) {
             custody.acknowledgeStagedAuxiliary(setOf(payload.file.canonicalPath))
         }
     }

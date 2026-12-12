@@ -171,15 +171,49 @@ class IosPermissionManager(
 
     private fun currentStatus(type: PermissionType): PermissionStatus =
         when (type) {
-            PermissionType.LOCATION -> mapLocationStatus(CLLocationManager().authorizationStatus)
-            PermissionType.CAMERA -> mapAVAuthorizationStatus(AVCaptureDevice.authorizationStatusForMediaType(AVMediaTypeVideo))
-            PermissionType.MICROPHONE -> mapMicrophoneStatus(AVAudioSession.sharedInstance().recordPermission)
-            PermissionType.STORAGE -> mapPhotosStatus(PHPhotoLibrary.authorizationStatusForAccessLevel(PHAccessLevelReadWrite))
-            PermissionType.NOTIFICATION -> statusCache.value[PermissionType.NOTIFICATION] ?: PermissionStatus.UNKNOWN
-            PermissionType.CALENDAR -> mapEventKitStatus(EKEventStore.authorizationStatusForEntityType(EKEntityType.EKEntityTypeEvent))
-            PermissionType.CONTACTS -> mapContactsStatus(CNContactStore.authorizationStatusForEntityType(CNEntityType.CNEntityTypeContacts))
-            PermissionType.BIOMETRIC -> PermissionStatus.GRANTED
-            PermissionType.ACTIVITY_RECOGNITION -> mapMotionStatus(CMMotionActivityManager.authorizationStatus())
+            PermissionType.LOCATION -> {
+                mapLocationStatus(CLLocationManager().authorizationStatus)
+            }
+
+            PermissionType.CAMERA -> {
+                mapAVAuthorizationStatus(
+                    AVCaptureDevice.authorizationStatusForMediaType(AVMediaTypeVideo),
+                )
+            }
+
+            PermissionType.MICROPHONE -> {
+                mapMicrophoneStatus(AVAudioSession.sharedInstance().recordPermission)
+            }
+
+            PermissionType.STORAGE -> {
+                mapPhotosStatus(
+                    PHPhotoLibrary.authorizationStatusForAccessLevel(PHAccessLevelReadWrite),
+                )
+            }
+
+            PermissionType.NOTIFICATION -> {
+                statusCache.value[PermissionType.NOTIFICATION] ?: PermissionStatus.UNKNOWN
+            }
+
+            PermissionType.CALENDAR -> {
+                mapEventKitStatus(
+                    EKEventStore.authorizationStatusForEntityType(EKEntityType.EKEntityTypeEvent),
+                )
+            }
+
+            PermissionType.CONTACTS -> {
+                mapContactsStatus(
+                    CNContactStore.authorizationStatusForEntityType(CNEntityType.CNEntityTypeContacts),
+                )
+            }
+
+            PermissionType.BIOMETRIC -> {
+                PermissionStatus.GRANTED
+            }
+
+            PermissionType.ACTIVITY_RECOGNITION -> {
+                mapMotionStatus(CMMotionActivityManager.authorizationStatus())
+            }
         }
 
     private fun requestLocation(onResult: (PermissionResult) -> Unit) {

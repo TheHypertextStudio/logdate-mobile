@@ -189,7 +189,8 @@ class InMemoryOAuthRuntimeStateRepository : OAuthRuntimeStateRepository {
             true
         }
 
-    override suspend fun findRefreshToken(token: String): StoredRefreshToken? = synchronized(lock) { refreshTokens[token] }
+    override suspend fun findRefreshToken(token: String): StoredRefreshToken? =
+        synchronized(lock) { refreshTokens[token] }
 
     override suspend fun revokeRefreshToken(
         token: String,
@@ -201,7 +202,8 @@ class InMemoryOAuthRuntimeStateRepository : OAuthRuntimeStateRepository {
             true
         }
 
-    override suspend fun deleteRefreshToken(token: String): Boolean = synchronized(lock) { refreshTokens.remove(token) != null }
+    override suspend fun deleteRefreshToken(token: String): Boolean =
+        synchronized(lock) { refreshTokens.remove(token) != null }
 
     override suspend fun revokeRefreshTokensForSubject(
         subjectDid: String,

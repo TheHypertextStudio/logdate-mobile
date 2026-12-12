@@ -108,7 +108,8 @@ internal fun Route.registerSignupPasskeyCompleteRoute(
                 return@post
             }
             val request = call.receive<SignupPasskeyCompleteRequest>()
-            val session = resolvePasskeySignupSession(call, sessionManager, request.sessionToken, metrics) ?: return@post
+            val session =
+                resolvePasskeySignupSession(call, sessionManager, request.sessionToken, metrics) ?: return@post
 
             val verified =
                 verifyAuthPasskeyRegistration(
@@ -121,7 +122,8 @@ internal fun Route.registerSignupPasskeyCompleteRoute(
                     metrics,
                 ) ?: return@post
 
-            val bindingClaims = validateSignupEmailBinding(call, request, googleIdTokenVerifier, identityRepository, metrics)
+            val bindingClaims =
+                validateSignupEmailBinding(call, request, googleIdTokenVerifier, identityRepository, metrics)
             if (request.emailBinding != null && bindingClaims == null) return@post
 
             val account =

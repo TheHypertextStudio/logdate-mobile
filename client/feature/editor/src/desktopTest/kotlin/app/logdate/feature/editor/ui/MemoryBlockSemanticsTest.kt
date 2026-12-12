@@ -76,7 +76,9 @@ class MemoryBlockSemanticsTest {
                 var removed = false
                 setContent {
                     MaterialTheme {
-                        MemoryBlockSurface(block, false, { selected = true }, {}, { removed = true }) { Text("Memory content") }
+                        MemoryBlockSurface(block, false, { selected = true }, {}, { removed = true }) {
+                            Text("Memory content")
+                        }
                     }
                 }
                 listOf("Text", "Photo", "Audio", "Video").forEach {
@@ -141,7 +143,9 @@ class MemoryBlockSemanticsTest {
                                 onBlockFocused = { selected.value = it },
                                 onJournalSelectionChanged = {},
                                 onUpdateBlock = {},
-                                onCreateBlock = { _, id -> TextBlockUiState(id = id).also { blocks.value = blocks.value + it } },
+                                onCreateBlock = { _, id ->
+                                    TextBlockUiState(id = id).also { blocks.value = blocks.value + it }
+                                },
                                 onDeleteBlock = {},
                             ),
                         shouldReturnToPickerOnBack = false,
@@ -220,7 +224,10 @@ class MemoryBlockSemanticsTest {
             onNodeWithTag("editor_block_list").performScrollToIndex(0)
             mainClock.advanceTimeBy(1200)
             waitForIdle()
-            assertFalse(firstFieldHasFocus(), "Returning to a recycled memory must not replay the consumed Edit request")
+            assertFalse(
+                firstFieldHasFocus(),
+                "Returning to a recycled memory must not replay the consumed Edit request",
+            )
         }
 
     @Test

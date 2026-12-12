@@ -53,7 +53,8 @@ object SpaceMigrationPhaseSerializer : KSerializer<SpaceMigrationPhase> {
         value: SpaceMigrationPhase,
     ) = encoder.encodeString(value.wireValue)
 
-    override fun deserialize(decoder: Decoder): SpaceMigrationPhase = SpaceMigrationPhase.fromWireValue(decoder.decodeString())
+    override fun deserialize(decoder: Decoder): SpaceMigrationPhase =
+        SpaceMigrationPhase.fromWireValue(decoder.decodeString())
 }
 
 /**

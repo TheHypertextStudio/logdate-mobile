@@ -102,7 +102,8 @@ private fun isForegroundServiceStartNotAllowed(error: Throwable): Boolean {
 }
 
 @RequiresApi(Build.VERSION_CODES.S)
-private fun isForegroundServiceStartNotAllowedApi31(error: Throwable): Boolean = error is ForegroundServiceStartNotAllowedException
+private fun isForegroundServiceStartNotAllowedApi31(error: Throwable): Boolean =
+    error is ForegroundServiceStartNotAllowedException
 
 /**
  * Foreground service that adapts GPS accuracy and frequency based on detected movement.
@@ -540,7 +541,8 @@ class ActivityAwareLocationService : Service() {
                 DetectedActivity.IN_VEHICLE,
                 DetectedActivity.ON_BICYCLE,
             ).flatMap { activityType ->
-                listOf(ActivityTransition.ACTIVITY_TRANSITION_ENTER, ActivityTransition.ACTIVITY_TRANSITION_EXIT).map { transition ->
+                listOf(ActivityTransition.ACTIVITY_TRANSITION_ENTER, ActivityTransition.ACTIVITY_TRANSITION_EXIT).map {
+                    transition ->
                     ActivityTransition
                         .Builder()
                         .setActivityType(activityType)

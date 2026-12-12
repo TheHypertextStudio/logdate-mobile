@@ -83,12 +83,18 @@ class SearchPanelPlanTest {
 
     @Test
     fun `held like a book the results and the preview take a page each`() {
-        assertEquals(SearchPanels.ResultsAndPreview, plan(1440, 900, verticalHinge(left = 708, right = 732, height = 900)))
+        assertEquals(
+            SearchPanels.ResultsAndPreview,
+            plan(1440, 900, verticalHinge(left = 708, right = 732, height = 900)),
+        )
     }
 
     @Test
     fun `flat with a horizontal fold the preview is above and the results below`() {
-        assertEquals(SearchPanels.ResultsAndPreview, plan(560, 820, horizontalHinge(top = 400, bottom = 420, width = 560)))
+        assertEquals(
+            SearchPanels.ResultsAndPreview,
+            plan(560, 820, horizontalHinge(top = 400, bottom = 420, width = 560)),
+        )
     }
 
     @Test

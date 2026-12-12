@@ -28,10 +28,14 @@ class IdentityAdoptionCopyAccessPostgresTest {
             hold()
             val access = PostgreSQLIdentityAdoptionCopyAccess(auth.source, { Long.MAX_VALUE }, auth.clock)
             val request = request()
-            val ticket = assertNotNull(access.issue(current, IdentityAdoptionAction.STAGE_RECORDS, genericRequestDigest(request)))
+            val ticket =
+                assertNotNull(
+                    access.issue(current, IdentityAdoptionAction.STAGE_RECORDS, genericRequestDigest(request)),
+                )
             val copied = assertNotNull(access.put(current, ticket, auth.actionSignature(ticket, current), request))
             assertEquals(7L, copied.origin.sourceVersion)
-            val read = assertNotNull(access.issue(current, IdentityAdoptionAction.READ_STAGED, genericReadDigest(request)))
+            val read =
+                assertNotNull(access.issue(current, IdentityAdoptionAction.READ_STAGED, genericReadDigest(request)))
             assertEquals(copied, access.read(current, read, auth.actionSignature(read, current), request))
             val mapping =
                 IdentityAdoptionMappingRequest(
@@ -43,9 +47,14 @@ class IdentityAdoptionCopyAccessPostgresTest {
                 )
             val mapDigest = prepareIdentityAdoptionMapping(mapping).bodyDigest
             val mapTicket = assertNotNull(access.issue(current, IdentityAdoptionAction.STAGE_RECORDS, mapDigest))
-            val saved = assertNotNull(access.putMapping(current, mapTicket, auth.actionSignature(mapTicket, current), mapping))
-            val mappingRead = assertNotNull(access.issue(current, IdentityAdoptionAction.READ_STAGED, mappingReadDigest(mapping)))
-            assertEquals(saved, access.readMapping(current, mappingRead, auth.actionSignature(mappingRead, current), request.source))
+            val saved =
+                assertNotNull(access.putMapping(current, mapTicket, auth.actionSignature(mapTicket, current), mapping))
+            val mappingRead =
+                assertNotNull(access.issue(current, IdentityAdoptionAction.READ_STAGED, mappingReadDigest(mapping)))
+            assertEquals(
+                saved,
+                access.readMapping(current, mappingRead, auth.actionSignature(mappingRead, current), request.source),
+            )
             auth.mapStorageAuthority(current)
             val cover = assertNotNull(access.issue(current, IdentityAdoptionAction.READ_STAGED, copyCoverageDigest()))
             val covered = assertNotNull(access.coverage(current, cover, auth.actionSignature(cover, current)))
@@ -55,16 +64,25 @@ class IdentityAdoptionCopyAccessPostgresTest {
             assertEquals(20, covered.coverage.source.sources.size)
             val targetSpace = SpaceRef.personal(current.binding.targetDid).uri
             assertNull(PostgreSQLSpaceStore().get(targetSpace, current.binding.targetDid, request.rkey))
-            assertEquals(current.binding.sourceDid, PostgreSQLAccountRepository().findById(current.binding.accountId)?.did)
+            assertEquals(
+                current.binding.sourceDid,
+                PostgreSQLAccountRepository().findById(current.binding.accountId)?.did,
+            )
         }
 
     @Test fun copyPermissionWorksBeforeTheFinalHoldWithoutChangingCanonicalIdentity() =
         withGenericAdoption {
             val access = PostgreSQLIdentityAdoptionCopyAccess(auth.source, { Long.MAX_VALUE }, auth.clock)
             val request = request()
-            val ticket = assertNotNull(access.issue(current, IdentityAdoptionAction.STAGE_RECORDS, genericRequestDigest(request)))
+            val ticket =
+                assertNotNull(
+                    access.issue(current, IdentityAdoptionAction.STAGE_RECORDS, genericRequestDigest(request)),
+                )
             assertNotNull(access.put(current, ticket, auth.actionSignature(ticket, current), request))
-            assertEquals(current.binding.sourceDid, PostgreSQLAccountRepository().findById(current.binding.accountId)?.did)
+            assertEquals(
+                current.binding.sourceDid,
+                PostgreSQLAccountRepository().findById(current.binding.accountId)?.did,
+            )
         }
 
     @Test fun invalidCopySignaturesAndUnsupportedActionsCannotConsumeAuthority() =
@@ -73,7 +91,10 @@ class IdentityAdoptionCopyAccessPostgresTest {
             val access = PostgreSQLIdentityAdoptionCopyAccess(auth.source, { Long.MAX_VALUE }, auth.clock)
             val request = request()
             assertNull(access.issue(current, IdentityAdoptionAction.COMMIT, genericRequestDigest(request)))
-            val ticket = assertNotNull(access.issue(current, IdentityAdoptionAction.STAGE_RECORDS, genericRequestDigest(request)))
+            val ticket =
+                assertNotNull(
+                    access.issue(current, IdentityAdoptionAction.STAGE_RECORDS, genericRequestDigest(request)),
+                )
             val consumed = auth.countConsumed()
             val invalid = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(64))
             assertNull(access.put(current, ticket, invalid, request))
@@ -86,7 +107,10 @@ class IdentityAdoptionCopyAccessPostgresTest {
             hold()
             val access = PostgreSQLIdentityAdoptionCopyAccess(auth.source, { 0L }, auth.clock)
             val request = request()
-            val ticket = assertNotNull(access.issue(current, IdentityAdoptionAction.STAGE_RECORDS, genericRequestDigest(request)))
+            val ticket =
+                assertNotNull(
+                    access.issue(current, IdentityAdoptionAction.STAGE_RECORDS, genericRequestDigest(request)),
+                )
             val consumed = auth.countConsumed()
             val signature = auth.actionSignature(ticket, current)
             assertFailsWith<IdentityAdoptionStagingException> { access.put(current, ticket, signature, request) }
@@ -99,10 +123,17 @@ class IdentityAdoptionCopyAccessPostgresTest {
             hold()
             val request = request()
             val stable = PostgreSQLIdentityAdoptionCopyAccess(auth.source, { Long.MAX_VALUE }, auth.clock)
-            val ticket = assertNotNull(stable.issue(current, IdentityAdoptionAction.STAGE_RECORDS, genericRequestDigest(request)))
+            val ticket =
+                assertNotNull(
+                    stable.issue(current, IdentityAdoptionAction.STAGE_RECORDS, genericRequestDigest(request)),
+                )
             val start = auth.clock.now()
             val observed =
-                IdentityAdoptionAfterStatementFixture(auth.source, "INSERT INTO identity_adoption_staged_records", "executeUpdate") {
+                IdentityAdoptionAfterStatementFixture(
+                    auth.source,
+                    "INSERT INTO identity_adoption_staged_records",
+                    "executeUpdate",
+                ) {
                     auth.clock.time = start + 121.seconds
                 }
             val consumed = auth.countConsumed()

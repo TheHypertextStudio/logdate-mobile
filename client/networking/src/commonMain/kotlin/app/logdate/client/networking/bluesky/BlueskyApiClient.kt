@@ -55,9 +55,13 @@ interface BlueskyApi {
 
     suspend fun completeRegistration(request: BlueskyRegistrationCompleteRequest): Result<CompleteAuthenticationData>
 
-    suspend fun beginAuthentication(request: BlueskyAuthenticationBeginRequest): Result<BlueskyAuthenticationBeginResponse>
+    suspend fun beginAuthentication(
+        request: BlueskyAuthenticationBeginRequest,
+    ): Result<BlueskyAuthenticationBeginResponse>
 
-    suspend fun completeAuthentication(request: BlueskyAuthenticationCompleteRequest): Result<CompleteAuthenticationData>
+    suspend fun completeAuthentication(
+        request: BlueskyAuthenticationCompleteRequest,
+    ): Result<CompleteAuthenticationData>
 }
 
 /** Owns its request pipeline, while the injected transport continues to own its shared engine. */
@@ -87,19 +91,24 @@ class BlueskyApiClient(
             response
         }
 
-    override suspend fun exchange(request: BlueskyExchangeRequest): Result<BlueskyExchangeResponse> = post("exchange", request)
+    override suspend fun exchange(request: BlueskyExchangeRequest): Result<BlueskyExchangeResponse> =
+        post("exchange", request)
 
-    override suspend fun beginRegistration(request: BlueskyRegistrationBeginRequest): Result<BlueskyRegistrationBeginResponse> =
-        post("registration/begin", request)
+    override suspend fun beginRegistration(
+        request: BlueskyRegistrationBeginRequest,
+    ): Result<BlueskyRegistrationBeginResponse> = post("registration/begin", request)
 
-    override suspend fun completeRegistration(request: BlueskyRegistrationCompleteRequest): Result<CompleteAuthenticationData> =
-        session("registration/complete", request)
+    override suspend fun completeRegistration(
+        request: BlueskyRegistrationCompleteRequest,
+    ): Result<CompleteAuthenticationData> = session("registration/complete", request)
 
-    override suspend fun beginAuthentication(request: BlueskyAuthenticationBeginRequest): Result<BlueskyAuthenticationBeginResponse> =
-        post("authentication/begin", request)
+    override suspend fun beginAuthentication(
+        request: BlueskyAuthenticationBeginRequest,
+    ): Result<BlueskyAuthenticationBeginResponse> = post("authentication/begin", request)
 
-    override suspend fun completeAuthentication(request: BlueskyAuthenticationCompleteRequest): Result<CompleteAuthenticationData> =
-        session("authentication/complete", request)
+    override suspend fun completeAuthentication(
+        request: BlueskyAuthenticationCompleteRequest,
+    ): Result<CompleteAuthenticationData> = session("authentication/complete", request)
 
     override fun close() = client.close()
 
@@ -114,7 +123,9 @@ class BlueskyApiClient(
                             socketTimeoutMillis = 15_000
                         }
                     }.execute { decodeBounded<ServerInfoResponse>(it) }
-            if (!response.success || response.data.serverOrigin != origin || response.data.apiBaseUrl != "$origin/api/v1") {
+            if (!response.success || response.data.serverOrigin != origin ||
+                response.data.apiBaseUrl != "$origin/api/v1"
+            ) {
                 throw BlueskyApiException(BlueskyApiFailure.INVALID_RESPONSE)
             }
             response.data
@@ -235,7 +246,8 @@ class BlueskyApiClient(
         const val MAX_RESPONSE_BYTES = 1024 * 1024L
         const val MAX_ERROR_BYTES = 8192L
         val IDENTIFIER = Regex("[A-Za-z0-9_-]{43}")
-        val SESSION_FIELDS = setOf("id", "username", "displayName", "did", "createdAt", "updatedAt", "storageMode", "identityKind")
+        val SESSION_FIELDS =
+            setOf("id", "username", "displayName", "did", "createdAt", "updatedAt", "storageMode", "identityKind")
         val ORIGIN = Regex("https://[^/?#@\\s]+")
 
         fun validAuthorizationUrl(value: String): Boolean {
@@ -248,7 +260,8 @@ class BlueskyApiClient(
             }
             return try {
                 val url = Url(value)
-                url.protocol == URLProtocol.HTTPS && url.host.isNotBlank() && url.user.isNullOrEmpty() && url.password.isNullOrEmpty()
+                url.protocol == URLProtocol.HTTPS && url.host.isNotBlank() && url.user.isNullOrEmpty() &&
+                    url.password.isNullOrEmpty()
             } catch (_: IllegalArgumentException) {
                 false
             }
@@ -264,7 +277,9 @@ class BlueskyApiClient(
                 ) {
                     throw IllegalArgumentException("The sign-in server is invalid")
                 }
-            require(url.protocol == URLProtocol.HTTPS && url.host.isNotBlank() && url.port in 1..65535) { "The sign-in server is invalid" }
+            require(url.protocol == URLProtocol.HTTPS && url.host.isNotBlank() && url.port in 1..65535) {
+                "The sign-in server is invalid"
+            }
             return value
         }
     }

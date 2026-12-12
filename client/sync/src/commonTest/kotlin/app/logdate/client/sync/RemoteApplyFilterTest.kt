@@ -28,7 +28,8 @@ class RemoteApplyFilterTest {
         assertFalse(filter.appliesNote(note(NOW - 14.days - 1.milliseconds)))
     }
 
-    private fun note(at: Instant) = JournalNote.Text(uid = Uuid.random(), creationTimestamp = at, lastUpdated = at, content = "x")
+    private fun note(at: Instant) =
+        JournalNote.Text(uid = Uuid.random(), creationTimestamp = at, lastUpdated = at, content = "x")
 
     private class FixedClock(
         private val now: Instant,

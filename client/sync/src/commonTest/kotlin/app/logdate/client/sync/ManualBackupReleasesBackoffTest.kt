@@ -30,13 +30,24 @@ class ManualBackupReleasesBackoffTest {
             val notes = FakeJournalNotesRepository()
             val waiting = Uuid.random()
             notes.create(
-                JournalNote.Text(uid = waiting, creationTimestamp = Clock.System.now(), lastUpdated = Clock.System.now(), content = "x"),
+                JournalNote
+                    .Text(
+                        uid = waiting,
+                        creationTimestamp = Clock.System.now(),
+                        lastUpdated = Clock.System.now(),
+                        content = "x",
+                    ),
             )
             val metadata = fakeSyncMetadataService()
             metadata.clearPending()
             metadata.enqueuePending(waiting.toString(), EntityType.NOTE, PendingOperation.CREATE)
             val schedule = InMemorySyncRetryScheduleStore()
-            schedule.setNextAttemptAt(EntityType.NOTE, waiting.toString(), (Clock.System.now() + 4.hours).toEpochMilliseconds())
+            schedule
+                .setNextAttemptAt(
+                    EntityType.NOTE,
+                    waiting.toString(),
+                    (Clock.System.now() + 4.hours).toEpochMilliseconds(),
+                )
             val manager =
                 testDefaultSyncManager(
                     cloudContentDataSource =

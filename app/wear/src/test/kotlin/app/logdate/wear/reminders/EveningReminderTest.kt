@@ -37,7 +37,10 @@ class EveningReminderTest {
     fun `across a daylight saving change the check is still at 20 30 local`() {
         val beforeChange = LocalDateTime(2026, 10, 24, 21, 0).toInstant(REMINDER_ZONE)
 
-        assertEquals(LocalDateTime(2026, 10, 25, 20, 30).toInstant(REMINDER_ZONE), nextEveningCheck(beforeChange, REMINDER_ZONE))
+        assertEquals(
+            LocalDateTime(2026, 10, 25, 20, 30).toInstant(REMINDER_ZONE),
+            nextEveningCheck(beforeChange, REMINDER_ZONE),
+        )
     }
 
     @Test

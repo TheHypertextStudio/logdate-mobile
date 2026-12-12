@@ -71,14 +71,15 @@ class IdentityAdoptionBackupRoutesPostgresTest {
                 assertNull(fixture.backups.getBackup(fixture.owner, id))
                 assertNull(fixture.memory.getBlob(record.storagePath))
                 auth.source.blueskyTransaction {
-                    prepareStatement("SELECT identity_epoch,phase FROM object_upload_intents WHERE storage_path=?").use {
-                        it.setString(1, record.storagePath)
-                        it.executeQuery().use { rows ->
-                            assertTrue(rows.next())
-                            assertEquals(1L, rows.getLong(1))
-                            assertEquals("ATTACHED", rows.getString(2))
+                    prepareStatement("SELECT identity_epoch,phase FROM object_upload_intents WHERE storage_path=?")
+                        .use {
+                            it.setString(1, record.storagePath)
+                            it.executeQuery().use { rows ->
+                                assertTrue(rows.next())
+                                assertEquals(1L, rows.getLong(1))
+                                assertEquals("ATTACHED", rows.getString(2))
+                            }
                         }
-                    }
                 }
             }
         }
@@ -175,7 +176,9 @@ class IdentityAdoptionBackupRoutesPostgresTest {
         val fresh = tokens.generateAccessToken(account, adoption.operation.binding.targetDid)
         val old = tokens.generateAccessToken(account, adoption.operation.binding.sourceDid)
         val unbound = tokens.generateAccessToken(account)
-        val device = tokens.generateDeviceAccessToken(account, adoption.operation.binding.targetDid, UUID.randomUUID().toString())
+        val device =
+            tokens
+                .generateDeviceAccessToken(account, adoption.operation.binding.targetDid, UUID.randomUUID().toString())
         private val auth =
             LogDateAccountAuth(
                 AccessTokenVerifier(tokens, DeviceSessionGuard.Disabled),

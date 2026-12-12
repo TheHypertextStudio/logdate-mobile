@@ -83,7 +83,10 @@ class MainActivityNavIntentResolverTest {
         val photoUri = "content://media/external/images/media/42"
         assertEquals(
             app.logdate.feature.editor.navigation
-                .EntryEditorRoute(launchMode = app.logdate.feature.editor.navigation.EditorLaunchMode.Text, promptPhotoUri = photoUri),
+                .EntryEditorRoute(
+                    launchMode = app.logdate.feature.editor.navigation.EditorLaunchMode.Text,
+                    promptPhotoUri = photoUri,
+                ),
             resolveMainActivityNavKey(
                 Intent().apply {
                     putExtra(EXTRA_WIDGET_NAV_SOURCE, NAV_SOURCE_NEW_ENTRY_WIDGET)
@@ -169,7 +172,10 @@ class MainActivityNavIntentResolverTest {
                 dateRangeName = "Today",
             ),
             resolveMainActivityNavKey(
-                Intent(Intent.ACTION_VIEW, Uri.parse("logdate://search?q=lanterns&type=text_note,media_caption&date=Today")),
+                Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("logdate://search?q=lanterns&type=text_note,media_caption&date=Today"),
+                ),
             ),
         )
     }
@@ -334,6 +340,10 @@ class MainActivityNavIntentResolverTest {
         assertNull(resolveMainActivityNavKey(Intent().apply { putExtra("something", "else") }))
         assertNull(resolveMainActivityNavKey(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))))
         assertNull(resolveMainActivityNavKey(Intent(Intent.ACTION_VIEW, Uri.parse("logdate://unknown/path"))))
-        assertNull(resolveMainActivityNavKey(Intent().apply { putExtra(EXTRA_REWIND_NOTIFICATION_TARGET, "not_rewind_detail") }))
+        assertNull(
+            resolveMainActivityNavKey(
+                Intent().apply { putExtra(EXTRA_REWIND_NOTIFICATION_TARGET, "not_rewind_detail") },
+            ),
+        )
     }
 }

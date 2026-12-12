@@ -57,7 +57,10 @@ class JournalMergeAccountLockPostgresTest {
     ) {
         // Not a child of the test: a blocked lock statement cannot be cancelled, only abandoned.
         val attempt = CoroutineScope(Dispatchers.IO).async { store.withAccountLock(user) { } }
-        assertNotNull(withTimeoutOrNull(5_000) { attempt.await() }, "Another instance could not take the released account lock")
+        assertNotNull(
+            withTimeoutOrNull(5_000) { attempt.await() },
+            "Another instance could not take the released account lock",
+        )
     }
 
     private fun advisoryLockCount(

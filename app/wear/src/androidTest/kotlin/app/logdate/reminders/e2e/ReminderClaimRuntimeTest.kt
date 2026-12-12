@@ -43,9 +43,16 @@ class ReminderClaimRuntimeTest {
     fun installedResponderRefusesAnUnlinkedExchange() =
         runBlocking {
             val context = PeerDeliveryContext(LinkWire.encodeKey(ByteArray(32) { 1 }), "phone", "watch", LinkMode.PAIR)
-            val claim = ReminderDayClaim(context, LocalDate(2026, 10, 12), "00000000-0000-4000-8000-000000000001", PeerRole.PHONE)
+            val claim =
+                ReminderDayClaim(
+                    context,
+                    LocalDate(2026, 10, 12),
+                    "00000000-0000-4000-8000-000000000001",
+                    PeerRole.PHONE,
+                )
             val request = WearJson.encodeToBytes(ReminderClaimRequest.serializer(), ReminderClaimRequest(claim = claim))
-            val bytes = assertNotNull(KoinJavaComponent.getKoin().get<ReminderClaimResponder>().answer("phone", request))
+            val bytes =
+                assertNotNull(KoinJavaComponent.getKoin().get<ReminderClaimResponder>().answer("phone", request))
             val response =
                 assertIs<Decoded.Supported<ReminderClaimResponse>>(
                     WearJson.decode(bytes, 1, ReminderClaimResponse.serializer()),

@@ -46,13 +46,20 @@ class EntryDocumentContinuityTest {
             val page = EntryPageOverviewState(false)
             setContent { EntryPageStudy(initialBlocks = listOf(memory), overviewStateOverride = page) }
             onNodeWithTag("memory_block_${memory.id}").performScrollTo().performClick()
-            onNodeWithTag("editor_text_input").performTextInput((1..45).joinToString("\n", prefix = "\n") { "Remembered line $it" })
+            onNodeWithTag("editor_text_input")
+                .performTextInput((1..45).joinToString("\n", prefix = "\n") { "Remembered line $it" })
             onNodeWithContentDescription("Return to entry").performClick()
             waitForIdle()
             val block = onNodeWithTag("memory_block_${memory.id}")
-            assertTrue(block.fetchSemanticsNode().size.height > 800, "The same input must measure its full multiline source height")
+            assertTrue(
+                block.fetchSemanticsNode().size.height > 800,
+                "The same input must measure its full multiline source height",
+            )
             onNodeWithTag("entry_page_creation").performScrollTo()
-            assertTrue(page.scroll.value > 0, "The real scroll ancestor must reveal the creation footer after growing input")
+            assertTrue(
+                page.scroll.value > 0,
+                "The real scroll ancestor must reveal the creation footer after growing input",
+            )
             block.performScrollTo().performClick()
             onNodeWithTag("entry_mode_focus").assertIsDisplayed()
         }
@@ -105,7 +112,12 @@ class EntryDocumentContinuityTest {
             waitForIdle()
             assertEquals(600, onNodeWithTag("resizing_viewport").fetchSemanticsNode().size.width)
             val retargeted = onNodeWithTag("memory_block_${memory.id}").getUnclippedBoundsInRoot()
-            assertEquals(before.left.value, retargeted.left.value, 1f, "A new endpoint must not teleport the current surface")
+            assertEquals(
+                before.left.value,
+                retargeted.left.value,
+                1f,
+                "A new endpoint must not teleport the current surface",
+            )
             assertEquals(
                 (before.right - before.left).value,
                 (retargeted.right - retargeted.left).value,
@@ -114,7 +126,10 @@ class EntryDocumentContinuityTest {
             )
             runOnIdle { progress = 1f }
             waitForIdle()
-            assertEquals(600.dp, onNodeWithTag("memory_block_${memory.id}").getUnclippedBoundsInRoot().let { it.right - it.left })
+            assertEquals(
+                600.dp,
+                onNodeWithTag("memory_block_${memory.id}").getUnclippedBoundsInRoot().let { it.right - it.left },
+            )
         }
 
     @Test(timeout = 60_000)
@@ -137,8 +152,18 @@ class EntryDocumentContinuityTest {
             val reversed = onNodeWithTag("editor_text_input").getUnclippedBoundsInRoot()
             assertEquals(before.left.value, reversed.left.value, 1f)
             assertEquals(before.top.value, reversed.top.value, 1f, "Done must not instantly remove safe/header spacing")
-            assertEquals(before.right.value, reversed.right.value, 1f, "The inline menu reserve must approach with the same progress")
-            assertEquals(before.bottom.value, reversed.bottom.value, 1f, "The actual editable target must follow its retained surface")
+            assertEquals(
+                before.right.value,
+                reversed.right.value,
+                1f,
+                "The inline menu reserve must approach with the same progress",
+            )
+            assertEquals(
+                before.bottom.value,
+                reversed.bottom.value,
+                1f,
+                "The actual editable target must follow its retained surface",
+            )
         }
 
     @Test(timeout = 60_000)
@@ -164,7 +189,11 @@ class EntryDocumentContinuityTest {
             }
             onNodeWithTag("editor_text_input").performClick()
             waitForIdle()
-            assertEquals(original, page.focusScrollBookmark, "A focused callback must retain the original overview bookmark")
+            assertEquals(
+                original,
+                page.focusScrollBookmark,
+                "A focused callback must retain the original overview bookmark",
+            )
             onNodeWithContentDescription("Return to entry").performClick()
             waitForIdle()
             assertEquals(original, page.scroll.value)
@@ -204,7 +233,8 @@ private fun FixedProgressDocument(
         )
     val host = rememberRetainedEditorBlocks(ui) { _, _ -> }
     CompositionLocalProvider(
-        LocalEditorBlockContinuity provides EditorBlockContinuity(host, if (focused) memory.id else null, mapOf(memory.id to progress)),
+        LocalEditorBlockContinuity provides
+            EditorBlockContinuity(host, if (focused) memory.id else null, mapOf(memory.id to progress)),
     ) {
         LogDateTheme(dynamicColor = false) { EntryPageOverview(ui, emptyList(), page) }
     }

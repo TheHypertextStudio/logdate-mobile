@@ -57,7 +57,9 @@ class WorkspaceNavigationMotionTest {
                 LogDateTheme {
                     CompositionLocalProvider(LocalReduceMotionOverride provides true) {
                         Box(Modifier.fillMaxSize()) {
-                            Box(Modifier.width(width)) { WorkspaceScaffold(destinations, "day", {}) { Text("Content") } }
+                            Box(Modifier.width(width)) {
+                                WorkspaceScaffold(destinations, "day", {}) { Text("Content") }
+                            }
                         }
                     }
                 }

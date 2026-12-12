@@ -35,11 +35,11 @@ src/androidTest/                 instrumented tests (managed devices only)
 
 ### Application identity
 
-| Variant | Application id | Notes |
-| --- | --- | --- |
-| `debug` | `studio.hypertext.logdate.debug` | Installs beside a dogfood or release build |
-| `dogfood` | `studio.hypertext.logdate` | Signed with the upload key |
-| `release` | `studio.hypertext.logdate` | Play version codes come from CI |
+| Variant   | Application id                   | Notes                                      |
+| --------- | -------------------------------- | ------------------------------------------ |
+| `debug`   | `studio.hypertext.logdate.debug` | Installs beside a dogfood or release build |
+| `dogfood` | `studio.hypertext.logdate`       | Signed with the upload key                 |
+| `release` | `studio.hypertext.logdate`       | Play version codes come from CI            |
 
 The default id comes from `LogDateReleasePlugin` in `build-logic` and can be overridden with
 `-Plogdate.applicationId`. The namespace (`app.logdate.client`) is separate from the application id.
@@ -53,15 +53,15 @@ shortcut IDs remain identical across updates and native restoration.
 
 ### Manifest entry points
 
-| Component | What it does |
-| --- | --- |
-| `MainActivity` | Launcher, deep links (`logdate://`, `studio.hypertext.logdate://`, and verified `https://logdate.app` links), share intake (`SEND` and `SEND_MULTIPLE` for text, images, and video), and static shortcuts |
-| `EditorActivity` | A separate editor window per entry (`documentLaunchMode="always"`) |
-| `RemoteCameraActivity` | The camera surface for remote capture |
-| Health Connect activity aliases | Permission rationale and usage screens that Health Connect opens |
-| `AmbientPromptAlarmReceiver` and `AmbientPromptBootReceiver` | Schedule and restore capture nudges |
-| `PhoneDataLayerListenerService` | Receives data from the Wear OS app |
-| `LogDateAccountAuthenticatorService` | The Android account for LogDate cloud accounts |
+| Component                                                    | What it does                                                                                                                                                                                              |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MainActivity`                                               | Launcher, deep links (`logdate://`, `studio.hypertext.logdate://`, and verified `https://logdate.app` links), share intake (`SEND` and `SEND_MULTIPLE` for text, images, and video), and static shortcuts |
+| `EditorActivity`                                             | A separate editor window per entry (`documentLaunchMode="always"`)                                                                                                                                        |
+| `RemoteCameraActivity`                                       | The camera surface for remote capture                                                                                                                                                                     |
+| Health Connect activity aliases                              | Permission rationale and usage screens that Health Connect opens                                                                                                                                          |
+| `AmbientPromptAlarmReceiver` and `AmbientPromptBootReceiver` | Schedule and restore capture nudges                                                                                                                                                                       |
+| `PhoneDataLayerListenerService`                              | Receives data from the Wear OS app                                                                                                                                                                        |
+| `LogDateAccountAuthenticatorService`                         | The Android account for LogDate cloud accounts                                                                                                                                                            |
 
 Library modules merge in more: widgets from `:client:feature:android-widgets`, recording and playback
 services from `:client:media`, location services from `:client:location`, and the editor's

@@ -45,7 +45,8 @@ class SensorManagerOffBodyReadingsTest {
     @Test
     fun `failed registration returns unknown`() {
         every { manager.getDefaultSensor(Sensor.TYPE_LOW_LATENCY_OFFBODY_DETECT) } returns sensor
-        every { manager.registerListener(any<SensorEventListener>(), sensor, SensorManager.SENSOR_DELAY_NORMAL) } returns false
+        every { manager.registerListener(any<SensorEventListener>(), sensor, SensorManager.SENSOR_DELAY_NORMAL) } returns
+            false
         assertNull(SensorManagerOffBodyReadings(manager).subscribe { })
     }
 }

@@ -15,7 +15,19 @@ class MarkedMomentEditorContextTest {
         val captured = Instant.parse("2026-10-10T21:00:00Z")
         val written = Instant.parse("2026-10-12T21:00:00Z")
         val mark =
-            MarkedMoment(Uuid.random(), captured, "America/Los_Angeles", null, null, MarkState.OPEN, "", emptySet(), "watch", captured, 0)
+            MarkedMoment(
+                Uuid.random(),
+                captured,
+                "America/Los_Angeles",
+                null,
+                null,
+                MarkState.OPEN,
+                "",
+                emptySet(),
+                "watch",
+                captured,
+                0,
+            )
         val note = JournalNote.Text(creationTimestamp = written, lastUpdated = written, content = "Remembered later")
         val saved = listOf(note).withMarkedCapture(mark).single()
         assertEquals(captured, saved.creationTimestamp)

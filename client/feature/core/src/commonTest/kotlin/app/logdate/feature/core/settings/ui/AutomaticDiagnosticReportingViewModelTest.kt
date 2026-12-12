@@ -76,7 +76,10 @@ class AutomaticDiagnosticReportingViewModelTest {
             actions.disableAction = { false }
             val model = AutomaticDiagnosticReportingViewModel(actions)
             model.setEnabled(false)
-            assertEquals(ReportingToggleOperation.Failed(false, ReportingToggleFailure.DISABLE), model.state.value.toggle)
+            assertEquals(
+                ReportingToggleOperation.Failed(false, ReportingToggleFailure.DISABLE),
+                model.state.value.toggle,
+            )
             assertEquals(
                 true,
                 model.state.value.settings
@@ -224,7 +227,10 @@ class AutomaticDiagnosticReportingViewModelTest {
             actions.prepareAction = { null }
             val model = AutomaticDiagnosticReportingViewModel(actions)
             model.setEnabled(true)
-            assertEquals(ReportingToggleOperation.Failed(true, ReportingToggleFailure.PREPARE), model.state.value.toggle)
+            assertEquals(
+                ReportingToggleOperation.Failed(true, ReportingToggleFailure.PREPARE),
+                model.state.value.toggle,
+            )
             assertEquals(0, actions.enables)
             actions.prepareAction = { Approval() }
             model.retryToggle()
@@ -262,7 +268,10 @@ class AutomaticDiagnosticReportingViewModelTest {
             }
             val model = AutomaticDiagnosticReportingViewModel(actions)
             model.setEnabled(false)
-            assertEquals(ReportingToggleOperation.Failed(false, ReportingToggleFailure.DISABLE), model.state.value.toggle)
+            assertEquals(
+                ReportingToggleOperation.Failed(false, ReportingToggleFailure.DISABLE),
+                model.state.value.toggle,
+            )
             assertIs<ReportingAvailability.Available>(model.state.value.availability)
             assertEquals(
                 true,
@@ -284,7 +293,10 @@ class AutomaticDiagnosticReportingViewModelTest {
             runCurrent()
             model.setEnabled(false)
             runCurrent()
-            assertEquals(ReportingToggleOperation.Failed(false, ReportingToggleFailure.DISABLE), model.state.value.toggle)
+            assertEquals(
+                ReportingToggleOperation.Failed(false, ReportingToggleFailure.DISABLE),
+                model.state.value.toggle,
+            )
             assertIs<ReportingAvailability.Available>(model.state.value.availability)
             assertEquals(
                 true,
@@ -296,7 +308,10 @@ class AutomaticDiagnosticReportingViewModelTest {
             model.refresh()
             runCurrent()
             assertIs<ReportingAvailability.Unavailable>(model.state.value.availability)
-            assertEquals(ReportingToggleOperation.Failed(false, ReportingToggleFailure.DISABLE), model.state.value.toggle)
+            assertEquals(
+                ReportingToggleOperation.Failed(false, ReportingToggleFailure.DISABLE),
+                model.state.value.toggle,
+            )
             assertEquals(
                 true,
                 model.state.value.settings
@@ -314,7 +329,10 @@ class AutomaticDiagnosticReportingViewModelTest {
             actions.settings.value = actions.settings.value.copy(storageFailed = true)
             runCurrent()
             assertIs<ReportingAvailability.Unavailable>(model.state.value.availability)
-            assertEquals(ReportingToggleOperation.Failed(false, ReportingToggleFailure.DISABLE), model.state.value.toggle)
+            assertEquals(
+                ReportingToggleOperation.Failed(false, ReportingToggleFailure.DISABLE),
+                model.state.value.toggle,
+            )
         }
 
     @Test fun anUnconfirmedStorageSnapshotCannotInventAnOffPreference() =

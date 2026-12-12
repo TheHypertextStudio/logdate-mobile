@@ -38,7 +38,11 @@ class WatchLinkOriginTest {
     @Test
     fun `an older record has no inferred server provenance`() =
         runTest {
-            storage.putString("watch.link.record.v1", """{"mode":"CLOUD","phoneNode":"phone","linkedAt":1,"accountId":"account"}""")
+            storage
+                .putString(
+                    "watch.link.record.v1",
+                    """{"mode":"CLOUD","phoneNode":"phone","linkedAt":1,"accountId":"account"}""",
+                )
             assertEquals("account", store.current()?.accountId)
             assertNull(store.current()?.serverOrigin)
         }

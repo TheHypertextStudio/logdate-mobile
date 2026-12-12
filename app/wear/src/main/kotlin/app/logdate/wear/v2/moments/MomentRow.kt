@@ -86,14 +86,20 @@ fun MomentRow(
                     Column(modifier = Modifier.weight(1f)) {
                         MomentSummary(note, timeZone, onOpen, Modifier)
                         Presence(value = shown.fraction) { fraction ->
-                            LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp))
+                            LinearProgressIndicator(
+                                progress = { fraction },
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                            )
                         }
                     }
                     IconButton(onClick = shown.onPlayPause, modifier = Modifier.testTag(MomentRowTags.PLAY_PAUSE)) {
                         ContentSwap(targetState = shown.isPlaying) { playing ->
                             Icon(
                                 imageVector = if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                contentDescription = stringResource(if (playing) R.string.wear_moment_pause else R.string.wear_moment_play),
+                                contentDescription =
+                                    stringResource(
+                                        if (playing) R.string.wear_moment_pause else R.string.wear_moment_play,
+                                    ),
                             )
                         }
                     }
@@ -125,7 +131,14 @@ private fun MomentSummary(
     modifier: Modifier,
 ) {
     val openLabel = stringResource(R.string.wear_moment_open)
-    val opens = if (onOpen == null) Modifier else Modifier.clickable(onClickLabel = openLabel, role = Role.Button, onClick = onOpen)
+    val opens =
+        if (onOpen ==
+            null
+        ) {
+            Modifier
+        } else {
+            Modifier.clickable(onClickLabel = openLabel, role = Role.Button, onClick = onOpen)
+        }
     Column(
         modifier =
             modifier

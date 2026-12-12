@@ -56,14 +56,18 @@ class CapturedOnMigrationJvmTest {
         }
 
         helper.runMigrationsAndValidate(54, listOf(MIGRATION_53_54)).use { connection ->
-            listOf("text_notes" to "text-1", "image_notes" to "image-1", "video_notes" to "video-1", "audio_notes" to "audio-1")
-                .forEach { (table, uid) ->
-                    connection.prepare("SELECT uid, captured_on FROM $table WHERE uid = '$uid'").use { row ->
-                        assertTrue(row.step(), "$uid is gone after the migration")
-                        assertEquals(uid, row.getText(0))
-                        assertTrue(row.isNull(1), "$uid should have no capture device")
-                    }
+            listOf(
+                "text_notes" to "text-1",
+                "image_notes" to "image-1",
+                "video_notes" to "video-1",
+                "audio_notes" to "audio-1",
+            ).forEach { (table, uid) ->
+                connection.prepare("SELECT uid, captured_on FROM $table WHERE uid = '$uid'").use { row ->
+                    assertTrue(row.step(), "$uid is gone after the migration")
+                    assertEquals(uid, row.getText(0))
+                    assertTrue(row.isNull(1), "$uid should have no capture device")
                 }
+            }
         }
     }
 
@@ -92,8 +96,9 @@ class CapturedOnMigrationJvmTest {
                 assertEquals(3L, row.getLong(0))
             }
             connection
-                .prepare("SELECT content, syncVersion, latitude, longitude, time_zone_id FROM text_notes WHERE uid = 'text-2'")
-                .use { row ->
+                .prepare(
+                    "SELECT content, syncVersion, latitude, longitude, time_zone_id FROM text_notes WHERE uid = 'text-2'",
+                ).use { row ->
                     assertTrue(row.step(), "text-2 is gone after the migration")
                     assertEquals("Walk 2", row.getText(0))
                     assertEquals(2L, row.getLong(1))

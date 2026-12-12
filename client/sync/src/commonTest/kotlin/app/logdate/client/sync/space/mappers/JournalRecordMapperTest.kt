@@ -43,7 +43,8 @@ class JournalRecordMapperTest {
         return mapper.fromRecord(mapper.rkeyOf(item), record)
     }
 
-    private fun mergedRecord(survivorRef: JsonObject): JsonObject = JsonObject(mapper.toRecord(full) + ("mergedInto" to survivorRef))
+    private fun mergedRecord(survivorRef: JsonObject): JsonObject =
+        JsonObject(mapper.toRecord(full) + ("mergedInto" to survivorRef))
 
     private fun journalRef(rkey: Uuid) =
         buildJsonObject {
@@ -81,7 +82,8 @@ class JournalRecordMapperTest {
 
     @Test
     fun `an empty description and an unfavorited journal are left out of the record`() {
-        val record = mapper.toRecord(SpaceJournal(journal.copy(description = "", isFavorited = false, coverImageUri = null)))
+        val record =
+            mapper.toRecord(SpaceJournal(journal.copy(description = "", isFavorited = false, coverImageUri = null)))
 
         assertEquals(setOf("\$type", "title", "createdAt", "updatedAt"), record.keys)
     }
@@ -166,7 +168,9 @@ class JournalRecordMapperTest {
     @Test
     fun `a journal that names itself as its survivor is refused without showing its title`() {
         val record =
-            JsonObject(mapper.toRecord(SpaceJournal(journal.copy(title = "Private plans"))) + ("mergedInto" to journalRef(id)))
+            JsonObject(
+                mapper.toRecord(SpaceJournal(journal.copy(title = "Private plans"))) + ("mergedInto" to journalRef(id)),
+            )
 
         val failure = assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord(mapper.rkeyOf(full), record) }
 
@@ -182,7 +186,9 @@ class JournalRecordMapperTest {
                 put("rkey", survivor.toString())
             }
 
-        assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord(mapper.rkeyOf(full), mergedRecord(notAJournal)) }
+        assertFailsWith<SpaceRecordMappingException> {
+            mapper.fromRecord(mapper.rkeyOf(full), mergedRecord(notAJournal))
+        }
         assertFailsWith<SpaceRecordMappingException> {
             mapper.fromRecord(
                 mapper.rkeyOf(full),

@@ -280,8 +280,14 @@ class NativeDraftOnlyTransferPreparationTest {
         Fixture().use { fixture ->
             val files = fixture.context.filesDir
             val selected =
-                listOf("media/objects/photo.jpg", "media/objects/movie.mp4", "audio_notes/accepted.m4a", "user_media/retained.jpg")
-            val unselected = listOf("media/objects/deleted.jpg", "audio_notes/staging/unfinished.m4a", "user_media/orphan.jpg")
+                listOf(
+                    "media/objects/photo.jpg",
+                    "media/objects/movie.mp4",
+                    "audio_notes/accepted.m4a",
+                    "user_media/retained.jpg",
+                )
+            val unselected =
+                listOf("media/objects/deleted.jpg", "audio_notes/staging/unfinished.m4a", "user_media/orphan.jpg")
             (selected + unselected).forEach { path ->
                 File(files, path).apply {
                     parentFile!!.mkdirs()
@@ -318,7 +324,9 @@ class NativeDraftOnlyTransferPreparationTest {
             }
             val emitted = mutableListOf<Pair<String, String>>()
 
-            snapshot.backupSelectedMedia { file -> emitted += file.relativeTo(files).invariantSeparatorsPath to file.readText() }
+            snapshot.backupSelectedMedia { file ->
+                emitted += file.relativeTo(files).invariantSeparatorsPath to file.readText()
+            }
 
             assertEquals(selected.sorted().map { it to it }, emitted.sortedBy { it.first })
             assertTrue(unselected.all { File(files, it).isFile })

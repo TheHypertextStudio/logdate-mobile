@@ -22,7 +22,11 @@ class AdtsRecordingProgressTest {
                 assertEquals(0L, progress.capturedDurationMs())
                 source.appendBytes(frame.copyOfRange(8, 10))
                 assertEquals(23L, progress.capturedDurationMs())
-                assertEquals(23L, progress.capturedDurationMs(), "Polling a stalled encoder cannot manufacture captured time")
+                assertEquals(
+                    23L,
+                    progress.capturedDurationMs(),
+                    "Polling a stalled encoder cannot manufacture captured time",
+                )
                 source.appendBytes(frame)
                 assertEquals(46L, progress.capturedDurationMs())
             }
@@ -39,14 +43,32 @@ class AdtsRecordingProgressTest {
     fun `malformed frames never count as recorded audio`() =
         withSource { source ->
             source.writeBytes(frame.copyOf().apply { this[0] = 0 })
-            AdtsRecordingProgress(source).use { progress -> assertFailsWith<IOException> { progress.capturedDurationMs() } }
+            AdtsRecordingProgress(source).use { progress ->
+                assertFailsWith<IOException> { progress.capturedDurationMs() }
+            }
         }
 
     @Test
     fun `CRC frames use the stream sample rate and count every raw data block`() =
         withSource { source ->
             // AAC-LC, 48000 Hz, CRC present, twelve-byte frame, two raw data blocks.
-            source.writeBytes(byteArrayOf(0xff.toByte(), 0xf0.toByte(), 0x4c, 0x40, 0x01, 0x9f.toByte(), 0xfd.toByte(), 0, 0, 1, 2, 3))
+            source
+                .writeBytes(
+                    byteArrayOf(
+                        0xff.toByte(),
+                        0xf0.toByte(),
+                        0x4c,
+                        0x40,
+                        0x01,
+                        0x9f.toByte(),
+                        0xfd.toByte(),
+                        0,
+                        0,
+                        1,
+                        2,
+                        3,
+                    ),
+                )
             AdtsRecordingProgress(source).use { progress -> assertEquals(42L, progress.capturedDurationMs()) }
         }
 

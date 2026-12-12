@@ -36,7 +36,8 @@ internal fun SavedStateHandle.savedFilters(): SearchFilters {
     return SearchFilters(
         contentTypes = types,
         dateRange =
-            get<String>(DATE_RANGE_KEY)?.let { name -> DateRangeFilter.entries.firstOrNull { it.name == name } } ?: DateRangeFilter.AllTime,
+            get<String>(DATE_RANGE_KEY)?.let { name -> DateRangeFilter.entries.firstOrNull { it.name == name } }
+                ?: DateRangeFilter.AllTime,
         personId = get<String>(PERSON_KEY)?.let { runCatching { Uuid.parse(it) }.getOrNull() },
         placeId = get<String>(PLACE_KEY)?.let { runCatching { Uuid.parse(it) }.getOrNull() },
         year = get<Int>(YEAR_KEY),

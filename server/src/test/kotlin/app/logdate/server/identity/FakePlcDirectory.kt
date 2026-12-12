@@ -97,7 +97,8 @@ internal class FakePlcDirectory : PlcDirectoryClient {
         rotationKeys: List<String>,
     ): Boolean {
         val payload = PlcEncoding.encodeUnsigned(operation.unsigned())
-        val signature = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode(requireNotNull(operation.sig))
+        val signature =
+            Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode(requireNotNull(operation.sig))
         return rotationKeys.any { didKey ->
             val decoded = EcKeySupport.decodePublicKey(didKey.removePrefix("did:key:"))
             EcKeySupport.verifySha256(decoded.publicKey, decoded.curve, payload, signature)

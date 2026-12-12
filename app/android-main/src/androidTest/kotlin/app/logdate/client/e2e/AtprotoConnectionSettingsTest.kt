@@ -68,7 +68,10 @@ class AtprotoConnectionSettingsTest {
                             onConfirmDisconnect = {
                                 confirmations += 1
                                 connection =
-                                    connection.copy(confirmingDisconnect = false, snapshot = snapshot(AtprotoConnectionState.DISCONNECTED))
+                                    connection.copy(
+                                        confirmingDisconnect = false,
+                                        snapshot = snapshot(AtprotoConnectionState.DISCONNECTED),
+                                    )
                             },
                             onCancelConfirmation = { connection = connection.copy(confirmingDisconnect = false) },
                             onReconnect = {},
@@ -195,17 +198,31 @@ class AtprotoConnectionSettingsTest {
         val variants =
             listOf(
                 Variant("connected", connected()),
-                Variant("expired-dark", connected().copy(snapshot = snapshot(AtprotoConnectionState.EXPIRED)), dark = true),
+                Variant(
+                    "expired-dark",
+                    connected().copy(snapshot = snapshot(AtprotoConnectionState.EXPIRED)),
+                    dark = true,
+                ),
                 Variant("revoked", connected().copy(snapshot = snapshot(AtprotoConnectionState.REVOKED))),
-                Variant("reconnect-required", connected().copy(snapshot = snapshot(AtprotoConnectionState.RECONNECT_REQUIRED))),
+                Variant(
+                    "reconnect-required",
+                    connected().copy(snapshot = snapshot(AtprotoConnectionState.RECONNECT_REQUIRED)),
+                ),
                 Variant("disconnected", connected().copy(snapshot = snapshot(AtprotoConnectionState.DISCONNECTED))),
-                Variant("offline", connected().copy(observationFailed = true, problem = AccountConnectionProblem.UNAVAILABLE)),
+                Variant(
+                    "offline",
+                    connected().copy(observationFailed = true, problem = AccountConnectionProblem.UNAVAILABLE),
+                ),
                 Variant("large-text", connected(), largeText = true),
                 Variant("rtl", connected(), rtl = true),
                 Variant("changed-connection", connected().copy(problem = AccountConnectionProblem.CHANGED)),
                 Variant(
                     "remote-unconfirmed",
-                    connected().copy(snapshot = snapshot(AtprotoConnectionState.DISCONNECTED), remoteRevocationUnconfirmed = true),
+                    connected()
+                        .copy(
+                            snapshot = snapshot(AtprotoConnectionState.DISCONNECTED),
+                            remoteRevocationUnconfirmed = true,
+                        ),
                 ),
                 Variant("newer-connection-preserved", connected().copy(newerConnectionPreserved = true)),
                 Variant("missing-passkey", connected().copy(snapshot = snapshot().copy(canDisconnect = false))),
@@ -233,7 +250,10 @@ class AtprotoConnectionSettingsTest {
                     ?: error("Use a Gradle Managed Device for visual acceptance"),
             )
         folder.mkdirs()
-        assertTrue(device.takeScreenshot(File(folder, "account-connection-${configuration.smallestScreenWidthDp}dp-$name.png")))
+        assertTrue(
+            device
+                .takeScreenshot(File(folder, "account-connection-${configuration.smallestScreenWidthDp}dp-$name.png")),
+        )
     }
 
     private data class Variant(
@@ -244,7 +264,8 @@ class AtprotoConnectionSettingsTest {
         val rtl: Boolean = false,
     )
 
-    private fun account() = SignInMethodsUiState.Loaded(listOf(PasskeyRow("AQ", "Pixel 9", null, null, false)), emptyList(), true)
+    private fun account() =
+        SignInMethodsUiState.Loaded(listOf(PasskeyRow("AQ", "Pixel 9", null, null, false)), emptyList(), true)
 
     private fun connected() = AccountConnectionState(available = true, snapshot = snapshot())
 
@@ -260,7 +281,14 @@ class AtprotoConnectionSettingsTest {
             current.value =
                 AccountConnectionState(
                     available = true,
-                    snapshot = AtprotoConnectionSnapshot(AtprotoConnectionState.CONNECTED, 1, "2026-10-27T00:00:00Z", true, true),
+                    snapshot =
+                        AtprotoConnectionSnapshot(
+                            AtprotoConnectionState.CONNECTED,
+                            1,
+                            "2026-10-27T00:00:00Z",
+                            true,
+                            true,
+                        ),
                 )
         }
 

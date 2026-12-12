@@ -35,7 +35,8 @@ class WearLocationCaptureCoordinator(
             null
         }
 
-    private suspend fun isCaptureEnabled(): Boolean = captureEnabled() ?: settingsRepository.getSettings().autoTrackForJournalEntries
+    private suspend fun isCaptureEnabled(): Boolean =
+        captureEnabled() ?: settingsRepository.getSettings().autoTrackForJournalEntries
 }
 
 private fun Location.toNoteLocation(): NoteLocation =

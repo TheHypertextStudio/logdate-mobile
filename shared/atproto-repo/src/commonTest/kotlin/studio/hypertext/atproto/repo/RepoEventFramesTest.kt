@@ -38,7 +38,13 @@ class RepoEventFramesTest {
                 blocks = byteArrayOf(9, 8, 7),
                 ops =
                     listOf(
-                        RepoOperation(RepoOperationAction.CREATE, collection("app.logdate.actor.profile"), key("self"), record, null),
+                        RepoOperation(
+                            RepoOperationAction.CREATE,
+                            collection("app.logdate.actor.profile"),
+                            key("self"),
+                            record,
+                            null,
+                        ),
                         RepoOperation(
                             RepoOperationAction.UPDATE,
                             collection("site.standard.document"),
@@ -46,7 +52,13 @@ class RepoEventFramesTest {
                             record,
                             previousRecord,
                         ),
-                        RepoOperation(RepoOperationAction.DELETE, collection("site.standard.document"), key("3kdef"), null, previousRecord),
+                        RepoOperation(
+                            RepoOperationAction.DELETE,
+                            collection("site.standard.document"),
+                            key("3kdef"),
+                            null,
+                            previousRecord,
+                        ),
                     ),
                 prevData = record,
             )
@@ -103,8 +115,16 @@ class RepoEventFramesTest {
 
     @Test
     fun `an event header carries op 1 and its type while an error header carries op minus 1`() {
-        val eventHeader = DagCborCodec.decodeSequence(RepoEventFrames.encode(RepoIdentityEvent(1, time, did, null))).first().jsonObject
-        val errorHeader = DagCborCodec.decodeSequence(RepoEventFrames.encode(RepoErrorMessage("FutureCursor", null))).first().jsonObject
+        val eventHeader =
+            DagCborCodec
+                .decodeSequence(RepoEventFrames.encode(RepoIdentityEvent(1, time, did, null)))
+                .first()
+                .jsonObject
+        val errorHeader =
+            DagCborCodec
+                .decodeSequence(RepoEventFrames.encode(RepoErrorMessage("FutureCursor", null)))
+                .first()
+                .jsonObject
 
         assertEquals(mapOf("op" to "1", "t" to "#identity"), eventHeader.mapValues { it.value.jsonPrimitive.content })
         assertEquals(mapOf("op" to "-1"), errorHeader.mapValues { it.value.jsonPrimitive.content })

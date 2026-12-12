@@ -92,7 +92,8 @@ class BackupPartUploadTest {
             val backup = Json.decodeFromString<BackupUploadResponse>(completed.bodyAsText())
             assertEquals(payload.size.toLong(), backup.sizeBytes)
 
-            val downloaded = client.get("/api/v1/backups/${backup.id}/binary") { header(HttpHeaders.Authorization, auth) }
+            val downloaded =
+                client.get("/api/v1/backups/${backup.id}/binary") { header(HttpHeaders.Authorization, auth) }
             assertEquals(HttpStatusCode.OK, downloaded.status)
             assertContentEquals(payload, downloaded.readRawBytes())
             assertTrue(stagedParts().isEmpty(), "staged parts remain: ${stagedParts()}")
@@ -174,7 +175,8 @@ class BackupPartUploadTest {
             client.putPart(upload.uploadId, 1)
             assertEquals(2, stagedParts().size)
 
-            val abandoned = client.delete("/api/v1/backups/uploads/${upload.uploadId}") { header(HttpHeaders.Authorization, auth) }
+            val abandoned =
+                client.delete("/api/v1/backups/uploads/${upload.uploadId}") { header(HttpHeaders.Authorization, auth) }
             assertEquals(HttpStatusCode.NoContent, abandoned.status)
             assertTrue(stagedParts().isEmpty())
         }
@@ -184,7 +186,9 @@ class BackupPartUploadTest {
         val tickets = RecordingPartTickets()
         withServer(tickets) { client ->
             val upload = client.start(payload.size.toLong())
-            (0 until upload.partCount).forEach { assertEquals(HttpStatusCode.NoContent, client.putPart(upload.uploadId, it).status) }
+            (0 until upload.partCount).forEach {
+                assertEquals(HttpStatusCode.NoContent, client.putPart(upload.uploadId, it).status)
+            }
             assertEquals(HttpStatusCode.NoContent, client.putPart(upload.uploadId, 1).status)
 
             assertEquals(HttpStatusCode.Created, client.complete(upload.uploadId, payload.size.toLong()).status)
@@ -234,7 +238,9 @@ class BackupPartUploadTest {
             path: String,
         ): ObjectUpload {
             refusal?.let { throw IdentityWriteRefusedException(it) }
-            return staged.getOrPut(path) { ObjectUpload(UUID.randomUUID().toString(), origin, null, path, ObjectUploadKind.BACKUP_PART) }
+            return staged.getOrPut(path) {
+                ObjectUpload(UUID.randomUUID().toString(), origin, null, path, ObjectUploadKind.BACKUP_PART)
+            }
         }
 
         override suspend fun stagedPart(
@@ -319,6 +325,11 @@ class BackupPartUploadTest {
         post("/api/v1/backups/uploads/$uploadId/complete") {
             header(HttpHeaders.Authorization, auth)
             contentType(ContentType.Application.Json)
-            setBody(Json.encodeToString(BackupPartUploadCompleteRequest(deviceId = "device-1", manifest = "{}", sizeBytes = sizeBytes)))
+            setBody(
+                Json
+                    .encodeToString(
+                        BackupPartUploadCompleteRequest(deviceId = "device-1", manifest = "{}", sizeBytes = sizeBytes),
+                    ),
+            )
         }
 }

@@ -89,10 +89,12 @@ class AccountBlobCleanup(
             source.connection.use { connection ->
                 connection.autoCommit = true
                 renewAndCheckOwner(connection, claim)
-                connection.prepareStatement("SELECT storage_path FROM account_blob_cleanup_paths WHERE owner_id=?").use { sql ->
-                    sql.setObject(1, claim.ownerId)
-                    sql.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getString(1)) } }
-                }
+                connection
+                    .prepareStatement("SELECT storage_path FROM account_blob_cleanup_paths WHERE owner_id=?")
+                    .use { sql ->
+                        sql.setObject(1, claim.ownerId)
+                        sql.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getString(1)) } }
+                    }
             }
         // The marker survives initial cleanup so uploads already in progress can land safely.
         // Enumerate before any deletes: an unavailable listing cannot produce completion.

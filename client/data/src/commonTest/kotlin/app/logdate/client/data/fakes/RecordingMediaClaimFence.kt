@@ -20,5 +20,6 @@ class RecordingMediaClaimFence : MediaClaimFence {
         }
     }
 
-    override suspend fun <T> withExclusiveReclamation(block: suspend () -> T): T = error("The test fence does not support reclamation")
+    override suspend fun <T> withExclusiveReclamation(block: suspend () -> T): T =
+        error("The test fence does not support reclamation")
 }

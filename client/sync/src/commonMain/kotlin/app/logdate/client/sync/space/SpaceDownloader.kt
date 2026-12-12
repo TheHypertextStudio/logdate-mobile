@@ -107,7 +107,8 @@ internal class SpaceDownloader(
         for (state in swapStore.all(access.scope)) {
             val owned = registry.forCollection(state.collection) ?: continue
             known[state.sealedRkey] =
-                spacePartsType(owned.kind.entityType) to SpaceInboxPayload(state.collection, state.rkey, state.sealedRkey)
+                spacePartsType(owned.kind.entityType) to
+                SpaceInboxPayload(state.collection, state.rkey, state.sealedRkey)
         }
         val versions = mutableMapOf<String, Long>()
         for (kind in registry.kinds) {
@@ -124,7 +125,8 @@ internal class SpaceDownloader(
             val (type, payload) = target
             // Newer than any version this device staged for the record, so the deletion isn't skipped.
             val version = maxOf(cursor, (versions[sealedRkey] ?: 0) + 1)
-            rows.getOrPut(type) { mutableListOf() } += WireDownload(sealedRkey, version, true, payload.copy(cid = null).encode())
+            rows.getOrPut(type) { mutableListOf() } +=
+                WireDownload(sealedRkey, version, true, payload.copy(cid = null).encode())
         }
         inbox.stageAll(SPACE_CHECKPOINT, cursor, rows, selected)
         for (row in inbox.retained(SPACE_UNREADABLE, selected)) {
@@ -202,7 +204,14 @@ internal class SpaceDownloader(
         for (row in inbox.pending(SPACE_UNREADABLE, selected)) {
             val retained = SpaceUnreadablePayload.decode(row.payload)
             if (retained == null) {
-                inbox.failed(SPACE_UNREADABLE, row.entityId, DiagnosticReason.CORRUPT_PAYLOAD.name, row.version, selected)
+                inbox
+                    .failed(
+                        SPACE_UNREADABLE,
+                        row.entityId,
+                        DiagnosticReason.CORRUPT_PAYLOAD.name,
+                        row.version,
+                        selected,
+                    )
                 continue
             }
             if (retained.triedKeyId == access.keys.keyId && retained.triedReader == reader) continue
@@ -242,7 +251,11 @@ internal class SpaceDownloader(
         if (envelope == null || cid == null) return Read.Unreadable(DiagnosticReason.CORRUPT_PAYLOAD, "")
 
         fun unreadable(reason: DiagnosticReason) =
-            Read.Unreadable(reason, SpaceUnreadablePayload(sealedRkey, cid, envelope, access.keys.keyId, reader).encode())
+            Read
+                .Unreadable(
+                    reason,
+                    SpaceUnreadablePayload(sealedRkey, cid, envelope, access.keys.keyId, reader).encode(),
+                )
 
         if (envelope.version != SEALED_ENVELOPE_VERSION) return unreadable(DiagnosticReason.UNSUPPORTED_FORMAT)
         if (envelope.keyId != access.keys.keyId) return unreadable(DiagnosticReason.KEY_RECOVERY_REQUIRED)
@@ -257,10 +270,19 @@ internal class SpaceDownloader(
         val issues = validator.validateRecord(Nsid.require(payload.collection), record).issues
         if (issues.isNotEmpty()) {
             // Paths only: an issue's message can quote the record's contents.
-            Napier.w("A ${payload.collection} record failed its schema at ${issues.joinToString { it.path.ifEmpty { "(record)" } }}")
+            Napier
+                .w(
+                    "A ${payload.collection} record failed its schema at ${issues.joinToString {
+                        it.path.ifEmpty { "(record)" }
+                    }}",
+                )
             return unreadable(DiagnosticReason.CORRUPT_PAYLOAD)
         }
-        return Read.Readable(owned, SpaceInboxPayload(payload.collection, canonicalRecordKey(payload.rkey), sealedRkey, cid, record))
+        return Read
+            .Readable(
+                owned,
+                SpaceInboxPayload(payload.collection, canonicalRecordKey(payload.rkey), sealedRkey, cid, record),
+            )
     }
 
     private suspend fun fetched(selected: DownloadScope): Result<Unit> {

@@ -45,7 +45,9 @@ fun OnboardingOverviewScreen(
         title = stringResource(Res.string.onboarding_overview_title),
         onBack = onBack,
         modifier = Modifier.testTag(ONBOARDING_OVERVIEW_ROOT_TAG),
-        hero = { StepHeroIcon(Icons.Rounded.AutoStories, mark = StepMark(MaterialShapes.Clover4Leaf, StepMarkTone.Secondary)) },
+        hero = {
+            StepHeroIcon(Icons.Rounded.AutoStories, mark = StepMark(MaterialShapes.Clover4Leaf, StepMarkTone.Secondary))
+        },
         headerAlignment = Alignment.CenterHorizontally,
         actions = {
             StepPrimaryButton(

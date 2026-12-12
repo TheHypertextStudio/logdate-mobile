@@ -81,7 +81,8 @@ class PhotoHardFilter {
     ): Pair<List<MediaCandidate>, List<RejectedCandidate>> {
         if (candidates.isEmpty()) return emptyList<MediaCandidate>() to emptyList()
 
-        val explicitGroups = candidates.filter { it.signals.burstGroupKey != null }.groupBy { it.signals.burstGroupKey!! }
+        val explicitGroups =
+            candidates.filter { it.signals.burstGroupKey != null }.groupBy { it.signals.burstGroupKey!! }
         val ungrouped = candidates.filter { it.signals.burstGroupKey == null }
 
         val survivors = mutableListOf<MediaCandidate>()

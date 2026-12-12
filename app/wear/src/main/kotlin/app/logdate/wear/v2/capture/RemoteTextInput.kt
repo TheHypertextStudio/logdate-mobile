@@ -26,7 +26,8 @@ fun remoteTextInputIntent(label: String): Intent {
             .setLabel(label)
             .wearableExtender { setInputActionType(EditorInfo.IME_ACTION_DONE) }
             .build()
-    return RemoteInputIntentHelper.putRemoteInputsExtra(RemoteInputIntentHelper.createActionRemoteInputIntent(), listOf(input))
+    return RemoteInputIntentHelper
+        .putRemoteInputsExtra(RemoteInputIntentHelper.createActionRemoteInputIntent(), listOf(input))
 }
 
 /** The text the system input returned, or null when nothing was written. */

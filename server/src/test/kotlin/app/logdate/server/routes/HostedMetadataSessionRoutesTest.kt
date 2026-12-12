@@ -83,7 +83,8 @@ class HostedMetadataSessionRoutesTest {
                     setBody("""{"space":"$space","rkey":"private-entry","record":$record}""")
                 }
             assertEquals(HttpStatusCode.OK, put.status)
-            val get = client.get("/xrpc/app.logdate.space.getRecord?space=$space&rkey=private-entry") { bearerAuth(token) }
+            val get =
+                client.get("/xrpc/app.logdate.space.getRecord?space=$space&rkey=private-entry") { bearerAuth(token) }
             assertEquals(HttpStatusCode.OK, get.status)
             assertTrue(get.bodyAsText().contains(ciphertext))
             runBlocking {

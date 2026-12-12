@@ -93,8 +93,8 @@ Run tests and quality checks. Fix failures. Repeat.
 # Run tests for all affected modules
 ./gradlew :client:feature:timeline:test :client:domain:test
 
-# Kotlin lint
-./gradlew ktlintCheck
+# Kotlin lint with the shared Studio configuration, then ./gradlew check
+./run check
 
 # Full build
 ./gradlew :app:android-main:assembleDebug
@@ -133,9 +133,8 @@ The full flow, including conflict handling under the hooks, is in
 
 ## Commit policy
 
-Every commit has the type `feat`, `fix` or `chore` and a scope registered in
-[`.hypertext/commits.json`](./.hypertext/commits.json). The commit-msg and pre-push hooks check
-both. [Commit scopes](./docs/reference/standards/commit-scopes.md) lists the scopes, and
+Every commit has the type `feat`, `fix` or `chore` and a scope listed in
+[Commit scopes](./docs/reference/standards/commit-scopes.md).
 [Commit messages](./docs/reference/standards/commit-messages.md) describes the format.
 
 ## Non-Negotiable Principles
@@ -228,15 +227,15 @@ repository.
 
 ## Key References
 
-| Topic                              | Location                                                                                                                                              |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Build commands                     | [`./run help`](./run)                                                                                                                                 |
-| Product purpose & positioning      | [`docs/product-info/product-positioning.md`](./docs/product-info/product-positioning.md)                                                              |
-| Architecture & module map          | [`README.md`](./README.md) and module `README.md` files                                                                                               |
-| Commit message format              | [`docs/reference/standards/commit-messages.md`](./docs/reference/standards/commit-messages.md)                                                        |
-| Valid commit scopes                | [`.hypertext/commits.json`](./.hypertext/commits.json) and [`docs/reference/standards/commit-scopes.md`](./docs/reference/standards/commit-scopes.md) |
-| Git workflow & safety              | [`docs/reference/standards/git-guidelines.md`](./docs/reference/standards/git-guidelines.md)                                                          |
-| Entrypoint structure & size limits | [`docs/reference/standards/entrypoint-structure.md`](./docs/reference/standards/entrypoint-structure.md)                                              |
+| Topic                              | Location                                                                                                            |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Build commands                     | [`studio.yaml`](./studio.yaml) and the Studio standard in TheHypertextStudio/release-engineering `docs/standard.md` |
+| Product purpose & positioning      | [`docs/product-info/product-positioning.md`](./docs/product-info/product-positioning.md)                            |
+| Architecture & module map          | [`README.md`](./README.md) and module `README.md` files                                                             |
+| Commit message format              | [`docs/reference/standards/commit-messages.md`](./docs/reference/standards/commit-messages.md)                      |
+| Valid commit scopes                | [`docs/reference/standards/commit-scopes.md`](./docs/reference/standards/commit-scopes.md)                          |
+| Git workflow & safety              | [`docs/reference/standards/git-guidelines.md`](./docs/reference/standards/git-guidelines.md)                        |
+| Entrypoint structure & size limits | [`docs/reference/standards/entrypoint-structure.md`](./docs/reference/standards/entrypoint-structure.md)            |
 
 ## Code Conventions
 

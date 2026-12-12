@@ -27,7 +27,9 @@ class RetainedDatabaseCopyTest {
     fun late_key_opens_original_wal_without_replacing_working_content() =
         runTest {
             val context = ApplicationProvider.getApplicationContext<Context>()
-            check((Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish") && context.packageName.endsWith(".debug"))
+            check(
+                (Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish") && context.packageName.endsWith(".debug"),
+            )
             val root = Files.createTempDirectory(context.cacheDir.toPath(), "retained-copy-test-").toFile()
             val oldKey = ByteArray(32) { (it + 1).toByte() }
             val workingKey = ByteArray(32) { (it + 51).toByte() }
@@ -35,10 +37,12 @@ class RetainedDatabaseCopyTest {
             val workingFile = File(root, "working/logdate").also { it.parentFile?.mkdirs() }
             val oldDb =
                 getRoomDatabase(
-                    getDatabaseBuilder(context, oldKey.copyOf(), oldFile).setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING),
+                    getDatabaseBuilder(context, oldKey.copyOf(), oldFile)
+                        .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING),
                     driver = null,
                 )
-            val workingDb = getRoomDatabase(getDatabaseBuilder(context, workingKey.copyOf(), workingFile), driver = null)
+            val workingDb =
+                getRoomDatabase(getDatabaseBuilder(context, workingKey.copyOf(), workingFile), driver = null)
             try {
                 oldDb.openHelper.writableDatabase
                     .query("PRAGMA wal_checkpoint(TRUNCATE)")
@@ -61,7 +65,9 @@ class RetainedDatabaseCopyTest {
                 }
                 val generationB = incoming.begin(Uuid.random().toString())
                 source.forEach { (name, file) ->
-                    file.inputStream().use { input -> incoming.capture(generationB, "database/$name", file.length(), input) }
+                    file.inputStream().use { input ->
+                        incoming.capture(generationB, "database/$name", file.length(), input)
+                    }
                 }
                 val hashB = incoming.finish(generationB)
                 val hashA = incoming.finish(generationA)
@@ -80,7 +86,8 @@ class RetainedDatabaseCopyTest {
                         .mapValues { (_, payload) -> payload.file }
                 val scratch = File(root, "scratch")
                 assertNull(openRetainedDatabaseCopy(context, source, listOf(workingKey), scratch))
-                val copy = assertNotNull(openRetainedDatabaseCopy(context, sourceB, listOf(workingKey, oldKey), scratch))
+                val copy =
+                    assertNotNull(openRetainedDatabaseCopy(context, sourceB, listOf(workingKey, oldKey), scratch))
                 copy.use {
                     assertEquals(
                         persistedOriginal,

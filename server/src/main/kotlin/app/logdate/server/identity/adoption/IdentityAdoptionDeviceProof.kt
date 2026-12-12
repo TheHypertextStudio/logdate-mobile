@@ -31,7 +31,9 @@ internal object IdentityAdoptionDeviceProof {
             require(operation.phase == IdentityAdoptionPhase.PREPARING && operation.revision > 0)
             require(Uuid.parse(operation.id).toString() == operation.id)
             require(binding.sourceEpoch in 0 until Long.MAX_VALUE && binding.sourceDid != binding.targetDid)
-            require(listOf(binding.sourceDid, binding.targetDid).all { it.length <= 2048 && AtprotoDid.parse(it).isSuccess })
+            require(
+                listOf(binding.sourceDid, binding.targetDid).all { it.length <= 2048 && AtprotoDid.parse(it).isSuccess },
+            )
             require(binding.deviceId.isNotEmpty() && binding.deviceId.encodeToByteArray().size <= 128)
             require(binding.deviceId.none { it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt() })
             require(challenge.matches(Regex("[A-Za-z0-9_-]{43}")))

@@ -41,7 +41,10 @@ class WearAudioRequestPathsTest {
 
     @Test
     fun `note id can be parsed from audio request path`() {
-        assertEquals(noteId, WearAudioRequestPaths.noteIdFromAudioRequestPath(WearAudioRequestPaths.audioRequestPath(noteId)))
+        assertEquals(
+            noteId,
+            WearAudioRequestPaths.noteIdFromAudioRequestPath(WearAudioRequestPaths.audioRequestPath(noteId)),
+        )
     }
 
     @Test
@@ -85,6 +88,9 @@ class WearAudioRequestPathsTest {
 
     @Test
     fun `note id can be parsed from audio transfer path`() {
-        assertEquals(noteId, WearAudioRequestPaths.noteIdFromAudioTransferPath(WearAudioRequestPaths.audioTransferPath(noteId)))
+        assertEquals(
+            noteId,
+            WearAudioRequestPaths.noteIdFromAudioTransferPath(WearAudioRequestPaths.audioTransferPath(noteId)),
+        )
     }
 }

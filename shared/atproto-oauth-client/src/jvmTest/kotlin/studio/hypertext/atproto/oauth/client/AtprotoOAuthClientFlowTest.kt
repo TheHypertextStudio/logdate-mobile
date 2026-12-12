@@ -31,14 +31,19 @@ class AtprotoOAuthClientFlowTest {
             val harness = OAuthTestHarness()
             val atmosphere = harness.atmosphere
 
-            val redirect = harness.client.authorize("@alice.example.com", OAuthAuthorizeOptions(appState = "return-to=/journal"))
+            val redirect =
+                harness.client.authorize("@alice.example.com", OAuthAuthorizeOptions(appState = "return-to=/journal"))
 
             val url = Url(redirect.url)
             assertEquals("${atmosphere.issuer}/oauth/authorize", "${url.protocol.name}://${url.host}${url.encodedPath}")
             assertEquals(OAuthTestHarness.CLIENT_ID, url.parameters["client_id"])
             assertEquals(atmosphere.issuer, redirect.issuer)
             val parAttempts = atmosphere.requestLog.count { it == "POST ${atmosphere.issuer}/oauth/par" }
-            assertEquals(2, parAttempts, "the first PAR has no nonce, so the server asks for one and the client retries")
+            assertEquals(
+                2,
+                parAttempts,
+                "the first PAR has no nonce, so the server asks for one and the client retries",
+            )
 
             val result = harness.client.callback(atmosphere.approve(redirect.url))
 
@@ -93,7 +98,10 @@ class AtprotoOAuthClientFlowTest {
             val harness = OAuthTestHarness()
             val redirect = harness.client.authorize("alice.example.com", OAuthAuthorizeOptions(appState = "app-state"))
 
-            val error = assertFailsWith<OAuthConsentDeniedException> { harness.client.callback(harness.atmosphere.deny(redirect.url)) }
+            val error =
+                assertFailsWith<OAuthConsentDeniedException> {
+                    harness.client.callback(harness.atmosphere.deny(redirect.url))
+                }
 
             assertEquals("app-state", error.appState)
             assertEquals("The user declined", error.errorDescription)
@@ -195,7 +203,10 @@ class AtprotoOAuthClientFlowTest {
             val harness = OAuthTestHarness()
             val redirect = harness.client.authorize("alice.example.com")
 
-            val error = assertFailsWith<OAuthCallbackException> { harness.client.callback(harness.atmosphere.deny(redirect.url) - "iss") }
+            val error =
+                assertFailsWith<OAuthCallbackException> {
+                    harness.client.callback(harness.atmosphere.deny(redirect.url) - "iss")
+                }
 
             assertEquals(OAuthCallbackException.Reason.MISSING_ISSUER, error.reason)
         }
@@ -210,7 +221,11 @@ class AtprotoOAuthClientFlowTest {
             assertFailsWith<OAuthSubjectMismatchException> { harness.signIn() }
 
             val grant = atmosphere.grantsFor(atmosphere.alice.did).single()
-            assertEquals(listOf(grant.refreshToken), atmosphere.revokedTokens, "the refresh token is revoked, which ends its access token")
+            assertEquals(
+                listOf(grant.refreshToken),
+                atmosphere.revokedTokens,
+                "the refresh token is revoked, which ends its access token",
+            )
             assertTrue(grant.revoked)
             assertNull(harness.sessionStore.get(AtprotoDid.require(atmosphere.bob.did)))
             assertNull(harness.sessionStore.get(AtprotoDid.require(atmosphere.alice.did)))
@@ -226,7 +241,9 @@ class AtprotoOAuthClientFlowTest {
             val redirect = harness.client.authorize(atmosphere.pdsUrl)
 
             val error =
-                assertFailsWith<OAuthIssuerMismatchException> { harness.client.callback(atmosphere.approve(redirect.url, atmosphere.bob)) }
+                assertFailsWith<OAuthIssuerMismatchException> {
+                    harness.client.callback(atmosphere.approve(redirect.url, atmosphere.bob))
+                }
 
             assertEquals(atmosphere.otherIssuer, error.actualIssuer)
             assertNull(harness.sessionStore.get(AtprotoDid.require(atmosphere.elsewhere.did)))
@@ -260,7 +277,8 @@ class AtprotoOAuthClientFlowTest {
             val harness = OAuthTestHarness()
 
             assertFailsWith<IllegalArgumentException> {
-                harness.client.authorize("alice.example.com", OAuthAuthorizeOptions(scope = "atproto transition:chat.bsky"))
+                harness.client
+                    .authorize("alice.example.com", OAuthAuthorizeOptions(scope = "atproto transition:chat.bsky"))
             }
         }
 
@@ -435,7 +453,11 @@ class AtprotoOAuthClientFlowTest {
         runTest {
             val harness = OAuthTestHarness()
             val did = harness.signIn().session.did
-            val rotated = harness.newClientInstance(harness.config.copy(keys = listOf(JvmOAuthCrypto.generateClientKey("client-key-2"))))
+            val rotated =
+                harness
+                    .newClientInstance(
+                        harness.config.copy(keys = listOf(JvmOAuthCrypto.generateClientKey("client-key-2"))),
+                    )
             harness.atmosphere.clock.advance(6.minutes)
 
             assertFailsWith<OAuthSessionRevokedException> { rotated.restore(did) }

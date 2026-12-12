@@ -149,7 +149,8 @@ class ReopenedDraftBackTest {
 
     private suspend fun savedDraft(content: String): Uuid {
         val now = Clock.System.now()
-        return entryDraftRepository.createDraft(listOf(JournalNote.Text(content = content, creationTimestamp = now, lastUpdated = now)))
+        return entryDraftRepository
+            .createDraft(listOf(JournalNote.Text(content = content, creationTimestamp = now, lastUpdated = now)))
     }
 
     @Test

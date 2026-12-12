@@ -27,7 +27,8 @@ import kotlin.uuid.Uuid
 
 class ArchiveJournalReceiptTest {
     private val directory = Files.createTempDirectory("archive-journal-receipts-")
-    private val database = getRoomDatabase(Room.databaseBuilder<LogDateDatabase>(directory.resolve("journal.db").toString()))
+    private val database =
+        getRoomDatabase(Room.databaseBuilder<LogDateDatabase>(directory.resolve("journal.db").toString()))
     private val scope = JournalMergeScope("receipt-owner", "https://example.test")
     private val provider =
         object : CanonicalOwnerProvider {
@@ -217,7 +218,8 @@ class ArchiveJournalReceiptTest {
                 "An explicit archive restore remains an intentional undelete",
             )
 
-            val note = JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "Deleted after source capture")
+            val note =
+                JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "Deleted after source capture")
             notes.create(note)
             metadata.clearPending()
             notes.removeById(note.uid)

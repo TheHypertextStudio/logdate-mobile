@@ -185,7 +185,8 @@ class SyncRoutesEdgeCasesTest {
             val userId = UUID.randomUUID()
             val storage = mockk<GcsMediaStorage>()
             every { storage.getBlob("missing-path") } returns null
-            every { storage.getBlob("invalid-cipher-path") } returns (PayloadPrefixes.SERVER_MEDIA + byteArrayOf(1, 2, 3))
+            every { storage.getBlob("invalid-cipher-path") } returns
+                (PayloadPrefixes.SERVER_MEDIA + byteArrayOf(1, 2, 3))
             every { storage.deleteBlobIfExists(any()) } returns Unit
 
             val env = configureSyncTestApp(mediaStorage = storage)

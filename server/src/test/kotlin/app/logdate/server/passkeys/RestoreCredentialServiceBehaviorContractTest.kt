@@ -47,7 +47,8 @@ class RestoreCredentialServiceBehaviorContractTest {
             coEvery { repository.deactivateAllForUser(any()) } returns true
             coEvery { repository.store(any(), any(), any(), any()) } returns true
 
-            val service = RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = false)
+            val service =
+                RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = false)
             val userId = Uuid.random()
             val options = service.generateRegistrationOptions(userId, "alice", "Alice")
 
@@ -58,7 +59,11 @@ class RestoreCredentialServiceBehaviorContractTest {
                     PasskeyRegistrationResponse(
                         id = "cred-abc",
                         rawId = "cred-abc",
-                        response = AuthenticatorAttestationResponse(clientDataJSON = "client", attestationObject = "att"),
+                        response =
+                            AuthenticatorAttestationResponse(
+                                clientDataJSON = "client",
+                                attestationObject = "att",
+                            ),
                     ),
                 )
 
@@ -76,7 +81,8 @@ class RestoreCredentialServiceBehaviorContractTest {
             coEvery { repository.deactivateAllForUser(userId) } returns true
             coEvery { repository.store(any(), any(), any(), any()) } returns true
 
-            val service = RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = false)
+            val service =
+                RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = false)
             val options = service.generateRegistrationOptions(userId, "alice", "Alice")
 
             val result =
@@ -103,7 +109,8 @@ class RestoreCredentialServiceBehaviorContractTest {
             coEvery { repository.deactivateAllForUser(any()) } returns true
             coEvery { repository.store(any(), any(), any(), any()) } throws IllegalStateException("store failed")
 
-            val service = RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = false)
+            val service =
+                RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = false)
             val userId = Uuid.random()
             val options = service.generateRegistrationOptions(userId, "alice", "Alice")
 
@@ -141,7 +148,8 @@ class RestoreCredentialServiceBehaviorContractTest {
             coEvery { repository.findByCredentialId("cred-xyz") } returns stored
             coEvery { repository.recordAuthentication(stored, 0L) } returns true
 
-            val service = RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = false)
+            val service =
+                RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = false)
             val options = service.generateAuthOptions()
 
             val result =
@@ -172,7 +180,8 @@ class RestoreCredentialServiceBehaviorContractTest {
             val repository = mockk<RestoreCredentialRepository>()
             coEvery { repository.findByCredentialId(any()) } returns null
 
-            val service = RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = false)
+            val service =
+                RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = false)
             val options = service.generateAuthOptions()
 
             val result =
@@ -194,7 +203,8 @@ class RestoreCredentialServiceBehaviorContractTest {
         runBlocking<Unit> {
             val userId = Uuid.random()
             val repository = InMemoryRestoreCredentialRepository()
-            val service = RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = false)
+            val service =
+                RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = false)
 
             val regOptions = service.generateRegistrationOptions(userId, "alice", "Alice")
             service.verifyRegistration(
@@ -245,7 +255,8 @@ class RestoreCredentialServiceBehaviorContractTest {
             coEvery { repository.deactivateAllForUser(any()) } returns true
             coEvery { repository.store(any(), any(), any(), any()) } returns true
 
-            val service = RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = false)
+            val service =
+                RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = false)
             val userId = Uuid.random()
             val registration =
                 PasskeyRegistrationResponse(
@@ -288,7 +299,8 @@ class RestoreCredentialServiceBehaviorContractTest {
     fun `authentication challenge validation rejects used wrong-type and expired challenges`() =
         runBlocking<Unit> {
             val repository = mockk<RestoreCredentialRepository>()
-            val service = RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = false)
+            val service =
+                RestoreCredentialService(restoreCredentialRepository = repository, strictVerificationEnabled = false)
             val authResponse =
                 PasskeyAuthenticationResponse(
                     id = "cred",

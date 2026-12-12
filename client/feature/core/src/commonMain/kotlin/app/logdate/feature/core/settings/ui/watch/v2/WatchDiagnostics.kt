@@ -109,7 +109,8 @@ object WatchDiagnostics {
         if (connection.nodeId.isNullOrBlank()) return emptyList()
         val watchName = snapshot.watchName ?: connection.displayWatchName() ?: "your watch"
         val appVersionStep = evaluateAppVersion(snapshot, watchName)
-        val connectionStep = evaluateConnection(snapshot, watchName, appVersionStep.outcome == WatchDiagnosticOutcome.PASSED)
+        val connectionStep =
+            evaluateConnection(snapshot, watchName, appVersionStep.outcome == WatchDiagnosticOutcome.PASSED)
         val syncStep =
             evaluateSync(
                 snapshot,
@@ -117,7 +118,8 @@ object WatchDiagnostics {
                 connectionReady =
                     connectionStep.outcome == WatchDiagnosticOutcome.PASSED,
             )
-        val notificationsStep = evaluateNotifications(snapshot, connectionReady = connectionStep.outcome == WatchDiagnosticOutcome.PASSED)
+        val notificationsStep =
+            evaluateNotifications(snapshot, connectionReady = connectionStep.outcome == WatchDiagnosticOutcome.PASSED)
         return listOf(appVersionStep, connectionStep, syncStep, notificationsStep)
     }
 
@@ -130,7 +132,9 @@ object WatchDiagnostics {
                 WatchDiagnosticStep(
                     check = WatchDiagnosticCheck.APP_VERSION,
                     outcome = WatchDiagnosticOutcome.NEEDS_ACTION,
-                    detail = WatchDiagnosticDetail.WatchNeedsUpdate(compatibility.watchVersion, compatibility.phoneVersion),
+                    detail =
+                        WatchDiagnosticDetail
+                            .WatchNeedsUpdate(compatibility.watchVersion, compatibility.phoneVersion),
                     fix = WatchDiagnosticFix.UPDATE_WATCH,
                 )
             }
@@ -139,7 +143,9 @@ object WatchDiagnostics {
                 WatchDiagnosticStep(
                     check = WatchDiagnosticCheck.APP_VERSION,
                     outcome = WatchDiagnosticOutcome.NEEDS_ACTION,
-                    detail = WatchDiagnosticDetail.PhoneNeedsUpdate(compatibility.watchVersion, compatibility.phoneVersion),
+                    detail =
+                        WatchDiagnosticDetail
+                            .PhoneNeedsUpdate(compatibility.watchVersion, compatibility.phoneVersion),
                     fix = WatchDiagnosticFix.UPDATE_PHONE,
                 )
             }
@@ -254,7 +260,9 @@ object WatchDiagnostics {
     ): WatchDiagnosticStep {
         val watch = snapshot.peer.watch
         val features = snapshot.peer.features
-        if (!appReady || !connectionReady || !snapshot.peer.v2Active || WearFeatures.RECEIPTS !in features || watch == null) {
+        if (!appReady || !connectionReady || !snapshot.peer.v2Active || WearFeatures.RECEIPTS !in features ||
+            watch == null
+        ) {
             return WatchDiagnosticStep(
                 check = WatchDiagnosticCheck.SYNC,
                 outcome = WatchDiagnosticOutcome.WAITING,

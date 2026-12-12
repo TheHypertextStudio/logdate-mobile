@@ -27,7 +27,14 @@ class ContentLoaderTest {
     @Test
     fun `an entry captured on the watch loads marked`() =
         runTest {
-            val note = JournalNote.Audio(mediaRef = "voice.m4a", creationTimestamp = at, lastUpdated = at, capturedOn = CaptureDevice.WATCH)
+            val note =
+                JournalNote
+                    .Audio(
+                        mediaRef = "voice.m4a",
+                        creationTimestamp = at,
+                        lastUpdated = at,
+                        capturedOn = CaptureDevice.WATCH,
+                    )
             notes.seedExternally(note)
 
             val loaded = loader.loadEntry(note.uid).getOrThrow()

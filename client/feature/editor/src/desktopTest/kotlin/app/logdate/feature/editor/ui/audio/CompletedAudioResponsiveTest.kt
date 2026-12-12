@@ -78,9 +78,13 @@ class CompletedAudioResponsiveTest(
                     }
                 }
             }
-            val transcript = onNodeWithTag("completed_audio_transcript", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val transcript =
+                onNodeWithTag("completed_audio_transcript", useUnmergedTree = true).getUnclippedBoundsInRoot()
             val player = onNodeWithContentDescription("Play").assertIsDisplayed().getUnclippedBoundsInRoot()
-            val wave = onNodeWithTag("completed_audio_waveform", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+            val wave =
+                onNodeWithTag("completed_audio_waveform", useUnmergedTree = true)
+                    .assertIsDisplayed()
+                    .getUnclippedBoundsInRoot()
             val recording = onNodeWithTag("completed_recording", useUnmergedTree = true).getUnclippedBoundsInRoot()
             onNodeWithText("00:12", useUnmergedTree = true).assertIsDisplayed()
             val timing = onNodeWithTag("audio_block_duration", useUnmergedTree = true).getUnclippedBoundsInRoot()
@@ -91,7 +95,9 @@ class CompletedAudioResponsiveTest(
             assertEquals(recording.left, transcript.left, "The transcript must fill the card width")
             assertEquals(recording.right, transcript.right, "The transcript must fill the card width")
             val phrase = onNodeWithTag("completed_audio_phrase_0", useUnmergedTree = true).getUnclippedBoundsInRoot()
-            val words = onNodeWithText(shortTranscript.utterances.first().text, useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val words =
+                onNodeWithText(shortTranscript.utterances.first().text, useUnmergedTree = true)
+                    .getUnclippedBoundsInRoot()
             assertEquals(phrase.left, words.left, "Transcript text must not reserve space for a decorative indicator")
             assertTrue(transcript.bottom <= player.top, "Text must precede the transport")
             assertEquals(
@@ -99,9 +105,16 @@ class CompletedAudioResponsiveTest(
                 (wave.top + wave.bottom) / 2,
                 "Playback and waveform must align at their centers",
             )
-            assertEquals(player.bottom - player.top, wave.bottom - wave.top, "Playback surfaces must have identical heights")
+            assertEquals(
+                player.bottom - player.top,
+                wave.bottom - wave.top,
+                "Playback surfaces must have identical heights",
+            )
             assertEquals(56.dp, wave.bottom - wave.top, "Playback must use the Material Expressive medium size")
-            assertTrue(recording.bottom - recording.top <= (height - 32).dp, "A short transcript must not inflate to fill the pane")
+            assertTrue(
+                recording.bottom - recording.top <= (height - 32).dp,
+                "A short transcript must not inflate to fill the pane",
+            )
             assertTrue(recording.bottom <= (height - 16).dp, "The block must fit the available pane height")
             val directory = File(System.getProperty("logdate.review.screenshots", "build/reports/editor-screenshots"))
             directory.mkdirs()
@@ -110,7 +123,9 @@ class CompletedAudioResponsiveTest(
             )
             File(directory, "completed-audio-card-$name.png").writeBytes(
                 requireNotNull(
-                    Image.makeFromBitmap(onNodeWithTag("memory_block_${block.id}").captureToImage().asSkiaBitmap()).encodeToData(),
+                    Image
+                        .makeFromBitmap(onNodeWithTag("memory_block_${block.id}").captureToImage().asSkiaBitmap())
+                        .encodeToData(),
                 ).bytes,
             )
         }
@@ -149,10 +164,14 @@ class CompletedAudioResponsiveTest(
                 }
             }
             val playerBefore = onNodeWithContentDescription("Play").assertIsDisplayed().getUnclippedBoundsInRoot()
-            val transcript = onNodeWithTag("completed_audio_transcript", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val transcript =
+                onNodeWithTag("completed_audio_transcript", useUnmergedTree = true).getUnclippedBoundsInRoot()
             assertTrue(transcript.bottom <= playerBefore.top, "Long text must not push playback above the transcript")
             onNodeWithText(longTranscript.utterances.last().text).performScrollTo().assertIsDisplayed()
-            assertEquals(playerBefore, onNodeWithContentDescription("Play").assertIsDisplayed().getUnclippedBoundsInRoot())
+            assertEquals(
+                playerBefore,
+                onNodeWithContentDescription("Play").assertIsDisplayed().getUnclippedBoundsInRoot(),
+            )
             onNodeWithText("00:12", useUnmergedTree = true).assertIsDisplayed()
         }
 
@@ -180,7 +199,10 @@ class CompletedAudioResponsiveTest(
                 useUnmergedTree = true,
             ).performSemanticsAction(SemanticsActions.SetProgress) { it(.75f) }
             assertEquals(.75f, requestedProgress)
-            assertEquals(1, onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).fetchSemanticsNodes().size)
+            assertEquals(
+                1,
+                onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).fetchSemanticsNodes().size,
+            )
         }
 
     @Test
@@ -207,7 +229,8 @@ class CompletedAudioResponsiveTest(
             val recording = onNodeWithTag("completed_recording", useUnmergedTree = true).getUnclippedBoundsInRoot()
             assertTrue(recording.bottom - recording.top < 160.dp)
             val timing = onNodeWithTag("audio_block_duration", useUnmergedTree = true).getUnclippedBoundsInRoot()
-            val surface = onNodeWithTag("completed_audio_waveform_surface", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val surface =
+                onNodeWithTag("completed_audio_waveform_surface", useUnmergedTree = true).getUnclippedBoundsInRoot()
             assertEquals(surface.right, timing.right, "Timing and waveform must align beside the options menu")
         }
 

@@ -132,7 +132,9 @@ class PeerDeliveryLedger(
     ): PeerDelivery =
         mutationMutex.withLock {
             val current = get(entry.scope, entry.direction, entry.entityType, entry.entityId) ?: return@withLock entry
-            if (current.contentVersion != entry.contentVersion || current.state != entry.state || !current.state.canMoveTo(state)) {
+            if (current.contentVersion != entry.contentVersion || current.state != entry.state ||
+                !current.state.canMoveTo(state)
+            ) {
                 return@withLock current
             }
             writeMove(current, state, holdReason, nextAttemptAt)
@@ -145,7 +147,9 @@ class PeerDeliveryLedger(
         nextAttemptAt: Long? = null,
     ): PeerDelivery {
         val changedAt = if (state == entry.state) entry.stateChangedAt else now()
-        val changed = entry.copy(state = state, holdReason = holdReason, nextAttemptAt = nextAttemptAt, stateChangedAt = changedAt)
+        val changed =
+            entry
+                .copy(state = state, holdReason = holdReason, nextAttemptAt = nextAttemptAt, stateChangedAt = changedAt)
         dao.upsert(changed.toEntity())
         return changed
     }
@@ -156,10 +160,13 @@ class PeerDeliveryLedger(
     ): PeerDelivery =
         mutationMutex.withLock {
             val current = get(entry.scope, entry.direction, entry.entityType, entry.entityId) ?: return@withLock entry
-            if (current.contentVersion != entry.contentVersion || current.state != entry.state || current.state.isTerminal()) {
+            if (current.contentVersion != entry.contentVersion || current.state != entry.state ||
+                current.state.isTerminal()
+            ) {
                 return@withLock current
             }
-            val attempted = current.copy(attempts = current.attempts + 1, lastAttemptAt = now(), nextAttemptAt = nextAttemptAt)
+            val attempted =
+                current.copy(attempts = current.attempts + 1, lastAttemptAt = now(), nextAttemptAt = nextAttemptAt)
             dao.upsert(attempted.toEntity())
             attempted
         }
@@ -175,7 +182,11 @@ class PeerDeliveryLedger(
     ): PeerDelivery? =
         mutationMutex.withLock {
             val entry = get(scope, direction, entityType, entityId) ?: return@withLock null
-            if (receiptVersion < entry.contentVersion || entry.state == state || !entry.state.canBecome(state)) return@withLock null
+            if (receiptVersion < entry.contentVersion || entry.state == state ||
+                !entry.state.canBecome(state)
+            ) {
+                return@withLock null
+            }
             writeMove(entry, state)
         }
 
@@ -195,26 +206,54 @@ class PeerDeliveryLedger(
     fun observe(
         scope: String,
         direction: DeliveryDirection,
-    ): Flow<List<PeerDelivery>> = dao.observeAll(scope, direction.name).map { rows -> rows.mapNotNull { it.toDelivery() } }
+    ): Flow<List<PeerDelivery>> =
+        dao.observeAll(scope, direction.name).map { rows -> rows.mapNotNull { it.toDelivery() } }
 
     private fun DeliveryState.canMoveTo(next: DeliveryState): Boolean =
         when (this) {
-            DeliveryState.BACKED_UP, DeliveryState.DELETED_ON_PHONE -> false
-            DeliveryState.CLOUD_PENDING -> next == this || next == DeliveryState.BACKED_UP || next == DeliveryState.DELETED_ON_PHONE
-            DeliveryState.ON_PHONE -> next == this || next == DeliveryState.CLOUD_PENDING || canBecome(next)
-            DeliveryState.NEW -> true
-            DeliveryState.SENT, DeliveryState.REJECTED -> next == this || (next != DeliveryState.NEW && next != DeliveryState.SENT)
+            DeliveryState.BACKED_UP, DeliveryState.DELETED_ON_PHONE -> {
+                false
+            }
+
+            DeliveryState.CLOUD_PENDING -> {
+                next == this || next == DeliveryState.BACKED_UP ||
+                    next == DeliveryState.DELETED_ON_PHONE
+            }
+
+            DeliveryState.ON_PHONE -> {
+                next == this || next == DeliveryState.CLOUD_PENDING || canBecome(next)
+            }
+
+            DeliveryState.NEW -> {
+                true
+            }
+
+            DeliveryState.SENT, DeliveryState.REJECTED -> {
+                next == this ||
+                    (next != DeliveryState.NEW && next != DeliveryState.SENT)
+            }
         }
 
-    private fun DeliveryState.isTerminal(): Boolean = this == DeliveryState.BACKED_UP || this == DeliveryState.DELETED_ON_PHONE
+    private fun DeliveryState.isTerminal(): Boolean =
+        this == DeliveryState.BACKED_UP || this == DeliveryState.DELETED_ON_PHONE
 
     private fun now(): Long = clock.now().toEpochMilliseconds()
 
     private fun DeliveryState.canBecome(next: DeliveryState): Boolean =
         when (this) {
-            DeliveryState.BACKED_UP, DeliveryState.DELETED_ON_PHONE -> false
-            DeliveryState.CLOUD_PENDING, DeliveryState.ON_PHONE -> next == DeliveryState.BACKED_UP || next == DeliveryState.DELETED_ON_PHONE
-            DeliveryState.NEW, DeliveryState.SENT, DeliveryState.REJECTED -> next != DeliveryState.NEW && next != DeliveryState.SENT
+            DeliveryState.BACKED_UP, DeliveryState.DELETED_ON_PHONE -> {
+                false
+            }
+
+            DeliveryState.CLOUD_PENDING, DeliveryState.ON_PHONE -> {
+                next == DeliveryState.BACKED_UP ||
+                    next == DeliveryState.DELETED_ON_PHONE
+            }
+
+            DeliveryState.NEW, DeliveryState.SENT, DeliveryState.REJECTED -> {
+                next != DeliveryState.NEW &&
+                    next != DeliveryState.SENT
+            }
         }
 
     private fun PeerDelivery.toEntity() =

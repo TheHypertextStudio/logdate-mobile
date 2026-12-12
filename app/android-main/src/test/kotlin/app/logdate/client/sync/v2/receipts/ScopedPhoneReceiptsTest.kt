@@ -53,7 +53,15 @@ class ScopedPhoneReceiptsTest {
     private val book = PhoneReceiptBook(notes, outbox, sessions, ledger, peers)
     private val responder = WatchReceiptResponder(book)
     private val id = Uuid.random()
-    private val context = PeerDeliveryContext(LinkWire.encodeKey(ByteArray(32) { 1 }), "phone", "watch", LinkMode.CLOUD, "account", ORIGIN)
+    private val context =
+        PeerDeliveryContext(
+            LinkWire.encodeKey(ByteArray(32) { 1 }),
+            "phone",
+            "watch",
+            LinkMode.CLOUD,
+            "account",
+            ORIGIN,
+        )
     private val query = ReceiptQuery(RecordKind.NOTE, id.toString(), 5)
 
     init {
@@ -296,7 +304,12 @@ class ScopedPhoneReceiptsTest {
         requestContext: PeerDeliveryContext? = context,
         source: String = "watch",
     ): ReceiptsResponse {
-        val request = WearJson.encodeToBytes(ReceiptsRequest.serializer(), ReceiptsRequest(items = listOf(query), context = requestContext))
+        val request =
+            WearJson
+                .encodeToBytes(
+                    ReceiptsRequest.serializer(),
+                    ReceiptsRequest(items = listOf(query), context = requestContext),
+                )
         val bytes = responder.answer(source, request)
         return (WearJson.decode(bytes, 1, ReceiptsResponse.serializer()) as Decoded.Supported).value
     }

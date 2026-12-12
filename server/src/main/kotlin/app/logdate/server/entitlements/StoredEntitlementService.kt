@@ -56,7 +56,9 @@ class StoredEntitlementService(
             val status = parseStatus(row[AccountEntitlementsTable.status])
             val source = row[AccountEntitlementsTable.entitlementSource]
             val billable = source == SOURCE_STRIPE && status == EntitlementStatus.ACTIVE
-            plan.toEntitlement(status = status, extraStorageBillable = billable).copy(includedWithBeta = source == SOURCE_BETA)
+            plan
+                .toEntitlement(status = status, extraStorageBillable = billable)
+                .copy(includedWithBeta = source == SOURCE_BETA)
         }
 
     private fun basePlanIncludedWithBeta(): Entitlement {
@@ -66,7 +68,9 @@ class StoredEntitlementService(
                     Napier.e(BillingNotices.BASE_PLAN_MISSING)
                     return Entitlement.noPlan()
                 }
-        return plan.toEntitlement(status = EntitlementStatus.ACTIVE, extraStorageBillable = false).copy(includedWithBeta = true)
+        return plan
+            .toEntitlement(status = EntitlementStatus.ACTIVE, extraStorageBillable = false)
+            .copy(includedWithBeta = true)
     }
 
     private fun ResultRow.toEntitlement(

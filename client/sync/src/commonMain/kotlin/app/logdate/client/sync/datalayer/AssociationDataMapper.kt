@@ -48,7 +48,8 @@ class AssociationDataMapper {
             contentId: Uuid,
         ): String = "$ASSOCIATIONS_PATH_PREFIX/$journalId$ID_SEPARATOR$contentId/delete"
 
-        fun isAssociationPath(path: String): Boolean = path.startsWith(ASSOCIATIONS_PATH_PREFIX) && !path.endsWith("/delete")
+        fun isAssociationPath(path: String): Boolean =
+            path.startsWith(ASSOCIATIONS_PATH_PREFIX) && !path.endsWith("/delete")
 
         fun isDeletePath(path: String): Boolean = path.startsWith(ASSOCIATIONS_PATH_PREFIX) && path.endsWith("/delete")
 

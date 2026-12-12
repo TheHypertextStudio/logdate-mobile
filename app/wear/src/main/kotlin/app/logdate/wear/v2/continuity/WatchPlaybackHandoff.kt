@@ -35,11 +35,13 @@ class WatchPlaybackHandoff(
         target: String = "edit",
     ): Boolean {
         val context = peer.current() ?: return false
-        return phoneHandoff.open("studio.hypertext.logdate://handoff/$id?target=$target", context.phoneNode) == HandoffResult.SENT &&
+        return phoneHandoff.open("studio.hypertext.logdate://handoff/$id?target=$target", context.phoneNode) ==
+            HandoffResult.SENT &&
             peer.isCurrent(context)
     }
 
-    suspend fun available(): Boolean = peer.current() != null && gate.isFeatureActive(WearFeatures.PHONE_PLAYBACK).first()
+    suspend fun available(): Boolean =
+        peer.current() != null && gate.isFeatureActive(WearFeatures.PHONE_PLAYBACK).first()
 
     suspend fun playOnPhone(id: Uuid): HandoffFailure? {
         if (!available()) return HandoffFailure.PHONE_NEEDS_SETUP

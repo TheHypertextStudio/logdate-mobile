@@ -11,4 +11,5 @@ data class BlueskySignInRoute(
     override fun toString(): String = "BlueskySignInRoute()"
 }
 
-fun blueskyReturnRoute(url: String): BlueskySignInRoute? = BlueskyAppReturn.attemptId(url)?.let { BlueskySignInRoute(it) }
+fun blueskyReturnRoute(url: String): BlueskySignInRoute? =
+    BlueskyAppReturn.attemptId(url)?.let { BlueskySignInRoute(it) }

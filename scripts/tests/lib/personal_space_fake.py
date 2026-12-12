@@ -18,8 +18,15 @@ ACCOUNT_ROUTES = ("/server/info", "/auth/me", "/auth/devices", "/auth/token/refr
 
 
 class PersonalSpaceServer:
-    def __init__(self, account, username, origin, did="did:plc:smokefake", mode="personalSpaceV1",
-                 features=("personalSpaceV1", "deviceLinkingV1")):
+    def __init__(
+        self,
+        account,
+        username,
+        origin,
+        did="did:plc:smokefake",
+        mode="personalSpaceV1",
+        features=("personalSpaceV1", "deviceLinkingV1"),
+    ):
         self.account = account
         self.username = username
         self.origin = origin
@@ -41,32 +48,68 @@ class PersonalSpaceServer:
         self.calls.append((method, url, dict(headers), copy.deepcopy(body)))
         parts = urlsplit(url)
         if parts.path.startswith("/xrpc/app.logdate.space."):
-            return self.xrpc(method, parts.path.rsplit(".", 1)[-1], parse_qs(parts.query), body, headers)
+            return self.xrpc(
+                method,
+                parts.path.rsplit(".", 1)[-1],
+                parse_qs(parts.query),
+                body,
+                headers,
+            )
         path = parts.path.removeprefix("/api/v1")
         is_watch = headers.get("Authorization") == "Bearer " + WATCH_TOKEN
         if path == "/server/info":
-            return 200, {"success": True, "data": {"serverOrigin": self.origin, "protocolFeatures": self.features}}
+            return 200, {
+                "success": True,
+                "data": {
+                    "serverOrigin": self.origin,
+                    "protocolFeatures": self.features,
+                },
+            }
         if path == "/auth/me":
-            account = {"id": self.account, "username": self.username, "did": self.did, "storageMode": self.mode}
-            return 200, {"success": True, "data": {"account": {k: v for k, v in account.items() if v is not None}}}
+            account = {
+                "id": self.account,
+                "username": self.username,
+                "did": self.did,
+                "storageMode": self.mode,
+            }
+            return 200, {
+                "success": True,
+                "data": {
+                    "account": {k: v for k, v in account.items() if v is not None}
+                },
+            }
         if path == "/auth/devices/link" and method == "POST":
             return (403, {}) if is_watch else (200, {"code": "LINK-CODE"})
         if path == "/auth/devices/link/redeem":
-            return 200, {"accountId": self.account, "sessionId": WATCH_SESSION,
-                         "tokens": {"accessToken": WATCH_TOKEN, "refreshToken": WATCH_REFRESH}}
+            return 200, {
+                "accountId": self.account,
+                "sessionId": WATCH_SESSION,
+                "tokens": {"accessToken": WATCH_TOKEN, "refreshToken": WATCH_REFRESH},
+            }
         if path == "/auth/devices":
             return 200, {"devices": [] if self.revoked else [{"id": WATCH_SESSION}]}
         if path == "/auth/devices/" + WATCH_SESSION and method == "DELETE":
             self.revoked = True
             return 204, {}
         if path == "/auth/token/refresh":
-            return (401, {}) if self.revoked and self.corruption != "refresh-ignored" else (200, {"success": True})
+            return (
+                (401, {})
+                if self.revoked and self.corruption != "refresh-ignored"
+                else (200, {"success": True})
+            )
         self.legacy_calls.append((method, path))
         return 403, {"error": {"code": "SYNC_STORAGE_MODE_MISMATCH"}}
 
     def xrpc(self, method, name, query, body, headers):
-        if headers.get("Authorization") == "Bearer " + WATCH_TOKEN and self.revoked and self.corruption != "revocation-ignored":
-            return 401, {"error": "AuthenticationRequired", "message": "Session revoked"}
+        if (
+            headers.get("Authorization") == "Bearer " + WATCH_TOKEN
+            and self.revoked
+            and self.corruption != "revocation-ignored"
+        ):
+            return 401, {
+                "error": "AuthenticationRequired",
+                "message": "Session revoked",
+            }
         body = body or {}
         space = body.get("space") or query.get("space", [None])[0]
         if space != self.space:
@@ -78,7 +121,9 @@ class PersonalSpaceServer:
             return self.put(rkey, live, body)
         if name == "getRecord":
             stored = self.records.get(rkey)
-            if stored is None or (stored["deleted"] and self.corruption != "deleted-readable"):
+            if stored is None or (
+                stored["deleted"] and self.corruption != "deleted-readable"
+            ):
                 return 400, {"error": "RecordNotFound", "message": "Not found"}
             value = {k: v for k, v in stored["record"].items() if k != "$type"}
             if self.corruption == "value":
@@ -92,9 +137,13 @@ class PersonalSpaceServer:
                 live.update(deleted=True, seq=self.seq)
             return 200, {"seq": self.seq}
         if name == "listRepoOps":
-            ops = [{"cid": r["cid"], "deleted": r["deleted"], "rkey": key, "seq": r["seq"]}
-                   for key, r in sorted(self.records.items(), key=lambda item: item[1]["seq"])
-                   if not (r["deleted"] and self.corruption == "tombstone")]
+            ops = [
+                {"cid": r["cid"], "deleted": r["deleted"], "rkey": key, "seq": r["seq"]}
+                for key, r in sorted(
+                    self.records.items(), key=lambda item: item[1]["seq"]
+                )
+                if not (r["deleted"] and self.corruption == "tombstone")
+            ]
             return 200, {"cursor": str(self.seq), "hasMore": False, "ops": ops}
         raise AssertionError(f"Unexpected space method {name}")
 
@@ -104,17 +153,29 @@ class PersonalSpaceServer:
             return 400, {"error": "InvalidRecord", "message": problem}
         swap = body.get("swapCid")
         if self.corruption != "swap-ignored" and (
-                (body.get("createOnly") and live is not None) or (swap is not None and (live or {}).get("cid") != swap)):
+            (body.get("createOnly") and live is not None)
+            or (swap is not None and (live or {}).get("cid") != swap)
+        ):
             return 409, {"error": "InvalidSwap", "message": "The record changed"}
         self.seq += 1
-        digest = hashlib.sha256(json.dumps(body["record"], sort_keys=True).encode()).hexdigest()
-        self.records[rkey] = {"cid": "bafy" + digest[:40], "record": body["record"], "seq": self.seq, "deleted": False}
+        digest = hashlib.sha256(
+            json.dumps(body["record"], sort_keys=True).encode()
+        ).hexdigest()
+        self.records[rkey] = {
+            "cid": "bafy" + digest[:40],
+            "record": body["record"],
+            "seq": self.seq,
+            "deleted": False,
+        }
         return 200, {"cid": self.records[rkey]["cid"], "seq": self.seq}
 
 
 def sealed_problem(record):
     """The reason the server would refuse [record] as a sealed envelope, or None."""
-    if not isinstance(record, dict) or record.get("$type") != "app.logdate.crypto.sealed":
+    if (
+        not isinstance(record, dict)
+        or record.get("$type") != "app.logdate.crypto.sealed"
+    ):
         return "Only app.logdate.crypto.sealed records can be stored in a space"
     if record.get("version") != 1 or not 0 < len(record.get("keyId", "")) <= 128:
         return "Unsupported envelope version or key ID"

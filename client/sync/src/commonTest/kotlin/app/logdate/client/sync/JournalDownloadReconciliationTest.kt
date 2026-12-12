@@ -117,8 +117,14 @@ class JournalDownloadReconciliationTest {
             val result = syncManager.downloadRemoteChanges()
 
             assertTrue(result.success)
-            assertFalse(trackingContentRepository.hasAssociation(contentId, journalId), "Matching deletion removes the relationship")
-            assertTrue(syncMetadataService.getPendingUploads(EntityType.ASSOCIATION).isEmpty(), "Matching delete must settle")
+            assertFalse(
+                trackingContentRepository.hasAssociation(contentId, journalId),
+                "Matching deletion removes the relationship",
+            )
+            assertTrue(
+                syncMetadataService.getPendingUploads(EntityType.ASSOCIATION).isEmpty(),
+                "Matching delete must settle",
+            )
             assertEquals(0, result.conflictsResolved, "A matching delete does not conflict")
             assertTrue(conflictStore.list().isEmpty(), "Matching deletion needs no recovery record")
         }
@@ -288,8 +294,15 @@ class JournalDownloadReconciliationTest {
             assertFalse(remainingJournals.any { it.id == localJournal.id }, "Original deleted ID must be removed")
             val retained = KeyValueSyncConflictStore(recoveryStorage).list().single()
             assertEquals("DELETION_CONFLICT", retained.reason)
-            assertEquals(localJournal, retained.deletedEdit?.journal, "A fresh store must recover the complete local edit")
-            assertTrue(syncMetadataService.getPendingUploads(EntityType.JOURNAL).isEmpty(), "The rejected edit must stop uploading")
+            assertEquals(
+                localJournal,
+                retained.deletedEdit?.journal,
+                "A fresh store must recover the complete local edit",
+            )
+            assertTrue(
+                syncMetadataService.getPendingUploads(EntityType.JOURNAL).isEmpty(),
+                "The rejected edit must stop uploading",
+            )
             assertEquals(1, result.conflictsResolved, "The preserved edit must be visible as one recovery conflict")
         }
 
@@ -394,8 +407,15 @@ class JournalDownloadReconciliationTest {
             assertFalse(remainingJournals.any { it.id == localJournal.id }, "Original deleted ID must be removed")
             val retained = KeyValueSyncConflictStore(recoveryStorage).list().single()
             assertEquals("DELETION_CONFLICT", retained.reason)
-            assertEquals(localJournal, retained.deletedEdit?.journal, "A fresh store must recover the complete local edit")
-            assertTrue(syncMetadataService.getPendingUploads(EntityType.JOURNAL).isEmpty(), "The rejected edit must stop uploading")
+            assertEquals(
+                localJournal,
+                retained.deletedEdit?.journal,
+                "A fresh store must recover the complete local edit",
+            )
+            assertTrue(
+                syncMetadataService.getPendingUploads(EntityType.JOURNAL).isEmpty(),
+                "The rejected edit must stop uploading",
+            )
             assertEquals(1, result.conflictsResolved, "The preserved edit must be visible as one recovery conflict")
         }
 

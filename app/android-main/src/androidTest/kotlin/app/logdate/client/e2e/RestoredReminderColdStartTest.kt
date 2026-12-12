@@ -71,8 +71,10 @@ class RestoredReminderColdStartTest {
     private val receipt get() = File(context.noBackupFilesDir, "native-reminder-cold-start.json")
     private val periodic = "logdate:ambient:periodic"
     private val signal = "logdate:moment-reminder:signal"
-    private val immediate = listOf("periodic", "morning_schedule", "evening_schedule").map { "logdate:ambient:immediate:$it" }
-    private val actions = listOf(AmbientPromptScheduler.ACTION_MORNING_PROMPT, AmbientPromptScheduler.ACTION_EVENING_PROMPT)
+    private val immediate =
+        listOf("periodic", "morning_schedule", "evening_schedule").map { "logdate:ambient:immediate:$it" }
+    private val actions =
+        listOf(AmbientPromptScheduler.ACTION_MORNING_PROMPT, AmbientPromptScheduler.ACTION_EVENING_PROMPT)
 
     @Test fun stage00PreserveOriginalPreferencesAndJournal() =
         runBlocking {
@@ -122,7 +124,10 @@ class RestoredReminderColdStartTest {
             markNativeDelivery(state)
             ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use {
                 awaitState { alarmCounts() == listOf(1, 1) && active(periodic).size == 1 }
-                assertEquals(TimeUnit.HOURS.toMillis(6), active(periodic).single().periodicityInfo?.repeatIntervalMillis)
+                assertEquals(
+                    TimeUnit.HOURS.toMillis(6),
+                    active(periodic).single().periodicityInfo?.repeatIntervalMillis,
+                )
                 verifyRetainedJournal(state)
             }
             configure(moment = true, enabled = true)
@@ -138,7 +143,8 @@ class RestoredReminderColdStartTest {
             ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use {
                 awaitState {
                     alarmCounts() == listOf(0, 0) &&
-                        active(periodic).singleOrNull()?.periodicityInfo?.repeatIntervalMillis == TimeUnit.MINUTES.toMillis(15)
+                        active(periodic).singleOrNull()?.periodicityInfo?.repeatIntervalMillis ==
+                        TimeUnit.MINUTES.toMillis(15)
                 }
                 verifyRetainedJournal(state)
             }
@@ -242,7 +248,10 @@ class RestoredReminderColdStartTest {
 
     private fun assertNewProcess(state: JSONObject) {
         val processes = state.getJSONArray("processIds")
-        assertTrue((0 until processes.length()).none { processes.getInt(it) == Process.myPid() }, "Each stage requires a fresh process")
+        assertTrue(
+            (0 until processes.length()).none { processes.getInt(it) == Process.myPid() },
+            "Each stage requires a fresh process",
+        )
     }
 
     private fun finishStage(
@@ -345,7 +354,10 @@ class RestoredReminderColdStartTest {
     private suspend fun verifyDisabledColdStartup(state: JSONObject) {
         clearDeviceSchedules()
         val stale = mutableListOf<java.util.UUID>()
-        val recurring = PeriodicWorkRequestBuilder<AmbientPromptWorker>(15, TimeUnit.MINUTES).setInitialDelay(1, TimeUnit.DAYS).build()
+        val recurring =
+            PeriodicWorkRequestBuilder<AmbientPromptWorker>(15, TimeUnit.MINUTES)
+                .setInitialDelay(1, TimeUnit.DAYS)
+                .build()
         work.enqueueUniquePeriodicWork(periodic, ExistingPeriodicWorkPolicy.UPDATE, recurring).await()
         stale += recurring.id
         immediate.forEach { name ->

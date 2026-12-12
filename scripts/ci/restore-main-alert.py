@@ -30,7 +30,9 @@ class GitHub:
 
     def request(self, method: str, path: str, body: dict | None = None):
         data = json.dumps(body).encode() if body is not None else None
-        req = urllib.request.Request(f"https://api.github.com{path}", data=data, method=method)
+        req = urllib.request.Request(
+            f"https://api.github.com{path}", data=data, method=method
+        )
         req.add_header("Authorization", f"Bearer {self.token}")
         req.add_header("Accept", "application/vnd.github+json")
         req.add_header("X-GitHub-Api-Version", "2022-11-28")
@@ -40,8 +42,17 @@ class GitHub:
 
 def open_issue(gh, repo: str):
     for page in range(1, 11):
-        issues = gh.request("GET", f"/repos/{repo}/issues?state=open&per_page=100&page={page}")
-        found = next((i for i in issues if i["title"] == ISSUE_TITLE and "pull_request" not in i), None)
+        issues = gh.request(
+            "GET", f"/repos/{repo}/issues?state=open&per_page=100&page={page}"
+        )
+        found = next(
+            (
+                i
+                for i in issues
+                if i["title"] == ISSUE_TITLE and "pull_request" not in i
+            ),
+            None,
+        )
         if found or len(issues) < 100:
             return found
     return None
@@ -50,7 +61,9 @@ def open_issue(gh, repo: str):
 def passes_since_last_failure(gh, repo: str, number: int) -> int:
     comments = []
     for page in range(1, 11):
-        batch = gh.request("GET", f"/repos/{repo}/issues/{number}/comments?per_page=100&page={page}")
+        batch = gh.request(
+            "GET", f"/repos/{repo}/issues/{number}/comments?per_page=100&page={page}"
+        )
         comments += batch
         if len(batch) < 100:
             break
@@ -75,9 +88,15 @@ def report(gh, repo: str, result: str, sha: str, run_url: str) -> None:
             "uploaded harness logs, not the job log."
         )
         if issue:
-            gh.request("POST", f"/repos/{repo}/issues/{issue['number']}/comments", {"body": text})
+            gh.request(
+                "POST",
+                f"/repos/{repo}/issues/{issue['number']}/comments",
+                {"body": text},
+            )
         else:
-            gh.request("POST", f"/repos/{repo}/issues", {"title": ISSUE_TITLE, "body": text})
+            gh.request(
+                "POST", f"/repos/{repo}/issues", {"title": ISSUE_TITLE, "body": text}
+            )
         return
     if not issue:
         return
@@ -88,18 +107,30 @@ def report(gh, repo: str, result: str, sha: str, run_url: str) -> None:
             f"\n\nRestore acceptance passed {RETURN_AFTER} main runs in a row. Set RESTORE_GATES_QUEUE "
             "back to True in scripts/ci/ci-changes.py so it gates the merge queue again."
         )
-    gh.request("POST", f"/repos/{repo}/issues/{issue['number']}/comments", {"body": text})
+    gh.request(
+        "POST", f"/repos/{repo}/issues/{issue['number']}/comments", {"body": text}
+    )
     if streak >= RETURN_AFTER:
-        gh.request("PATCH", f"/repos/{repo}/issues/{issue['number']}", {"state": "closed"})
+        gh.request(
+            "PATCH", f"/repos/{repo}/issues/{issue['number']}", {"state": "closed"}
+        )
 
 
 def main() -> int:
     env = os.environ
     result = env.get("RESULT", "")
     if result not in ("success", "failure", "timed_out"):
-        print(f"Restore acceptance result {result!r} says nothing about main; no report.")
+        print(
+            f"Restore acceptance result {result!r} says nothing about main; no report."
+        )
         return 0
-    report(GitHub(env["GITHUB_TOKEN"]), env["GITHUB_REPOSITORY"], result, env["SHA"], env["RUN_URL"])
+    report(
+        GitHub(env["GITHUB_TOKEN"]),
+        env["GITHUB_REPOSITORY"],
+        result,
+        env["SHA"],
+        env["RUN_URL"],
+    )
     return 0
 
 

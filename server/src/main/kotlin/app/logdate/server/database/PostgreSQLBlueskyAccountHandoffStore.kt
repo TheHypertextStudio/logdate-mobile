@@ -57,7 +57,13 @@ internal class PostgreSQLBlueskyAccountHandoffStore(
                 ).use {
                     it.setString(1, key)
                     it.executeQuery().use { rows ->
-                        if (rows.next() && rows.getTimestamp(2).toInstant() > clock.now().javaInstant()) rows.getString(1) else null
+                        if (rows.next() &&
+                            rows.getTimestamp(2).toInstant() > clock.now().javaInstant()
+                        ) {
+                            rows.getString(1)
+                        } else {
+                            null
+                        }
                     }
                 }
             } ?: return null

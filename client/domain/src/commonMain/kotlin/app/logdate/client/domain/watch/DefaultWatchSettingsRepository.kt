@@ -17,7 +17,9 @@ class DefaultWatchSettingsRepository(
     override fun observeNotificationSettings(): Flow<WatchNotificationSettings> =
         keyValueStorage
             .observeBoolean(KEY_SHOW_ENTRY_NOTIFICATIONS, true)
-            .map { showEntryNotifications -> WatchNotificationSettings(showEntryNotifications = showEntryNotifications) }
+            .map { showEntryNotifications ->
+                WatchNotificationSettings(showEntryNotifications = showEntryNotifications)
+            }
 
     override suspend fun setShowEntryNotifications(enabled: Boolean) {
         keyValueStorage.putBoolean(KEY_SHOW_ENTRY_NOTIFICATIONS, enabled)

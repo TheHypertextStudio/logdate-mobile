@@ -46,7 +46,10 @@ class MemoriesCaptureModeSettingsTest {
             val writes = store.writes
             val viewModel = viewModel(preferences)
             advanceUntilIdle()
-            assertEquals(EntryStartMode.CAMERA, assertIs<DefaultCaptureModeState.Ready>(viewModel.captureModeState.value).mode)
+            assertEquals(
+                EntryStartMode.CAMERA,
+                assertIs<DefaultCaptureModeState.Ready>(viewModel.captureModeState.value).mode,
+            )
             assertEquals(writes, store.writes, "Opening Settings must not reset a saved preference")
         }
 
@@ -112,7 +115,8 @@ class MemoriesCaptureModeSettingsTest {
                 }
             },
             object : MemoriesWidgetInstallController {
-                override val uiState = MutableStateFlow<MemoriesWidgetInstallUiState>(MemoriesWidgetInstallUiState.Unsupported)
+                override val uiState =
+                    MutableStateFlow<MemoriesWidgetInstallUiState>(MemoriesWidgetInstallUiState.Unsupported)
 
                 override suspend fun requestAddToHomeScreen() = Unit
             },

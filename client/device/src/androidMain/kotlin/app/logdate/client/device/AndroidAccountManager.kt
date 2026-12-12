@@ -191,7 +191,11 @@ class AndroidAccountManager(
         serialized {
             try {
                 val account = findSystemAccount(username, backendUrl) ?: return@serialized Result.success(Unit)
-                if (accountManager.peekAuthToken(account, TOKEN_TYPE_REFRESH) != refreshToken) return@serialized Result.success(Unit)
+                if (accountManager.peekAuthToken(account, TOKEN_TYPE_REFRESH) !=
+                    refreshToken
+                ) {
+                    return@serialized Result.success(Unit)
+                }
                 if (accountManager.removeAccountExplicitly(account)) {
                     Result.success(Unit)
                 } else {
@@ -223,7 +227,8 @@ class AndroidAccountManager(
             }
         }
 
-    private suspend fun <T> serialized(block: suspend () -> T): T = withContext(Dispatchers.IO) { mutationMutex.withLock { block() } }
+    private suspend fun <T> serialized(block: suspend () -> T): T =
+        withContext(Dispatchers.IO) { mutationMutex.withLock { block() } }
 
     override suspend fun getStoredAccounts(): Result<List<PlatformAccountInfo>> =
         serialized {

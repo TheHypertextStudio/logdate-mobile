@@ -47,7 +47,10 @@ class JournalMergeReviewFeedbackTest {
             setContent {
                 LogDateTheme {
                     CompositionLocalProvider(LocalDensity provides Density(1f, 2f)) {
-                        JournalMergeScreenContent(state, onConfirm = { state = state.copy(error = JournalMergeError.Failed) })
+                        JournalMergeScreenContent(
+                            state,
+                            onConfirm = { state = state.copy(error = JournalMergeError.Failed) },
+                        )
                     }
                 }
             }
@@ -55,9 +58,13 @@ class JournalMergeReviewFeedbackTest {
             onNodeWithText("Couldn’t merge these journals. Nothing was changed.")
                 .assertIsDisplayed()
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
-            val notice = onNodeWithText("Couldn’t merge these journals. Nothing was changed.").getUnclippedBoundsInRoot()
+            val notice =
+                onNodeWithText("Couldn’t merge these journals. Nothing was changed.").getUnclippedBoundsInRoot()
             val viewport = onRoot().getUnclippedBoundsInRoot()
-            assertTrue(notice.top >= viewport.top && notice.bottom <= viewport.bottom, "The full failure message must fit in the viewport")
+            assertTrue(
+                notice.top >= viewport.top && notice.bottom <= viewport.bottom,
+                "The full failure message must fit in the viewport",
+            )
             save("failure-large-text", onRoot().captureToImage())
         }
 
@@ -72,7 +79,8 @@ class JournalMergeReviewFeedbackTest {
                     CompositionLocalProvider(LocalDensity provides Density(1f, 2f)) {
                         JournalMergeScreenContent(state, onConfirm = {
                             confirmed++
-                            state = state.copy(stage = JournalMergeStage.Review(changed), error = JournalMergeError.Changed)
+                            state =
+                                state.copy(stage = JournalMergeStage.Review(changed), error = JournalMergeError.Changed)
                         })
                     }
                 }
@@ -98,7 +106,8 @@ class JournalMergeReviewFeedbackTest {
                 LogDateTheme {
                     CompositionLocalProvider(LocalDensity provides Density(1f, 2f)) {
                         JournalMergeScreenContent(state, onConfirm = {
-                            state = state.copy(stage = JournalMergeStage.Review(changed), error = JournalMergeError.Changed)
+                            state =
+                                state.copy(stage = JournalMergeStage.Review(changed), error = JournalMergeError.Changed)
                         })
                     }
                 }

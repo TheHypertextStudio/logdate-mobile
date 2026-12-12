@@ -29,7 +29,8 @@ class PeopleInferenceStoreDatabaseTest {
             val suggestion = database.openSuggestions().single()
 
             assertFailsWith<IllegalStateException> {
-                store(database, linkDao = LinksThatCannotBeWritten(database.personLinkDao())).confirmClusterAsPerson(suggestion.id)
+                store(database, linkDao = LinksThatCannotBeWritten(database.personLinkDao()))
+                    .confirmClusterAsPerson(suggestion.id)
             }
 
             assertEquals(emptyList(), database.personDao().getAll())
@@ -100,7 +101,8 @@ class PeopleInferenceStoreDatabaseTest {
         featureFlags = EventsFlag(enabled = false),
     )
 
-    private suspend fun LogDateDatabase.openSuggestions() = inferredPersonClusterDao().getByStatus(InferredPersonClusterStatus.OPEN.name)
+    private suspend fun LogDateDatabase.openSuggestions() =
+        inferredPersonClusterDao().getByStatus(InferredPersonClusterStatus.OPEN.name)
 
     private suspend fun LogDateDatabase.linkedEntries(personId: Uuid): Set<Uuid> =
         personLinkDao().observeForPerson(personId).first().mapTo(mutableSetOf()) { it.targetId }

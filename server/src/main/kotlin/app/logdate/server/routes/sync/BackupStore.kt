@@ -114,7 +114,16 @@ private suspend fun ApplicationCall.uploadAndRecordBackup(
     var candidate: String? = null
     return try {
         withContext(Dispatchers.IO) {
-            uploadBackupObject(authority, backupId, received, encryptedFile, storage, backupRepository, objectUploads, checkActive) {
+            uploadBackupObject(
+                authority,
+                backupId,
+                received,
+                encryptedFile,
+                storage,
+                backupRepository,
+                objectUploads,
+                checkActive,
+            ) {
                 candidate = it
             }
         }
@@ -133,7 +142,10 @@ private suspend fun ApplicationCall.uploadAndRecordBackup(
         val path = candidate
         if (!objectUploads.isDurable && path != null) cleanupBackupObject(userId, path, backupRepository, storage)
         Napier.e("Failed to persist backup metadata")
-        respond(HttpStatusCode.InternalServerError, error("BACKUP_METADATA_WRITE_FAILED", "Failed to store backup metadata"))
+        respond(
+            HttpStatusCode.InternalServerError,
+            error("BACKUP_METADATA_WRITE_FAILED", "Failed to store backup metadata"),
+        )
         null
     }
 }

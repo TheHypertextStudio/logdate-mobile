@@ -33,7 +33,8 @@ class PostgreSQLBlueskyOAuthStoresTest {
             val two = PostgreSQLBlueskyOAuthStateStore(source, cipher(), clock)
             val state = state(clock)
             one.save(state, clock.now() + 5.minutes)
-            val results = coroutineScope { listOf(one, two).map { async(Dispatchers.IO) { it.take(state.state) } }.awaitAll() }
+            val results =
+                coroutineScope { listOf(one, two).map { async(Dispatchers.IO) { it.take(state.state) } }.awaitAll() }
             assertEquals(listOf(state), results.filterNotNull())
             assertNull(one.take(state.state))
         }
@@ -82,11 +83,13 @@ class PostgreSQLBlueskyOAuthStoresTest {
             assertFalse(encrypted.contains(requireNotNull(first.refreshToken)))
             assertFalse(encrypted.contains(requireNotNull(first.dpopKey.d)))
             source.connection.use { connection ->
-                connection.prepareStatement("UPDATE bluesky_oauth_sessions SET encrypted_payload = ? WHERE did = ?").use {
-                    it.setString(1, encrypted)
-                    it.setString(2, second.did.toString())
-                    it.executeUpdate()
-                }
+                connection
+                    .prepareStatement("UPDATE bluesky_oauth_sessions SET encrypted_payload = ? WHERE did = ?")
+                    .use {
+                        it.setString(1, encrypted)
+                        it.setString(2, second.did.toString())
+                        it.executeUpdate()
+                    }
                 connection.commit()
             }
             assertFailsWith<IllegalArgumentException> { store.get(second.did) }
@@ -98,10 +101,14 @@ class PostgreSQLBlueskyOAuthStoresTest {
         withBlueskyOAuthDatabase { source ->
             val session = session()
             PostgreSQLBlueskyOAuthSessionStore(source, AtRestKeyCipher("old-test-key")).save(session)
-            val rotated = PostgreSQLBlueskyOAuthSessionStore(source, AtRestKeyCipher("new-test-key", listOf("old-test-key")))
+            val rotated =
+                PostgreSQLBlueskyOAuthSessionStore(source, AtRestKeyCipher("new-test-key", listOf("old-test-key")))
             assertEquals(session, rotated.get(session.did))
             rotated.save(session)
-            assertEquals(session, PostgreSQLBlueskyOAuthSessionStore(source, AtRestKeyCipher("new-test-key")).get(session.did))
+            assertEquals(
+                session,
+                PostgreSQLBlueskyOAuthSessionStore(source, AtRestKeyCipher("new-test-key")).get(session.did),
+            )
         }
 
     private fun payload(

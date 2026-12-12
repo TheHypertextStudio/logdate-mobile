@@ -30,7 +30,10 @@ class DesktopMediaSourceOpenerTest {
             File(dataRoot, "media/Beach Day.jpg").writeText("library bytes")
             val libraryOpener = DesktopMediaSourceOpener(MediaFileResolver(DesktopMediaDirectories(dataRoot)))
 
-            assertEquals("library bytes", libraryOpener.open("logdate-media://library/Beach%20Day.jpg")?.buffer()?.readUtf8())
+            assertEquals(
+                "library bytes",
+                libraryOpener.open("logdate-media://library/Beach%20Day.jpg")?.buffer()?.readUtf8(),
+            )
         }
 
     @Test

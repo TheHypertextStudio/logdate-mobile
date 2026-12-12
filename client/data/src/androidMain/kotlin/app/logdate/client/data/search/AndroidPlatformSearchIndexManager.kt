@@ -333,7 +333,8 @@ class AndroidPlatformSearchIndexManager(
 
     private fun SearchResultEntity.toDocumentId(): String = "$contentType$DOCUMENT_ID_SEPARATOR$uid"
 
-    private fun schemaTypeForContentType(contentType: String): String = schemaTypesByContentType[contentType] ?: TEXT_NOTE_SCHEMA
+    private fun schemaTypeForContentType(contentType: String): String =
+        schemaTypesByContentType[contentType] ?: TEXT_NOTE_SCHEMA
 
     private fun contentTypeForSchemaType(schemaType: String): SearchContentType =
         schemaTypesByContentType.entries

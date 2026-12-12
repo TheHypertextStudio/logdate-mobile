@@ -32,7 +32,9 @@ interface StorageMetadataDao {
     /**
      * Gets total size for a specific content type, excluding items marked to exclude from quota.
      */
-    @Query("SELECT COALESCE(SUM(sizeBytes), 0) FROM storage_metadata WHERE contentType = :contentType AND excludeFromQuota = 0")
+    @Query(
+        "SELECT COALESCE(SUM(sizeBytes), 0) FROM storage_metadata WHERE contentType = :contentType AND excludeFromQuota = 0",
+    )
     suspend fun getTotalSizeByType(contentType: StorageContentType): Long
 
     /**
@@ -83,7 +85,9 @@ interface StorageMetadataDao {
     /**
      * Updates the size for a specific content object.
      */
-    @Query("UPDATE storage_metadata SET sizeBytes = :newSizeBytes, lastUpdated = :timestamp WHERE contentId = :contentId")
+    @Query(
+        "UPDATE storage_metadata SET sizeBytes = :newSizeBytes, lastUpdated = :timestamp WHERE contentId = :contentId",
+    )
     suspend fun updateStorageSize(
         contentId: Uuid,
         newSizeBytes: Long,
@@ -93,7 +97,9 @@ interface StorageMetadataDao {
     /**
      * Updates the quota exclusion status for a specific content object.
      */
-    @Query("UPDATE storage_metadata SET excludeFromQuota = :exclude, lastUpdated = :timestamp WHERE contentId = :contentId")
+    @Query(
+        "UPDATE storage_metadata SET excludeFromQuota = :exclude, lastUpdated = :timestamp WHERE contentId = :contentId",
+    )
     suspend fun updateQuotaExclusion(
         contentId: Uuid,
         exclude: Boolean,

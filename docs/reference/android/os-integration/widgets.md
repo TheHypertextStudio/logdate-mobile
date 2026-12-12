@@ -15,10 +15,10 @@ it produces `RemoteViews` behind the scenes.
 
 Each widget has three parts:
 
-| Part | What it is | Example |
-| --- | --- | --- |
-| A `GlanceAppWidget` | Describes the content | `NewEntryWidget` |
-| A `GlanceAppWidgetReceiver` | The `<receiver>` Android talks to | `NewEntryWidgetReceiver` |
+| Part                        | What it is                                           | Example                             |
+| --------------------------- | ---------------------------------------------------- | ----------------------------------- |
+| A `GlanceAppWidget`         | Describes the content                                | `NewEntryWidget`                    |
+| A `GlanceAppWidgetReceiver` | The `<receiver>` Android talks to                    | `NewEntryWidgetReceiver`            |
 | An `appwidget-provider` XML | Sizes, category, preview, and configuration activity | `res/xml/new_entry_widget_info.xml` |
 
 The XML's `widgetCategory` says where the widget can be placed. `home_screen` is the home screen.
@@ -29,12 +29,12 @@ ignore it).
 
 ## What the person sees
 
-| Widget | Where | Shows | Tapping it |
-| --- | --- | --- | --- |
-| New entry | Home screen only | Write, Record, and Camera actions, optionally over a chosen photo | Opens the editor in that mode |
-| On This Day ("Memories" in the widget picker) | Home screen only | A memory from this date in past years | Opens that day |
-| Pinned memory ("Pinned Memory" in the widget picker) | Home screen only | One memory the person chose | Opens that memory |
-| Capture | Home screen, lock screen, and hub | Write, Record, and Photo actions only | Opens the editor in that mode |
+| Widget                                               | Where                             | Shows                                                             | Tapping it                    |
+| ---------------------------------------------------- | --------------------------------- | ----------------------------------------------------------------- | ----------------------------- |
+| New entry                                            | Home screen only                  | Write, Record, and Camera actions, optionally over a chosen photo | Opens the editor in that mode |
+| On This Day ("Memories" in the widget picker)        | Home screen only                  | A memory from this date in past years                             | Opens that day                |
+| Pinned memory ("Pinned Memory" in the widget picker) | Home screen only                  | One memory the person chose                                       | Opens that memory             |
+| Capture                                              | Home screen, lock screen, and hub | Write, Record, and Photo actions only                             | Opens the editor in that mode |
 
 The Capture widget in the Android 17 widget picker, below New Entry, whose buttons it shares:
 
@@ -42,13 +42,13 @@ The Capture widget in the Android 17 widget picker, below New Entry, whose butto
 
 Each widget as a launcher draws it, in light, dark, right-to-left, and 200% text:
 
-| | Light | Dark | Right-to-left | 200% text |
-| --- | --- | --- | --- | --- |
-| Capture | ![Capture widget, light](../../../screenshots/android-os-integration/widgets/capture-widget-light--phone-api37.png) | ![Capture widget, dark](../../../screenshots/android-os-integration/widgets/capture-widget-dark--phone-api37.png) | ![Capture widget, right-to-left](../../../screenshots/android-os-integration/widgets/capture-widget-rtl--phone-api37.png) | ![Capture widget, 200% text](../../../screenshots/android-os-integration/widgets/capture-widget-large-text--phone-api37.png) |
-| New Entry | ![New Entry widget, light](../../../screenshots/android-os-integration/widgets/new-entry-widget-light--phone-api37.png) | ![New Entry widget, dark](../../../screenshots/android-os-integration/widgets/new-entry-widget-dark--phone-api37.png) | ![New Entry widget, right-to-left](../../../screenshots/android-os-integration/widgets/new-entry-widget-rtl--phone-api37.png) | ![New Entry widget, 200% text](../../../screenshots/android-os-integration/widgets/new-entry-widget-large-text--phone-api37.png) |
-| On This Day, photo memory | ![On This Day widget, light](../../../screenshots/android-os-integration/widgets/on-this-day-widget-light--phone-api37.png) | ![On This Day widget, dark](../../../screenshots/android-os-integration/widgets/on-this-day-widget-dark--phone-api37.png) | ![On This Day widget, right-to-left](../../../screenshots/android-os-integration/widgets/on-this-day-widget-rtl--phone-api37.png) | ![On This Day widget, 200% text](../../../screenshots/android-os-integration/widgets/on-this-day-widget-large-text--phone-api37.png) |
+|                             | Light                                                                                                                                                  | Dark                                                                                                                                                 | Right-to-left                                                                                                                                                | 200% text                                                                                                                                                       |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Capture                     | ![Capture widget, light](../../../screenshots/android-os-integration/widgets/capture-widget-light--phone-api37.png)                                    | ![Capture widget, dark](../../../screenshots/android-os-integration/widgets/capture-widget-dark--phone-api37.png)                                    | ![Capture widget, right-to-left](../../../screenshots/android-os-integration/widgets/capture-widget-rtl--phone-api37.png)                                    | ![Capture widget, 200% text](../../../screenshots/android-os-integration/widgets/capture-widget-large-text--phone-api37.png)                                    |
+| New Entry                   | ![New Entry widget, light](../../../screenshots/android-os-integration/widgets/new-entry-widget-light--phone-api37.png)                                | ![New Entry widget, dark](../../../screenshots/android-os-integration/widgets/new-entry-widget-dark--phone-api37.png)                                | ![New Entry widget, right-to-left](../../../screenshots/android-os-integration/widgets/new-entry-widget-rtl--phone-api37.png)                                | ![New Entry widget, 200% text](../../../screenshots/android-os-integration/widgets/new-entry-widget-large-text--phone-api37.png)                                |
+| On This Day, photo memory   | ![On This Day widget, light](../../../screenshots/android-os-integration/widgets/on-this-day-widget-light--phone-api37.png)                            | ![On This Day widget, dark](../../../screenshots/android-os-integration/widgets/on-this-day-widget-dark--phone-api37.png)                            | ![On This Day widget, right-to-left](../../../screenshots/android-os-integration/widgets/on-this-day-widget-rtl--phone-api37.png)                            | ![On This Day widget, 200% text](../../../screenshots/android-os-integration/widgets/on-this-day-widget-large-text--phone-api37.png)                            |
 | On This Day, written memory | ![On This Day widget with a written memory, light](../../../screenshots/android-os-integration/widgets/on-this-day-text-widget-light--phone-api37.png) | ![On This Day widget with a written memory, dark](../../../screenshots/android-os-integration/widgets/on-this-day-text-widget-dark--phone-api37.png) | ![On This Day widget with a written memory, right-to-left](../../../screenshots/android-os-integration/widgets/on-this-day-text-widget-rtl--phone-api37.png) | ![On This Day widget with a written memory, 200% text](../../../screenshots/android-os-integration/widgets/on-this-day-text-widget-large-text--phone-api37.png) |
-| Pinned memory | ![Pinned memory widget, light](../../../screenshots/android-os-integration/widgets/pinned-memory-widget-light--phone-api37.png) | ![Pinned memory widget, dark](../../../screenshots/android-os-integration/widgets/pinned-memory-widget-dark--phone-api37.png) | ![Pinned memory widget, right-to-left](../../../screenshots/android-os-integration/widgets/pinned-memory-widget-rtl--phone-api37.png) | ![Pinned memory widget, 200% text](../../../screenshots/android-os-integration/widgets/pinned-memory-widget-large-text--phone-api37.png) |
+| Pinned memory               | ![Pinned memory widget, light](../../../screenshots/android-os-integration/widgets/pinned-memory-widget-light--phone-api37.png)                        | ![Pinned memory widget, dark](../../../screenshots/android-os-integration/widgets/pinned-memory-widget-dark--phone-api37.png)                        | ![Pinned memory widget, right-to-left](../../../screenshots/android-os-integration/widgets/pinned-memory-widget-rtl--phone-api37.png)                        | ![Pinned memory widget, 200% text](../../../screenshots/android-os-integration/widgets/pinned-memory-widget-large-text--phone-api37.png)                        |
 
 The capture buttons have no text, so 200% text leaves them unchanged, and their colored circles are
 the same in light and dark. A memory with a photo, on On This Day or a pinned memory, is drawn as one

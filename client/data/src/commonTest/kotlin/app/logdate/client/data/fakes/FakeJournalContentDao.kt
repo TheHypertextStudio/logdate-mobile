@@ -22,7 +22,8 @@ class FakeJournalContentDao : JournalContentDao {
         emitState()
     }
 
-    override fun getContentForJournal(journalId: Uuid): Flow<List<Uuid>> = state.map { it[journalId]?.toList() ?: emptyList() }
+    override fun getContentForJournal(journalId: Uuid): Flow<List<Uuid>> =
+        state.map { it[journalId]?.toList() ?: emptyList() }
 
     override fun getJournalsForContent(contentId: Uuid): Flow<List<Uuid>> =
         state.map {

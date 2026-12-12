@@ -22,10 +22,23 @@ internal object SealedPayloadSizing {
     ): Long {
         if (depth > SealedPayloadCbor.MAX_DEPTH) fail()
         return when (value) {
-            JsonNull -> 1L
-            is JsonPrimitive -> primitiveSize(value)
-            is JsonArray -> value.fold(head(value.size.toULong())) { total, child -> add(total, size(child, depth + 1)) }
-            is JsonObject -> objectSize(value, depth)
+            JsonNull -> {
+                1L
+            }
+
+            is JsonPrimitive -> {
+                primitiveSize(value)
+            }
+
+            is JsonArray -> {
+                value.fold(head(value.size.toULong())) { total, child ->
+                    add(total, size(child, depth + 1))
+                }
+            }
+
+            is JsonObject -> {
+                objectSize(value, depth)
+            }
         }
     }
 

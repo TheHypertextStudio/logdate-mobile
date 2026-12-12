@@ -110,7 +110,15 @@ internal fun HandwritingCanvas(
     ) {
         drawRect(paperColor)
         val viewportHeight = minOf(previewViewportHeight ?: size.height, size.height)
-        val fitScale = if (fitPreviewToWidth) size.width / page.width else minOf(size.width / page.width, viewportHeight / page.height)
+        val fitScale =
+            if (fitPreviewToWidth) {
+                size.width / page.width
+            } else {
+                minOf(
+                    size.width / page.width,
+                    viewportHeight / page.height,
+                )
+            }
         val progress = presentationProgress.coerceIn(0f, 1f)
         val scale = fitScale + (size.width / page.width - fitScale) * progress
         val left = (size.width - page.width * fitScale) / 2f * (1f - progress)
@@ -118,7 +126,8 @@ internal fun HandwritingCanvas(
             if (fitPreviewToWidth) {
                 0f
             } else {
-                ((viewportHeight - page.height * fitScale) / 2f + previewVerticalOffset) * (1f - progress) - focusedScrollOffset * progress
+                ((viewportHeight - page.height * fitScale) / 2f + previewVerticalOffset) * (1f - progress) -
+                    focusedScrollOffset * progress
             }
         translate(left, top) {
             if (ruled) {
@@ -131,15 +140,26 @@ internal fun HandwritingCanvas(
                         Color(0xFFE5E9F1)
                     }
                 var y = 96f
-                while (y < if (inputEnabled || progress > 0f) maxOf(page.height, size.height / scale) else page.height) {
-                    drawLine(ruleColor, Offset(24f * scale, y * scale), Offset((page.width - 24f) * scale, y * scale), scale)
+                while (y <
+                    if (inputEnabled || progress > 0f) maxOf(page.height, size.height / scale) else page.height
+                ) {
+                    drawLine(
+                        ruleColor,
+                        Offset(24f * scale, y * scale),
+                        Offset((page.width - 24f) * scale, y * scale),
+                        scale,
+                    )
                     y += 48f
                 }
             }
             page.strokes.forEach { stroke ->
                 drawInk(
                     stroke.points,
-                    displayedInk(Color(stroke.color.removePrefix("#").toLong(16) or 0xFF000000), paperColor, adaptInkToPaper),
+                    displayedInk(
+                        Color(stroke.color.removePrefix("#").toLong(16) or 0xFF000000),
+                        paperColor,
+                        adaptInkToPaper,
+                    ),
                     stroke.strokeWidth,
                     scale,
                     stroke.tool,
@@ -148,7 +168,11 @@ internal fun HandwritingCanvas(
             if (tool != InkTool.ERASER) {
                 drawInk(
                     capture.points,
-                    displayedInk(Color(inkColor.removePrefix("#").toLong(16) or 0xFF000000), paperColor, adaptInkToPaper),
+                    displayedInk(
+                        Color(inkColor.removePrefix("#").toLong(16) or 0xFF000000),
+                        paperColor,
+                        adaptInkToPaper,
+                    ),
                     strokeWidth,
                     scale,
                     tool,
@@ -177,7 +201,11 @@ private fun DrawScope.drawInk(
     }
     if (points.size == 1) {
         points.firstOrNull()?.let {
-            drawCircle(paint, (width * it.pressure).coerceAtLeast(0.6f) * scale / 2f, Offset(it.x * scale, it.y * scale))
+            drawCircle(
+                paint,
+                (width * it.pressure).coerceAtLeast(0.6f) * scale / 2f,
+                Offset(it.x * scale, it.y * scale),
+            )
         }
     }
 }
@@ -186,4 +214,5 @@ private fun displayedInk(
     color: Color,
     paper: Color,
     adapt: Boolean,
-): Color = if (adapt && paper.luminance() < 0.35f && color.luminance() < 0.4f) lerp(color, Color.White, 0.65f) else color
+): Color =
+    if (adapt && paper.luminance() < 0.35f && color.luminance() < 0.4f) lerp(color, Color.White, 0.65f) else color

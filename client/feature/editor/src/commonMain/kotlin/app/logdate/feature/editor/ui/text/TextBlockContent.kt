@@ -75,7 +75,10 @@ fun TextBlockContent(
     val inputToken = LocalEditorInputTokens.current[block.id]
     val textSession = LocalEditorTextInputSession.current
     val ownerKey = "${textSession?.runtimeId}:${block.id}:$inputToken"
-    var acceptedLocalRevision by rememberSaveable(ownerKey, stateSaver = ownedTextInputSaver(ownerKey, autoSaver<Long>(), Long.MIN_VALUE)) {
+    var acceptedLocalRevision by rememberSaveable(
+        ownerKey,
+        stateSaver = ownedTextInputSaver(ownerKey, autoSaver<Long>(), Long.MIN_VALUE),
+    ) {
         mutableStateOf(Long.MIN_VALUE)
     }
     val initialValue = TextFieldValue(text = block.content, selection = TextRange(block.content.length))
@@ -83,7 +86,10 @@ fun TextBlockContent(
         rememberSaveable(ownerKey, stateSaver = ownedTextInputSaver(ownerKey, TextFieldValue.Saver, initialValue)) {
             mutableStateOf(initialValue)
         }
-    var lastFocusedValue by rememberSaveable(ownerKey, stateSaver = ownedTextInputSaver(ownerKey, TextFieldValue.Saver, fieldValue)) {
+    var lastFocusedValue by rememberSaveable(
+        ownerKey,
+        stateSaver = ownedTextInputSaver(ownerKey, TextFieldValue.Saver, fieldValue),
+    ) {
         mutableStateOf(fieldValue)
     }
     var hasEditingFocus by remember { mutableStateOf(false) }

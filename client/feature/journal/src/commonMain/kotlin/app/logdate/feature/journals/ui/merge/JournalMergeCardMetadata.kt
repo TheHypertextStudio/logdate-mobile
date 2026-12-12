@@ -42,11 +42,15 @@ internal fun JournalMergeCardMetadata(
         )
     val descriptions = mutableListOf(description)
     if (source && preview.overlapCount > 0) {
-        labels += pluralStringResource(Res.plurals.journal_merge_shared_count, preview.overlapCount, preview.overlapCount)
-        descriptions += pluralStringResource(Res.plurals.journal_merge_overlap, preview.overlapCount, preview.overlapCount)
+        labels +=
+            pluralStringResource(Res.plurals.journal_merge_shared_count, preview.overlapCount, preview.overlapCount)
+        descriptions +=
+            pluralStringResource(Res.plurals.journal_merge_overlap, preview.overlapCount, preview.overlapCount)
     } else if (!source) {
-        labels += pluralStringResource(Res.plurals.journal_merge_result_count, preview.combinedCount, preview.combinedCount)
-        descriptions += pluralStringResource(Res.plurals.journal_merge_combined, preview.combinedCount, preview.combinedCount)
+        labels +=
+            pluralStringResource(Res.plurals.journal_merge_result_count, preview.combinedCount, preview.combinedCount)
+        descriptions +=
+            pluralStringResource(Res.plurals.journal_merge_combined, preview.combinedCount, preview.combinedCount)
     }
     Text(
         labels.joinToString(" · "),

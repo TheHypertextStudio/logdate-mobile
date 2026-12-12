@@ -92,7 +92,8 @@ class GenerateRewindTitleUseCase(
     /**
      * Describes a date for a rewind title, such as "January 1, 2025".
      */
-    private fun LocalDate.toTitleDate(): UiText = Res.string.rewind_title_date.toUiText(month.titleName.toUiText(), day, year)
+    private fun LocalDate.toTitleDate(): UiText =
+        Res.string.rewind_title_date.toUiText(month.titleName.toUiText(), day, year)
 
     private val Month.titleName: StringResource
         get() =

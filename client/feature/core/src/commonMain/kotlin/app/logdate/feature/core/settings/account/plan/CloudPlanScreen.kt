@@ -374,7 +374,9 @@ private fun UnavailablePlan(
         )
         // Signing in and switching provider happen elsewhere; trying again only helps the rest.
         Presence(visible = problem != CloudPlanProblem.SignedOut && problem != CloudPlanProblem.NoBilling) {
-            FilledTonalButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.cloud_plan_try_again)) }
+            FilledTonalButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(Res.string.cloud_plan_try_again))
+            }
         }
     }
 }
@@ -420,7 +422,10 @@ private fun StorageInUse(
             val total = included?.let { it + (plan?.extraStorage?.stepBytes ?: 0L) * subscription.extraStorageSteps }
             val used = formatByteSize(subscription.storageUsedBytes)
             // What the plan costs this account, in one line under its name.
-            val price = subscription.interval?.let { interval -> plan?.priceFor(interval)?.let { priceText(it.formatted(), interval) } }
+            val price =
+                subscription.interval?.let { interval ->
+                    plan?.priceFor(interval)?.let { priceText(it.formatted(), interval) }
+                }
             StorageUsageCard(
                 title = plan?.name ?: stringResource(Res.string.cloud_plan_fallback_name),
                 status = price,
@@ -428,7 +433,14 @@ private fun StorageInUse(
                 // The share in use, beside the amount: "64% of 50 GB".
                 total =
                     total?.let {
-                        val percent = if (it > 0) (subscription.storageUsedBytes * PERCENT / it).coerceIn(0, PERCENT) else 0
+                        val percent =
+                            if (it >
+                                0
+                            ) {
+                                (subscription.storageUsedBytes * PERCENT / it).coerceIn(0, PERCENT)
+                            } else {
+                                0
+                            }
                         stringResource(Res.string.cloud_plan_storage_total, "$percent%", formatByteSize(it))
                     },
                 usageDescription =
@@ -467,7 +479,8 @@ private fun BetaMoment() {
             0f
         } else {
             val turning = rememberInfiniteTransition()
-            val angle by turning.animateFloat(0f, FULL_TURN, infiniteRepeatable(tween(BADGE_TURN_MILLIS, easing = LinearEasing)))
+            val angle by turning
+                .animateFloat(0f, FULL_TURN, infiniteRepeatable(tween(BADGE_TURN_MILLIS, easing = LinearEasing)))
             angle
         }
     Row(
@@ -493,7 +506,12 @@ private fun BetaMoment() {
                     .clip(MaterialShapes.Cookie12Sided.toShape())
                     .background(colors.tertiary),
             )
-            Icon(Icons.Rounded.Favorite, contentDescription = null, tint = colors.onTertiary, modifier = Modifier.size(BADGE_ICON_SIZE))
+            Icon(
+                Icons.Rounded.Favorite,
+                contentDescription = null,
+                tint = colors.onTertiary,
+                modifier = Modifier.size(BADGE_ICON_SIZE),
+            )
         }
         Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
             Text(stringResource(Res.string.cloud_plan_beta_title), style = MaterialTheme.typography.titleLarge)
@@ -557,16 +575,31 @@ private fun Offers(
     onSelectInterval: (BillingInterval) -> Unit,
     onAction: (PlanOption, PlanAction) -> Unit,
 ) {
-    val current = if (state.subscription.planId == null) 0L else state.subscription.storageIncludedBytes ?: Long.MAX_VALUE
+    val current =
+        if (state.subscription.planId ==
+            null
+        ) {
+            0L
+        } else {
+            state.subscription.storageIncludedBytes ?: Long.MAX_VALUE
+        }
     val isMore = offers.all { (it.storageBytesLimit ?: Long.MAX_VALUE) > current }
     // Choosing how to be billed only means something where a plan can be bought or changed.
     val choosesInterval = offers.offerBothIntervals() && offers.any { state.actionFor(it) != PlanAction.None }
     val intervalChoice: @Composable (Modifier) -> Unit = { modifier ->
-        IntervalChoice(selected = state.interval, onSelect = onSelectInterval, enabled = !state.working, modifier = modifier)
+        IntervalChoice(
+            selected = state.interval,
+            onSelect = onSelectInterval,
+            enabled = !state.working,
+            modifier = modifier,
+        )
     }
     Column(modifier = Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
         Text(
-            text = stringResource(if (isMore) Res.string.cloud_plan_section_more else Res.string.cloud_plan_section_less),
+            text =
+                stringResource(
+                    if (isMore) Res.string.cloud_plan_section_more else Res.string.cloud_plan_section_less,
+                ),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(vertical = Spacing.sm).semantics { heading() },
         )
@@ -649,7 +682,9 @@ private fun Offer(
         Text(plan.name, style = MaterialTheme.typography.titleLarge)
         Text(
             text =
-                plan.storageBytesLimit?.let { stringResource(Res.string.cloud_plan_storage_included, formatByteSize(it)) }
+                plan.storageBytesLimit?.let {
+                    stringResource(Res.string.cloud_plan_storage_included, formatByteSize(it))
+                }
                     ?: stringResource(Res.string.cloud_plan_storage_unlimited),
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.padding(top = Spacing.sm),
@@ -658,7 +693,9 @@ private fun Offer(
             val step = formatByteSize(extra.stepBytes)
             Text(
                 text =
-                    extra.monthlyPrice?.let { stringResource(Res.string.cloud_plan_extra_storage_priced, it.formatted(), step) }
+                    extra.monthlyPrice?.let {
+                        stringResource(Res.string.cloud_plan_extra_storage_priced, it.formatted(), step)
+                    }
                         ?: stringResource(Res.string.cloud_plan_extra_storage, step),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
@@ -750,11 +787,16 @@ private fun Billing(
     val canKeep = state.isEnding && subscription.purchasesAvailable
     val ends = subscription.endsAtEpochSeconds?.let { stringResource(Res.string.cloud_plan_status_ends, dateText(it)) }
     // The price is on the storage card, under the plan's name; this row carries the date.
-    val renews = subscription.renewsAtEpochSeconds?.let { stringResource(Res.string.cloud_plan_status_renews_no_price, dateText(it)) }
+    val renews =
+        subscription.renewsAtEpochSeconds?.let {
+            stringResource(Res.string.cloud_plan_status_renews_no_price, dateText(it))
+        }
     // The same plan billed the other way, where the server will do that.
     val otherInterval = BillingInterval.entries.firstOrNull { it != subscription.interval }
     val billOther =
-        if (plan != null && otherInterval != null && state.copy(interval = otherInterval).actionFor(plan) is PlanAction.BillAt) {
+        if (plan != null && otherInterval != null &&
+            state.copy(interval = otherInterval).actionFor(plan) is PlanAction.BillAt
+        ) {
             plan.priceFor(otherInterval)
         } else {
             null
@@ -792,7 +834,11 @@ private fun Billing(
                 modifier = Modifier.semantics { heading() },
             )
             facts.forEach { fact ->
-                Text(fact, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    fact,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         MaterialContainer {
@@ -853,7 +899,10 @@ private fun priceLine(
     plan: PlanOption,
     state: CloudPlanUiState.Ready,
 ): String? {
-    val price = (plan.priceFor(state.interval) ?: plan.prices.firstOrNull())?.let { priceText(it.formatted(), it.interval) }
+    val price =
+        (plan.priceFor(state.interval) ?: plan.prices.firstOrNull())?.let {
+            priceText(it.formatted(), it.interval)
+        }
     val notOnSale = stringResource(Res.string.cloud_plan_not_on_sale)
     return when {
         price == null && plan.onSale -> null
@@ -965,7 +1014,11 @@ private fun ConfirmChange(
                         )
                     }
                 }
-            body = stringResource(if (costsMore) Res.string.cloud_plan_switch_body_up else Res.string.cloud_plan_switch_body_down, price)
+            body =
+                stringResource(
+                    if (costsMore) Res.string.cloud_plan_switch_body_up else Res.string.cloud_plan_switch_body_down,
+                    price,
+                )
             confirm =
                 stringResource(
                     if (change is PendingChange.MoveTo) Res.string.cloud_plan_switch_confirm else Res.string.cloud_plan_bill_confirm,

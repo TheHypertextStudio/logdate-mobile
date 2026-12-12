@@ -101,7 +101,8 @@ class DiversitySelector {
         // Trim from the lowest-scoring tail across all beats, but never drop a beat's
         // last item. Free agents are not counted against the cap — they fuel structural
         // panels, not story beats.
-        val beatItems: MutableMap<Int, MutableList<MediaCandidate>> = perBeat.mapValues { it.value.toMutableList() }.toMutableMap()
+        val beatItems: MutableMap<Int, MutableList<MediaCandidate>> =
+            perBeat.mapValues { it.value.toMutableList() }.toMutableMap()
         var overage = totalChosen - cap
 
         // Build a removal queue: ordered ascending by score, but a beat's last surviving

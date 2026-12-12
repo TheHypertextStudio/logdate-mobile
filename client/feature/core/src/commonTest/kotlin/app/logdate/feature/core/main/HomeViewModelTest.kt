@@ -103,7 +103,8 @@ class HomeViewModelTest {
             val notes = FakeJournalNotesRepository(generateSequentialDayNotes(1))
             val at = Instant.parse("2026-03-31T18:00:00Z")
             val entry = textNote("Retained day", at)
-            val pending = TimelineDay(start = at, end = at, tldr = "", date = LocalDate(2026, 3, 31), entries = listOf(entry))
+            val pending =
+                TimelineDay(start = at, end = at, tldr = "", date = LocalDate(2026, 3, 31), entries = listOf(entry))
             var starts = 0
             val recent: Flow<Timeline> =
                 flow {
@@ -202,7 +203,10 @@ class HomeViewModelTest {
             advanceUntilIdle()
 
             assertTrue(observed.isNotEmpty())
-            assertTrue(observed.none { it.isLoading || it.items.isEmpty() }, "Timeline should never re-enter loading on new entry")
+            assertTrue(
+                observed.none { it.isLoading || it.items.isEmpty() },
+                "Timeline should never re-enter loading on new entry",
+            )
             val latest = model.uiState.value.items
             assertEquals(3, latest.size)
             assertSame(day1Before, latest.first { it.date == day1Date })
@@ -478,7 +482,10 @@ class HomeViewModelTest {
             advanceUntilIdle()
 
             assertSame(holder, viewModel.transcriptionState.value)
-            assertEquals("Remember the launch checklist", viewModel.transcriptionState.value.getTranscriptionText(audioId))
+            assertEquals(
+                "Remember the launch checklist",
+                viewModel.transcriptionState.value.getTranscriptionText(audioId),
+            )
             assertFalse(viewModel.transcriptionState.value.isTranscriptionInProgress(audioId))
             assertTrue(transcriptionRepository.requestedNoteIds.isEmpty())
             collectionJob.cancel()
@@ -718,7 +725,8 @@ class HomeViewModelTest {
     ) : JournalContentRepository {
         override fun observeContentForJournal(journalId: Uuid): Flow<List<JournalNote>> = flowOf(emptyList())
 
-        override fun observeJournalsForContent(contentId: Uuid): Flow<List<Journal>> = flowOf(membership[contentId].orEmpty())
+        override fun observeJournalsForContent(contentId: Uuid): Flow<List<Journal>> =
+            flowOf(membership[contentId].orEmpty())
 
         override fun observeJournalsForContents(contentIds: Set<Uuid>): Flow<Map<Uuid, List<Journal>>> =
             flowOf(contentIds.associateWith { id -> membership[id].orEmpty() })
@@ -754,7 +762,8 @@ class HomeViewModelTest {
 
         override suspend fun getTranscription(noteId: Uuid): TranscriptionData? = transcriptions[noteId]?.value
 
-        override fun observeTranscription(noteId: Uuid): Flow<TranscriptionData?> = transcriptions[noteId] ?: MutableStateFlow(null)
+        override fun observeTranscription(noteId: Uuid): Flow<TranscriptionData?> =
+            transcriptions[noteId] ?: MutableStateFlow(null)
 
         override suspend fun getPendingTranscriptions(): List<TranscriptionData> = emptyList()
 

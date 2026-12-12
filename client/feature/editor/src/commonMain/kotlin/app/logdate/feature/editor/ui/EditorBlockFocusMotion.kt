@@ -23,7 +23,8 @@ internal val LocalBlockFocusProgress = compositionLocalOf<Float?> { null }
 internal fun <T> blockFocusSpring() = spring<T>(ExpressiveMotion.EFFECTS_DAMPING, ExpressiveMotion.SPATIAL_STIFFNESS)
 
 /** The memory's surface moving between its place in the entry and focus settles like a container. */
-internal fun <T> blockFocusBoundsSpring() = spring<T>(ExpressiveMotion.SPATIAL_DAMPING, ExpressiveMotion.SPATIAL_STIFFNESS)
+internal fun <T> blockFocusBoundsSpring() =
+    spring<T>(ExpressiveMotion.SPATIAL_DAMPING, ExpressiveMotion.SPATIAL_STIFFNESS)
 
 @Composable
 internal fun Modifier.editorBlockFocusElement(

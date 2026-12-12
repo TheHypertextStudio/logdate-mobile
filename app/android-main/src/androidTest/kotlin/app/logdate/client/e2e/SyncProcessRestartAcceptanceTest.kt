@@ -92,7 +92,10 @@ class SyncProcessRestartAcceptanceTest {
             var leftOfflineForRestart = false
             try {
                 setNetworkEnabled(device, false)
-                assertTrue(awaitServerUnavailable(fixture.origin), "server remained reachable after airplane mode was enabled")
+                assertTrue(
+                    awaitServerUnavailable(fixture.origin),
+                    "server remained reachable after airplane mode was enabled",
+                )
 
                 notes.removeById(deletedNoteId)
                 notes.create(
@@ -148,7 +151,8 @@ class SyncProcessRestartAcceptanceTest {
             val identity = koin.get<IdentityKeyManager>()
             val sessions = koin.get<SessionStorage>()
             assertTrue(sessions.hasValidSession(), "persisted session was not loaded after process restart")
-            val session = assertNotNull(sessions.getOriginBoundSession(), "signed-in session did not survive process restart")
+            val session =
+                assertNotNull(sessions.getOriginBoundSession(), "signed-in session did not survive process restart")
             val fixture =
                 Fixture(
                     origin = requireNotNull(preferences.getString(SERVER_ORIGIN, null)),
@@ -186,9 +190,16 @@ class SyncProcessRestartAcceptanceTest {
                 "Offline edit survives process restart",
                 (notes.getNoteById(offlineNoteId) as? JournalNote.Text)?.content,
             )
-            val remote = koin.get<CloudApiClient>().getContentChanges(fixture.accessToken, since = 0L, limit = 100).getOrThrow()
-            assertTrue(remote.deletions.any { it.id == deletedNoteId.toString() }, "server did not receive the pending deletion")
-            assertTrue(remote.changes.any { it.id == offlineNoteId.toString() }, "server did not receive the offline edit")
+            val remote =
+                koin.get<CloudApiClient>().getContentChanges(fixture.accessToken, since = 0L, limit = 100).getOrThrow()
+            assertTrue(
+                remote.deletions.any { it.id == deletedNoteId.toString() },
+                "server did not receive the pending deletion",
+            )
+            assertTrue(
+                remote.changes.any { it.id == offlineNoteId.toString() },
+                "server did not receive the offline edit",
+            )
 
             preferences.edit().remove(PREPARED).commit()
         }
@@ -198,7 +209,11 @@ class SyncProcessRestartAcceptanceTest {
             while (true) {
                 val result = sync.fullSync()
                 val status = sync.getSyncStatus()
-                if (result.success && status.pendingUploads == 0 && status.pendingDownloads == 0 && !status.isSyncing) return@withTimeout
+                if (result.success && status.pendingUploads == 0 && status.pendingDownloads == 0 &&
+                    !status.isSyncing
+                ) {
+                    return@withTimeout
+                }
                 delay(1_000)
             }
         }

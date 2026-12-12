@@ -78,7 +78,10 @@ class ShellNavigationTest {
         waitFor { composeRule.onAllNodesWithTag(TodayTags.PAGE) }
 
         launched.onActivity { activity ->
-            activity.startActivity(Intent(activity, MainActivity::class.java).putExtra(WearLaunchRequest.EXTRA_ROUTE, ROUTE))
+            activity
+                .startActivity(
+                    Intent(activity, MainActivity::class.java).putExtra(WearLaunchRequest.EXTRA_ROUTE, ROUTE),
+                )
         }
         composeRule.waitUntil(TIMEOUT_MS) { deliveredRoute(launched) == ROUTE }
         composeRule.waitForIdle()

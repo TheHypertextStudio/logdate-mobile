@@ -42,7 +42,8 @@ class AtprotoIdentityService(
     private val accountRepository: AccountRepository,
     private val signingKeyService: SigningKeyService,
     val config: AtprotoIdentityConfig,
-    private val plcIdentityService: PlcIdentityService = PlcIdentityService(signingKeyService = signingKeyService, config = config),
+    private val plcIdentityService: PlcIdentityService =
+        PlcIdentityService(signingKeyService = signingKeyService, config = config),
 ) : PdsIdentityService {
     private var repoCollectionsResolver: suspend (String) -> List<Nsid> = { emptyList() }
     private val provisioningLocks = Array(PROVISIONING_LOCK_STRIPES) { Mutex() }
@@ -95,7 +96,13 @@ class AtprotoIdentityService(
             .withLock {
                 val current = accountRepository.findById(account.id) ?: throw IdentityAccountMissingException()
                 requireHostedIdentity(current)
-                if (hasCanonicalIdentity(current)) current else ensureIdentityLocked(current).also { provisioned = true }
+                if (hasCanonicalIdentity(current)) {
+                    current
+                } else {
+                    ensureIdentityLocked(current).also {
+                        provisioned = true
+                    }
+                }
             }.also { if (provisioned) notifyIdentityChanged(it) }
     }
 
@@ -121,14 +128,20 @@ class AtprotoIdentityService(
             when (config.hostedAccountDidMethod) {
                 HostedAccountDidMethod.PLC -> {
                     val identity = plcIdentityService.provisionHostedDid(stored.id, handle, existingRecoveryDidKey)
-                    normalized.copy(did = identity.did, handle = identity.handle, signingKeyPublic = identity.publicKeyMultibase)
+                    normalized
+                        .copy(
+                            did = identity.did,
+                            handle = identity.handle,
+                            signingKeyPublic = identity.publicKeyMultibase,
+                        )
                 }
 
                 HostedAccountDidMethod.WEB -> {
                     normalized.copy(
                         did = didForHandle(handle).toString(),
                         handle = handle,
-                        signingKeyPublic = stored.signingKeyPublic ?: signingKeyService.ensureActiveKey(stored.id).publicKeyMultibase,
+                        signingKeyPublic =
+                            stored.signingKeyPublic ?: signingKeyService.ensureActiveKey(stored.id).publicKeyMultibase,
                     )
                 }
             }
@@ -166,7 +179,8 @@ class AtprotoIdentityService(
             account.plcRecoveryDidKey?.let(::canonicalizeDidKey) == account.plcRecoveryDidKey
     }
 
-    private fun provisioningLockFor(accountId: Uuid): Mutex = provisioningLocks[Math.floorMod(accountId.hashCode(), provisioningLocks.size)]
+    private fun provisioningLockFor(accountId: Uuid): Mutex =
+        provisioningLocks[Math.floorMod(accountId.hashCode(), provisioningLocks.size)]
 
     /**
      * Provisions every active account that still lacks a handle, DID, or signing key, the same way
@@ -230,7 +244,8 @@ class AtprotoIdentityService(
             account.did != null &&
             account.signingKeyPublic != null
 
-    fun didForHandle(handle: String): AtprotoDid = AtprotoDid.require("did:web:${requireNotNull(canonicalizeHandle(handle))}")
+    fun didForHandle(handle: String): AtprotoDid =
+        AtprotoDid.require("did:web:${requireNotNull(canonicalizeHandle(handle))}")
 
     suspend fun rotateSigningKey(account: Account): RotatedIdentitySigningKey =
         performSigningKeyRotation(account).also { notifyIdentityChanged(it.account) }
@@ -243,7 +258,8 @@ class AtprotoIdentityService(
         return when {
             did.startsWith("did:web:") -> {
                 val activeKey = signingKeyService.rotateKey(ensured.id)
-                val updatedAccount = changeIdentity(ensured, ensured.copy(signingKeyPublic = activeKey.publicKeyMultibase))
+                val updatedAccount =
+                    changeIdentity(ensured, ensured.copy(signingKeyPublic = activeKey.publicKeyMultibase))
                 RotatedIdentitySigningKey(
                     account = updatedAccount,
                     previousPublicKeyMultibase = previousPublicKey,
@@ -260,7 +276,8 @@ class AtprotoIdentityService(
                         recoveryDidKey = ensured.plcRecoveryDidKey,
                     )
                 val activeKey = signingKeyService.ensureActiveKey(ensured.id)
-                val updatedAccount = changeIdentity(ensured, ensured.copy(signingKeyPublic = activeKey.publicKeyMultibase))
+                val updatedAccount =
+                    changeIdentity(ensured, ensured.copy(signingKeyPublic = activeKey.publicKeyMultibase))
                 RotatedIdentitySigningKey(
                     account = updatedAccount,
                     previousPublicKeyMultibase = rotated.previousPublicKeyMultibase,
@@ -279,7 +296,8 @@ class AtprotoIdentityService(
         account: Account,
         exportedKey: SigningKeyService.ExportedSigningKey,
         passphrase: String,
-    ): ImportedIdentitySigningKey = performSigningKeyImport(account, exportedKey, passphrase).also { notifyIdentityChanged(it.account) }
+    ): ImportedIdentitySigningKey =
+        performSigningKeyImport(account, exportedKey, passphrase).also { notifyIdentityChanged(it.account) }
 
     private suspend fun performSigningKeyImport(
         account: Account,
@@ -289,13 +307,19 @@ class AtprotoIdentityService(
         val ensured = ensureIdentity(account)
         val currentDid =
             ensured.did
-                ?: throw IdentityLifecycleConflictException("Account identity must be provisioned before importing a signing key")
+                ?: throw IdentityLifecycleConflictException(
+                    "Account identity must be provisioned before importing a signing key",
+                )
         val currentHandle =
             ensured.handle
-                ?: throw IdentityLifecycleConflictException("Account identity must be provisioned before importing a signing key")
+                ?: throw IdentityLifecycleConflictException(
+                    "Account identity must be provisioned before importing a signing key",
+                )
         val currentPublicKey =
             ensured.signingKeyPublic
-                ?: throw IdentityLifecycleConflictException("Account identity must be provisioned before importing a signing key")
+                ?: throw IdentityLifecycleConflictException(
+                    "Account identity must be provisioned before importing a signing key",
+                )
 
         val activeKey =
             when {
@@ -309,7 +333,9 @@ class AtprotoIdentityService(
 
                 currentDid.startsWith("did:plc:") -> {
                     if (!config.publishHostedPlcOperations) {
-                        throw IdentityLifecycleConflictException("Hosted PLC recovery requires published PLC operations")
+                        throw IdentityLifecycleConflictException(
+                            "Hosted PLC recovery requires published PLC operations",
+                        )
                     }
                     val preparedKey = signingKeyService.prepareImportedKey(ensured.id, exportedKey, passphrase)
                     plcIdentityService
@@ -349,14 +375,22 @@ class AtprotoIdentityService(
         val ensured = ensureIdentity(account)
         val currentDid =
             ensured.did
-                ?: throw IdentityLifecycleConflictException("Account identity must be provisioned before importing a signing key")
+                ?: throw IdentityLifecycleConflictException(
+                    "Account identity must be provisioned before importing a signing key",
+                )
         val currentHandle =
             ensured.handle
-                ?: throw IdentityLifecycleConflictException("Account identity must be provisioned before importing a signing key")
+                ?: throw IdentityLifecycleConflictException(
+                    "Account identity must be provisioned before importing a signing key",
+                )
         val recoveryDidKey =
             ensured.plcRecoveryDidKey
-                ?: throw IdentityLifecycleConflictException("A PLC recovery key must be registered before recovery import")
-        require(currentDid.startsWith("did:plc:")) { "Hosted PLC recovery import is only supported for did:plc identities" }
+                ?: throw IdentityLifecycleConflictException(
+                    "A PLC recovery key must be registered before recovery import",
+                )
+        require(currentDid.startsWith("did:plc:")) {
+            "Hosted PLC recovery import is only supported for did:plc identities"
+        }
         require(config.publishHostedPlcOperations) { "Hosted PLC recovery import requires published PLC operations" }
 
         val preparedKey = signingKeyService.prepareImportedKey(ensured.id, exportedKey, passphrase)
@@ -396,14 +430,22 @@ class AtprotoIdentityService(
         val ensured = ensureIdentity(account)
         val currentDid =
             ensured.did
-                ?: throw IdentityLifecycleConflictException("Account identity must be provisioned before importing a signing key")
+                ?: throw IdentityLifecycleConflictException(
+                    "Account identity must be provisioned before importing a signing key",
+                )
         val currentHandle =
             ensured.handle
-                ?: throw IdentityLifecycleConflictException("Account identity must be provisioned before importing a signing key")
+                ?: throw IdentityLifecycleConflictException(
+                    "Account identity must be provisioned before importing a signing key",
+                )
         val recoveryDidKey =
             ensured.plcRecoveryDidKey
-                ?: throw IdentityLifecycleConflictException("A PLC recovery key must be registered before recovery import")
-        require(currentDid.startsWith("did:plc:")) { "Hosted PLC recovery import is only supported for did:plc identities" }
+                ?: throw IdentityLifecycleConflictException(
+                    "A PLC recovery key must be registered before recovery import",
+                )
+        require(currentDid.startsWith("did:plc:")) {
+            "Hosted PLC recovery import is only supported for did:plc identities"
+        }
         require(config.publishHostedPlcOperations) { "Hosted PLC recovery import requires published PLC operations" }
 
         val preparedKey = signingKeyService.prepareImportedKey(ensured.id, exportedKey, passphrase)
@@ -527,7 +569,9 @@ class AtprotoIdentityService(
         val ensured = ensureIdentity(account)
         val did =
             ensured.did
-                ?: throw IdentityLifecycleConflictException("Account identity must be provisioned before listing PLC operations")
+                ?: throw IdentityLifecycleConflictException(
+                    "Account identity must be provisioned before listing PLC operations",
+                )
         if (!did.startsWith("did:plc:")) {
             return emptyList()
         }

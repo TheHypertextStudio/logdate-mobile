@@ -50,7 +50,8 @@ class DeleteEntryDraftUseCase(
             val remainingDrafts = entryDraftRepository.getDrafts().first().filterNot { it.id == draftId }
             val covers = journalCoverUris() ?: return
             val candidateSpellings = candidates.associateWith(mediaReferences::storedReference)
-            val stillPublished = journalNotesRepository.notesReferencingMediaPaths((candidates + candidateSpellings.values).toSet())
+            val stillPublished =
+                journalNotesRepository.notesReferencingMediaPaths((candidates + candidateSpellings.values).toSet())
             val publishedReferences = stillPublished.map(mediaReferences::storedReference).toSet()
             val otherReferences =
                 (remainingDrafts.flatMap(EntryDraft::collectMediaPaths) + covers.filterNotNull())

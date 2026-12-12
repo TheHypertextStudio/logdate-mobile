@@ -105,7 +105,8 @@ fun main() {
                 }
             }
 
-        val identityResolver = DefaultIdentityResolver(DidWebResolver(httpClient, json), WellKnownHandleResolver(httpClient))
+        val identityResolver =
+            DefaultIdentityResolver(DidWebResolver(httpClient, json), WellKnownHandleResolver(httpClient))
         val didDocument = identityResolver.resolveDocument(handle).getOrThrow()
 
         val xrpcClient = KtorXrpcClient(httpClient = httpClient, baseUrl = "https://example.com", json = json)

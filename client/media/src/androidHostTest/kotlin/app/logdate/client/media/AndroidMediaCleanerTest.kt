@@ -75,5 +75,6 @@ class AndroidMediaCleanerTest {
             }
         }
 
-    private fun file(name: String): File = File(filesDir, name).apply { requireNotNull(parentFile).mkdirs() }.also { it.writeText("bytes") }
+    private fun file(name: String): File =
+        File(filesDir, name).apply { requireNotNull(parentFile).mkdirs() }.also { it.writeText("bytes") }
 }

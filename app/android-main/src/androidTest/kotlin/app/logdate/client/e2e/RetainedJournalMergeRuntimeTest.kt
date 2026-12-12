@@ -203,7 +203,8 @@ class RetainedJournalMergeRuntimeTest {
                 assertTrue(source.containsKey("files/logdate.preferences_pb"))
                 assertTrue(source.keys.none { it.endsWith("passphrase_backup") })
                 val originalMedia =
-                    source.getValue("files/media/" + state.getString("imageRef").removePrefix("logdate-media://library/"))
+                    source
+                        .getValue("files/media/" + state.getString("imageRef").removePrefix("logdate-media://library/"))
                 assertTrue(
                     originalMedia.isFile,
                     "Recovery must verify the source media before touching the working copy",

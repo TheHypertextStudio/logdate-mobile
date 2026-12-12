@@ -30,7 +30,8 @@ class ArchiveDraftAtomicityTest {
     fun `interruption after preferences commit repairs only the rolled back upload intent`() =
         runTest {
             val directory = Files.createTempDirectory("archive-draft-atomicity-")
-            val database = getRoomDatabase(Room.databaseBuilder<LogDateDatabase>(directory.resolve("draft.db").toString()))
+            val database =
+                getRoomDatabase(Room.databaseBuilder<LogDateDatabase>(directory.resolve("draft.db").toString()))
             try {
                 val scope = JournalMergeScope("owner", "https://example.test")
                 val provider =
@@ -80,7 +81,14 @@ class ArchiveDraftAtomicityTest {
                 restarted.ensureRecoveryQueued(draft.id, recoveryScope)
                 assertEquals(1, metadata.getPendingCount())
                 assertFalse(
-                    restarted.compareAndSet(draft.id, draft, draft.copy(blocks = emptyList()), recoveryScope, recoveryId = recoveryId),
+                    restarted
+                        .compareAndSet(
+                            draft.id,
+                            draft,
+                            draft.copy(blocks = emptyList()),
+                            recoveryScope,
+                            recoveryId = recoveryId,
+                        ),
                 )
                 assertEquals(draft, drafts.getDraftForRestore(draft.id))
                 assertEquals(1, metadata.getPendingCount())

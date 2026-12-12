@@ -53,8 +53,22 @@ internal fun EntryStartActions(
     handwritingEnabled: Boolean,
     compact: Boolean,
 ) {
-    val mode = if (!handwritingEnabled && defaultMode == EntryStartMode.HANDWRITING) EntryStartMode.TEXT else defaultMode
-    val alternative = if (mode == EntryStartMode.TEXT) EntryStartMode.HANDWRITING.takeIf { handwritingEnabled } else EntryStartMode.TEXT
+    val mode =
+        if (!handwritingEnabled &&
+            defaultMode == EntryStartMode.HANDWRITING
+        ) {
+            EntryStartMode.TEXT
+        } else {
+            defaultMode
+        }
+    val alternative =
+        if (mode ==
+            EntryStartMode.TEXT
+        ) {
+            EntryStartMode.HANDWRITING.takeIf { handwritingEnabled }
+        } else {
+            EntryStartMode.TEXT
+        }
     val create: (EntryStartMode) -> Unit = { onCreate(it.blockType(), ids.getValue(it)) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Surface(
@@ -63,19 +77,44 @@ internal fun EntryStartActions(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = if (compact) 120.dp else 200.dp)
-                    .then(if (mode == EntryStartMode.HANDWRITING) Modifier else Modifier.startBlockBounds(ids.getValue(mode)))
-                    .testTag(if (mode == EntryStartMode.TEXT) "entry_start_writing" else "entry_start_primary")
-                    .then(if (mode == EntryStartMode.TEXT) Modifier.handwritingDelegator { create(mode) } else Modifier),
+                    .then(
+                        if (mode ==
+                            EntryStartMode.HANDWRITING
+                        ) {
+                            Modifier
+                        } else {
+                            Modifier.startBlockBounds(ids.getValue(mode))
+                        },
+                    ).testTag(if (mode == EntryStartMode.TEXT) "entry_start_writing" else "entry_start_primary")
+                    .then(
+                        if (mode ==
+                            EntryStartMode.TEXT
+                        ) {
+                            Modifier.handwritingDelegator { create(mode) }
+                        } else {
+                            Modifier
+                        },
+                    ),
             shape = RoundedCornerShape(12.dp),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             color = MaterialTheme.colorScheme.surface,
         ) {
             Box {
-                Presence(visible = mode == EntryStartMode.HANDWRITING, modifier = Modifier.matchParentSize(), axis = PresenceAxis.None) {
+                Presence(
+                    visible = mode == EntryStartMode.HANDWRITING,
+                    modifier = Modifier.matchParentSize(),
+                    axis = PresenceAxis.None,
+                ) {
                     StartInkCanvas(ids.getValue(EntryStartMode.HANDWRITING), Modifier.fillMaxSize())
                 }
-                Column(Modifier.padding(20.dp), verticalArrangement = PresenceArrangement.spacedBy(if (compact) 8.dp else 56.dp)) {
-                    Row(horizontalArrangement = PresenceArrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(
+                    Modifier.padding(20.dp),
+                    verticalArrangement = PresenceArrangement.spacedBy(if (compact) 8.dp else 56.dp),
+                ) {
+                    Row(
+                        horizontalArrangement = PresenceArrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Presence(
                             value = mode.takeIf { it != EntryStartMode.TEXT && it != EntryStartMode.HANDWRITING },
                             axis = PresenceAxis.Horizontal,
@@ -115,7 +154,11 @@ private fun StartModeAction(
     onClick: () -> Unit,
 ) {
     Box {
-        Presence(visible = mode == EntryStartMode.HANDWRITING, modifier = Modifier.matchParentSize(), axis = PresenceAxis.None) {
+        Presence(
+            visible = mode == EntryStartMode.HANDWRITING,
+            modifier = Modifier.matchParentSize(),
+            axis = PresenceAxis.None,
+        ) {
             StartInkCanvas(id, Modifier.fillMaxSize())
         }
         FilledTonalButton(

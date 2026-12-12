@@ -84,13 +84,15 @@ internal class ArchiveFolder(
         }
     }
 
-    private fun rootDocument(): Uri = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+    private fun rootDocument(): Uri =
+        DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
 
     companion object {
         /** Matches the native archive's own resource limit, so no real export is refused for size. */
         private const val ENTRY_LIMIT = 100_000
         private const val COPY_BUFFER_BYTES = 64 * 1024
-        private val COLUMNS = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE)
+        private val COLUMNS =
+            arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE)
 
         fun isFolder(uri: Uri): Boolean = DocumentsContract.isTreeUri(uri)
     }

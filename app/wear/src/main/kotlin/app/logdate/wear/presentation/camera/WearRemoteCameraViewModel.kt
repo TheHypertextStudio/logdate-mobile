@@ -114,7 +114,9 @@ class WearRemoteCameraViewModel(
                 _uiState.update {
                     it.copy(
                         phase = RemoteCameraPhase.ERROR,
-                        errorMessage = WearText.Resource(R.string.wear_camera_connect_failed, listOf(e.message.toString())),
+                        errorMessage =
+                            WearText
+                                .Resource(R.string.wear_camera_connect_failed, listOf(e.message.toString())),
                     )
                 }
             }
@@ -151,7 +153,9 @@ class WearRemoteCameraViewModel(
                 _uiState.update {
                     it.copy(
                         phase = RemoteCameraPhase.ERROR,
-                        errorMessage = WearText.Resource(R.string.wear_camera_capture_failed_reason, listOf(e.message.toString())),
+                        errorMessage =
+                            WearText
+                                .Resource(R.string.wear_camera_capture_failed_reason, listOf(e.message.toString())),
                     )
                 }
             }
@@ -316,5 +320,6 @@ class WearRemoteCameraViewModel(
             availableCameras.any { it.category == MediaDeviceCategory.FRONT_CAMERA && it.label == selectedCameraLabel }
 
     /** The message the phone sent, already in the phone's language, or null when it sent none. */
-    private fun RemoteCameraCaptureResult.phoneMessage(): WearText? = message.takeIf { it.isNotBlank() }?.let(WearText::Raw)
+    private fun RemoteCameraCaptureResult.phoneMessage(): WearText? =
+        message.takeIf { it.isNotBlank() }?.let(WearText::Raw)
 }

@@ -33,7 +33,11 @@ class WidgetAudioPlaybackActivity : FragmentActivity() {
                 if (note is JournalNote.Audio) {
                     playbackManager.startPlayback(
                         uri = note.mediaRef,
-                        metadata = AudioPlaybackMetadata(title = getString(R.string.widget_audio_title), noteId = noteId),
+                        metadata =
+                            AudioPlaybackMetadata(
+                                title = getString(R.string.widget_audio_title),
+                                noteId = noteId,
+                            ),
                         onProgressUpdated = {},
                         onPlaybackCompleted = {},
                     )

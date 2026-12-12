@@ -15,7 +15,8 @@ private val ClientAddressKey = AttributeKey<String>("LogDateClientAddress")
  * The address of the client that sent this call. Behind a trusted proxy it is the address that proxy
  * recorded in `X-Forwarded-For`; otherwise it is the connection's peer. Rate limits key on it.
  */
-internal fun ApplicationCall.clientAddress(): String = attributes.getOrNull(ClientAddressKey) ?: request.local.remoteHost
+internal fun ApplicationCall.clientAddress(): String =
+    attributes.getOrNull(ClientAddressKey) ?: request.local.remoteHost
 
 /**
  * Reads `TRUSTED_PROXY_HOPS`: unset or blank is `0`. Anything that is not a whole number of zero or

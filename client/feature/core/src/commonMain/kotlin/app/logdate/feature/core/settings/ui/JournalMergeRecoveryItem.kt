@@ -35,7 +35,13 @@ internal fun JournalMergeRecoveryItem(
     ) {
         Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             Text(stringResource(Res.string.journal_merge_recovery_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(Res.string.journal_merge_recovery_message, operation.sourceTitle, operation.destinationTitle))
+            Text(
+                stringResource(
+                    Res.string.journal_merge_recovery_message,
+                    operation.sourceTitle,
+                    operation.destinationTitle,
+                ),
+            )
             TextButton(
                 onClick = onChooseDestination,
                 shapes = ButtonDefaults.shapes(),

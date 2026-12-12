@@ -35,7 +35,10 @@ class ClientAddressTest {
 
     @Test
     fun `an extra trusted hop skips the address its proxy appended`() {
-        assertEquals("203.0.113.5", forwardedClientAddress(listOf("198.51.100.77, 203.0.113.5, 10.0.0.9"), trustedProxyHops = 1))
+        assertEquals(
+            "203.0.113.5",
+            forwardedClientAddress(listOf("198.51.100.77, 203.0.113.5, 10.0.0.9"), trustedProxyHops = 1),
+        )
     }
 
     @Test

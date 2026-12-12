@@ -74,7 +74,8 @@ internal fun selectDaySources(
         val dayStart = day.atStartOfDayIn(zone)
         val nextDay = day.plus(DatePeriod(days = 1))
         val dayEnd = nextDay.atStartOfDayIn(zone)
-        val available = correctedByDevice.filterValues { items -> items.any { it.overlaps(dayStart, dayEnd) } }.keys.sorted()
+        val available =
+            correctedByDevice.filterValues { items -> items.any { it.overlaps(dayStart, dayEnd) } }.keys.sorted()
         availableDevices.addAll(available)
         if (sourceDeviceId == ALL_DEVICES_SOURCE && available.isNotEmpty()) {
             val primary = localDevice.takeIf { it in available } ?: available.first()
@@ -124,7 +125,8 @@ internal fun fuseMultiDeviceItems(
             .sortedBy { it.start }
     for (candidate in secondary) {
         val fitsInGap = gaps.any { (gapStart, gapEnd) -> candidate.start >= gapStart && candidate.end <= gapEnd }
-        val overlapsAlreadyAdded = spliced.any { existing -> candidate.start < existing.end && candidate.end > existing.start }
+        val overlapsAlreadyAdded =
+            spliced.any { existing -> candidate.start < existing.end && candidate.end > existing.start }
         if (fitsInGap && !overlapsAlreadyAdded) {
             spliced += candidate
         }

@@ -19,7 +19,9 @@ class NoteEditorToolbarTest {
                 LogDateTheme(dynamicColor = false) { NoteEditorToolbar({}, {}, {}, draftCount = 1) }
             }
             onNodeWithTag(LOGDATE_EDITOR_SAVE_BUTTON_TAG).performMouseInput { moveTo(center) }
-            waitUntil(timeoutMillis = TOOLTIP_TIMEOUT_MS) { onAllNodesWithText("Save entry").fetchSemanticsNodes().isNotEmpty() }
+            waitUntil(timeoutMillis = TOOLTIP_TIMEOUT_MS) {
+                onAllNodesWithText("Save entry").fetchSemanticsNodes().isNotEmpty()
+            }
         }
 
     @Test

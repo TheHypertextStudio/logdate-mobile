@@ -53,7 +53,8 @@ class FrozenV1RestoreCompatibilityTest {
             assertEquals("Frozen Journal", journals.getJournalById(Uuid.parse(journalId))?.title)
             assertEquals(
                 "Still readable",
-                (notes.getNoteById(Uuid.parse(noteId)) as app.logdate.client.repository.journals.JournalNote.Text).content,
+                (notes.getNoteById(Uuid.parse(noteId)) as app.logdate.client.repository.journals.JournalNote.Text)
+                    .content,
             )
             assertEquals(1, links.allLinks().size)
         }

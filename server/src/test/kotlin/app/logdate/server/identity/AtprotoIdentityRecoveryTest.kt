@@ -53,11 +53,15 @@ class AtprotoIdentityRecoveryTest {
                             hostedPlcOperationRepository = operationRepository,
                             plcDirectoryClient =
                                 object : PlcDirectoryClient {
-                                    override suspend fun getDocument(did: AtprotoDid): Result<DidDocument> = error("unused")
+                                    override suspend fun getDocument(did: AtprotoDid): Result<DidDocument> =
+                                        error("unused")
 
-                                    override suspend fun getOperationLog(did: AtprotoDid): Result<List<PlcLogEntry>> = error("unused")
+                                    override suspend fun getOperationLog(did: AtprotoDid): Result<List<PlcLogEntry>> =
+                                        error("unused")
 
-                                    override suspend fun getAuditLog(did: AtprotoDid): Result<List<PlcIndexedOperation>> =
+                                    override suspend fun getAuditLog(
+                                        did: AtprotoDid,
+                                    ): Result<List<PlcIndexedOperation>> =
                                         Result.success(published[did.toString()].orEmpty())
 
                                     override suspend fun export(
@@ -159,9 +163,11 @@ class AtprotoIdentityRecoveryTest {
                     hostedPlcOperationRepository = operationRepository,
                     plcDirectoryClient =
                         object : PlcDirectoryClient {
-                            override suspend fun getDocument(did: studio.hypertext.atproto.identity.AtprotoDid) = error("unused")
+                            override suspend fun getDocument(did: studio.hypertext.atproto.identity.AtprotoDid) =
+                                error("unused")
 
-                            override suspend fun getOperationLog(did: studio.hypertext.atproto.identity.AtprotoDid) = error("unused")
+                            override suspend fun getOperationLog(did: studio.hypertext.atproto.identity.AtprotoDid) =
+                                error("unused")
 
                             override suspend fun getAuditLog(
                                 did: studio.hypertext.atproto.identity.AtprotoDid,
@@ -215,7 +221,8 @@ class AtprotoIdentityRecoveryTest {
             seedPublishedGenesis(operationRepository, requireNotNull(ensured.did), published)
             val recoveryDidKey = didKeyFor(signingKeyService.ensureActiveKey(Uuid.random()).publicKeyMultibase)
 
-            val registered = service.registerPlcRecoveryKey(ensured, "  DID:KEY:${recoveryDidKey.removePrefix("did:key:")}  ")
+            val registered =
+                service.registerPlcRecoveryKey(ensured, "  DID:KEY:${recoveryDidKey.removePrefix("did:key:")}  ")
 
             assertEquals(recoveryDidKey, registered.recoveryDidKey)
             assertEquals(recoveryDidKey, registered.account.plcRecoveryDidKey)
@@ -234,7 +241,11 @@ class AtprotoIdentityRecoveryTest {
                 AtprotoIdentityService(
                     accountRepository = invalidRepository,
                     signingKeyService = SigningKeyService(InMemorySigningKeyRepository(), "test-kek"),
-                    config = AtprotoIdentityConfig(handleDomain = "logdate.app", pdsServiceEndpoint = "https://logdate.app"),
+                    config =
+                        AtprotoIdentityConfig(
+                            handleDomain = "logdate.app",
+                            pdsServiceEndpoint = "https://logdate.app",
+                        ),
                 )
             val invalidAccount =
                 invalidService.ensureIdentity(

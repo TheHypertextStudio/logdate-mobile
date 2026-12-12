@@ -79,7 +79,11 @@ internal class HistoryRecordWriter(
         if (place.radiusMeters != effective.radiusMeters) {
             correct("place:${place.id}", HistoryField.RADIUS, place.radiusMeters.coerceIn(30.0, 500.0).toString())
         }
-        if (place.category != effective.category) correct("place:${place.id}", HistoryField.CATEGORY, place.category.orEmpty())
+        if (place.category !=
+            effective.category
+        ) {
+            correct("place:${place.id}", HistoryField.CATEGORY, place.category.orEmpty())
+        }
     }
 
     suspend fun correct(
@@ -106,7 +110,10 @@ internal class HistoryRecordWriter(
     ) {
         val (ownerId, origin) = scope()
         val link = VisitMemoryLink(noteId.toString(), evidenceId)
-        val existing = store.records(ownerId, origin).any { !it.deleted && (decode(it) as? HistoryPayload.MemoryLink)?.value == link }
+        val existing =
+            store.records(ownerId, origin).any {
+                !it.deleted && (decode(it) as? HistoryPayload.MemoryLink)?.value == link
+            }
         if (!existing) put(Uuid.random().toString(), "memory-link", HistoryPayload.MemoryLink(link))
     }
 
@@ -143,8 +150,16 @@ internal class HistoryRecordWriter(
         buildList {
             for (evidenceId in evidenceIds) {
                 val correctionId = Uuid.random().toString()
-                val correction = HistoryPayload.Correction(HistoryCorrection(correctionId, evidenceId, HistoryField.DELETE, "true"))
-                add(HistoryRecord(correctionId, "correction", json.encodeToString(HistoryPayload.serializer(), correction), currentDevice))
+                val correction =
+                    HistoryPayload.Correction(HistoryCorrection(correctionId, evidenceId, HistoryField.DELETE, "true"))
+                add(
+                    HistoryRecord(
+                        correctionId,
+                        "correction",
+                        json.encodeToString(HistoryPayload.serializer(), correction),
+                        currentDevice,
+                    ),
+                )
                 val direct = store.record(ownerId, origin, evidenceId)
                 val manual = direct?.let(::decode) is HistoryPayload.Manual || direct?.recordType == "manual"
                 val id = if (manual) evidenceId else "observation:$evidenceId"

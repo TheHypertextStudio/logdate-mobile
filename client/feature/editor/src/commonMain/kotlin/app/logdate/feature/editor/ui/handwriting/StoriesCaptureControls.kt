@@ -79,7 +79,15 @@ internal fun EntryFocusPrototypeHeader(
             if (shown is CameraBlockUiState && shown.uri == null) {
                 CameraEntryHeader(shown, entryBlocks, recording, onReturnToEntry)
             } else if (shown != null) {
-                FocusedEntryHeader(shown, recording, onReturnToEntry, onSave, saveEnabled, saveInProgress, autoSaveStatus)
+                FocusedEntryHeader(
+                    shown,
+                    recording,
+                    onReturnToEntry,
+                    onSave,
+                    saveEnabled,
+                    saveInProgress,
+                    autoSaveStatus,
+                )
             }
         }
     }
@@ -153,7 +161,8 @@ internal fun Modifier.captureModeSwipes(
             onDragEnd = {
                 if (abs(distance) > size.width * 0.18f) {
                     val forward = if (direction == LayoutDirection.Rtl) distance > 0 else distance < 0
-                    val index = ((mode?.ordinal ?: 0) + if (forward) 1 else -1).coerceIn(StoryCaptureMode.entries.indices)
+                    val index =
+                        ((mode?.ordinal ?: 0) + if (forward) 1 else -1).coerceIn(StoryCaptureMode.entries.indices)
                     latestOnMode(StoryCaptureMode.entries[index])
                 }
             },

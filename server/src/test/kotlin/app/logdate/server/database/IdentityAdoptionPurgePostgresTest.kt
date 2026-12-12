@@ -95,7 +95,8 @@ class IdentityAdoptionPurgePostgresTest {
             store.purge(later, later) { error("Held blobs cannot be deleted") }
             assertEquals(1L, reservations())
             assertIs<IdentityAdoptionOutcome.Accepted<*>>(
-                repository.transition(owner.id, held.id, held.revision, IdentityAdoptionPhase.CANCELED, Clock.System.now()),
+                repository
+                    .transition(owner.id, held.id, held.revision, IdentityAdoptionPhase.CANCELED, Clock.System.now()),
             )
             store.purge(later, later) { }
             assertEquals(0L, reservations())
@@ -218,8 +219,12 @@ class IdentityAdoptionPurgePostgresTest {
             val outcomes =
                 listOf(
                     runCatching { store.put(write.copy(identityEpoch = 1)) },
-                    runCatching { store.delete(write.accountId, space, write.author, write.rkey, null, identityEpoch = 1) },
-                    runCatching { store.putBlob(write.accountId, space, blob.copy(cid = "bafy-new"), identityEpoch = 1) },
+                    runCatching {
+                        store.delete(write.accountId, space, write.author, write.rkey, null, identityEpoch = 1)
+                    },
+                    runCatching {
+                        store.putBlob(write.accountId, space, blob.copy(cid = "bafy-new"), identityEpoch = 1)
+                    },
                 )
             assertEquals(
                 listOf(IdentityFenceOutcome.CHANGED, IdentityFenceOutcome.CHANGED, IdentityFenceOutcome.CHANGED),

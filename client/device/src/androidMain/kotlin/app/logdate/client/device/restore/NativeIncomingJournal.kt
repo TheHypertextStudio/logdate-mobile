@@ -160,7 +160,10 @@ class NativeIncomingJournal(
                     updateInventory(digest, record)
                     count++
                 }
-                val bytes = Json.encodeToString(Manifest(recordCount = count, inventorySha256 = digestHex(digest))).encodeToByteArray()
+                val bytes =
+                    Json
+                        .encodeToString(Manifest(recordCount = count, inventorySha256 = digestHex(digest)))
+                        .encodeToByteArray()
                 check(bytes.size <= MAX_METADATA_BYTES)
                 writeAtomic(committed, bytes)
             }
@@ -184,7 +187,10 @@ class NativeIncomingJournal(
             val manifestFile = File(root, "manifest.json")
             val manifest = Json.decodeFromString<Manifest>(readBounded(manifestFile).decodeToString())
             check(checksum(manifestFile) == expectedHash)
-            check(manifest.version == 2 && manifest.recordCount >= 0 && manifest.inventorySha256.matches(Regex("[a-f0-9]{64}")))
+            check(
+                manifest.version == 2 && manifest.recordCount >= 0 &&
+                    manifest.inventorySha256.matches(Regex("[a-f0-9]{64}")),
+            )
             val digest = MessageDigest.getInstance("SHA-256")
             var count = 0L
             val result = mutableListOf<Pair<Triple<String, Long, String>, Payload>>()
@@ -194,7 +200,13 @@ class NativeIncomingJournal(
                 updateInventory(digest, record)
                 count++
                 result += Triple(entry.path, entry.expectedSize, entry.sha256) to
-                    Payload(entry.path, File(record, "payload"), entry.size == entry.expectedSize, entry.expectedSize, id)
+                    Payload(
+                        entry.path,
+                        File(record, "payload"),
+                        entry.size == entry.expectedSize,
+                        entry.expectedSize,
+                        id,
+                    )
             }
             check(count == manifest.recordCount && digestHex(digest) == manifest.inventorySha256)
             result.distinctBy { it.first }.map { it.second }
@@ -241,7 +253,10 @@ class NativeIncomingJournal(
         validatePath(entry.path)
         val file = File(record, "payload")
         check(Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS))
-        check(entry.size >= 0 && entry.expectedSize >= entry.size && file.length() == entry.size && checksum(file) == entry.sha256)
+        check(
+            entry.size >= 0 && entry.expectedSize >= entry.size && file.length() == entry.size &&
+                checksum(file) == entry.sha256,
+        )
     }
 
     private fun updateInventory(
@@ -326,7 +341,13 @@ class NativeIncomingJournal(
                 it.write(bytes)
                 it.fd.sync()
             }
-            Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            Files
+                .move(
+                    temporary.toPath(),
+                    file.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
             syncDirectory(checkNotNull(file.parentFile))
         } finally {
             temporary.delete()

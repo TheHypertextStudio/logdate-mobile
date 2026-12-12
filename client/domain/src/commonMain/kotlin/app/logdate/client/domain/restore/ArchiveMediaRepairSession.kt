@@ -28,7 +28,8 @@ internal class ArchiveMediaRepairSession(
         val pending =
             if (asset.blockId == null) {
                 val note = notes.getNoteById(id)
-                note?.mediaRefOrNull() == asset.reference && (asset.kind == null || note.type.name.lowercase() == asset.kind)
+                note?.mediaRefOrNull() == asset.reference &&
+                    (asset.kind == null || note.type.name.lowercase() == asset.kind)
             } else {
                 val block = journals.getDraftForRestore(id)?.blocks?.firstOrNull { it.id.toString() == asset.blockId }
                 block?.archiveMediaReference(asset.role) == asset.reference &&

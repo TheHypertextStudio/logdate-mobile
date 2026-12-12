@@ -226,7 +226,12 @@ private fun MemoryCamera(
             val inset by animateDpAsState(if (framed) 12.dp else 0.dp, label = "cameraFrameInset")
             Box(Modifier.fillMaxWidth()) {
                 ImageBlockPreview(
-                    ImageBlockUiState(id = capture.id, uri = capture.uri, caption = capture.caption, presentation = capture.presentation),
+                    ImageBlockUiState(
+                        id = capture.id,
+                        uri = capture.uri,
+                        caption = capture.caption,
+                        presentation = capture.presentation,
+                    ),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = inset),
                     wrapToImage = true,
                     onAspectRatioLoaded = { onPhotoAspectRatioLoaded(capture.id, it) },
@@ -299,14 +304,20 @@ internal fun MemoryCaptionField(
                 .onFocusChanged { if (it.isFocused) onSelect() }
                 .then(
                     if (overlay) {
-                        Modifier.background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.mediaScrim)))
+                        Modifier
+                            .background(
+                                Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.mediaScrim)),
+                            )
                     } else {
                         Modifier
                     },
                 ).padding(16.dp)
                 .heightIn(min = 32.dp),
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = color),
-        cursorBrush = SolidColor(if (overlay) MaterialTheme.colorScheme.onMediaScrim else MaterialTheme.colorScheme.primary),
+        cursorBrush =
+            SolidColor(
+                if (overlay) MaterialTheme.colorScheme.onMediaScrim else MaterialTheme.colorScheme.primary,
+            ),
         decorationBox = { input ->
             Box {
                 Presence(visible = block.caption.isEmpty(), axis = PresenceAxis.None) {

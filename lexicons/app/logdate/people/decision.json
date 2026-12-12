@@ -9,11 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "name",
-          "action",
-          "createdAt"
-        ],
+        "required": ["name", "action", "createdAt"],
         "properties": {
           "name": {
             "type": "string",
@@ -23,11 +19,7 @@
           },
           "action": {
             "type": "string",
-            "knownValues": [
-              "sameAs",
-              "notSameAs",
-              "ignore"
-            ]
+            "knownValues": ["sameAs", "notSameAs", "ignore"]
           },
           "person": {
             "type": "ref",

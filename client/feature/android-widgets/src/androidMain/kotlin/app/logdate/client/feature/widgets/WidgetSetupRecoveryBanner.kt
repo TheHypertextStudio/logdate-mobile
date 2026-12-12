@@ -29,7 +29,10 @@ internal fun WidgetSetupRecoveryBanner(
                 null
             } else {
                 BannerContent(
-                    message = stringResource(if (waiting) R.string.widget_config_storage_pending else R.string.widget_config_save_pending),
+                    message =
+                        stringResource(
+                            if (waiting) R.string.widget_config_storage_pending else R.string.widget_config_save_pending,
+                        ),
                     icon = if (waiting) Icons.Rounded.Storage else Icons.Rounded.Sync,
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,

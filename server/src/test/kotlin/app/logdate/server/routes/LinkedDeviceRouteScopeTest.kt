@@ -70,14 +70,23 @@ class LinkedDeviceRouteScopeTest {
             val openApi = json.parseToJsonElement(client.request("/openapi.json").bodyAsText()).jsonObject
             val documented = documentedOperations(openApi)
             val tokenService by server.inject<TokenService>()
-            val deviceToken = tokenService.generateDeviceAccessToken(Uuid.random().toString(), null, Uuid.random().toString())
+            val deviceToken =
+                tokenService.generateDeviceAccessToken(Uuid.random().toString(), null, Uuid.random().toString())
 
             val routes = registeredRoutes(server)
             val unclassified = routes.filter { it.label !in LINKED_DEVICE_ROUTES && classify(it, documented) == null }
-            assertTrue(unclassified.isEmpty(), "Classify these routes as public or protected: ${unclassified.map { it.label }}")
-            assertEquals(emptySet(), LINKED_DEVICE_ROUTES - routes.map { it.label }.toSet(), "Allowlisted routes that are not registered")
+            assertTrue(
+                unclassified.isEmpty(),
+                "Classify these routes as public or protected: ${unclassified.map { it.label }}",
+            )
+            assertEquals(
+                emptySet(),
+                LINKED_DEVICE_ROUTES - routes.map { it.label }.toSet(),
+                "Allowlisted routes that are not registered",
+            )
 
-            val protectedRoutes = routes.filter { it.label !in LINKED_DEVICE_ROUTES && classify(it, documented) == RouteAccess.Protected }
+            val protectedRoutes =
+                routes.filter { it.label !in LINKED_DEVICE_ROUTES && classify(it, documented) == RouteAccess.Protected }
             val accepted =
                 protectedRoutes.mapNotNull { route ->
                     val response = client.send(route, deviceToken)
@@ -87,7 +96,10 @@ class LinkedDeviceRouteScopeTest {
                 }
 
             assertTrue(accepted.isEmpty(), "A linked device token reached routes it must not: $accepted")
-            assertTrue(KNOWN_PROTECTED_ROUTES.all { known -> protectedRoutes.any { it.label == known } }, "The sweep skipped a known route")
+            assertTrue(
+                KNOWN_PROTECTED_ROUTES.all { known -> protectedRoutes.any { it.label == known } },
+                "The sweep skipped a known route",
+            )
         }
 
     @Test
@@ -100,14 +112,19 @@ class LinkedDeviceRouteScopeTest {
             }
             client.request("/health")
             val tokenService by server.inject<TokenService>()
-            val deviceToken = tokenService.generateDeviceAccessToken(Uuid.random().toString(), null, Uuid.random().toString())
+            val deviceToken =
+                tokenService.generateDeviceAccessToken(Uuid.random().toString(), null, Uuid.random().toString())
 
             val answers =
                 registeredRoutes(server)
                     .filter { it.label in LINKED_DEVICE_ROUTES }
                     .associate { route ->
                         val response = client.send(route, deviceToken)
-                        route.label to (response.status to response.bodyAsText().contains(DeviceLinkErrorCodes.DEVICE_SESSION_REVOKED))
+                        route.label to
+                            (
+                                response.status to
+                                    response.bodyAsText().contains(DeviceLinkErrorCodes.DEVICE_SESSION_REVOKED)
+                            )
                     }
 
             assertEquals(LINKED_DEVICE_ROUTES.associateWith { HttpStatusCode.Unauthorized to true }, answers)
@@ -148,7 +165,11 @@ class LinkedDeviceRouteScopeTest {
                     route.label to (response.status != HttpStatusCode.Unauthorized && !scopeDenied)
                 }
 
-            assertEquals(SYNC_DATA_ROUTES - answers.keys, emptySet(), "Allowlisted routes that syncRoutes does not register")
+            assertEquals(
+                SYNC_DATA_ROUTES - answers.keys,
+                emptySet(),
+                "Allowlisted routes that syncRoutes does not register",
+            )
             val accepting = answers.filterValues { it }.keys
             assertEquals(SYNC_DATA_ROUTES, accepting, "Routes that accept a linked device token with an active session")
         }
@@ -174,7 +195,8 @@ class LinkedDeviceRouteScopeTest {
 
         fun visit(route: Route) {
             (route.selector as? HttpMethodRouteSelector)?.let {
-                found += RegisteredRoute(it.method.value, route.toString().substringBeforeLast("/(method:").ifEmpty { "/" })
+                found +=
+                    RegisteredRoute(it.method.value, route.toString().substringBeforeLast("/(method:").ifEmpty { "/" })
             }
             route.children.forEach(::visit)
         }

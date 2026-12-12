@@ -53,7 +53,11 @@ internal object DiagnosticReportDocs {
             "Diagnostic reports are not enabled on this server",
         )
     private val storageFailed =
-        ErrorCase("REPORT_STORAGE_FAILED", "The report store could not be reached. Retry later.", "Diagnostic report unavailable")
+        ErrorCase(
+            "REPORT_STORAGE_FAILED",
+            "The report store could not be reached. Retry later.",
+            "Diagnostic report unavailable",
+        )
     private val notFound =
         ErrorCase(
             "REPORT_NOT_FOUND",

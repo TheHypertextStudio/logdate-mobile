@@ -182,7 +182,8 @@ internal fun AutomaticDiagnosticReportingContent(
                                 Presence(
                                     value =
                                         state.deletion.takeIf {
-                                            it is ReportingDeleteOperation.Failed || it == ReportingDeleteOperation.Deleted
+                                            it is ReportingDeleteOperation.Failed ||
+                                                it == ReportingDeleteOperation.Deleted
                                         },
                                 ) { outcome ->
                                     ContentSwap(targetState = outcome, contentKey = { it::class }) { deletion ->
@@ -243,7 +244,8 @@ internal fun AutomaticDiagnosticReportingContent(
 
 /** Whether the toggle operation shows its progress or failure inside the section rather than in a dialog. */
 private fun ReportingToggleOperation.isShownInline(): Boolean =
-    this == ReportingToggleOperation.Preparing || this is ReportingToggleOperation.Saving || this is ReportingToggleOperation.Failed
+    this == ReportingToggleOperation.Preparing || this is ReportingToggleOperation.Saving ||
+        this is ReportingToggleOperation.Failed
 
 @Composable
 private fun ReportingFailure(
@@ -252,7 +254,12 @@ private fun ReportingFailure(
     onRetry: () -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(message, Modifier.weight(1f), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        Text(
+            message,
+            Modifier.weight(1f),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall,
+        )
         TextButton(
             onClick = onRetry,
             enabled = enabled,
@@ -272,7 +279,9 @@ private fun ReportingConsentDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                stringResource(if (delete) Res.string.diagnostic_reporting_delete_title else Res.string.diagnostic_reporting_consent_title),
+                stringResource(
+                    if (delete) Res.string.diagnostic_reporting_delete_title else Res.string.diagnostic_reporting_consent_title,
+                ),
             )
         },
         text = {

@@ -79,7 +79,9 @@ public object JvmOAuthCrypto : OAuthCrypto {
     }
 
     private fun toPrivateKey(jwk: JsonWebKey): ECPrivateKey {
-        require(jwk.kty == "EC" && jwk.crv == P256_JWK_CURVE) { "ES256 needs a P-256 EC key, got kty=${jwk.kty} crv=${jwk.crv}" }
+        require(jwk.kty == "EC" && jwk.crv == P256_JWK_CURVE) {
+            "ES256 needs a P-256 EC key, got kty=${jwk.kty} crv=${jwk.crv}"
+        }
         val d = requireNotNull(jwk.d) { "Signing needs a private key" }
         val scalar = BigInteger(1, urlDecoder.decode(d))
         return KeyFactory.getInstance("EC").generatePrivate(ECPrivateKeySpec(scalar, p256Parameters())) as ECPrivateKey

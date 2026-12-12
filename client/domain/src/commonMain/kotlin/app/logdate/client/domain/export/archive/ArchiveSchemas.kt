@@ -34,7 +34,8 @@ object ArchiveSchemas {
         )
     }
 
-    private fun render(schema: JsonObject): String = ArchiveJson.document.encodeToString(JsonElement.serializer(), schema)
+    private fun render(schema: JsonObject): String =
+        ArchiveJson.document.encodeToString(JsonElement.serializer(), schema)
 
     private fun manifest() =
         document(
@@ -218,7 +219,15 @@ object ArchiveSchemas {
                     ),
                 ),
             "engine" to obj(listOf("name"), "name" to string(), "modelId" to string(), "version" to string()),
-            "speakers" to array(obj(listOf("speakerId", "label"), "speakerId" to string(), "label" to string(), "colorToken" to string())),
+            "speakers" to
+                array(
+                    obj(
+                        listOf("speakerId", "label"),
+                        "speakerId" to string(),
+                        "label" to string(),
+                        "colorToken" to string(),
+                    ),
+                ),
             "segments" to
                 array(
                     obj(

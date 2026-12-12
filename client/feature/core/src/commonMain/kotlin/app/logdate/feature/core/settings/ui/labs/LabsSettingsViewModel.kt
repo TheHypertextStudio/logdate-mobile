@@ -80,6 +80,12 @@ fun labsFlags(
 
 private fun FeatureFlag.existsOn(platform: PlatformKind): Boolean =
     when (this) {
-        FeatureFlag.PEOPLE, FeatureFlag.WATCH_EXPERIENCE_V2, FeatureFlag.ACTIVITY_AWARENESS -> platform == PlatformKind.Android
-        else -> true
+        FeatureFlag.PEOPLE, FeatureFlag.WATCH_EXPERIENCE_V2, FeatureFlag.ACTIVITY_AWARENESS -> {
+            platform ==
+                PlatformKind.Android
+        }
+
+        else -> {
+            true
+        }
     }

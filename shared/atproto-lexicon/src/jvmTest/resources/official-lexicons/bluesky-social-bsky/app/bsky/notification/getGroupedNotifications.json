@@ -12,13 +12,7 @@
             "type": "string",
             "description": "Which notification feed to return. Grouping behavior varies by feed: notifications about follows might be grouped in 'all' and ungrouped (or rather, in single-item groups) in 'followers'.",
             "maxLength": 32,
-            "knownValues": [
-              "all",
-              "people-i-follow",
-              "conversations",
-              "followers",
-              "activity"
-            ],
+            "knownValues": ["all", "people-i-follow", "conversations", "followers", "activity"],
             "default": "all"
           },
           "limit": {

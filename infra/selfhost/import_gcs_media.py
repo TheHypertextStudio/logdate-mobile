@@ -38,7 +38,9 @@ def main():
         return 2
     source, listing, root, uid = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
     with open(listing, encoding="utf-8") as handle:
-        entries = {entry["name"]: entry for entry in json.load(handle) if "name" in entry}
+        entries = {
+            entry["name"]: entry for entry in json.load(handle) if "name" in entry
+        }
 
     copied = skipped = private = 0
     problems = []
@@ -60,12 +62,16 @@ def main():
                 copied += 1
 
             if rel.startswith(PRIVATE_PREFIX):
-                blob_id = rel[len(PRIVATE_PREFIX):]
+                blob_id = rel[len(PRIVATE_PREFIX) :]
                 meta = custom_metadata(entries.get(rel, {}))
                 owner, state = meta.get(OWNER_KEY), meta.get(STATE_KEY)
                 if not UUID.match(blob_id):
                     problems.append(f"{rel}: not a private blob id")
-                elif not owner or not OWNER.match(owner) or state not in ("live", "retired"):
+                elif (
+                    not owner
+                    or not OWNER.match(owner)
+                    or state not in ("live", "retired")
+                ):
                     problems.append(f"{rel}: missing or malformed owner/state metadata")
                 else:
                     os.setxattr(dst, "user." + OWNER_KEY, owner.encode("ascii"))
@@ -88,7 +94,9 @@ def main():
         if not os.path.isfile(dst):
             missing.append(name)
         elif size is not None and os.path.getsize(dst) != int(size):
-            problems.append(f"{name}: {os.path.getsize(dst)} bytes, listing says {size}")
+            problems.append(
+                f"{name}: {os.path.getsize(dst)} bytes, listing says {size}"
+            )
 
     print(f"copied {copied}, already present {skipped}, private blobs tagged {private}")
     for line in problems[:20]:

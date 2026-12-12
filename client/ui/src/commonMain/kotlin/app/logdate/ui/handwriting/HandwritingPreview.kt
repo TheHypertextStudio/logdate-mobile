@@ -55,7 +55,11 @@ fun HandwritingPreview(
                 }) {
                     if (stroke.points.size == 1) {
                         val point = stroke.points.first()
-                        drawCircle(color, stroke.width * point.pressure.coerceIn(0.1f, 1f) / 2, Offset(point.x, point.y))
+                        drawCircle(
+                            color,
+                            stroke.width * point.pressure.coerceIn(0.1f, 1f) / 2,
+                            Offset(point.x, point.y),
+                        )
                     }
                     stroke.points.zipWithNext().forEach { (a, b) ->
                         drawLine(

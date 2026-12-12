@@ -36,4 +36,5 @@ internal fun Event.toEntity(): EventEntity =
         lastUpdated = lastUpdated,
     )
 
-private fun parseSource(raw: String): ExternalCalendarSource? = runCatching { ExternalCalendarSource.valueOf(raw) }.getOrNull()
+private fun parseSource(raw: String): ExternalCalendarSource? =
+    runCatching { ExternalCalendarSource.valueOf(raw) }.getOrNull()

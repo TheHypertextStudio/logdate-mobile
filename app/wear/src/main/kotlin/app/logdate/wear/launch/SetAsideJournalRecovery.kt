@@ -62,7 +62,11 @@ internal class SetAsideJournalRecovery(
                 Napier.i("The watch is being removed; set-aside journals stay as they are")
                 return restored
             } catch (error: Exception) {
-                Napier.w("Couldn't read the set-aside journal ${folder.name} yet; it is tried again at the next launch", error)
+                Napier
+                    .w(
+                        "Couldn't read the set-aside journal ${folder.name} yet; it is tried again at the next launch",
+                        error,
+                    )
             }
         }
         return restored
@@ -126,7 +130,11 @@ internal class SetAsideJournalRecovery(
             }
         }
         for (id in content.deletionsToSend) {
-            if (notes.getNoteById(id) == null) outbox.enqueuePending(id.toString(), EntityType.NOTE, PendingOperation.DELETE)
+            if (notes.getNoteById(id) ==
+                null
+            ) {
+                outbox.enqueuePending(id.toString(), EntityType.NOTE, PendingOperation.DELETE)
+            }
         }
         return tally
     }

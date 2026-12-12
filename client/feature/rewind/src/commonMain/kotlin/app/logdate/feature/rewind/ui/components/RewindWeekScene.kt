@@ -102,7 +102,9 @@ internal fun RewindWeekScene(
                     verticalArrangement = PresenceArrangement.spacedBy(4.dp),
                 ) {
                     Text(dateLabel, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface, maxLines = 2)
-                    Presence(value = rewind.entryCount.takeIf { it > 0 }, axis = PresenceAxis.Horizontal) { entryCount ->
+                    Presence(value = rewind.entryCount.takeIf { it > 0 }, axis = PresenceAxis.Horizontal) {
+                        entryCount,
+                        ->
                         Text(
                             pluralStringResource(Res.plurals.rewind_state_count_entries, entryCount, entryCount),
                             style = MaterialTheme.typography.labelLarge,
@@ -119,7 +121,10 @@ internal fun RewindWeekScene(
                 )
                 @StaticBranch(StaticBranchReason.LayoutStructure)
                 if (wide) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(24.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text(
                             rewind.title,
                             style = MaterialTheme.typography.headlineMedium,
@@ -172,7 +177,8 @@ private fun RewindMemoryComposition(
     var imageAspect by remember((primary as? RewindSceneMemory.Visual)?.uri) { mutableFloatStateOf(4f / 3f) }
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
-    val writingStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 21.sp, lineHeight = 31.sp, fontWeight = FontWeight.Normal)
+    val writingStyle =
+        MaterialTheme.typography.bodyLarge.copy(fontSize = 21.sp, lineHeight = 31.sp, fontWeight = FontWeight.Normal)
     val playLabel = stringResource(Res.string.rewind_open)
     BoxWithConstraints(modifier) {
         val availableHeight = maxHeight.coerceAtLeast(1.dp)
@@ -229,7 +235,22 @@ private fun RewindMemoryComposition(
             val horizontalRoom = ((maxWidth - objectWidth) / 2 - 8.dp).coerceAtLeast(0.dp)
             val verticalRoom = ((availableHeight - objectHeight) / 2 - 8.dp).coerceAtLeast(0.dp)
             val x = if (front) 0.dp else (focusWidth * (.18f + depth * .04f)).coerceAtMost(horizontalRoom) * opposite
-            val y = if (front) 0.dp else (focusHeight * (if (depth == 1) .12f else -.18f)).coerceIn(-verticalRoom, verticalRoom)
+            val y =
+                if (front) {
+                    0.dp
+                } else {
+                    (
+                        focusHeight * (
+                            if (depth ==
+                                1
+                            ) {
+                                .12f
+                            } else {
+                                -.18f
+                            }
+                        )
+                    ).coerceIn(-verticalRoom, verticalRoom)
+                }
             val shape = RoundedCornerShape(if (memory is RewindSceneMemory.Writing) 6.dp else 12.dp)
             RewindSceneObject(
                 memory = memory,
@@ -291,8 +312,13 @@ internal fun RewindSceneAtmosphere(
             ?.firstOrNull()
             ?.uri
             ?: rewind?.takeIf { it.memories.isEmpty() }?.heroImageUri
-    Box(modifier.background(Brush.verticalGradient(listOf(scheme.secondaryContainer.copy(alpha = .4f), scheme.surface)))) {
-        Crossfade(targetState = uri, animationSpec = tween(if (reduceMotion) 0 else 280), label = "WeekAtmosphere") { image ->
+    Box(
+        modifier
+            .background(Brush.verticalGradient(listOf(scheme.secondaryContainer.copy(alpha = .4f), scheme.surface))),
+    ) {
+        Crossfade(targetState = uri, animationSpec = tween(if (reduceMotion) 0 else 280), label = "WeekAtmosphere") {
+            image,
+            ->
             if (image != null) {
                 AsyncImage(
                     model = image,

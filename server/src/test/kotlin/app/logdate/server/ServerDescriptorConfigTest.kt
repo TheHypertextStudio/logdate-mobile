@@ -16,9 +16,20 @@ class ServerDescriptorConfigTest {
         for (runtime in listOf(false, true)) {
             for (keys in listOf(false, true)) {
                 for (space in listOf(false, true)) {
-                    val config = ServerDescriptorConfig(encryptedAccountKeysEnabled = keys, personalSpaceEnabled = space)
-                    val descriptor = config.toDescriptor(AtprotoIdentityConfig(), "logdate.app", "LogDate", blueskySignInEnabled = runtime)
-                    assertEquals(runtime && keys && space, descriptor.hasProtocolFeature(ServerProtocolFeature.BLUESKY_SIGN_IN_V1))
+                    val config =
+                        ServerDescriptorConfig(encryptedAccountKeysEnabled = keys, personalSpaceEnabled = space)
+                    val descriptor =
+                        config
+                            .toDescriptor(
+                                AtprotoIdentityConfig(),
+                                "logdate.app",
+                                "LogDate",
+                                blueskySignInEnabled = runtime,
+                            )
+                    assertEquals(
+                        runtime && keys && space,
+                        descriptor.hasProtocolFeature(ServerProtocolFeature.BLUESKY_SIGN_IN_V1),
+                    )
                 }
             }
         }
@@ -27,7 +38,9 @@ class ServerDescriptorConfigTest {
     @Test
     fun `journal merge protocol is advertised for first party and self hosted deployments`() {
         for (kind in DeploymentKind.entries) {
-            val descriptor = ServerDescriptorConfig(deploymentKind = kind).toDescriptor(AtprotoIdentityConfig(), "logdate.app", "LogDate")
+            val descriptor =
+                ServerDescriptorConfig(deploymentKind = kind)
+                    .toDescriptor(AtprotoIdentityConfig(), "logdate.app", "LogDate")
             assertTrue(descriptor.hasProtocolFeature("journalMergeV1"))
         }
     }
@@ -56,7 +69,8 @@ class ServerDescriptorConfigTest {
     fun `encrypted unlock is opt in and never advertises server custody`() {
         val identity = AtprotoIdentityConfig()
         val baseline = ServerDescriptorConfig().toDescriptor(identity, "logdate.app", "LogDate")
-        val enabled = ServerDescriptorConfig(encryptedAccountKeysEnabled = true).toDescriptor(identity, "logdate.app", "LogDate")
+        val enabled =
+            ServerDescriptorConfig(encryptedAccountKeysEnabled = true).toDescriptor(identity, "logdate.app", "LogDate")
         assertFalse(baseline.hasProtocolFeature(ServerProtocolFeature.ENCRYPTED_ACCOUNT_KEYS_V1))
         assertTrue(enabled.hasProtocolFeature(ServerProtocolFeature.ENCRYPTED_ACCOUNT_KEYS_V1))
         assertFalse(baseline.hasProtocolFeature(ServerProtocolFeature.ACCOUNT_KEY_VAULT_V1))
@@ -67,8 +81,14 @@ class ServerDescriptorConfigTest {
     @Test
     fun `personal spaces are advertised only when the flag is on`() {
         val identity = AtprotoIdentityConfig()
-        val baseline = ServerDescriptorConfig.fromEnvironment(personalSpaceEnabled = false).toDescriptor(identity, "logdate.app", "LogDate")
-        val enabled = ServerDescriptorConfig.fromEnvironment(personalSpaceEnabled = true).toDescriptor(identity, "logdate.app", "LogDate")
+        val baseline =
+            ServerDescriptorConfig
+                .fromEnvironment(personalSpaceEnabled = false)
+                .toDescriptor(identity, "logdate.app", "LogDate")
+        val enabled =
+            ServerDescriptorConfig
+                .fromEnvironment(personalSpaceEnabled = true)
+                .toDescriptor(identity, "logdate.app", "LogDate")
         assertFalse(ServerDescriptorConfig().personalSpaceEnabled)
         assertFalse(baseline.hasProtocolFeature(ServerProtocolFeature.PERSONAL_SPACE_V1))
         assertTrue(enabled.hasProtocolFeature(ServerProtocolFeature.PERSONAL_SPACE_V1))
@@ -112,7 +132,10 @@ class ServerDescriptorConfigTest {
         val enabled = descriptorFor(AtprotoIdentityConfig(recoveryKeysEnabled = true))
         val publishing = descriptorFor(AtprotoIdentityConfig(publishHostedPlcOperations = true))
         val neither = descriptorFor(AtprotoIdentityConfig())
-        val web = descriptorFor(AtprotoIdentityConfig(hostedAccountDidMethod = HostedAccountDidMethod.WEB, recoveryKeysEnabled = true))
+        val web =
+            descriptorFor(
+                AtprotoIdentityConfig(hostedAccountDidMethod = HostedAccountDidMethod.WEB, recoveryKeysEnabled = true),
+            )
 
         assertTrue(enabled.hasProtocolFeature(ServerProtocolFeature.ATPROTO_RECOVERY_KEYS_V1))
         assertFalse(enabled.hasProtocolFeature(ServerProtocolFeature.ATPROTO_PLC_PUBLISHING_V1))
@@ -139,7 +162,8 @@ class ServerDescriptorConfigTest {
     fun `device linking is advertised on every deployment`() {
         val identity = AtprotoIdentityConfig()
         listOf(DeploymentKind.FIRST_PARTY, DeploymentKind.SELF_HOSTED).forEach { kind ->
-            val descriptor = ServerDescriptorConfig(deploymentKind = kind).toDescriptor(identity, "logdate.app", "LogDate")
+            val descriptor =
+                ServerDescriptorConfig(deploymentKind = kind).toDescriptor(identity, "logdate.app", "LogDate")
             assertTrue(descriptor.hasProtocolFeature(ServerProtocolFeature.DEVICE_LINKING_V1), kind.name)
         }
     }
@@ -148,7 +172,8 @@ class ServerDescriptorConfigTest {
     fun `strict create-only uploads are advertised on every deployment`() {
         val identity = AtprotoIdentityConfig()
         listOf(DeploymentKind.FIRST_PARTY, DeploymentKind.SELF_HOSTED).forEach { kind ->
-            val descriptor = ServerDescriptorConfig(deploymentKind = kind).toDescriptor(identity, "logdate.app", "LogDate")
+            val descriptor =
+                ServerDescriptorConfig(deploymentKind = kind).toDescriptor(identity, "logdate.app", "LogDate")
             assertTrue(descriptor.hasProtocolFeature(ServerProtocolFeature.CONDITIONAL_CREATE_V1), kind.name)
         }
     }
@@ -157,7 +182,8 @@ class ServerDescriptorConfigTest {
     fun `marked moments are advertised on every deployment`() {
         val identity = AtprotoIdentityConfig()
         listOf(DeploymentKind.FIRST_PARTY, DeploymentKind.SELF_HOSTED).forEach { kind ->
-            val descriptor = ServerDescriptorConfig(deploymentKind = kind).toDescriptor(identity, "logdate.app", "LogDate")
+            val descriptor =
+                ServerDescriptorConfig(deploymentKind = kind).toDescriptor(identity, "logdate.app", "LogDate")
             assertTrue(descriptor.hasProtocolFeature(ServerProtocolFeature.MOMENTS_V1), kind.name)
         }
     }

@@ -52,10 +52,14 @@ class PrivateIdentityDiscoveryTest {
             for (account in accounts) {
                 val response = client.get("/xrpc/com.atproto.identity.resolveHandle?handle=${account.handle}")
                 assertEquals(HttpStatusCode.BadRequest, response.status)
-                val document = client.get("/.well-known/did.json") { header(HttpHeaders.Host, requireNotNull(account.handle)) }
+                val document =
+                    client.get("/.well-known/did.json") { header(HttpHeaders.Host, requireNotNull(account.handle)) }
                 assertEquals(HttpStatusCode.NotFound, document.status)
                 for (repo in listOf(account.handle, account.did)) {
-                    assertEquals(HttpStatusCode.BadRequest, client.get("/xrpc/com.atproto.repo.describeRepo?repo=$repo").status)
+                    assertEquals(
+                        HttpStatusCode.BadRequest,
+                        client.get("/xrpc/com.atproto.repo.describeRepo?repo=$repo").status,
+                    )
                 }
             }
         }
@@ -65,16 +69,23 @@ class PrivateIdentityDiscoveryTest {
         verifyPrivateIdentity(HostedAccountDidMethod.PLC)
 
     @Test
-    fun `private Web identity looks like a missing handle and hides its DID document`() = verifyPrivateIdentity(HostedAccountDidMethod.WEB)
+    fun `private Web identity looks like a missing handle and hides its DID document`() =
+        verifyPrivateIdentity(HostedAccountDidMethod.WEB)
 
     private fun verifyPrivateIdentity(method: HostedAccountDidMethod) =
         testApplication {
-            val env = configureAuthV1TestApp(atprotoIdentityConfig = AtprotoIdentityConfig(hostedAccountDidMethod = method))
+            val env =
+                configureAuthV1TestApp(atprotoIdentityConfig = AtprotoIdentityConfig(hostedAccountDidMethod = method))
             val account =
                 runBlocking {
                     env.atprotoIdentityService.ensureIdentity(
                         env.accountRepository.save(
-                            Account(id = Uuid.random(), username = "private", displayName = "Private", createdAt = Clock.System.now()),
+                            Account(
+                                id = Uuid.random(),
+                                username = "private",
+                                displayName = "Private",
+                                createdAt = Clock.System.now(),
+                            ),
                         ),
                     )
                 }

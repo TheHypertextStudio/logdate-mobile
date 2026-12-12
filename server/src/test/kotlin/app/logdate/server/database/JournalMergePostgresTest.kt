@@ -41,7 +41,8 @@ class JournalMergePostgresTest {
                 val previous = TransactionManager.defaultDatabase
                 val dataSource = localTestPostgresDataSource(url)
                 try {
-                    TransactionManager.defaultDatabase = DatabaseConfig.initializeDatabase(dataSource, autoMigrate = true)
+                    TransactionManager.defaultDatabase =
+                        DatabaseConfig.initializeDatabase(dataSource, autoMigrate = true)
                     val accounts = PostgreSQLAccountRepository()
                     val owner =
                         accounts.save(
@@ -57,7 +58,10 @@ class JournalMergePostgresTest {
                         AtprotoIdentityService(
                             accounts,
                             keys,
-                            AtprotoIdentityConfig(handleDomain = "logdate.app", pdsServiceEndpoint = "https://logdate.app"),
+                            AtprotoIdentityConfig(
+                                handleDomain = "logdate.app",
+                                pdsServiceEndpoint = "https://logdate.app",
+                            ),
                         )
                     identity.ensureIdentity(owner)
                     val canonical =
@@ -69,13 +73,26 @@ class JournalMergePostgresTest {
                             PostgreSQLLogDateCollectionsMetadataStore(),
                         )
                     val user = owner.id.toJavaUUID()
-                    val source = LogDateJournal(Uuid.random().toString(), "Source", "Source metadata", 1L, 1L, 0L, DeviceId("device"))
+                    val source =
+                        LogDateJournal(
+                            Uuid.random().toString(),
+                            "Source",
+                            "Source metadata",
+                            1L,
+                            1L,
+                            0L,
+                            DeviceId("device"),
+                        )
                     val destination = source.copy(id = Uuid.random().toString(), title = "Survivor")
                     canonical.upsertJournal(user, source)
                     canonical.upsertJournal(user, destination)
                     val remote = Uuid.random().toString()
                     val offline = Uuid.random().toString()
-                    canonical.upsertAssociations(user, listOf(LogDateAssociation(source.id, remote, 1L, 0L, DeviceId("device"))))
+                    canonical
+                        .upsertAssociations(
+                            user,
+                            listOf(LogDateAssociation(source.id, remote, 1L, 0L, DeviceId("device"))),
+                        )
                     val interrupted =
                         object : LogDateCollectionsRepository by canonical {
                             override suspend fun deleteJournal(
@@ -118,24 +135,37 @@ class JournalMergePostgresTest {
                             .mergedIntoJournalId,
                     )
                     restarted.purgeTombstones(user, Long.MAX_VALUE)
-                    val afterRetention = MergeAwareLogDateCollectionsRepository(canonical, PostgreSQLJournalMergeStore(dataSource))
+                    val afterRetention =
+                        MergeAwareLogDateCollectionsRepository(canonical, PostgreSQLJournalMergeStore(dataSource))
                     assertEquals(
                         destination.id,
-                        assertFailsWith<JournalMergedException> { afterRetention.upsertJournal(user, source) }.destinationId,
+                        assertFailsWith<JournalMergedException> { afterRetention.upsertJournal(user, source) }
+                            .destinationId,
                     )
                     assertNotNull(afterRetention.getJournal(user, destination.id))
                     val recoverableSource = source.copy(id = Uuid.random().toString())
                     val deletedTarget = destination.copy(id = Uuid.random().toString())
                     val replacementTarget = destination.copy(id = Uuid.random().toString(), title = "Replacement")
-                    listOf(recoverableSource, deletedTarget, replacementTarget).forEach { canonical.upsertJournal(user, it) }
-                    canonical.upsertAssociations(user, listOf(LogDateAssociation(recoverableSource.id, remote, 1L, 0L, DeviceId("device"))))
+                    listOf(recoverableSource, deletedTarget, replacementTarget).forEach {
+                        canonical.upsertJournal(user, it)
+                    }
+                    canonical
+                        .upsertAssociations(
+                            user,
+                            listOf(LogDateAssociation(recoverableSource.id, remote, 1L, 0L, DeviceId("device"))),
+                        )
                     val failedRequest = JournalMergeRequest(Uuid.random().toString(), deletedTarget.id, listOf(offline))
                     assertFailsWith<IllegalStateException> {
-                        MergeAwareLogDateCollectionsRepository(interrupted, firstStore).merge(user, recoverableSource.id, failedRequest)
+                        MergeAwareLogDateCollectionsRepository(interrupted, firstStore)
+                            .merge(user, recoverableSource.id, failedRequest)
                     }
                     canonical.deleteJournal(user, deletedTarget.id, System.currentTimeMillis())
-                    val replacementRequest = JournalMergeRequest(Uuid.random().toString(), replacementTarget.id, listOf(offline))
-                    assertEquals(replacementTarget.id, afterRetention.merge(user, recoverableSource.id, replacementRequest).destinationId)
+                    val replacementRequest =
+                        JournalMergeRequest(Uuid.random().toString(), replacementTarget.id, listOf(offline))
+                    assertEquals(
+                        replacementTarget.id,
+                        afterRetention.merge(user, recoverableSource.id, replacementRequest).destinationId,
+                    )
                     assertEquals(
                         setOf(remote, offline),
                         canonical
@@ -145,7 +175,9 @@ class JournalMergePostgresTest {
                             .toSet(),
                     )
                     assertTrue(
-                        PostgreSQLJournalMergeStore(dataSource).operations(user).none { it.operationId == failedRequest.operationId },
+                        PostgreSQLJournalMergeStore(dataSource).operations(user).none {
+                            it.operationId == failedRequest.operationId
+                        },
                     )
                     assertEquals(
                         listOf(failedRequest.operationId),
@@ -164,7 +196,8 @@ class JournalMergePostgresTest {
                             }
                         }
                     acquired.await()
-                    val second = async(Dispatchers.IO) { secondStore.withAccountLock(user) { enteredSecond.complete(Unit) } }
+                    val second =
+                        async(Dispatchers.IO) { secondStore.withAccountLock(user) { enteredSecond.complete(Unit) } }
                     try {
                         assertNull(
                             withTimeoutOrNull(150) { enteredSecond.await() },

@@ -47,9 +47,15 @@ class DeletionConflictRecoveryTest {
             val id = assertNotNull(recovery().saveAsNew(retained.id))
             assertNotEquals(original.uid, id)
             assertEquals(id, recovery().saveAsNew(retained.id))
-            assertTrue(recovery().list().isEmpty(), "Completed recovery keeps a receipt, not another hidden content owner")
+            assertTrue(
+                recovery().list().isEmpty(),
+                "Completed recovery keeps a receipt, not another hidden content owner",
+            )
             assertEquals(null, KeyValueSyncConflictStore(storage).list().single().deletedEdit)
-            assertEquals("An offline edit", (notes.getNoteById(id) as app.logdate.client.repository.journals.JournalNote.Text).content)
+            assertEquals(
+                "An offline edit",
+                (notes.getNoteById(id) as app.logdate.client.repository.journals.JournalNote.Text).content,
+            )
             assertEquals(null, notes.getNoteById(original.uid))
         }
 
@@ -196,7 +202,8 @@ class DeletionConflictRecoveryTest {
                 app.logdate.client.sync.metadata
                     .AssociationPendingKey(journalId, noteId)
                     .toPendingId()
-            metadata.enqueuePending(key, EntityType.ASSOCIATION, app.logdate.client.sync.metadata.PendingOperation.DELETE)
+            metadata
+                .enqueuePending(key, EntityType.ASSOCIATION, app.logdate.client.sync.metadata.PendingOperation.DELETE)
             api.getAssociationChangesResponse =
                 Result.success(
                     app.logdate.client.sync.cloud.AssociationChangesResponse(

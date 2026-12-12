@@ -23,6 +23,7 @@ enum class WatchAudioDownloadPolicy(
         }
 
     companion object {
-        fun fromStored(value: String): WatchAudioDownloadPolicy = entries.firstOrNull { it.stored == value } ?: WIFI_OR_CHARGING
+        fun fromStored(value: String): WatchAudioDownloadPolicy =
+            entries.firstOrNull { it.stored == value } ?: WIFI_OR_CHARGING
     }
 }

@@ -47,12 +47,20 @@ internal fun Route.blueskyPreferencesRoutes(
 private suspend fun ApplicationCall.allowBlueskyPreferences(principal: XrpcPrincipal): Boolean {
     response.headers.append(HttpHeaders.CacheControl, "no-store")
     val account = principal.account
-    if (!account.isActive || account.moderation != null || account.did == null || account.publicIdentityDid != account.did) {
-        respond(HttpStatusCode.Forbidden, PdsErrorResponse("Forbidden", "Preferences require an active public identity."))
+    if (!account.isActive || account.moderation != null || account.did == null ||
+        account.publicIdentityDid != account.did
+    ) {
+        respond(
+            HttpStatusCode.Forbidden,
+            PdsErrorResponse("Forbidden", "Preferences require an active public identity."),
+        )
         return false
     }
     if (principal.oauth?.scopes?.contains(OAuthScopes.TRANSITION_GENERIC) == false) {
-        respond(HttpStatusCode.Forbidden, PdsErrorResponse("InsufficientScope", "This app has not been granted access to preferences."))
+        respond(
+            HttpStatusCode.Forbidden,
+            PdsErrorResponse("InsufficientScope", "This app has not been granted access to preferences."),
+        )
         return false
     }
     return true

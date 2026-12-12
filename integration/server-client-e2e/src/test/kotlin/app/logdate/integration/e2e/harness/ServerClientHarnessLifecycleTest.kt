@@ -45,7 +45,9 @@ class ServerClientHarnessLifecycleTest {
         runBlocking {
             ServerSocket().use { competing ->
                 competing.reuseAddress = false
-                withServerClientHarness(beforeServerStart = { port -> competing.bind(InetSocketAddress("127.0.0.1", port)) }) {
+                withServerClientHarness(
+                    beforeServerStart = { port -> competing.bind(InetSocketAddress("127.0.0.1", port)) },
+                ) {
                     val boundPort = URI(baseUrl).port
                     assertTrue(boundPort > 0 && boundPort != competing.localPort)
                     withTimeout(10_000) {

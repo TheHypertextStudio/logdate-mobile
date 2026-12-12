@@ -100,7 +100,12 @@ class AtprotoConnectionRequestGuardsPostgresTest {
                 client.delete(BASE) {
                     bearerAuth(f.token)
                     contentType(ContentType.Application.Json)
-                    setBody(Json.encodeToString(AtprotoDisconnectRequest(decision.decisionId, ordinary, f.key.assert(ordinary))))
+                    setBody(
+                        Json
+                            .encodeToString(
+                                AtprotoDisconnectRequest(decision.decisionId, ordinary, f.key.assert(ordinary)),
+                            ),
+                    )
                 }
             assertEquals(HttpStatusCode.Forbidden, response.status)
             assertTrue(response.bodyAsText().contains("CONNECTION_PROOF_INVALID"))

@@ -1,0 +1,38 @@
+# The Studio pipeline caller. Every product carries these exact bytes, and the
+# conformance gate rejects any edit. Everything it runs lives in
+# TheHypertextStudio/release-engineering; see docs/standard.md there.
+name: studio
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 */6 * * *'
+  repository_dispatch:
+    types: [component-ready]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to run
+        type: choice
+        options: [promote, withdraw, reconcile-one, health, diagnose]
+        default: promote
+      promote:
+        description: Candidate id (run id and attempt, such as 123456789-1)
+        type: string
+        default: ''
+      evidence:
+        description: Review evidence JSON bound to the candidate manifest digest
+        type: string
+        default: ''
+permissions:
+  contents: write
+  actions: write
+  packages: write
+  id-token: write
+  issues: write
+jobs:
+  studio:
+    uses: TheHypertextStudio/release-engineering/.github/workflows/product.yml@v1
+    secrets: inherit

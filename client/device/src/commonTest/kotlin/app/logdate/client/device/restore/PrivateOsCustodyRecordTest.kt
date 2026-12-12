@@ -41,7 +41,10 @@ class PrivateOsCustodyRecordTest {
             assertEquals("1", document.getValue("version").jsonPrimitive.content)
             assertEquals("logdate-os-private-custody", document.getValue("purpose").jsonPrimitive.content)
             assertEquals(transferId.toString(), document.getValue("transferID").jsonPrimitive.content)
-            assertEquals("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", document.getValue("sourceGeneration").jsonPrimitive.content)
+            assertEquals(
+                "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                document.getValue("sourceGeneration").jsonPrimitive.content,
+            )
             assertEquals("existingRoot", document.getValue("sourceClassification").jsonPrimitive.content)
             val owner = document.getValue("owner").jsonObject
             assertEquals("cloudAccount", owner.getValue("kind").jsonPrimitive.content)
@@ -51,8 +54,14 @@ class PrivateOsCustodyRecordTest {
                 "66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925",
                 owner.getValue("identityKeySHA256").jsonPrimitive.content,
             )
-            assertEquals("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", document.getValue("identityKey").jsonPrimitive.content)
-            assertEquals("AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE", document.getValue("mediaKey").jsonPrimitive.content)
+            assertEquals(
+                "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                document.getValue("identityKey").jsonPrimitive.content,
+            )
+            assertEquals(
+                "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+                document.getValue("mediaKey").jsonPrimitive.content,
+            )
             assertEquals("cached", document.getValue("mediaSelection").jsonPrimitive.content)
             assertEquals(
                 "a".repeat(64),
@@ -148,7 +157,15 @@ class PrivateOsCustodyRecordTest {
                     .content,
             )
             assertEquals(
-                setOf("version", "purpose", "transferID", "sourceGeneration", "owner", "sourceClassification", "archive"),
+                setOf(
+                    "version",
+                    "purpose",
+                    "transferID",
+                    "sourceGeneration",
+                    "owner",
+                    "sourceClassification",
+                    "archive",
+                ),
                 document.keys,
             )
             assertNull(
@@ -233,7 +250,9 @@ class PrivateOsCustodyRecordTest {
                 assertFailsWith<PrivateOsCustodyUnavailable> { prepare(manifest = digest, keys = forbiddenRead) }
             }
             for (size in listOf(0, 31, 33)) {
-                assertFailsWith<PrivateOsCustodyUnavailable> { prepare(generation = ByteArray(size), keys = forbiddenRead) }
+                assertFailsWith<PrivateOsCustodyUnavailable> {
+                    prepare(generation = ByteArray(size), keys = forbiddenRead)
+                }
             }
             assertFailsWith<PrivateOsCustodyUnavailable> {
                 prepare(owner = ExistingCanonicalOwner("not-an-owner", true), keys = forbiddenRead)
@@ -275,7 +294,8 @@ class PrivateOsCustodyRecordTest {
     @Test
     fun `key read failures are redacted without retaining their cause`() =
         runTest {
-            val failure = assertFailsWith<PrivateOsCustodyUnavailable> { prepare { error("private-value-that-must-not-escape") } }
+            val failure =
+                assertFailsWith<PrivateOsCustodyUnavailable> { prepare { error("private-value-that-must-not-escape") } }
             assertFalse(failure.toString().contains("private-value"))
             assertNull(failure.cause)
         }
@@ -302,7 +322,8 @@ class PrivateOsCustodyRecordTest {
         checksums: String = "a".repeat(64),
         manifest: String = "b".repeat(64),
         keys: suspend () -> ExistingIdentityKeySnapshot? = { snapshot() },
-    ): PrivateOsCustodyRecord? = PrivateOsCustodyRecord.prepare(flags, transferId, generation, owner, checksums, manifest, keys)
+    ): PrivateOsCustodyRecord? =
+        PrivateOsCustodyRecord.prepare(flags, transferId, generation, owner, checksums, manifest, keys)
 
     private fun snapshot(
         account: String? = ownerId,

@@ -33,10 +33,12 @@ abstract class CheckSettingsUiContract
 
         @TaskAction
         fun check() {
-            workers.classLoaderIsolation { classpath.from(parserClasspath) }.submit(SettingsUiContractWork::class.java) {
-                sources.from(this@CheckSettingsUiContract.sources)
-                result.set(this@CheckSettingsUiContract.result)
-            }
+            workers
+                .classLoaderIsolation { classpath.from(parserClasspath) }
+                .submit(SettingsUiContractWork::class.java) {
+                    sources.from(this@CheckSettingsUiContract.sources)
+                    result.set(this@CheckSettingsUiContract.result)
+                }
         }
     }
 

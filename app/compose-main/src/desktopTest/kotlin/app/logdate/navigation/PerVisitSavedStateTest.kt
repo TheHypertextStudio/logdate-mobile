@@ -152,7 +152,11 @@ class PerVisitSavedStateTest {
             runOnIdle { stack.add(route) }
             onNodeWithTag("saved_state_merge").assertIsDisplayed()
             runOnIdle {
-                assertEquals("", requireNotNull(active).uiState.value.query, "Cancellation must not restore a previous visit's handle")
+                assertEquals(
+                    "",
+                    requireNotNull(active).uiState.value.query,
+                    "Cancellation must not restore a previous visit's handle",
+                )
                 assertEquals(null, handles.last().get<String>("journal_merge_operation"))
                 assertEquals(null, handles.last().get<String>("journal_merge_destination"))
                 assertEquals(3, created.size)

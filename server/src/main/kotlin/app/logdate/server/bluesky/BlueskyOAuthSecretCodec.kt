@@ -21,7 +21,8 @@ internal class BlueskyOAuthSecretCodec(
         serializer: SerializationStrategy<T>,
     ): String {
         val envelope = BoundSecret(store = store, key = key, payload = json.encodeToJsonElement(serializer, value))
-        return cipher.encrypt(json.encodeToString(BoundSecret.serializer(), envelope).encodeToByteArray(), context(store, key))
+        return cipher
+            .encrypt(json.encodeToString(BoundSecret.serializer(), envelope).encodeToByteArray(), context(store, key))
     }
 
     fun <T> decrypt(
@@ -31,7 +32,12 @@ internal class BlueskyOAuthSecretCodec(
         serializer: DeserializationStrategy<T>,
     ): T =
         try {
-            val envelope = json.decodeFromString(BoundSecret.serializer(), cipher.decrypt(encrypted, context(store, key)).decodeToString())
+            val envelope =
+                json
+                    .decodeFromString(
+                        BoundSecret.serializer(),
+                        cipher.decrypt(encrypted, context(store, key)).decodeToString(),
+                    )
             require(envelope.version == 1 && envelope.store == store && envelope.key == key)
             json.decodeFromJsonElement(serializer, envelope.payload)
         } catch (_: Exception) {

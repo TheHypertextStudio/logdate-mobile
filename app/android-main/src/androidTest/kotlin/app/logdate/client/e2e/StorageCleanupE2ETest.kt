@@ -123,10 +123,18 @@ class StorageCleanupE2ETest {
                     index,
                     file,
                     ->
-                    JournalNote.Image(creationTimestamp = now - (index + 1).days, lastUpdated = now, mediaRef = file.absolutePath)
+                    JournalNote
+                        .Image(
+                            creationTimestamp = now - (index + 1).days,
+                            lastUpdated = now,
+                            mediaRef = file.absolutePath,
+                        )
                 }
             videos =
-                listOf("storage/garden-walk.mp4" to 3_000L, "recovery/proof.mp4" to 1_000L).mapIndexed { index, (asset, length) ->
+                listOf("storage/garden-walk.mp4" to 3_000L, "recovery/proof.mp4" to 1_000L).mapIndexed {
+                    index,
+                    (asset, length),
+                    ->
                     JournalNote.Video(
                         creationTimestamp = now - (index + 10).days,
                         lastUpdated = now,
@@ -260,7 +268,10 @@ class StorageCleanupE2ETest {
 
             compose.onNodeWithText("Clean up photos").assertDoesNotExist()
             compose.onNodeWithText("Open Library").assertIsDisplayed()
-            assertNull(seeded.firstOrNull { runBlocking { notes.getNoteById(it.uid) } == null }, "Nothing is deleted by looking")
+            assertNull(
+                seeded.firstOrNull { runBlocking { notes.getNoteById(it.uid) } == null },
+                "Nothing is deleted by looking",
+            )
         }
 
     private fun showApp() {
@@ -394,11 +405,16 @@ class StorageCleanupE2ETest {
                 CloudStorageCategoryUsage(CloudObjectType.VOICE_NOTES, recordings.sumOf(::bytesOf), recordings.size),
                 CloudStorageCategoryUsage(CloudObjectType.TEXT_NOTES, entries.sumOf(::bytesOf), entries.size),
             )
-        return CloudStorageQuota(totalBytes = INCLUDED_BYTES, usedBytes = categories.sumOf { it.sizeBytes }, categories = categories)
+        return CloudStorageQuota(
+            totalBytes = INCLUDED_BYTES,
+            usedBytes = categories.sumOf { it.sizeBytes },
+            categories = categories,
+        )
     }
 
     /** The order the Storage card lists the kinds in. */
-    private fun kindsLargestFirst(): List<CloudObjectType> = usage().categories.sortedByDescending { it.sizeBytes }.map { it.category }
+    private fun kindsLargestFirst(): List<CloudObjectType> =
+        usage().categories.sortedByDescending { it.sizeBytes }.map { it.category }
 
     /** A beta member on the base plan, storing what is on this device. */
     private class PlanOnDevice(

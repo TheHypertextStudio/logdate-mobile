@@ -64,7 +64,9 @@ interface JournalContentDao {
     /**
      * Checks if a piece of content is associated with a journal.
      */
-    @Query("SELECT EXISTS(SELECT 1 FROM journal_content_links WHERE journal_id = :journalId AND content_id = :contentId)")
+    @Query(
+        "SELECT EXISTS(SELECT 1 FROM journal_content_links WHERE journal_id = :journalId AND content_id = :contentId)",
+    )
     suspend fun isContentInJournal(
         journalId: Uuid,
         contentId: Uuid,

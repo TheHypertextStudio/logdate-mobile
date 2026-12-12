@@ -96,7 +96,8 @@ class OAuthAccessTokenService(
 
     private fun decodeJson(segment: String): String = String(base64UrlDecode(segment), StandardCharsets.UTF_8)
 
-    private fun base64UrlEncode(bytes: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+    private fun base64UrlEncode(bytes: ByteArray): String =
+        Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
 
     private fun base64UrlDecode(value: String): ByteArray {
         val padding = "=".repeat((4 - value.length % 4) % 4)

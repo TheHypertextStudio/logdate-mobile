@@ -108,11 +108,31 @@ internal fun watchDeviceDescription(status: WatchStatus?): String =
 
         is WatchStatus.NeedsAttention -> {
             when (val issue = status.issue) {
-                WatchIssue.AppNotResponding -> stringResource(Res.string.watch_issue_not_responding_title, status.watchName)
-                WatchIssue.SetUpAgain -> stringResource(Res.string.watch_attention_set_up_again)
-                is WatchIssue.CapturesNotSent -> stringResource(Res.string.watch_attention_not_sent, issue.count)
-                is WatchIssue.WatchUpdateRequired -> stringResource(Res.string.watch_setup_update_watch_title, status.watchName)
-                is WatchIssue.PhoneUpdateRequired -> stringResource(Res.string.watch_setup_update_phone_title)
+                WatchIssue.AppNotResponding -> {
+                    stringResource(
+                        Res.string.watch_issue_not_responding_title,
+                        status.watchName,
+                    )
+                }
+
+                WatchIssue.SetUpAgain -> {
+                    stringResource(Res.string.watch_attention_set_up_again)
+                }
+
+                is WatchIssue.CapturesNotSent -> {
+                    stringResource(Res.string.watch_attention_not_sent, issue.count)
+                }
+
+                is WatchIssue.WatchUpdateRequired -> {
+                    stringResource(
+                        Res.string.watch_setup_update_watch_title,
+                        status.watchName,
+                    )
+                }
+
+                is WatchIssue.PhoneUpdateRequired -> {
+                    stringResource(Res.string.watch_setup_update_phone_title)
+                }
             }
         }
 

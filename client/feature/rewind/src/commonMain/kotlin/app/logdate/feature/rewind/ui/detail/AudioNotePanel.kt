@@ -144,7 +144,9 @@ fun AudioNotePanel(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 if (isPlaying) PlatformIcons.pause() else PlatformIcons.play(),
-                                stringResource(if (isPlaying) Res.string.rewind_pause_audio else Res.string.rewind_play_audio),
+                                stringResource(
+                                    if (isPlaying) Res.string.rewind_pause_audio else Res.string.rewind_play_audio,
+                                ),
                                 tint = Color.White,
                                 modifier = Modifier.size(28.dp),
                             )

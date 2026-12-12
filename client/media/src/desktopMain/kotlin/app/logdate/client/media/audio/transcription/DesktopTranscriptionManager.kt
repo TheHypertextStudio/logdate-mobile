@@ -15,5 +15,7 @@ class DesktopTranscriptionManager(
         service = transcriptionService,
         repository = repository,
         scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-        fileExists = { uri -> runCatching { (if (uri.startsWith("file:")) File(URI(uri)) else File(uri)).isFile }.getOrDefault(false) },
+        fileExists = { uri ->
+            runCatching { (if (uri.startsWith("file:")) File(URI(uri)) else File(uri)).isFile }.getOrDefault(false)
+        },
     )

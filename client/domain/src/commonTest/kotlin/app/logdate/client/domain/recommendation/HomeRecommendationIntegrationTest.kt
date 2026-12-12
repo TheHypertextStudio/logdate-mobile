@@ -340,7 +340,8 @@ class HomeRecommendationIntegrationTest {
             floatFlows.clear()
         }
 
-        override fun observeString(key: String): Flow<String?> = stringFlows.getOrPut(key) { MutableStateFlow(store[key] as? String) }
+        override fun observeString(key: String): Flow<String?> =
+            stringFlows.getOrPut(key) { MutableStateFlow(store[key] as? String) }
 
         override fun observeBoolean(
             key: String,

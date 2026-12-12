@@ -12,7 +12,9 @@ internal fun retainedJournalHasInterruptedPreparation(
     if (!authorityFile.exists()) return false
     check(authorityFile.isFile && authorityFile.length() == 36L) { "Local retention intent is invalid" }
     val token = authorityFile.readText()
-    check(runCatching { Uuid.parse(token).toString() == token }.getOrDefault(false)) { "Local retention intent is invalid" }
+    check(runCatching { Uuid.parse(token).toString() == token }.getOrDefault(false)) {
+        "Local retention intent is invalid"
+    }
     check(!acceptedWorkingFile.exists()) { "A missing working session must preserve its retained custody" }
     check(!retainedDirectory.exists() || retainedDirectory.listFiles()?.isEmpty() == true) {
         "Existing retained journal custody requires its original session"

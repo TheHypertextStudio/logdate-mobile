@@ -44,7 +44,10 @@ internal class NativePrivacyRepairDelivery(
             if (active == null) {
                 intent.resume()
                 if (!isProtectedUnknownDelivery()) return@bounded false
-                val identity = checkNotNull(detector.capturePrivacyRepairIdentity()) { "Native privacy delivery identity is unavailable" }
+                val identity =
+                    checkNotNull(detector.capturePrivacyRepairIdentity()) {
+                        "Native privacy delivery identity is unavailable"
+                    }
                 active = Incoming(identity, Uuid.random().toString(), protectedInventory())
             }
             val incoming = checkNotNull(active)
@@ -85,12 +88,19 @@ internal class NativePrivacyRepairDelivery(
 
     private suspend fun isProtectedUnknownDelivery(): Boolean =
         detector.hasCompletedNativeRestoreDelivery() &&
-            (detector.hasMissingNativePrivacyPayload() || !NativeRestorePrivacyPolicy.hasKnownPrivacyMetadata(preferences.data.first()))
+            (
+                detector.hasMissingNativePrivacyPayload() ||
+                    !NativeRestorePrivacyPolicy.hasKnownPrivacyMetadata(preferences.data.first())
+            )
 
     private fun requireCurrent(incoming: Incoming) {
         val current = checkNotNull(detector.capturePrivacyRepairIdentity())
-        check(nativePrivacyRepairIdentityMayAdvance(incoming.identity, current)) { "Privacy source belongs to another native delivery" }
-        check(protectedInventory() == incoming.protected) { "Protected journal changed while receiving its privacy metadata" }
+        check(nativePrivacyRepairIdentityMayAdvance(incoming.identity, current)) {
+            "Privacy source belongs to another native delivery"
+        }
+        check(protectedInventory() == incoming.protected) {
+            "Protected journal changed while receiving its privacy metadata"
+        }
     }
 
     private fun <T> bounded(block: suspend () -> T): T = runBlocking(Dispatchers.IO) { withTimeout(15_000) { block() } }
@@ -109,7 +119,9 @@ internal fun verifiedNativePrivacyRepairCohort(
             revisions.single().file
         } else {
             val expected = protected[path]
-            check(isNativePrivacyRepairProtectedPath(path) && expected != null) { "Privacy source has ambiguous path revisions" }
+            check(isNativePrivacyRepairProtectedPath(path) && expected != null) {
+                "Privacy source has ambiguous path revisions"
+            }
             checkNotNull(revisions.singleOrNull { retainedJournalChecksum(it.file) == expected }) {
                 "No unique source revision matches the protected journal"
             }.file
@@ -125,7 +137,8 @@ internal suspend fun readNativePrivacyRepairCohortPreferences(
     read: suspend (File) -> Preferences,
 ): Preferences {
     val files = verifiedNativePrivacyRepairCohort(custody, id, hash, protected)
-    val snapshot = read(checkNotNull(files["files/logdate.preferences_pb"]) { "Incoming privacy preferences are missing" })
+    val snapshot =
+        read(checkNotNull(files["files/logdate.preferences_pb"]) { "Incoming privacy preferences are missing" })
     verifiedNativePrivacyRepairCohort(custody, id, hash, protected)
     return snapshot
 }

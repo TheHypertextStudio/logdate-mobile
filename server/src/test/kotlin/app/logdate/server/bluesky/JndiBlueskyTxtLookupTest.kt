@@ -66,7 +66,8 @@ class JndiBlueskyTxtLookupTest {
                     add("\"value with spaces\" \" and a quote \\\"\"")
                     add("\"\" untouched")
                 }
-            every { context.getAttributes(any<String>(), capture(names)) } returns BasicAttributes().apply { put(values) }
+            every { context.getAttributes(any<String>(), capture(names)) } returns
+                BasicAttributes().apply { put(values) }
             assertEquals(
                 listOf(
                     "did=did:plc:abcdefghijklmnopqrstuvwx",
@@ -99,13 +100,15 @@ class JndiBlueskyTxtLookupTest {
         runBlocking<Unit> {
             for (value in listOf("\"unterminated", "raw\"quote", "\"bad\\q\"", "x".repeat(4097))) {
                 val context = context()
-                every { context.getAttributes(any<String>(), any<Array<String>>()) } returns BasicAttributes("TXT", value)
+                every { context.getAttributes(any<String>(), any<Array<String>>()) } returns
+                    BasicAttributes("TXT", value)
                 assertFailsWith<BlueskyInvalidDnsAnswer> { JndiBlueskyTxtLookup { context }.records(NAME) }
                 verify(exactly = 1) { context.close() }
             }
             val context = context()
             val many = BasicAttribute("TXT").apply { repeat(129) { add("different-$it") } }
-            every { context.getAttributes(any<String>(), any<Array<String>>()) } returns BasicAttributes().apply { put(many) }
+            every { context.getAttributes(any<String>(), any<Array<String>>()) } returns
+                BasicAttributes().apply { put(many) }
             assertFailsWith<BlueskyInvalidDnsAnswer> { JndiBlueskyTxtLookup { context }.records(NAME) }
             verify(exactly = 1) { context.close() }
         }
@@ -119,7 +122,12 @@ class JndiBlueskyTxtLookupTest {
                     created++
                     context()
                 }
-            for (name in listOf("ldap://host.local", "alice.example.com", "_atproto.alice.local", "_atproto.alice.example.com/path")) {
+            for (name in listOf(
+                "ldap://host.local",
+                "alice.example.com",
+                "_atproto.alice.local",
+                "_atproto.alice.example.com/path",
+            )) {
                 assertFailsWith<IllegalArgumentException> { lookup.records(name) }
             }
             assertEquals(0, created)

@@ -747,10 +747,15 @@ class AuthV1RoutesTest {
             client.post("/api/v1/auth/me/passkeys/complete") {
                 header("Authorization", "Bearer ${auth.accessToken}")
                 contentType(ContentType.Application.Json)
-                setBody(addPasskeyCompleteBody(challenge = challenge, credentialId = "Y3JlZC1ibGFuaw", nickname = "   "))
+                setBody(
+                    addPasskeyCompleteBody(challenge = challenge, credentialId = "Y3JlZC1ibGFuaw", nickname = "   "),
+                )
             }
 
-            assertEquals(nicknameOf("Y3JlZC1ibGFuay1wcmltYXJ5", auth.accessToken), nicknameOf("Y3JlZC1ibGFuaw", auth.accessToken))
+            assertEquals(
+                nicknameOf("Y3JlZC1ibGFuay1wcmltYXJ5", auth.accessToken),
+                nicknameOf("Y3JlZC1ibGFuaw", auth.accessToken),
+            )
         }
 
     @Test

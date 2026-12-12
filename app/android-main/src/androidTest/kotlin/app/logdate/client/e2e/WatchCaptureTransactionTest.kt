@@ -136,7 +136,8 @@ class WatchCaptureTransactionTest {
     @Test
     fun linkChangeAfterUpdateQueueingRollsBackBothWrites() =
         runBlocking {
-            val original = note.copy(content = "Original", lastUpdated = Instant.fromEpochMilliseconds(3), syncVersion = 7)
+            val original =
+                note.copy(content = "Original", lastUpdated = Instant.fromEpochMilliseconds(3), syncVersion = 7)
             repository.createFromSync(original)
             val interrupted =
                 object : SyncMetadataService by outbox {
@@ -159,7 +160,10 @@ class WatchCaptureTransactionTest {
     @Test
     fun newerWatchEditKeepsServerVersionAndQueuesBackup() =
         runBlocking {
-            repository.createFromSync(note.copy(content = "Original", lastUpdated = Instant.fromEpochMilliseconds(3), syncVersion = 7))
+            repository
+                .createFromSync(
+                    note.copy(content = "Original", lastUpdated = Instant.fromEpochMilliseconds(3), syncVersion = 7),
+                )
             writer().createFromSync(note)
             assertEquals(note.copy(syncVersion = 7), repository.getNoteById(note.uid))
             assertEquals(PendingOperation.UPDATE, outbox.getPendingUploads(EntityType.NOTE).single().operation)
@@ -172,12 +176,17 @@ class WatchCaptureTransactionTest {
             val provenance = WatchCaptureProvenance(database.peerDeliveryDao())
             coroutineScope {
                 listOf(9L, 3L, 7L, 1L, 5L).forEach { version ->
-                    launch(Dispatchers.Default) { provenance.remember(note.copy(lastUpdated = Instant.fromEpochMilliseconds(version))) }
+                    launch(Dispatchers.Default) {
+                        provenance.remember(note.copy(lastUpdated = Instant.fromEpochMilliseconds(version)))
+                    }
                 }
             }
             assertEquals(
                 9L,
-                database.peerDeliveryDao().get(WatchCaptureProvenance.SCOPE, "FROM_WATCH", "NOTE", note.uid.toString())?.contentVersion,
+                database
+                    .peerDeliveryDao()
+                    .get(WatchCaptureProvenance.SCOPE, "FROM_WATCH", "NOTE", note.uid.toString())
+                    ?.contentVersion,
             )
         }
 
@@ -291,7 +300,16 @@ class WatchCaptureTransactionTest {
                     RoomSyncTransactionManager(database).withTransaction {
                         database.textNoteDao().getAll()
                         competing =
-                            scope.async { ledger.track(peer.ledgerScope, DeliveryDirection.FROM_WATCH, EntityType.NOTE, "competing", 1) }
+                            scope.async {
+                                ledger
+                                    .track(
+                                        peer.ledgerScope,
+                                        DeliveryDirection.FROM_WATCH,
+                                        EntityType.NOTE,
+                                        "competing",
+                                        1,
+                                    )
+                            }
                         started.await()
                         remover(dao = observed).remove(peer, removalEnvelope())
                     }

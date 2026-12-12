@@ -24,7 +24,11 @@ class AtprotoIdentityServiceTest {
                 AtprotoIdentityService(
                     accountRepository = accountRepository,
                     signingKeyService = SigningKeyService(InMemorySigningKeyRepository(), "test-kek"),
-                    config = AtprotoIdentityConfig(handleDomain = "logdate.app", pdsServiceEndpoint = "https://logdate.app"),
+                    config =
+                        AtprotoIdentityConfig(
+                            handleDomain = "logdate.app",
+                            pdsServiceEndpoint = "https://logdate.app",
+                        ),
                 )
             val account =
                 accountRepository.save(
@@ -54,7 +58,11 @@ class AtprotoIdentityServiceTest {
                 AtprotoIdentityService(
                     accountRepository = accountRepository,
                     signingKeyService = SigningKeyService(InMemorySigningKeyRepository(), "test-kek"),
-                    config = AtprotoIdentityConfig(handleDomain = "LogDate.App.", pdsServiceEndpoint = "https://logdate.app"),
+                    config =
+                        AtprotoIdentityConfig(
+                            handleDomain = "LogDate.App.",
+                            pdsServiceEndpoint = "https://logdate.app",
+                        ),
                 )
             val ensured =
                 service.ensureIdentity(
@@ -81,7 +89,11 @@ class AtprotoIdentityServiceTest {
                 AtprotoIdentityService(
                     accountRepository = accountRepository,
                     signingKeyService = SigningKeyService(InMemorySigningKeyRepository(), "test-kek"),
-                    config = AtprotoIdentityConfig(handleDomain = "logdate.app", pdsServiceEndpoint = "https://logdate.app"),
+                    config =
+                        AtprotoIdentityConfig(
+                            handleDomain = "logdate.app",
+                            pdsServiceEndpoint = "https://logdate.app",
+                        ),
                 )
             val first =
                 accountRepository.save(
@@ -121,7 +133,11 @@ class AtprotoIdentityServiceTest {
                 AtprotoIdentityService(
                     accountRepository = accountRepository,
                     signingKeyService = signingKeyService,
-                    config = AtprotoIdentityConfig(handleDomain = "logdate.app", pdsServiceEndpoint = "https://logdate.app"),
+                    config =
+                        AtprotoIdentityConfig(
+                            handleDomain = "logdate.app",
+                            pdsServiceEndpoint = "https://logdate.app",
+                        ),
                 )
             val canonical =
                 accountRepository.save(
@@ -166,7 +182,11 @@ class AtprotoIdentityServiceTest {
                 AtprotoIdentityService(
                     accountRepository = accountRepository,
                     signingKeyService = SigningKeyService(InMemorySigningKeyRepository(), "test-kek"),
-                    config = AtprotoIdentityConfig(handleDomain = "logdate.app", pdsServiceEndpoint = "https://logdate.app"),
+                    config =
+                        AtprotoIdentityConfig(
+                            handleDomain = "logdate.app",
+                            pdsServiceEndpoint = "https://logdate.app",
+                        ),
                 )
             val mixedCase =
                 accountRepository.save(
@@ -227,7 +247,11 @@ class AtprotoIdentityServiceTest {
                 AtprotoIdentityService(
                     accountRepository = accountRepository,
                     signingKeyService = SigningKeyService(InMemorySigningKeyRepository(), "test-kek"),
-                    config = AtprotoIdentityConfig(handleDomain = "logdate.app", pdsServiceEndpoint = "https://logdate.app"),
+                    config =
+                        AtprotoIdentityConfig(
+                            handleDomain = "logdate.app",
+                            pdsServiceEndpoint = "https://logdate.app",
+                        ),
                 )
             val saved =
                 accountRepository.save(
@@ -240,7 +264,10 @@ class AtprotoIdentityServiceTest {
                 )
 
             assertEquals(listOf(saved.id), service.accountsMissingIdentity().map { it.id })
-            assertEquals(IdentityBackfillResult(provisioned = 1, skipped = 0, failed = 0), service.backfillMissingIdentities())
+            assertEquals(
+                IdentityBackfillResult(provisioned = 1, skipped = 0, failed = 0),
+                service.backfillMissingIdentities(),
+            )
             assertEquals(emptyList(), service.accountsMissingIdentity())
 
             val backfilled = accountRepository.findById(saved.id)

@@ -77,8 +77,16 @@ fun WatchTilesScreen(onBack: () -> Unit) {
                     Res.string.watch_v2_campfire,
                     Res.string.watch_v2_campfire_provider,
                 )
-                ComplicationProvider(Res.drawable.watch_provider_record, Res.string.watch_v2_record, Res.string.watch_v2_record_provider)
-                ComplicationProvider(Res.drawable.watch_provider_mark, Res.string.watch_v2_mark, Res.string.watch_v2_mark_provider)
+                ComplicationProvider(
+                    Res.drawable.watch_provider_record,
+                    Res.string.watch_v2_record,
+                    Res.string.watch_v2_record_provider,
+                )
+                ComplicationProvider(
+                    Res.drawable.watch_provider_mark,
+                    Res.string.watch_v2_mark,
+                    Res.string.watch_v2_mark_provider,
+                )
                 SimpleSettingsItem(
                     stringResource(Res.string.watch_v2_tiles_anniversary),
                     stringResource(Res.string.watch_v2_memory_provider),

@@ -15,7 +15,9 @@ public class LosslessSealedPayload(
     public val value: JsonObject = JsonObject(value.toMap())
 
     init {
-        if (listOf("collection", "rkey").any { (value[it] as? JsonPrimitive)?.isString != true } || "record" !in value) {
+        if (listOf("collection", "rkey").any { (value[it] as? JsonPrimitive)?.isString != true } ||
+            "record" !in value
+        ) {
             throw SealedRecordException("The sealed payload is unsupported")
         }
     }
@@ -51,7 +53,9 @@ public object LosslessSealedRecordCodec {
         protect {
             val bytes = SealedPadding.unpad(SealedRecordCodec.decryptPadded(keys, space, author, sealedRkey, record))
             SealedPayloadCbor.validate(bytes)
-            val value = DagCborCodec.decode(bytes) as? JsonObject ?: throw SealedRecordException("The sealed payload is unsupported")
+            val value =
+                DagCborCodec.decode(bytes) as? JsonObject
+                    ?: throw SealedRecordException("The sealed payload is unsupported")
             val payload = LosslessSealedPayload(value)
             if (SealedRecordCodec.sealedRkey(keys, payload.collection, payload.rkey) != sealedRkey) {
                 throw SealedRecordException("The sealed key doesn't match the record inside")

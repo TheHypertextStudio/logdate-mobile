@@ -19,7 +19,8 @@ import kotlin.uuid.Uuid
 
 class StreamingManagedMediaImportSourceTest {
     private val directory =
-        Path(SystemTemporaryDirectory, "logdate-streaming-stage-${Uuid.random()}").also(SystemFileSystem::createDirectories)
+        Path(SystemTemporaryDirectory, "logdate-streaming-stage-${Uuid.random()}")
+            .also(SystemFileSystem::createDirectories)
 
     @AfterTest
     fun removeDirectory() {
@@ -33,14 +34,19 @@ class StreamingManagedMediaImportSourceTest {
             val bytes = ByteArray(200_000) { (it % 251).toByte() }
             val media =
                 OpenOnlyMediaManager {
-                    MediaFileSource("clip.mov", "video/quicktime", bytes.size.toLong()) { Buffer().apply { write(bytes) } }
+                    MediaFileSource("clip.mov", "video/quicktime", bytes.size.toLong()) {
+                        Buffer().apply { write(bytes) }
+                    }
                 }
 
             val staged = StreamingManagedMediaImportSource(media, directory.toString()).stage("ph://clip")
 
             assertEquals("clip.mov", staged.fileName)
             assertEquals("video/quicktime", staged.mimeType)
-            assertContentEquals(bytes, SystemFileSystem.source(Path(staged.sourceFilePath)).buffered().use { it.readByteArray() })
+            assertContentEquals(
+                bytes,
+                SystemFileSystem.source(Path(staged.sourceFilePath)).buffered().use { it.readByteArray() },
+            )
             assertEquals(0, media.readCount)
         }
 

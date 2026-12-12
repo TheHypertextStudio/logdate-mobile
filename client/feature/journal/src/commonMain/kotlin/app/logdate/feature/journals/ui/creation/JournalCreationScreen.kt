@@ -150,7 +150,10 @@ fun JournalCreationScreenContent(
                 title = { Text(stringResource(Res.string.new_journal)) },
                 navigationIcon = {
                     IconButton(onClick = { onGoBack() }) {
-                        Icon(Icons.AutoMirrored.Default.ArrowBack, contentDescription = stringResource(UiRes.string.common_back))
+                        Icon(
+                            Icons.AutoMirrored.Default.ArrowBack,
+                            contentDescription = stringResource(UiRes.string.common_back),
+                        )
                     }
                 },
             )

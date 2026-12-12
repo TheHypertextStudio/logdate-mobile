@@ -32,10 +32,15 @@ class NativeAccountBackupAgent : NativeBackupAgent() {
         if (databaseFiles.isEmpty()) return
         val keys =
             readRetainedDatabasePassphrases(
-                listOfNotNull(files["files/db_recovery/passphrase_backup"], files["files/db_recovery/working_passphrase_backup"]),
+                listOfNotNull(
+                    files["files/db_recovery/passphrase_backup"],
+                    files["files/db_recovery/working_passphrase_backup"],
+                ),
             )
         try {
-            checkNotNull(openRetainedDatabaseCopy(this, databaseFiles, keys, File(noBackupFilesDir, "privacy-repair-validation"))) {
+            checkNotNull(
+                openRetainedDatabaseCopy(this, databaseFiles, keys, File(noBackupFilesDir, "privacy-repair-validation")),
+            ) {
                 "Incoming native privacy metadata cannot validate the retained encrypted journal"
             }.use { }
         } finally {
@@ -64,7 +69,9 @@ class NativeAccountBackupAgent : NativeBackupAgent() {
     override fun backupNativeIosTransfer(data: FullBackupDataOutput) {
         runBlocking {
             AndroidMediaClaimFence(noBackupFilesDir).withClaim {
-                NativeIosTransferSender(this@NativeAccountBackupAgent, journalTransfer).send(data.transportFlags) { file ->
+                NativeIosTransferSender(this@NativeAccountBackupAgent, journalTransfer).send(data.transportFlags) {
+                    file,
+                    ->
                     fullBackupFile(file, data)
                 }
             }

@@ -9,10 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "name",
-          "createdAt"
-        ],
+        "required": ["name", "createdAt"],
         "properties": {
           "name": {
             "type": "string",
@@ -46,11 +43,7 @@
           },
           "origin": {
             "type": "string",
-            "knownValues": [
-              "manual",
-              "contact",
-              "inference"
-            ],
+            "knownValues": ["manual", "contact", "inference"],
             "description": "How the person was first added."
           },
           "connection": {

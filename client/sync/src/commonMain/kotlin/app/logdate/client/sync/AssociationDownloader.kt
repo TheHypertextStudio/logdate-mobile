@@ -84,7 +84,8 @@ internal class AssociationDownloader(
                     tokenRefresher
                         .withFreshToken(
                             { token ->
-                                cloudAssociationDataSource.getAssociationChanges(token, cursor, SyncDownloader.SYNC_PAGE_SIZE)
+                                cloudAssociationDataSource
+                                    .getAssociationChanges(token, cursor, SyncDownloader.SYNC_PAGE_SIZE)
                             },
                             "getAssociationChanges",
                         ).getOrThrow()
@@ -192,7 +193,8 @@ internal class AssociationDownloader(
             transactionManager.withTransaction {
                 ensureScope(selected)
                 val idsToRemove = requireNotNull(ids) { "A membership deletion must name a journal and an entry" }
-                val local = syncMetadataService.getPendingUploads(EntityType.ASSOCIATION).firstOrNull { it.entityId == key }
+                val local =
+                    syncMetadataService.getPendingUploads(EntityType.ASSOCIATION).firstOrNull { it.entityId == key }
                 if (local != null && local.operation != PendingOperation.DELETE) {
                     downloadEngine.preserveDeletionConflict(EntityType.ASSOCIATION, key)
                     tally.conflicts++
@@ -217,7 +219,8 @@ internal class AssociationDownloader(
         } catch (error: Exception) {
             throwIfDeviceBlocked(error)
             staged.settleFailed(key)
-            tally.errors += SyncError(SyncErrorType.UNKNOWN_ERROR, "Failed to remove remote relationship", cause = error)
+            tally.errors +=
+                SyncError(SyncErrorType.UNKNOWN_ERROR, "Failed to remove remote relationship", cause = error)
             Napier.e("Failed to remove remote relationship: ${error::class.simpleName}")
         }
     }
@@ -260,7 +263,11 @@ internal class AssociationDownloader(
     ) {
         val fetchFailure = downloadInbox?.fetchFailure("ASSOCIATION")
         if (fetchFailure != null && fetchFailure != DiagnosticReason.NONE) {
-            tally.errors += SyncError(SyncErrorType.SERVER_ERROR, "Remote fetch failed; saved relationships are still being recovered")
+            tally.errors +=
+                SyncError(
+                    SyncErrorType.SERVER_ERROR,
+                    "Remote fetch failed; saved relationships are still being recovered",
+                )
         }
         val rows = downloadInbox?.pending("ASSOCIATION").orEmpty().associateBy { it.entityId }
         val context = PageContext(selected, selected?.let { downloadInbox?.captureDiagnosticSource(it) }, tally)
@@ -311,7 +318,8 @@ internal class AssociationDownloader(
                     source = context.capturedSource,
                 )
             }
-            context.tally.errors += SyncError(SyncErrorType.UNKNOWN_ERROR, "Failed to apply remote relationship", cause = error)
+            context.tally.errors +=
+                SyncError(SyncErrorType.UNKNOWN_ERROR, "Failed to apply remote relationship", cause = error)
             Napier.e("Failed to apply remote relationship: ${error::class.simpleName}")
         }
     }
@@ -326,9 +334,11 @@ internal class AssociationDownloader(
     ): Boolean =
         transactionManager.withTransaction {
             ensureScope(selected)
-            val pending = syncMetadataService.getPendingUploads(EntityType.ASSOCIATION).firstOrNull { it.entityId == key }
+            val pending =
+                syncMetadataService.getPendingUploads(EntityType.ASSOCIATION).firstOrNull { it.entityId == key }
             val hasPending = pending != null
-            val matchingDelete = deletion && pending?.operation == app.logdate.client.sync.metadata.PendingOperation.DELETE
+            val matchingDelete =
+                deletion && pending?.operation == app.logdate.client.sync.metadata.PendingOperation.DELETE
             if (matchingDelete) {
                 check(
                     syncMetadataService.settleIfCurrent(
@@ -378,14 +388,19 @@ internal class AssociationDownloader(
         for (failure in failures) {
             ensureScope(selected)
             if (selected != null) {
-                downloadInbox?.failed("ASSOCIATION", failure.entityId, failure.reason.name, failure.serverVersion, selected)
+                downloadInbox
+                    ?.failed("ASSOCIATION", failure.entityId, failure.reason.name, failure.serverVersion, selected)
             }
             errors += SyncError(SyncErrorType.UNKNOWN_ERROR, "Remote relationship remains queued for recovery")
         }
     }
 
     private fun ensureScope(selected: DownloadScope?) {
-        if (selected != null && selected != downloadInbox?.currentScope()) throw CancellationException("Download scope changed")
+        if (selected != null &&
+            selected != downloadInbox?.currentScope()
+        ) {
+            throw CancellationException("Download scope changed")
+        }
     }
 
     private fun recordApply(

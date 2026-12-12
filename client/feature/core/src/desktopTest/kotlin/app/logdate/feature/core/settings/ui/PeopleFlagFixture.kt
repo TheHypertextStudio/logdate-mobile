@@ -49,7 +49,8 @@ internal class StoredPeopleFlag(
 }
 
 /** The app's feature switches over [flags], following the stored values as soon as they change. */
-internal fun featureSwitches(flags: FeatureFlagStore): FeatureSwitches = FeatureSwitches(flags, CoroutineScope(Dispatchers.Unconfined))
+internal fun featureSwitches(flags: FeatureFlagStore): FeatureSwitches =
+    FeatureSwitches(flags, CoroutineScope(Dispatchers.Unconfined))
 
 /** Hosts [content] under a resumed lifecycle, which lifecycle-aware collection needs before it reads. */
 @Composable

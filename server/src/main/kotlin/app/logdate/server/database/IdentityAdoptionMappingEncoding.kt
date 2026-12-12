@@ -73,15 +73,24 @@ private fun validateMapping(request: IdentityAdoptionMappingRequest) {
     val boundedKeys = request.source.key.all { part -> part.encodeToByteArray().size <= 4096 && '\u0000' !in part }
     stagingCheck(request.source.key.size in 1..4 && boundedKeys, IdentityAdoptionStagingFailure.INVALID_REQUEST)
     stagingCheck(request.sourceDigest.matches(Regex("[0-9a-f]{64}")), IdentityAdoptionStagingFailure.INVALID_REQUEST)
-    stagingCheck(request.targets.size <= 64 && request.media.size <= 128, IdentityAdoptionStagingFailure.INVALID_REQUEST)
+    stagingCheck(
+        request.targets.size <= 64 && request.media.size <= 128,
+        IdentityAdoptionStagingFailure.INVALID_REQUEST,
+    )
     val keys = request.targets.map { it.rkey }
     stagingCheck(keys == keys.distinct().sorted(), IdentityAdoptionStagingFailure.INVALID_REQUEST)
     for (target in request.targets) {
         val validKey = target.rkey.matches(Regex("[A-Za-z0-9._:~-]{1,512}")) && target.rkey !in setOf(".", "..")
-        stagingCheck(validKey && target.digest.matches(Regex("[0-9a-f]{64}")), IdentityAdoptionStagingFailure.INVALID_REQUEST)
+        stagingCheck(
+            validKey && target.digest.matches(Regex("[0-9a-f]{64}")),
+            IdentityAdoptionStagingFailure.INVALID_REQUEST,
+        )
     }
     val boundedMedia = request.media.all { it.length in 1..255 && it.none(Char::isWhitespace) }
-    stagingCheck(request.media == request.media.distinct().sorted() && boundedMedia, IdentityAdoptionStagingFailure.INVALID_REQUEST)
+    stagingCheck(
+        request.media == request.media.distinct().sorted() && boundedMedia,
+        IdentityAdoptionStagingFailure.INVALID_REQUEST,
+    )
 }
 
 internal fun decodeIdentityAdoptionMapping(bytes: ByteArray): PreparedIdentityAdoptionMapping =
@@ -121,7 +130,9 @@ internal fun decodeIdentityAdoptionMapping(bytes: ByteArray): PreparedIdentityAd
                 targets,
                 (root.getValue("media") as JsonArray).map(::text),
             )
-        prepareIdentityAdoptionMapping(request).also { stagingCheck(it.body.contentEquals(bytes), IdentityAdoptionStagingFailure.CONFLICT) }
+        prepareIdentityAdoptionMapping(request).also {
+            stagingCheck(it.body.contentEquals(bytes), IdentityAdoptionStagingFailure.CONFLICT)
+        }
     } catch (_: Exception) {
         throw IdentityAdoptionStagingException(IdentityAdoptionStagingFailure.CONFLICT)
     }

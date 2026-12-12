@@ -59,7 +59,8 @@ class OAuthAuthorizationServiceTest {
                 )
             val nonceService = OAuthNonceService(clock = clock)
             val keyService = OAuthKeyService()
-            val accessTokenService = OAuthAccessTokenService(OAuthConfig(issuer = "https://logdate.app"), keyService, clock)
+            val accessTokenService =
+                OAuthAccessTokenService(OAuthConfig(issuer = "https://logdate.app"), keyService, clock)
             val dpopVerifier = OAuthDpopVerifier(clock = clock)
             val service =
                 OAuthAuthorizationService(
@@ -82,7 +83,13 @@ class OAuthAuthorizationServiceTest {
                     codeChallengeMethod = "S256",
                     state = "state-123",
                     loginHint = "alice.logdate.app",
-                    dpopProof = createDpopProof(clientKeyPair, "POST", "https://logdate.app/oauth/par", iat = clock.now().epochSeconds),
+                    dpopProof =
+                        createDpopProof(
+                            clientKeyPair,
+                            "POST",
+                            "https://logdate.app/oauth/par",
+                            iat = clock.now().epochSeconds,
+                        ),
                     htu = "https://logdate.app/oauth/par",
                 )
             val prompt = service.describeAuthorizationRequest(par.requestUri)
@@ -195,7 +202,8 @@ class OAuthAuthorizationServiceTest {
                 )
             val nonceService = OAuthNonceService(clock = clock)
             val keyService = OAuthKeyService()
-            val accessTokenService = OAuthAccessTokenService(OAuthConfig(issuer = "https://logdate.app"), keyService, clock)
+            val accessTokenService =
+                OAuthAccessTokenService(OAuthConfig(issuer = "https://logdate.app"), keyService, clock)
             val service =
                 OAuthAuthorizationService(
                     clientMetadataResolver = resolver,
@@ -358,7 +366,12 @@ class OAuthAuthorizationServiceTest {
                         HttpClient(
                             MockEngine {
                                 respond(
-                                    content = clientMetadataJson(clientId = clientId, redirectUri = redirectUri, scope = "atproto profile"),
+                                    content =
+                                        clientMetadataJson(
+                                            clientId = clientId,
+                                            redirectUri = redirectUri,
+                                            scope = "atproto profile",
+                                        ),
                                     status = HttpStatusCode.OK,
                                     headers = headersOf("Content-Type", ContentType.Application.Json.toString()),
                                 )
@@ -370,7 +383,12 @@ class OAuthAuthorizationServiceTest {
                 OAuthAuthorizationService(
                     clientMetadataResolver = resolver,
                     dpopVerifier = OAuthDpopVerifier(clock = clock),
-                    accessTokenService = OAuthAccessTokenService(OAuthConfig(issuer = "https://logdate.app"), OAuthKeyService(), clock),
+                    accessTokenService =
+                        OAuthAccessTokenService(
+                            OAuthConfig(issuer = "https://logdate.app"),
+                            OAuthKeyService(),
+                            clock,
+                        ),
                     nonceService = OAuthNonceService(clock = clock),
                     authorizationServerIssuer = "https://logdate.app",
                     clock = clock,
@@ -388,7 +406,13 @@ class OAuthAuthorizationServiceTest {
                         codeChallengeMethod = "plain",
                         state = null,
                         loginHint = null,
-                        dpopProof = createDpopProof(keyPair, "POST", "https://logdate.app/oauth/par", iat = clock.now().epochSeconds),
+                        dpopProof =
+                            createDpopProof(
+                                keyPair,
+                                "POST",
+                                "https://logdate.app/oauth/par",
+                                iat = clock.now().epochSeconds,
+                            ),
                         htu = "https://logdate.app/oauth/par",
                     )
                 }.exceptionOrNull(),
@@ -404,10 +428,17 @@ class OAuthAuthorizationServiceTest {
                     codeChallengeMethod = "S256",
                     state = null,
                     loginHint = "brie.logdate.app",
-                    dpopProof = createDpopProof(keyPair, "POST", "https://logdate.app/oauth/par", iat = clock.now().epochSeconds),
+                    dpopProof =
+                        createDpopProof(
+                            keyPair,
+                            "POST",
+                            "https://logdate.app/oauth/par",
+                            iat = clock.now().epochSeconds,
+                        ),
                     htu = "https://logdate.app/oauth/par",
                 )
-            val denial = service.completeAuthorization(par.requestUri, "did:plc:brie123", "brie.logdate.app", approved = false)
+            val denial =
+                service.completeAuthorization(par.requestUri, "did:plc:brie123", "brie.logdate.app", approved = false)
             assertTrue(denial.contains("access_denied"))
 
             val mismatchedLoginHint =
@@ -420,12 +451,24 @@ class OAuthAuthorizationServiceTest {
                     codeChallengeMethod = "S256",
                     state = null,
                     loginHint = "other.logdate.app",
-                    dpopProof = createDpopProof(keyPair, "POST", "https://logdate.app/oauth/par", iat = clock.now().epochSeconds),
+                    dpopProof =
+                        createDpopProof(
+                            keyPair,
+                            "POST",
+                            "https://logdate.app/oauth/par",
+                            iat = clock.now().epochSeconds,
+                        ),
                     htu = "https://logdate.app/oauth/par",
                 )
             assertIs<OAuthInvalidRequestException>(
                 runCatching {
-                    service.completeAuthorization(mismatchedLoginHint.requestUri, "did:plc:brie123", "brie.logdate.app", approved = true)
+                    service
+                        .completeAuthorization(
+                            mismatchedLoginHint.requestUri,
+                            "did:plc:brie123",
+                            "brie.logdate.app",
+                            approved = true,
+                        )
                 }.exceptionOrNull(),
             )
 
@@ -439,7 +482,13 @@ class OAuthAuthorizationServiceTest {
                     codeChallengeMethod = "S256",
                     state = null,
                     loginHint = null,
-                    dpopProof = createDpopProof(keyPair, "POST", "https://logdate.app/oauth/par", iat = clock.now().epochSeconds),
+                    dpopProof =
+                        createDpopProof(
+                            keyPair,
+                            "POST",
+                            "https://logdate.app/oauth/par",
+                            iat = clock.now().epochSeconds,
+                        ),
                     htu = "https://logdate.app/oauth/par",
                 )
             clock.nowValue += 6.minutes
@@ -478,7 +527,12 @@ class OAuthAuthorizationServiceTest {
                 OAuthAuthorizationService(
                     clientMetadataResolver = resolver,
                     dpopVerifier = OAuthDpopVerifier(clock = clock),
-                    accessTokenService = OAuthAccessTokenService(OAuthConfig(issuer = "https://logdate.app"), OAuthKeyService(), clock),
+                    accessTokenService =
+                        OAuthAccessTokenService(
+                            OAuthConfig(issuer = "https://logdate.app"),
+                            OAuthKeyService(),
+                            clock,
+                        ),
                     nonceService = nonceService,
                     authorizationServerIssuer = "https://logdate.app",
                     clock = clock,
@@ -497,7 +551,13 @@ class OAuthAuthorizationServiceTest {
                         codeChallengeMethod = "S256",
                         state = null,
                         loginHint = null,
-                        dpopProof = createDpopProof(keyPair, "POST", "https://logdate.app/oauth/par", iat = clock.now().epochSeconds),
+                        dpopProof =
+                            createDpopProof(
+                                keyPair,
+                                "POST",
+                                "https://logdate.app/oauth/par",
+                                iat = clock.now().epochSeconds,
+                            ),
                         htu = "https://logdate.app/oauth/par",
                     )
                 }.exceptionOrNull(),
@@ -513,7 +573,13 @@ class OAuthAuthorizationServiceTest {
                         codeChallengeMethod = "plain",
                         state = null,
                         loginHint = null,
-                        dpopProof = createDpopProof(keyPair, "POST", "https://logdate.app/oauth/par", iat = clock.now().epochSeconds),
+                        dpopProof =
+                            createDpopProof(
+                                keyPair,
+                                "POST",
+                                "https://logdate.app/oauth/par",
+                                iat = clock.now().epochSeconds,
+                            ),
                         htu = "https://logdate.app/oauth/par",
                     )
                 }.exceptionOrNull(),
@@ -529,7 +595,13 @@ class OAuthAuthorizationServiceTest {
                         codeChallengeMethod = "S256",
                         state = null,
                         loginHint = null,
-                        dpopProof = createDpopProof(keyPair, "POST", "https://logdate.app/oauth/par", iat = clock.now().epochSeconds),
+                        dpopProof =
+                            createDpopProof(
+                                keyPair,
+                                "POST",
+                                "https://logdate.app/oauth/par",
+                                iat = clock.now().epochSeconds,
+                            ),
                         htu = "https://logdate.app/oauth/par",
                     )
                 }.exceptionOrNull(),
@@ -545,7 +617,13 @@ class OAuthAuthorizationServiceTest {
                         codeChallengeMethod = "S256",
                         state = null,
                         loginHint = null,
-                        dpopProof = createDpopProof(keyPair, "POST", "https://logdate.app/oauth/par", iat = clock.now().epochSeconds),
+                        dpopProof =
+                            createDpopProof(
+                                keyPair,
+                                "POST",
+                                "https://logdate.app/oauth/par",
+                                iat = clock.now().epochSeconds,
+                            ),
                         htu = "https://logdate.app/oauth/par",
                     )
                 }.exceptionOrNull(),
@@ -561,7 +639,13 @@ class OAuthAuthorizationServiceTest {
                         codeChallengeMethod = "S256",
                         state = null,
                         loginHint = null,
-                        dpopProof = createDpopProof(keyPair, "POST", "https://logdate.app/oauth/par", iat = clock.now().epochSeconds),
+                        dpopProof =
+                            createDpopProof(
+                                keyPair,
+                                "POST",
+                                "https://logdate.app/oauth/par",
+                                iat = clock.now().epochSeconds,
+                            ),
                         htu = "https://logdate.app/oauth/par",
                     )
                 }.exceptionOrNull(),
@@ -577,10 +661,17 @@ class OAuthAuthorizationServiceTest {
                     codeChallengeMethod = "S256",
                     state = null,
                     loginHint = null,
-                    dpopProof = createDpopProof(keyPair, "POST", "https://logdate.app/oauth/par", iat = clock.now().epochSeconds),
+                    dpopProof =
+                        createDpopProof(
+                            keyPair,
+                            "POST",
+                            "https://logdate.app/oauth/par",
+                            iat = clock.now().epochSeconds,
+                        ),
                     htu = "https://logdate.app/oauth/par",
                 )
-            val redirect = service.completeAuthorization(par.requestUri, "did:plc:alice123", "alice.logdate.app", approved = true)
+            val redirect =
+                service.completeAuthorization(par.requestUri, "did:plc:alice123", "alice.logdate.app", approved = true)
             val code = redirect.substringAfter("code=").substringBefore('&')
 
             assertIs<OAuthInvalidGrantException>(
@@ -631,13 +722,23 @@ class OAuthAuthorizationServiceTest {
                     codeChallengeMethod = "S256",
                     state = null,
                     loginHint = null,
-                    dpopProof = createDpopProof(keyPair, "POST", "https://logdate.app/oauth/par", iat = clock.now().epochSeconds),
+                    dpopProof =
+                        createDpopProof(
+                            keyPair,
+                            "POST",
+                            "https://logdate.app/oauth/par",
+                            iat = clock.now().epochSeconds,
+                        ),
                     htu = "https://logdate.app/oauth/par",
                 )
             val mismatchCode =
                 service
-                    .completeAuthorization(mismatchPar.requestUri, "did:plc:alice123", "alice.logdate.app", approved = true)
-                    .substringAfter("code=")
+                    .completeAuthorization(
+                        mismatchPar.requestUri,
+                        "did:plc:alice123",
+                        "alice.logdate.app",
+                        approved = true,
+                    ).substringAfter("code=")
                     .substringBefore('&')
             assertIs<OAuthInvalidGrantException>(
                 runCatching {
@@ -669,7 +770,13 @@ class OAuthAuthorizationServiceTest {
                     codeChallengeMethod = "S256",
                     state = null,
                     loginHint = null,
-                    dpopProof = createDpopProof(keyPair, "POST", "https://logdate.app/oauth/par", iat = clock.now().epochSeconds),
+                    dpopProof =
+                        createDpopProof(
+                            keyPair,
+                            "POST",
+                            "https://logdate.app/oauth/par",
+                            iat = clock.now().epochSeconds,
+                        ),
                     htu = "https://logdate.app/oauth/par",
                 )
             val nextCode =
@@ -760,7 +867,12 @@ class OAuthAuthorizationServiceTest {
                 OAuthAuthorizationService(
                     clientMetadataResolver = resolver,
                     dpopVerifier = OAuthDpopVerifier(clock = clock),
-                    accessTokenService = OAuthAccessTokenService(OAuthConfig(issuer = "https://logdate.app"), OAuthKeyService(), clock),
+                    accessTokenService =
+                        OAuthAccessTokenService(
+                            OAuthConfig(issuer = "https://logdate.app"),
+                            OAuthKeyService(),
+                            clock,
+                        ),
                     nonceService = nonceService,
                     authorizationServerIssuer = "https://logdate.app",
                     clock = clock,
@@ -777,10 +889,17 @@ class OAuthAuthorizationServiceTest {
                     codeChallengeMethod = "S256",
                     state = null,
                     loginHint = null,
-                    dpopProof = createDpopProof(keyPair, "POST", "https://logdate.app/oauth/par", iat = clock.now().epochSeconds),
+                    dpopProof =
+                        createDpopProof(
+                            keyPair,
+                            "POST",
+                            "https://logdate.app/oauth/par",
+                            iat = clock.now().epochSeconds,
+                        ),
                     htu = "https://logdate.app/oauth/par",
                 )
-            val redirect = service.completeAuthorization(par.requestUri, "did:plc:alice123", "alice.logdate.app", approved = true)
+            val redirect =
+                service.completeAuthorization(par.requestUri, "did:plc:alice123", "alice.logdate.app", approved = true)
             val code = redirect.substringAfter("code=").substringBefore('&')
 
             assertIs<OAuthInvalidGrantException>(
@@ -813,7 +932,13 @@ class OAuthAuthorizationServiceTest {
                     codeChallengeMethod = "S256",
                     state = null,
                     loginHint = null,
-                    dpopProof = createDpopProof(keyPair, "POST", "https://logdate.app/oauth/par", iat = clock.now().epochSeconds),
+                    dpopProof =
+                        createDpopProof(
+                            keyPair,
+                            "POST",
+                            "https://logdate.app/oauth/par",
+                            iat = clock.now().epochSeconds,
+                        ),
                     htu = "https://logdate.app/oauth/par",
                 )
             val nextCode =
@@ -868,13 +993,23 @@ class OAuthAuthorizationServiceTest {
                     codeChallengeMethod = "S256",
                     state = "state",
                     loginHint = null,
-                    dpopProof = createDpopProof(keyPair, "POST", "https://logdate.app/oauth/par", iat = clock.now().epochSeconds),
+                    dpopProof =
+                        createDpopProof(
+                            keyPair,
+                            "POST",
+                            "https://logdate.app/oauth/par",
+                            iat = clock.now().epochSeconds,
+                        ),
                     htu = "https://logdate.app/oauth/par",
                 )
             val successCode =
                 service
-                    .completeAuthorization(successPar.requestUri, "did:plc:alice123", "alice.logdate.app", approved = true)
-                    .substringAfter("code=")
+                    .completeAuthorization(
+                        successPar.requestUri,
+                        "did:plc:alice123",
+                        "alice.logdate.app",
+                        approved = true,
+                    ).substringAfter("code=")
                     .substringBefore('&')
             val token =
                 service.exchangeAuthorizationCode(
@@ -946,7 +1081,16 @@ class OAuthAuthorizationServiceTest {
     @Test
     fun `authorization service covers blank verifier query separator and serializer models`() {
         val json = Json
-        val prompt = AuthorizationPrompt("urn:request", "client", "Client", "https://viewer.example.com/callback", "atproto", null, null)
+        val prompt =
+            AuthorizationPrompt(
+                "urn:request",
+                "client",
+                "Client",
+                "https://viewer.example.com/callback",
+                "atproto",
+                null,
+                null,
+            )
         val par = PushedAuthorizationResponse("urn:request", 300, "nonce")
         val token = OAuthTokenResponse("access", "DPoP", 3600, "refresh", "did:plc:alice123", "atproto")
         val authorizationCode =
@@ -982,7 +1126,11 @@ class OAuthAuthorizationServiceTest {
 
         assertEquals(
             prompt,
-            json.decodeFromString(AuthorizationPrompt.serializer(), json.encodeToString(AuthorizationPrompt.serializer(), prompt)),
+            json
+                .decodeFromString(
+                    AuthorizationPrompt.serializer(),
+                    json.encodeToString(AuthorizationPrompt.serializer(), prompt),
+                ),
         )
         assertEquals(
             par,
@@ -993,7 +1141,11 @@ class OAuthAuthorizationServiceTest {
         )
         assertEquals(
             token,
-            json.decodeFromString(OAuthTokenResponse.serializer(), json.encodeToString(OAuthTokenResponse.serializer(), token)),
+            json
+                .decodeFromString(
+                    OAuthTokenResponse.serializer(),
+                    json.encodeToString(OAuthTokenResponse.serializer(), token),
+                ),
         )
         assertEquals("urn:request", prompt.requestUri)
         assertEquals("Client", prompt.clientName)

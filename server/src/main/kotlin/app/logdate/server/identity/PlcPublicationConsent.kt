@@ -92,7 +92,9 @@ internal class PlcPublicationConsent(
                     ?.let { prepare(it, pending.review.operations) }
             if (review == null) {
                 writes.invalidate(pending.accountId, pending.reviewId)
-            } else if (writes.advance(pending.accountId, pending.reviewId, review, worker) == PlcPublicationOutcome.Inactive) {
+            } else if (writes.advance(pending.accountId, pending.reviewId, review, worker) ==
+                PlcPublicationOutcome.Inactive
+            ) {
                 writes.invalidate(pending.accountId, pending.reviewId)
             }
         }
@@ -126,7 +128,10 @@ internal class PlcPublicationConsent(
                 curve = curve,
                 payload = PlcEncoding.encodeUnsigned(transition),
             )
-        return prepare(account, operations + transition.signed(Base64.getUrlEncoder().withoutPadding().encodeToString(signature)))
+        return prepare(
+            account,
+            operations + transition.signed(Base64.getUrlEncoder().withoutPadding().encodeToString(signature)),
+        )
     }
 
     private fun prepare(
@@ -139,7 +144,8 @@ internal class PlcPublicationConsent(
         val signingKey = account.signingKeyPublic ?: return null
         val recoveryKey = account.plcRecoveryDidKey ?: return null
         return try {
-            PlcPublicationReview.prepare(did, handle, pdsEndpoint, "did:key:$signingKey", recoveryKey, serverRotationDidKey, operations)
+            PlcPublicationReview
+                .prepare(did, handle, pdsEndpoint, "did:key:$signingKey", recoveryKey, serverRotationDidKey, operations)
         } catch (_: IllegalArgumentException) {
             null
         }

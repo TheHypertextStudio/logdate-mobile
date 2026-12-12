@@ -283,7 +283,9 @@ class OfflineFirstSearchRepository(
             .distinctUntilChanged()
             .flatMapLatest { peopleEnabled ->
                 if (!peopleEnabled) return@flatMapLatest flowOf(emptyList())
-                personDao.observeAll().mapLatest { people -> people.mapNotNull { person -> person.toSearchResult(tokens) } }
+                personDao.observeAll().mapLatest { people ->
+                    people.mapNotNull { person -> person.toSearchResult(tokens) }
+                }
             }.catch { error ->
                 Napier.e("People could not be searched", error)
                 emit(emptyList())
@@ -372,8 +374,13 @@ class OfflineFirstSearchRepository(
                 .filterNot { it == lastToken }
                 .map { candidate -> candidate to levenshteinDistance(lastToken, candidate) }
                 .filter { (_, distance) -> distance in 1..maxDistance }
-                .sortedWith(compareBy<Pair<String, Int>>({ it.second }, { abs(it.first.length - lastToken.length) }, { it.first }))
-                .map { (candidate, _) -> candidate }
+                .sortedWith(
+                    compareBy<Pair<String, Int>>(
+                        { it.second },
+                        { abs(it.first.length - lastToken.length) },
+                        { it.first },
+                    ),
+                ).map { (candidate, _) -> candidate }
                 .firstOrNull()
         correctionCacheMutex.withLock {
             correctionCache[lastToken] = corrected

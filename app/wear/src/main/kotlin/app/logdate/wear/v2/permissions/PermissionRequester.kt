@@ -51,7 +51,9 @@ fun rememberPermissionRequester(onResult: (WatchPermission, PermissionResult) ->
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             val permission = pending ?: return@rememberLauncherForActivityResult
             pending = null
-            val askAgain = activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, permission.manifestName())
+            val askAgain =
+                activity != null &&
+                    ActivityCompat.shouldShowRequestPermissionRationale(activity, permission.manifestName())
             currentOnResult(permission, permissionResult(granted, askAgain))
         }
     return remember(launcher) {

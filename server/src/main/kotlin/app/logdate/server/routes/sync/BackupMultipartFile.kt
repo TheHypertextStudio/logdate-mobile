@@ -31,7 +31,9 @@ internal fun createPrivateBackupTempFile(
     val directory = Path.of(System.getProperty("java.io.tmpdir"))
     val now = System.currentTimeMillis()
     val previousSweep = lastBackupTempSweep.get()
-    if (now - previousSweep > BACKUP_TEMP_SWEEP_INTERVAL_MILLIS && lastBackupTempSweep.compareAndSet(previousSweep, now)) {
+    if (now - previousSweep > BACKUP_TEMP_SWEEP_INTERVAL_MILLIS &&
+        lastBackupTempSweep.compareAndSet(previousSweep, now)
+    ) {
         runCatching { sweepAbandonedBackupTempFiles(directory, now, activeBackupTempFiles) }
     }
     val path =
@@ -93,7 +95,10 @@ internal suspend fun ApplicationCall.receiveBackupMultipartFile(
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (_: BackupUploadStalled) {
-        respond(HttpStatusCode.RequestTimeout, error("UPLOAD_STALLED", "The upload sent nothing for too long; send it again"))
+        respond(
+            HttpStatusCode.RequestTimeout,
+            error("UPLOAD_STALLED", "The upload sent nothing for too long; send it again"),
+        )
         null
     } catch (invalid: InvalidBackupMultipart) {
         respond(HttpStatusCode.BadRequest, error("VALIDATION_ERROR", invalid.reason))

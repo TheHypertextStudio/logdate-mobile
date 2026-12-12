@@ -27,7 +27,9 @@ class TimelineDayHistory(
     private val freshFor: Duration = 5.minutes,
     private val now: () -> Instant = { Clock.System.now() },
 ) {
-    constructor(locationHistoryService: LocationHistoryService?) : this(locationHistoryService?.let(::firstSnapshotOfDay))
+    constructor(
+        locationHistoryService: LocationHistoryService?,
+    ) : this(locationHistoryService?.let(::firstSnapshotOfDay))
 
     private val mutex = Mutex()
     private val snapshots = LinkedHashMap<LocalDate, Pair<Instant, LocationHistorySnapshot?>>()
@@ -37,7 +39,10 @@ class TimelineDayHistory(
         val read = readDay ?: return null
         // Held across the reconstruction so concurrent builds of the same timeline share one result.
         return mutex.withLock {
-            snapshots[date]?.takeIf { (readAt, _) -> now() - readAt < freshFor }?.let { (_, snapshot) -> return@withLock snapshot }
+            snapshots[date]
+                ?.takeIf { (readAt, _) ->
+                    now() - readAt < freshFor
+                }?.let { (_, snapshot) -> return@withLock snapshot }
             val snapshot =
                 try {
                     read(date)

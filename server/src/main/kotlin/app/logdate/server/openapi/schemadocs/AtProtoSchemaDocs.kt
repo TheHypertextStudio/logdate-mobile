@@ -26,14 +26,18 @@ internal object AtProtoSchemaDocs {
                 SchemaDoc(
                     "The error envelope every `/xrpc/` method answers with, as defined by AT Protocol.",
                     mapOf(
-                        "error" to "The AT Protocol error name, such as `InvalidRequest` or `RecordNotFound`. Branch on this.",
+                        "error" to
+                            "The AT Protocol error name, such as `InvalidRequest` or `RecordNotFound`. Branch on this.",
                         "message" to "A sentence for developers. May change; do not parse it.",
                     ),
                 ),
             "PlcPublicationStatusResponse" to
                 SchemaDoc(
                     "Current username visibility for the account.",
-                    mapOf("username" to "The account's username.", "state" to "Private, pending, public, or needs attention."),
+                    mapOf(
+                        "username" to "The account's username.",
+                        "state" to "Private, pending, public, or needs attention.",
+                    ),
                 ),
             "PlcPublicationReviewResponse" to
                 SchemaDoc(
@@ -116,7 +120,9 @@ internal object AtProtoSchemaDocs {
                 ),
             "EmptyPdsResponse" to SchemaDoc("An empty object, returned by methods that have nothing to say on success."),
             "JsonElement" to
-                SchemaDoc("Any JSON value. Records are stored and returned exactly as written, so their fields are not typed here."),
+                SchemaDoc(
+                    "Any JSON value. Records are stored and returned exactly as written, so their fields are not typed here.",
+                ),
             // ---- OAuth -------------------------------------------------------------------------------------
             "AuthorizationServerMetadata" to
                 SchemaDoc(
@@ -125,19 +131,23 @@ internal object AtProtoSchemaDocs {
                         "issuer" to "The authorization server's identifier; tokens carry it as `iss`.",
                         "authorization_endpoint" to "Where to send the person for consent.",
                         "token_endpoint" to "Where to exchange codes and refresh tokens.",
-                        "pushed_authorization_request_endpoint" to "Where to push authorization requests (required here).",
+                        "pushed_authorization_request_endpoint" to
+                            "Where to push authorization requests (required here).",
                         "revocation_endpoint" to "Where to revoke refresh tokens.",
                         "jwks_uri" to "Where the server's signing keys are published.",
                         "response_types_supported" to "Only `code`.",
                         "grant_types_supported" to "`authorization_code` and `refresh_token`.",
                         "code_challenge_methods_supported" to "Only `S256`; PKCE is required.",
-                        "token_endpoint_auth_methods_supported" to "`none` for public clients, `private_key_jwt` for confidential ones.",
-                        "token_endpoint_auth_signing_alg_values_supported" to "Algorithms accepted for `private_key_jwt` assertions.",
+                        "token_endpoint_auth_methods_supported" to
+                            "`none` for public clients, `private_key_jwt` for confidential ones.",
+                        "token_endpoint_auth_signing_alg_values_supported" to
+                            "Algorithms accepted for `private_key_jwt` assertions.",
                         "dpop_signing_alg_values_supported" to "Algorithms accepted for DPoP proofs.",
                         "scopes_supported" to "Only `atproto`.",
                         "authorization_response_iss_parameter_supported" to
                             "Always `true`: redirects carry `iss` so clients can detect mix-up attacks.",
-                        "require_pushed_authorization_requests" to "Always `true`: start with **Push an authorization request**.",
+                        "require_pushed_authorization_requests" to
+                            "Always `true`: start with **Push an authorization request**.",
                         "require_request_uri_registration" to "Always `true`.",
                         "client_id_metadata_document_supported" to
                             "Always `true`: `client_id` is the URL of your client metadata document.",
@@ -193,7 +203,8 @@ internal object AtProtoSchemaDocs {
                     "The form body of **Push an authorization request**.",
                     mapOf(
                         "client_id" to "The URL of your client metadata document.",
-                        "redirect_uri" to "Where the person is sent back to after consenting. Must be listed in your client metadata.",
+                        "redirect_uri" to
+                            "Where the person is sent back to after consenting. Must be listed in your client metadata.",
                         "scope" to "`atproto`, plus any transition scopes your client metadata declares.",
                         "response_type" to "Always `code`.",
                         "code_challenge" to
@@ -201,7 +212,8 @@ internal object AtProtoSchemaDocs {
                         "code_challenge_method" to "Always `S256`.",
                         "state" to "An opaque value echoed back on the redirect so you can match it to this request.",
                         "login_hint" to "The handle or DID the person is expected to sign in as, if you know it.",
-                        "client_assertion_type" to "`urn:ietf:params:oauth:client-assertion-type:jwt-bearer` for confidential clients.",
+                        "client_assertion_type" to
+                            "`urn:ietf:params:oauth:client-assertion-type:jwt-bearer` for confidential clients.",
                         "client_assertion" to "The signed client assertion JWT for confidential clients.",
                     ),
                 ),
@@ -222,7 +234,8 @@ internal object AtProtoSchemaDocs {
                 SchemaDoc(
                     "The options the authorization page passes to `navigator.credentials.get`.",
                     mapOf(
-                        "challenge" to "The challenge to sign, base64url without padding. Send it back with the assertion.",
+                        "challenge" to
+                            "The challenge to sign, base64url without padding. Send it back with the assertion.",
                         "rp_id" to "The relying-party ID passkeys are registered under.",
                         "allow_credentials" to
                             "Credential IDs of the account the client named in `login_hint`, base64url; empty to allow any passkey.",
@@ -236,7 +249,8 @@ internal object AtProtoSchemaDocs {
                     mapOf(
                         "request_uri" to "The `request_uri` the page was opened with.",
                         "challenge" to "The challenge from **Get passkey options for the authorization page**.",
-                        "credential" to "The assertion `navigator.credentials.get` returned, with byte values in base64url.",
+                        "credential" to
+                            "The assertion `navigator.credentials.get` returned, with byte values in base64url.",
                     ),
                 ),
             "OAuthPasskeyApprovalResponse" to
@@ -250,7 +264,8 @@ internal object AtProtoSchemaDocs {
                     mapOf(
                         "token" to "The refresh token to invalidate.",
                         "client_id" to "Your client metadata URL; it must be the client the token was issued to.",
-                        "client_assertion_type" to "`urn:ietf:params:oauth:client-assertion-type:jwt-bearer` for confidential clients.",
+                        "client_assertion_type" to
+                            "`urn:ietf:params:oauth:client-assertion-type:jwt-bearer` for confidential clients.",
                         "client_assertion" to "The signed client assertion JWT for confidential clients.",
                     ),
                 ),
@@ -260,12 +275,14 @@ internal object AtProtoSchemaDocs {
                     mapOf(
                         "grant_type" to "`authorization_code` or `refresh_token`.",
                         "code" to "The authorization code from the redirect. Required for `authorization_code`.",
-                        "redirect_uri" to "The same `redirect_uri` as in the pushed request. Required for `authorization_code`.",
+                        "redirect_uri" to
+                            "The same `redirect_uri` as in the pushed request. Required for `authorization_code`.",
                         "client_id" to "Your client metadata URL. Always required.",
                         "code_verifier" to
                             "The PKCE verifier whose `S256` hash you sent as `code_challenge`. Required for `authorization_code`.",
                         "refresh_token" to "The refresh token to spend. Required for `refresh_token`.",
-                        "client_assertion_type" to "`urn:ietf:params:oauth:client-assertion-type:jwt-bearer` for confidential clients.",
+                        "client_assertion_type" to
+                            "`urn:ietf:params:oauth:client-assertion-type:jwt-bearer` for confidential clients.",
                         "client_assertion" to "The signed client assertion JWT for confidential clients.",
                     ),
                 ),
@@ -276,7 +293,8 @@ internal object AtProtoSchemaDocs {
                         "access_token" to "Send as `Authorization: DPoP <access_token>` with a DPoP proof.",
                         "token_type" to "Always `DPoP`.",
                         "expires_in" to "Seconds until the access token expires.",
-                        "refresh_token" to "Spend it at **Exchange a code or refresh token** with `grant_type=refresh_token`.",
+                        "refresh_token" to
+                            "Spend it at **Exchange a code or refresh token** with `grant_type=refresh_token`.",
                         "sub" to "The DID the tokens act for.",
                         "scope" to "The granted scope; `atproto`.",
                     ),
@@ -310,7 +328,8 @@ internal object AtProtoSchemaDocs {
                     "An AT Protocol session: two tokens plus the account.",
                     mapOf(
                         "accessJwt" to "Send as `Authorization: Bearer` on XRPC calls. Short-lived.",
-                        "refreshJwt" to "Send as `Authorization: Bearer` to **Refresh the session** or **End the session**.",
+                        "refreshJwt" to
+                            "Send as `Authorization: Bearer` to **Refresh the session** or **End the session**.",
                     ) + sessionFields,
                 ),
             "SessionInfoResponse" to SchemaDoc("The account behind a session.", sessionFields),
@@ -318,7 +337,10 @@ internal object AtProtoSchemaDocs {
             "GetLatestCommitResponse" to
                 SchemaDoc(
                     "The head of a repository.",
-                    mapOf("cid" to "Content hash of the latest commit.", "rev" to "Revision (a TID) of the latest commit."),
+                    mapOf(
+                        "cid" to "Content hash of the latest commit.",
+                        "rev" to "Revision (a TID) of the latest commit.",
+                    ),
                 ),
             "GetRepoStatusResponse" to
                 SchemaDoc(
@@ -356,8 +378,10 @@ internal object AtProtoSchemaDocs {
                         "collection" to "Lexicon ID of the collection to write into.",
                         "record" to "The record's JSON, including `\$type`.",
                         "rkey" to "Record key to use, or omit to let the server choose.",
-                        "validate" to "Whether to validate against the lexicon; the server currently accepts what it can store.",
-                        "swapCommit" to "Only write if the repository's current commit CID equals this; otherwise `InvalidSwap`.",
+                        "validate" to
+                            "Whether to validate against the lexicon; the server currently accepts what it can store.",
+                        "swapCommit" to
+                            "Only write if the repository's current commit CID equals this; otherwise `InvalidSwap`.",
                     ),
                 ),
             "PutRecordInput" to
@@ -368,9 +392,11 @@ internal object AtProtoSchemaDocs {
                         "collection" to "Lexicon ID of the collection to write into.",
                         "rkey" to "Record key to create or replace.",
                         "record" to "The record's JSON, including `\$type`.",
-                        "validate" to "Whether to validate against the lexicon; the server currently accepts what it can store.",
+                        "validate" to
+                            "Whether to validate against the lexicon; the server currently accepts what it can store.",
                         "swapRecord" to "Only write if the record's current CID equals this; otherwise `InvalidSwap`.",
-                        "swapCommit" to "Only write if the repository's current commit CID equals this; otherwise `InvalidSwap`.",
+                        "swapCommit" to
+                            "Only write if the repository's current commit CID equals this; otherwise `InvalidSwap`.",
                     ),
                 ),
             "DeleteRecordInput" to
@@ -381,7 +407,8 @@ internal object AtProtoSchemaDocs {
                         "collection" to "Lexicon ID of the collection.",
                         "rkey" to "Record key to delete.",
                         "swapRecord" to "Only delete if the record's current CID equals this; otherwise `InvalidSwap`.",
-                        "swapCommit" to "Only delete if the repository's current commit CID equals this; otherwise `InvalidSwap`.",
+                        "swapCommit" to
+                            "Only delete if the repository's current commit CID equals this; otherwise `InvalidSwap`.",
                     ),
                 ),
             "RepoWriteResult" to
@@ -404,7 +431,10 @@ internal object AtProtoSchemaDocs {
                 ),
             // ---- XRPC blobs ----------------------------------------------------------------------------------------
             "UploadBlobResponse" to
-                SchemaDoc("The stored blob's reference.", mapOf("blob" to "Embed this object in a record to keep the blob.")),
+                SchemaDoc(
+                    "The stored blob's reference.",
+                    mapOf("blob" to "Embed this object in a record to keep the blob."),
+                ),
             "BlobRef" to
                 SchemaDoc(
                     "A reference to a blob, as embedded in records.",

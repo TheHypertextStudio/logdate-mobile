@@ -42,7 +42,7 @@ $$
 \text{score} = \exp\!\left(-\left(\frac{d}{\text{effectiveRadius}}\right)^2\right) \cdot w_{\text{confirmed}} \cdot w_{\text{familiarity}} \cdot w_{\text{explicit}}
 $$
 
-   where `effectiveRadius = max(place.radiusMeters, visit.uncertaintyRadiusMeters, 45.0)`, `w_confirmed = 1.5` if `place.userConfirmed` else `0.85`, `w_familiarity = 1.0 + 0.15 * ln(1 + visitCount)` from `PlaceFamiliarityRepository`, and `w_explicit = 1.25` when `place.id == explicitCorrectionPlaceId`.
+where `effectiveRadius = max(place.radiusMeters, visit.uncertaintyRadiusMeters, 45.0)`, `w_confirmed = 1.5` if `place.userConfirmed` else `0.85`, `w_familiarity = 1.0 + 0.15 * ln(1 + visitCount)` from `PlaceFamiliarityRepository`, and `w_explicit = 1.25` when `place.id == explicitCorrectionPlaceId`.
 
 3. **Assignment and disambiguation:**
    - Assign the highest-scoring candidate when `top.score >= 0.45`.

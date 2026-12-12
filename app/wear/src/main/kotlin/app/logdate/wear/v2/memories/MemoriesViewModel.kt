@@ -33,8 +33,15 @@ class MemoriesViewModel(
         dayClock
             .observe()
             .flatMapLatest { today ->
-                combine(onThisDay.observe(today.date), weeklyRewind.observe(today), preferences) { found, rewind, selection ->
-                    MemoryCards(onThisDay = found.takeIf { selection.onThisDay }, rewind = rewind.takeIf { selection.rewind })
+                combine(onThisDay.observe(today.date), weeklyRewind.observe(today), preferences) {
+                    found,
+                    rewind,
+                    selection,
+                    ->
+                    MemoryCards(
+                        onThisDay = found.takeIf { selection.onThisDay },
+                        rewind = rewind.takeIf { selection.rewind },
+                    )
                 }
             }.catch { error ->
                 Napier.e("Couldn't load On this day and Rewind on the watch", error)

@@ -36,10 +36,23 @@ DATABASE_FIXTURE_VARIABLE = "LOGDATE_ACCEPTANCE_DATABASE_FIXTURE"
 PROBE_CLASS = "app.logdate.client.e2e.RecoveryAcceptanceProbeTest"
 RESTART_CLASS = "app.logdate.client.e2e.SyncProcessRestartAcceptanceTest"
 ID_NAMES = (
-    "journalPrimary", "journalSecondary", "textNote", "imageNote", "audioNote",
-    "videoNote", "deletedNote", "richDraft", "mediaDraft", "deletedDraft",
-    "richTextBlock", "richImageBlock", "richAudioBlock", "richVideoBlock",
-    "mediaImageBlock", "mediaVideoBlock", "deletedDraftBlock",
+    "journalPrimary",
+    "journalSecondary",
+    "textNote",
+    "imageNote",
+    "audioNote",
+    "videoNote",
+    "deletedNote",
+    "richDraft",
+    "mediaDraft",
+    "deletedDraft",
+    "richTextBlock",
+    "richImageBlock",
+    "richAudioBlock",
+    "richVideoBlock",
+    "mediaImageBlock",
+    "mediaVideoBlock",
+    "deletedDraftBlock",
 )
 
 
@@ -60,8 +73,13 @@ def database_environment() -> dict[str, str]:
     environment_file = fixture_dir / "environment.json"
     if stat.S_IMODE(environment_file.stat().st_mode) != 0o600:
         raise RuntimeError("database fixture environment must be mode 0600")
-    parsed = urllib.parse.urlsplit(json.loads(environment_file.read_text())["DATABASE_URL"])
-    if parsed.scheme != "postgresql" or parsed.hostname not in ("127.0.0.1", "localhost"):
+    parsed = urllib.parse.urlsplit(
+        json.loads(environment_file.read_text())["DATABASE_URL"]
+    )
+    if parsed.scheme != "postgresql" or parsed.hostname not in (
+        "127.0.0.1",
+        "localhost",
+    ):
         raise RuntimeError("the existing database fixture must be local PostgreSQL")
     if not parsed.username or not parsed.password or not parsed.path.strip("/"):
         raise RuntimeError("the existing database fixture is incomplete")
@@ -78,7 +96,9 @@ def free_port() -> int:
         return listener.getsockname()[1]
 
 
-def request(url: str, *, token: str | None = None, method: str = "GET", timeout: int = 3):
+def request(
+    url: str, *, token: str | None = None, method: str = "GET", timeout: int = 3
+):
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     with urllib.request.urlopen(
         urllib.request.Request(url, headers=headers, method=method), timeout=timeout
@@ -96,7 +116,11 @@ def wait_for_server(base: str, health_token: str, server: subprocess.Popen) -> N
             )
             with urllib.request.urlopen(probe, timeout=2) as response:
                 body = json.load(response)
-                if response.status == 200 and body.get("status") == "healthy" and body.get("db_connected") is True:
+                if (
+                    response.status == 200
+                    and body.get("status") == "healthy"
+                    and body.get("db_connected") is True
+                ):
                     return
         except (OSError, ValueError, urllib.error.URLError):
             pass
@@ -106,20 +130,26 @@ def wait_for_server(base: str, health_token: str, server: subprocess.Popen) -> N
 
 def recovery_words() -> list[str]:
     wordlist_source = (
-        ROOT / "client/device/src/commonMain/kotlin/app/logdate/client/device/crypto/Bip39Wordlist.kt"
+        ROOT
+        / "client/device/src/commonMain/kotlin/app/logdate/client/device/crypto/Bip39Wordlist.kt"
     ).read_text()
     words = re.findall(r'^\s*"([a-z]+)",?\s*$', wordlist_source, re.MULTILINE)
     if len(words) != 2048 or len(set(words)) != 2048:
         raise RuntimeError("BIP39 wordlist is incomplete")
     entropy = secrets.token_bytes(16)
-    bits = f"{int.from_bytes(entropy, 'big'):0128b}" + f"{hashlib.sha256(entropy).digest()[0] >> 4:04b}"
-    return [words[int(bits[index:index + 11], 2)] for index in range(0, 132, 11)]
+    bits = (
+        f"{int.from_bytes(entropy, 'big'):0128b}"
+        + f"{hashlib.sha256(entropy).digest()[0] >> 4:04b}"
+    )
+    return [words[int(bits[index : index + 11], 2)] for index in range(0, 132, 11)]
 
 
 def load_passkey_verifier():
     for dependency in ("requests", "cryptography", "fido2"):
         if importlib.util.find_spec(dependency) is None:
-            raise RuntimeError("passkey verifier dependencies are missing; install scripts/passkey-verify/requirements.txt")
+            raise RuntimeError(
+                "passkey verifier dependencies are missing; install scripts/passkey-verify/requirements.txt"
+            )
     path = ROOT / "scripts/passkey-verify/sim.py"
     spec = importlib.util.spec_from_file_location("logdate_passkey_verifier", path)
     if spec is None or spec.loader is None:
@@ -132,7 +162,11 @@ def load_passkey_verifier():
 def run_gradle(command: list[str], environment: dict[str, str], log_path: Path) -> int:
     with log_path.open("ab") as output:
         process = subprocess.Popen(
-            command, cwd=ROOT, env=environment, stdout=output, stderr=subprocess.STDOUT,
+            command,
+            cwd=ROOT,
+            env=environment,
+            stdout=output,
+            stderr=subprocess.STDOUT,
             start_new_session=True,
         )
         try:
@@ -153,11 +187,16 @@ def run_managed_device(
     orchestrator: bool = False,
     expected_test_count: int = 1,
 ) -> dict:
-    results_dir = ROOT / "app/android-main/build/outputs/androidTest-results/managedDevice/debug" / device
+    results_dir = (
+        ROOT
+        / "app/android-main/build/outputs/androidTest-results/managedDevice/debug"
+        / device
+    )
     for old_result in results_dir.glob("TEST-*.xml"):
         old_result.unlink()
     command = [
-        str(ROOT / "gradlew"), f":app:android-main:{device}DebugAndroidTest",
+        str(ROOT / "gradlew"),
+        f":app:android-main:{device}DebugAndroidTest",
         "-Plogdate.managedDeviceProfile=recoveryAcceptance",
         f"-Plogdate.backendUrl={backend}",
         f"-Plogdate.recoveryAcceptanceAssetsDir={asset_dir}",
@@ -165,18 +204,32 @@ def run_managed_device(
         f"-Plogdate.androidTestClass={test_class}",
         f"-Plogdate.androidTestOrchestrator={str(orchestrator).lower()}",
         "-Plogdate.androidTestCoverage=false",
-        "--no-daemon", "--no-configuration-cache", "--max-workers=1", "--console=plain",
+        "--no-daemon",
+        "--no-configuration-cache",
+        "--max-workers=1",
+        "--console=plain",
         "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8",
         "-Pkotlin.compiler.execution.strategy=in-process",
     ]
     if run_gradle(command, os.environ.copy(), log_path) != 0:
         raise RuntimeError(f"{device} {mode} managed-device task failed")
-    suites = [ElementTree.parse(path).getroot() for path in results_dir.glob("TEST-*.xml")]
-    cases = [case for suite in suites for case in suite.iter("testcase") if case.get("classname") == test_class]
+    suites = [
+        ElementTree.parse(path).getroot() for path in results_dir.glob("TEST-*.xml")
+    ]
+    cases = [
+        case
+        for suite in suites
+        for case in suite.iter("testcase")
+        if case.get("classname") == test_class
+    ]
     if len(cases) != expected_test_count or any(
-        case.find(tag) is not None for case in cases for tag in ("failure", "error", "skipped")
+        case.find(tag) is not None
+        for case in cases
+        for tag in ("failure", "error", "skipped")
     ):
-        raise RuntimeError(f"{device} {mode} did not execute the expected passing acceptance cases")
+        raise RuntimeError(
+            f"{device} {mode} did not execute the expected passing acceptance cases"
+        )
     return {
         "device": device,
         "phase": mode,
@@ -238,54 +291,90 @@ def main() -> int:
         health_token = secrets.token_urlsafe(24)
         server_environment = os.environ.copy()
         server_environment.update(database_environment())
-        server_environment.update({
-            "LOGDATE_ENV": "development", "HOST": "127.0.0.1", "PORT": str(port),
-            "HEALTH_INTERNAL_TOKEN": health_token,
-            "ATPROTO_PDS_SERVICE_URL": emulator_base,
-            "ATPROTO_OAUTH_ISSUER": "https://logdate.app",
-            "ATPROTO_HOSTED_DID_METHOD": "web",
-            "LOGDATE_BLOB_STORAGE_DIR": str(blob_dir),
-            "WEBAUTHN_STRICT_VERIFICATION": "true",
-            "WEBAUTHN_RP_ID": "logdate.app",
-            "WEBAUTHN_ORIGIN": "https://logdate.app",
-            "BILLING_PROVIDER": "disabled",
-            "ENCRYPTION_MODE": "AT_REST_ONLY",
-            "SERVER_ENCRYPTION_ENABLED": "true",
-            "SERVER_ENCRYPTION_KEY": base64.b64encode(secrets.token_bytes(32)).decode(),
-            "SERVER_ENCRYPTION_KEY_ID": "disposable-recovery-fixture",
-        })
-        if run_gradle(
-            [str(ROOT / "gradlew"), ":server:installDist", "--no-daemon",
-             "--no-configuration-cache", "--max-workers=1", "--console=plain",
-             "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8",
-             "-Pkotlin.compiler.execution.strategy=in-process"],
-            server_environment, server_log,
-        ) != 0:
+        server_environment.update(
+            {
+                "LOGDATE_ENV": "development",
+                "HOST": "127.0.0.1",
+                "PORT": str(port),
+                "HEALTH_INTERNAL_TOKEN": health_token,
+                "ATPROTO_PDS_SERVICE_URL": emulator_base,
+                "ATPROTO_OAUTH_ISSUER": "https://logdate.app",
+                "ATPROTO_HOSTED_DID_METHOD": "web",
+                "LOGDATE_BLOB_STORAGE_DIR": str(blob_dir),
+                "WEBAUTHN_STRICT_VERIFICATION": "true",
+                "WEBAUTHN_RP_ID": "logdate.app",
+                "WEBAUTHN_ORIGIN": "https://logdate.app",
+                "BILLING_PROVIDER": "disabled",
+                "ENCRYPTION_MODE": "AT_REST_ONLY",
+                "SERVER_ENCRYPTION_ENABLED": "true",
+                "SERVER_ENCRYPTION_KEY": base64.b64encode(
+                    secrets.token_bytes(32)
+                ).decode(),
+                "SERVER_ENCRYPTION_KEY_ID": "disposable-recovery-fixture",
+            }
+        )
+        if (
+            run_gradle(
+                [
+                    str(ROOT / "gradlew"),
+                    ":server:installDist",
+                    "--no-daemon",
+                    "--no-configuration-cache",
+                    "--max-workers=1",
+                    "--console=plain",
+                    "-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8",
+                    "-Pkotlin.compiler.execution.strategy=in-process",
+                ],
+                server_environment,
+                server_log,
+            )
+            != 0
+        ):
             raise RuntimeError("server distribution build failed")
         server_executable = ROOT / "server/build/install/server/bin/server"
         if not server_executable.is_file() or not os.access(server_executable, os.X_OK):
             raise RuntimeError("server distribution executable missing")
         with server_log.open("ab") as output:
             server = subprocess.Popen(
-                [str(server_executable)], cwd=ROOT, env=server_environment,
-                stdout=output, stderr=subprocess.STDOUT, start_new_session=True,
+                [str(server_executable)],
+                cwd=ROOT,
+                env=server_environment,
+                stdout=output,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
             )
         wait_for_server(host_base, health_token, server)
 
         username = f"recovery_probe_{uuid.uuid4().hex[:12]}"
-        with server_log.open("a") as output, contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+        with (
+            server_log.open("a") as output,
+            contextlib.redirect_stdout(output),
+            contextlib.redirect_stderr(output),
+        ):
             passkey_state = verifier.signup(
-                verifier.requests.Session(), host_base, "https://logdate.app", "logdate.app",
-                username, "Disposable recovery acceptance",
+                verifier.requests.Session(),
+                host_base,
+                "https://logdate.app",
+                "logdate.app",
+                username,
+                "Disposable recovery acceptance",
             )
         access_token, refresh_token, account_id, _ = verifier.bound_auth_values(
             passkey_state["auth"], passkey_state
         )
         account_token = access_token
         credential_path = work_dir / "passkey-credential.json"
-        with server_log.open("a") as output, contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+        with (
+            server_log.open("a") as output,
+            contextlib.redirect_stdout(output),
+            contextlib.redirect_stderr(output),
+        ):
             verifier.save_credential(
-                credential_path, host_base, "https://logdate.app", "logdate.app", passkey_state
+                credential_path,
+                host_base,
+                "https://logdate.app",
+                "logdate.app",
+                passkey_state,
             )
         fixture = {
             "serverOrigin": emulator_base,
@@ -296,12 +385,39 @@ def main() -> int:
             "marker": uuid.uuid4().hex[:12],
             "ids": {name: str(uuid.uuid4()) for name in ID_NAMES},
         }
-        private_file(asset_dir / "recovery-acceptance.json", json.dumps(fixture).encode())
-        print("Disposable PostgreSQL-backed server and account ready; running tablet create probe.", flush=True)
-        device_results.append(run_managed_device("recoveryAcceptanceDeviceAApi35", "create", emulator_base, asset_dir, device_log))
-        print("Device A create probe passed; running fresh device B recovery probe.", flush=True)
-        device_results.append(run_managed_device("recoveryAcceptanceTabletApi35", "read", emulator_base, asset_dir, device_log))
-        print("Tablet recovery, media integrity, deletion, and offline probes passed.", flush=True)
+        private_file(
+            asset_dir / "recovery-acceptance.json", json.dumps(fixture).encode()
+        )
+        print(
+            "Disposable PostgreSQL-backed server and account ready; running tablet create probe.",
+            flush=True,
+        )
+        device_results.append(
+            run_managed_device(
+                "recoveryAcceptanceDeviceAApi35",
+                "create",
+                emulator_base,
+                asset_dir,
+                device_log,
+            )
+        )
+        print(
+            "Device A create probe passed; running fresh device B recovery probe.",
+            flush=True,
+        )
+        device_results.append(
+            run_managed_device(
+                "recoveryAcceptanceTabletApi35",
+                "read",
+                emulator_base,
+                asset_dir,
+                device_log,
+            )
+        )
+        print(
+            "Tablet recovery, media integrity, deletion, and offline probes passed.",
+            flush=True,
+        )
         device_results.append(
             run_managed_device(
                 "recoveryAcceptanceRestartApi35",
@@ -314,25 +430,42 @@ def main() -> int:
                 expected_test_count=2,
             )
         )
-        print("Offline edits survived an app-process restart and drained after Retry.", flush=True)
+        print(
+            "Offline edits survived an app-process restart and drained after Retry.",
+            flush=True,
+        )
         result = 0
     except Exception as error:
-        print(f"Acceptance probe failed ({type(error).__name__}); see private task logs.", file=sys.stderr)
+        print(
+            f"Acceptance probe failed ({type(error).__name__}); see private task logs.",
+            file=sys.stderr,
+        )
     finally:
         if account_token and server and server.poll() is None:
             try:
                 if verifier is not None and passkey_state is not None:
                     try:
-                        with server_log.open("a") as output, contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+                        with (
+                            server_log.open("a") as output,
+                            contextlib.redirect_stdout(output),
+                            contextlib.redirect_stderr(output),
+                        ):
                             fresh_auth = verifier.signin(
-                                verifier.requests.Session(), host_base, "https://logdate.app",
-                                "logdate.app", passkey_state,
+                                verifier.requests.Session(),
+                                host_base,
+                                "https://logdate.app",
+                                "logdate.app",
+                                passkey_state,
                             )
-                        account_token = verifier.bound_auth_values(fresh_auth, passkey_state)[0]
+                        account_token = verifier.bound_auth_values(
+                            fresh_auth, passkey_state
+                        )[0]
                     except Exception:
                         # A failed fresh sign-in must not suppress deletion with the original token.
                         pass
-                status, _ = request(f"{host_base}/api/v1/auth/me", token=account_token, method="DELETE")
+                status, _ = request(
+                    f"{host_base}/api/v1/auth/me", token=account_token, method="DELETE"
+                )
                 if status in (204, 404):
                     try:
                         request(f"{host_base}/api/v1/auth/me", token=account_token)
@@ -347,17 +480,24 @@ def main() -> int:
         # Delete the task's packaged androidTest outputs before removing the source asset.
         android_build = ROOT / "app/android-main/build"
         for relative in (
-            "outputs/apk/androidTest", "intermediates/merged_assets/debugAndroidTest",
+            "outputs/apk/androidTest",
+            "intermediates/merged_assets/debugAndroidTest",
             "intermediates/packaged_assets/debugAndroidTest",
         ):
             shutil.rmtree(android_build / relative, ignore_errors=True)
         if account_token and not account_deleted:
-            print("Disposable account cleanup was not verified; private fixture retained for recovery.", file=sys.stderr)
+            print(
+                "Disposable account cleanup was not verified; private fixture retained for recovery.",
+                file=sys.stderr,
+            )
             print(f"Private recovery directory: {work_dir}", file=sys.stderr)
             result = 1
         else:
             if result == 0:
-                proof_path = Path(tempfile.gettempdir()) / f"logdate-recovery-acceptance-proof-{uuid.uuid4().hex}.json"
+                proof_path = (
+                    Path(tempfile.gettempdir())
+                    / f"logdate-recovery-acceptance-proof-{uuid.uuid4().hex}.json"
+                )
                 proof = {
                     "startedAt": started_at,
                     "endedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),

@@ -72,7 +72,8 @@ class NativeJournalCompletedMediaInventoryTest {
             val retained = File(context.noBackupFilesDir, "native-journal-transfer-completed-media-inventory")
             check(retained.delete())
             assertNull(authority.completedMediaInventory())
-            authority.rememberCompletedSnapshot(retainedJournalChecksum(files.getValue(NATIVE_SOURCE_RECEIPT_PATH)), files)
+            authority
+                .rememberCompletedSnapshot(retainedJournalChecksum(files.getValue(NATIVE_SOURCE_RECEIPT_PATH)), files)
             assertEquals(
                 "files/user_media/photo.jpg",
                 authority

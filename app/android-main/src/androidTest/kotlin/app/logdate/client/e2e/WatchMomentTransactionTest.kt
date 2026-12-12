@@ -62,7 +62,8 @@ class WatchMomentTransactionTest {
     private lateinit var repository: SyncableMarkedMomentRepository
     private val peer = PeerDeliveryContext(LinkWire.encodeKey(ByteArray(32) { 1 }), "phone", "watch", LinkMode.PAIR)
     private val at = Instant.fromEpochMilliseconds(100)
-    private val mark = MarkedMoment(Uuid.random(), at, "UTC", null, 72, MarkState.OPEN, "", emptySet(), "watch-device", at, 0)
+    private val mark =
+        MarkedMoment(Uuid.random(), at, "UTC", null, 72, MarkState.OPEN, "", emptySet(), "watch-device", at, 0)
     private var current = true
 
     @Before fun prepare() {
@@ -204,7 +205,9 @@ class WatchMomentTransactionTest {
                     8L * 1024 * 1024,
                     false,
                 ) {}
-            val envelope = (EnvelopeDataMap.fromDataMap(records.single()) as app.logdate.client.sync.datalayer.v2.Decoded.Supported).value
+            val envelope =
+                (EnvelopeDataMap.fromDataMap(records.single()) as app.logdate.client.sync.datalayer.v2.Decoded.Supported)
+                    .value
             val body = assertNotNull(envelope.bodyRef)
             val peers =
                 mockk<PhoneDeliveryPeers> {
@@ -310,7 +313,8 @@ class WatchMomentTransactionTest {
             val peers = mockk<PhoneDeliveryPeers>()
             coEvery { peers.isCurrent(peer) } answers { current }
             val book = MomentReceiptBook(db.markedMomentDao(), db.peerDeliveryDao(), outbox, peers) { true }
-            val shared = PhoneReceiptBook(mockk(), outbox, mockk(), PeerDeliveryLedger(db.peerDeliveryDao()), peers, book)
+            val shared =
+                PhoneReceiptBook(mockk(), outbox, mockk(), PeerDeliveryLedger(db.peerDeliveryDao()), peers, book)
             val notifier =
                 WatchReceiptNotifier(
                     shared,
@@ -329,7 +333,10 @@ class WatchMomentTransactionTest {
             db.close()
             prepare()
             val restarted = MomentReceiptBook(db.markedMomentDao(), db.peerDeliveryDao(), outbox, peers) { true }
-            val receipt = assertNotNull(restarted.receiptFor(peer, ReceiptQuery(RecordKind.MOMENT, mark.id.toString(), 100, "capture-1")))
+            val receipt =
+                assertNotNull(
+                    restarted.receiptFor(peer, ReceiptQuery(RecordKind.MOMENT, mark.id.toString(), 100, "capture-1")),
+                )
             assertEquals(ReceiptState.ON_PHONE, receipt.state)
             assertEquals(mark, repository.getMark(mark.id))
             assertEquals(PendingOperation.CREATE, outbox.getPendingUploads(EntityType.MOMENT).single().operation)

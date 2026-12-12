@@ -50,7 +50,15 @@ class DownloadDiagnosticInstrumentationTest {
             val source = DiagnosticSource(UploadScope("owner", "origin"), "epoch-one")
             val observed = mutableListOf<Pair<SyncDiagnosticEvent, DiagnosticSource?>>()
             val selected = DownloadScope("owner", "origin")
-            val first = DownloadInbox(db, db, { selected }, { 1_000L }, { source }, { event, captured -> observed += event to captured })
+            val first =
+                DownloadInbox(
+                    db,
+                    db,
+                    { selected },
+                    { 1_000L },
+                    { source },
+                    { event, captured -> observed += event to captured },
+                )
 
             first.stage(
                 "NOTE",
@@ -58,14 +66,27 @@ class DownloadDiagnosticInstrumentationTest {
                 listOf(WireDownload("first", 1, false, "ciphertext"), WireDownload("second", 2, false, "ciphertext")),
             )
             val rows = db.rows.associateBy { it.entityId }
-            val persisted = observed.filter { it.first.phase == DiagnosticPhase.PERSIST && it.first.outcome == DiagnosticOutcome.SUCCEEDED }
-            assertEquals(rows.values.map { it.operationId }.toSet(), persisted.mapNotNull { it.first.operationId }.toSet())
+            val persisted =
+                observed.filter {
+                    it.first.phase == DiagnosticPhase.PERSIST && it.first.outcome == DiagnosticOutcome.SUCCEEDED
+                }
+            assertEquals(
+                rows.values.map { it.operationId }.toSet(),
+                persisted.mapNotNull { it.first.operationId }.toSet(),
+            )
             assertEquals(2, persisted.size)
             assertTrue(persisted.all { it.first.cursorAdvanced && it.second === source })
 
             first.failed("NOTE", "first", DiagnosticReason.LOCAL_STORAGE.name)
             val restart =
-                DownloadInbox(db, db, { selected }, { 100_000L }, { source }, { event, captured -> observed += event to captured })
+                DownloadInbox(
+                    db,
+                    db,
+                    { selected },
+                    { 100_000L },
+                    { source },
+                    { event, captured -> observed += event to captured },
+                )
             restart.failed("NOTE", "first", DiagnosticReason.LOCAL_STORAGE.name)
             val retries =
                 observed.filter {
@@ -73,7 +94,11 @@ class DownloadDiagnosticInstrumentationTest {
                 }
             assertEquals(2, retries.size)
             assertTrue(retries.all { it.first.operationId == rows.getValue("first").operationId })
-            assertTrue(retries.all { it.first.reason == DiagnosticReason.LOCAL_STORAGE && it.first.action == DiagnosticAction.RETRY })
+            assertTrue(
+                retries.all {
+                    it.first.reason == DiagnosticReason.LOCAL_STORAGE && it.first.action == DiagnosticAction.RETRY
+                },
+            )
             assertTrue(retries.all { it.second === source })
             assertNotNull(retries[0].first.attemptId)
             assertNotNull(retries[1].first.attemptId)
@@ -91,16 +116,21 @@ class DownloadDiagnosticInstrumentationTest {
             assertFailsWith<IllegalStateException> {
                 inbox.stage("NOTE", 2, listOf(WireDownload("record", 2, false, "ciphertext")))
             }
-            assertTrue(observed.none { it.phase == DiagnosticPhase.PERSIST && it.outcome == DiagnosticOutcome.SUCCEEDED })
+            assertTrue(
+                observed.none { it.phase == DiagnosticPhase.PERSIST && it.outcome == DiagnosticOutcome.SUCCEEDED },
+            )
             assertEquals(
                 DiagnosticReason.PERSISTENCE_FAILED,
-                observed.single { it.phase == DiagnosticPhase.PERSIST && it.outcome == DiagnosticOutcome.FAILED }.reason,
+                observed
+                    .single { it.phase == DiagnosticPhase.PERSIST && it.outcome == DiagnosticOutcome.FAILED }
+                    .reason,
             )
             assertEquals(0, db.rows.size)
             assertEquals(0L, inbox.cursor("NOTE"))
 
             db.failCheckpoint = false
-            val throwing = DownloadInbox(db, db, { selected }, { 1L }, diagnostics = { _, _ -> error("diagnostics unavailable") })
+            val throwing =
+                DownloadInbox(db, db, { selected }, { 1L }, diagnostics = { _, _ -> error("diagnostics unavailable") })
             throwing.stage("NOTE", 2, listOf(WireDownload("record", 2, false, "ciphertext")))
             throwing.failed("NOTE", "record", DiagnosticReason.LOCAL_STORAGE.name)
             assertEquals(2L, throwing.cursor("NOTE"))
@@ -156,7 +186,8 @@ class DownloadDiagnosticInstrumentationTest {
                         _,
                         _,
                         ->
-                        Result.success(ChangesPage(listOf(remote), emptyList(), Instant.fromEpochMilliseconds(2), false))
+                        Result
+                            .success(ChangesPage(listOf(remote), emptyList(), Instant.fromEpochMilliseconds(2), false))
                     },
                     localItem = { id -> local[id] },
                     idOf = { it.id },
@@ -168,7 +199,10 @@ class DownloadDiagnosticInstrumentationTest {
                     applyDelete = { local.remove(it) },
                 )
             assertTrue(engine.download(strategy(), "token", Instant.fromEpochMilliseconds(0)).success)
-            val applied = observed.single { it.first.phase == DiagnosticPhase.APPLY && it.first.outcome == DiagnosticOutcome.SUCCEEDED }
+            val applied =
+                observed.single {
+                    it.first.phase == DiagnosticPhase.APPLY && it.first.outcome == DiagnosticOutcome.SUCCEEDED
+                }
             assertEquals(operation, applied.first.operationId)
             assertNotNull(applied.first.attemptId)
             assertEquals(0, applied.second, "record success was emitted inside the outer transaction")
@@ -178,7 +212,9 @@ class DownloadDiagnosticInstrumentationTest {
             remote = remote.copy(syncVersion = 3)
             val replacementOperation = db.rows.single().operationId
             cancel = true
-            assertFailsWith<CancellationException> { engine.download(strategy(), "token", Instant.fromEpochMilliseconds(0)) }
+            assertFailsWith<CancellationException> {
+                engine.download(strategy(), "token", Instant.fromEpochMilliseconds(0))
+            }
             val interrupted =
                 observed.single {
                     it.first.phase == DiagnosticPhase.APPLY && it.first.outcome == DiagnosticOutcome.INTERRUPTED
@@ -204,7 +240,15 @@ class DownloadDiagnosticInstrumentationTest {
                 DownloadInbox(db, db, { selected }, { now }, { currentSource }, { event, captured ->
                     observed += event to captured
                 })
-            val note = JournalNote.Image(id, Instant.fromEpochMilliseconds(1), Instant.fromEpochMilliseconds(1), remoteRef, syncVersion = 4)
+            val note =
+                JournalNote
+                    .Image(
+                        id,
+                        Instant.fromEpochMilliseconds(1),
+                        Instant.fromEpochMilliseconds(1),
+                        remoteRef,
+                        syncVersion = 4,
+                    )
             val notes = FakeJournalNotesRepository()
             notes.createFromSync(note)
             inbox.stage(
@@ -216,7 +260,14 @@ class DownloadDiagnosticInstrumentationTest {
                         4,
                         false,
                         Json.encodeToString(
-                            ContentChange(id.toString(), "IMAGE", mediaUri = remoteRef, createdAt = 1, lastUpdated = 1, serverVersion = 4),
+                            ContentChange(
+                                id.toString(),
+                                "IMAGE",
+                                mediaUri = remoteRef,
+                                createdAt = 1,
+                                lastUpdated = 1,
+                                serverVersion = 4,
+                            ),
                         ),
                     ),
                 ),
@@ -226,7 +277,8 @@ class DownloadDiagnosticInstrumentationTest {
             assertTrue(operation != db.rows.single { it.entityType == "NOTE" }.operationId)
             val api =
                 fakeCloudApiClient {
-                    downloadMediaResponse = Result.failure(CloudApiException("MISSING", "remote URL must stay private", 404))
+                    downloadMediaResponse =
+                        Result.failure(CloudApiException("MISSING", "remote URL must stay private", 404))
                 }
             val refs = InMemoryMediaSyncRefStore()
             val media = InMemoryMediaManager()
@@ -243,7 +295,10 @@ class DownloadDiagnosticInstrumentationTest {
                 }
             val transfer = SyncMediaTransfer(media, refs, changingSource)
             SyncMediaRecovery(inbox, notes, transfer, refs, db).recover("token")
-            val retry = observed.single { it.first.phase == DiagnosticPhase.MEDIA && it.first.outcome == DiagnosticOutcome.RETRY_SCHEDULED }
+            val retry =
+                observed.single {
+                    it.first.phase == DiagnosticPhase.MEDIA && it.first.outcome == DiagnosticOutcome.RETRY_SCHEDULED
+                }
             assertTrue(retry.second === source, "retry was attributed to a consent epoch entered during transfer")
             assertEquals(operation, retry.first.operationId)
             assertEquals(DiagnosticReason.MISSING_MEDIA, retry.first.reason)
@@ -252,11 +307,23 @@ class DownloadDiagnosticInstrumentationTest {
 
             now += 10_000
             api.downloadMediaResponse =
-                Result.success(MediaDownloadResponse(id.toString(), "image.bin", "image/png", 3, byteArrayOf(1, 2, 3), remoteRef))
+                Result.success(
+                    MediaDownloadResponse(id.toString(), "image.bin", "image/png", 3, byteArrayOf(1, 2, 3), remoteRef),
+                )
             val restarted =
-                DownloadInbox(db, db, { selected }, { now }, { currentSource }, { event, captured -> observed += event to captured })
+                DownloadInbox(
+                    db,
+                    db,
+                    { selected },
+                    { now },
+                    { currentSource },
+                    { event, captured -> observed += event to captured },
+                )
             SyncMediaRecovery(restarted, notes, transfer, refs, db).recover("token")
-            val success = observed.single { it.first.phase == DiagnosticPhase.MEDIA && it.first.outcome == DiagnosticOutcome.SUCCEEDED }
+            val success =
+                observed.single {
+                    it.first.phase == DiagnosticPhase.MEDIA && it.first.outcome == DiagnosticOutcome.SUCCEEDED
+                }
             assertTrue(success.second === afterOptIn)
             assertEquals(operation, success.first.operationId)
             assertNotNull(success.first.attemptId)

@@ -39,16 +39,34 @@ internal class IdentityAdoptionCopyContext(
     ) {
         call.response.header(HttpHeaders.CacheControl, "no-store")
         if (!enabled || repository == null || service == null) {
-            return call.respondApiError(HttpStatusCode.NotFound, "FEATURE_DISABLED", "Identity changes are unavailable.", metrics)
+            return call
+                .respondApiError(
+                    HttpStatusCode.NotFound,
+                    "FEATURE_DISABLED",
+                    "Identity changes are unavailable.",
+                    metrics,
+                )
         }
         try {
             val account = resolveAuthenticatedAccount(call, accounts, tokens, metrics) ?: return
             if (account.moderation != null) {
-                return call.respondApiError(HttpStatusCode.Forbidden, "ACCOUNT_UNAVAILABLE", "This account is unavailable.", metrics)
+                return call
+                    .respondApiError(
+                        HttpStatusCode.Forbidden,
+                        "ACCOUNT_UNAVAILABLE",
+                        "This account is unavailable.",
+                        metrics,
+                    )
             }
             if (!limiter.allow("identity-adoption:copy:${account.id}", policy)) {
                 call.response.header(HttpHeaders.RetryAfter, policy.windowSeconds.toString())
-                return call.respondApiError(HttpStatusCode.TooManyRequests, "RATE_LIMIT_EXCEEDED", "Too many identity requests.", metrics)
+                return call
+                    .respondApiError(
+                        HttpStatusCode.TooManyRequests,
+                        "RATE_LIMIT_EXCEEDED",
+                        "Too many identity requests.",
+                        metrics,
+                    )
             }
             val id =
                 call.parameters["operationId"]
@@ -79,7 +97,11 @@ internal class IdentityAdoptionCopyContext(
         phase: IdentityAdoptionPhaseView,
     ): IdentityAdoptionOperation? {
         if (phase !in
-            setOf(IdentityAdoptionPhaseView.PREPARING, IdentityAdoptionPhaseView.FENCED, IdentityAdoptionPhaseView.VERIFIED)
+            setOf(
+                IdentityAdoptionPhaseView.PREPARING,
+                IdentityAdoptionPhaseView.FENCED,
+                IdentityAdoptionPhaseView.VERIFIED,
+            )
         ) {
             return null
         }
@@ -103,10 +125,22 @@ internal class IdentityAdoptionCopyContext(
     }
 
     suspend fun changed(call: ApplicationCall) {
-        call.respondApiError(HttpStatusCode.Conflict, "IDENTITY_ADOPTION_CHANGED", "The identity change could not continue.", metrics)
+        call
+            .respondApiError(
+                HttpStatusCode.Conflict,
+                "IDENTITY_ADOPTION_CHANGED",
+                "The identity change could not continue.",
+                metrics,
+            )
     }
 
     suspend fun missing(call: ApplicationCall) {
-        call.respondApiError(HttpStatusCode.NotFound, "IDENTITY_COPY_NOT_FOUND", "The private copy is unavailable.", metrics)
+        call
+            .respondApiError(
+                HttpStatusCode.NotFound,
+                "IDENTITY_COPY_NOT_FOUND",
+                "The private copy is unavailable.",
+                metrics,
+            )
     }
 }

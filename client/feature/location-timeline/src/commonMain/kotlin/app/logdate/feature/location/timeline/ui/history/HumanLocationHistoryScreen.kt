@@ -89,7 +89,10 @@ fun HumanLocationHistoryScreen(
     val interrupted =
         completeDayEnabled &&
             access.ready &&
-            (access.captureStatus == LocationCaptureStatus.Stopped || access.captureStatus == LocationCaptureStatus.Failed)
+            (
+                access.captureStatus == LocationCaptureStatus.Stopped ||
+                    access.captureStatus == LocationCaptureStatus.Failed
+            )
     var mapReady by remember { mutableStateOf(false) }
     var calendar by remember { mutableStateOf(false) }
     var recording by remember { mutableStateOf(false) }
@@ -304,7 +307,9 @@ fun HumanLocationHistoryScreen(
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(stringResource(Res.string.history_link_memory_body))
-                    Presence(visible = available.isEmpty()) { Text(stringResource(Res.string.history_link_memory_empty)) }
+                    Presence(visible = available.isEmpty()) {
+                        Text(stringResource(Res.string.history_link_memory_empty))
+                    }
                     available.forEach { memory ->
                         TextButton(onClick = {
                             viewModel.linkMemory(visitId, memory.uid)
@@ -321,7 +326,9 @@ fun HumanLocationHistoryScreen(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { linkingVisit = null }) { Text(stringResource(Res.string.history_cancel)) } },
+            confirmButton = {
+                TextButton(onClick = { linkingVisit = null }) { Text(stringResource(Res.string.history_cancel)) }
+            },
         )
     }
     if (recording) {
@@ -384,8 +391,10 @@ fun HumanLocationHistoryScreen(
                                     }
 
                                     HistoryField.ACTIVITY -> {
-                                        (TravelMode.entries.firstOrNull { it.name == conflict.value } ?: TravelMode.UNKNOWN)
-                                            .labelText()
+                                        (
+                                            TravelMode.entries.firstOrNull { it.name == conflict.value }
+                                                ?: TravelMode.UNKNOWN
+                                        ).labelText()
                                             .asString()
                                     }
 
@@ -393,14 +402,20 @@ fun HumanLocationHistoryScreen(
                                         conflict.value
                                     }
                                 }
-                            TextButton(onClick = { viewModel.resolveConflict(conflict.targetEvidenceId, conflict.field, conflict.value) }) {
+                            TextButton(
+                                onClick = {
+                                    viewModel.resolveConflict(conflict.targetEvidenceId, conflict.field, conflict.value)
+                                },
+                            ) {
                                 Text(label)
                             }
                         }
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { reviewingChanges = false }) { Text(stringResource(Res.string.history_done)) } },
+            confirmButton = {
+                TextButton(onClick = { reviewingChanges = false }) { Text(stringResource(Res.string.history_done)) }
+            },
         )
     }
 }

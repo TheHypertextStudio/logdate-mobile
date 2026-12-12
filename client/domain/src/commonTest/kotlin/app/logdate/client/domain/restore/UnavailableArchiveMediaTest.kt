@@ -58,13 +58,23 @@ internal class UnavailableArchiveMediaTest : RestoreArchiveTestFixture() {
                     drafts = listOf(incoming),
                     mediaManifest =
                         ExportMediaManifest(
-                            listOf(ExportMediaFile(sourceUri = "file:///old/preview.jpg", exportPath = "media/preview.jpg")),
+                            listOf(
+                                ExportMediaFile(sourceUri = "file:///old/preview.jpg", exportPath = "media/preview.jpg"),
+                            ),
                         ),
                 )
-            val result = useCase.restore(bundle, mediaImporter = FakeMediaImporter(mapOf("media/preview.jpg" to "file:///new/preview.jpg")))
+            val result =
+                useCase
+                    .restore(
+                        bundle,
+                        mediaImporter = FakeMediaImporter(mapOf("media/preview.jpg" to "file:///new/preview.jpg")),
+                    )
             val saved = journalRepo.savedDrafts.single()
             assertEquals(listOf(text.id, audio.id, video.id), saved.blocks.map { it.id })
-            assertEquals(audio.copy(uri = result.unavailableMedia.first { it.blockId == audio.id.toString() }.reference), saved.blocks[1])
+            assertEquals(
+                audio.copy(uri = result.unavailableMedia.first { it.blockId == audio.id.toString() }.reference),
+                saved.blocks[1],
+            )
             assertEquals(
                 video.copy(
                     uri =
@@ -77,7 +87,10 @@ internal class UnavailableArchiveMediaTest : RestoreArchiveTestFixture() {
                 saved.blocks[2],
             )
             assertEquals(listOf(journal.id), saved.selectedJournalIds)
-            assertEquals(setOf(audio.id.toString(), video.id.toString()), result.unavailableMedia.mapNotNull { it.blockId }.toSet())
+            assertEquals(
+                setOf(audio.id.toString(), video.id.toString()),
+                result.unavailableMedia.mapNotNull { it.blockId }.toSet(),
+            )
             assertTrue(result.unavailableMedia.all { it.role == RecoveryMediaRole.ORIGINAL })
             assertEquals(1, result.mediaImported)
         }
@@ -138,7 +151,8 @@ internal class UnavailableArchiveMediaTest : RestoreArchiveTestFixture() {
                     options = RestoreOptions(includeMedia = false),
                     mediaImporter =
                         object : MediaImporter {
-                            override suspend fun importMedia(exportPath: String): String? = error("media import disabled")
+                            override suspend fun importMedia(exportPath: String): String? =
+                                error("media import disabled")
                         },
                 )
             assertEquals("Keep caption", assertIs<JournalNote.Image>(notesRepo.created.single()).caption)
@@ -176,7 +190,11 @@ internal class UnavailableArchiveMediaTest : RestoreArchiveTestFixture() {
                     content = "",
                     createdAt = now,
                     updatedAt = now,
-                    blocks = listOf(block.copy(uri = "file:///old/video.mp4", thumbnailUri = null, caption = "Recovered caption")),
+                    blocks =
+                        listOf(
+                            block
+                                .copy(uri = "file:///old/video.mp4", thumbnailUri = null, caption = "Recovered caption"),
+                        ),
                 )
             val result =
                 useCase.restore(
@@ -185,7 +203,8 @@ internal class UnavailableArchiveMediaTest : RestoreArchiveTestFixture() {
                         object : MediaImporter {
                             override suspend fun importMedia(exportPath: String): String? = null
 
-                            override suspend fun isAvailable(reference: String) = reference.startsWith("file:///accepted/")
+                            override suspend fun isAvailable(reference: String) =
+                                reference.startsWith("file:///accepted/")
                         },
                 )
             assertEquals(
@@ -200,7 +219,8 @@ internal class UnavailableArchiveMediaTest : RestoreArchiveTestFixture() {
 
     private suspend fun assertExistingOriginalSurvives(includeMedia: Boolean) {
         val id = Uuid.random()
-        val existing = JournalNote.Image(id, now - 2.days, now - 1.days, "file:///accepted/photo.jpg", caption = "Old caption")
+        val existing =
+            JournalNote.Image(id, now - 2.days, now - 1.days, "file:///accepted/photo.jpg", caption = "Old caption")
         notesRepo.existingNotes[id] = existing
         val incoming =
             ExportNote(

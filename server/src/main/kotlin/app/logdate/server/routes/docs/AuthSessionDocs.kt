@@ -156,7 +156,11 @@ internal object AuthSessionDocs {
             )
             apiError(
                 HttpStatusCode.NotFound,
-                ErrorCase("ACCOUNT_NOT_FOUND", "The credential verified but its account no longer exists.", "Account not found"),
+                ErrorCase(
+                    "ACCOUNT_NOT_FOUND",
+                    "The credential verified but its account no longer exists.",
+                    "Account not found",
+                ),
             )
             apiServerError()
         }
@@ -178,11 +182,16 @@ internal object AuthSessionDocs {
             No `Authorization` header is needed; the refresh token in the body is the credential.
             """,
         )
-        request { jsonBody(RefreshTokenRequestV1(refreshToken = DocExamples.REFRESH_TOKEN), "The refresh token from sign-in.") }
+        request {
+            jsonBody(RefreshTokenRequestV1(refreshToken = DocExamples.REFRESH_TOKEN), "The refresh token from sign-in.")
+        }
         response {
             ok(
                 "A new access token. The refresh token stays the same unless the response contains a new one for a linked device.",
-                RefreshTokenResponseV1(success = true, data = RefreshTokenDataV1(accessToken = DocExamples.ACCESS_TOKEN)),
+                RefreshTokenResponseV1(
+                    success = true,
+                    data = RefreshTokenDataV1(accessToken = DocExamples.ACCESS_TOKEN),
+                ),
             )
             apiError(HttpStatusCode.BadRequest, DocExamples.apiInvalidRequest)
             apiError(

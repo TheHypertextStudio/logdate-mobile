@@ -45,25 +45,45 @@ internal object RecoveryOperationCheck {
                 .getOrElse { refuse("the operation could not be read", it) }
         val head = head(history)
         when {
-            !PlcEncoding.encodeUnsigned(operation).contentEquals(payload) -> refuse("the bytes to sign are not the operation shown")
+            !PlcEncoding.encodeUnsigned(operation).contentEquals(payload) -> {
+                refuse(
+                    "the bytes to sign are not the operation shown",
+                )
+            }
 
-            operation.type != PlcOperation.TYPE -> refuse("the operation is a ${operation.type}")
+            operation.type != PlcOperation.TYPE -> {
+                refuse("the operation is a ${operation.type}")
+            }
 
-            operation.prev != head.cid -> refuse("the operation does not follow the identity's latest change")
+            operation.prev != head.cid -> {
+                refuse("the operation does not follow the identity's latest change")
+            }
 
-            operation.rotationKeys != listOf(recoveryDidKey, nextKey) -> refuse("the operation changes the rotation keys")
+            operation.rotationKeys != listOf(recoveryDidKey, nextKey) -> {
+                refuse(
+                    "the operation changes the rotation keys",
+                )
+            }
 
             operation.verificationMethods !=
                 mapOf(
                     ATPROTO_VERIFICATION_METHOD to nextKey,
                 )
-            -> refuse("the operation changes the signing key")
+            -> {
+                refuse("the operation changes the signing key")
+            }
 
-            operation.alsoKnownAs != head.operation.alsoKnownAs -> refuse("the operation changes the handle")
+            operation.alsoKnownAs != head.operation.alsoKnownAs -> {
+                refuse("the operation changes the handle")
+            }
 
-            operation.alsoKnownAs != listOf("at://$handle") -> refuse("the operation names another handle")
+            operation.alsoKnownAs != listOf("at://$handle") -> {
+                refuse("the operation names another handle")
+            }
 
-            operation.services != head.operation.services -> refuse("the operation changes the services")
+            operation.services != head.operation.services -> {
+                refuse("the operation changes the services")
+            }
         }
     }
 
@@ -87,7 +107,8 @@ internal object RecoveryOperationCheck {
     private fun refuse(
         reason: String,
         cause: Throwable? = null,
-    ): Nothing = throw IdentityRecoveryException(IdentityRecoveryFailure.UNEXPECTED_CHANGE, "Refused to sign: $reason", cause)
+    ): Nothing =
+        throw IdentityRecoveryException(IdentityRecoveryFailure.UNEXPECTED_CHANGE, "Refused to sign: $reason", cause)
 
     private class Link(
         val cid: String,

@@ -19,7 +19,8 @@ internal object AuthSchemaDocs {
                 SchemaDoc(
                     "A machine-readable error code and a human-readable explanation.",
                     mapOf(
-                        "code" to "Stable, upper-snake-case code to branch on, such as `INVALID_TOKEN`. Never localized.",
+                        "code" to
+                            "Stable, upper-snake-case code to branch on, such as `INVALID_TOKEN`. Never localized.",
                         "message" to "A sentence for logs and developers. May change between releases; do not parse it.",
                     ),
                 ),
@@ -30,8 +31,10 @@ internal object AuthSchemaDocs {
                 SchemaDoc(
                     "The pair of tokens a sign-in produces. Store both; see **Concepts** in the overview.",
                     mapOf(
-                        "accessToken" to "Short-lived JWT to send as `Authorization: Bearer <accessToken>` on every request.",
-                        "refreshToken" to "Longer-lived JWT used only with **Refresh the access token** and **Log out**. Keep it secret.",
+                        "accessToken" to
+                            "Short-lived JWT to send as `Authorization: Bearer <accessToken>` on every request.",
+                        "refreshToken" to
+                            "Longer-lived JWT used only with **Refresh the access token** and **Log out**. Keep it secret.",
                     ),
                 ),
             "AuthResponse" to
@@ -63,12 +66,14 @@ internal object AuthSchemaDocs {
                         "bio" to "Free-text bio, or `null`.",
                         "originalBio" to "The person’s original bio text before processing, or `null`.",
                         "email" to "Email attached to the account, or `null` if none.",
-                        "emailVerified" to "`true` once the email has been verified through Google or a digital credential.",
+                        "emailVerified" to
+                            "`true` once the email has been verified through Google or a digital credential.",
                         "emailVerifiedAt" to "When the email was verified, as an $ISO_TIME `null` if unverified.",
                         "linkedProviders" to "Which sign-in methods are linked: any of `passkey`, `google`.",
                         "passkeyCredentialIds" to "The `credentialId` of every active passkey.",
                         "createdAt" to "When the account was created. $ISO_TIME",
-                        "updatedAt" to "When the account last signed in, or when it was created if it never has. $ISO_TIME",
+                        "updatedAt" to
+                            "When the account last signed in, or when it was created if it never has. $ISO_TIME",
                         "identityKind" to
                             "Where the DID is managed: `hosted` by LogDate, or `external` by its existing provider. " +
                             "This does not publish the LogDate account or move its journal. Older servers omit it, meaning `hosted`.",
@@ -95,7 +100,8 @@ internal object AuthSchemaDocs {
                         "originalBio" to "The person’s original bio text before processing, or `null`.",
                         "passkeyCredentialIds" to "The `credentialId` of every active passkey.",
                         "createdAt" to "When the account was created. $ISO_TIME",
-                        "updatedAt" to "When the account last signed in, or when it was created if it never has. $ISO_TIME",
+                        "updatedAt" to
+                            "When the account last signed in, or when it was created if it never has. $ISO_TIME",
                         "email" to "Email attached to the account, or `null` if none.",
                         "emailVerified" to "`true` once the email has been verified.",
                         "emailVerifiedAt" to "When the email was verified, or `null`. $ISO_TIME",
@@ -113,7 +119,10 @@ internal object AuthSchemaDocs {
                     ),
                 ),
             "AccountInfoResponse" to
-                SchemaDoc("The account after a profile update.", mapOf("success" to SUCCESS_FLAG, "data" to "The updated account.")),
+                SchemaDoc(
+                    "The account after a profile update.",
+                    mapOf("success" to SUCCESS_FLAG, "data" to "The updated account."),
+                ),
             "UpdateAccountProfileRequest" to
                 SchemaDoc(
                     "Fields to change on the profile. Omit what should stay the same; at least one must be present.",
@@ -125,11 +134,17 @@ internal object AuthSchemaDocs {
                     ),
                 ),
             "UsernameAvailabilityResponse" to
-                SchemaDoc("Whether a username can still be taken.", mapOf("success" to SUCCESS_FLAG, "data" to "The verdict.")),
+                SchemaDoc(
+                    "Whether a username can still be taken.",
+                    mapOf("success" to SUCCESS_FLAG, "data" to "The verdict."),
+                ),
             "UsernameAvailabilityData" to
                 SchemaDoc(
                     "The verdict for one username.",
-                    mapOf("username" to "The username that was checked, trimmed.", "available" to "`true` when nobody has it yet."),
+                    mapOf(
+                        "username" to "The username that was checked, trimmed.",
+                        "available" to "`true` when nobody has it yet.",
+                    ),
                 ),
             // ---- Passkey sign-up ------------------------------------------------------------
             "SignupPasskeyBeginRequest" to
@@ -140,7 +155,8 @@ internal object AuthSchemaDocs {
                         "displayName" to "Name to show in the app, 1–100 characters.",
                         "bio" to "Optional free-text bio.",
                         "originalBio" to "Original bio text before processing, or `null`.",
-                        "requestedOwnerId" to "UUID the app generated once per install. Becomes the account ID; required.",
+                        "requestedOwnerId" to
+                            "UUID the app generated once per install. Becomes the account ID; required.",
                     ),
                 ),
             "SignupPasskeyBeginResponse" to
@@ -167,8 +183,10 @@ internal object AuthSchemaDocs {
                         "rpId" to "The relying party ID (a domain). The credential is bound to it.",
                         "rpName" to "Human-readable relying party name shown by the platform.",
                         "user" to "The user record the passkey is created for.",
-                        "pubKeyCredParams" to "Key algorithms the server accepts, in preference order (COSE identifiers).",
-                        "excludeCredentials" to "Credential IDs that already exist, so the platform does not create a duplicate.",
+                        "pubKeyCredParams" to
+                            "Key algorithms the server accepts, in preference order (COSE identifiers).",
+                        "excludeCredentials" to
+                            "Credential IDs that already exist, so the platform does not create a duplicate.",
                         "timeout" to "How long the platform should wait for the person, in milliseconds.",
                     ),
                 ),
@@ -184,7 +202,10 @@ internal object AuthSchemaDocs {
             "PublicKeyCredentialParameter" to
                 SchemaDoc(
                     "One acceptable key algorithm.",
-                    mapOf("type" to "Always `public-key`.", "alg" to "COSE algorithm identifier: `-7` is ES256, `-257` is RS256."),
+                    mapOf(
+                        "type" to "Always `public-key`.",
+                        "alg" to "COSE algorithm identifier: `-7` is ES256, `-257` is RS256.",
+                    ),
                 ),
             "SignupPasskeyCompleteRequest" to
                 SchemaDoc(
@@ -230,18 +251,24 @@ internal object AuthSchemaDocs {
                 SchemaDoc(
                     "Optionally names the account that is signing in.",
                     mapOf(
-                        "username" to "Username of the account so `allowCredentials` can list its passkeys; omit for discoverable sign-in.",
+                        "username" to
+                            "Username of the account so `allowCredentials` can list its passkeys; omit for discoverable sign-in.",
                     ),
                 ),
             "SigninPasskeyBeginResponse" to
-                SchemaDoc("A challenge to sign.", mapOf("success" to SUCCESS_FLAG, "data" to "The WebAuthn request options.")),
+                SchemaDoc(
+                    "A challenge to sign.",
+                    mapOf("success" to SUCCESS_FLAG, "data" to "The WebAuthn request options."),
+                ),
             "SigninPasskeyBeginData" to
                 SchemaDoc(
                     "WebAuthn `PublicKeyCredentialRequestOptions`, ready to hand to the platform.",
                     mapOf(
-                        "challenge" to "Random bytes the authenticator must sign, base64url. Send it back with the assertion.",
+                        "challenge" to
+                            "Random bytes the authenticator must sign, base64url. Send it back with the assertion.",
                         "rpId" to "The relying party ID the credential must be bound to.",
-                        "allowCredentials" to "Passkeys the platform may use. Empty means any passkey for this relying party.",
+                        "allowCredentials" to
+                            "Passkeys the platform may use. Empty means any passkey for this relying party.",
                         "timeout" to "How long the platform should wait for the person, in milliseconds.",
                         "userVerification" to "`required` for normal sign-in; `discouraged` for restore sign-in.",
                     ),
@@ -311,8 +338,10 @@ internal object AuthSchemaDocs {
                         "idToken" to
                             "The ID token Google issued to your app. Its audience must be one of this deployment's allowed client IDs.",
                         "username" to "Sign-up only: desired username. Derived from the Google profile when omitted.",
-                        "displayName" to "Sign-up only: desired display name. Derived from the Google profile when omitted.",
-                        "nonce" to "The nonce you put in the token request, if you used one; the server checks it matches.",
+                        "displayName" to
+                            "Sign-up only: desired display name. Derived from the Google profile when omitted.",
+                        "nonce" to
+                            "The nonce you put in the token request, if you used one; the server checks it matches.",
                         "requestedOwnerId" to
                             "Sign-up only: the app's per-install UUID, which becomes the account ID. Required for sign-up.",
                     ),
@@ -340,18 +369,22 @@ internal object AuthSchemaDocs {
                     "A refresh token to exchange.",
                     mapOf("refreshToken" to "The refresh token from sign-in."),
                 ),
-            "RefreshTokenResponseV1" to SchemaDoc("A new access token.", mapOf("success" to SUCCESS_FLAG, "data" to "The token.")),
+            "RefreshTokenResponseV1" to
+                SchemaDoc("A new access token.", mapOf("success" to SUCCESS_FLAG, "data" to "The token.")),
             "RefreshTokenDataV1" to
                 SchemaDoc(
                     "The new access token, and for a linked device whose session was just renewed, a new refresh token.",
                     mapOf(
                         "accessToken" to "Send as `Authorization: Bearer <accessToken>`.",
-                        "refreshToken" to "Present only when a linked device's session was renewed. Replace the stored refresh token.",
+                        "refreshToken" to
+                            "Present only when a linked device's session was renewed. Replace the stored refresh token.",
                     ),
                 ),
-            "LogoutRequestV1" to SchemaDoc("A refresh token to revoke.", mapOf("refreshToken" to "The refresh token to invalidate.")),
+            "LogoutRequestV1" to
+                SchemaDoc("A refresh token to revoke.", mapOf("refreshToken" to "The refresh token to invalidate.")),
             // ---- Passkey management ---------------------------------------------------------
-            "PasskeyListResponse" to SchemaDoc("The account's passkeys.", mapOf("success" to SUCCESS_FLAG, "data" to "Active passkeys.")),
+            "PasskeyListResponse" to
+                SchemaDoc("The account's passkeys.", mapOf("success" to SUCCESS_FLAG, "data" to "Active passkeys.")),
             "PasskeyResponse" to SchemaDoc("One passkey.", mapOf("success" to SUCCESS_FLAG, "data" to "The passkey.")),
             "PasskeyInfo" to
                 SchemaDoc(
@@ -360,7 +393,8 @@ internal object AuthSchemaDocs {
                         "id" to "Internal record ID, a UUID.",
                         "credentialId" to "The WebAuthn credential ID; use it to remove the passkey.",
                         "nickname" to "Name the person gave the passkey, or `null`.",
-                        "deviceType" to "`platform` for a built-in authenticator (phone, laptop), `cross-platform` for a security key.",
+                        "deviceType" to
+                            "`platform` for a built-in authenticator (phone, laptop), `cross-platform` for a security key.",
                         "createdAt" to "When it was registered. $ISO_TIME",
                         "lastUsedAt" to "When it last signed in, or `null` if never. $ISO_TIME",
                         "isActive" to "`false` once removed. Listings only include active passkeys.",
@@ -383,8 +417,10 @@ internal object AuthSchemaDocs {
                     "Everything the wallet needs to issue a credential for this attempt.",
                     mapOf(
                         "transactionId" to "Opaque ID of this attempt; echo it on **Complete email verification**.",
-                        "nonce" to "Base64url nonce to embed in the credential request so the credential cannot be replayed.",
-                        "audience" to "The audience the key-binding JWT must declare. Published by the server; do not hard-code it.",
+                        "nonce" to
+                            "Base64url nonce to embed in the credential request so the credential cannot be replayed.",
+                        "audience" to
+                            "The audience the key-binding JWT must declare. Published by the server; do not hard-code it.",
                     ),
                 ),
             "CompleteEmailVerificationRequest" to
@@ -398,7 +434,10 @@ internal object AuthSchemaDocs {
             "EmailVerifiedResponse" to
                 SchemaDoc(
                     "Confirmation that an email is now verified.",
-                    mapOf("email" to "The verified address, lower-cased.", "emailVerifiedAt" to "When it was verified. $ISO_TIME"),
+                    mapOf(
+                        "email" to "The verified address, lower-cased.",
+                        "emailVerifiedAt" to "When it was verified. $ISO_TIME",
+                    ),
                 ),
             "EmailVerificationConflictResponse" to
                 SchemaDoc(
@@ -408,7 +447,10 @@ internal object AuthSchemaDocs {
             "EmailVerificationErrorResponse" to
                 SchemaDoc(
                     "Answered when the credential did not verify.",
-                    mapOf("reason" to "Stable reason code from the verifier, such as `nonce_mismatch` or `credential_expired`."),
+                    mapOf(
+                        "reason" to
+                            "Stable reason code from the verifier, such as `nonce_mismatch` or `credential_expired`.",
+                    ),
                 ),
             // ---- Entitlement ------------------------------------------------------------------
             "EntitlementResponse" to
@@ -426,7 +468,8 @@ internal object AuthSchemaDocs {
                         "features" to "Feature flags by name, `true` when the plan includes the feature.",
                         "extraStorageStepBytes" to
                             "The size of one step of extra storage the plan sells past `storageBytesLimit`, or `null` when it stops there.",
-                        "includedWithBeta" to "The account has this plan at no charge because it joined during the beta.",
+                        "includedWithBeta" to
+                            "The account has this plan at no charge because it joined during the beta.",
                     ),
                 ),
             "EntitlementTierWire" to
@@ -450,7 +493,8 @@ internal object AuthSchemaDocs {
                                 "A payment failed but the grace window is still open; treat as active and prompt the person to update payment.",
                             "GRACE" to "The store's own grace period (for example a Play hold); treat as active.",
                             "CANCELLED" to "There is no plan. Reads keep working; uploads fail with `402`.",
-                            "SELF_HOST" to "This server runs without billing. Hide billing UI and treat the account as unlimited.",
+                            "SELF_HOST" to
+                                "This server runs without billing. Hide billing UI and treat the account as unlimited.",
                         ),
                 ),
         ) + AuthIdentitySchemaDocs.docs

@@ -47,7 +47,10 @@ internal fun Route.accountDeviceRoutes(
                 call.respond(HttpStatusCode.BadRequest, error("INVALID_DEVICE", "Device information is invalid"))
                 return@put
             }
-            call.respond(repository.register(owner, id, request.copy(name = name), Clock.System.now().toEpochMilliseconds()))
+            call
+                .respond(
+                    repository.register(owner, id, request.copy(name = name), Clock.System.now().toEpochMilliseconds()),
+                )
         }
     }
 }

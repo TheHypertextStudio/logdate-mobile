@@ -52,7 +52,11 @@ class RecoveryPhraseAccountProofTest {
                     keys,
                     space,
                     did,
-                    SealedPayload("app.logdate.journal.journal", buildJsonObject { put("title", "Journal") }, "journal-0"),
+                    SealedPayload(
+                        "app.logdate.journal.journal",
+                        buildJsonObject { put("title", "Journal") },
+                        "journal-0",
+                    ),
                 )
             home.signedIn("test-access-token").putRecord(space, sealed.rkey, sealed.record)
             val verifier = spaceProof(home, did)
@@ -145,7 +149,16 @@ class RecoveryPhraseAccountProofTest {
                     getContentChangesResponse =
                         Result.success(
                             ContentChangesResponse(
-                                listOf(ContentChange("note", "TEXT", different, createdAt = 1L, lastUpdated = 1L, serverVersion = 1L)),
+                                listOf(
+                                    ContentChange(
+                                        "note",
+                                        "TEXT",
+                                        different,
+                                        createdAt = 1L,
+                                        lastUpdated = 1L,
+                                        serverVersion = 1L,
+                                    ),
+                                ),
                                 emptyList(),
                                 1L,
                             ),
@@ -186,7 +199,8 @@ class RecoveryPhraseAccountProofTest {
     @Test
     fun `a cloud failure never turns lack of proof into success`() =
         runTest {
-            val api = fakeCloudApiClient { getJournalChangesResponse = Result.failure(IllegalStateException("offline")) }
+            val api =
+                fakeCloudApiClient { getJournalChangesResponse = Result.failure(IllegalStateException("offline")) }
             val proof = CloudRecoveryPhraseAccountProof(fakeSessionStorage(), crypto, api)
             assertEquals(
                 RecoveryPhraseVerificationReason.UNAVAILABLE,

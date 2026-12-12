@@ -9,9 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "measuredAt"
-        ],
+        "required": ["measuredAt"],
         "properties": {
           "measuredAt": {
             "type": "string",

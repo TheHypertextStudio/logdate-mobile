@@ -34,9 +34,30 @@ class BlueskySignInRenderTest {
             listOf(
                 Scene("phone-handle", 412, 915, handle, BlueskySignInState.Idle, "bluesky_start"),
                 Scene("tablet-handle", 1024, 768, handle, BlueskySignInState.Idle, "bluesky_start"),
-                Scene("phone-profile", 412, 915, profile, BlueskySignInState.AccountDetails(details), CLOUD_ACCOUNT_PASSKEY_CREATE_TAG),
-                Scene("tablet-profile", 1024, 768, profile, BlueskySignInState.AccountDetails(details), CLOUD_ACCOUNT_PASSKEY_CREATE_TAG),
-                Scene("compact-profile", 320, 640, profile, BlueskySignInState.AccountDetails(details), CLOUD_ACCOUNT_PASSKEY_CREATE_TAG),
+                Scene(
+                    "phone-profile",
+                    412,
+                    915,
+                    profile,
+                    BlueskySignInState.AccountDetails(details),
+                    CLOUD_ACCOUNT_PASSKEY_CREATE_TAG,
+                ),
+                Scene(
+                    "tablet-profile",
+                    1024,
+                    768,
+                    profile,
+                    BlueskySignInState.AccountDetails(details),
+                    CLOUD_ACCOUNT_PASSKEY_CREATE_TAG,
+                ),
+                Scene(
+                    "compact-profile",
+                    320,
+                    640,
+                    profile,
+                    BlueskySignInState.AccountDetails(details),
+                    CLOUD_ACCOUNT_PASSKEY_CREATE_TAG,
+                ),
                 Scene(
                     "large-text-profile",
                     412,
@@ -59,7 +80,14 @@ class BlueskySignInRenderTest {
                 Scene("phone-passkey", 412, 915, handle, BlueskySignInState.ConfirmPasskey, "bluesky_confirm"),
                 Scene("phone-browser", 412, 915, handle, BlueskySignInState.AwaitingBrowser, "bluesky_restart"),
                 Scene("phone-approval", 412, 915, handle, BlueskySignInState.DeviceApproval(true), "bluesky_restart"),
-                Scene("phone-expired", 412, 915, handle, BlueskySignInState.Failed(BlueskySignInFailure.EXPIRED), "bluesky_start"),
+                Scene(
+                    "phone-expired",
+                    412,
+                    915,
+                    handle,
+                    BlueskySignInState.Failed(BlueskySignInFailure.EXPIRED),
+                    "bluesky_start",
+                ),
             )
         for (scene in cases) render(scene)
     }
@@ -107,7 +135,11 @@ class BlueskySignInRenderTest {
             if (scene.stage is BlueskySignInState.AccountDetails) {
                 onNodeWithTag(CLOUD_ACCOUNT_PASSKEY_ROOT_TAG).assertIsDisplayed()
                 onNodeWithTag(scene.action).assertIsDisplayed()
-                if (scene.fontScale > 1f || scene.height < 500) save("${scene.name}-scrolled", onRoot().captureToImage())
+                if (scene.fontScale > 1f ||
+                    scene.height < 500
+                ) {
+                    save("${scene.name}-scrolled", onRoot().captureToImage())
+                }
             }
         }
 

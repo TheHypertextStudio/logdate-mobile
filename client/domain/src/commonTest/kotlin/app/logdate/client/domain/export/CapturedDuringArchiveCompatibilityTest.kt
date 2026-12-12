@@ -62,7 +62,8 @@ class CapturedDuringArchiveCompatibilityTest : ArchiveExportFixture() {
         runTest {
             notesRepository.testNotes = listOf(audioNote.copy(capturedDuring = CaptureActivity.MOVING))
 
-            val restored = exportAndRestore { note -> JsonObject(note + ("capturedDuring" to JsonPrimitive("swimming"))) }
+            val restored =
+                exportAndRestore { note -> JsonObject(note + ("capturedDuring" to JsonPrimitive("swimming"))) }
 
             assertEquals(audioNote.uid, restored.getNoteById(audioNote.uid)?.uid)
             assertNull(restored.getNoteById(audioNote.uid)?.capturedDuring)
@@ -83,7 +84,8 @@ class CapturedDuringArchiveCompatibilityTest : ArchiveExportFixture() {
         val archive = InMemoryArchiveContainer()
         useCase().export(options = ArchiveExportOptions(), container = archive).toList()
         val files = archive.paths.associateWith(archive::bytes).toMutableMap()
-        files[ArchiveLayout.NOTES.value] = editNotes(archive.text(ArchiveLayout.NOTES.value), editNote).encodeToByteArray()
+        files[ArchiveLayout.NOTES.value] =
+            editNotes(archive.text(ArchiveLayout.NOTES.value), editNote).encodeToByteArray()
         sealArchiveIntegrityFixture(files)
         val bundle = RestoreArchiveReader.readBytes(files.keys, files::get)
         val notes = RoundTripJournalNotesRepository()

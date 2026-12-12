@@ -228,7 +228,13 @@ class RestoreCredentialEnrollmentTest {
             object : RestoreCredentialManager by DefaultPasskeyAccountRepositoryTest.FakeRestoreCredentialManager() {
                 override suspend fun createRestoreKey(options: PasskeyRegistrationOptions): Result<String> {
                     attempts++
-                    return if (attempts <= failures) Result.failure(IllegalStateException("provider unavailable")) else Result.success("{}")
+                    return if (attempts <=
+                        failures
+                    ) {
+                        Result.failure(IllegalStateException("provider unavailable"))
+                    } else {
+                        Result.success("{}")
+                    }
                 }
             }
 

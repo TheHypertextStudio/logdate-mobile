@@ -80,7 +80,13 @@ class RecordingDraftPersistenceTest {
             val repository = OfflineFirstEntryDraftRepository(FakeLocalEntryDraftStore(), backgroundScope)
             val block = Uuid.random()
             val now = Clock.System.now()
-            val draft = repository.createDraft(Uuid.random(), emptyList(), listOf(PendingMediaRecord(block, PendingMediaType.AUDIO, now)))
+            val draft =
+                repository
+                    .createDraft(
+                        Uuid.random(),
+                        emptyList(),
+                        listOf(PendingMediaRecord(block, PendingMediaType.AUDIO, now)),
+                    )
             repository.checkpointRecording(block, "/audio.m4a", "owner")
             val stale = repository.getDraft(draft).first().getOrThrow()
             repository.completeRecording(block, "/audio.m4a", 10000, "owner", true)
@@ -102,12 +108,25 @@ class RecordingDraftPersistenceTest {
             val repository = OfflineFirstEntryDraftRepository(store, backgroundScope)
             val block = Uuid.random()
             val now = Clock.System.now()
-            val draft = repository.createDraft(Uuid.random(), emptyList(), listOf(PendingMediaRecord(block, PendingMediaType.AUDIO, now)))
+            val draft =
+                repository
+                    .createDraft(
+                        Uuid.random(),
+                        emptyList(),
+                        listOf(PendingMediaRecord(block, PendingMediaType.AUDIO, now)),
+                    )
             repository.checkpointRecording(block, "/audio.m4a", "owner")
             repository.updateDraft(
                 draft,
                 listOf(
-                    JournalNote.Audio(uid = block, mediaRef = "/audio.m4a", durationMs = 10000, creationTimestamp = now, lastUpdated = now),
+                    JournalNote
+                        .Audio(
+                            uid = block,
+                            mediaRef = "/audio.m4a",
+                            durationMs = 10000,
+                            creationTimestamp = now,
+                            lastUpdated = now,
+                        ),
                 ),
                 emptyList(),
             )
@@ -165,14 +184,17 @@ class RecordingDraftPersistenceTest {
                 )
             repository.checkpointRecording(block, "/audio.m4a", "owner")
             failWrites = true
-            assertFailsWith<IllegalStateException> { repository.completeRecording(block, "/audio.m4a", 10_000, "owner", true) }
+            assertFailsWith<IllegalStateException> {
+                repository.completeRecording(block, "/audio.m4a", 10_000, "owner", true)
+            }
             val restarted = OfflineFirstEntryDraftRepository(backing, backgroundScope)
             val retained = restarted.getDraft(draft).first().getOrThrow()
             assertEquals("/audio.m4a", retained.pendingMedia.single().filePath)
             assertNull(retained.quietSave)
             assertEquals(draft, restarted.completeRecording(block, "/audio.m4a", 10_000, "owner", true))
             restarted.acknowledgeQuietSave(draft)
-            val reopened = OfflineFirstEntryDraftRepository(backing, backgroundScope).getDraft(draft).first().getOrThrow()
+            val reopened =
+                OfflineFirstEntryDraftRepository(backing, backgroundScope).getDraft(draft).first().getOrThrow()
             assertTrue(reopened.quietSave!!.acknowledged)
         }
 
@@ -182,7 +204,13 @@ class RecordingDraftPersistenceTest {
             val store = FakeLocalEntryDraftStore()
             val repository = OfflineFirstEntryDraftRepository(store, backgroundScope)
             val block = Uuid.random()
-            val text = JournalNote.Text(content = "Before bed", creationTimestamp = Clock.System.now(), lastUpdated = Clock.System.now())
+            val text =
+                JournalNote
+                    .Text(
+                        content = "Before bed",
+                        creationTimestamp = Clock.System.now(),
+                        lastUpdated = Clock.System.now(),
+                    )
             val pending = PendingMediaRecord(block, PendingMediaType.AUDIO, Clock.System.now(), position = 1)
             val draft = repository.createDraft(Uuid.random(), listOf(text), listOf(pending))
             assertEquals(draft, repository.checkpointRecording(block, "/audio.m4a", "owner"))

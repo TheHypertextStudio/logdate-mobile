@@ -37,8 +37,10 @@ class WatchRemindersTest {
     private val activity = FakeActivityRegistration()
     private val permissions = FakeReminderPermissions()
     private val eveningWork = FakeEveningWork()
-    private val evening = EveningReminderScheduler(eveningWork, FixedClock(berlin(10, 18)), timeZone = { REMINDER_ZONE })
-    private val reminders = WatchReminders(preferences = preferences, activity = activity, permissions = permissions, evening = evening)
+    private val evening =
+        EveningReminderScheduler(eveningWork, FixedClock(berlin(10, 18)), timeZone = { REMINDER_ZONE })
+    private val reminders =
+        WatchReminders(preferences = preferences, activity = activity, permissions = permissions, evening = evening)
 
     @Test
     @OptIn(ExperimentalCoroutinesApi::class)

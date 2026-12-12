@@ -71,10 +71,15 @@ class EncryptedHistoryInstallationsE2ETest {
             val token = field("token")
             val instrumentation = InstrumentationRegistry.getInstrumentation()
             val context = instrumentation.targetContext
-            val identity = IdentityKeyManager(InstallationHistorySecrets(AndroidSecureStorage(context), owner), AndroidCryptoManager())
+            val identity =
+                IdentityKeyManager(
+                    InstallationHistorySecrets(AndroidSecureStorage(context), owner),
+                    AndroidCryptoManager(),
+                )
             identity.recoverIdentity(field("recovery").split(" "))
             val crypto = AndroidCryptoManager()
-            val cipher = SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto)
+            val cipher =
+                SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto)
             val config = DefaultLogDateConfigRepository(initialBackendUrl = origin)
             val session = InstallationHistorySession(UserSession(token, field("refreshToken"), owner))
             val databaseName = "history-installation-$owner-$phase.db"
@@ -124,7 +129,12 @@ class EncryptedHistoryInstallationsE2ETest {
                     assertTrue(engine().upload(token).success)
                     val original = store.record(owner, origin, "observation:1")!!
                     val staleWire = transport.changes(token, 0, 100).records.first { it.id == original.id }
-                    store.put(owner, origin, original.copy(payload = null, deleted = true, dirty = true, deviceVersion = 2))
+                    store
+                        .put(
+                            owner,
+                            origin,
+                            original.copy(payload = null, deleted = true, dirty = true, deviceVersion = 2),
+                        )
                     assertTrue(engine().upload(token).success)
                     val staleFailure =
                         runCatching {
@@ -150,7 +160,10 @@ class EncryptedHistoryInstallationsE2ETest {
                     )
                     assertTrue(engine().download(token).success)
                 } else {
-                    assertTrue(store.records(owner, origin).isEmpty(), "Restore must begin with a fresh installation store")
+                    assertTrue(
+                        store.records(owner, origin).isEmpty(),
+                        "Restore must begin with a fresh installation store",
+                    )
                     var requests = 0
                     val interrupted =
                         object : LocationHistoryApiClientContract by transport {
@@ -174,7 +187,10 @@ class EncryptedHistoryInstallationsE2ETest {
                 }
                 val restored = store.records(owner, origin)
                 assertEquals(205, restored.size)
-                assertEquals(plaintext - "observation:1", restored.filterNot { it.deleted }.associate { it.id to it.payload })
+                assertEquals(
+                    plaintext - "observation:1",
+                    restored.filterNot { it.deleted }.associate { it.id to it.payload },
+                )
                 assertTrue(store.record(owner, origin, "observation:1")!!.deleted)
                 assertEquals(null, store.record(owner, origin, "observation:1")!!.payload)
                 assertTrue(store.pending(owner, origin).isEmpty())

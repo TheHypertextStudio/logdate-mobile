@@ -105,7 +105,11 @@ class AndroidNetworkPolicyCallbackTest {
             val replacement = mockk<Network>()
             callback.captured.onAvailable(replacement)
             assertEquals(NetworkConnectionType.NONE, provider.dataSaverModeState.first().connectionType)
-            callback.captured.onCapabilitiesChanged(replacement, capabilities(metered = true, NetworkCapabilities.TRANSPORT_CELLULAR))
+            callback.captured
+                .onCapabilitiesChanged(
+                    replacement,
+                    capabilities(metered = true, NetworkCapabilities.TRANSPORT_CELLULAR),
+                )
             callback.captured.onLost(network)
             callback.captured.onCapabilitiesChanged(network, capabilities(metered = false))
 

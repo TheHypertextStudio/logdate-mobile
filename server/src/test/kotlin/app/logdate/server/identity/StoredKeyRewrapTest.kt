@@ -29,7 +29,11 @@ class StoredKeyRewrapTest {
             assertEquals(StoredKeyRewrap.Report(rewrapped = 2, alreadyCurrent = 0, unreadable = emptyList()), report)
             assertContentEquals(
                 SIGNING_KEY,
-                newCipher.decrypt(signingKeys.encryptedValueOf(signingKey.id.toString()), AtRestKeyContext.signingKey(signingKey.id)),
+                newCipher
+                    .decrypt(
+                        signingKeys.encryptedValueOf(signingKey.id.toString()),
+                        AtRestKeyContext.signingKey(signingKey.id),
+                    ),
             )
             assertContentEquals(OAUTH_KEY, newCipher.decrypt(oauthKeys.encryptedValueOf(OAUTH_KEY_ID), OAUTH_CONTEXT))
         }
@@ -41,7 +45,9 @@ class StoredKeyRewrapTest {
             val stored = signingKeys.save(signingKey { LegacyAtRestFormat.encrypt(NEW_KEK, SIGNING_KEY) })
             val oauthKeys = oauthRepository(LegacyAtRestFormat.encrypt(NEW_KEK, OAUTH_KEY))
 
-            val report = StoredKeyRewrap(mapOf("signing_keys" to signingKeys, "oauth_signing_keys" to oauthKeys), newCipher).run()
+            val report =
+                StoredKeyRewrap(mapOf("signing_keys" to signingKeys, "oauth_signing_keys" to oauthKeys), newCipher)
+                    .run()
 
             assertEquals(StoredKeyRewrap.Report(rewrapped = 2, alreadyCurrent = 0, unreadable = emptyList()), report)
             val upgraded = signingKeys.encryptedValueOf(stored.id.toString())
@@ -53,7 +59,8 @@ class StoredKeyRewrapTest {
     @Test
     fun `running again changes nothing`() =
         runTest {
-            val signingKeys = InMemorySigningKeyRepository().apply { save(signingKey { oldCipher.encrypt(SIGNING_KEY, it) }) }
+            val signingKeys =
+                InMemorySigningKeyRepository().apply { save(signingKey { oldCipher.encrypt(SIGNING_KEY, it) }) }
             val oauthKeys = oauthRepository(oldCipher.encrypt(OAUTH_KEY, OAUTH_CONTEXT))
             rewrap(signingKeys, oauthKeys).run()
             val afterFirstRun = signingKeys.encryptedPrivateKeys() + oauthKeys.encryptedPrivateKeys()
@@ -81,7 +88,11 @@ class StoredKeyRewrapTest {
     fun `revoked signing keys are neither re-encrypted nor reported`() =
         runTest {
             val signingKeys = InMemorySigningKeyRepository()
-            signingKeys.save(signingKey { AtRestKeyCipher(OTHER_KEK).encrypt(SIGNING_KEY, it) }.copy(revokedAt = Clock.System.now()))
+            signingKeys
+                .save(
+                    signingKey { AtRestKeyCipher(OTHER_KEK).encrypt(SIGNING_KEY, it) }
+                        .copy(revokedAt = Clock.System.now()),
+                )
             val active = signingKeys.save(signingKey { oldCipher.encrypt(SIGNING_KEY, it) })
 
             val report = rewrap(signingKeys, InMemoryOAuthSigningKeyRepository()).run()
@@ -100,7 +111,12 @@ class StoredKeyRewrapTest {
                 object : EncryptedPrivateKeyStore by signingKeys {
                     override suspend fun encryptedPrivateKeys(): List<EncryptedPrivateKey> {
                         val snapshot = signingKeys.encryptedPrivateKeys()
-                        signingKeys.replaceEncryptedPrivateKey(stored.id.toString(), stored.privateKeyEncrypted, replacedElsewhere)
+                        signingKeys
+                            .replaceEncryptedPrivateKey(
+                                stored.id.toString(),
+                                stored.privateKeyEncrypted,
+                                replacedElsewhere,
+                            )
                         return snapshot
                     }
                 }

@@ -108,7 +108,10 @@ class ActivityRouteFrameTest {
         val search = onNodeWithTag("workspace_search").fetchSemanticsNode().boundsInRoot
         val collection = onNodeWithTag("collection").fetchSemanticsNode().boundsInRoot
         assertTrue(search.right <= hingeLeft || search.left >= hingeRight, "Search must avoid the physical hinge")
-        assertTrue(search.left >= collection.left && search.right <= collection.right, "Search must align with its source pane")
+        assertTrue(
+            search.left >= collection.left && search.right <= collection.right,
+            "Search must align with its source pane",
+        )
         System.getenv("LOGDATE_ACTIVITY_SEARCH_SCREENSHOT_DIR")?.let { directory ->
             val image = onRoot().captureToImage()
             val pixels = image.toPixelMap()

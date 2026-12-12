@@ -41,7 +41,8 @@ class NoteHealthAnnotator(
                     source = "wear_health_services",
                 )
             healthSnapshotDao.insert(entity)
-            Napier.d("Health annotation saved for note $noteId: HR=${snapshot.heartRateBpm}, steps=${snapshot.stepCount}")
+            Napier
+                .d("Health annotation saved for note $noteId: HR=${snapshot.heartRateBpm}, steps=${snapshot.stepCount}")
             entity
         } catch (e: Exception) {
             Napier.w("Failed to annotate note with health data", e)

@@ -119,9 +119,16 @@ class IdentityAdoptionOAuthRoutesPostgresTest {
             }
             val owner = assertNotNull(PostgreSQLAccountRepository().findById(operation.binding.accountId))
             val provider = Provider(scenario == Scenario.PROVIDER_FAILURE)
-            val attempts = PostgreSQLBlueskySignInAttemptStore(source, AtRestKeyCipher("synthetic-browser-secret"), clock)
+            val attempts =
+                PostgreSQLBlueskySignInAttemptStore(source, AtRestKeyCipher("synthetic-browser-secret"), clock)
             val service =
-                IdentityAdoptionOAuthService(provider, attempts, operations, PostgreSQLIdentityAdoptionBrowserCancellation(source), clock)
+                IdentityAdoptionOAuthService(
+                    provider,
+                    attempts,
+                    operations,
+                    PostgreSQLIdentityAdoptionBrowserCancellation(source),
+                    clock,
+                )
             val tokens = JwtTokenService("synthetic-adoption-browser-token-secret")
             val accounts = PostgreSQLAccountRepository()
             var race = scenario == Scenario.STALE_READ
@@ -197,7 +204,15 @@ class IdentityAdoptionOAuthRoutesPostgresTest {
                 suspend fun start() =
                     client.post("/api/v1/account/identity-adoption/begin") {
                         if (token != null) bearerAuth(token)
-                        contentType(if (scenario == Scenario.WRONG_TYPE) ContentType.Text.Plain else ContentType.Application.Json)
+                        contentType(
+                            if (scenario ==
+                                Scenario.WRONG_TYPE
+                            ) {
+                                ContentType.Text.Plain
+                            } else {
+                                ContentType.Application.Json
+                            },
+                        )
                         setBody(if (scenario == Scenario.BAD_JSON) "{" else Json.encodeToString(request))
                     }
                 if (scenario == Scenario.RATE_LIMIT) repeat(10) { assertEquals(HttpStatusCode.OK, start().status) }
@@ -265,7 +280,14 @@ class IdentityAdoptionOAuthRoutesPostgresTest {
                         )
                     if (scenario == Scenario.EXPIRED_EXCHANGE) clock.time += 301.seconds
                     if (scenario == Scenario.SOURCE_CHANGED_EXCHANGE) auth.advanceEpoch()
-                    val exchangeToken = if (foreign != null) tokens.generateAccessToken(foreign.id.toString()) else requireNotNull(token)
+                    val exchangeToken =
+                        if (foreign !=
+                            null
+                        ) {
+                            tokens.generateAccessToken(foreign.id.toString())
+                        } else {
+                            requireNotNull(token)
+                        }
 
                     suspend fun exchange() =
                         client.post("/api/v1/account/identity-adoption/exchange") {

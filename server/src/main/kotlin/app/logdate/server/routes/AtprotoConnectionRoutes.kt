@@ -50,16 +50,23 @@ internal fun Route.atprotoConnectionRoutes(
         if (reconnect != null) {
             post("/reconnect/start", AtprotoConnectionDocs.reconnectStart) {
                 context.withAccount(call, "reconnect.start") { account ->
-                    val request = call.receiveAccountRequest<AtprotoReconnectStartRequest>(metrics) ?: return@withAccount
-                    if (!CONNECTION_IDENTIFIER.matches(request.challenge)) return@withAccount call.rejectConnectionInput(metrics)
+                    val request =
+                        call.receiveAccountRequest<AtprotoReconnectStartRequest>(metrics) ?: return@withAccount
+                    if (!CONNECTION_IDENTIFIER.matches(request.challenge)) {
+                        return@withAccount call
+                            .rejectConnectionInput(metrics)
+                    }
                     val started = reconnect.start(account.id, request.challenge)
                     call.respond(BlueskyStartResponse(started.attemptId, started.authorizationUrl))
                 }
             }
             post("/reconnect/complete", AtprotoConnectionDocs.reconnectComplete) {
                 context.withAccount(call, "reconnect.complete") { account ->
-                    val request = call.receiveAccountRequest<AtprotoReconnectCompleteRequest>(metrics) ?: return@withAccount
-                    if (!CONNECTION_IDENTIFIER.matches(request.attemptId) || !request.verifier.matches(Regex("[A-Za-z0-9._~-]{43,128}"))) {
+                    val request =
+                        call.receiveAccountRequest<AtprotoReconnectCompleteRequest>(metrics) ?: return@withAccount
+                    if (!CONNECTION_IDENTIFIER.matches(request.attemptId) ||
+                        !request.verifier.matches(Regex("[A-Za-z0-9._~-]{43,128}"))
+                    ) {
                         return@withAccount call.rejectConnectionInput(metrics)
                     }
                     call.respond(reconnect.complete(account.id, request.attemptId, request.verifier))
@@ -80,7 +87,15 @@ internal fun Route.atprotoConnectionRoutes(
             context.withAccount(call, "disconnect") { account ->
                 val request = call.receiveAccountRequest<AtprotoDisconnectRequest>(metrics) ?: return@withAccount
                 if (!request.isBounded()) return@withAccount call.rejectConnectionInput(metrics)
-                call.respond(service.disconnect(account.id, request.decisionId, PasskeyStepUpProof(request.challenge, request.credential)))
+                call
+                    .respond(
+                        service
+                            .disconnect(
+                                account.id,
+                                request.decisionId,
+                                PasskeyStepUpProof(request.challenge, request.credential),
+                            ),
+                    )
             }
         }
     }
@@ -102,7 +117,13 @@ private class ConnectionRouteContext(
             val account = resolveAuthenticatedAccount(call, accounts, tokens, metrics) ?: return
             if (!limiter.allow("atproto:$operation:${account.id}", SIGNIN_RATE_LIMIT)) {
                 call.response.header(HttpHeaders.RetryAfter, SIGNIN_RATE_LIMIT.windowSeconds.toString())
-                call.respondApiError(HttpStatusCode.TooManyRequests, "RATE_LIMIT_EXCEEDED", "Too many connection requests", metrics)
+                call
+                    .respondApiError(
+                        HttpStatusCode.TooManyRequests,
+                        "RATE_LIMIT_EXCEEDED",
+                        "Too many connection requests",
+                        metrics,
+                    )
                 return
             }
             block(account)

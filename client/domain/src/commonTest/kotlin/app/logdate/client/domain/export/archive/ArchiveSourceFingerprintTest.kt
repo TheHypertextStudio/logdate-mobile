@@ -129,7 +129,8 @@ class ArchiveSourceFingerprintTest : ArchiveExportFixture() {
     fun `text edits invalidate the fingerprint without relying on timestamps`() =
         runTest {
             val before = fingerprint()
-            notesRepository.testNotes = notesRepository.testNotes.map { if (it == textNote) textNote.copy(content = "Changed") else it }
+            notesRepository.testNotes =
+                notesRepository.testNotes.map { if (it == textNote) textNote.copy(content = "Changed") else it }
             assertNotEquals(before, fingerprint())
         }
 

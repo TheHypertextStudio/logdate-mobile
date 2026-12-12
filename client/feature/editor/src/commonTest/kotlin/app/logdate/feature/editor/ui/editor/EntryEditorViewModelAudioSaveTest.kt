@@ -238,7 +238,10 @@ class EntryEditorViewModelAudioSaveTest {
                             entryDraftRepository.getDrafts().first().isNotEmpty(),
                             "The recorder must retain its draft until stopped",
                         )
-                        assertTrue(mediaCleaner.deletedPaths.isEmpty(), "The recorder must stop before its file can be deleted")
+                        assertTrue(
+                            mediaCleaner.deletedPaths.isEmpty(),
+                            "The recorder must stop before its file can be deleted",
+                        )
                         stopped = true
                         AudioCaptureState.Ready("file:///audio_notes/discard.m4a", 1_000)
                     },
@@ -302,9 +305,14 @@ class EntryEditorViewModelAudioSaveTest {
     @Test
     fun `an already failed recovery can be explicitly discarded without finalizing it again`() =
         testScope.runTest {
-            val viewModel = buildViewModel(AudioBlockFinalizer { _, _ -> error("A failed recovery has no live capture to stop") })
+            val viewModel =
+                buildViewModel(AudioBlockFinalizer { _, _ -> error("A failed recovery has no live capture to stop") })
             viewModel.editorState.first()
-            viewModel.seedAudioBlock(AudioCaptureState.Failed(Res.string.editor_error_recording_not_finalized, "/audio_notes/failed.m4a"))
+            viewModel
+                .seedAudioBlock(
+                    AudioCaptureState
+                        .Failed(Res.string.editor_error_recording_not_finalized, "/audio_notes/failed.m4a"),
+                )
             advanceUntilIdle()
             assertNotNull(viewModel.persistDraft(viewModel.editorState.value))
 
@@ -335,7 +343,11 @@ class EntryEditorViewModelAudioSaveTest {
             val saved = journalNotesRepository.allNotesObserved.first()
             assertEquals(1, saved.size, "exactly one note must be persisted for the pending audio")
             val audio = assertIs<JournalNote.Audio>(saved.single())
-            assertEquals(seeded.id, audio.uid, "uid must match the block so transcription rows linked by noteId remain valid")
+            assertEquals(
+                seeded.id,
+                audio.uid,
+                "uid must match the block so transcription rows linked by noteId remain valid",
+            )
             assertEquals("file:///audio_notes/recording_${seeded.id}.m4a", audio.mediaRef)
             assertEquals(4_200L, audio.durationMs)
         }
@@ -573,7 +585,8 @@ class EntryEditorViewModelAudioSaveTest {
             viewModel.editorState.first()
             val seeded = viewModel.seedAudioBlock(AudioCaptureState.Recording())
             advanceUntilIdle()
-            fakeFinalizer.respondWith(seeded.id, AudioCaptureState.Failed(Res.string.editor_error_recording_not_finalized))
+            fakeFinalizer
+                .respondWith(seeded.id, AudioCaptureState.Failed(Res.string.editor_error_recording_not_finalized))
 
             viewModel.saveEntry(viewModel.editorState.value)
             advanceUntilIdle()

@@ -21,7 +21,8 @@ class AccountDeviceClientServerE2ETest {
     fun `expired device sessions refresh through the real server and keep devices visible`() =
         runTest {
             withServerClientHarness {
-                val account = apiClient.createAccountWithSyntheticPasskey("devices_${Uuid.random().toString().take(8)}").data
+                val account =
+                    apiClient.createAccountWithSyntheticPasskey("devices_${Uuid.random().toString().take(8)}").data
                 val session =
                     OriginBoundSession(
                         baseUrl.removeSuffix("/api/v1"),
@@ -42,11 +43,16 @@ class AccountDeviceClientServerE2ETest {
     fun `signed in devices persist in the account list without duplicate registrations`() =
         runTest {
             withServerClientHarness {
-                val account = apiClient.createAccountWithSyntheticPasskey("devices_${Uuid.random().toString().take(8)}").data
+                val account =
+                    apiClient.createAccountWithSyntheticPasskey("devices_${Uuid.random().toString().take(8)}").data
                 val session =
                     OriginBoundSession(
                         baseUrl.removeSuffix("/api/v1"),
-                        UserSession(account.tokens.accessToken, account.tokens.refreshToken, account.account.id.toString()),
+                        UserSession(
+                            account.tokens.accessToken,
+                            account.tokens.refreshToken,
+                            account.account.id.toString(),
+                        ),
                     )
                 val devices = AccountDeviceApi(httpClient)
                 val id = Uuid.random()
@@ -56,7 +62,8 @@ class AccountDeviceClientServerE2ETest {
                 val listed = devices.list(session)
                 assertEquals(id.toString(), listed.single().id)
                 assertEquals("MACOS", listed.single().platform)
-                val other = apiClient.createAccountWithSyntheticPasskey("devices_${Uuid.random().toString().take(8)}").data
+                val other =
+                    apiClient.createAccountWithSyntheticPasskey("devices_${Uuid.random().toString().take(8)}").data
                 assertTrue(
                     devices
                         .list(

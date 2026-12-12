@@ -23,7 +23,9 @@ enum class WatchLinkingAcceptanceScene(
     LINKING(WatchStatus.SettingUp(WatchSetupStep.Linking("Pixel Watch 3"))),
     LINKING_RETRYING(WatchStatus.SettingUp(WatchSetupStep.Linking("Pixel Watch 3", WatchLinkProblem.RETRYING))),
     LINKING_DEVICE_LIMIT(WatchStatus.SettingUp(WatchSetupStep.Linking("Pixel Watch 3", WatchLinkProblem.DEVICE_LIMIT))),
-    LINKING_ANOTHER_ACCOUNT(WatchStatus.SettingUp(WatchSetupStep.Linking("Pixel Watch 3", WatchLinkProblem.ANOTHER_ACCOUNT))),
+    LINKING_ANOTHER_ACCOUNT(
+        WatchStatus.SettingUp(WatchSetupStep.Linking("Pixel Watch 3", WatchLinkProblem.ANOTHER_ACCOUNT)),
+    ),
     LINKED(
         WatchStatus.Ready(
             "Pixel Watch 3",

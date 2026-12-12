@@ -48,7 +48,8 @@ class TimelineEntryPreviewContractTest {
                 audio = MomentAudioUiState(notes.first().uri, 4000, "Oldest transcript", notes.first().noteId, at),
                 sourceNoteIds = notes.map { it.noteId }.toSet(),
             )
-        val preview = TimelineDayUiState("", notes = notes, moments = listOf(context)).entryPreview(expanded = false).moments
+        val preview =
+            TimelineDayUiState("", notes = notes, moments = listOf(context)).entryPreview(expanded = false).moments
         assertEquals(notes.takeLast(2).reversed().map { it.noteId }, preview.map { it.audio?.noteId })
         preview.forEach { moment ->
             assertEquals(context.label, moment.label)
@@ -62,7 +63,8 @@ class TimelineEntryPreviewContractTest {
         val at = Instant.parse("2025-01-01T12:00:00Z")
         val audio = AudioNoteUiState(noteId = id, uri = "file:///retained.wav", timestamp = at, duration = 4000)
         val context = MomentAudioUiState(audio.uri, audio.duration, "Retained transcript", id, at)
-        val day = TimelineDayUiState("", notes = listOf(audio), moments = listOf(MomentUiState("audio", "", audio = context)))
+        val day =
+            TimelineDayUiState("", notes = listOf(audio), moments = listOf(MomentUiState("audio", "", audio = context)))
         val projected =
             day
                 .entryPreview(expanded = true)

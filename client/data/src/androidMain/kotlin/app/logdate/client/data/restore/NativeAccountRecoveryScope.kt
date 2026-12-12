@@ -21,7 +21,13 @@ internal suspend fun nativeAccountRecoveryRequest(
         }, { _, _ -> error("Read-only restore snapshot") }).decision(origin)
     if (!NativeRestorePolicy.allows(decision)) return null
     val security =
-        listOf(origin, config.getCurrentApiBaseUrl(), config.apiVersion.value, config.getCurrentServerDescriptor()?.passkey?.rpId, decision)
+        listOf(
+            origin,
+            config.getCurrentApiBaseUrl(),
+            config.apiVersion.value,
+            config.getCurrentServerDescriptor()?.passkey?.rpId,
+            decision,
+        )
     val digest = MessageDigest.getInstance("SHA-256").digest(Json.encodeToString(security).encodeToByteArray())
     return NativeAccountRecoveryRequest(
         delivery,
@@ -45,7 +51,9 @@ internal fun nativeRestoreSelectedConfigurationMatches(
             config.apiVersion.value,
             descriptor?.passkey?.rpId,
             descriptor?.hasCapability(app.logdate.shared.model.ServerCapability.AUTH_PASSKEY)?.toString(),
-            descriptor?.hasProtocolFeature(app.logdate.shared.model.ServerProtocolFeature.CANONICAL_OWNER_BINDING_V1)?.toString(),
+            descriptor
+                ?.hasProtocolFeature(app.logdate.shared.model.ServerProtocolFeature.CANONICAL_OWNER_BINDING_V1)
+                ?.toString(),
         )
     }
     return security(expected) == security(selected)
@@ -68,7 +76,8 @@ internal suspend fun recoverNativeAccountRecoveryCustody(
         } else {
             val owner = actual.owner ?: return false
             if (actual.binding != "true" ||
-                preferences[stringPreferencesKey("identity.native_restore_commit")] != nativeAccountRecoveryCommitStamp(request, owner) ||
+                preferences[stringPreferencesKey("identity.native_restore_commit")] !=
+                nativeAccountRecoveryCommitStamp(request, owner) ||
                 actual.copy(owner = request.owner, binding = request.binding) != request
             ) {
                 return false

@@ -120,7 +120,8 @@ internal class TestAuthenticator(
 
 private fun ByteArray.b64u(): String = Base64.getUrlEncoder().withoutPadding().encodeToString(this)
 
-private fun sha256(vararg parts: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").apply { parts.forEach(::update) }.digest()
+private fun sha256(vararg parts: ByteArray): ByteArray =
+    MessageDigest.getInstance("SHA-256").apply { parts.forEach(::update) }.digest()
 
 // The slice of CBOR WebAuthn attestation needs: definite-length maps, byte and text strings,
 // and small integers. A full CBOR dependency is not worth it for four value types.

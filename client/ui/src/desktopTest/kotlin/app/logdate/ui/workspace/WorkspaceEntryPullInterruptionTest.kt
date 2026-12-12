@@ -44,7 +44,10 @@ class WorkspaceEntryPullInterruptionTest {
                     moveBy(Offset(0f, 110f), 250)
                 }
                 repeat(3) { mainClock.advanceTimeByFrame() }
-                assertTrue(paintedTop() > restingTop + 20f, "Fixture must have a visible, uncommitted pull: $restingTop -> ${paintedTop()}")
+                assertTrue(
+                    paintedTop() > restingTop + 20f,
+                    "Fixture must have a visible, uncommitted pull: $restingTop -> ${paintedTop()}",
+                )
                 timeline.performTouchInput { up() }
                 mainClock.advanceTimeBy(32)
                 val beforeTakeover = paintedTop()

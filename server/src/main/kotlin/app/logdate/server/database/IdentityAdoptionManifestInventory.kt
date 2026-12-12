@@ -64,8 +64,16 @@ internal class IdentityAdoptionManifestInventory(
                     it.executeQuery().use { rows ->
                         while (rows.next()) {
                             val cid = rows.getString("cid")
-                            stagingCheck(IdentityAdoptionVerifiedBlob.acceptsCid(cid), IdentityAdoptionStagingFailure.CONFLICT)
-                            inventory.append(cid, rows.getLong("size_bytes"), Bytes(Cid.require(cid).toBytes().copyOfRange(4, 36)))
+                            stagingCheck(
+                                IdentityAdoptionVerifiedBlob.acceptsCid(cid),
+                                IdentityAdoptionStagingFailure.CONFLICT,
+                            )
+                            inventory
+                                .append(
+                                    cid,
+                                    rows.getLong("size_bytes"),
+                                    Bytes(Cid.require(cid).toBytes().copyOfRange(4, 36)),
+                                )
                         }
                     }
                 }
@@ -76,17 +84,21 @@ internal class IdentityAdoptionManifestInventory(
     fun sourceSequence(): Long =
         VERSIONS.maxOf { (kind, column) ->
             val table = kind.sourceTable()
-            connection.prepareStatement("SELECT COALESCE(MAX(t.\"$column\"),0) FROM ${table.from} WHERE ${table.owner} = ?").use {
-                if (table.didOwner) {
-                    it.setString(1, operation.binding.sourceDid)
-                } else {
-                    it.setObject(1, operation.binding.accountId.toJavaUUID())
+            connection
+                .prepareStatement("SELECT COALESCE(MAX(t.\"$column\"),0) FROM ${table.from} WHERE ${table.owner} = ?")
+                .use {
+                    if (table.didOwner) {
+                        it.setString(1, operation.binding.sourceDid)
+                    } else {
+                        it.setObject(1, operation.binding.accountId.toJavaUUID())
+                    }
+                    it.executeQuery().use { rows ->
+                        check(rows.next())
+                        rows.getLong(1).also { value ->
+                            stagingCheck(value >= 0, IdentityAdoptionStagingFailure.CONFLICT)
+                        }
+                    }
                 }
-                it.executeQuery().use { rows ->
-                    check(rows.next())
-                    rows.getLong(1).also { value -> stagingCheck(value >= 0, IdentityAdoptionStagingFailure.CONFLICT) }
-                }
-            }
         }
 
     private fun PreparedStatement.bind() {

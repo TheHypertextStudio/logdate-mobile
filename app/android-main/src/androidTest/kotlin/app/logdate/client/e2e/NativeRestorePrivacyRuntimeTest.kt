@@ -58,7 +58,9 @@ class NativeRestorePrivacyRuntimeTest {
                 val error = runCatching { koin.get<LogDateDatabase>() }.exceptionOrNull()
                 val chain = generateSequence(error) { it.cause }.take(20).map { it.javaClass.simpleName }.toList()
                 assertTrue(
-                    generateSequence(error) { it.cause }.take(20).any { it is NativeRestorePrivacyMetadataRequiredException },
+                    generateSequence(error) { it.cause }.take(20).any {
+                        it is NativeRestorePrivacyMetadataRequiredException
+                    },
                     "Every database consumer must be refused unknown restored privacy; " +
                         "causes=$chain; state=${koin.get<DatabaseStartupMonitor>().state.value.javaClass.simpleName}",
                 )
@@ -95,7 +97,10 @@ class NativeRestorePrivacyRuntimeTest {
             val deadline = SystemClock.elapsedRealtime() + 15_000
             var visible = false
             while (!visible && SystemClock.elapsedRealtime() < deadline) {
-                dismissNativeEmulatorPlatformDialog(device, (deadline - SystemClock.elapsedRealtime()).coerceIn(1, 5_000))
+                dismissNativeEmulatorPlatformDialog(
+                    device,
+                    (deadline - SystemClock.elapsedRealtime()).coerceIn(1, 5_000),
+                )
                 visible =
                     device.wait(
                         Until.hasObject(By.textContains("privacy settings weren’t restored")),
@@ -147,7 +152,11 @@ class NativeRestorePrivacyRuntimeTest {
         val field = application.javaClass.declaredFields.firstOrNull { it.name == "startup" }
         if (field != null) return assertNotNull(field.apply { isAccessible = true }.get(application))
         val coordinator = Class.forName("app.logdate.client.launch.ApplicationStartupCoordinator")
-        val startups = coordinator.getDeclaredField("retainedApplicationStartups").apply { isAccessible = true }.get(null) as Map<*, *>
+        val startups =
+            coordinator
+                .getDeclaredField("retainedApplicationStartups")
+                .apply { isAccessible = true }
+                .get(null) as Map<*, *>
         return synchronized(startups) { assertNotNull(startups[application]) }
     }
 

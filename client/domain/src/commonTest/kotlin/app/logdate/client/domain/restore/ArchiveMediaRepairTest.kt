@@ -19,9 +19,19 @@ internal class ArchiveMediaRepairTest : RestoreArchiveTestFixture() {
     @Test
     fun `cancelled lookup cannot discard an attachment recovery checkpoint`() =
         runTest {
-            val note = JournalNote.Image(creationTimestamp = now, lastUpdated = now, mediaRef = unavailableArchiveReference("original"))
+            val note =
+                JournalNote
+                    .Image(
+                        creationTimestamp = now,
+                        lastUpdated = now,
+                        mediaRef = unavailableArchiveReference("original"),
+                    )
             val pending =
-                UnavailableMediaAsset(note.uid.toString(), reference = note.mediaRef, reason = UnavailableMediaReason.NOT_IN_ARCHIVE)
+                UnavailableMediaAsset(
+                    note.uid.toString(),
+                    reference = note.mediaRef,
+                    reason = UnavailableMediaReason.NOT_IN_ARCHIVE,
+                )
             var checkpointChanged = false
             val cancelledNotes =
                 object : JournalNotesRepository by notesRepo {
@@ -43,7 +53,13 @@ internal class ArchiveMediaRepairTest : RestoreArchiveTestFixture() {
     @Test
     fun `a transferred original repairs its placeholder without reopening an archive`() =
         runTest {
-            val note = JournalNote.Image(creationTimestamp = now, lastUpdated = now, mediaRef = unavailableArchiveReference("original"))
+            val note =
+                JournalNote
+                    .Image(
+                        creationTimestamp = now,
+                        lastUpdated = now,
+                        mediaRef = unavailableArchiveReference("original"),
+                    )
             notesRepo.existingNotes[note.uid] = note
             val original = "file:///transferred/original.png"
             val pending =
@@ -111,9 +127,19 @@ internal class ArchiveMediaRepairTest : RestoreArchiveTestFixture() {
             val recoveredRef = unavailableArchiveReference(recoveredId.toString())
             val unresolvedRef = unavailableArchiveReference(unresolvedId.toString())
             notesRepo.existingNotes[recoveredId] =
-                JournalNote.Image(uid = recoveredId, creationTimestamp = now, lastUpdated = now, mediaRef = recoveredRef)
+                JournalNote.Image(
+                    uid = recoveredId,
+                    creationTimestamp = now,
+                    lastUpdated = now,
+                    mediaRef = recoveredRef,
+                )
             notesRepo.existingNotes[unresolvedId] =
-                JournalNote.Image(uid = unresolvedId, creationTimestamp = now, lastUpdated = now, mediaRef = unresolvedRef)
+                JournalNote.Image(
+                    uid = unresolvedId,
+                    creationTimestamp = now,
+                    lastUpdated = now,
+                    mediaRef = unresolvedRef,
+                )
             val recovered =
                 UnavailableMediaAsset(
                     recoveredId.toString(),
@@ -152,7 +178,13 @@ internal class ArchiveMediaRepairTest : RestoreArchiveTestFixture() {
             val blockId = Uuid.random()
             val ref = unavailableArchiveReference(id.toString(), blockId.toString())
             val video =
-                SerializableVideoBlock(blockId, now, uri = ref, thumbnailUri = "file:///accepted/preview.jpg", caption = "Edited caption")
+                SerializableVideoBlock(
+                    blockId,
+                    now,
+                    uri = ref,
+                    thumbnailUri = "file:///accepted/preview.jpg",
+                    caption = "Edited caption",
+                )
             val text = SerializableTextBlock(Uuid.random(), now, content = "New text")
             val draft = EditorDraft(id, listOf(text, video), listOf(Uuid.random()), now, now)
             journalRepo.savedDrafts.add(draft)
@@ -205,7 +237,8 @@ internal class ArchiveMediaRepairTest : RestoreArchiveTestFixture() {
                 RepairArchiveMediaUseCase(notesRepo, journalRepo).repair(
                     pending,
                     object : MediaImporter {
-                        override suspend fun importMedia(exportPath: String): String? = error("Obsolete attachment must not be imported")
+                        override suspend fun importMedia(exportPath: String): String? =
+                            error("Obsolete attachment must not be imported")
                     },
                 )
             assertEquals<Map<Uuid, JournalNote>>(mapOf(existing.uid to existing), notesRepo.existingNotes)

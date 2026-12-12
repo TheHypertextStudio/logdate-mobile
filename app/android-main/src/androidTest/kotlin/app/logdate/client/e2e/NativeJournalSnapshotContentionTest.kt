@@ -52,12 +52,14 @@ class NativeJournalSnapshotContentionTest {
         val key = ByteArray(32) { (it + 2).toByte() }
         val room =
             getRoomDatabase(
-                getDatabaseBuilder(context, key.copyOf(), source).setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING),
+                getDatabaseBuilder(context, key.copyOf(), source)
+                    .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING),
                 driver = null,
             )
         val scope = NativeJournalSnapshotScope(Uuid.random().toString(), true, "https://logdate.app", "a".repeat(64))
         val now = Clock.System.now()
-        val initial = JournalEntity(title = "Retained before backup", description = "", created = now, lastUpdated = now)
+        val initial =
+            JournalEntity(title = "Retained before backup", description = "", created = now, lastUpdated = now)
         val added = JournalEntity(title = "Accepted after backup", description = "", created = now, lastUpdated = now)
         val snapshotHeld = CountDownLatch(1)
         val releaseSnapshot = CountDownLatch(1)
@@ -93,11 +95,19 @@ class NativeJournalSnapshotContentionTest {
             // Exceed SQLCipher's competing-pool busy wait while the production snapshot owns SQL.
             Thread.sleep(6_000)
             if (operation.isDone) operation.get(1, TimeUnit.SECONDS)
-            if (!observeOnly) assertFalse(operation.isDone, "Source writes must wait for the coherent snapshot boundary")
+            if (!observeOnly) {
+                assertFalse(
+                    operation.isDone,
+                    "Source writes must wait for the coherent snapshot boundary",
+                )
+            }
             releaseSnapshot.countDown()
             export.get(20, TimeUnit.SECONDS)
             operation.get(20, TimeUnit.SECONDS)
-            assertTrue(room.openHelper.writableDatabase.isWriteAheadLoggingEnabled, "Backup must preserve the live WAL configuration")
+            assertTrue(
+                room.openHelper.writableDatabase.isWriteAheadLoggingEnabled,
+                "Backup must preserve the live WAL configuration",
+            )
             assertWal(room)
             assertEquals(scope, verifyNativeJournalDatabaseSnapshot(target, key))
             SQLiteDatabase.openDatabase(target.absolutePath, key, null, SQLiteDatabase.OPEN_READONLY, null, null).use {
@@ -140,7 +150,8 @@ class NativeJournalSnapshotContentionTest {
         val key = ByteArray(32) { (it + 3).toByte() }
         val room =
             getRoomDatabase(
-                getDatabaseBuilder(context, key.copyOf(), source).setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING),
+                getDatabaseBuilder(context, key.copyOf(), source)
+                    .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING),
                 driver = null,
             )
         val scope = NativeJournalSnapshotScope(Uuid.random().toString(), true, "https://logdate.app", "b".repeat(64))
@@ -182,7 +193,9 @@ class NativeJournalSnapshotContentionTest {
             val export =
                 executor.submit {
                     exportStarted.countDown()
-                    captureNativeJournalDatabaseSnapshot(source, key.copyOf(), target) { writeScope -> writeScope(scope) }
+                    captureNativeJournalDatabaseSnapshot(source, key.copyOf(), target) { writeScope ->
+                        writeScope(scope)
+                    }
                 }
             assertTrue(exportStarted.await(5, TimeUnit.SECONDS))
             Thread.sleep(250)
@@ -192,7 +205,8 @@ class NativeJournalSnapshotContentionTest {
             export.get(20, TimeUnit.SECONDS)
             assertWal(room)
             assertEquals(scope, verifyNativeJournalDatabaseSnapshot(target, key))
-            SQLiteDatabase.openDatabase(target.absolutePath, key, null, SQLiteDatabase.OPEN_READONLY, null, null).use { database ->
+            SQLiteDatabase.openDatabase(target.absolutePath, key, null, SQLiteDatabase.OPEN_READONLY, null, null).use {
+                database ->
                 database.rawQuery("SELECT title FROM journals", emptyArray<String>()).use { rows ->
                     val titles = buildSet { while (rows.moveToNext()) add(rows.getString(0)) }
                     assertEquals(if (commit) setOf(initial.title, added.title) else setOf(initial.title), titles)
@@ -241,7 +255,10 @@ class NativeJournalSnapshotContentionTest {
                     }
                 assertTrue(mainEntered.await(5, TimeUnit.SECONDS))
                 Handler(Looper.getMainLooper()).post { mainResponsive.countDown() }
-                assertTrue(mainResponsive.await(2, TimeUnit.SECONDS), "Room's pre-dispatch ownership check must not block Main")
+                assertTrue(
+                    mainResponsive.await(2, TimeUnit.SECONDS),
+                    "Room's pre-dispatch ownership check must not block Main",
+                )
                 assertFalse(reader.isCompleted, "Actual SQL still waits for the transaction owner")
                 release.complete(Unit)
                 withTimeout(10_000) {

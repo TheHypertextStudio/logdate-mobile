@@ -43,7 +43,8 @@ fun resolveNavBootstrapAction(
 ): NavBootstrapAction {
     val top = backStack.lastOrNull()
     if (!isOnboarded) {
-        return if (top is OnboardingBaseRoute || top is BlueskySignInRoute || (top is EntryEditorRoute && top.firstEntry) ||
+        return if (top is OnboardingBaseRoute || top is BlueskySignInRoute ||
+            (top is EntryEditorRoute && top.firstEntry) ||
             top == OnboardingFirstEntryRoute
         ) {
             NavBootstrapAction.None

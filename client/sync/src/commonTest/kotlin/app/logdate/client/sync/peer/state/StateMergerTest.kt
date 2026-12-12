@@ -32,7 +32,12 @@ class StateMergerTest {
 
     @Test
     fun `a document passed as the wrong role contributes nothing`() {
-        val merged = merger.merge(phone = watchDocument(shared = mapOf("pref" to stamp("a", NOW))), watch = phoneDocument(PhoneState()))
+        val merged =
+            merger
+                .merge(
+                    phone = watchDocument(shared = mapOf("pref" to stamp("a", NOW))),
+                    watch = phoneDocument(PhoneState()),
+                )
 
         assertNull(merged.phone)
         assertNull(merged.watch)
@@ -63,7 +68,8 @@ class StateMergerTest {
 
     @Test
     fun `an entry only one device wrote is used`() {
-        val merged = merger.merge(phoneDocument(PhoneState()), watchDocument(shared = mapOf("pref" to stamp("watch", NOW))))
+        val merged =
+            merger.merge(phoneDocument(PhoneState()), watchDocument(shared = mapOf("pref" to stamp("watch", NOW))))
 
         assertEquals(JsonPrimitive("watch"), merged.shared["pref"])
     }
@@ -94,16 +100,27 @@ class StateMergerTest {
     fun `the last reminder is the latest either device recorded`() {
         assertEquals(
             900L,
-            merger.merge(phoneDocument(PhoneState()).copy(lastReminderAt = 900), watchDocument().copy(lastReminderAt = 800)).lastReminderAt,
+            merger
+                .merge(
+                    phoneDocument(PhoneState()).copy(lastReminderAt = 900),
+                    watchDocument().copy(lastReminderAt = 800),
+                ).lastReminderAt,
         )
-        assertEquals(800L, merger.merge(phoneDocument(PhoneState()), watchDocument().copy(lastReminderAt = 800)).lastReminderAt)
+        assertEquals(
+            800L,
+            merger.merge(phoneDocument(PhoneState()), watchDocument().copy(lastReminderAt = 800)).lastReminderAt,
+        )
         assertNull(merger.merge(phoneDocument(PhoneState()), watchDocument()).lastReminderAt)
     }
 
     @Test
     fun `presence older than 30 minutes is unknown`() {
-        val fresh = watchDocument(WatchState(presence = Presence(PresenceState.ON_WRIST, observedAt = NOW - THIRTY_MINUTES)))
-        val stale = watchDocument(WatchState(presence = Presence(PresenceState.ON_WRIST, observedAt = NOW - THIRTY_MINUTES - 1)))
+        val fresh =
+            watchDocument(WatchState(presence = Presence(PresenceState.ON_WRIST, observedAt = NOW - THIRTY_MINUTES)))
+        val stale =
+            watchDocument(
+                WatchState(presence = Presence(PresenceState.ON_WRIST, observedAt = NOW - THIRTY_MINUTES - 1)),
+            )
 
         assertEquals(
             PresenceState.ON_WRIST,
@@ -125,7 +142,8 @@ class StateMergerTest {
 
     @Test
     fun `presence stamped in the future counts as fresh`() {
-        val ahead = watchDocument(WatchState(presence = Presence(PresenceState.OFF_WRIST, observedAt = NOW + 3_600_000)))
+        val ahead =
+            watchDocument(WatchState(presence = Presence(PresenceState.OFF_WRIST, observedAt = NOW + 3_600_000)))
 
         assertEquals(
             PresenceState.OFF_WRIST,
@@ -153,14 +171,24 @@ class StateMergerTest {
 
     @Test
     fun `merging stamped entries gives a tie to the phone`() {
-        val merged = merger.mergeStamped(phone = mapOf("a" to stamp("phone", NOW - 5)), watch = mapOf("a" to stamp("watch", NOW - 5)))
+        val merged =
+            merger
+                .mergeStamped(
+                    phone = mapOf("a" to stamp("phone", NOW - 5)),
+                    watch = mapOf("a" to stamp("watch", NOW - 5)),
+                )
 
         assertEquals(stamp("phone", NOW - 5), merged["a"])
     }
 
     @Test
     fun `a stamped entry from the future cannot beat a current one`() {
-        val merged = merger.mergeStamped(phone = mapOf("a" to stamp("phone", NOW)), watch = mapOf("a" to stamp("watch", NOW + 60_000)))
+        val merged =
+            merger
+                .mergeStamped(
+                    phone = mapOf("a" to stamp("phone", NOW)),
+                    watch = mapOf("a" to stamp("watch", NOW + 60_000)),
+                )
 
         assertEquals(stamp("phone", NOW), merged["a"])
     }

@@ -50,7 +50,9 @@ class AmbientPromptScheduler(
                 }
                 return@withLock
             }
-            if (!settings.contextualRecommendationsEnabled || !settings.ambientPromptsEnabled || !hasAnyAmbientPromptFamily(settings)) {
+            if (!settings.contextualRecommendationsEnabled || !settings.ambientPromptsEnabled ||
+                !hasAnyAmbientPromptFamily(settings)
+            ) {
                 cancelAll()
                 return@withLock
             }
@@ -84,8 +86,9 @@ class AmbientPromptScheduler(
     ) {
         val request =
             PeriodicWorkRequestBuilder<AmbientPromptWorker>(interval, unit)
-                .setInputData(workDataOf(AmbientPromptWorker.KEY_TRIGGER_CONTEXT to AmbientPromptTriggerContext.PERIODIC.name))
-                .build()
+                .setInputData(
+                    workDataOf(AmbientPromptWorker.KEY_TRIGGER_CONTEXT to AmbientPromptTriggerContext.PERIODIC.name),
+                ).build()
         workManager.enqueueUniquePeriodicWork(PERIODIC_WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request).await()
     }
 
@@ -108,7 +111,11 @@ class AmbientPromptScheduler(
 
     suspend fun enqueueMomentEvaluation() =
         scheduling.withLock {
-            if (!flags.isEnabled(FeatureFlag.WATCH_EXPERIENCE_V2) || !shared.get(SharedPreferenceKey.RemindersEnabled)) return@withLock
+            if (!flags.isEnabled(FeatureFlag.WATCH_EXPERIENCE_V2) ||
+                !shared.get(SharedPreferenceKey.RemindersEnabled)
+            ) {
+                return@withLock
+            }
             workManager
                 .enqueueUniqueWork(
                     SIGNAL_WORK_NAME,
@@ -143,9 +150,19 @@ class AmbientPromptScheduler(
             return false
         }
         return when (trigger) {
-            AmbientPromptTriggerContext.PERIODIC -> true
-            AmbientPromptTriggerContext.MORNING_SCHEDULE -> settings.captureNudgesEnabled && settings.morningPromptEnabled
-            AmbientPromptTriggerContext.EVENING_SCHEDULE -> settings.captureNudgesEnabled && settings.eveningPromptEnabled
+            AmbientPromptTriggerContext.PERIODIC -> {
+                true
+            }
+
+            AmbientPromptTriggerContext.MORNING_SCHEDULE -> {
+                settings.captureNudgesEnabled &&
+                    settings.morningPromptEnabled
+            }
+
+            AmbientPromptTriggerContext.EVENING_SCHEDULE -> {
+                settings.captureNudgesEnabled &&
+                    settings.eveningPromptEnabled
+            }
         }
     }
 

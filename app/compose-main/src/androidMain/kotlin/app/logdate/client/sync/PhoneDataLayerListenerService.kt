@@ -59,7 +59,10 @@ open class PhoneDataLayerListenerService : WearableListenerService() {
     private val associationDataMapper = AssociationDataMapper()
     private val healthSnapshotDataMapper = HealthSnapshotDataMapper()
     private val readChannels =
-        PhoneReadChannels({ resolveKoin()?.get<PhoneMediaEndpoint>() }, { resolveKoin()?.get<PhoneWindowBodyEndpoint>() })
+        PhoneReadChannels(
+            { resolveKoin()?.get<PhoneMediaEndpoint>() },
+            { resolveKoin()?.get<PhoneWindowBodyEndpoint>() },
+        )
 
     @Volatile
     private var cachedLocalNodeId: String? = null
@@ -82,7 +85,8 @@ open class PhoneDataLayerListenerService : WearableListenerService() {
         serviceScope.launch {
             val initiator = resolveKoin()?.get<PhoneLinkInitiator>()
             if (initiator == null) {
-                Napier.e("Koin unavailable after $MAX_KOIN_RETRIES retries; the watch is linked when LogDate next starts")
+                Napier
+                    .e("Koin unavailable after $MAX_KOIN_RETRIES retries; the watch is linked when LogDate next starts")
                 return@launch
             }
             initiator.reconcileNow()
@@ -93,7 +97,9 @@ open class PhoneDataLayerListenerService : WearableListenerService() {
         serviceScope.launch {
             when {
                 messageEvent.path == WearPaths.LIVE_RECORDING -> {
-                    resolveKoin()?.get<PhoneRecordingContinuity>()?.receive(messageEvent.sourceNodeId, messageEvent.data)
+                    resolveKoin()
+                        ?.get<PhoneRecordingContinuity>()
+                        ?.receive(messageEvent.sourceNodeId, messageEvent.data)
                 }
 
                 messageEvent.path == PATH_CAMERA_OPEN -> {
@@ -338,25 +344,50 @@ open class PhoneDataLayerListenerService : WearableListenerService() {
 
         try {
             when {
-                WearPaths.parseWatchRecord(path) != null -> if (receiptsActive()) records?.onRecord(event.sourceNodeId, path, event.data)
+                WearPaths.parseWatchRecord(path) != null -> {
+                    if (receiptsActive()) {
+                        records
+                            ?.onRecord(event.sourceNodeId, path, event.data)
+                    }
+                }
 
-                NoteDataMapper.isDeletePath(path) -> handleNoteDelete(path, dependencies.noteIngestor)
+                NoteDataMapper.isDeletePath(path) -> {
+                    handleNoteDelete(path, dependencies.noteIngestor)
+                }
 
-                NoteDataMapper.isNotePath(path) -> handleNoteSync(event, path, dependencies.noteIngestor)
+                NoteDataMapper.isNotePath(path) -> {
+                    handleNoteSync(event, path, dependencies.noteIngestor)
+                }
 
-                JournalDataMapper.isDeletePath(path) -> handleJournalDelete(path, dependencies.journalIngestor)
+                JournalDataMapper.isDeletePath(path) -> {
+                    handleJournalDelete(path, dependencies.journalIngestor)
+                }
 
-                JournalDataMapper.isJournalPath(path) -> handleJournalSync(event, path, dependencies.journalIngestor)
+                JournalDataMapper.isJournalPath(path) -> {
+                    handleJournalSync(event, path, dependencies.journalIngestor)
+                }
 
-                AssociationDataMapper.isDeletePath(path) -> handleAssociationDelete(path, dependencies.journalIngestor)
+                AssociationDataMapper.isDeletePath(path) -> {
+                    handleAssociationDelete(path, dependencies.journalIngestor)
+                }
 
-                AssociationDataMapper.isAssociationPath(path) -> handleAssociationSync(event, path, dependencies.journalIngestor)
+                AssociationDataMapper.isAssociationPath(path) -> {
+                    handleAssociationSync(
+                        event,
+                        path,
+                        dependencies.journalIngestor,
+                    )
+                }
 
                 HealthSnapshotDataMapper.isHealthPath(
                     path,
-                ) -> handleHealthSync(event, path, dependencies.healthSnapshotDao, healthSnapshotDataMapper)
+                ) -> {
+                    handleHealthSync(event, path, dependencies.healthSnapshotDao, healthSnapshotDataMapper)
+                }
 
-                path == WearPaths.STATE -> acceptWatchState(event, dependencies.peerStates)
+                path == WearPaths.STATE -> {
+                    acceptWatchState(event, dependencies.peerStates)
+                }
             }
         } catch (e: Exception) {
             Napier.e("Unhandled error processing sync event at path: $path", e)
@@ -512,7 +543,8 @@ open class PhoneDataLayerListenerService : WearableListenerService() {
         startActivity(RemoteCameraActivity.createIntent(this))
     }
 
-    protected open fun sendCameraCommand(command: CameraRemoteCommand): Boolean = RemoteCameraSessionController.send(command)
+    protected open fun sendCameraCommand(command: CameraRemoteCommand): Boolean =
+        RemoteCameraSessionController.send(command)
 
     override fun onDestroy() {
         super.onDestroy()

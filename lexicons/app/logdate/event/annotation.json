@@ -9,10 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "event",
-          "createdAt"
-        ],
+        "required": ["event", "createdAt"],
         "properties": {
           "event": {
             "type": "ref",
@@ -57,18 +54,11 @@
     "externalCalendar": {
       "type": "object",
       "description": "The calendar an event was imported from.",
-      "required": [
-        "source",
-        "id"
-      ],
+      "required": ["source", "id"],
       "properties": {
         "source": {
           "type": "string",
-          "knownValues": [
-            "deviceCalendar",
-            "googleCalendar",
-            "ics"
-          ]
+          "knownValues": ["deviceCalendar", "googleCalendar", "ics"]
         },
         "id": {
           "type": "string",

@@ -37,7 +37,10 @@ class KtorPlcDirectoryClientTest {
         assertEquals("https://plc.directory/did:plc:ewvi7nxzyoun6zhxrhs64oiz/log/audit", client.auditLogUrlFor(did))
         assertEquals("https://plc.directory/did:plc:ewvi7nxzyoun6zhxrhs64oiz", client.submitUrlFor(did))
         assertEquals("https://plc.directory/export", client.exportUrl())
-        assertEquals("https://plc.directory/export?after=cursor&count=25", client.exportUrl(after = "cursor", count = 25))
+        assertEquals(
+            "https://plc.directory/export?after=cursor&count=25",
+            client.exportUrl(after = "cursor", count = 25),
+        )
         assertFailsWith<IllegalArgumentException> {
             client.documentUrlFor(AtprotoDid.require("did:web:example.com"))
         }
@@ -217,7 +220,10 @@ class KtorPlcDirectoryClientTest {
                     services = mapOf("atproto_pds" to PlcService("AtprotoPersonalDataServer", "https://logdate.app")),
                     alsoKnownAs = listOf("at://alice.logdate.app"),
                     rotationKeys = listOf("did:key:zQ3shhCGUqDKjStzuDxPkTxN6ujddP4RkEKJJouJGRRkaLGbg"),
-                    verificationMethods = mapOf("atproto" to "did:key:zQ3shXjHeiBuRCKmM36cuYnm7YEMzhGnCmCyW92sRJ9pribSF"),
+                    verificationMethods =
+                        mapOf(
+                            "atproto" to "did:key:zQ3shXjHeiBuRCKmM36cuYnm7YEMzhGnCmCyW92sRJ9pribSF",
+                        ),
                 )
             val submittedBodies = mutableListOf<String>()
             val client =
@@ -255,19 +261,31 @@ class KtorPlcDirectoryClientTest {
                     services = mapOf("atproto_pds" to PlcService("AtprotoPersonalDataServer", "https://logdate.app")),
                     alsoKnownAs = listOf("at://alice.logdate.app"),
                     rotationKeys = listOf("did:key:zQ3shhCGUqDKjStzuDxPkTxN6ujddP4RkEKJJouJGRRkaLGbg"),
-                    verificationMethods = mapOf("atproto" to "did:key:zQ3shXjHeiBuRCKmM36cuYnm7YEMzhGnCmCyW92sRJ9pribSF"),
+                    verificationMethods =
+                        mapOf(
+                            "atproto" to "did:key:zQ3shXjHeiBuRCKmM36cuYnm7YEMzhGnCmCyW92sRJ9pribSF",
+                        ),
                 )
             val missing =
                 KtorPlcDirectoryClient(
-                    httpClient = mockClient { respond("""{"message":"DID not registered"}""", HttpStatusCode.NotFound, jsonHeaders()) },
+                    httpClient =
+                        mockClient {
+                            respond("""{"message":"DID not registered"}""", HttpStatusCode.NotFound, jsonHeaders())
+                        },
                 )
             val rejecting =
                 KtorPlcDirectoryClient(
-                    httpClient = mockClient { respond("""{"message":"Invalid signature"}""", HttpStatusCode.BadRequest, jsonHeaders()) },
+                    httpClient =
+                        mockClient {
+                            respond("""{"message":"Invalid signature"}""", HttpStatusCode.BadRequest, jsonHeaders())
+                        },
                 )
             val unreadable =
                 KtorPlcDirectoryClient(
-                    httpClient = mockClient { respond("<html>bad gateway</html>", HttpStatusCode.BadGateway, jsonHeaders()) },
+                    httpClient =
+                        mockClient {
+                            respond("<html>bad gateway</html>", HttpStatusCode.BadGateway, jsonHeaders())
+                        },
                 )
 
             val notFound = assertIs<PlcDirectoryException>(missing.getAuditLog(did).exceptionOrNull())

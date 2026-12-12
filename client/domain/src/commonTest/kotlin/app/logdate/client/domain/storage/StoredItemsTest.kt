@@ -33,7 +33,14 @@ class StoredItemsTest {
     private fun recording(
         ref: String,
         transcription: String = "",
-    ) = JournalNote.Audio(mediaRef = ref, durationMs = 61_000, creationTimestamp = day, lastUpdated = day, transcription = transcription)
+    ) = JournalNote
+        .Audio(
+            mediaRef = ref,
+            durationMs = 61_000,
+            creationTimestamp = day,
+            lastUpdated = day,
+            transcription = transcription,
+        )
 
     private fun entry(text: String) = JournalNote.Text(creationTimestamp = day, lastUpdated = day, content = text)
 
@@ -75,7 +82,8 @@ class StoredItemsTest {
         runTest {
             val older = photo("older", at = day)
             val newer = photo("newer", at = later)
-            val items = observe(listOf(older, newer), sizes = mapOf("older" to 7, "newer" to 7))(StoredKind.Photos).first()
+            val items =
+                observe(listOf(older, newer), sizes = mapOf("older" to 7, "newer" to 7))(StoredKind.Photos).first()
 
             assertEquals(listOf(newer.uid, older.uid), items.map { it.id })
         }
@@ -83,7 +91,9 @@ class StoredItemsTest {
     @Test
     fun `a video carries how long it runs`() =
         runTest {
-            val items = observe(listOf(video("clip", durationMs = 42_000)), sizes = mapOf("clip" to 5_000))(StoredKind.Videos).first()
+            val items =
+                observe(listOf(video("clip", durationMs = 42_000)), sizes = mapOf("clip" to 5_000))(StoredKind.Videos)
+                    .first()
 
             assertEquals(42_000, items.single().durationMs)
             assertEquals(5_000, items.single().sizeBytes)
@@ -119,7 +129,8 @@ class StoredItemsTest {
     fun `the list follows the notes as they change`() =
         runTest {
             val notes = FakeNotes(listOf(photo("a"), photo("b")))
-            val observed = ObserveStoredItemsUseCase(notes, StoredMediaSizes { 1 }, Dispatchers.Unconfined)(StoredKind.Photos)
+            val observed =
+                ObserveStoredItemsUseCase(notes, StoredMediaSizes { 1 }, Dispatchers.Unconfined)(StoredKind.Photos)
             assertEquals(2, observed.first().size)
 
             notes.all.value = notes.all.value.drop(1)
@@ -159,7 +170,8 @@ class StoredItemsTest {
             assertEquals(listOf(stuck), result.failed)
         }
 
-    private fun item(sizeBytes: Long?) = StoredItem(id = Uuid.random(), kind = StoredKind.Photos, sizeBytes = sizeBytes, createdAt = day)
+    private fun item(sizeBytes: Long?) =
+        StoredItem(id = Uuid.random(), kind = StoredKind.Photos, sizeBytes = sizeBytes, createdAt = day)
 
     private class FakeNotes(
         notes: List<JournalNote>,

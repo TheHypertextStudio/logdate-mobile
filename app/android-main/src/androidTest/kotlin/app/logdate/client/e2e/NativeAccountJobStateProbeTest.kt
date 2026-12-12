@@ -62,7 +62,9 @@ class NativeAccountJobStateProbeTest {
         assertTrue(service.enabled)
         assertFalse(service.exported)
         assertEquals("android.permission.BIND_JOB_SERVICE", service.permission)
-        val receiver = context.packageManager.getReceiverInfo(ComponentName(context, NativeAccountRecoveryRestartReceiver::class.java), 0)
+        val receiver =
+            context.packageManager
+                .getReceiverInfo(ComponentName(context, NativeAccountRecoveryRestartReceiver::class.java), 0)
         assertTrue(receiver.enabled)
         assertFalse(receiver.exported)
     }

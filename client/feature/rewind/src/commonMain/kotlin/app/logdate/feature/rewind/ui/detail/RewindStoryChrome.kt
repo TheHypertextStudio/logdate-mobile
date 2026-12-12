@@ -133,7 +133,11 @@ internal fun RewindStoryChrome(
                             onClick = { menuExpanded = true },
                             modifier = Modifier.size(48.dp).background(Color.Black.copy(alpha = 0.48f), CircleShape),
                         ) {
-                            Icon(PlatformIcons.more(), stringResource(Res.string.rewind_more_actions), tint = Color.White)
+                            Icon(
+                                PlatformIcons.more(),
+                                stringResource(Res.string.rewind_more_actions),
+                                tint = Color.White,
+                            )
                         }
                         DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                             actions.forEach { action ->
@@ -158,7 +162,10 @@ internal fun RewindStoryChrome(
                         }
                     }
                 }
-                IconButton(onClick = onExit, modifier = Modifier.size(48.dp).background(Color.Black.copy(alpha = 0.48f), CircleShape)) {
+                IconButton(
+                    onClick = onExit,
+                    modifier = Modifier.size(48.dp).background(Color.Black.copy(alpha = 0.48f), CircleShape),
+                ) {
                     Icon(PlatformIcons.close(), stringResource(Res.string.close_rewind), tint = Color.White)
                 }
             }

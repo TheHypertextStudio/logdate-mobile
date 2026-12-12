@@ -120,7 +120,8 @@ internal fun EntryBlockUiState.isCapturedMedia(): Boolean =
 internal fun Modifier.entryContentPadding(
     top: Dp = 0.dp,
     bottom: Dp = 0.dp,
-): Modifier = windowInsetsPadding(LocalEntryContentInsets.current.union(WindowInsets.ime)).padding(top = top, bottom = bottom)
+): Modifier =
+    windowInsetsPadding(LocalEntryContentInsets.current.union(WindowInsets.ime)).padding(top = top, bottom = bottom)
 
 /** Shared block overlays stay inside the content layer, below the frame's interactive chrome. */
 @Composable

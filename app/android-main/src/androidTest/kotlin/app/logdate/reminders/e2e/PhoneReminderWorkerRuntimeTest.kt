@@ -60,7 +60,15 @@ class PhoneReminderWorkerRuntimeTest {
                         workerParameters: WorkerParameters,
                     ): ListenableWorker {
                         check(workerClassName == AmbientPromptWorker::class.java.name)
-                        return AmbientPromptWorker(appContext, workerParameters, koin.get(), delivery, koin.get(), koin.get(), koin.get())
+                        return AmbientPromptWorker(
+                            appContext,
+                            workerParameters,
+                            koin.get(),
+                            delivery,
+                            koin.get(),
+                            koin.get(),
+                            koin.get(),
+                        )
                     }
                 },
             ).build()
@@ -136,23 +144,36 @@ class PhoneReminderWorkerRuntimeTest {
                 withRollout {
                     assertEquals(ListenableWorker.Result.success(), worker(source).doWork())
                     withTimeout(5_000) {
-                        while (manager.activeNotifications.none { it.tag == "logdate.reminder" && it.id == 4005 }) delay(25)
+                        while (manager.activeNotifications.none { it.tag == "logdate.reminder" && it.id == 4005 }) {
+                            delay(
+                                25,
+                            )
+                        }
                     }
-                    val posted = manager.activeNotifications.single { it.tag == "logdate.reminder" && it.id == 4005 }.postTime
+                    val posted =
+                        manager.activeNotifications.single { it.tag == "logdate.reminder" && it.id == 4005 }.postTime
                     assertFalse(DeviceReminderBudget(storage).available(day))
                     assertEquals(ListenableWorker.Result.success(), worker(source).doWork())
-                    assertEquals(posted, manager.activeNotifications.single { it.tag == "logdate.reminder" && it.id == 4005 }.postTime)
+                    assertEquals(
+                        posted,
+                        manager.activeNotifications.single { it.tag == "logdate.reminder" && it.id == 4005 }.postTime,
+                    )
                 }
             } finally {
                 manager.cancel("logdate.reminder", 4005)
-                previous.forEach { (key, value) -> if (value == null) storage.remove(key) else storage.putString(key, value) }
+                previous.forEach { (key, value) ->
+                    if (value == null) storage.remove(key) else storage.putString(key, value)
+                }
             }
         }
 
     @Test fun unavailableSignalsStayQuietUntilTheNextEvaluation(): Unit =
         runBlocking {
             withRollout {
-                assertEquals(ListenableWorker.Result.success(), worker { throw IOException("Signal unavailable") }.doWork())
+                assertEquals(
+                    ListenableWorker.Result.success(),
+                    worker { throw IOException("Signal unavailable") }.doWork(),
+                )
             }
         }
 

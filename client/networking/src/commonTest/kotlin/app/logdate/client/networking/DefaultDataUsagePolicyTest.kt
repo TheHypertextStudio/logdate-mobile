@@ -28,7 +28,11 @@ class DefaultDataUsagePolicyTest {
     fun `Bluetooth proxy remains restricted by Data Saver when a provider calls it unmetered`() =
         runTest {
             networkSaverProvider.setNetworkSaverState(
-                NetworkSaverState(isDataSaverEnabled = true, connectionType = NetworkConnectionType.BLUETOOTH_PROXY, isMetered = false),
+                NetworkSaverState(
+                    isDataSaverEnabled = true,
+                    connectionType = NetworkConnectionType.BLUETOOTH_PROXY,
+                    isMetered = false,
+                ),
             )
             assertIs<DataUsageMode.Restricted>(policy.currentMode())
             assertEquals(DataRestriction.BACKGROUND_DATA_BLOCKED, policy.currentRestriction())
@@ -56,8 +60,12 @@ class DefaultDataUsagePolicyTest {
 
     @Test
     fun `a network is validated unless there is none`() {
-        assertTrue(NetworkSaverState(isDataSaverEnabled = false, connectionType = NetworkConnectionType.WIFI).isValidated)
-        assertFalse(NetworkSaverState(isDataSaverEnabled = false, connectionType = NetworkConnectionType.NONE).isValidated)
+        assertTrue(
+            NetworkSaverState(isDataSaverEnabled = false, connectionType = NetworkConnectionType.WIFI).isValidated,
+        )
+        assertFalse(
+            NetworkSaverState(isDataSaverEnabled = false, connectionType = NetworkConnectionType.NONE).isValidated,
+        )
     }
 
     @Test

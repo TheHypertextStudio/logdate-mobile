@@ -232,12 +232,20 @@ private fun AccountIdentityCard(
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
                 FilledTonalButton(onClick = onEditName, enabled = editEnabled, shapes = ButtonDefaults.shapes()) {
-                    Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                    Icon(
+                        Icons.Default.Edit,
+                        contentDescription = null,
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
+                    )
                     Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                     Text(stringResource(Res.string.account_edit_name))
                 }
                 FilledTonalButton(onClick = onEditUsername, enabled = editEnabled, shapes = ButtonDefaults.shapes()) {
-                    Icon(Icons.Default.AlternateEmail, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                    Icon(
+                        Icons.Default.AlternateEmail,
+                        contentDescription = null,
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
+                    )
                     Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                     Text(stringResource(Res.string.account_edit_username))
                 }
@@ -347,7 +355,9 @@ private fun EditNameDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_cancel)) }
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(UiRes.string.common_cancel))
+            }
         },
     )
 }

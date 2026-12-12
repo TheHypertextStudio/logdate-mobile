@@ -99,7 +99,8 @@ class FilesystemLogDateBlobStorage(
             } else {
                 privateBlobs.pending(request.blobId, owner)
             }
-        val output = ChecksummingOutputStream(Files.newOutputStream(pending, java.nio.file.StandardOpenOption.WRITE).buffered())
+        val output =
+            ChecksummingOutputStream(Files.newOutputStream(pending, java.nio.file.StandardOpenOption.WRITE).buffered())
         return object : LogDateBlobWriter {
             override val storagePath = relative
             override val output = output
@@ -148,7 +149,11 @@ class FilesystemLogDateBlobStorage(
         destination: Path,
         checkActive: () -> Unit,
     ): Boolean {
-        if (storagePath.startsWith(PRIVATE_BLOB_PREFIX) && privateBlobs.retired(rootPath.resolve(storagePath))) return false
+        if (storagePath.startsWith(PRIVATE_BLOB_PREFIX) &&
+            privateBlobs.retired(rootPath.resolve(storagePath))
+        ) {
+            return false
+        }
         return try {
             Files.newInputStream(rootPath.resolve(storagePath)).use { source ->
                 Files.newOutputStream(destination).use { output -> copyBackupFile(source, output, checkActive) }
@@ -175,7 +180,11 @@ class FilesystemLogDateBlobStorage(
     }
 
     override fun getBlob(storagePath: String): ByteArray? {
-        if (storagePath.startsWith(PRIVATE_BLOB_PREFIX) && privateBlobs.retired(rootPath.resolve(storagePath))) return null
+        if (storagePath.startsWith(PRIVATE_BLOB_PREFIX) &&
+            privateBlobs.retired(rootPath.resolve(storagePath))
+        ) {
+            return null
+        }
         return try {
             rootPath.resolve(storagePath).readBytes()
         } catch (_: NoSuchFileException) {
@@ -188,7 +197,10 @@ class FilesystemLogDateBlobStorage(
 
     override fun deleteBlob(storagePath: String): Boolean {
         return try {
-            if (storagePath.startsWith(PRIVATE_BLOB_PREFIX)) return privateBlobs.delete(storagePath.removePrefix(PRIVATE_BLOB_PREFIX))
+            if (storagePath.startsWith(PRIVATE_BLOB_PREFIX)) {
+                return privateBlobs
+                    .delete(storagePath.removePrefix(PRIVATE_BLOB_PREFIX))
+            }
             rootPath.resolve(storagePath).deleteIfExists()
         } catch (e: Exception) {
             Napier.w("Filesystem blob delete failed")
@@ -199,7 +211,10 @@ class FilesystemLogDateBlobStorage(
     override fun deleteBlobIfExists(storagePath: String) {
         if (storagePath.startsWith(PRIVATE_BLOB_PREFIX)) {
             if (privateBlobs.retired(rootPath.resolve(storagePath))) return
-            check(privateBlobs.delete(storagePath.removePrefix(PRIVATE_BLOB_PREFIX)) || !Files.exists(rootPath.resolve(storagePath)))
+            check(
+                privateBlobs.delete(storagePath.removePrefix(PRIVATE_BLOB_PREFIX)) ||
+                    !Files.exists(rootPath.resolve(storagePath)),
+            )
             return
         }
         rootPath.resolve(storagePath).deleteIfExists()

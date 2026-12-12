@@ -92,7 +92,11 @@ class SpaceUploadRoutesPostgresTest {
                 val response =
                     client.post("/xrpc/app.logdate.space.uploadBlob?space=${fixture.space}") {
                         bearerAuth(fixture.token)
-                        if (scenario == Scenario.RECEIPT_LOSER) header("X-LogDate-Upload-Intent", "00000000-0000-4000-8000-000000000001")
+                        if (scenario ==
+                            Scenario.RECEIPT_LOSER
+                        ) {
+                            header("X-LogDate-Upload-Intent", "00000000-0000-4000-8000-000000000001")
+                        }
                         contentType(ContentType.Application.OctetStream)
                         setBody(fixture.bytes)
                     }
@@ -112,9 +116,14 @@ class SpaceUploadRoutesPostgresTest {
                         Scenario.DELETED, Scenario.RECEIPT_LOSER -> listOf("RETIRED")
                     }
                 assertEquals(phase, fixture.phases())
-                if (scenario == Scenario.DELETED) assertEquals(emptyList(), fixture.memory.listOwnerBlobPaths(fixture.id))
+                if (scenario ==
+                    Scenario.DELETED
+                ) {
+                    assertEquals(emptyList(), fixture.memory.listOwnerBlobPaths(fixture.id))
+                }
                 if (scenario == Scenario.ACK_LOST) {
-                    val blob = assertNotNull(fixture.delegate.getBlob(fixture.space, Cid.rawSha256(fixture.bytes).value))
+                    val blob =
+                        assertNotNull(fixture.delegate.getBlob(fixture.space, Cid.rawSha256(fixture.bytes).value))
                     assertNotNull(fixture.memory.getBlob(blob.storagePath))
                 }
                 if (scenario == Scenario.RECEIPT_LOSER) {
@@ -166,7 +175,8 @@ class SpaceUploadRoutesPostgresTest {
                     reservation: SpaceUploadReservation?,
                     identityEpoch: Long,
                 ): SpaceBlob {
-                    val result = delegate.putAdmittedBlob(accountId, space, blob, admissionId, quota, reservation, identityEpoch)
+                    val result =
+                        delegate.putAdmittedBlob(accountId, space, blob, admissionId, quota, reservation, identityEpoch)
                     if (scenario == Scenario.ACK_LOST) error("Synthetic metadata acknowledgement loss")
                     return result
                 }
@@ -226,7 +236,14 @@ class SpaceUploadRoutesPostgresTest {
 
         fun hold() =
             runBlocking {
-                adoption.transition(owner.id, operation.id, operation.revision, IdentityAdoptionPhase.FENCED, Clock.System.now())
+                adoption
+                    .transition(
+                        owner.id,
+                        operation.id,
+                        operation.revision,
+                        IdentityAdoptionPhase.FENCED,
+                        Clock.System.now(),
+                    )
             }
 
         fun phases(): List<String> =

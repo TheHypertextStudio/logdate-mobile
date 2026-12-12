@@ -120,7 +120,9 @@ class IdentityAdoptionVerificationPostgresTest {
                         auth.clock.now(),
                     ),
                 )
-            assertNull(verifier.verify(operation, wrong, auth.actionSignature(wrong, operation), request, Long.MAX_VALUE))
+            assertNull(
+                verifier.verify(operation, wrong, auth.actionSignature(wrong, operation), request, Long.MAX_VALUE),
+            )
             val before = auth.countConsumed()
             auth.clock.time += 121.seconds
             assertNull(verifier.verify(operation, ticket, signature, request, Long.MAX_VALUE))
@@ -134,7 +136,11 @@ class IdentityAdoptionVerificationPostgresTest {
             val before = auth.countConsumed()
             val start = auth.clock.now()
             val observed =
-                IdentityAdoptionAfterStatementFixture(auth.source, "SELECT * FROM identity_adoption_staged_records", "executeQuery") {
+                IdentityAdoptionAfterStatementFixture(
+                    auth.source,
+                    "SELECT * FROM identity_adoption_staged_records",
+                    "executeQuery",
+                ) {
                     auth.clock.time = start + 121.seconds
                 }
             val service = PostgreSQLIdentityAdoptionVerification(observed, auth.clock)
@@ -153,7 +159,10 @@ class IdentityAdoptionVerificationPostgresTest {
             assertFailsWith<IdentityAdoptionStagingException> { verify(request, used + request.manifest.size - 1) }
             assertEquals(used, copies.used())
             assertEquals(before, auth.countConsumed())
-            assertEquals(IdentityAdoptionPhase.FENCED, assertNotNull(auth.operations.get(operation.binding.accountId, operation.id)).phase)
+            assertEquals(
+                IdentityAdoptionPhase.FENCED,
+                assertNotNull(auth.operations.get(operation.binding.accountId, operation.id)).phase,
+            )
             assertNotNull(verify(request, used + request.manifest.size))
             assertEquals(used + request.manifest.size, copies.used())
         }
@@ -162,7 +171,9 @@ class IdentityAdoptionVerificationPostgresTest {
         withAdoptionVerification {
             val before = auth.countConsumed()
             for (bytes in listOf(byteArrayOf(0x80.toByte()), manifest.canonicalBytes() + byteArrayOf(0))) {
-                assertFailsWith<IdentityAdoptionStagingException> { verify(IdentityAdoptionVerificationRequest(bytes, coverage)) }
+                assertFailsWith<IdentityAdoptionStagingException> {
+                    verify(IdentityAdoptionVerificationRequest(bytes, coverage))
+                }
             }
             assertEquals(before, auth.countConsumed())
         }
@@ -192,20 +203,25 @@ class IdentityAdoptionVerificationPostgresTest {
     @Test fun currentVerifiedEvidenceCanBeComparedWithItsOriginalSignedContext() =
         withAdoptionVerification {
             val value = assertNotNull(verify())
-            val current = assertNotNull(PostgreSQLIdentityAdoptionCoverage(auth.source).read(value.operation, auth.clock.now()))
+            val current =
+                assertNotNull(PostgreSQLIdentityAdoptionCoverage(auth.source).read(value.operation, auth.clock.now()))
             assertNotEquals(value.coverageDigest, current.digest)
             val rebound = rebindIdentityAdoptionCoverage(current, value.operation, value.sourceRevision)
             assertEquals(value.coverageDigest, rebound.digest)
             assertEquals(value.sourceRevision, rebound.source.revision)
             assertNull(PostgreSQLIdentityAdoptionCoverage(auth.source).read(operation, auth.clock.now()))
             val changed = current.copy(targetInventoryDigest = "0".repeat(64))
-            assertNotEquals(value.coverageDigest, rebindIdentityAdoptionCoverage(changed, value.operation, value.sourceRevision).digest)
+            assertNotEquals(
+                value.coverageDigest,
+                rebindIdentityAdoptionCoverage(changed, value.operation, value.sourceRevision).digest,
+            )
         }
 
     @Test fun rebindingCannotSupplyAnArbitraryRevisionOrTreatAnUnverifiedOperationAsCurrent() =
         withAdoptionVerification {
             val value = assertNotNull(verify())
-            val current = assertNotNull(PostgreSQLIdentityAdoptionCoverage(auth.source).read(value.operation, auth.clock.now()))
+            val current =
+                assertNotNull(PostgreSQLIdentityAdoptionCoverage(auth.source).read(value.operation, auth.clock.now()))
             assertFailsWith<IdentityAdoptionStagingException> {
                 rebindIdentityAdoptionCoverage(current, value.operation, value.sourceRevision - 1)
             }

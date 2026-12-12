@@ -34,7 +34,8 @@ internal class SequencingRepoBlockStore(
         (delegate as? RepoWriteTransaction)?.write(userId, identityEpoch, action)
             ?: RepoWriteTransaction.Direct.write(userId, identityEpoch, action)
 
-    override suspend fun <T> write(action: suspend () -> T): T = (delegate as? RepoWriteTransaction)?.write(action) ?: action()
+    override suspend fun <T> write(action: suspend () -> T): T =
+        (delegate as? RepoWriteTransaction)?.write(action) ?: action()
 
     override suspend fun appendCommit(
         repo: AtprotoDid,

@@ -6,23 +6,14 @@
       "id": "headings",
       "source": "# First\n## Second\n### Third\n#### Fourth\n##### Fifth\n###### Sixth",
       "plainText": "First\nSecond\nThird\nFourth\nFifth\nSixth",
-      "blockKinds": [
-        "HEADING",
-        "HEADING",
-        "HEADING",
-        "HEADING",
-        "HEADING",
-        "HEADING"
-      ],
+      "blockKinds": ["HEADING", "HEADING", "HEADING", "HEADING", "HEADING", "HEADING"],
       "spans": []
     },
     {
       "id": "nested-formatting",
       "source": "**bold *thought*** and ~~*old*~~",
       "plainText": "bold thought and old",
-      "blockKinds": [
-        "PARAGRAPH"
-      ],
+      "blockKinds": ["PARAGRAPH"],
       "spans": [
         {
           "kind": "STRONG",
@@ -58,10 +49,7 @@
       "id": "unicode",
       "source": "# 旅行 👩🏽‍🚀\n\n**Café 🌏** و *ذكريات*",
       "plainText": "旅行 👩🏽‍🚀\n\nCafé 🌏 و ذكريات",
-      "blockKinds": [
-        "HEADING",
-        "PARAGRAPH"
-      ],
+      "blockKinds": ["HEADING", "PARAGRAPH"],
       "spans": [
         {
           "kind": "HEADING_1",
@@ -90,9 +78,7 @@
       "id": "escaped-unfinished",
       "source": "\\*literal\\* and *unfinished\nlater *valid*",
       "plainText": "*literal* and *unfinished\nlater valid",
-      "blockKinds": [
-        "PARAGRAPH"
-      ],
+      "blockKinds": ["PARAGRAPH"],
       "spans": [
         {
           "kind": "EMPHASIS",
@@ -107,20 +93,14 @@
       "id": "newlines",
       "source": "first line\nsecond line\n\n\nlast line",
       "plainText": "first line\nsecond line\n\n\nlast line",
-      "blockKinds": [
-        "PARAGRAPH",
-        "PARAGRAPH"
-      ],
+      "blockKinds": ["PARAGRAPH", "PARAGRAPH"],
       "spans": []
     },
     {
       "id": "quote-and-task-list",
       "source": "> A *quiet* thought\n\n- [x] done\n- [ ] todo\n  - nested",
       "plainText": "A quiet thought\n\n☑ done\n☐ todo\n  • nested",
-      "blockKinds": [
-        "BLOCK_QUOTE",
-        "UNORDERED_LIST"
-      ],
+      "blockKinds": ["BLOCK_QUOTE", "UNORDERED_LIST"],
       "spans": [
         {
           "kind": "EMPHASIS",
@@ -135,18 +115,14 @@
       "id": "ordered-list",
       "source": "1. first\n2. **second**",
       "plainText": "1. first\n2. second",
-      "blockKinds": [
-        "ORDERED_LIST"
-      ],
+      "blockKinds": ["ORDERED_LIST"],
       "spans": []
     },
     {
       "id": "links",
       "source": "[map](https://logdate.app) and <https://example.com>",
       "plainText": "map and https://example.com",
-      "blockKinds": [
-        "PARAGRAPH"
-      ],
+      "blockKinds": ["PARAGRAPH"],
       "spans": [
         {
           "kind": "LINK",
@@ -168,10 +144,7 @@
       "id": "code",
       "source": "`**literal**`\n\n~~~kotlin\n# code\n\n**literal**\n~~~",
       "plainText": "**literal**\n\n# code\n\n**literal**",
-      "blockKinds": [
-        "PARAGRAPH",
-        "CODE_BLOCK"
-      ],
+      "blockKinds": ["PARAGRAPH", "CODE_BLOCK"],
       "spans": [
         {
           "kind": "INLINE_CODE",
@@ -193,20 +166,14 @@
       "id": "unclosed-fence",
       "source": "Before\n\n```kotlin\n# literal\n**also literal**",
       "plainText": "Before\n\n# literal\n**also literal**",
-      "blockKinds": [
-        "PARAGRAPH",
-        "CODE_BLOCK"
-      ],
+      "blockKinds": ["PARAGRAPH", "CODE_BLOCK"],
       "spans": []
     },
     {
       "id": "table-and-divider",
       "source": "| Name | Value |\n| --- | --- |\n| A | **B** |\n\n---",
       "plainText": "Name\tValue\nA\tB\n\n—",
-      "blockKinds": [
-        "TABLE",
-        "DIVIDER"
-      ],
+      "blockKinds": ["TABLE", "DIVIDER"],
       "spans": [
         {
           "kind": "STRONG",
@@ -221,29 +188,21 @@
       "id": "html-and-image",
       "source": "<div>raw **HTML**</div>\n\n![Café 🌏](https://example.com/photo.png)",
       "plainText": "<div>raw **HTML**</div>\n\nCafé 🌏",
-      "blockKinds": [
-        "HTML",
-        "PARAGRAPH"
-      ],
+      "blockKinds": ["HTML", "PARAGRAPH"],
       "spans": []
     },
     {
       "id": "setext-and-intraword",
       "source": "Title\n=====\n\ntrip_to_paris and user__profile__name",
       "plainText": "Title\n\ntrip_to_paris and user__profile__name",
-      "blockKinds": [
-        "HEADING",
-        "PARAGRAPH"
-      ],
+      "blockKinds": ["HEADING", "PARAGRAPH"],
       "spans": []
     },
     {
       "id": "code-indentation",
       "source": "~~~kotlin\n    keep\n      deeper\n~~~",
       "plainText": "    keep\n      deeper",
-      "blockKinds": [
-        "CODE_BLOCK"
-      ],
+      "blockKinds": ["CODE_BLOCK"],
       "spans": [
         {
           "kind": "CODE_BLOCK",
@@ -258,9 +217,7 @@
       "id": "ordered-start",
       "source": "5. fifth\n9. sixth",
       "plainText": "5. fifth\n6. sixth",
-      "blockKinds": [
-        "ORDERED_LIST"
-      ],
+      "blockKinds": ["ORDERED_LIST"],
       "spans": [
         {
           "kind": "LIST_MARKER",
@@ -275,9 +232,7 @@
       "id": "code-blank-lines",
       "source": "~~~\n\nline\n\n~~~",
       "plainText": "\nline\n",
-      "blockKinds": [
-        "CODE_BLOCK"
-      ],
+      "blockKinds": ["CODE_BLOCK"],
       "spans": [
         {
           "kind": "CODE_BLOCK",
@@ -292,9 +247,7 @@
       "id": "indented-code",
       "source": "    a\n\n      b",
       "plainText": "a\n\n  b",
-      "blockKinds": [
-        "CODE_BLOCK"
-      ],
+      "blockKinds": ["CODE_BLOCK"],
       "spans": [
         {
           "kind": "CODE_BLOCK",

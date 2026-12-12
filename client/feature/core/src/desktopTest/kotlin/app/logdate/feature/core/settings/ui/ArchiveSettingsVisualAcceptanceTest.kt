@@ -125,7 +125,9 @@ class ArchiveSettingsVisualAcceptanceTest {
 
     private fun renderedPixels(image: ImageBitmap): IntArray {
         val pixels = image.toPixelMap()
-        return IntArray(image.width * image.height) { index -> pixels[index % image.width, index / image.width].toArgb() }
+        return IntArray(image.width * image.height) { index ->
+            pixels[index % image.width, index / image.width].toArgb()
+        }
     }
 
     @Test
@@ -189,7 +191,8 @@ class ArchiveSettingsVisualAcceptanceTest {
                             }
                         }
                     }
-                    onNodeWithText(if (importing) "Review what's in this archive." else "Export your data").assertIsDisplayed()
+                    onNodeWithText(if (importing) "Review what's in this archive." else "Export your data")
+                        .assertIsDisplayed()
                     save("${if (importing) "import" else "export"}-${variant.name}", onRoot().captureToImage())
                 }
             }
@@ -234,7 +237,8 @@ class ArchiveSettingsVisualAcceptanceTest {
 
     @Test
     fun archiveActionsRemainReachableInPopulatedDataAndBackupPages() {
-        listOf(Variant("phone", 411, 891), Variant("tablet", 1280, 800), Variant("phone-200", 411, 891, 2f)).forEach { variant ->
+        listOf(Variant("phone", 411, 891), Variant("tablet", 1280, 800), Variant("phone-200", 411, 891, 2f)).forEach {
+            variant ->
             listOf("data", "backup").forEach { page ->
                 runDesktopComposeUiTest(width = variant.width, height = variant.height) {
                     var exports = 0
@@ -251,7 +255,9 @@ class ArchiveSettingsVisualAcceptanceTest {
                                         isAuthenticated = false,
                                         onNavigateToSignIn = {},
                                         snackbarHostState = SnackbarHostState(),
-                                        nativeBackupStatus = NativeBackupStatus.Available(NativeBackupQuotaFailure(30_000_000, 25_000_000)),
+                                        nativeBackupStatus =
+                                            NativeBackupStatus
+                                                .Available(NativeBackupQuotaFailure(30_000_000, 25_000_000)),
                                         onExportArchive = { exports++ },
                                     )
                                 }
@@ -282,7 +288,8 @@ class ArchiveSettingsVisualAcceptanceTest {
         name: String,
         image: ImageBitmap,
     ) {
-        val directory = File(System.getenv("LOGDATE_SETTINGS_FOLLOWUP_RENDER_DIR") ?: "/tmp/logdate-settings-followup-renders")
+        val directory =
+            File(System.getenv("LOGDATE_SETTINGS_FOLLOWUP_RENDER_DIR") ?: "/tmp/logdate-settings-followup-renders")
         directory.mkdirs()
         val pixels = image.toPixelMap()
         val output = BufferedImage(image.width, image.height, BufferedImage.TYPE_INT_ARGB)
@@ -314,7 +321,12 @@ private fun dataSettingsOverlayFixture(
     val restoreState =
         if (importing) {
             RestoreState.Previewing(
-                ArchivePreview(ExportSchemaVersion.CURRENT, Instant.parse("2026-10-15T12:00:00Z"), "1.0", ExportStats(5, 42, 3, 18)),
+                ArchivePreview(
+                    ExportSchemaVersion.CURRENT,
+                    Instant.parse("2026-10-15T12:00:00Z"),
+                    "1.0",
+                    ExportStats(5, 42, 3, 18),
+                ),
                 "journal.zip",
                 ImportOptions(),
             )

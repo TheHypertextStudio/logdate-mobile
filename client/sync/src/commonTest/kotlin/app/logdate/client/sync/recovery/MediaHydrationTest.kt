@@ -25,11 +25,20 @@ class MediaHydrationTest {
                 fakeCloudApiClient {
                     downloadMediaResponse =
                         Result.success(
-                            MediaDownloadResponse(noteId.toString(), "image.png", "image/png", 3, byteArrayOf(1, 2, 3), remoteUrl),
+                            MediaDownloadResponse(
+                                noteId.toString(),
+                                "image.png",
+                                "image/png",
+                                3,
+                                byteArrayOf(1, 2, 3),
+                                remoteUrl,
+                            ),
                         )
                 }
-            val transfer = SyncMediaTransfer(InMemoryMediaManager(), InMemoryMediaSyncRefStore(), DefaultCloudMediaDataSource(api))
-            val note = JournalNote.Image(noteId, Instant.fromEpochMilliseconds(1), Instant.fromEpochMilliseconds(1), remoteUrl)
+            val transfer =
+                SyncMediaTransfer(InMemoryMediaManager(), InMemoryMediaSyncRefStore(), DefaultCloudMediaDataSource(api))
+            val note =
+                JournalNote.Image(noteId, Instant.fromEpochMilliseconds(1), Instant.fromEpochMilliseconds(1), remoteUrl)
 
             transfer.downloadIfNeeded("token", note)
 
@@ -39,8 +48,12 @@ class MediaHydrationTest {
     @Test
     fun `failed media fetch cannot count a remote URL as a locally recovered file`() =
         runTest {
-            val api = fakeCloudApiClient { downloadMediaResponse = Result.failure(IllegalStateException("private-network-detail")) }
-            val transfer = SyncMediaTransfer(InMemoryMediaManager(), InMemoryMediaSyncRefStore(), DefaultCloudMediaDataSource(api))
+            val api =
+                fakeCloudApiClient {
+                    downloadMediaResponse = Result.failure(IllegalStateException("private-network-detail"))
+                }
+            val transfer =
+                SyncMediaTransfer(InMemoryMediaManager(), InMemoryMediaSyncRefStore(), DefaultCloudMediaDataSource(api))
             val note =
                 JournalNote.Image(
                     Uuid.random(),

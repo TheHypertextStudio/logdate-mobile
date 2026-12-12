@@ -46,7 +46,10 @@ class MembershipRecordMapperTest {
 
         assertEquals(membership, roundTrip(membership))
         assertEquals(setOf("\$type", "journal", "entry"), mapper.toRecord(membership).keys)
-        assertEquals(mapper.toRecord(membership), mapper.toRecord(JournalMembership(journalId, entryId, syncVersion = 12)))
+        assertEquals(
+            mapper.toRecord(membership),
+            mapper.toRecord(JournalMembership(journalId, entryId, syncVersion = 12)),
+        )
     }
 
     @Test
@@ -122,14 +125,16 @@ class MembershipRecordMapperTest {
                     ),
             )
 
-        val failure = assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord("$journalId:$entryId", notAJournal) }
+        val failure =
+            assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord("$journalId:$entryId", notAJournal) }
 
         assertFalse(failure.retryable)
     }
 
     @Test
     fun `a time that is not a datetime is refused`() {
-        val record = JsonObject(mapper.toRecord(JournalMembership(journalId, entryId)) + ("createdAt" to JsonPrimitive("soon")))
+        val record =
+            JsonObject(mapper.toRecord(JournalMembership(journalId, entryId)) + ("createdAt" to JsonPrimitive("soon")))
 
         assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord("$journalId:$entryId", record) }
     }

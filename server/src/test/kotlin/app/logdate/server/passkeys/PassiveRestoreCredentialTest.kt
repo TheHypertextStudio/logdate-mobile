@@ -101,14 +101,18 @@ class PassiveRestoreCredentialTest {
 internal class PassiveRestoreAuthenticator(
     idSeed: Int = 1,
 ) {
-    private val key = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
+    private val key =
+        KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
     private val credentialId = ByteArray(32) { (it + idSeed).toByte() }
 
     fun registration(options: PasskeyRegistrationOptions): PasskeyRegistrationResponse {
         val data =
             AuthenticatorData<RegistrationExtensionAuthenticatorOutput>(
                 hash(options.rpId.toByteArray()),
-                (AuthenticatorData.BIT_UP.toInt() or AuthenticatorData.BIT_UV.toInt() or AuthenticatorData.BIT_AT.toInt()).toByte(),
+                (
+                    AuthenticatorData.BIT_UP.toInt() or AuthenticatorData.BIT_UV.toInt() or
+                        AuthenticatorData.BIT_AT.toInt()
+                ).toByte(),
                 0L,
                 AttestedCredentialData(
                     AAGUID.ZERO,
@@ -116,11 +120,16 @@ internal class PassiveRestoreAuthenticator(
                     EC2COSEKey.create(key.public as ECPublicKey, COSEAlgorithmIdentifier.ES256),
                 ),
             )
-        val attestation = AttestationObjectConverter(ObjectConverter()).convertToBytes(AttestationObject(data, NoneAttestationStatement()))
+        val attestation =
+            AttestationObjectConverter(ObjectConverter())
+                .convertToBytes(AttestationObject(data, NoneAttestationStatement()))
         return PasskeyRegistrationResponse(
             encode(credentialId),
             encode(credentialId),
-            AuthenticatorAttestationResponse(encode(clientData("webauthn.create", options.challenge, ORIGIN)), encode(attestation)),
+            AuthenticatorAttestationResponse(
+                encode(clientData("webauthn.create", options.challenge, ORIGIN)),
+                encode(attestation),
+            ),
         )
     }
 
@@ -131,7 +140,8 @@ internal class PassiveRestoreAuthenticator(
     ): PasskeyAuthenticationResponse {
         val clientData = clientData("webauthn.get", challenge, origin)
         // Passive restore provides no fresh user-presence or biometric ceremony.
-        val authenticatorData = hash("logdate.app".toByteArray()) + byteArrayOf(0) + ByteBuffer.allocate(4).putInt(signCount).array()
+        val authenticatorData =
+            hash("logdate.app".toByteArray()) + byteArrayOf(0) + ByteBuffer.allocate(4).putInt(signCount).array()
         val signature =
             Signature.getInstance("SHA256withECDSA").run {
                 initSign(key.private)

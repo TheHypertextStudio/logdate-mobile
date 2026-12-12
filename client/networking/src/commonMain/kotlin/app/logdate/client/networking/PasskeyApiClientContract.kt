@@ -75,7 +75,8 @@ interface PasskeyApiClientContract {
     suspend fun completeAddPasskey(
         accessToken: String,
         request: AddPasskeyRequest,
-    ): Result<PasskeyInfo> = Result.failure(PasskeyApiException("NOT_SUPPORTED", "Adding passkeys is not supported by this client"))
+    ): Result<PasskeyInfo> =
+        Result.failure(PasskeyApiException("NOT_SUPPORTED", "Adding passkeys is not supported by this client"))
 
     /**
      * Lists every way the account can sign in, passkeys included, as recorded by the server.

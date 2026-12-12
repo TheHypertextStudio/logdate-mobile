@@ -138,7 +138,9 @@ private fun buildDaySummary(items: List<LocationDayItem>): UiText {
             UiText.Plural(Res.plurals.history_visits_count, confirmed, listOf(confirmed)),
             UiText.Plural(Res.plurals.history_location_clues_count, clues, listOf(clues)).takeIf { clues > 0 },
             totalDistance,
-            UiText.Plural(Res.plurals.history_memories_count, totalMemories, listOf(totalMemories)).takeIf { totalMemories > 0 },
+            UiText.Plural(Res.plurals.history_memories_count, totalMemories, listOf(totalMemories)).takeIf {
+                totalMemories > 0
+            },
         )
     return UiText.Joined(parts, " · ")
 }

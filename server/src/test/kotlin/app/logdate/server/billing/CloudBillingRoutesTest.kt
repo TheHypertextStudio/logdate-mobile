@@ -102,10 +102,14 @@ class CloudBillingRoutesTest {
         billingApp { stripe, _ ->
             val checkout = postJson("/billing/checkout", """{"planId":"cloud_plus","interval":"YEAR"}""")
             assertEquals(HttpStatusCode.OK, checkout.status, checkout.bodyAsText())
-            assertEquals("https://checkout.stripe.test/1", json.decodeFromString<BillingPage>(checkout.bodyAsText()).url)
+            assertEquals(
+                "https://checkout.stripe.test/1",
+                json.decodeFromString<BillingPage>(checkout.bodyAsText()).url,
+            )
 
             stripe.pay()
-            val refreshed = json.decodeFromString<CloudSubscription>(postJson("/billing/subscription/refresh").bodyAsText())
+            val refreshed =
+                json.decodeFromString<CloudSubscription>(postJson("/billing/subscription/refresh").bodyAsText())
             assertEquals("cloud_plus", refreshed.planId)
 
             val read =
@@ -137,7 +141,10 @@ class CloudBillingRoutesTest {
             assertEquals(HttpStatusCode.Conflict, response.status)
             val body = response.bodyAsText()
             assertTrue(body.contains("STORAGE_EXCEEDS_PLAN"), body)
-            assertTrue(body.contains("\"usedBytes\":\"${70 * GIB}\"") && body.contains("\"includedBytes\":\"${50 * GIB}\""), body)
+            assertTrue(
+                body.contains("\"usedBytes\":\"${70 * GIB}\"") && body.contains("\"includedBytes\":\"${50 * GIB}\""),
+                body,
+            )
         }
 
     @Test
@@ -188,7 +195,9 @@ class CloudBillingRoutesTest {
             val response =
                 client.post("/api/v1/billing/stripe/webhook") {
                     header("Stripe-Signature", "t=1,v1=deadbeef")
-                    setBody("""{"id":"evt_1","type":"customer.subscription.created","data":{"object":{"id":"sub_1"}}}""")
+                    setBody(
+                        """{"id":"evt_1","type":"customer.subscription.created","data":{"object":{"id":"sub_1"}}}""",
+                    )
                 }
 
             assertEquals(HttpStatusCode.BadRequest, response.status)

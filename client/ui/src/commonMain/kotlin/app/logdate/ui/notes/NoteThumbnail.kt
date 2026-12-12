@@ -59,11 +59,26 @@ fun JournalNote.noteFirstLine(): String? =
 
 private fun JournalNote.readableWords(): String? =
     when (this) {
-        is JournalNote.Text -> content.asPlainText()
-        is JournalNote.Image -> caption.asPlainText()
-        is JournalNote.Video -> caption.asPlainText()
-        is JournalNote.Audio -> transcript?.plainText?.takeIf(String::isNotBlank) ?: transcription.ifBlank { caption.asPlainText() }
-        is JournalNote.Handwriting -> null
+        is JournalNote.Text -> {
+            content.asPlainText()
+        }
+
+        is JournalNote.Image -> {
+            caption.asPlainText()
+        }
+
+        is JournalNote.Video -> {
+            caption.asPlainText()
+        }
+
+        is JournalNote.Audio -> {
+            transcript?.plainText?.takeIf(String::isNotBlank)
+                ?: transcription.ifBlank { caption.asPlainText() }
+        }
+
+        is JournalNote.Handwriting -> {
+            null
+        }
     }?.trim()?.takeIf(String::isNotEmpty)
 
 private fun String.asPlainText(): String = if (isBlank()) "" else parseMarkdownDocument(this).plainText
@@ -108,7 +123,10 @@ fun NoteThumbnail(
             }
 
             shown is JournalNote.Handwriting && shown.unreadableContent != null -> {
-                Box(tile.background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+                Box(
+                    tile.background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Icon(
                         Icons.Outlined.Gesture,
                         contentDescription = stringResource(Res.string.handwriting_unreadable),
@@ -129,7 +147,10 @@ fun NoteThumbnail(
                 // Decorative: rows beside the tile already speak the note's words, so the tile
                 // shouldn't announce them a second time.
                 val excerpt = remember(shown.content) { shown.noteWords().orEmpty() }
-                Box(tile.background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(6.dp).clearAndSetSemantics {}) {
+                Box(
+                    tile.background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(6.dp).clearAndSetSemantics {
+                    },
+                ) {
                     Text(
                         excerpt,
                         style = MaterialTheme.typography.labelSmall,
@@ -179,7 +200,12 @@ fun NoteAudioThumbnail(
                 )
             }
         }
-        Text(length, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer, maxLines = 1)
+        Text(
+            length,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            maxLines = 1,
+        )
     }
 }
 

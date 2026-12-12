@@ -71,7 +71,10 @@ class ExportCategoryOptionsTest {
             onNodeWithText("Export your data").assertIsDisplayed()
             val cancel = onNodeWithText("Cancel").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
             val export = onNodeWithText("Export").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-            assertTrue(cancel.bottom <= 784f && export.bottom <= 784f, "Actions should clear the bottom edge without scrolling")
+            assertTrue(
+                cancel.bottom <= 784f && export.bottom <= 784f,
+                "Actions should clear the bottom edge without scrolling",
+            )
         }
 
     @Test
@@ -109,8 +112,9 @@ class ExportCategoryOptionsTest {
                     }
                 }
             }
-            onAllNodes(isToggleable() and (hasText("Journals") or hasText("Notes") or hasText("Drafts") or hasText("Media")))
-                .assertCountEquals(4)
+            onAllNodes(
+                isToggleable() and (hasText("Journals") or hasText("Notes") or hasText("Drafts") or hasText("Media")),
+            ).assertCountEquals(4)
             var expected = ExportOptions()
             listOf("Journals", "Notes", "Drafts", "Media").forEachIndexed { index, category ->
                 onNode(hasText(category) and isToggleable()).performTouchInput { click(Offset(24f, center.y)) }
@@ -139,8 +143,9 @@ class ExportCategoryOptionsTest {
                     }
                 }
             }
-            onAllNodes(isToggleable() and (hasText("Journals") or hasText("Notes") or hasText("Drafts") or hasText("Media")))
-                .assertCountEquals(4)
+            onAllNodes(
+                isToggleable() and (hasText("Journals") or hasText("Notes") or hasText("Drafts") or hasText("Media")),
+            ).assertCountEquals(4)
             listOf("Journals", "Notes", "Drafts", "Media").forEach { category ->
                 val row = onNode(hasText(category) and isToggleable())
                 row.assertIsNotEnabled().performClick()
@@ -197,9 +202,10 @@ class ExportCategoryOptionsTest {
             }
             onNodeWithText("Export").assertIsDisplayed()
             val layouts = mutableListOf<TextLayoutResult>()
-            onNodeWithText("Export", useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
-                it(layouts)
-            }
+            onNodeWithText("Export", useUnmergedTree = true)
+                .performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
+                    it(layouts)
+                }
             assertEquals(
                 2f,
                 layouts

@@ -45,15 +45,20 @@ class WidgetInstanceSettings(
 
     private fun liveWidgetIds(): Set<Int> {
         val manager = AppWidgetManager.getInstance(application)
-        return listOf(FixedMemoryWidgetReceiver::class.java, OnThisDayWidgetReceiver::class.java, NewEntryWidgetReceiver::class.java)
-            .flatMap { manager.getAppWidgetIds(ComponentName(application, it)).toList() }
+        return listOf(
+            FixedMemoryWidgetReceiver::class.java,
+            OnThisDayWidgetReceiver::class.java,
+            NewEntryWidgetReceiver::class.java,
+        ).flatMap { manager.getAppWidgetIds(ComponentName(application, it)).toList() }
             .toSet()
     }
 
     fun recallMode(
         id: Int,
         fallback: RecallMode,
-    ): RecallMode = preferences.getString("$id.recallMode", null)?.let { runCatching { RecallMode.valueOf(it) }.getOrNull() } ?: fallback
+    ): RecallMode =
+        preferences.getString("$id.recallMode", null)?.let { runCatching { RecallMode.valueOf(it) }.getOrNull() }
+            ?: fallback
 
     fun contentTypes(
         id: Int,
@@ -92,7 +97,8 @@ class WidgetInstanceSettings(
             repair.update(id, explicitlyChosen = false) { values ->
                 values.copy(
                     strings =
-                        values.strings + mapOf("recallMode" to mode.name, "contentTypes" to types.joinToString(",") { it.name }),
+                        values.strings +
+                            mapOf("recallMode" to mode.name, "contentTypes" to types.joinToString(",") { it.name }),
                 )
             }
         }
@@ -106,7 +112,12 @@ class WidgetInstanceSettings(
         types: Set<WidgetContentType>,
     ): Boolean =
         update(id) { values ->
-            values.copy(strings = values.strings + mapOf("recallMode" to mode.name, "contentTypes" to types.joinToString(",") { it.name }))
+            values
+                .copy(
+                    strings =
+                        values.strings +
+                            mapOf("recallMode" to mode.name, "contentTypes" to types.joinToString(",") { it.name }),
+                )
         }
 
     // App/android-main androidTest widget restore tests seed per-widget choices with it; tests are not roots
@@ -138,7 +149,11 @@ class WidgetInstanceSettings(
         shape: PhotoWidgetShape,
     ): Boolean =
         update(id) { values ->
-            values.copy(strings = values.strings + ("photoShape" to shape.name), flags = values.flags + ("usePhotoPrompt" to enabled))
+            values
+                .copy(
+                    strings = values.strings + ("photoShape" to shape.name),
+                    flags = values.flags + ("usePhotoPrompt" to enabled),
+                )
         }
 
     internal fun saveSetup(
@@ -146,7 +161,11 @@ class WidgetInstanceSettings(
         canCommit: () -> Boolean,
     ): Boolean =
         update(request.widgetId, canCommit) { existing ->
-            existing.copy(strings = existing.strings + request.values.strings, flags = existing.flags + request.values.flags)
+            existing
+                .copy(
+                    strings = existing.strings + request.values.strings,
+                    flags = existing.flags + request.values.flags,
+                )
         }
 
     fun remap(

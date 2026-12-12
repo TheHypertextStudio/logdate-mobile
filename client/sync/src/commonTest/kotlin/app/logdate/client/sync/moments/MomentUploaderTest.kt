@@ -59,7 +59,11 @@ class MomentUploaderTest {
             f.metadata.enqueuePending(mark.id.toString(), EntityType.MOMENT, PendingOperation.CREATE)
             f.onCreate = {
                 f.download.repository.rows[mark.id] =
-                    mark.copy(state = MarkState.FILLED, caption = "New edit", lastUpdated = Instant.fromEpochMilliseconds(101))
+                    mark.copy(
+                        state = MarkState.FILLED,
+                        caption = "New edit",
+                        lastUpdated = Instant.fromEpochMilliseconds(101),
+                    )
                 f.metadata.enqueuePending(mark.id.toString(), EntityType.MOMENT, PendingOperation.UPDATE)
                 Result.success(ConditionalCreateResult.Created(8, Instant.fromEpochMilliseconds(1000)))
             }

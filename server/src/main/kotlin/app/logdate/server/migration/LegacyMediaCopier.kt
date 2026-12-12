@@ -77,7 +77,8 @@ internal class LegacyMediaCopier(
                 }
                 writeCopy(accountId, space, head, input, migration)
             }
-        val blob = SpaceBlob(cid = copied.cid, mimeType = SPACE_BLOB_MIME_TYPE, size = copied.size, storagePath = copied.path)
+        val blob =
+            SpaceBlob(cid = copied.cid, mimeType = SPACE_BLOB_MIME_TYPE, size = copied.size, storagePath = copied.path)
         val stored =
             try {
                 uploads.register(copied.admission, storage) {
@@ -85,14 +86,25 @@ internal class LegacyMediaCopier(
                     if (admission == null) {
                         spaces.putBlob(accountId, space, blob, identityEpoch = migration?.identityEpoch ?: 0)
                     } else {
-                        spaces.putAdmittedBlob(accountId, space, blob, admission.id, identityEpoch = admission.origin.identityEpoch)
+                        spaces
+                            .putAdmittedBlob(
+                                accountId,
+                                space,
+                                blob,
+                                admission.id,
+                                identityEpoch = admission.origin.identityEpoch,
+                            )
                     }
                 }
             } catch (error: Throwable) {
                 if (copied.admission == null) cleanupCopy(accountId, space, copied.cid, copied.path)
                 throw error
             }
-        if (stored.storagePath != copied.path && copied.admission == null) cleanupCopy(accountId, space, copied.cid, copied.path)
+        if (stored.storagePath != copied.path &&
+            copied.admission == null
+        ) {
+            cleanupCopy(accountId, space, copied.cid, copied.path)
+        }
         return SpaceMigrationResult.Done(RegisteredLegacyMedia(mediaId, stored.cid, stored.size))
     }
 
@@ -112,10 +124,18 @@ internal class LegacyMediaCopier(
         migration: SpaceMigration?,
     ): Copied =
         withContext(Dispatchers.IO) {
-            val request = LogDateBlobStreamRequest(accountId, LogDateBlobNamespace.SPACE, Uuid.random().toString(), SPACE_BLOB_MIME_TYPE)
+            val request =
+                LogDateBlobStreamRequest(
+                    accountId,
+                    LogDateBlobNamespace.SPACE,
+                    Uuid.random().toString(),
+                    SPACE_BLOB_MIME_TYPE,
+                )
             val admission = uploads.beginMigration(accountId, migration, space, storage, request)
             val writer = storage.openBlobWriter(request)
-            check(admission == null || writer.storagePath == admission.path) { "Provider wrote an unexpected object path" }
+            check(admission == null || writer.storagePath == admission.path) {
+                "Provider wrote an unexpected object path"
+            }
             val digest = MessageDigest.getInstance("SHA-256")
             var size = 0L
             var commitAttempted = false
@@ -138,7 +158,9 @@ internal class LegacyMediaCopier(
                     // A failed acknowledgement may still name a committed object. Keep WRITING.
                     runCatching { writer.closeForCleanup() }.exceptionOrNull()?.let(error::addSuppressed)
                 } else {
-                    runCatching { uploads.discard(admission, writer, storage) }.exceptionOrNull()?.let(error::addSuppressed)
+                    runCatching { uploads.discard(admission, writer, storage) }
+                        .exceptionOrNull()
+                        ?.let(error::addSuppressed)
                 }
                 throw error
             }

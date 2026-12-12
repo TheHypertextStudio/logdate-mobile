@@ -31,7 +31,9 @@ internal class NativePreferenceDeliveryJournal(
             requireEnrollment(it, names)
             return it
         }
-        return write(NativePreferenceDeliveryRecord(generation, names.toSet(), emptySet(), observed.toSet(), finalized = false))
+        return write(
+            NativePreferenceDeliveryRecord(generation, names.toSet(), emptySet(), observed.toSet(), finalized = false),
+        )
     }
 
     fun observe(
@@ -43,7 +45,11 @@ internal class NativePreferenceDeliveryJournal(
         if (previous != null) {
             requireEnrollment(previous, names)
             if (previous.finalized) {
-                if (name !in previous.delivered) throw IOException("An omitted native preference delivery is already final")
+                if (name !in
+                    previous.delivered
+                ) {
+                    throw IOException("An omitted native preference delivery is already final")
+                }
                 return
             }
             if (name in previous.observed) return
@@ -79,13 +85,23 @@ internal class NativePreferenceDeliveryJournal(
     private fun write(proposed: NativePreferenceDeliveryRecord): NativePreferenceDeliveryRecord {
         validate(proposed)
         val parent = requireNotNull(file.parentFile)
-        if (!parent.isDirectory && !parent.mkdirs()) throw IOException("Native preference delivery directory is unavailable")
+        if (!parent.isDirectory &&
+            !parent.mkdirs()
+        ) {
+            throw IOException("Native preference delivery directory is unavailable")
+        }
         val temporary = File(parent, "${file.name}.part")
         FileOutputStream(temporary).use { output ->
             output.write(Json.encodeToString(proposed).encodeToByteArray())
             output.fd.sync()
         }
-        Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        Files
+            .move(
+                temporary.toPath(),
+                file.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING,
+            )
         if (read() != proposed) throw IOException("Native preference delivery decision was not retained")
         return proposed
     }

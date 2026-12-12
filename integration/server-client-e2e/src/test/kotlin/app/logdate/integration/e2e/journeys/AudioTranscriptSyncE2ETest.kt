@@ -40,7 +40,12 @@ class AudioTranscriptSyncE2ETest {
                 val crypto = DesktopCryptoManager()
                 val identity = IdentityKeyManager(TranscriptSecrets(), crypto)
                 identity.setupNewIdentity()
-                val cipher = SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto)
+                val cipher =
+                    SyncPayloadCipher(
+                        ContentEncryptionService(identity, KeyDerivation(crypto), crypto),
+                        identity,
+                        crypto,
+                    )
                 val source = DefaultCloudContentDataSource(apiClient, cipher)
                 val document =
                     TranscriptDocument.fromPlainText("Private spoken memories").copy(

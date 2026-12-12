@@ -51,7 +51,8 @@ class WindowResyncResponderTest {
             val answer = assertNotNull(responder.answer("watch", request))
 
             assertEquals(
-                Decoded.Supported(WindowResyncResponse(context = peer, members = members, publishedAt = 9, revision = 7)),
+                Decoded
+                    .Supported(WindowResyncResponse(context = peer, members = members, publishedAt = 9, revision = 7)),
                 WearJson.decode(answer, WearProtocol.WINDOW_SCHEMA, WindowResyncResponse.serializer()),
             )
         }

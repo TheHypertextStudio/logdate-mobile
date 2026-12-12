@@ -70,7 +70,13 @@ fun LocalDate.asRelativeDate(today: LocalDate): String {
     return when {
         this > weekAgo -> {
             val dayName = stringResource(dayOfWeek.nameResource())
-            if (this.dayOfWeek > today.dayOfWeek) stringResource(Res.string.date_formatting_last_weekday, dayName) else dayName
+            if (this.dayOfWeek >
+                today.dayOfWeek
+            ) {
+                stringResource(Res.string.date_formatting_last_weekday, dayName)
+            } else {
+                dayName
+            }
         }
 
         this.year == today.year -> {

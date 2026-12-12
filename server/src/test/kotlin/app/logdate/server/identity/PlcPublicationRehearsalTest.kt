@@ -11,7 +11,11 @@ import kotlin.test.assertTrue
 
 class PlcPublicationRehearsalTest {
     private val key =
-        "did:key:" + EcKeySupport.encodePublicKeyMultibase(EcKeySupport.generateKeyPair(EcCurve.P256).public as ECPublicKey, EcCurve.P256)
+        "did:key:" +
+            EcKeySupport.encodePublicKeyMultibase(
+                EcKeySupport.generateKeyPair(EcCurve.P256).public as ECPublicKey,
+                EcCurve.P256,
+            )
 
     private val approved =
         mapOf(
@@ -26,7 +30,9 @@ class PlcPublicationRehearsalTest {
         assertTrue(isPlcRehearsalDatabase("jdbc:postgresql://127.0.0.1:6543/logdate_plc_rehearsal_case"))
         assertFalse(isPlcRehearsalDatabase("jdbc:postgresql://127.0.0.1:6543/logdate"))
         assertFalse(isPlcRehearsalDatabase("jdbc:postgresql://cloud.example:6543/logdate_plc_rehearsal_case"))
-        assertFalse(isPlcRehearsalDatabase("jdbc:postgresql://127.0.0.1:6543/logdate_plc_rehearsal_case?socketFactory=override"))
+        assertFalse(
+            isPlcRehearsalDatabase("jdbc:postgresql://127.0.0.1:6543/logdate_plc_rehearsal_case?socketFactory=override"),
+        )
     }
 
     @Test

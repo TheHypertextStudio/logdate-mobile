@@ -97,7 +97,9 @@ class LinkedDevicesSectionTest {
     fun `a failed load says why and can be tried again`() =
         runComposeUiTest {
             var retries = 0
-            setContent { Section(LinkedDevicesUiState.Failed(LinkedDevicesFailure.Refused(503)), onRetry = { retries++ }) }
+            setContent {
+                Section(LinkedDevicesUiState.Failed(LinkedDevicesFailure.Refused(503)), onRetry = { retries++ })
+            }
 
             onNodeWithText("The LogDate server couldn’t list linked devices (HTTP 503).").assertExists()
             onNodeWithText("Try again").performClick()
@@ -109,8 +111,12 @@ class LinkedDevicesSectionTest {
     fun `a watch the account could not release says so and asks again before retrying`() =
         runComposeUiTest {
             val removed = mutableListOf<String>()
-            val notice = LinkedDeviceNotice.RemoveFailed(watch.id, "Pixel Watch 3", LinkedDevicesFailure.WatchRemovalStopped("revoke"))
-            setContent { Section(LinkedDevicesUiState.Listed(listOf(watch), notice = notice), onRemove = { removed += it }) }
+            val notice =
+                LinkedDeviceNotice
+                    .RemoveFailed(watch.id, "Pixel Watch 3", LinkedDevicesFailure.WatchRemovalStopped("revoke"))
+            setContent {
+                Section(LinkedDevicesUiState.Listed(listOf(watch), notice = notice), onRemove = { removed += it })
+            }
 
             val message = "Pixel Watch 3 couldn’t be removed from your account."
             onNodeWithText(message).assertExists()
@@ -128,20 +134,28 @@ class LinkedDevicesSectionTest {
     fun `a removed watch says how many unsynced moments were cleared with it`() =
         runComposeUiTest {
             setContent {
-                Section(LinkedDevicesUiState.Listed(emptyList(), notice = LinkedDeviceNotice.ClearedUnsent("Pixel Watch 3", 2)))
+                Section(
+                    LinkedDevicesUiState
+                        .Listed(emptyList(), notice = LinkedDeviceNotice.ClearedUnsent("Pixel Watch 3", 2)),
+                )
             }
 
-            onNodeWithText("Pixel Watch 3 was removed. 2 moments that couldn’t sync were cleared with it.").assertExists()
+            onNodeWithText("Pixel Watch 3 was removed. 2 moments that couldn’t sync were cleared with it.")
+                .assertExists()
         }
 
     @Test
     fun `a removed watch that could not count its moments still says they were cleared`() =
         runComposeUiTest {
             setContent {
-                Section(LinkedDevicesUiState.Listed(emptyList(), notice = LinkedDeviceNotice.ClearedUnsent("Pixel Watch 3", null)))
+                Section(
+                    LinkedDevicesUiState
+                        .Listed(emptyList(), notice = LinkedDeviceNotice.ClearedUnsent("Pixel Watch 3", null)),
+                )
             }
 
-            onNodeWithText("Pixel Watch 3 was removed. Anything on it that hadn’t synced was cleared with it.").assertExists()
+            onNodeWithText("Pixel Watch 3 was removed. Anything on it that hadn’t synced was cleared with it.")
+                .assertExists()
         }
 
     @Test
@@ -227,7 +241,10 @@ class LinkedDevicesSectionTest {
     }
 
     private fun loadedWith(linked: LinkedDeviceUiState) =
-        DevicesUiState(availability = DeviceListAvailability.Available, linked = LinkedDevicesUiState.Listed(listOf(linked)))
+        DevicesUiState(
+            availability = DeviceListAvailability.Available,
+            linked = LinkedDevicesUiState.Listed(listOf(linked)),
+        )
 
     private fun SemanticsNodeInteractionsProvider.openOptions() {
         onNodeWithContentDescription("Device options").performClick()

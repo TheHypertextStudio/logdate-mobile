@@ -5,6 +5,7 @@ long-term source of truth. GitHub Actions + gcloud remains the operational fallb
 for emergency deploys.
 
 ## What this creates
+
 - Cloud Run service (Gen2) with configurable limits and env vars
 - Artifact Registry repository (optional)
 - Runtime service account (least-privilege target)
@@ -18,10 +19,12 @@ for emergency deploys.
   `handle_resolution_monitor`; see `docs/reference/handle-resolution.md`)
 
 ## Required inputs
+
 - `project_id`
 - `cloud_run_image` (e.g. `us-central1-docker.pkg.dev/PROJECT/logdate/logdate-server:latest`)
 
 ## Quick start
+
 ```bash
 cd infra/terraform
 terraform init
@@ -32,6 +35,7 @@ terraform apply \
 ```
 
 ## Turnkey bootstrap
+
 For a brand-new single-instance deployment, use the opinionated bootstrap command instead of
 manually creating the project, Cloud SQL instance, bucket, secrets, and Cloud Run service.
 
@@ -40,6 +44,7 @@ manually creating the project, Cloud SQL instance, bucket, secrets, and Cloud Ru
 ```
 
 What it does:
+
 - creates or reuses the GCP project and links billing
 - creates a remote Terraform state bucket
 - provisions Artifact Registry, runtime/deploy identities, Secret Manager, GCS media storage, and Cloud SQL
@@ -53,6 +58,7 @@ secrets and repository variables used by the server deploy workflows, so CI can 
 image-only deploys without a committed `*.tfvars` file.
 
 ## Environment configuration
+
 This repo treats `*.tfvars` as the shared source of truth for both Terraform and
 runbooks (including `scripts/deploy-cloud-run.sh`) and CI. Keep staging/production
 config in HCL so automation can read it consistently.
@@ -76,6 +82,7 @@ Buckets and secrets are protected with `prevent_destroy = true` by default. To a
 deletion, remove those lifecycle blocks in `infra/terraform/main.tf`.
 
 Example `staging.tfvars`:
+
 ```hcl
 project_id      = "logdate-staging"
 region          = "us-central1"
@@ -114,6 +121,7 @@ CI expects a real `production.tfvars` to exist for tag-based deployments unless
 `LOGDATE_DEPLOY_SOURCE=repo_vars` is set for a bootstrap-managed instance.
 
 ## Secrets workflow
+
 - `create_secrets = true` creates empty Secret Manager secrets only.
 - Add values separately:
   ```bash
@@ -125,16 +133,19 @@ CI expects a real `production.tfvars` to exist for tag-based deployments unless
   Terraform state.
 
 ## State backend (recommended)
+
 Use a remote state backend for staging/production. Copy `backend.tf.example` to
 `backend.tf`, set a GCS bucket, and re-run `terraform init` with migration.
 
 ## Domain mapping
+
 Set `enable_domain_mapping = true` and `domains = ["cloud.logdate.app", "logdate.hypertext.studio"]`
 after verifying ownership of each entry in Google Search Console. One
 `google_cloud_run_domain_mapping` is created per list entry, all pointing at the same
 Cloud Run service. SSL provisioning per domain can take 15–30 minutes.
 
 ## Load balancer
+
 The main service uses end-to-end HTTP/2, because Cloud Run limits HTTP/1 requests to 32 MiB and
 encrypted recordings and backups are larger. Cloud Run does not pass WebSockets to a service set up
 that way, and the AT Protocol repository event stream (`com.atproto.sync.subscribeRepos`) is a
@@ -170,6 +181,7 @@ Staging (`logdate-dev`) was not created with Terraform, so its state in
 `gs://logdate-dev-terraform-state` (prefix `logdate/staging`) holds only the load balancer. Apply it
 with a `backend.tf` copied from `backend.tf.example` for that bucket and prefix, and target the load
 balancer so Terraform does not try to create what already exists:
+
 ```bash
 terraform apply -var-file=staging.tfvars \
   -target=google_compute_global_forwarding_rule.load_balancer_https \
@@ -177,6 +189,7 @@ terraform apply -var-file=staging.tfvars \
 ```
 
 ## Fallback (manual) deploy
+
 Use `scripts/deploy-cloud-run.sh` for emergency deploys with gcloud + Docker. This keeps
 Terraform as the endgame while still enabling manual intervention.
 

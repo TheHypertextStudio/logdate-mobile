@@ -33,7 +33,8 @@ internal data class DisconnectReceipt(
     val completedAt: Instant,
     val remoteConfirmed: Boolean,
 ) {
-    override fun toString(): String = "DisconnectReceipt(revision=$disconnectedRevision, remoteConfirmed=$remoteConfirmed)"
+    override fun toString(): String =
+        "DisconnectReceipt(revision=$disconnectedRevision, remoteConfirmed=$remoteConfirmed)"
 }
 
 internal class ConnectionChanged : IllegalStateException("The connection changed")

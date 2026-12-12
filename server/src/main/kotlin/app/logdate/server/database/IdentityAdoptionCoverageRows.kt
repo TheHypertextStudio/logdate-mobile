@@ -38,7 +38,9 @@ internal class IdentityAdoptionCoverageRows(
                 it.bind()
                 it.setString(4, reference.kind.name)
                 it.setString(5, stagingHash(sourceMappingKey(reference)))
-                it.executeQuery().use { rows -> if (rows.next()) rows.identityAdoptionSourceMapping(reference) else null }
+                it.executeQuery().use { rows ->
+                    if (rows.next()) rows.identityAdoptionSourceMapping(reference) else null
+                }
             }
 
     fun target(rkey: String): IdentityAdoptionStagedRecord? =
@@ -132,11 +134,13 @@ internal class IdentityAdoptionCoverageRows(
 
     fun hasReferences(reference: IdentityAdoptionSourceReference): Boolean {
         if (reference.kind != IdentityAdoptionSourceKind.SPACE_BLOB) return true
-        return connection.prepareStatement("SELECT 1 FROM space_record_blobs WHERE space_uri = ? AND cid = ? LIMIT 1").use {
-            it.setString(1, reference.key[0])
-            it.setString(2, reference.key[1])
-            it.executeQuery().use { rows -> rows.next() }
-        }
+        return connection
+            .prepareStatement("SELECT 1 FROM space_record_blobs WHERE space_uri = ? AND cid = ? LIMIT 1")
+            .use {
+                it.setString(1, reference.key[0])
+                it.setString(2, reference.key[1])
+                it.executeQuery().use { rows -> rows.next() }
+            }
     }
 
     private fun PreparedStatement.bind() {

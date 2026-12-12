@@ -112,7 +112,8 @@ class HttpSpaceMigrationApi(
         accessToken: String,
         migrationId: String,
         mediaId: String,
-    ): RegisteredLegacyMedia = post(accessToken, "/media/${mediaId.encodeURLPathPart()}", SpaceMigrationRequest(migrationId))
+    ): RegisteredLegacyMedia =
+        post(accessToken, "/media/${mediaId.encodeURLPathPart()}", SpaceMigrationRequest(migrationId))
 
     override suspend fun switch(
         accessToken: String,
@@ -166,7 +167,11 @@ class HttpSpaceMigrationApi(
         } catch (error: CloudApiException) {
             throw error
         } catch (error: Exception) {
-            throw CloudApiException("NETWORK_ERROR", "The server couldn't be reached to move the journal", cause = error)
+            throw CloudApiException(
+                "NETWORK_ERROR",
+                "The server couldn't be reached to move the journal",
+                cause = error,
+            )
         }
 
     private suspend inline fun <reified T> decode(response: HttpResponse): T {
@@ -184,7 +189,12 @@ class HttpSpaceMigrationApi(
         return try {
             json.decodeFromString(text)
         } catch (error: IllegalArgumentException) {
-            throw CloudApiException("INVALID_RESPONSE", "The server's answer about the move couldn't be read", response.status.value, error)
+            throw CloudApiException(
+                "INVALID_RESPONSE",
+                "The server's answer about the move couldn't be read",
+                response.status.value,
+                error,
+            )
         }
     }
 

@@ -57,7 +57,8 @@ internal class DraftMutationStore(
             )
         return state.copy(
             pendingMutations =
-                state.pendingMutations.filterNot { it.entityId == receipt.entityId && it.scope == receipt.scope } + receipt,
+                state.pendingMutations.filterNot { it.entityId == receipt.entityId && it.scope == receipt.scope } +
+                    receipt,
         )
     }
 
@@ -72,7 +73,9 @@ internal class DraftMutationStore(
             val pending = service.getPendingUploadForScope(EntityType.DRAFT, receipt.entityId, receipt.scope)
             // A later local outbox mutation wins over replay of an interrupted older receipt.
             if (pending == null ||
-                receipt.predecessors.any { it.operationId == pending.operationId && it.operation == pending.operation.name }
+                receipt.predecessors.any {
+                    it.operationId == pending.operationId && it.operation == pending.operation.name
+                }
             ) {
                 service.enqueuePendingForScope(
                     receipt.entityId,
@@ -84,7 +87,11 @@ internal class DraftMutationStore(
             transactions.afterCommit {
                 LocalFirstDraftRepository.storageMutex.withLock {
                     val current = read(key)
-                    if (current.pendingMutations.none { it.receiptId == receipt.receiptId } || !cleanup(receipt)) return@withLock
+                    if (current.pendingMutations.none { it.receiptId == receipt.receiptId } ||
+                        !cleanup(receipt)
+                    ) {
+                        return@withLock
+                    }
                     val cleaned = read(key)
                     val remaining = cleaned.pendingMutations.filterNot { it.receiptId == receipt.receiptId }
                     if (remaining != cleaned.pendingMutations) {
@@ -95,5 +102,6 @@ internal class DraftMutationStore(
         }
     }
 
-    private suspend fun read(key: String): ArchiveDraftStorageState = ArchiveDraftStorageState.decode(json, storage.getStringOrThrow(key))
+    private suspend fun read(key: String): ArchiveDraftStorageState =
+        ArchiveDraftStorageState.decode(json, storage.getStringOrThrow(key))
 }

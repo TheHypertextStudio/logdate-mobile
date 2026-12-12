@@ -17,7 +17,8 @@ class SyncPauseTest {
     fun `a sync asked for while paused waits until the pause ends`() =
         runTest {
             val session = fakeSessionStorage(authenticated = false)
-            val manager = testDefaultSyncManager(sessionStorage = session, syncMetadataService = fakeSyncMetadataService(session))
+            val manager =
+                testDefaultSyncManager(sessionStorage = session, syncMetadataService = fakeSyncMetadataService(session))
             val release = CompletableDeferred<Unit>()
             val paused = CompletableDeferred<Unit>()
 

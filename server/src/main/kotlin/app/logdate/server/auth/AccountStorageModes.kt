@@ -26,7 +26,8 @@ fun interface AccountStorageModes {
 fun AccountRepository.storageModes(holds: SpaceMigrationHolds = SpaceMigrationHolds.None): AccountStorageModes {
     val repository = this
     return object : AccountStorageModes {
-        override suspend fun of(accountId: UUID): AccountStorageMode? = repository.findById(accountId.toKotlinUuid())?.storageMode
+        override suspend fun of(accountId: UUID): AccountStorageMode? =
+            repository.findById(accountId.toKotlinUuid())?.storageMode
 
         override suspend fun legacyWritesHeld(accountId: UUID): Boolean = holds.legacyWritesHeld(accountId)
 

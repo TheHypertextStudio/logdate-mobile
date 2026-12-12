@@ -108,9 +108,21 @@ internal class FakeDataHome {
     ): StoredRecord {
         val current = entries[rkey]?.takeIf { it.record != null }
         when (swap) {
-            RecordSwap.Absent -> if (current != null) throw DataHomeConflictException("The record exists")
-            is RecordSwap.Matching -> if (current?.cid != swap.cid) throw DataHomeConflictException("The record changed")
-            RecordSwap.Unconditional -> Unit
+            RecordSwap.Absent -> {
+                if (current != null) throw DataHomeConflictException("The record exists")
+            }
+
+            is RecordSwap.Matching -> {
+                if (current?.cid !=
+                    swap.cid
+                ) {
+                    throw DataHomeConflictException("The record changed")
+                }
+            }
+
+            RecordSwap.Unconditional -> {
+                Unit
+            }
         }
         seq += 1
         writes += 1
@@ -125,7 +137,11 @@ internal class FakeDataHome {
         swap: RecordSwap,
     ): Long {
         val current = entries[rkey]?.takeIf { it.record != null }
-        if (swap is RecordSwap.Matching && current?.cid != swap.cid) throw DataHomeConflictException("The record changed")
+        if (swap is RecordSwap.Matching &&
+            current?.cid != swap.cid
+        ) {
+            throw DataHomeConflictException("The record changed")
+        }
         if (current == null) return seq
         seq += 1
         entries.remove(rkey)
@@ -244,9 +260,11 @@ internal class InMemorySpaceSwapStore : SpaceSwapStore {
     override suspend fun bySealedRkey(
         scope: UploadScope,
         sealedRkey: String,
-    ): SpaceRecordState? = states.entries.firstOrNull { it.key.first == scope && it.value.sealedRkey == sealedRkey }?.value
+    ): SpaceRecordState? =
+        states.entries.firstOrNull { it.key.first == scope && it.value.sealedRkey == sealedRkey }?.value
 
-    override suspend fun all(scope: UploadScope): List<SpaceRecordState> = states.filterKeys { it.first == scope }.values.toList()
+    override suspend fun all(scope: UploadScope): List<SpaceRecordState> =
+        states.filterKeys { it.first == scope }.values.toList()
 
     override suspend fun put(
         scope: UploadScope,

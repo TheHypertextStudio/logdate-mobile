@@ -65,7 +65,9 @@ object PlaceVisitRecordMapper : SpaceRecordMapper<ManualVisit> {
         if (end < start) throw SpaceRecordMappingException("$owner: it ends before it starts")
         val location = decoded.location
         if (location != null && (location.altitude != null || location.name != null)) {
-            throw SpaceRecordMappingException("$owner: its location has an altitude or a label, which this device can't keep")
+            throw SpaceRecordMappingException(
+                "$owner: its location has an altitude or a label, which this device can't keep",
+            )
         }
         return ManualVisit(
             id = keyFor(owner, rkey),

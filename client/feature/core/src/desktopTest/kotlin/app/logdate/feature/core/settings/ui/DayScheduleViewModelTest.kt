@@ -32,13 +32,15 @@ class DayScheduleViewModelTest {
 
     @Test fun `timeline does not show invented day boundary values`() =
         runTest {
-            val model = TimelineSettingsViewModel(repository(), LogdatePreferencesDataSource(DelayedStore()), healthStatus())
+            val model =
+                TimelineSettingsViewModel(repository(), LogdatePreferencesDataSource(DelayedStore()), healthStatus())
             assertNull(model.uiState.value.dayBoundarySettings)
         }
 
     @Test fun `day boundary does not show invented persisted values`() =
         runTest {
-            val model = DayBoundarySettingsViewModel(repository(), LogdatePreferencesDataSource(DelayedStore()), healthStatus())
+            val model =
+                DayBoundarySettingsViewModel(repository(), LogdatePreferencesDataSource(DelayedStore()), healthStatus())
             assertNull(model.uiState.value.dayBoundarySettings)
             assertNull(model.uiState.value.fallbackStartHour)
         }
@@ -89,7 +91,10 @@ class DayScheduleViewModelTest {
             assertEquals(1, checks)
             granted = true
             model.onScreenResumed()
-            assertEquals(app.logdate.client.domain.dayboundary.HealthConnectStatus.CONNECTED, model.uiState.value.healthConnectStatus)
+            assertEquals(
+                app.logdate.client.domain.dayboundary.HealthConnectStatus.CONNECTED,
+                model.uiState.value.healthConnectStatus,
+            )
             assertEquals(2, checks)
             assertNull(model.uiState.value.dayBoundarySettings)
         }

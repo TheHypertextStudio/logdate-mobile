@@ -50,7 +50,11 @@ class SyncPayloadCipherTest {
 
             val encrypted = cipher.encryptString("field", "hello world")
 
-            assertEquals(true, encrypted.startsWith("LDSE2:"), "New writes should use the current envelope, not the legacy one")
+            assertEquals(
+                true,
+                encrypted.startsWith("LDSE2:"),
+                "New writes should use the current envelope, not the legacy one",
+            )
         }
 
     @Test
@@ -79,7 +83,8 @@ class SyncPayloadCipherTest {
             val cryptoManager = TestCryptoManager()
             val identityKeyManager = IdentityKeyManager(InMemorySecureStorage(), cryptoManager)
             identityKeyManager.recoverIdentity((1..12).map { "legacy-$it" })
-            val contentEncryptionService = ContentEncryptionService(identityKeyManager, KeyDerivation(cryptoManager), cryptoManager)
+            val contentEncryptionService =
+                ContentEncryptionService(identityKeyManager, KeyDerivation(cryptoManager), cryptoManager)
             val envelope = contentEncryptionService.encryptContent("field", "hello world")
             val legacyPayload = "LDSE1:" + Json.encodeToString(envelope)
             val cipher = SyncPayloadCipher(contentEncryptionService, identityKeyManager, cryptoManager)
@@ -93,10 +98,12 @@ class SyncPayloadCipherTest {
             val cryptoManager = TestCryptoManager()
             val identityKeyManager = IdentityKeyManager(InMemorySecureStorage(), cryptoManager)
             identityKeyManager.recoverIdentity((1..12).map { "fingerprint-$it" })
-            val contentEncryptionService = ContentEncryptionService(identityKeyManager, KeyDerivation(cryptoManager), cryptoManager)
+            val contentEncryptionService =
+                ContentEncryptionService(identityKeyManager, KeyDerivation(cryptoManager), cryptoManager)
             val cipher = SyncPayloadCipher(contentEncryptionService, identityKeyManager, cryptoManager)
 
-            val envelope = Json.parseToJsonElement(cipher.encryptString("field", "hello").removePrefix("LDSE2:")).jsonObject
+            val envelope =
+                Json.parseToJsonElement(cipher.encryptString("field", "hello").removePrefix("LDSE2:")).jsonObject
 
             assertEquals(
                 IdentityKeyFingerprint.of(identityKeyManager.getIdentityKey(), cryptoManager),

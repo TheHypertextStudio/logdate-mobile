@@ -15,7 +15,8 @@ class SyncUpgradeResumptionTest {
         runTest {
             var releases = 0
 
-            suspend fun resume(version: String) = SyncUpgradeResumption(storage).resume(version, scope, { true }) { releases++ }
+            suspend fun resume(version: String) =
+                SyncUpgradeResumption(storage).resume(version, scope, { true }) { releases++ }
 
             resume("55")
             resume("55")
@@ -39,7 +40,11 @@ class SyncUpgradeResumptionTest {
     fun `accounts and servers resume independently`() =
         runTest {
             var releases = 0
-            for (selected in listOf(scope, scope.copy(ownerId = "another"), scope.copy(serverOrigin = "https://other.test"))) {
+            for (selected in listOf(
+                scope,
+                scope.copy(ownerId = "another"),
+                scope.copy(serverOrigin = "https://other.test"),
+            )) {
                 SyncUpgradeResumption(storage).resume("56", selected, { true }) { releases++ }
             }
             assertEquals(3, releases)

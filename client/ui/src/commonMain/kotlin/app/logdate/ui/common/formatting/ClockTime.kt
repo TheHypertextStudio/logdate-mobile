@@ -36,7 +36,8 @@ fun currentHourCycle(): HourCycle {
  * This instant's time of day on the person's clock, for example "3:30 PM" or "15:30".
  */
 @Composable
-fun Instant.clockTime(timeZone: TimeZone = TimeZone.currentSystemDefault()): String = formatClockTime(currentHourCycle(), timeZone)
+fun Instant.clockTime(timeZone: TimeZone = TimeZone.currentSystemDefault()): String =
+    formatClockTime(currentHourCycle(), timeZone)
 
 /**
  * This time of day on the person's clock, for example "3:30 PM" or "15:30".

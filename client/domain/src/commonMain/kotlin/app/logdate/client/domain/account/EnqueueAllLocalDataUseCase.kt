@@ -38,7 +38,11 @@ class EnqueueAllLocalDataUseCase(
             journals.forEach { enqueue(it.id.toString(), EntityType.JOURNAL, PendingOperation.CREATE) }
             notes.forEach { enqueue(it.uid.toString(), EntityType.NOTE, PendingOperation.CREATE) }
             associations.forEach { (journalId, contentId) ->
-                enqueue(AssociationPendingKey(journalId, contentId).toPendingId(), EntityType.ASSOCIATION, PendingOperation.CREATE)
+                enqueue(
+                    AssociationPendingKey(journalId, contentId).toPendingId(),
+                    EntityType.ASSOCIATION,
+                    PendingOperation.CREATE,
+                )
             }
             // Drafts are always sent as updates, the same way saving one queues it.
             drafts.forEach { enqueue(it.id.toString(), EntityType.DRAFT, PendingOperation.UPDATE) }

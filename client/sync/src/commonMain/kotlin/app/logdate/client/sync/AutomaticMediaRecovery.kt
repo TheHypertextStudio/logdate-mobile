@@ -65,7 +65,14 @@ class AutomaticMediaRecovery(
             }
         if (currentScope() != scope) return AutomaticMediaRecoveryResult.Pending(DiagnosticReason.UNKNOWN)
         try {
-            val cached = if (draftId == null) refs.getScoped(entityId, scope) else refs.getDraftAssetScoped(draftId, entityId, kind, scope)
+            val cached =
+                if (draftId ==
+                    null
+                ) {
+                    refs.getScoped(entityId, scope)
+                } else {
+                    refs.getDraftAssetScoped(draftId, entityId, kind, scope)
+                }
             if (cached != null &&
                 (
                     cached.remoteUrl == recoverySource ||
@@ -91,16 +98,32 @@ class AutomaticMediaRecovery(
             tokens.withFreshToken({ token ->
                 runCatchingUnlessCancelled {
                     val candidate = download(token, entityId, draftId, kind, recoverySource)
-                    candidate.second?.let { mapping -> retainMapping(mapping, entityId, draftId, kind, unavailableReference, scope) }
+                    candidate.second?.let { mapping ->
+                        retainMapping(mapping, entityId, draftId, kind, unavailableReference, scope)
+                    }
                     candidate.first
                 }
             }, "automatic media recovery", scope)
         return attempt.getOrNull()?.let { AutomaticMediaRecoveryResult.Available(it) }
             ?: AutomaticMediaRecoveryResult.Pending(
                 when (val error = attempt.exceptionOrNull()) {
-                    is MediaRecoveryException -> error.reason
-                    is CloudApiException -> if (error.statusCode == 401) DiagnosticReason.SIGN_IN_REQUIRED else DiagnosticReason.UNKNOWN
-                    else -> DiagnosticReason.UNKNOWN
+                    is MediaRecoveryException -> {
+                        error.reason
+                    }
+
+                    is CloudApiException -> {
+                        if (error.statusCode ==
+                            401
+                        ) {
+                            DiagnosticReason.SIGN_IN_REQUIRED
+                        } else {
+                            DiagnosticReason.UNKNOWN
+                        }
+                    }
+
+                    else -> {
+                        DiagnosticReason.UNKNOWN
+                    }
                 },
             )
     }
@@ -150,7 +173,8 @@ class AutomaticMediaRecovery(
             requireNotNull(reference) to mappings.lastOrNull()?.ref
         }
 
-    private suspend fun currentScope() = UploadScope(owner.getCanonicalOwnerId(), config.getCurrentBackendUrl().trimEnd('/'))
+    private suspend fun currentScope() =
+        UploadScope(owner.getCanonicalOwnerId(), config.getCurrentBackendUrl().trimEnd('/'))
 
     private suspend fun retainMapping(
         mapping: MediaSyncRef,

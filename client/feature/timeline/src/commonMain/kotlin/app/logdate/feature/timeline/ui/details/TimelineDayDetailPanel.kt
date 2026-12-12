@@ -100,12 +100,18 @@ fun TimelineDayDetailPanel(
         Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
                 PanelHeader(timestamp.toReadableDateShort(), actions = {
-                    IconButton(onClick = onExit) { Icon(PlatformIcons.back(), stringResource(Res.string.cd_back_to_your_days)) }
+                    IconButton(onClick = onExit) {
+                        Icon(PlatformIcons.back(), stringResource(Res.string.cd_back_to_your_days))
+                    }
                     Presence(value = onDecorate, axis = PresenceAxis.Horizontal) { decorate ->
-                        IconButton(onClick = decorate) { Icon(PlatformIcons.brush(), stringResource(Res.string.decorate)) }
+                        IconButton(onClick = decorate) {
+                            Icon(PlatformIcons.brush(), stringResource(Res.string.decorate))
+                        }
                     }
                     Presence(value = onOpenRewind, axis = PresenceAxis.Horizontal) { openRewind ->
-                        IconButton(onClick = openRewind) { Icon(PlatformIcons.history(), stringResource(Res.string.rewind)) }
+                        IconButton(onClick = openRewind) {
+                            Icon(PlatformIcons.history(), stringResource(Res.string.rewind))
+                        }
                     }
                 })
                 TimelineDayDetailList(

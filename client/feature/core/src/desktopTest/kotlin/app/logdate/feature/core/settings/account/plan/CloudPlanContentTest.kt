@@ -118,7 +118,12 @@ class CloudPlanContentTest {
         val calls = Calls()
         setContent {
             LogDateTheme(darkTheme = dark, dynamicColor = false) {
-                CloudPlanContent(state = state, onBack = {}, actions = calls.actions, onReview = { calls.reviewed += it })
+                CloudPlanContent(
+                    state = state,
+                    onBack = {},
+                    actions = calls.actions,
+                    onReview = { calls.reviewed += it },
+                )
             }
         }
         if (name != null) saveScreenshot(name, onRoot().captureToImage())
@@ -336,7 +341,8 @@ class CloudPlanContentTest {
             scrollTo("Cancel plan")
             onNodeWithText("Cancel plan").performClick()
 
-            onNodeWithText("You keep it until March 3, 2027. After that backing up stops, and nothing is deleted.").assertIsDisplayed()
+            onNodeWithText("You keep it until March 3, 2027. After that backing up stops, and nothing is deleted.")
+                .assertIsDisplayed()
         }
 
     @Test
@@ -356,7 +362,9 @@ class CloudPlanContentTest {
     fun aPlanThatIsEndingSaysWhenAndCanBeKept() =
         planScreen(
             ready(
-                CloudPlanFixtures.payingForPlus().copy(renewsAtEpochSeconds = null, endsAtEpochSeconds = CloudPlanFixtures.RENEWAL),
+                CloudPlanFixtures
+                    .payingForPlus()
+                    .copy(renewsAtEpochSeconds = null, endsAtEpochSeconds = CloudPlanFixtures.RENEWAL),
             ),
             name = "plan-ending",
         ) { calls ->
@@ -369,7 +377,10 @@ class CloudPlanContentTest {
 
     @Test
     fun aFailedPaymentSaysSoAndLeadsToFixingIt() =
-        planScreen(ready(CloudPlanFixtures.payingForPlus(status = EntitlementStatusWire.PAST_DUE)), name = "plan-past-due") { calls ->
+        planScreen(
+            ready(CloudPlanFixtures.payingForPlus(status = EntitlementStatusWire.PAST_DUE)),
+            name = "plan-past-due",
+        ) { calls ->
             onNodeWithText("A payment didn’t go through.").assertIsDisplayed()
 
             onNodeWithText("Fix payment").performClick()

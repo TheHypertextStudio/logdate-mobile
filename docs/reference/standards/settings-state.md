@@ -6,12 +6,12 @@ only when the page has no usable data yet.
 
 ## Ownership
 
-| Owner | State |
-| --- | --- |
-| Repository or service | Persisted preferences, account capabilities, secure storage, background synchronization |
-| Screen ViewModel | Loaded values, availability, refresh, persistence results, authentication intent, operation cancellation |
-| Local UI state holder | Dialog visibility, focus, scroll, expanded help, clipboard progress and feedback, animation |
-| Platform | Device authentication UI, clipboard, accessibility motion preference |
+| Owner                 | State                                                                                                    |
+| --------------------- | -------------------------------------------------------------------------------------------------------- |
+| Repository or service | Persisted preferences, account capabilities, secure storage, background synchronization                  |
+| Screen ViewModel      | Loaded values, availability, refresh, persistence results, authentication intent, operation cancellation |
+| Local UI state holder | Dialog visibility, focus, scroll, expanded help, clipboard progress and feedback, animation              |
+| Platform              | Device authentication UI, clipboard, accessibility motion preference                                     |
 
 A ViewModel is useful when state coordinates business rules, repositories, or work across UI elements.
 Do not create one for every row. A composable may use a local state holder alongside its ViewModel;
@@ -90,18 +90,18 @@ composition for an exit transition.
 Each route owns its business state in its ViewModel. Shared patterns do not require one giant Settings
 ViewModel or a generic wrapper that hides feature-specific behavior.
 
-| Route | Availability and operation boundary |
-| --- | --- |
-| App lock | Lifecycle-owned gating; serialized native challenge ownership; scoped unlock feedback and fresh request callbacks |
-| Privacy and security | Independent preference observations; per-preference authentication and persistence; localized prompt content supplied by the UI |
-| Devices | Account-scoped observations distinguish cached rows, remote success and failure; refresh settles only after the request; typed mutations are keyed by device; route polling stops with the screen |
-| Timeline and day boundary | Persisted settings and fallback time arrive before controls become actionable; independent sleep and time writes; explicit permission-request intent |
-| Location | Persisted values with per-setting writes; interval drag preview stays local and saves once on release; single-key writes avoid replacing unrelated preferences |
-| Hosting | The server observation owns initialization and origin changes; local checks retain the known address and reject results for older origins |
-| Sign-in methods | Retained methods during refresh; serialized add/remove operations; durable, identified success notices |
-| Data and sync | Independent account, quota, archive, synchronization and integrity regions; quota snapshots carry account provenance; durable feedback is acknowledged by exact notice ID |
-| Automatic diagnostic reporting | The controller owns reporting/privacy policy; its ViewModel owns consent preparation, serialized mutations, initial availability and independent toggle/delete feedback |
-| Restore | Every completed restore has its own operation identity; duplicate delivery cannot start a second audit |
+| Route                          | Availability and operation boundary                                                                                                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App lock                       | Lifecycle-owned gating; serialized native challenge ownership; scoped unlock feedback and fresh request callbacks                                                                                 |
+| Privacy and security           | Independent preference observations; per-preference authentication and persistence; localized prompt content supplied by the UI                                                                   |
+| Devices                        | Account-scoped observations distinguish cached rows, remote success and failure; refresh settles only after the request; typed mutations are keyed by device; route polling stops with the screen |
+| Timeline and day boundary      | Persisted settings and fallback time arrive before controls become actionable; independent sleep and time writes; explicit permission-request intent                                              |
+| Location                       | Persisted values with per-setting writes; interval drag preview stays local and saves once on release; single-key writes avoid replacing unrelated preferences                                    |
+| Hosting                        | The server observation owns initialization and origin changes; local checks retain the known address and reject results for older origins                                                         |
+| Sign-in methods                | Retained methods during refresh; serialized add/remove operations; durable, identified success notices                                                                                            |
+| Data and sync                  | Independent account, quota, archive, synchronization and integrity regions; quota snapshots carry account provenance; durable feedback is acknowledged by exact notice ID                         |
+| Automatic diagnostic reporting | The controller owns reporting/privacy policy; its ViewModel owns consent preparation, serialized mutations, initial availability and independent toggle/delete feedback                           |
+| Restore                        | Every completed restore has its own operation identity; duplicate delivery cannot start a second audit                                                                                            |
 
 Settings persistence uses failure-reporting repository views so rejected reads or writes cannot become
 fabricated defaults or success. Other service consumers retain their existing storage policy. A successful

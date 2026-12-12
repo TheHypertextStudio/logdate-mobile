@@ -9,10 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "blocks",
-          "createdAt"
-        ],
+        "required": ["blocks", "createdAt"],
         "properties": {
           "blocks": {
             "type": "array",
@@ -53,11 +50,7 @@
     "textBlock": {
       "type": "object",
       "description": "Text being written, in markdown.",
-      "required": [
-        "id",
-        "createdAt",
-        "text"
-      ],
+      "required": ["id", "createdAt", "text"],
       "properties": {
         "id": {
           "type": "string",
@@ -84,10 +77,7 @@
     "imageBlock": {
       "type": "object",
       "description": "A photo, or a place for one the person hasn't picked yet.",
-      "required": [
-        "id",
-        "createdAt"
-      ],
+      "required": ["id", "createdAt"],
       "properties": {
         "id": {
           "type": "string",
@@ -118,10 +108,7 @@
         "presentation": {
           "type": "string",
           "maxLength": 32,
-          "knownValues": [
-            "edgeToEdge",
-            "framed"
-          ],
+          "knownValues": ["edgeToEdge", "framed"],
           "description": "How the photo is framed. Defaults to edgeToEdge."
         }
       }
@@ -129,10 +116,7 @@
     "videoBlock": {
       "type": "object",
       "description": "A video, or a place for one the person hasn't picked yet.",
-      "required": [
-        "id",
-        "createdAt"
-      ],
+      "required": ["id", "createdAt"],
       "properties": {
         "id": {
           "type": "string",
@@ -168,10 +152,7 @@
         "presentation": {
           "type": "string",
           "maxLength": 32,
-          "knownValues": [
-            "edgeToEdge",
-            "framed"
-          ],
+          "knownValues": ["edgeToEdge", "framed"],
           "description": "How the video is framed. Defaults to edgeToEdge."
         }
       }
@@ -179,11 +160,7 @@
     "audioBlock": {
       "type": "object",
       "description": "A recording, or a place for one that hasn't been recorded yet.",
-      "required": [
-        "id",
-        "createdAt",
-        "durationMs"
-      ],
+      "required": ["id", "createdAt", "durationMs"],
       "properties": {
         "id": {
           "type": "string",
@@ -220,10 +197,7 @@
     "cameraBlock": {
       "type": "object",
       "description": "A photo or video taken with the editor's camera, or a place for one while the camera is still open. The media's mimeType says whether it's a photo or a video.",
-      "required": [
-        "id",
-        "createdAt"
-      ],
+      "required": ["id", "createdAt"],
       "properties": {
         "id": {
           "type": "string",
@@ -250,11 +224,7 @@
     "handwritingBlock": {
       "type": "object",
       "description": "Original editable handwriting in an unfinished entry.",
-      "required": [
-        "id",
-        "createdAt",
-        "document"
-      ],
+      "required": ["id", "createdAt", "document"],
       "properties": {
         "id": {
           "type": "string",

@@ -79,7 +79,14 @@ internal class SupportingSheetMotion(
             override fun onPreScroll(
                 available: Offset,
                 source: NestedScrollSource,
-            ): Offset = if (source == NestedScrollSource.UserInput && available.y < 0f) Offset(0f, drag(available.y)) else Offset.Zero
+            ): Offset =
+                if (source == NestedScrollSource.UserInput &&
+                    available.y < 0f
+                ) {
+                    Offset(0f, drag(available.y))
+                } else {
+                    Offset.Zero
+                }
 
             override fun onPostScroll(
                 consumed: Offset,
@@ -116,7 +123,8 @@ internal fun rememberSupportingSheetMotion(
     val reduceMotion by rememberSystemReduceMotion()
     val fling = AnchoredDraggableDefaults.flingBehavior(state, animationSpec = if (reduceMotion) snap() else tween(240))
     val scope = rememberCoroutineScope()
-    val motion = remember(state, fling, scope, reduceMotion) { SupportingSheetMotion(state, fling, scope, reduceMotion) }
+    val motion =
+        remember(state, fling, scope, reduceMotion) { SupportingSheetMotion(state, fling, scope, reduceMotion) }
     val settled = rememberUpdatedState(onSettled)
     // Borrow a fitting presentation without replacing a choice saved before a temporary resize.
     val temporaryFallback = rememberUpdatedState(target.takeIf { it != extent })

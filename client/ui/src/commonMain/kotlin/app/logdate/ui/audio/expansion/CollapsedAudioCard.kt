@@ -114,7 +114,10 @@ fun CollapsedAudioCard(
                 ) {
                     androidx.compose.material3.Icon(
                         painter = if (isPlaying) PlatformIcons.pause() else PlatformIcons.play(),
-                        contentDescription = stringResource(if (isPlaying) Res.string.playback_pause else Res.string.playback_play),
+                        contentDescription =
+                            stringResource(
+                                if (isPlaying) Res.string.playback_pause else Res.string.playback_play,
+                            ),
                         tint = accentColor,
                         modifier = Modifier.size(18.dp),
                     )

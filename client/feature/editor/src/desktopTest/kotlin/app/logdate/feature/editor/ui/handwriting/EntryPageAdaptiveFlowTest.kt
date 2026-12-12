@@ -79,7 +79,12 @@ class EntryPageAdaptiveFlowTest(
                     ?: File("build/reports/entry-adaptive")
             val output = File(outputRoot, kind).apply { mkdirs() }
             setContent {
-                val base = foldFixture(if (folding && !closed) FoldablePosture.Book else FoldablePosture.Standard, size.width, size.height)
+                val base =
+                    foldFixture(
+                        if (folding && !closed) FoldablePosture.Book else FoldablePosture.Standard,
+                        size.width,
+                        size.height,
+                    )
                 val offsetX = ((1280 - size.width) / 2).dp
                 val offsetY = ((900 - size.height) / 2).dp
                 val hinge = base.hinge
@@ -145,7 +150,8 @@ class EntryPageAdaptiveFlowTest(
                 }
             }
 
-            fun range() = onNodeWithTag("entry_page_scroll").fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+            fun range() =
+                onNodeWithTag("entry_page_scroll").fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
 
             fun assertCaptureBarFits() {
                 onAllNodesWithTag("entry_capture_tools").assertCountEquals(1)
@@ -162,9 +168,13 @@ class EntryPageAdaptiveFlowTest(
                 count: Int = 12,
                 hold: Int = 0,
             ) {
-                onNodeWithTag("entry_page_scroll").performTouchInput { down(Offset(width - 6f, if (distance < 0f) height - 30f else 30f)) }
+                onNodeWithTag("entry_page_scroll").performTouchInput {
+                    down(Offset(width - 6f, if (distance < 0f) height - 30f else 30f))
+                }
                 repeat(count) {
-                    onNodeWithTag("entry_page_scroll").performTouchInput { moveBy(Offset(0f, distance / count), delayMillis = 40) }
+                    onNodeWithTag("entry_page_scroll").performTouchInput {
+                        moveBy(Offset(0f, distance / count), delayMillis = 40)
+                    }
                     frames(1)
                 }
                 frames(hold)
@@ -199,7 +209,9 @@ class EntryPageAdaptiveFlowTest(
             File(
                 output,
                 "anchor-trace.txt",
-            ).writeText("created: ${overview.focusedAnchor}, scroll=${overview.scroll.value}, width=${overview.viewportWidth}\n")
+            ).writeText(
+                "created: ${overview.focusedAnchor}, scroll=${overview.scroll.value}, width=${overview.viewportWidth}\n",
+            )
             assertEquals(4, latest.size)
             onNodeWithTag("entry_capture_tools").assertIsNotDisplayed()
             onNodeWithContentDescription("Return to entry").performClick()
@@ -245,9 +257,12 @@ class EntryPageAdaptiveFlowTest(
             }
             val memory = onNodeWithTag("memory_block_${writing.id}")
             val footer = onNodeWithTag("entry_creation_actions")
-            val overlap = memory.fetchSemanticsNode().boundsInRoot.bottom - footer.fetchSemanticsNode().boundsInRoot.top + 16f
+            val overlap =
+                memory.fetchSemanticsNode().boundsInRoot.bottom - footer.fetchSemanticsNode().boundsInRoot.top + 16f
             if (overlap > 0f) {
-                onNodeWithTag("entry_page_scroll").performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy -> scrollBy(0f, overlap) }
+                onNodeWithTag("entry_page_scroll").performSemanticsAction(SemanticsActions.ScrollBy) { scrollBy ->
+                    scrollBy(0f, overlap)
+                }
                 waitForIdle()
             }
             assertTrue(
@@ -278,7 +293,9 @@ class EntryPageAdaptiveFlowTest(
             File(
                 output,
                 "anchor-trace.txt",
-            ).appendText("before-return: ${overview.focusedAnchor}, scroll=${overview.scroll.value}, width=${overview.viewportWidth}\n")
+            ).appendText(
+                "before-return: ${overview.focusedAnchor}, scroll=${overview.scroll.value}, width=${overview.viewportWidth}\n",
+            )
             onNodeWithContentDescription("Return to entry").performClick()
             frames(26)
             File(
@@ -288,7 +305,10 @@ class EntryPageAdaptiveFlowTest(
                 "after-return: ${overview.focusedAnchor}, scroll=${overview.scroll.value}, width=${overview.viewportWidth}, positions=${overview.blockPositions}\n",
             )
             onNodeWithTag("memory_block_${writing.id}").assertIsDisplayed()
-            assertTrue(range().value() > 0f, "Returning to the retained last memory must keep its scroll anchor visible")
+            assertTrue(
+                range().value() > 0f,
+                "Returning to the retained last memory must keep its scroll anchor visible",
+            )
             assertEquals(draftIds, latest.map { it.id })
             save(File(output, "returned-draft.png"), true)
             frames(8)

@@ -18,7 +18,9 @@ internal class DraftRecoveryWriteFence(
         check(expected[ORIGIN]?.trimEnd('/')?.let { it == scope.outboxServerOrigin?.trimEnd('/') } != false) {
             "Draft recovery backend changed"
         }
-        check(!scope.outboxServerOrigin.isNullOrBlank() && expected[key] == expectedValue) { "Draft recovery snapshot changed" }
+        check(!scope.outboxServerOrigin.isNullOrBlank() && expected[key] == expectedValue) {
+            "Draft recovery snapshot changed"
+        }
         check(
             if (scope.ownerId ==
                 null

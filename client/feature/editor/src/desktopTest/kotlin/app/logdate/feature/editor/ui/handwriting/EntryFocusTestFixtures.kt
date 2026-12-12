@@ -21,7 +21,8 @@ import java.io.File
 import kotlin.time.Duration
 import kotlin.uuid.Uuid
 
-internal fun samplePhotoUri(): String = File("../../../app/android-main/src/debug/assets/sample_note_photo.jpg").toURI().toString()
+internal fun samplePhotoUri(): String =
+    File("../../../app/android-main/src/debug/assets/sample_note_photo.jpg").toURI().toString()
 
 /** UI fixture only. The Android host uses AudioBlockEditor and its real recording services. */
 internal fun recorderFixture(block: AudioBlockUiState): Pair<kotlin.uuid.Uuid, EditorBlockPresentation> =

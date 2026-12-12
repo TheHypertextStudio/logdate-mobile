@@ -47,9 +47,7 @@ class CustodyTests(unittest.TestCase):
 
         def command(*args, **kwargs):
             if args[0] == "ps":
-                return SimpleNamespace(
-                    stdout=("23 " + self.ps_command).encode()
-                )
+                return SimpleNamespace(stdout=("23 " + self.ps_command).encode())
             if args[0] == "lsof":
                 return SimpleNamespace(stdout=b"n127.0.0.1:5556\n")
             self.adb_commands.append(args)

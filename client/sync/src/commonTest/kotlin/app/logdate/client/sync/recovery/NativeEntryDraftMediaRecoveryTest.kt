@@ -46,11 +46,13 @@ class NativeEntryDraftMediaRecoveryTest {
 
             override suspend fun readMedia(uri: String): MediaPayload = super.readMedia(localFile(uri))
 
-            private fun localFile(reference: String): String = reference.replace("logdate-media://library/", "file:///tmp/")
+            private fun localFile(reference: String): String =
+                reference.replace("logdate-media://library/", "file:///tmp/")
         }
     private val repository =
         object : EntryDraftRecoveryRepository {
-            override suspend fun getDraftSnapshotsForRecovery(): List<EntryDraft> = if (deleted) emptyList() else listOf(current)
+            override suspend fun getDraftSnapshotsForRecovery(): List<EntryDraft> =
+                if (deleted) emptyList() else listOf(current)
 
             override suspend fun compareAndSetDraftForRecovery(
                 expected: EntryDraft,
@@ -97,7 +99,11 @@ class NativeEntryDraftMediaRecoveryTest {
         runTest {
             val original = current.notes.single() as JournalNote.Image
             val editedReference = media.saveMedia(MediaPayload("edited.png", "image/png", 3, byteArrayOf(4, 5, 6)))
-            current = current.copy(notes = listOf(original.copy(mediaRef = editedReference)), editBase = EntryEditBase(original, null))
+            current =
+                current.copy(
+                    notes = listOf(original.copy(mediaRef = editedReference)),
+                    editBase = EntryEditBase(original, null),
+                )
             mapping()
             storedReferences = StoredMediaReferences { it.replace("file:///tmp/", "logdate-media://library/") }
 
@@ -108,12 +114,24 @@ class NativeEntryDraftMediaRecoveryTest {
             assertEquals(storedReferences.storedReference(recoveredFile), baseReference)
             assertContentEquals(byteArrayOf(1, 2, 3), media.readMedia(baseReference).data)
             assertEquals(editedReference, (current.notes.single() as JournalNote.Image).mediaRef)
-            assertEquals("APPLIED", database.get(scope.owner, scope.origin, "MEDIA_NATIVE_ENTRY_DRAFT", current.id.toString())?.state)
+            assertEquals(
+                "APPLIED",
+                database.get(scope.owner, scope.origin, "MEDIA_NATIVE_ENTRY_DRAFT", current.id.toString())?.state,
+            )
         }
 
     private suspend fun mapping() {
         val image = current.notes.single() as JournalNote.Image
-        refs.upsert(MediaSyncRef(image.uid.toString(), "content://source/42", "${scope.origin}/media/original", "original", 1))
+        refs
+            .upsert(
+                MediaSyncRef(
+                    image.uid.toString(),
+                    "content://source/42",
+                    "${scope.origin}/media/original",
+                    "original",
+                    1,
+                ),
+            )
     }
 
     @Test
@@ -137,10 +155,19 @@ class NativeEntryDraftMediaRecoveryTest {
             assertEquals(before.createdAt, current.createdAt)
             assertEquals(before.updatedAt, current.updatedAt)
             assertEquals(before.editBase, repairedBase.copy(original = original))
-            assertEquals(original.copy(mediaRef = (repairedBase.original as JournalNote.Image).mediaRef), repairedBase.original)
+            assertEquals(
+                original.copy(mediaRef = (repairedBase.original as JournalNote.Image).mediaRef),
+                repairedBase.original,
+            )
             assertEquals(copyId, repairedBase.copyNoteId)
-            assertContentEquals(byteArrayOf(1, 2, 3), media.readMedia(requireNotNull(repairedBase.original.mediaRefOrNull())).data)
-            assertEquals("APPLIED", database.get(scope.owner, scope.origin, "MEDIA_NATIVE_ENTRY_DRAFT", current.id.toString())?.state)
+            assertContentEquals(
+                byteArrayOf(1, 2, 3),
+                media.readMedia(requireNotNull(repairedBase.original.mediaRefOrNull())).data,
+            )
+            assertEquals(
+                "APPLIED",
+                database.get(scope.owner, scope.origin, "MEDIA_NATIVE_ENTRY_DRAFT", current.id.toString())?.state,
+            )
         }
 
     @Test
@@ -148,7 +175,11 @@ class NativeEntryDraftMediaRecoveryTest {
         runTest {
             val original = current.notes.single() as JournalNote.Image
             val editedReference = media.saveMedia(MediaPayload("edited.png", "image/png", 3, byteArrayOf(4, 5, 6)))
-            current = current.copy(notes = listOf(original.copy(mediaRef = editedReference)), editBase = EntryEditBase(original, null))
+            current =
+                current.copy(
+                    notes = listOf(original.copy(mediaRef = editedReference)),
+                    editBase = EntryEditBase(original, null),
+                )
             mapping()
             val laterBase = original.copy(mediaRef = editedReference, caption = "Different baseline")
             onDownload = { current = current.copy(editBase = EntryEditBase(laterBase, null)) }
@@ -167,14 +198,25 @@ class NativeEntryDraftMediaRecoveryTest {
             mapping()
             val before = current
             onDownload =
-                { current = current.copy(notes = listOf((current.notes.single() as JournalNote.Image).copy(caption = "Later caption"))) }
+                {
+                    current =
+                        current.copy(
+                            notes =
+                                listOf(
+                                    (current.notes.single() as JournalNote.Image).copy(caption = "Later caption"),
+                                ),
+                        )
+                }
             recovery().recover("synthetic")
             val image = current.notes.single() as JournalNote.Image
             assertEquals("Later caption", image.caption)
             assertEquals(before.createdAt, current.createdAt)
             assertEquals(before.updatedAt, current.updatedAt)
             assertContentEquals(byteArrayOf(1, 2, 3), media.readMedia(image.mediaRef).data)
-            assertEquals("APPLIED", database.get(scope.owner, scope.origin, "MEDIA_NATIVE_ENTRY_DRAFT", current.id.toString())?.state)
+            assertEquals(
+                "APPLIED",
+                database.get(scope.owner, scope.origin, "MEDIA_NATIVE_ENTRY_DRAFT", current.id.toString())?.state,
+            )
             recovery().recover("synthetic")
             assertEquals(1, downloads)
         }

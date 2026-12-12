@@ -79,7 +79,9 @@ class DefaultAccountIdentityRepositoryTest {
         runTest {
             val apiClient = FakeIdentityApiClient()
 
-            val result = repository(apiClient).importSigningKey(passphrase = "test-passphrase", exportedKeyJson = exportedKeyJson())
+            val result =
+                repository(apiClient)
+                    .importSigningKey(passphrase = "test-passphrase", exportedKeyJson = exportedKeyJson())
 
             assertTrue(result.isSuccess)
             assertEquals("test-passphrase", apiClient.lastPassphrase)
@@ -101,14 +103,18 @@ class DefaultAccountIdentityRepositoryTest {
                 )
 
             assertTrue(result.isSuccess)
-            assertContentEquals(PlcEncoding.encodeUnsigned(expectedRecovery("did:key:zPublic")), keys.signedPayloads.single())
+            assertContentEquals(
+                PlcEncoding.encodeUnsigned(expectedRecovery("did:key:zPublic")),
+                keys.signedPayloads.single(),
+            )
             assertEquals("signed", apiClient.lastRecoverySignature)
         }
 
     @Test
     fun `importSigningKeyWithRecovery refuses an operation that removes the recovery key`() =
         runTest {
-            val apiClient = FakeIdentityApiClient(prepared = { next -> expectedRecovery(next).copy(rotationKeys = listOf(next)) })
+            val apiClient =
+                FakeIdentityApiClient(prepared = { next -> expectedRecovery(next).copy(rotationKeys = listOf(next)) })
             val keys = FakePlcRecoveryKeyManager()
 
             val result =
@@ -191,11 +197,13 @@ class DefaultAccountIdentityRepositoryTest {
     @Test
     fun `a sign in confirmation the server refuses falls back to the passkey prompt`() =
         runTest {
-            val apiClient = FakeIdentityApiClient().apply { grantErrors += IdentityApiException("STEP_UP_FAILED", "expired") }
+            val apiClient =
+                FakeIdentityApiClient().apply { grantErrors += IdentityApiException("STEP_UP_FAILED", "expired") }
             val stepUp = FakeStepUp()
             val confirmations = PasskeyConfirmations().apply { record(TEST_SESSION.accountId, "expired-grant") }
 
-            val result = repository(apiClient, stepUp = stepUp, confirmations = confirmations).registerRecoveryKey(PHRASE)
+            val result =
+                repository(apiClient, stepUp = stepUp, confirmations = confirmations).registerRecoveryKey(PHRASE)
 
             assertEquals("did:key:zRecovery", result.getOrThrow().recoveryDidKey)
             assertEquals(STEP_UP, apiClient.lastStepUp)
@@ -205,7 +213,8 @@ class DefaultAccountIdentityRepositoryTest {
     @Test
     fun `a sign in confirmation that never reached the server is kept for the next try`() =
         runTest {
-            val apiClient = FakeIdentityApiClient().apply { grantErrors += IdentityApiException("NETWORK_ERROR", "offline") }
+            val apiClient =
+                FakeIdentityApiClient().apply { grantErrors += IdentityApiException("NETWORK_ERROR", "offline") }
             val confirmations = PasskeyConfirmations().apply { record(TEST_SESSION.accountId, "kept-grant") }
             val repository = repository(apiClient, confirmations = confirmations)
 
@@ -237,7 +246,10 @@ class DefaultAccountIdentityRepositoryTest {
 
             val result = repository(apiClient, keys = keys).recoverIdentity(PHRASE)
 
-            assertContentEquals(PlcEncoding.encodeUnsigned(expectedRecovery("did:key:zFresh")), keys.signedPayloads.single())
+            assertContentEquals(
+                PlcEncoding.encodeUnsigned(expectedRecovery("did:key:zFresh")),
+                keys.signedPayloads.single(),
+            )
             assertEquals("sealed-key", apiClient.lastPreparedKey)
             assertEquals("signed", apiClient.lastRecoverySignature)
             assertEquals(STEP_UP, apiClient.lastStepUp)
@@ -261,7 +273,9 @@ class DefaultAccountIdentityRepositoryTest {
     @Test
     fun `recoverIdentity refuses to sign an operation that moves the handle`() =
         runTest {
-            assertRefusedToSign { next -> expectedRecovery(next).copy(alsoKnownAs = listOf("at://someone-else.example")) }
+            assertRefusedToSign { next ->
+                expectedRecovery(next).copy(alsoKnownAs = listOf("at://someone-else.example"))
+            }
         }
 
     @Test
@@ -286,7 +300,9 @@ class DefaultAccountIdentityRepositoryTest {
     @Test
     fun `recoverIdentity refuses when the bytes to sign are not the operation shown`() =
         runTest {
-            val other = PlcEncoding.encodeUnsigned(expectedRecovery("did:key:zFresh").copy(rotationKeys = listOf("did:key:zFresh")))
+            val other =
+                PlcEncoding
+                    .encodeUnsigned(expectedRecovery("did:key:zFresh").copy(rotationKeys = listOf("did:key:zFresh")))
             assertRefusedToSign(payload = Base64.UrlSafe.encode(other).trimEnd('='))
         }
 
@@ -324,13 +340,24 @@ class DefaultAccountIdentityRepositoryTest {
         runTest {
             val changed = FakeIdentityApiClient(completeError = IdentityApiException("IDENTITY_CHANGED", "changed"))
             val offline = FakeIdentityApiClient(completeError = IdentityApiException("NETWORK_ERROR", "offline"))
-            val rejected = FakeIdentityApiClient(completeError = IdentityApiException("RECOVERY_SIGNATURE_INVALID", "bad"))
-            val alreadySet = FakeIdentityApiClient(registerError = IdentityApiException("RECOVERY_KEY_ALREADY_SET", "set"))
+            val rejected =
+                FakeIdentityApiClient(completeError = IdentityApiException("RECOVERY_SIGNATURE_INVALID", "bad"))
+            val alreadySet =
+                FakeIdentityApiClient(registerError = IdentityApiException("RECOVERY_KEY_ALREADY_SET", "set"))
 
-            assertEquals(IdentityRecoveryFailure.IDENTITY_CHANGED, repository(changed).recoverIdentity(PHRASE).failure())
+            assertEquals(
+                IdentityRecoveryFailure.IDENTITY_CHANGED,
+                repository(changed).recoverIdentity(PHRASE).failure(),
+            )
             assertEquals(IdentityRecoveryFailure.UNREACHABLE, repository(offline).recoverIdentity(PHRASE).failure())
-            assertEquals(IdentityRecoveryFailure.SIGNATURE_REJECTED, repository(rejected).recoverIdentity(PHRASE).failure())
-            assertEquals(IdentityRecoveryFailure.ALREADY_SET, repository(alreadySet).registerRecoveryKey(PHRASE).failure())
+            assertEquals(
+                IdentityRecoveryFailure.SIGNATURE_REJECTED,
+                repository(rejected).recoverIdentity(PHRASE).failure(),
+            )
+            assertEquals(
+                IdentityRecoveryFailure.ALREADY_SET,
+                repository(alreadySet).registerRecoveryKey(PHRASE).failure(),
+            )
             assertEquals(IdentityRecoveryFailure.KEY_REMOVED, recoveryFailureFor("RECOVERY_KEY_NOT_ON_IDENTITY"))
             assertEquals(IdentityRecoveryFailure.NOT_AVAILABLE, recoveryFailureFor("RECOVERY_KEYS_UNAVAILABLE"))
             assertEquals(IdentityRecoveryFailure.SERVER_KEY_MISSING, recoveryFailureFor("SERVER_KEY_NOT_ON_IDENTITY"))
@@ -399,7 +426,8 @@ class DefaultAccountIdentityRepositoryTest {
             ),
         )
 
-    private fun Result<*>.failure(): IdentityRecoveryFailure? = (exceptionOrNull() as? IdentityRecoveryException)?.failure
+    private fun Result<*>.failure(): IdentityRecoveryFailure? =
+        (exceptionOrNull() as? IdentityRecoveryException)?.failure
 }
 
 private val PHRASE = List(12) { "word${it + 1}" }
@@ -411,7 +439,8 @@ private val TEST_SESSION =
         accountId = "account-123",
     )
 
-private val SERVICES = mapOf("atproto_pds" to PlcService(type = "AtprotoPersonalDataServer", endpoint = "https://logdate.app"))
+private val SERVICES =
+    mapOf("atproto_pds" to PlcService(type = "AtprotoPersonalDataServer", endpoint = "https://logdate.app"))
 
 private val GENESIS =
     PlcOperation(
@@ -447,7 +476,12 @@ private fun expectedRecovery(next: String): PlcUnsignedOperation =
 private val STEP_UP =
     PasskeyStepUpProofDto(
         challenge = "step-up-challenge",
-        credential = PasskeyAssertionResponse("cred-1", "cred-1", PasskeyAssertionAuthenticatorResponse("e30", "AA", "AA", "dXNlcg")),
+        credential =
+            PasskeyAssertionResponse(
+                "cred-1",
+                "cred-1",
+                PasskeyAssertionAuthenticatorResponse("e30", "AA", "AA", "dXNlcg"),
+            ),
     )
 
 private class FakeStepUp(
@@ -537,7 +571,8 @@ private class FakeIdentityApiClient(
             createdAt = "2026-03-10T00:00:00Z",
         )
 
-    private fun encode(operation: PlcUnsignedOperation): String = plcJson.encodeToString(PlcUnsignedOperation.serializer(), operation)
+    private fun encode(operation: PlcUnsignedOperation): String =
+        plcJson.encodeToString(PlcUnsignedOperation.serializer(), operation)
 
     private fun payloadOf(operation: PlcUnsignedOperation): String =
         payloadOverride ?: Base64.UrlSafe.encode(PlcEncoding.encodeUnsigned(operation)).trimEnd('=')
@@ -659,7 +694,11 @@ private class FakeIdentityApiClient(
         if (stepUpGrant != null) grantErrors.removeFirstOrNull()?.let { return Result.failure(it) }
         registerError?.let { return Result.failure(it) }
         return Result.success(
-            RegisterPlcRecoveryKeyDataDto(did = "did:plc:alice123", handle = "alice.logdate.app", recoveryDidKey = recoveryDidKey),
+            RegisterPlcRecoveryKeyDataDto(
+                did = "did:plc:alice123",
+                handle = "alice.logdate.app",
+                recoveryDidKey = recoveryDidKey,
+            ),
         )
     }
 
@@ -672,7 +711,11 @@ private class FakeIdentityApiClient(
         lastReplacedRecoveryDidKey = recoveryDidKey
         lastStepUp = stepUp
         return Result.success(
-            RegisterPlcRecoveryKeyDataDto(did = "did:plc:alice123", handle = "alice.logdate.app", recoveryDidKey = recoveryDidKey),
+            RegisterPlcRecoveryKeyDataDto(
+                did = "did:plc:alice123",
+                handle = "alice.logdate.app",
+                recoveryDidKey = recoveryDidKey,
+            ),
         )
     }
 

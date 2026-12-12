@@ -24,7 +24,9 @@ internal fun dismissNativeEmulatorPlatformDialog(
         val obstruction = candidates.firstOrNull { (title, _) -> device.hasObject(title) } ?: return false
         val action = device.findObject(By.pkg("android").res(obstruction.second)) ?: return false
         action.click()
-        check(device.wait(Until.gone(obstruction.first), timeoutMillis)) { "The emulator platform dialog remained in front of the app" }
+        check(device.wait(Until.gone(obstruction.first), timeoutMillis)) {
+            "The emulator platform dialog remained in front of the app"
+        }
         return true
     }
 }

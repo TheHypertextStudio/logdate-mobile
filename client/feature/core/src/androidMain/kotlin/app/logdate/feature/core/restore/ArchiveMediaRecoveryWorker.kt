@@ -233,8 +233,13 @@ internal object ArchiveRecoveryScheduler {
                     ).setConstraints(archiveRecoveryConstraints)
                     .build()
             } else {
-                OneTimeWorkRequestBuilder<RestoreWorker>().setInputData(input).setConstraints(archiveRecoveryConstraints).build()
+                OneTimeWorkRequestBuilder<RestoreWorker>()
+                    .setInputData(input)
+                    .setConstraints(archiveRecoveryConstraints)
+                    .build()
             }
-        return WorkManager.getInstance(context).enqueueUniqueWork(workName(record.id, record.metadataApplied), policy, work)
+        return WorkManager
+            .getInstance(context)
+            .enqueueUniqueWork(workName(record.id, record.metadataApplied), policy, work)
     }
 }

@@ -39,7 +39,8 @@ class CloudLinkBundleSourceTest {
     private val config = DefaultLogDateConfigRepository(initialBackendUrl = ORIGIN)
     private val links = MintOnly()
     private val keys = FakeKeys()
-    private val source = CloudLinkBundleSource(sessions, config, LinkCodeMinter(links, sessions, null), keys, v2Enabled = { true })
+    private val source =
+        CloudLinkBundleSource(sessions, config, LinkCodeMinter(links, sessions, null), keys, v2Enabled = { true })
 
     @Test
     fun `a signed-in phone on a server that links devices links a capable watch to its account`() =
@@ -80,7 +81,8 @@ class CloudLinkBundleSourceTest {
             config.updateServerDescriptor(descriptor(linking = true))
             links.result = Result.success(DeviceLinkCodeResponse(code = "code-1", expiresAt = 9_000))
 
-            val bundle = assertIs<LinkBundleResult.Ready>(source.bundle(LinkPlan(LinkMode.CLOUD, ACCOUNT, ORIGIN))).bundle
+            val bundle =
+                assertIs<LinkBundleResult.Ready>(source.bundle(LinkPlan(LinkMode.CLOUD, ACCOUNT, ORIGIN))).bundle
 
             assertEquals(LinkMode.CLOUD, bundle.mode)
             assertEquals(ACCOUNT, bundle.accountId)
@@ -147,7 +149,8 @@ class CloudLinkBundleSourceTest {
         runTest {
             config.updateServerDescriptor(descriptor(linking = true))
             links.result = Result.success(DeviceLinkCodeResponse("code", 9_000))
-            links.onMint = { sessions.bound = OriginBoundSession(ORIGIN, UserSession("other", "other", "another-account")) }
+            links.onMint =
+                { sessions.bound = OriginBoundSession(ORIGIN, UserSession("other", "other", "another-account")) }
 
             assertIs<LinkBundleResult.Unavailable>(source.bundle(LinkPlan(LinkMode.CLOUD, ACCOUNT, ORIGIN)))
         }
@@ -248,7 +251,14 @@ class CloudLinkBundleSourceTest {
         runTest {
             config.updateServerDescriptor(descriptor(linking = true))
             links.result = Result.success(DeviceLinkCodeResponse("code", 9_000))
-            val disabled = CloudLinkBundleSource(sessions, config, LinkCodeMinter(links, sessions, null), keys, v2Enabled = { false })
+            val disabled =
+                CloudLinkBundleSource(
+                    sessions,
+                    config,
+                    LinkCodeMinter(links, sessions, null),
+                    keys,
+                    v2Enabled = { false },
+                )
             assertEquals(
                 LinkBundleResult.Unavailable(PhoneLinkFailure.WATCH_CANNOT_LINK),
                 disabled.bundle(LinkPlan(LinkMode.CLOUD, ACCOUNT, ORIGIN)),

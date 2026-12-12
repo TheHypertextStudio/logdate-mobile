@@ -42,7 +42,8 @@ internal class DraftUploader(
         var uploadedCount = 0
         val errors = mutableListOf<SyncError>()
         val draftsById = drafts.associateBy { it.id.toString() }
-        val pendingUploads = syncMetadataService.getPendingUploads(EntityType.DRAFT).dueNow(EntityType.DRAFT, retryCoordinator)
+        val pendingUploads =
+            syncMetadataService.getPendingUploads(EntityType.DRAFT).dueNow(EntityType.DRAFT, retryCoordinator)
         if (pendingUploads.isEmpty()) {
             return SyncResult(success = true, uploadedItems = 0)
         }
@@ -80,7 +81,8 @@ internal class DraftUploader(
         }
         journalRepository.getAllDraftsForSync().forEach { draft ->
             check(draftRepairScope() == selected) { "Draft sync scope changed" }
-            syncMetadataService.enqueueRepairIfAbsent(draft.id.toString(), EntityType.DRAFT, serverOrigin = selected.origin)
+            syncMetadataService
+                .enqueueRepairIfAbsent(draft.id.toString(), EntityType.DRAFT, serverOrigin = selected.origin)
         }
         check(draftRepairScope() == selected) { "Draft sync scope changed" }
         firstSyncEnqueueStore.markEnqueuedDraftScope(selected.owner, selected.origin)
@@ -100,7 +102,9 @@ internal class DraftUploader(
         if (!retryCoordinator.beginAttempt(EntityType.DRAFT, pending, errors)) return null
         val prepared =
             tokenRefresher.withFreshToken(
-                { token -> mediaTransfer.uploadDraftMediaIfNeeded(token, draft.draft) { SpaceMediaReference.parse(it) != null } },
+                { token ->
+                    mediaTransfer.uploadDraftMediaIfNeeded(token, draft.draft) { SpaceMediaReference.parse(it) != null }
+                },
                 "uploadDraftMedia(${draft.draft.id})",
                 expectedScope = pending.scope,
             )

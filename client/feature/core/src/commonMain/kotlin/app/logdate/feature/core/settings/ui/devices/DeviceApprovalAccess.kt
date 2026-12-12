@@ -28,7 +28,8 @@ class DefaultDeviceApprovalAccess(
     override suspend fun account(): Result<ApprovingAccount> =
         accountRepository.getAccountInfo().map { ApprovingAccount(it.id.toString(), it.displayName) }
 
-    override suspend fun identityKey(): ByteArray? = if (identityKeyManager.hasIdentityKey()) identityKeyManager.getIdentityKey() else null
+    override suspend fun identityKey(): ByteArray? =
+        if (identityKeyManager.hasIdentityKey()) identityKeyManager.getIdentityKey() else null
 
     override suspend fun legacyMediaKey(): ByteArray = mediaKeys.getOrCreateKey()
 }

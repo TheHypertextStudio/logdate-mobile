@@ -38,7 +38,20 @@ class RecoveryPhraseNativeAuthenticationTest {
         assumeTrue(InstrumentationRegistry.getArguments().getString("recoveryNativeAuth") == "true")
         require(Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish")
         val words =
-            listOf("orbit", "canvas", "meadow", "lantern", "harbor", "velvet", "summit", "pepper", "gravel", "whisper", "copper", "tundra")
+            listOf(
+                "orbit",
+                "canvas",
+                "meadow",
+                "lantern",
+                "harbor",
+                "velvet",
+                "summit",
+                "pepper",
+                "gravel",
+                "whisper",
+                "copper",
+                "tundra",
+            )
         compose.runOnUiThread {
             val gatekeeper = AndroidBiometricGatekeeper().apply { setActivity(compose.activity) }
             val model = RecoveryPhraseViewModel(gatekeeper, loadPhrase = { words })
@@ -62,7 +75,9 @@ class RecoveryPhraseNativeAuthenticationTest {
         compose.onNodeWithText("orbit").assertIsDisplayed()
         compose.onNodeWithText("Recovery phrase").assertIsDisplayed()
         compose.onNodeWithText("Confirm recovery copy").assertDoesNotExist()
-        compose.onNodeWithText("A private recovery copy is required before encrypted Cloud backup can run.").assertDoesNotExist()
+        compose
+            .onNodeWithText("A private recovery copy is required before encrypted Cloud backup can run.")
+            .assertDoesNotExist()
         capture("revealed")
         compose.onNodeWithText("Hide").performClick()
         compose.onNodeWithText("orbit").assertDoesNotExist()
@@ -73,7 +88,10 @@ class RecoveryPhraseNativeAuthenticationTest {
 
     private fun capture(name: String) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val folder = File(instrumentation.targetContext.getExternalFilesDir(null), "recovery-ui/native-window").apply { mkdirs() }
+        val folder =
+            File(instrumentation.targetContext.getExternalFilesDir(null), "recovery-ui/native-window").apply {
+                mkdirs()
+            }
         compose.waitForIdle()
         SystemClock.sleep(600)
         val bitmap = checkNotNull(instrumentation.uiAutomation.takeScreenshot())

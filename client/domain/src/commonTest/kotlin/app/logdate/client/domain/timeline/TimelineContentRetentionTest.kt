@@ -15,7 +15,14 @@ class TimelineContentRetentionTest {
     private val at = Instant.parse("2026-10-28T12:00:00Z")
     private val note = JournalNote.Text(content = "Retained source", creationTimestamp = at, lastUpdated = at)
     private val loaded =
-        TimelineDay(at, at, "Available summary", LocalDate(2026, 10, 28), people = listOf(Person(name = "Alex")), entries = listOf(note))
+        TimelineDay(
+            at,
+            at,
+            "Available summary",
+            LocalDate(2026, 10, 28),
+            people = listOf(Person(name = "Alex")),
+            entries = listOf(note),
+        )
 
     @Test
     fun anAuthoritativeDeletionInvalidatesTheRetainedFullDaySummary() {
@@ -23,7 +30,13 @@ class TimelineContentRetentionTest {
         val fullDay = loaded.copy(entries = listOf(note, another))
         val pending = loaded.copy(tldr = "", people = emptyList(), isRecentWindow = true)
         val retained = retainAvailableTimelineSummaries(Timeline(listOf(fullDay)), Timeline(listOf(pending)))
-        val deleted = loaded.copy(tldr = "", people = emptyList(), summaryUnavailableReason = TimelineSummaryUnavailableReason.NO_NETWORK)
+        val deleted =
+            loaded
+                .copy(
+                    tldr = "",
+                    people = emptyList(),
+                    summaryUnavailableReason = TimelineSummaryUnavailableReason.NO_NETWORK,
+                )
         val result = retainAvailableTimelineSummaries(retained, Timeline(listOf(deleted))).days.single()
         assertEquals("", result.tldr)
     }
@@ -42,7 +55,8 @@ class TimelineContentRetentionTest {
                 entries = listOf(updated),
                 moments = inferMomentsHeuristically(listOf(updated), emptyList()),
             )
-        val result = retainAvailableTimelineSummaries(Timeline(listOf(previous)), Timeline(listOf(incoming))).days.single()
+        val result =
+            retainAvailableTimelineSummaries(Timeline(listOf(previous)), Timeline(listOf(incoming))).days.single()
         assertEquals("At lunch", result.moments.single().label)
         assertEquals(5L, result.entries.single().syncVersion)
         assertEquals(updated.lastUpdated, result.entries.single().lastUpdated)
@@ -54,7 +68,13 @@ class TimelineContentRetentionTest {
         val fullDay = loaded.copy(entries = listOf(note, another))
         val pending = loaded.copy(tldr = "", people = emptyList(), isRecentWindow = true)
         val retained = retainAvailableTimelineSummaries(Timeline(listOf(fullDay)), Timeline(listOf(pending)))
-        val offline = fullDay.copy(tldr = "", people = emptyList(), summaryUnavailableReason = TimelineSummaryUnavailableReason.NO_NETWORK)
+        val offline =
+            fullDay
+                .copy(
+                    tldr = "",
+                    people = emptyList(),
+                    summaryUnavailableReason = TimelineSummaryUnavailableReason.NO_NETWORK,
+                )
         val result = retainAvailableTimelineSummaries(retained, Timeline(listOf(offline))).days.single()
         assertEquals(fullDay.tldr, result.tldr)
         assertEquals(fullDay.people, result.people)
@@ -73,7 +93,8 @@ class TimelineContentRetentionTest {
                 people = emptyList(),
                 moments = inferMomentsHeuristically(loaded.entries, emptyList()),
             )
-        val result = retainAvailableTimelineSummaries(Timeline(listOf(previous)), Timeline(listOf(incoming))).days.single()
+        val result =
+            retainAvailableTimelineSummaries(Timeline(listOf(previous)), Timeline(listOf(incoming))).days.single()
         assertEquals("At lunch", result.moments.single().label)
         assertEquals(listOf("Alex"), result.moments.single().people)
     }
@@ -84,7 +105,12 @@ class TimelineContentRetentionTest {
         val placeName = "Houndstooth Coffee"
         val place = NotePlace(id = Uuid.random(), name = placeName, latitude = 30.2672, longitude = -97.7431)
         val resolvedPlaceVisit =
-            TimelinePlaceVisit(id = place.id.toString(), name = placeName, latitude = place.latitude, longitude = place.longitude)
+            TimelinePlaceVisit(
+                id = place.id.toString(),
+                name = placeName,
+                latitude = place.latitude,
+                longitude = place.longitude,
+            )
         val enrichedPhoto =
             JournalNote.Image(
                 uid = Uuid.random(),
@@ -120,7 +146,8 @@ class TimelineContentRetentionTest {
                 isRecentWindow = true,
             )
 
-        val result = retainAvailableTimelineSummaries(Timeline(listOf(previous)), Timeline(listOf(incoming))).days.single()
+        val result =
+            retainAvailableTimelineSummaries(Timeline(listOf(previous)), Timeline(listOf(incoming))).days.single()
 
         assertEquals(listOf(resolvedPlaceVisit), result.placesVisited)
         assertEquals("Coffee run", result.moments.single().label)
@@ -153,7 +180,8 @@ class TimelineContentRetentionTest {
                 isRecentWindow = false,
             )
 
-        val result = retainAvailableTimelineSummaries(Timeline(listOf(previous)), Timeline(listOf(incoming))).days.single()
+        val result =
+            retainAvailableTimelineSummaries(Timeline(listOf(previous)), Timeline(listOf(incoming))).days.single()
 
         assertEquals(fallbackMoments, result.moments)
     }
@@ -163,14 +191,16 @@ class TimelineContentRetentionTest {
         val another = note.copy(uid = kotlin.uuid.Uuid.random(), content = "An earlier entry")
         val fullDay = loaded.copy(entries = listOf(note, another))
         val incoming = loaded.copy(tldr = "", people = emptyList(), isRecentWindow = true)
-        val result = retainAvailableTimelineSummaries(Timeline(listOf(fullDay)), Timeline(listOf(incoming))).days.single()
+        val result =
+            retainAvailableTimelineSummaries(Timeline(listOf(fullDay)), Timeline(listOf(incoming))).days.single()
         assertEquals(fullDay.tldr, result.tldr)
     }
 
     @Test
     fun pendingDerivedContentKeepsItsPreviouslyAvailablePeople() {
         val incoming = loaded.copy(tldr = "", people = emptyList())
-        val result = retainAvailableTimelineSummaries(Timeline(listOf(loaded)), Timeline(listOf(incoming))).days.single()
+        val result =
+            retainAvailableTimelineSummaries(Timeline(listOf(loaded)), Timeline(listOf(incoming))).days.single()
         assertEquals(loaded.tldr, result.tldr)
         assertEquals(loaded.people, result.people)
     }
@@ -178,18 +208,27 @@ class TimelineContentRetentionTest {
     @Test
     fun aChangedTextRevisionCannotInheritThePreviousSummary() {
         val incoming = loaded.copy(tldr = "", people = emptyList(), entries = listOf(note.copy(content = "Newer text")))
-        assertEquals(incoming, retainAvailableTimelineSummaries(Timeline(listOf(loaded)), Timeline(listOf(incoming))).days.single())
+        assertEquals(
+            incoming,
+            retainAvailableTimelineSummaries(Timeline(listOf(loaded)), Timeline(listOf(incoming))).days.single(),
+        )
     }
 
     @Test
     fun aCompletedResultCanDeliberatelyRemoveDerivedPeople() {
         val incoming = loaded.copy(tldr = "Updated summary", people = emptyList())
-        assertEquals(incoming, retainAvailableTimelineSummaries(Timeline(listOf(loaded)), Timeline(listOf(incoming))).days.single())
+        assertEquals(
+            incoming,
+            retainAvailableTimelineSummaries(Timeline(listOf(loaded)), Timeline(listOf(incoming))).days.single(),
+        )
     }
 
     @Test
     fun anotherDateCannotInheritDerivedContent() {
         val incoming = loaded.copy(date = LocalDate(2026, 10, 29), tldr = "", people = emptyList())
-        assertEquals(incoming, retainAvailableTimelineSummaries(Timeline(listOf(loaded)), Timeline(listOf(incoming))).days.single())
+        assertEquals(
+            incoming,
+            retainAvailableTimelineSummaries(Timeline(listOf(loaded)), Timeline(listOf(incoming))).days.single(),
+        )
     }
 }

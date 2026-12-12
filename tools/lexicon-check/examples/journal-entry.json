@@ -4,12 +4,22 @@
   "record": {
     "$type": "app.logdate.journal.entry",
     "blocks": [
-      { "$type": "app.logdate.journal.entry#textBlock", "id": "b1", "text": "Pancakes at the lake house with **everyone**.", "format": "markdown" },
+      {
+        "$type": "app.logdate.journal.entry#textBlock",
+        "id": "b1",
+        "text": "Pancakes at the lake house with **everyone**.",
+        "format": "markdown"
+      },
       {
         "$type": "app.logdate.journal.entry#imageBlock",
         "id": "b2",
         "media": {
-          "blob": { "$type": "blob", "ref": { "$link": "bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy" }, "mimeType": "application/octet-stream", "size": 482113 },
+          "blob": {
+            "$type": "blob",
+            "ref": { "$link": "bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy" },
+            "mimeType": "application/octet-stream",
+            "size": 482113
+          },
           "mimeType": "image/jpeg",
           "size": 481990,
           "alt": "Four people around a table on a porch",
@@ -22,7 +32,12 @@
         "$type": "app.logdate.journal.entry#videoBlock",
         "id": "b3",
         "media": {
-          "blob": { "$type": "blob", "ref": { "$link": "bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy" }, "mimeType": "application/octet-stream", "size": 9437184 },
+          "blob": {
+            "$type": "blob",
+            "ref": { "$link": "bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy" },
+            "mimeType": "application/octet-stream",
+            "size": 9437184
+          },
           "mimeType": "video/mp4"
         },
         "caption": "Jumping off the dock",
@@ -32,12 +47,20 @@
         "$type": "app.logdate.journal.entry#audioBlock",
         "id": "b4",
         "media": {
-          "blob": { "$type": "blob", "ref": { "$link": "bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy" }, "mimeType": "application/octet-stream", "size": 90210 },
+          "blob": {
+            "$type": "blob",
+            "ref": { "$link": "bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy" },
+            "mimeType": "application/octet-stream",
+            "size": 90210
+          },
           "mimeType": "audio/mp4"
         },
         "durationMs": 41000,
         "caption": "Everyone saying hi",
-        "transcript": { "collection": "app.logdate.journal.transcript", "rkey": "3a1c2b4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d:b4" }
+        "transcript": {
+          "collection": "app.logdate.journal.transcript",
+          "rkey": "3a1c2b4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d:b4"
+        }
       }
     ],
     "location": {

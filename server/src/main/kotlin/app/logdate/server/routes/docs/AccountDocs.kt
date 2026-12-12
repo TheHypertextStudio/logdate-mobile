@@ -249,7 +249,9 @@ internal object AccountDocs {
         response {
             code(HttpStatusCode.Created) {
                 description = "The passkey is stored and usable."
-                body<PasskeyResponse> { example("Example") { value = PasskeyResponse(success = true, data = passkeyInfo) } }
+                body<PasskeyResponse> {
+                    example("Example") { value = PasskeyResponse(success = true, data = passkeyInfo) }
+                }
             }
             apiError(
                 HttpStatusCode.BadRequest,
@@ -264,7 +266,11 @@ internal object AccountDocs {
             apiError(HttpStatusCode.NotFound, DocExamples.apiAccountNotFound)
             apiError(
                 HttpStatusCode.InternalServerError,
-                ErrorCase("PASSKEY_STORE_FAILED", "The passkey verified but could not be saved. Try again.", "Failed to store passkey"),
+                ErrorCase(
+                    "PASSKEY_STORE_FAILED",
+                    "The passkey verified but could not be saved. Try again.",
+                    "Failed to store passkey",
+                ),
                 DocExamples.apiServerError,
             )
         }
@@ -410,7 +416,10 @@ internal object AccountDocs {
                     example(
                         "Malformed transaction id",
                         Example().value(
-                            mapOf("error" to mapOf("code" to "INVALID_TRANSACTION_ID", "message" to "Malformed transaction id")),
+                            mapOf(
+                                "error" to
+                                    mapOf("code" to "INVALID_TRANSACTION_ID", "message" to "Malformed transaction id"),
+                            ),
                         ),
                     )
                 }
@@ -430,7 +439,10 @@ internal object AccountDocs {
                     "Another LogDate account already has this email verified. The person must use that account or a different email."
                 body<EmailVerificationConflictResponse> {
                     example("Already attached") {
-                        value = EmailVerificationConflictResponse(message = "This email is already attached to another LogDate account.")
+                        value =
+                            EmailVerificationConflictResponse(
+                                message = "This email is already attached to another LogDate account.",
+                            )
                     }
                 }
             }

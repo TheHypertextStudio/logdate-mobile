@@ -62,7 +62,11 @@ class TimeIndexMigrationJvmTest {
                 assertTrue("index_${table}_created" in plan, "$table pages are sorted without the index: $plan")
             }
             for (table in listOf("indexed_media_images", "indexed_media_videos")) {
-                val plan = connection.queryPlan("SELECT * FROM $table WHERE timestamp >= 0 AND timestamp < 10 ORDER BY timestamp ASC")
+                val plan =
+                    connection
+                        .queryPlan(
+                            "SELECT * FROM $table WHERE timestamp >= 0 AND timestamp < 10 ORDER BY timestamp ASC",
+                        )
                 assertTrue("index_${table}_timestamp" in plan, "$table ranges scan the table: $plan")
             }
         }

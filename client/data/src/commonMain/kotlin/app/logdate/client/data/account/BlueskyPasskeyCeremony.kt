@@ -65,12 +65,19 @@ internal class BlueskyPasskeyCeremony(
                         val next =
                             BlueskyEnrollmentStep.Registration(
                                 response.continuationToken,
-                                BlueskyEnrollmentProfile(owner, request.username, request.displayName, request.bio, request.originalBio),
+                                BlueskyEnrollmentProfile(
+                                    owner,
+                                    request.username,
+                                    request.displayName,
+                                    request.bio,
+                                    request.originalBio,
+                                ),
                                 response.options,
                             )
                         state = store.advance(current, next) ?: expired()
                         next
                     }
+
                     is BlueskyEnrollmentStep.Registration -> {
                         val profile = step.profile
                         if (profile.ownerId != request.requestedOwnerId ||
@@ -83,12 +90,17 @@ internal class BlueskyPasskeyCeremony(
                         }
                         step
                     }
-                    else -> expired()
+
+                    else -> {
+                        expired()
+                    }
                 }
             BeginAccountCreationData(registration.token, registration.options)
         }
 
-    override suspend fun completeRegistration(request: CompleteAccountCreationRequest): Result<CompleteAccountCreationData> =
+    override suspend fun completeRegistration(
+        request: CompleteAccountCreationRequest,
+    ): Result<CompleteAccountCreationData> =
         result {
             val current = checkedCurrent()
             val step = current.step as? BlueskyEnrollmentStep.Registration ?: expired()
@@ -126,13 +138,20 @@ internal class BlueskyPasskeyCeremony(
                 when (val step = current.step) {
                     is BlueskyEnrollmentStep.Identity -> {
                         if (step.nextStep != BlueskyAccountNextStep.CONFIRM_PASSKEY) expired()
-                        val response = api.beginAuthentication(BlueskyAuthenticationBeginRequest(step.token)).getOrThrow()
+                        val response =
+                            api.beginAuthentication(BlueskyAuthenticationBeginRequest(step.token)).getOrThrow()
                         val next = BlueskyEnrollmentStep.Authentication(response.continuationToken, response.options)
                         state = store.advance(current, next) ?: expired()
                         next
                     }
-                    is BlueskyEnrollmentStep.Authentication -> step
-                    else -> expired()
+
+                    is BlueskyEnrollmentStep.Authentication -> {
+                        step
+                    }
+
+                    else -> {
+                        expired()
+                    }
                 }
             val options = authentication.options
             BeginAuthenticationData(
@@ -146,7 +165,9 @@ internal class BlueskyPasskeyCeremony(
             )
         }
 
-    override suspend fun completeAuthentication(request: CompleteAuthenticationRequest): Result<CompleteAuthenticationData> =
+    override suspend fun completeAuthentication(
+        request: CompleteAuthenticationRequest,
+    ): Result<CompleteAuthenticationData> =
         result {
             val current = checkedCurrent()
             val step = current.step as? BlueskyEnrollmentStep.Authentication ?: expired()

@@ -17,7 +17,8 @@ internal fun Connection.identityClaimAvailable(
     exceptAccountId: UUID? = null,
 ): Boolean =
     prepareStatement(
-        "SELECT EXISTS(SELECT 1 FROM accounts WHERE did = ?" + (if (exceptAccountId == null) "" else " AND id <> ?") + ") " +
+        "SELECT EXISTS(SELECT 1 FROM accounts WHERE did = ?" + (if (exceptAccountId == null) "" else " AND id <> ?") +
+            ") " +
             "OR EXISTS(SELECT 1 FROM hosted_plc_operations WHERE did = ?" +
             (if (exceptAccountId == null) "" else " AND account_id <> ?") + ") " +
             "OR EXISTS(SELECT 1 FROM identity_adoption_reservations WHERE target_did = ?) " +
@@ -55,7 +56,9 @@ internal fun Connection.accountIdRetired(accountId: UUID): Boolean =
 
 @OptIn(ExperimentalUuidApi::class)
 internal fun Connection.retireAccountId(accountId: UUID) {
-    prepareStatement("INSERT INTO retired_account_ids(account_id_hash, deleted_at) VALUES (?, ?) ON CONFLICT DO NOTHING").use {
+    prepareStatement(
+        "INSERT INTO retired_account_ids(account_id_hash, deleted_at) VALUES (?, ?) ON CONFLICT DO NOTHING",
+    ).use {
         it.setString(1, retiredAccountIdDigest(accountId.toKotlinUuid()))
         it.setTimestamp(
             2,

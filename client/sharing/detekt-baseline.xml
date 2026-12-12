@@ -1,8 +1,0 @@
-<?xml version='1.0' encoding='UTF-8'?>
-<SmellBaseline>
-  <ManuallySuppressedIssues/>
-  <CurrentIssues>
-    <ID>LongMethod:AndroidRewindPanelCardRenderer.kt:AndroidRewindPanelCardRenderer$private fun drawCard: Bitmap</ID>
-    <ID>LongMethod:IosRewindStatsSummaryRenderer.kt:IosRewindStatsSummaryRenderer$private fun drawCard: UIImage?</ID>
-  </CurrentIssues>
-</SmellBaseline>

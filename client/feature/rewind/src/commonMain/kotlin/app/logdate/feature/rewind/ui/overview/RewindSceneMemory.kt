@@ -28,7 +28,10 @@ internal fun List<RewindContent>.toSceneMemories(): List<RewindSceneMemory> {
                 it is RewindContent.TextNote ||
                 it is RewindContent.AudioNote
         }.distinctBy { it.sourceId }
-    val visual = originals.filter { it is RewindContent.Image || it is RewindContent.Video }.maxByOrNull { it.significanceScore ?: 0f }
+    val visual =
+        originals.filter { it is RewindContent.Image || it is RewindContent.Video }.maxByOrNull {
+            it.significanceScore ?: 0f
+        }
     val writing = originals.filterIsInstance<RewindContent.TextNote>().firstOrNull { it.content.isNotBlank() }
     val recording = originals.filterIsInstance<RewindContent.AudioNote>().firstOrNull()
     return (listOfNotNull(visual, writing, recording) + originals)
@@ -36,11 +39,27 @@ internal fun List<RewindContent>.toSceneMemories(): List<RewindSceneMemory> {
         .take(3)
         .map {
             when (it) {
-                is RewindContent.Image -> RewindSceneMemory.Visual(it.uri, it.caption)
-                is RewindContent.Video -> RewindSceneMemory.Visual(it.uri, it.caption, isVideo = true)
-                is RewindContent.TextNote -> RewindSceneMemory.Writing(it.content.take(600) + if (it.content.length > 600) "…" else "")
-                is RewindContent.AudioNote -> RewindSceneMemory.Recording(it.durationMs, it.transcriptionText?.take(180))
-                else -> error("Only original memories enter a weekly scene")
+                is RewindContent.Image -> {
+                    RewindSceneMemory.Visual(it.uri, it.caption)
+                }
+
+                is RewindContent.Video -> {
+                    RewindSceneMemory.Visual(it.uri, it.caption, isVideo = true)
+                }
+
+                is RewindContent.TextNote -> {
+                    RewindSceneMemory
+                        .Writing(it.content.take(600) + if (it.content.length > 600) "…" else "")
+                }
+
+                is RewindContent.AudioNote -> {
+                    RewindSceneMemory
+                        .Recording(it.durationMs, it.transcriptionText?.take(180))
+                }
+
+                else -> {
+                    error("Only original memories enter a weekly scene")
+                }
             }
         }
 }

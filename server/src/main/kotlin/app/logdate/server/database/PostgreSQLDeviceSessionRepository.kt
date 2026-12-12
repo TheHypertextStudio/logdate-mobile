@@ -36,8 +36,10 @@ class PostgreSQLDeviceSessionRepository : DeviceSessionRepository {
             val recent =
                 DeviceLinkCodesTable
                     .selectAll()
-                    .where { (DeviceLinkCodesTable.accountId eq code.accountId) and (DeviceLinkCodesTable.createdAt greater windowStart) }
-                    .count()
+                    .where {
+                        (DeviceLinkCodesTable.accountId eq code.accountId) and
+                            (DeviceLinkCodesTable.createdAt greater windowStart)
+                    }.count()
                     .toInt()
             if (recent >= limits.maxCodesPerHour) return@dbQuery LinkCodeCreation.RATE_LIMITED
             DeviceLinkCodesTable.insert {
@@ -135,7 +137,9 @@ class PostgreSQLDeviceSessionRepository : DeviceSessionRepository {
         now: Long,
     ): Boolean =
         dbQuery {
-            DeviceSessionsTable.update({ (DeviceSessionsTable.id eq sessionId) and DeviceSessionsTable.revokedAt.isNull() }) {
+            DeviceSessionsTable.update(
+                { (DeviceSessionsTable.id eq sessionId) and DeviceSessionsTable.revokedAt.isNull() },
+            ) {
                 it[DeviceSessionsTable.expiresAt] = expiresAt
                 it[DeviceSessionsTable.lastRefreshedAt] = now
             } == 1
@@ -146,7 +150,9 @@ class PostgreSQLDeviceSessionRepository : DeviceSessionRepository {
         now: Long,
     ): Boolean =
         dbQuery {
-            DeviceSessionsTable.update({ (DeviceSessionsTable.id eq sessionId) and DeviceSessionsTable.revokedAt.isNull() }) {
+            DeviceSessionsTable.update(
+                { (DeviceSessionsTable.id eq sessionId) and DeviceSessionsTable.revokedAt.isNull() },
+            ) {
                 it[DeviceSessionsTable.lastRefreshedAt] = now
             } == 1
         }
@@ -179,8 +185,9 @@ class PostgreSQLDeviceSessionRepository : DeviceSessionRepository {
     ): Int =
         DeviceSessionsTable
             .selectAll()
-            .where { active(accountId, now) and (DeviceSessionsTable.lastRefreshedAt greater (now - limits.idleAfterMs)) }
-            .count()
+            .where {
+                active(accountId, now) and (DeviceSessionsTable.lastRefreshedAt greater (now - limits.idleAfterMs))
+            }.count()
             .toInt()
 }
 

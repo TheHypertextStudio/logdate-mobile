@@ -239,7 +239,15 @@ internal fun CaptureShutter(
                         if (locked) stateDescription = lockedLabel
                         if (!enabled) disabled()
                         onClick {
-                            dispatch(if (recordingNow) listOf(ShutterAction.StopRecording) else listOf(ShutterAction.TakePhoto))
+                            dispatch(
+                                if (recordingNow) {
+                                    listOf(ShutterAction.StopRecording)
+                                } else {
+                                    listOf(
+                                        ShutterAction.TakePhoto,
+                                    )
+                                },
+                            )
                             true
                         }
                         customActions =
@@ -352,7 +360,11 @@ private fun ShutterFace(
         MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "shutterFill",
     )
-    val ringAlpha by animateFloatAsState(if (recording) 1f else 0f, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "shutterRing")
+    val ringAlpha by animateFloatAsState(
+        if (recording) 1f else 0f,
+        MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "shutterRing",
+    )
     val sweep by animateFloatAsState(
         recordingProgress.coerceIn(0f, 1f),
         MaterialTheme.motionScheme.slowEffectsSpec(),

@@ -28,7 +28,9 @@ data class AtprotoFirehoseConfig(
 ) {
     init {
         require(maxSubscribers > 0) { "maxSubscribers must be positive" }
-        relayHosts.forEach { host -> require(isRelayHostname(host)) { "ATPROTO_RELAY_HOSTS entry is not a hostname: $host" } }
+        relayHosts.forEach { host ->
+            require(isRelayHostname(host)) { "ATPROTO_RELAY_HOSTS entry is not a hostname: $host" }
+        }
     }
 
     companion object {
@@ -39,7 +41,8 @@ data class AtprotoFirehoseConfig(
         const val DEFAULT_MAX_SUBSCRIBERS: Int = 64
         val DEFAULT_POLL_INTERVAL: Duration = 500.milliseconds
 
-        private val hostname = Regex("^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$")
+        private val hostname =
+            Regex("^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$")
 
         /** True for a lowercase DNS name with at least two labels, which is what a relay answers on. */
         fun isRelayHostname(value: String): Boolean = hostname.matches(value)

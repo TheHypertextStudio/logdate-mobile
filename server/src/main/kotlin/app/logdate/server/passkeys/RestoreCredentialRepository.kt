@@ -111,8 +111,13 @@ class InMemoryRestoreCredentialRepository : RestoreCredentialRepository {
         newSignCount: Long,
     ): Boolean =
         synchronized(lock) {
-            if (activeFlags[expected.credentialId] != true || credentials[expected.credentialId] != expected) return@synchronized false
-            credentials[expected.credentialId] = expected.copy(publicKey = expected.publicKey.copyOf(), signCount = newSignCount)
+            if (activeFlags[expected.credentialId] != true ||
+                credentials[expected.credentialId] != expected
+            ) {
+                return@synchronized false
+            }
+            credentials[expected.credentialId] =
+                expected.copy(publicKey = expected.publicKey.copyOf(), signCount = newSignCount)
             true
         }
 

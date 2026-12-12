@@ -53,4 +53,5 @@ internal class DeferredSecureStorage(
         }
 }
 
-fun createAndroidSecureStorage(context: Context): SecureStorage = DeferredSecureStorage { AndroidSecureStorage(context) }
+fun createAndroidSecureStorage(context: Context): SecureStorage =
+    DeferredSecureStorage { AndroidSecureStorage(context) }

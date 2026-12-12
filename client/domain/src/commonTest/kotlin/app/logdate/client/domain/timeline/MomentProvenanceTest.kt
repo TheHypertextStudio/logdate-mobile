@@ -15,9 +15,12 @@ import kotlin.uuid.Uuid
 class MomentProvenanceTest {
     private val at = Instant.fromEpochMilliseconds(1_000)
     private val fromWatch =
-        JournalNote.Audio(mediaRef = "voice.m4a", creationTimestamp = at, lastUpdated = at, capturedOn = CaptureDevice.WATCH)
-    private val fromPhone = JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "Typed", capturedOn = CaptureDevice.PHONE)
-    private val unrecorded = JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "Written before devices were recorded")
+        JournalNote
+            .Audio(mediaRef = "voice.m4a", creationTimestamp = at, lastUpdated = at, capturedOn = CaptureDevice.WATCH)
+    private val fromPhone =
+        JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "Typed", capturedOn = CaptureDevice.PHONE)
+    private val unrecorded =
+        JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "Written before devices were recorded")
 
     @Test
     fun `a moment whose notes all came from the watch was captured on the watch`() {
@@ -41,7 +44,10 @@ class MomentProvenanceTest {
 
         assertEquals(CaptureActivity.MOVING, moment(walking, walking.copy(uid = Uuid.random())).capturedDuring())
         assertNull(moment(walking, unrecorded).capturedDuring())
-        assertNull(moment(walking, walking.copy(uid = Uuid.random(), capturedDuring = CaptureActivity.IN_VEHICLE)).capturedDuring())
+        assertNull(
+            moment(walking, walking.copy(uid = Uuid.random(), capturedDuring = CaptureActivity.IN_VEHICLE))
+                .capturedDuring(),
+        )
         assertNull(moment().capturedDuring())
     }
 

@@ -47,7 +47,8 @@ class GoogleDataLayerTransportV2Test {
     fun `a request goes to the selected phone and returns its answer`() =
         runTest {
             coEvery { phones.select() } returns node("phone", nearby = true)
-            every { messageClient.sendRequest("phone", WearPaths.RECEIPTS, any()) } returns Tasks.forResult("answer".encodeToByteArray())
+            every { messageClient.sendRequest("phone", WearPaths.RECEIPTS, any()) } returns
+                Tasks.forResult("answer".encodeToByteArray())
 
             assertEquals("answer", transport.request(WearPaths.RECEIPTS, byteArrayOf()).getOrThrow().decodeToString())
         }

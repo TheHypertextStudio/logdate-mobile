@@ -58,7 +58,11 @@ enum class AppKeyboardShortcut(
     val label: StringResource,
 ) {
     NewEntry(KeyChord(Key.N, primary = true), AppShortcutScope.App, Res.string.keyboard_shortcut_new_entry),
-    RecordVoice(KeyChord(Key.R, primary = true, shift = true), AppShortcutScope.App, Res.string.keyboard_shortcut_record_voice),
+    RecordVoice(
+        KeyChord(Key.R, primary = true, shift = true),
+        AppShortcutScope.App,
+        Res.string.keyboard_shortcut_record_voice,
+    ),
     Search(KeyChord(Key.F, primary = true), AppShortcutScope.App, Res.string.keyboard_shortcut_search),
     Settings(KeyChord(Key.Comma, primary = true), AppShortcutScope.App, Res.string.keyboard_shortcut_settings),
     SaveEntry(KeyChord(Key.S, primary = true), AppShortcutScope.Editor, Res.string.keyboard_shortcut_save_entry),
@@ -97,7 +101,8 @@ enum class AppKeyboardShortcut(
             scope: AppShortcutScope,
         ): AppKeyboardShortcut? {
             if (event.type != KeyEventType.KeyDown) return null
-            val chord = KeyChord(event.key, primary = event.isCtrlPressed || event.isMetaPressed, shift = event.isShiftPressed)
+            val chord =
+                KeyChord(event.key, primary = event.isCtrlPressed || event.isMetaPressed, shift = event.isShiftPressed)
             return match(chord, scope)
         }
     }

@@ -47,7 +47,8 @@ class RepoEventSequencer(
     private val policy: PublicRepoPolicy,
     private val clock: Clock = Clock.System,
 ) {
-    private val appended = MutableSharedFlow<Long>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private val appended =
+        MutableSharedFlow<Long>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     /** Emits the number of each event this instance stores, so followers on this instance wake at once. */
     val announcements: SharedFlow<Long> get() = appended
@@ -176,7 +177,10 @@ class RepoEventSequencer(
         val time = now()
         record(
             RepoEventDraft(repo, RepoEventKind.SYNC, revision, time) { seq ->
-                RepoEventFrames.encode(RepoSyncEvent(seq = seq, time = time, did = repo, rev = Tid.fromLong(revision), blocks = car))
+                RepoEventFrames
+                    .encode(
+                        RepoSyncEvent(seq = seq, time = time, did = repo, rev = Tid.fromLong(revision), blocks = car),
+                    )
             },
         )
     }
@@ -201,7 +205,8 @@ class RepoEventSequencer(
         val time = now()
         record(
             RepoEventDraft(did, RepoEventKind.ACCOUNT, revision = null, time = time) { seq ->
-                RepoEventFrames.encode(RepoAccountEvent(seq = seq, time = time, did = did, active = active, status = status))
+                RepoEventFrames
+                    .encode(RepoAccountEvent(seq = seq, time = time, did = did, active = active, status = status))
             },
         )
     }

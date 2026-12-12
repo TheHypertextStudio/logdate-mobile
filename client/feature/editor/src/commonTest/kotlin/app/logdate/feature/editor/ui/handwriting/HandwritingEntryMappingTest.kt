@@ -47,7 +47,8 @@ class HandwritingEntryMappingTest {
                     HandwritingPage(
                         strokes =
                             listOf(
-                                CanvasElement.Ink(Uuid.random(), InkTool.PEN, "#263044", 3.5f, listOf(InkPoint(12f, 24f, 0.4f))),
+                                CanvasElement
+                                    .Ink(Uuid.random(), InkTool.PEN, "#263044", 3.5f, listOf(InkPoint(12f, 24f, 0.4f))),
                             ),
                     ).toDocument(),
                 syncVersion = 7,

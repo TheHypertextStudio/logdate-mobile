@@ -32,7 +32,9 @@ class JournalMergeScreenTest {
             setContent {
                 LogDateTheme {
                     JournalDetailScreenContent(
-                        uiState = JournalDetailUiState.Success(journalId = source.id, title = source.title, entries = emptyList()),
+                        uiState =
+                            JournalDetailUiState
+                                .Success(journalId = source.id, title = source.title, entries = emptyList()),
                         onGoBack = {},
                     )
                 }
@@ -89,7 +91,11 @@ class JournalMergeScreenTest {
             setContent {
                 LogDateTheme {
                     JournalMergeScreenContent(
-                        JournalMergeUiState(sourceTitle = source.title, loading = false, stage = JournalMergeStage.Review(preview)),
+                        JournalMergeUiState(
+                            sourceTitle = source.title,
+                            loading = false,
+                            stage = JournalMergeStage.Review(preview),
+                        ),
                         onConfirm = { confirmed++ },
                     )
                 }
@@ -107,7 +113,9 @@ class JournalMergeScreenTest {
             val overlapping = preview.copy(sourceContentIds = preview.destinationContentIds)
             setContent {
                 LogDateTheme {
-                    JournalMergeScreenContent(JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(overlapping)))
+                    JournalMergeScreenContent(
+                        JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(overlapping)),
+                    )
                 }
             }
             onNodeWithContentDescription("2 items in source journal").performScrollTo().assertIsDisplayed()

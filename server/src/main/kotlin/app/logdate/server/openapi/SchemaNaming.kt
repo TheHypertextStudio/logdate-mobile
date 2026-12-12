@@ -50,7 +50,9 @@ internal fun useReadableSchemaNames(api: OpenAPI) {
         (schema.additionalProperties as? Schema<*>)?.let(::rewrite)
         schema.not?.let(::rewrite)
         schema.discriminator?.mapping?.let { mapping ->
-            mapping.replaceAll { _, ref -> renames[ref.removePrefix(SCHEMA_REF_PREFIX)]?.let { SCHEMA_REF_PREFIX + it } ?: ref }
+            mapping.replaceAll { _, ref ->
+                renames[ref.removePrefix(SCHEMA_REF_PREFIX)]?.let { SCHEMA_REF_PREFIX + it } ?: ref
+            }
         }
     }
 

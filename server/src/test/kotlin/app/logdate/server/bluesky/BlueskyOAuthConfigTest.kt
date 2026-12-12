@@ -23,7 +23,12 @@ class BlueskyOAuthConfigTest {
 
     @Test
     fun `enabled configuration requires shared storage stable keys and an explicit encryption key`() {
-        for (missing in listOf("DATABASE_URL", "ATPROTO_SIGNING_KEY_KEK", "BLUESKY_OAUTH_CLIENT_JWKS", "LOGDATE_PUBLIC_ORIGIN")) {
+        for (missing in listOf(
+            "DATABASE_URL",
+            "ATPROTO_SIGNING_KEY_KEK",
+            "BLUESKY_OAUTH_CLIENT_JWKS",
+            "LOGDATE_PUBLIC_ORIGIN",
+        )) {
             assertFailsWith<IllegalArgumentException>(missing) {
                 BlueskyOAuthConfig.fromEnvironment(environment().minus(missing)::get)
             }
@@ -35,7 +40,9 @@ class BlueskyOAuthConfigTest {
         for (key in listOf("LOGDATE_ENCRYPTED_ACCOUNT_KEYS_ENABLED", "LOGDATE_PERSONAL_SPACE_ENABLED")) {
             val base = environment().minus(key)
             assertFailsWith<IllegalArgumentException>(key) { BlueskyOAuthConfig.fromEnvironment(base::get) }
-            assertFailsWith<IllegalArgumentException>(key) { BlueskyOAuthConfig.fromEnvironment(base.plus(key to "false")::get) }
+            assertFailsWith<IllegalArgumentException>(key) {
+                BlueskyOAuthConfig.fromEnvironment(base.plus(key to "false")::get)
+            }
         }
     }
 
@@ -76,7 +83,8 @@ class BlueskyOAuthConfigTest {
         val marker = "private-key-marker"
         val exception =
             assertFailsWith<IllegalArgumentException> {
-                BlueskyOAuthConfig.fromEnvironment(environment().plus("BLUESKY_OAUTH_CLIENT_JWKS" to "{\"keys\":[$marker]}")::get)
+                BlueskyOAuthConfig
+                    .fromEnvironment(environment().plus("BLUESKY_OAUTH_CLIENT_JWKS" to "{\"keys\":[$marker]}")::get)
             }
         assertFalse(exception.toString().contains(marker))
         assertNull(exception.cause)
@@ -85,7 +93,9 @@ class BlueskyOAuthConfigTest {
     @Test
     fun `existing PostgreSQL and Cloud SQL connection configurations are supported`() {
         val base = environment()
-        assertNotNull(BlueskyOAuthConfig.fromEnvironment(base.plus("DATABASE_URL" to "postgresql://localhost/test")::get))
+        assertNotNull(
+            BlueskyOAuthConfig.fromEnvironment(base.plus("DATABASE_URL" to "postgresql://localhost/test")::get),
+        )
         assertNotNull(
             BlueskyOAuthConfig.fromEnvironment(
                 base.minus("DATABASE_URL").plus(

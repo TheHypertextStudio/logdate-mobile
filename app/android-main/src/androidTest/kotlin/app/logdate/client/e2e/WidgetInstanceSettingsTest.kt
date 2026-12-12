@@ -308,7 +308,9 @@ class WidgetInstanceSettingsTest {
             repeat(count) {
                 val id = host.allocateAppWidgetId()
                 ids += id
-                assertTrue(manager.bindAppWidgetIdIfAllowed(id, ComponentName(context, FixedMemoryWidgetReceiver::class.java)))
+                assertTrue(
+                    manager.bindAppWidgetIdIfAllowed(id, ComponentName(context, FixedMemoryWidgetReceiver::class.java)),
+                )
             }
             instrumentation.uiAutomation.dropShellPermissionIdentity()
             verify(ids)

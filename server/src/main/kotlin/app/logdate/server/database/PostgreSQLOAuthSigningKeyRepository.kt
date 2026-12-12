@@ -16,15 +16,18 @@ import org.jetbrains.exposed.v1.jdbc.update
 import kotlin.time.Instant
 
 internal class PostgreSQLOAuthSigningKeyRepository : OAuthSigningKeyRepository {
-    override fun getOrCreate(candidate: () -> StoredOAuthSigningKey): StoredOAuthSigningKey = getOrInsert(ACTIVE_SLOT, candidate)
+    override fun getOrCreate(candidate: () -> StoredOAuthSigningKey): StoredOAuthSigningKey =
+        getOrInsert(ACTIVE_SLOT, candidate)
 
     override fun keySet(): OAuthSigningKeySet =
         transaction {
-            val bySlot = OAuthSigningKeysTable.selectAll().associate { it[OAuthSigningKeysTable.slot] to it.toStoredKey() }
+            val bySlot =
+                OAuthSigningKeysTable.selectAll().associate { it[OAuthSigningKeysTable.slot] to it.toStoredKey() }
             OAuthSigningKeySet(active = bySlot[ACTIVE_SLOT], next = bySlot[NEXT_SLOT], retiring = bySlot[RETIRING_SLOT])
         }
 
-    override fun stageNext(candidate: () -> StoredOAuthSigningKey): StoredOAuthSigningKey = getOrInsert(NEXT_SLOT, candidate)
+    override fun stageNext(candidate: () -> StoredOAuthSigningKey): StoredOAuthSigningKey =
+        getOrInsert(NEXT_SLOT, candidate)
 
     override fun promoteNext(
         expectedActiveKeyId: String,
@@ -36,7 +39,8 @@ internal class PostgreSQLOAuthSigningKeyRepository : OAuthSigningKeyRepository {
                 OAuthSigningKeysTable.deleteWhere { slot eq RETIRING_SLOT }
                 val retired =
                     OAuthSigningKeysTable.update({
-                        (OAuthSigningKeysTable.slot eq ACTIVE_SLOT) and (OAuthSigningKeysTable.keyId eq expectedActiveKeyId)
+                        (OAuthSigningKeysTable.slot eq ACTIVE_SLOT) and
+                            (OAuthSigningKeysTable.keyId eq expectedActiveKeyId)
                     }) {
                         it[slot] = RETIRING_SLOT
                         it[OAuthSigningKeysTable.retireAfter] = retireAfter

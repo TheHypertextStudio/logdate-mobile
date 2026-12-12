@@ -18,14 +18,18 @@ import kotlin.uuid.Uuid
 interface SyncMetadataDao {
     // --- Sync Cursors ---
 
-    @Query("SELECT * FROM sync_cursors WHERE ownerId = :ownerId AND serverOrigin = :serverOrigin AND entityType = :entityType")
+    @Query(
+        "SELECT * FROM sync_cursors WHERE ownerId = :ownerId AND serverOrigin = :serverOrigin AND entityType = :entityType",
+    )
     suspend fun getCursor(
         ownerId: String,
         serverOrigin: String,
         entityType: String,
     ): SyncCursorEntity?
 
-    @Query("SELECT * FROM sync_cursors WHERE ownerId = '' AND serverOrigin = :serverOrigin AND entityType = :entityType")
+    @Query(
+        "SELECT * FROM sync_cursors WHERE ownerId = '' AND serverOrigin = :serverOrigin AND entityType = :entityType",
+    )
     suspend fun getLegacyCursor(
         serverOrigin: String,
         entityType: String,
@@ -333,7 +337,9 @@ interface SyncMetadataDao {
         serverOrigin: String,
     ): Int
 
-    @Query("SELECT * FROM pending_uploads WHERE ownerId = :ownerId AND serverOrigin = :serverOrigin ORDER BY createdAt ASC")
+    @Query(
+        "SELECT * FROM pending_uploads WHERE ownerId = :ownerId AND serverOrigin = :serverOrigin ORDER BY createdAt ASC",
+    )
     fun observePending(
         ownerId: String,
         serverOrigin: String,
@@ -355,7 +361,9 @@ interface SyncMetadataDao {
         entityId: String,
     )
 
-    @Query("DELETE FROM pending_uploads WHERE ownerId = '' AND serverOrigin = :serverOrigin AND entityType = :entityType")
+    @Query(
+        "DELETE FROM pending_uploads WHERE ownerId = '' AND serverOrigin = :serverOrigin AND entityType = :entityType",
+    )
     suspend fun deleteLegacyPendingByType(
         serverOrigin: String,
         entityType: String,
@@ -363,7 +371,9 @@ interface SyncMetadataDao {
 
     // --- Moving to a new owner ---
 
-    @Query("SELECT * FROM pending_uploads WHERE ownerId = :ownerId AND serverOrigin = :serverOrigin ORDER BY createdAt ASC")
+    @Query(
+        "SELECT * FROM pending_uploads WHERE ownerId = :ownerId AND serverOrigin = :serverOrigin ORDER BY createdAt ASC",
+    )
     suspend fun getPendingForOrigin(
         ownerId: String,
         serverOrigin: String,
@@ -414,7 +424,8 @@ interface SyncMetadataDao {
         if (oldOwner == newOwner && oldOrigin == newOrigin) return
         for (cursor in getCursorsForOrigin(oldOwner, oldOrigin)) {
             val existing = getCursor(newOwner, newOrigin, cursor.entityType)
-            val timestamp = existing?.let { minOf(it.lastSyncTimestamp, cursor.lastSyncTimestamp) } ?: cursor.lastSyncTimestamp
+            val timestamp =
+                existing?.let { minOf(it.lastSyncTimestamp, cursor.lastSyncTimestamp) } ?: cursor.lastSyncTimestamp
             upsertCursor(SyncCursorEntity(newOwner, newOrigin, cursor.entityType, timestamp))
         }
         deleteCursorsForOrigin(oldOwner, oldOrigin)

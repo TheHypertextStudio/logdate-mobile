@@ -59,17 +59,46 @@ class RoomDownloadInboxTest {
                 assertEquals(20L, dao.getPending("owner", "server", "DRAFT", "recoverable")?.createdAt)
                 dao.insertRepairIfAbsent("owner", "server", "NOTE", "new-legacy-entry", 40, operation = "CREATE")
                 val initial = requireNotNull(dao.getPending("owner", "server", "NOTE", "new-legacy-entry"))
-                kotlin.test.assertTrue(dao.bindCreateToServerVersion("owner", "server", "NOTE", initial.entityId, initial.operationId, 42))
-                kotlin.test.assertFalse(dao.deletePendingIfCurrent("owner", "server", "NOTE", initial.entityId, initial.operationId))
+                kotlin.test
+                    .assertTrue(
+                        dao
+                            .bindCreateToServerVersion(
+                                "owner",
+                                "server",
+                                "NOTE",
+                                initial.entityId,
+                                initial.operationId,
+                                42,
+                            ),
+                    )
+                kotlin.test
+                    .assertFalse(
+                        dao.deletePendingIfCurrent("owner", "server", "NOTE", initial.entityId, initial.operationId),
+                    )
                 database.close()
                 database = open()
-                assertEquals("UPDATE", database.syncMetadataDao().getPending("owner", "server", "NOTE", "new-legacy-entry")?.operation)
+                assertEquals(
+                    "UPDATE",
+                    database.syncMetadataDao().getPending("owner", "server", "NOTE", "new-legacy-entry")?.operation,
+                )
                 assertEquals(
                     42L,
-                    database.syncMetadataDao().getPending("owner", "server", "NOTE", "new-legacy-entry")?.expectedServerVersion,
+                    database
+                        .syncMetadataDao()
+                        .getPending("owner", "server", "NOTE", "new-legacy-entry")
+                        ?.expectedServerVersion,
                 )
-                assertEquals("DELETE", database.syncMetadataDao().getPending("owner", "server", "DRAFT", "deleted-owner")?.operation)
-                assertEquals(2L, database.syncMetadataDao().getPending("owner", "server", "DRAFT", "recoverable")?.expectedServerVersion)
+                assertEquals(
+                    "DELETE",
+                    database.syncMetadataDao().getPending("owner", "server", "DRAFT", "deleted-owner")?.operation,
+                )
+                assertEquals(
+                    2L,
+                    database
+                        .syncMetadataDao()
+                        .getPending("owner", "server", "DRAFT", "recoverable")
+                        ?.expectedServerVersion,
+                )
             } finally {
                 database.close()
                 Files.deleteIfExists(path)
@@ -107,7 +136,8 @@ class RoomDownloadInboxTest {
                 inbox.stage("JOURNAL", 10, listOf(WireDownload("record", 10, false, "encrypted-wire")))
                 database.close()
                 database = open()
-                val restarted = DownloadInbox(database.downloadInboxDao(), RoomSyncTransactionManager(database), scope, { 1L })
+                val restarted =
+                    DownloadInbox(database.downloadInboxDao(), RoomSyncTransactionManager(database), scope, { 1L })
                 assertEquals(10L, restarted.cursor("JOURNAL"))
                 assertEquals("encrypted-wire", restarted.pending("JOURNAL").single().payload)
             } finally {
@@ -127,7 +157,8 @@ class RoomDownloadInboxTest {
             try {
                 var now = 1L
                 val scope = { DownloadScope("disposable-owner", "disposable-server") }
-                val inbox = DownloadInbox(database.downloadInboxDao(), RoomSyncTransactionManager(database), scope, { now })
+                val inbox =
+                    DownloadInbox(database.downloadInboxDao(), RoomSyncTransactionManager(database), scope, { now })
                 inbox.stage(
                     "NOTE",
                     2,
@@ -180,7 +211,16 @@ class RoomDownloadInboxTest {
                 notes.create(note)
                 val storage = InMemoryKeyValueStorage()
                 val refs = KeyValueMediaSyncRefStore(storage, { selected.origin }, { selected.owner })
-                refs.upsert(MediaSyncRef(note.uid.toString(), local, "https://example.invalid/media/original", "original", 1))
+                refs
+                    .upsert(
+                        MediaSyncRef(
+                            note.uid.toString(),
+                            local,
+                            "https://example.invalid/media/original",
+                            "original",
+                            1,
+                        ),
+                    )
                 val downloads = mutableListOf<String>()
                 val cloud =
                     object : CloudMediaDataSource {
@@ -230,7 +270,8 @@ class RoomDownloadInboxTest {
                 now = failed.nextAttemptAt - 1
                 assertEquals(
                     emptyList(),
-                    DownloadInbox(database.downloadInboxDao(), transactions(), scope, { now }).pending("MEDIA_NATIVE_NOTE"),
+                    DownloadInbox(database.downloadInboxDao(), transactions(), scope, { now })
+                        .pending("MEDIA_NATIVE_NOTE"),
                     "A retry must honor its persisted deadline",
                 )
                 now = failed.nextAttemptAt
@@ -242,7 +283,10 @@ class RoomDownloadInboxTest {
                 assertEquals(listOf("original", "original"), downloads)
                 assertEquals(
                     "APPLIED",
-                    database.downloadInboxDao().get(selected.owner, selected.origin, "MEDIA_NATIVE_NOTE", note.uid.toString())?.state,
+                    database
+                        .downloadInboxDao()
+                        .get(selected.owner, selected.origin, "MEDIA_NATIVE_NOTE", note.uid.toString())
+                        ?.state,
                 )
             } finally {
                 database.close()

@@ -42,7 +42,11 @@ internal class IdentityAdoptionGenericWriter(
                 rows.deleteOrigin(oldOrigin)
             }
         }
-        if (record != null) stagingCheck(sameGenericTarget(record, prepared, profile), IdentityAdoptionStagingFailure.CONFLICT)
+        if (record !=
+            null
+        ) {
+            stagingCheck(sameGenericTarget(record, prepared, profile), IdentityAdoptionStagingFailure.CONFLICT)
+        }
         val priorTime = if (record == null) reuseEarlier() else null
         val candidate = record ?: candidate(priorTime)
         val origin =
@@ -65,7 +69,8 @@ internal class IdentityAdoptionGenericWriter(
             stagingCheck(currentOrigin == origin.value, IdentityAdoptionStagingFailure.CONFLICT)
             return IdentityAdoptionGenericCopy(candidate, currentOrigin)
         }
-        val bytes = candidate.record?.let { recordCid(it).second } ?: DagCborCodec.encode(requireNotNull(candidate.tombstone))
+        val bytes =
+            candidate.record?.let { recordCid(it).second } ?: DagCborCodec.encode(requireNotNull(candidate.tombstone))
         val growth = origin.bytes.size.toLong() + if (record == null) bytes.size.toLong() else 0L
         connection.requireIdentityAdoptionStagingRoom(operation, growth, limit, now)
         if (record == null) rows.insertRecord(candidate, bytes, prepared.blobBytes, now)

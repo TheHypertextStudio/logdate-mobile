@@ -172,7 +172,14 @@ class IdentityAdoptionJournalMergePostgresTest {
                     ),
                 ).value
             assertIs<IdentityAdoptionOutcome.Accepted<*>>(
-                adoption.transition(owner.id, proposal.id, proposal.revision, IdentityAdoptionPhase.FENCED, Clock.System.now()),
+                adoption
+                    .transition(
+                        owner.id,
+                        proposal.id,
+                        proposal.revision,
+                        IdentityAdoptionPhase.FENCED,
+                        Clock.System.now(),
+                    ),
             )
         }
     }
@@ -198,7 +205,8 @@ class IdentityAdoptionJournalMergePostgresTest {
     private companion object {
         suspend fun createOwner(did: String): Account {
             val id = Uuid.random()
-            val owner = Account(id, id.toHexString(), "Synthetic merge owner", did = did, createdAt = Clock.System.now())
+            val owner =
+                Account(id, id.toHexString(), "Synthetic merge owner", did = did, createdAt = Clock.System.now())
             assertTrue(PostgreSQLAccountRepository().create(owner))
             return owner
         }

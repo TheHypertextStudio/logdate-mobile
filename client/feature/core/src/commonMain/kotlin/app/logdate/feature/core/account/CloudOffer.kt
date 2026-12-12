@@ -242,7 +242,12 @@ private fun CloudPlan(
             perks.forEach { perk ->
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     // Nudged down to sit on the first line of a perk that wraps.
-                    Icon(Icons.Rounded.Check, contentDescription = null, tint = ink, modifier = Modifier.padding(top = 3.dp).size(18.dp))
+                    Icon(
+                        Icons.Rounded.Check,
+                        contentDescription = null,
+                        tint = ink,
+                        modifier = Modifier.padding(top = 3.dp).size(18.dp),
+                    )
                     Text(perk, style = MaterialTheme.typography.bodyLarge, color = ink)
                 }
             }

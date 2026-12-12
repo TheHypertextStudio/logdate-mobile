@@ -84,7 +84,9 @@ fun AssistantConnectContent(
     val name = request.assistantName
     AssistantPage(
         navigationIcon = {
-            IconButton(onClick = onDeny) { Icon(Icons.Rounded.Close, contentDescription = stringResource(UiRes.string.common_close)) }
+            IconButton(onClick = onDeny) {
+                Icon(Icons.Rounded.Close, contentDescription = stringResource(UiRes.string.common_close))
+            }
         },
         bottomBar = {
             AssistantConnectActions(
@@ -184,7 +186,12 @@ private fun AssistantConnectActions(
                         shape = ButtonGroupDefaults.connectedLeadingButtonShapes().shape,
                         contentPadding = ButtonDefaults.MediumContentPadding,
                         modifier = Modifier.weight(1f).heightIn(min = ButtonDefaults.MediumContainerHeight),
-                    ) { Text(stringResource(Res.string.assistant_connect_deny), style = MaterialTheme.typography.titleMedium) }
+                    ) {
+                        Text(
+                            stringResource(Res.string.assistant_connect_deny),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
                     Button(
                         onClick = onAllow,
                         enabled = canAllow && !allowing,
@@ -193,7 +200,9 @@ private fun AssistantConnectActions(
                         modifier = Modifier.weight(1f).heightIn(min = ButtonDefaults.MediumContainerHeight),
                     ) {
                         Text(
-                            stringResource(if (allowing) Res.string.assistant_connect_allowing else Res.string.assistant_connect_allow),
+                            stringResource(
+                                if (allowing) Res.string.assistant_connect_allowing else Res.string.assistant_connect_allow,
+                            ),
                             style = MaterialTheme.typography.titleMedium,
                         )
                     }

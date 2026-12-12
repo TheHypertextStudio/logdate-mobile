@@ -113,7 +113,10 @@ object NativeArchive3SnapshotWriter {
             require(input.noteSourceLocationMetadata.keys.all { noteIdCounts[it] == 1 }) {
                 "Native transfer note location metadata has no matching source note"
             }
-            require(input.places.map { it.id }.toSet() == input.placeSourceTimes.keys && input.places.size == input.placeSourceTimes.size) {
+            require(
+                input.places.map { it.id }.toSet() == input.placeSourceTimes.keys &&
+                    input.places.size == input.placeSourceTimes.size,
+            ) {
                 "Native transfer place timestamps are incomplete"
             }
             input.validateContext()
@@ -133,9 +136,13 @@ object NativeArchive3SnapshotWriter {
                     emptySet(),
                 )
             val resolution =
-                MediaResolver(MediaSourceOpener { reference -> sources[reference]?.open?.invoke() }, MediaFileNamer(ArchivePathAllocator()))
-                    .resolve(snapshot.mediaRequests(TimeZone.UTC))
-            require(!resolution.hasOmittedFiles && resolution.files.size == sources.size) { "Native original is unavailable" }
+                MediaResolver(
+                    MediaSourceOpener { reference -> sources[reference]?.open?.invoke() },
+                    MediaFileNamer(ArchivePathAllocator()),
+                ).resolve(snapshot.mediaRequests(TimeZone.UTC))
+            require(!resolution.hasOmittedFiles && resolution.files.size == sources.size) {
+                "Native original is unavailable"
+            }
             NativeArchive3Writer.write(exportSource(input, sources, resolution), container)
         } catch (failure: Throwable) {
             runCatching { container.discard() }
@@ -174,7 +181,13 @@ object NativeArchive3SnapshotWriter {
             media =
                 resolution.files.map { file ->
                     val original = sources.getValue(file.reference)
-                    NativeArchive3MediaSource(file.path, file.type.mimeType, original.bytes, original.sha256, original.open)
+                    NativeArchive3MediaSource(
+                        file.path,
+                        file.type.mimeType,
+                        original.bytes,
+                        original.sha256,
+                        original.open,
+                    )
                 } + ink.values,
             places = archivePlaces(input),
             semanticPlaces = input.semanticPlaces,
@@ -225,8 +238,13 @@ object NativeArchive3SnapshotWriter {
                                 },
                             )
                         }
-                        put("nativePrimaryJournalId", JsonPrimitive(input.journalIdsByNote[note.uid]?.firstOrNull()?.toString()))
-                        input.noteSourceLocationMetadata[note.uid]?.let { put("nativeAndroidLocationMetadata", JsonPrimitive(it)) }
+                        put(
+                            "nativePrimaryJournalId",
+                            JsonPrimitive(input.journalIdsByNote[note.uid]?.firstOrNull()?.toString()),
+                        )
+                        input.noteSourceLocationMetadata[note.uid]?.let {
+                            put("nativeAndroidLocationMetadata", JsonPrimitive(it))
+                        }
                     },
                 )
             },
@@ -267,7 +285,9 @@ object NativeArchive3SnapshotWriter {
                                 JsonPrimitive(it.toString().toDouble()),
                             )
                         }
-                        item.verticalAccuracyMeters?.let { put("verticalAccuracyMeters", JsonPrimitive(it.toString().toDouble())) }
+                        item.verticalAccuracyMeters?.let {
+                            put("verticalAccuracyMeters", JsonPrimitive(it.toString().toDouble()))
+                        }
                         item.elapsedRealtimeNanos?.let { put("elapsedRealtimeNanos", JsonPrimitive(it)) }
                     },
             )

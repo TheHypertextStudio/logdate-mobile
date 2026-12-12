@@ -25,7 +25,10 @@ class JournalNoteQueryCancellationTest {
     @Test
     fun `interrupted or failed queries never report an existing note as absent`() =
         runTest {
-            for (failure in listOf(CancellationException("Worker replaced"), IllegalStateException("Storage unavailable"))) {
+            for (failure in listOf(
+                CancellationException("Worker replaced"),
+                IllegalStateException("Storage unavailable"),
+            )) {
                 for (kind in 0..3) {
                     val text =
                         object : TextNoteDao by FakeTextNoteDao() {

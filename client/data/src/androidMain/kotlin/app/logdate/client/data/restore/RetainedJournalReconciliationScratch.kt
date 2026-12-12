@@ -9,7 +9,9 @@ internal fun clearAbandonedDatabaseCopies(
     noBackupFilesDir: File,
 ) {
     val expectedParent = noBackupFilesDir.canonicalFile
-    check(root.absoluteFile.parentFile?.canonicalFile == expectedParent && root.name == "retained-journal-merge-scratch")
+    check(
+        root.absoluteFile.parentFile?.canonicalFile == expectedParent && root.name == "retained-journal-merge-scratch",
+    )
     if (root.exists()) {
         check(Files.isDirectory(root.toPath(), LinkOption.NOFOLLOW_LINKS) && !Files.isSymbolicLink(root.toPath()))
         root
@@ -32,7 +34,10 @@ internal fun clearAbandonedDraftCopies(
     root: File,
     noBackupFilesDir: File,
 ) {
-    check(root.absoluteFile.parentFile?.canonicalFile == noBackupFilesDir.canonicalFile && root.name == "retained-draft-reads")
+    check(
+        root.absoluteFile.parentFile?.canonicalFile == noBackupFilesDir.canonicalFile &&
+            root.name == "retained-draft-reads",
+    )
     if (!root.exists()) return
     check(Files.isDirectory(root.toPath(), LinkOption.NOFOLLOW_LINKS) && !Files.isSymbolicLink(root.toPath()))
     root

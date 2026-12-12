@@ -58,7 +58,13 @@ class AndroidLogDateSyncWorker(
                 executeSyncRun(syncType, consent, isManualRequest)
                     ?: run {
                         Napier.w("Sync worker reached wall-clock budget; yielding for retry")
-                        return if (runAttemptCount < SyncWorkerRetryPolicy.MAX_ATTEMPTS - 1) Result.retry() else Result.failure()
+                        return if (runAttemptCount <
+                            SyncWorkerRetryPolicy.MAX_ATTEMPTS - 1
+                        ) {
+                            Result.retry()
+                        } else {
+                            Result.failure()
+                        }
                     }
             toWorkerResult(syncType, result)
         } catch (e: CancellationException) {
@@ -105,15 +111,26 @@ class AndroidLogDateSyncWorker(
                 showStarting = { promotedToForeground || promoteOnce(getForegroundInfo()) },
                 showProgress = { progress ->
                     val text =
-                        applicationContext.getString(R.string.sync_notification_progress, progress.completed, progress.total)
+                        applicationContext
+                            .getString(R.string.sync_notification_progress, progress.completed, progress.total)
                     if (!promotedToForeground) {
-                        promoteOnce(SyncForegroundNotification.info(applicationContext, text, progress.completed, progress.total))
+                        promoteOnce(
+                            SyncForegroundNotification
+                                .info(applicationContext, text, progress.completed, progress.total),
+                        )
                     } else {
-                        SyncForegroundNotification.updateProgress(applicationContext, text, progress.completed, progress.total)
+                        SyncForegroundNotification
+                            .updateProgress(applicationContext, text, progress.completed, progress.total)
                     }
                 },
                 hasEligibleWork = {
-                    if (consent == null) syncManager.hasDueWork() else withMobileDataConsent(consent) { syncManager.hasDueWork() }
+                    if (consent ==
+                        null
+                    ) {
+                        syncManager.hasDueWork()
+                    } else {
+                        withMobileDataConsent(consent) { syncManager.hasDueWork() }
+                    }
                 },
                 run = run,
             )
@@ -126,8 +143,14 @@ class AndroidLogDateSyncWorker(
     ): Result =
         when (SyncWorkerRetryPolicy.decide(result, runAttemptCount)) {
             SyncWorkerRetryPolicy.Outcome.SUCCESS -> {
-                val current = sessionStorage.getOriginBoundSession()?.let { UploadScope(it.session.accountId, it.origin) }
-                Result.success(mediaRecoveryCompletionOutput(syncType, result.recoveredMediaScope?.takeIf { it == current }))
+                val current =
+                    sessionStorage.getOriginBoundSession()?.let {
+                        UploadScope(it.session.accountId, it.origin)
+                    }
+                Result
+                    .success(
+                        mediaRecoveryCompletionOutput(syncType, result.recoveredMediaScope?.takeIf { it == current }),
+                    )
             }
 
             SyncWorkerRetryPolicy.Outcome.RETRY -> {

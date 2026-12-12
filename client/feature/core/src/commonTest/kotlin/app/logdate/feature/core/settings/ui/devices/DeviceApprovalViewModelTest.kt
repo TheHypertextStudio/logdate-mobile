@@ -74,7 +74,9 @@ class DeviceApprovalViewModelTest {
     fun `a substituted recipient never reaches confirmation or seals keys`() =
         runTest {
             api.request =
-                pendingRequest().copy(publicKey = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(ByteArray(32) { 4 }))
+                pendingRequest().copy(
+                    publicKey = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT).encode(ByteArray(32) { 4 }),
+                )
             viewModel.onCodeScanned(macFirstCode)
             assertTrue(viewModel.uiState.value is DeviceApprovalUiState.Failed)
             viewModel.approve()
@@ -112,7 +114,10 @@ class DeviceApprovalViewModelTest {
 
             assertEquals(DeviceApprovalUiState.Done("Alice's Mac", connected = true), viewModel.uiState.value)
             assertEquals(listOf("session:$requestId:phone-access"), api.calls.filter { it.startsWith("session") })
-            assertEquals(DeviceTransferSession("Alice", "new-device-access", "new-device-refresh"), sealer.sealed.single().session)
+            assertEquals(
+                DeviceTransferSession("Alice", "new-device-access", "new-device-refresh"),
+                sealer.sealed.single().session,
+            )
             assertEquals(listOf("envelope-1"), api.approvedEnvelopes)
         }
 
@@ -186,7 +191,10 @@ class DeviceApprovalViewModelTest {
 
             viewModel.onCodeScanned(macFirstCode)
 
-            assertEquals(DeviceApprovalUiState.Failed(DeviceApprovalFailure.WrongAccountOrExpired), viewModel.uiState.value)
+            assertEquals(
+                DeviceApprovalUiState.Failed(DeviceApprovalFailure.WrongAccountOrExpired),
+                viewModel.uiState.value,
+            )
         }
 
     @Test
@@ -217,7 +225,10 @@ class DeviceApprovalViewModelTest {
         runTest {
             viewModel.onCodeScanned("https://example.com")
 
-            assertEquals(DeviceApprovalUiState.Failed(DeviceApprovalFailure.NotAConnectionCode), viewModel.uiState.value)
+            assertEquals(
+                DeviceApprovalUiState.Failed(DeviceApprovalFailure.NotAConnectionCode),
+                viewModel.uiState.value,
+            )
             assertTrue(api.calls.isEmpty())
         }
 

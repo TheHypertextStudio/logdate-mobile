@@ -339,7 +339,10 @@ actual fun VideoPickerContent(
                                         val resolvedUri = mediaManager?.resolvePhotoLibraryVideoUri(localIdentifier)
                                         activeDelegate = null
                                         if (resolvedUri != null) {
-                                            onVideoSelected(resolvedUri, resolveDurationMs(mediaFiles.playableUrl(resolvedUri)))
+                                            onVideoSelected(
+                                                resolvedUri,
+                                                resolveDurationMs(mediaFiles.playableUrl(resolvedUri)),
+                                            )
                                         }
                                     }
                                 },

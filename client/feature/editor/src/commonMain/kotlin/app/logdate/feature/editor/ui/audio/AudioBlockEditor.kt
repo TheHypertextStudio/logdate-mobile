@@ -91,7 +91,8 @@ fun AudioBlockEditor(
     val audioViewModel: AudioViewModel = koinViewModel(key = audioInputRuntimeKey(block.id, inputToken))
     val captureStartGate = LocalAudioCaptureStartGate.current
     LaunchedEffect(audioViewModel, block.id) {
-        audioViewModel.attachToRecording(block.id, (block.captureState as? AudioCaptureState.Recording)?.fallbackFilePath)
+        audioViewModel
+            .attachToRecording(block.id, (block.captureState as? AudioCaptureState.Recording)?.fallbackFilePath)
         onResolverReady(block.id, audioViewModel)
     }
     val audioRouteRepository: AudioRouteRepository = koinInject()
@@ -172,7 +173,8 @@ fun AudioBlockEditor(
         block.captureState,
     ) {
         val ownsActiveRecording =
-            (audioUiState.isRecording || audioUiState.isStartingRecording) && audioUiState.recordingTargetNoteId == block.id
+            (audioUiState.isRecording || audioUiState.isStartingRecording) &&
+                audioUiState.recordingTargetNoteId == block.id
         if (!ownsActiveRecording) return@LaunchedEffect
         val livePath = audioUiState.recordingFilePath
         val current = block.captureState

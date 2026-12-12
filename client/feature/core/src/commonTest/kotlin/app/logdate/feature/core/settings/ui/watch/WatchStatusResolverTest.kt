@@ -44,7 +44,10 @@ class WatchStatusResolverTest {
             WatchStatus.SettingUp(WatchSetupStep.PairWithPhone(NAME)),
             resolve(WatchConnectionState.NeedsAssociation(NAME)),
         )
-        assertEquals(WatchStatus.SettingUp(WatchSetupStep.ConfirmOnPhone()), resolve(WatchConnectionState.AssociationPending))
+        assertEquals(
+            WatchStatus.SettingUp(WatchSetupStep.ConfirmOnPhone()),
+            resolve(WatchConnectionState.AssociationPending),
+        )
     }
 
     @Test
@@ -76,7 +79,10 @@ class WatchStatusResolverTest {
 
     @Test
     fun `a watch that lists no features shows no lines`() {
-        assertEquals(WatchStatus.Ready(watchName = NAME, nearby = true), resolve(connected, reporting(WatchState(outboxCount = 5))))
+        assertEquals(
+            WatchStatus.Ready(watchName = NAME, nearby = true),
+            resolve(connected, reporting(WatchState(outboxCount = 5))),
+        )
     }
 
     @Test

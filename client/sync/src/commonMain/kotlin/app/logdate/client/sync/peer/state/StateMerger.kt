@@ -32,8 +32,13 @@ class StateMerger(
         return MergedState(
             phone = phoneDocument?.phone,
             watch = watchDocument?.watch?.let { it.copy(presence = it.presence.asOf(now)) },
-            shared = mergeStamped(phoneDocument?.shared.orEmpty(), watchDocument?.shared.orEmpty()).mapValues { it.value.value },
-            lastReminderAt = listOfNotNull(phoneDocument?.lastReminderAt, watchDocument?.lastReminderAt).maxOrNull(),
+            shared =
+                mergeStamped(phoneDocument?.shared.orEmpty(), watchDocument?.shared.orEmpty()).mapValues {
+                    it.value.value
+                },
+            lastReminderAt =
+                listOfNotNull(phoneDocument?.lastReminderAt, watchDocument?.lastReminderAt)
+                    .maxOrNull(),
         )
     }
 

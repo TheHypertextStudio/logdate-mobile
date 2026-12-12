@@ -73,7 +73,9 @@ internal fun formatReplay(
                 .first()
                 .itemsByAlgorithm.keys
                 .forEach { name ->
-                    appendLine("  ${name.padEnd(18)} ${itemSummary(days.flatMap { it.itemsByAlgorithm.getValue(name) })}")
+                    appendLine(
+                        "  ${name.padEnd(18)} ${itemSummary(days.flatMap { it.itemsByAlgorithm.getValue(name) })}",
+                    )
                 }
         }
         if (goldenReports.isNotEmpty()) {

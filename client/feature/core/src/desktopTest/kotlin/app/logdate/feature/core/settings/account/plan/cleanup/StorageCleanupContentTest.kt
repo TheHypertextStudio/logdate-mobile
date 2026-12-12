@@ -110,7 +110,12 @@ class StorageCleanupContentTest {
                         actions = page.actions,
                         thumbnail = { item, modifier ->
                             StorageCleanupFixtures.picture(item)?.let {
-                                Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
+                                Image(
+                                    it,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = modifier,
+                                )
                             }
                         },
                     )
@@ -159,7 +164,12 @@ class StorageCleanupContentTest {
         val photos = StorageCleanupFixtures.photos
         var phoneWidth = 0.dp
         cleanupPage(StoredKind.Photos, ready(photos)) { phoneWidth = item(photos[0]).getUnclippedBoundsInRoot().width }
-        cleanupPage(StoredKind.Photos, ready(photos, selected = setOf(photos[1].id, photos[4].id)), width = 840, height = 1100) {
+        cleanupPage(
+            StoredKind.Photos,
+            ready(photos, selected = setOf(photos[1].id, photos[4].id)),
+            width = 840,
+            height = 1100,
+        ) {
             saveScreenshot("cleanup-photos-tablet", onRoot().captureToImage())
             val first = item(photos[0]).getUnclippedBoundsInRoot()
             val fifth = item(photos[4]).getUnclippedBoundsInRoot()
@@ -203,7 +213,8 @@ class StorageCleanupContentTest {
             waitForIdle()
 
             onNodeWithText("Delete 2 photos?").assertIsDisplayed()
-            onNodeWithText("This frees 25 MB. They’re removed from every device and can’t be undone.").assertIsDisplayed()
+            onNodeWithText("This frees 25 MB. They’re removed from every device and can’t be undone.")
+                .assertIsDisplayed()
             // The whole window, since the dialog is a root of its own.
             saveScreenshot("cleanup-confirm", captureToImage())
 
@@ -239,7 +250,10 @@ class StorageCleanupContentTest {
     @Test
     fun afterDeletingTheBarSaysWhatWasFreed() {
         val photos = StorageCleanupFixtures.photos
-        cleanupPage(StoredKind.Photos, ready(photos.drop(2), outcome = CleanupOutcome(26_214_400, deletedCount = 2, failedCount = 0))) {
+        cleanupPage(
+            StoredKind.Photos,
+            ready(photos.drop(2), outcome = CleanupOutcome(26_214_400, deletedCount = 2, failedCount = 0)),
+        ) {
             onNodeWithTag(STORAGE_CLEANUP_RESULT_TAG).assertIsDisplayed()
             onNodeWithText("25 MB freed").assertIsDisplayed()
             saveScreenshot("cleanup-freed", onRoot().captureToImage())
@@ -251,7 +265,11 @@ class StorageCleanupContentTest {
         val photos = StorageCleanupFixtures.photos
         cleanupPage(
             StoredKind.Photos,
-            ready(photos, selected = setOf(photos[1].id), outcome = CleanupOutcome(0, deletedCount = 0, failedCount = 1)),
+            ready(
+                photos,
+                selected = setOf(photos[1].id),
+                outcome = CleanupOutcome(0, deletedCount = 0, failedCount = 1),
+            ),
         ) {
             item(photos[1]).assertIsOn()
             onNodeWithText("1 selected").assertIsDisplayed()
@@ -289,7 +307,11 @@ class StorageCleanupContentTest {
     @Test
     fun writtenEntriesReadInDarkTheme() {
         val entries = StorageCleanupFixtures.entries
-        cleanupPage(StoredKind.WrittenEntries, ready(entries, selected = setOf(entries[0].id, entries[3].id)), dark = true) {
+        cleanupPage(
+            StoredKind.WrittenEntries,
+            ready(entries, selected = setOf(entries[0].id, entries[3].id)),
+            dark = true,
+        ) {
             saveScreenshot("cleanup-entries-dark", onRoot().captureToImage())
             onNodeWithText("Written entries").assertIsDisplayed()
             onNodeWithText("${entries.size} entries, largest first").assertIsDisplayed()
@@ -326,7 +348,10 @@ class StorageCleanupContentTest {
             onNodeWithText("1 selected").assertIsDisplayed()
             val window = onRoot().getUnclippedBoundsInRoot()
             val delete = onNodeWithTag(STORAGE_CLEANUP_DELETE_TAG).assertIsDisplayed().getUnclippedBoundsInRoot()
-            assertTrue(delete.right <= window.right && delete.bottom <= window.bottom, "Delete is at $delete in $window")
+            assertTrue(
+                delete.right <= window.right && delete.bottom <= window.bottom,
+                "Delete is at $delete in $window",
+            )
         }
         val photos = StorageCleanupFixtures.photos
         cleanupPage(StoredKind.Photos, ready(photos, selected = setOf(photos[0].id)), fontScale = 2f) {

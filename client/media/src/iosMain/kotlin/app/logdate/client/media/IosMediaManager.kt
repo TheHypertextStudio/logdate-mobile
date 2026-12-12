@@ -53,7 +53,8 @@ class IosMediaManager(
             if (uri.isPhotoLibraryUri()) {
                 val localIdentifier = uri.photoLibraryLocalIdentifier() ?: error("Invalid photo library URI: $uri")
                 val asset = photoLibrary.fetchPhotoLibraryAsset(localIdentifier)
-                return@withContext asset?.let { photoLibrary.mediaObject(it) } ?: error("Unsupported or missing media at $uri")
+                return@withContext asset?.let { photoLibrary.mediaObject(it) }
+                    ?: error("Unsupported or missing media at $uri")
             }
 
             val path = resolvePath(uri)
@@ -125,7 +126,9 @@ class IosMediaManager(
                     "${uri.photoLibraryLocalIdentifier()?.sanitizeForPath() ?: Uuid.random()}-" +
                         exported.fileName.sanitizeForPath()
                 val destination = buildMediaPath(targetName)
-                if (!fileManager.fileExistsAtPath(destination) && !fileManager.copyItemAtPath(exported.path, destination, error = null)) {
+                if (!fileManager.fileExistsAtPath(destination) &&
+                    !fileManager.copyItemAtPath(exported.path, destination, error = null)
+                ) {
                     Napier.e("Failed to write copied photo-library media to $destination")
                 }
                 return@withContext
@@ -166,7 +169,9 @@ class IosMediaManager(
                 val exported = photoLibrary.exportPhotoLibraryAsset(uri.photoLibraryLocalIdentifier())
                 val path = Path(exported.path)
                 val sizeBytes = SystemFileSystem.metadataOrNull(path)?.size ?: error("Unable to read media at $uri")
-                return@withContext MediaFileSource(exported.fileName, exported.mimeType, sizeBytes) { SystemFileSystem.source(path) }
+                return@withContext MediaFileSource(exported.fileName, exported.mimeType, sizeBytes) {
+                    SystemFileSystem.source(path)
+                }
             }
             val path = Path(resolvePath(uri) ?: error("Invalid media URI: $uri"))
             val sizeBytes = SystemFileSystem.metadataOrNull(path)?.size ?: error("Unable to read media at $uri")
@@ -235,10 +240,12 @@ class IosMediaManager(
     }
 
     /** Copies a selected photo into the durable library; the renderable cache stays purgeable. */
-    suspend fun resolvePhotoLibraryImageUri(localIdentifier: String): String? = photoLibrary.resolvePhotoLibraryImageUri(localIdentifier)
+    suspend fun resolvePhotoLibraryImageUri(localIdentifier: String): String? =
+        photoLibrary.resolvePhotoLibraryImageUri(localIdentifier)
 
     /** Copies a selected video, or retains its Photos reference if it cannot be copied. */
-    suspend fun resolvePhotoLibraryVideoUri(localIdentifier: String): String? = photoLibrary.resolvePhotoLibraryVideoUri(localIdentifier)
+    suspend fun resolvePhotoLibraryVideoUri(localIdentifier: String): String? =
+        photoLibrary.resolvePhotoLibraryVideoUri(localIdentifier)
 
     /** Keeps an existing library copy when importing the same named Photos original again. */
     internal fun importIntoLibrary(
@@ -339,7 +346,8 @@ class IosMediaManager(
 
     private fun String.isPhotoLibraryUri(): Boolean = startsWith(PHOTO_LIBRARY_URI_PREFIX)
 
-    private fun String.photoLibraryLocalIdentifier(): String? = removePrefix(PHOTO_LIBRARY_URI_PREFIX).takeIf { it.isNotBlank() }
+    private fun String.photoLibraryLocalIdentifier(): String? =
+        removePrefix(PHOTO_LIBRARY_URI_PREFIX).takeIf { it.isNotBlank() }
 
     private fun String.sanitizeForPath(): String =
         replace("..", "_")

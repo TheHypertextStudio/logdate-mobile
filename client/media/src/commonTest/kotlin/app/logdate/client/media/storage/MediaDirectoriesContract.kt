@@ -75,7 +75,8 @@ abstract class MediaDirectoriesContract {
         }
     }
 
-    private fun String.isDriveLetterPath(): Boolean = length > 2 && this[0].isLetter() && this[1] == ':' && this[2] == '/'
+    private fun String.isDriveLetterPath(): Boolean =
+        length > 2 && this[0].isLetter() && this[1] == ':' && this[2] == '/'
 }
 
 /** The contract applied to the fake used by the shared tests, so the suite itself is exercised everywhere. */

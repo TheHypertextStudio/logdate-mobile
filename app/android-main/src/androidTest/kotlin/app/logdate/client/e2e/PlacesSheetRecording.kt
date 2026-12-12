@@ -21,7 +21,10 @@ internal class PlacesSheetRecording(
         val remoteVideo = "/sdcard/logdate-places-sheet-$token.mp4"
         val remotePid = "/sdcard/logdate-places-sheet-$token.pid"
         val script = File(output, "record-$token.sh")
-        script.writeText("#!/system/bin/sh\necho \$\$ > $remotePid\nexec screenrecord --bit-rate 3000000 --time-limit 30 $remoteVideo\n")
+        script
+            .writeText(
+                "#!/system/bin/sh\necho \$\$ > $remotePid\nexec screenrecord --bit-rate 3000000 --time-limit 30 $remoteVideo\n",
+            )
         val stream =
             ParcelFileDescriptor.AutoCloseInputStream(
                 instrumentation.uiAutomation.executeShellCommand("sh ${script.absolutePath}"),

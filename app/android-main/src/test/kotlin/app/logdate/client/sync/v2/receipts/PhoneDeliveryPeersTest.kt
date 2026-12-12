@@ -83,7 +83,10 @@ class PhoneDeliveryPeersTest {
         runTest {
             sessions.bound = null
             link(plan = LinkPlan(LinkMode.PAIR))
-            assertEquals(context.copy(mode = LinkMode.PAIR, accountId = null, serverOrigin = null), peers.current("watch"))
+            assertEquals(
+                context.copy(mode = LinkMode.PAIR, accountId = null, serverOrigin = null),
+                peers.current("watch"),
+            )
         }
 
     @Test
@@ -136,7 +139,10 @@ class PhoneDeliveryPeersTest {
         runTest {
             link(plan = LinkPlan(LinkMode.PAIR))
             links.deferAccountLink("watch", plan, at = 2)
-            assertEquals(context.copy(mode = LinkMode.PAIR, accountId = null, serverOrigin = null), peers.current("watch"))
+            assertEquals(
+                context.copy(mode = LinkMode.PAIR, accountId = null, serverOrigin = null),
+                peers.current("watch"),
+            )
         }
 
     @Test

@@ -63,7 +63,12 @@ internal suspend fun PasskeyApiClient.requestUpdateAccountProfileFields(
     try {
         val baseUrl = getBaseUrl()
         val updateRequest =
-            UpdateAccountProfileRequest(displayName = displayName, username = username, bio = bio, originalBio = originalBio)
+            UpdateAccountProfileRequest(
+                displayName = displayName,
+                username = username,
+                bio = bio,
+                originalBio = originalBio,
+            )
         val response =
             httpClient.put("$baseUrl$AUTH_PATH/me") {
                 contentType(ContentType.Application.Json)

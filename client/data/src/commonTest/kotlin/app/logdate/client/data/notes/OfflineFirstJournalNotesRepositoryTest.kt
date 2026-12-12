@@ -264,7 +264,10 @@ class OfflineFirstJournalNotesRepositoryTest {
     fun `a page reads only the rows that can appear on it`() =
         runTest {
             val start = Clock.System.now()
-            val texts = List(4) { createTestTextNote().copy(content = "Text $it", creationTimestamp = start + (it * 2).seconds) }
+            val texts =
+                List(4) {
+                    createTestTextNote().copy(content = "Text $it", creationTimestamp = start + (it * 2).seconds)
+                }
             val images = List(4) { createTestImageNote().copy(creationTimestamp = start + (it * 2 + 1).seconds) }
             texts.forEach { textNoteDao.addNote(it.toEntity()) }
             images.forEach { imageNoteDao.addNote(it.toEntity()) }
@@ -534,8 +537,9 @@ class OfflineFirstJournalNotesRepositoryTest {
                 createRepository(
                     imageNoteDao =
                         object : ImageNoteDao by FakeImageNoteDao() {
-                            override suspend fun addNote(note: app.logdate.client.database.entities.ImageNoteEntity): Unit =
-                                throw IllegalStateException("image note write failed")
+                            override suspend fun addNote(
+                                note: app.logdate.client.database.entities.ImageNoteEntity,
+                            ): Unit = throw IllegalStateException("image note write failed")
                         },
                     transactionManager = IndexedMediaRollbackTransactionManager(indexedMediaRepository),
                 )
@@ -822,7 +826,9 @@ class OfflineFirstJournalNotesRepositoryTest {
             val recorded = mutableListOf<String>()
             val journal = MediaReclamationJournal { reference -> recorded += reference }
             val local = createRepository(mediaReclamation = journal)
-            val note = createTestImageNote().copy(mediaRef = "file:///data/user/0/studio.hypertext.logdate/files/media/owned.jpg")
+            val note =
+                createTestImageNote()
+                    .copy(mediaRef = "file:///data/user/0/studio.hypertext.logdate/files/media/owned.jpg")
             imageNoteDao.addNote(note.toEntity())
 
             local.remove(note)
@@ -833,8 +839,11 @@ class OfflineFirstJournalNotesRepositoryTest {
     @Test
     fun `failed media candidate write prevents note deletion`() =
         runTest {
-            val local = createRepository(mediaReclamation = MediaReclamationJournal { error("Candidate storage failed") })
-            val note = createTestImageNote().copy(mediaRef = "file:///data/user/0/studio.hypertext.logdate/files/media/owned.jpg")
+            val local =
+                createRepository(mediaReclamation = MediaReclamationJournal { error("Candidate storage failed") })
+            val note =
+                createTestImageNote()
+                    .copy(mediaRef = "file:///data/user/0/studio.hypertext.logdate/files/media/owned.jpg")
             imageNoteDao.addNote(note.toEntity())
 
             assertFailsWith<IllegalStateException> { local.remove(note) }

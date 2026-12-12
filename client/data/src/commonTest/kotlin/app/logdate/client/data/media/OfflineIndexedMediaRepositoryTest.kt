@@ -103,9 +103,11 @@ private class FakeIndexedMediaDao : IndexedMediaDao {
     val images = MutableStateFlow<List<IndexedImageEntity>>(emptyList())
     val videos = MutableStateFlow<List<IndexedVideoEntity>>(emptyList())
 
-    override fun getImageById(uid: Uuid): Flow<IndexedImageEntity?> = MutableStateFlow(images.value.firstOrNull { it.uid == uid })
+    override fun getImageById(uid: Uuid): Flow<IndexedImageEntity?> =
+        MutableStateFlow(images.value.firstOrNull { it.uid == uid })
 
-    override fun getVideoById(uid: Uuid): Flow<IndexedVideoEntity?> = MutableStateFlow(videos.value.firstOrNull { it.uid == uid })
+    override fun getVideoById(uid: Uuid): Flow<IndexedVideoEntity?> =
+        MutableStateFlow(videos.value.firstOrNull { it.uid == uid })
 
     override suspend fun getImageByUri(uri: String): IndexedImageEntity? = images.value.firstOrNull { it.uri == uri }
 

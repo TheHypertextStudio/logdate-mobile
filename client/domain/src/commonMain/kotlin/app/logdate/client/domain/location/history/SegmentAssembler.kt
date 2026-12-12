@@ -96,7 +96,8 @@ internal class SegmentAssembler(
                 if (between.any { center.distanceTo(it) > neighborhood }) break
                 if (center.distanceTo(stays[index].center(points)) <= effectiveRadius) sameSpot += stays[index]
             }
-            joined += DetectedStay(sameSpot.first().range.first..sameSpot.last().range.last, sameSpot.flatMap { it.anchors })
+            joined +=
+                DetectedStay(sameSpot.first().range.first..sameSpot.last().range.last, sameSpot.flatMap { it.anchors })
             first = stays.indexOf(sameSpot.last()) + 1
         }
         return joined
@@ -107,7 +108,10 @@ internal class SegmentAssembler(
         points: List<LocationObservation>,
         stays: List<DetectedStay>,
     ): List<SegmentPart> {
-        val visits = stays.map { SegmentPart(true, points.slice(it.range), it.anchors.map(points::get), confirmed = true) }.toMutableList()
+        val visits =
+            stays
+                .map { SegmentPart(true, points.slice(it.range), it.anchors.map(points::get), confirmed = true) }
+                .toMutableList()
         val travel = mutableListOf<List<LocationObservation>>()
         val (first, beforeFirst) = withEdge(visits.first(), points.subList(0, stays.first().range.first), before = true)
         visits[0] = first
@@ -120,7 +124,12 @@ internal class SegmentAssembler(
             visits[index + 1] = visits[index + 1].copy(precise = keptByNext + visits[index + 1].precise)
             travel += journey
         }
-        val (last, afterLast) = withEdge(visits.last(), points.subList(stays.last().range.last + 1, points.size), before = false)
+        val (last, afterLast) =
+            withEdge(
+                visits.last(),
+                points.subList(stays.last().range.last + 1, points.size),
+                before = false,
+            )
         visits[visits.lastIndex] = last
         travel += afterLast
         val journeys = travel.filter { it.isNotEmpty() }.map { SegmentPart(false, it) }
@@ -164,7 +173,8 @@ internal class SegmentAssembler(
         val stray = rest.size == 1 && !showsMovement(rest)
         val joined = if (stayedNearby) edge else kept
         val precise = if (before) joined + visit.precise else visit.precise + joined
-        val joinedVisit = visit.copy(precise = precise, vague = if (stray && !stayedNearby) visit.vague + rest else visit.vague)
+        val joinedVisit =
+            visit.copy(precise = precise, vague = if (stray && !stayedNearby) visit.vague + rest else visit.vague)
         return joinedVisit to if (stayedNearby || stray) emptyList() else rest
     }
 

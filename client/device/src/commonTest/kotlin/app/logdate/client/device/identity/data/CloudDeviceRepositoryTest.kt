@@ -59,7 +59,9 @@ class CloudDeviceRepositoryTest {
             client.use {
                 var latest = emptyList<DeviceInfo>()
                 backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-                    CloudDeviceRepository(AccountDeviceApi(it), sessions, cache).getAssociatedDevices().collect { latest = it }
+                    CloudDeviceRepository(AccountDeviceApi(it), sessions, cache).getAssociatedDevices().collect {
+                        latest = it
+                    }
                 }
                 runCurrent()
                 assertEquals(id, latest.single().id)
@@ -182,7 +184,9 @@ class CloudDeviceRepositoryTest {
             client.use {
                 var latest = emptyList<DeviceInfo>()
                 backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-                    CloudDeviceRepository(AccountDeviceApi(it), sessions, cache).getAssociatedDevices().collect { latest = it }
+                    CloudDeviceRepository(AccountDeviceApi(it), sessions, cache).getAssociatedDevices().collect {
+                        latest = it
+                    }
                 }
                 runCurrent()
                 assertEquals(id, latest.single().id)
@@ -217,7 +221,10 @@ class CloudDeviceRepositoryTest {
                     },
                 )
             online.use {
-                val devices = CloudDeviceRepository(AccountDeviceApi(it), sessions, cache).getAssociatedDevices().first { it.isNotEmpty() }
+                val devices =
+                    CloudDeviceRepository(AccountDeviceApi(it), sessions, cache).getAssociatedDevices().first {
+                        it.isNotEmpty()
+                    }
                 assertEquals(id, devices.single().id)
             }
             val offline = HttpClient(MockEngine { respond("", HttpStatusCode.ServiceUnavailable) })

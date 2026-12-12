@@ -136,7 +136,8 @@ abstract class LogDateAppFunctions :
         // The gatekeeper starts out as "no prompt needed" in every new process, so whether the app
         // lock is on comes from the setting itself.
         val appLockOn = preferences.userData.first().securityLevel != AppSecurityLevel.NONE
-        val unlocked = assistantUnlocked(appLockOn, authenticated = gatekeeper.authState.value == AppAuthState.AUTHENTICATED)
+        val unlocked =
+            assistantUnlocked(appLockOn, authenticated = gatekeeper.authState.value == AppAuthState.AUTHENTICATED)
         assistantReadRefusal(allowed, needed, unlocked)?.let { throw AppFunctionDeniedException(it.message) }
         return allowed
     }

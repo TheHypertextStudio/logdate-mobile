@@ -53,7 +53,15 @@ internal class RestoreDraftReconciler(
                 continue
             }
             if (!shouldOverwrite(existing?.lastModifiedAt, draft.updatedAt, strategy)) {
-                repository.compareAndSetDraftForRestore(id, existing, existing, recoveryScope, enqueue = false, recoveryId = recoveryId)
+                repository
+                    .compareAndSetDraftForRestore(
+                        id,
+                        existing,
+                        existing,
+                        recoveryScope,
+                        enqueue = false,
+                        recoveryId = recoveryId,
+                    )
                 continue
             }
             val decoded = decoder.decode(draft, existing)

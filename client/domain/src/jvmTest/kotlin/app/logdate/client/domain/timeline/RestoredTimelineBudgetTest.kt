@@ -55,7 +55,12 @@ class RestoredTimelineBudgetTest {
         val now = Instant.parse("2026-10-16T12:00:00Z")
         val first = JournalNote.Text(content = "a".repeat(firstLength), creationTimestamp = now, lastUpdated = now)
         val second = JournalNote.Text(content = "b".repeat(secondLength), creationTimestamp = now, lastUpdated = now)
-        val day = GetTimelineDayUseCase(summary, media, people, moments)(LocalDate(2026, 10, 16), listOf(first, second), emptyList())
+        val day =
+            GetTimelineDayUseCase(summary, media, people, moments)(
+                LocalDate(2026, 10, 16),
+                listOf(first, second),
+                emptyList(),
+            )
         coVerify(exactly = expectedCalls) { people(any(), any()) }
         assertEquals(2, day.entries.size)
         assertSame(first, day.entries.first())

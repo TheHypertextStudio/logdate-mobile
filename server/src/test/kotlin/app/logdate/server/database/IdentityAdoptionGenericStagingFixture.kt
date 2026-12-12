@@ -70,13 +70,17 @@ internal class IdentityAdoptionGenericFixture(
         limit: Long = Long.MAX_VALUE,
     ): IdentityAdoptionGenericCopy? {
         val digest = genericRequestDigest(value)
-        val ticket = assertNotNull(auth.actions.issue(current, IdentityAdoptionAction.STAGE_RECORDS, digest, auth.clock.now()))
+        val ticket =
+            assertNotNull(auth.actions.issue(current, IdentityAdoptionAction.STAGE_RECORDS, digest, auth.clock.now()))
         return store.put(current, ticket, auth.actionSignature(ticket, current), value, limit, auth.clock.now())
     }
 
     suspend fun read(value: IdentityAdoptionGenericRequest): IdentityAdoptionGenericCopy? {
         val ticket =
-            assertNotNull(auth.actions.issue(current, IdentityAdoptionAction.READ_STAGED, genericReadDigest(value), auth.clock.now()))
+            assertNotNull(
+                auth.actions
+                    .issue(current, IdentityAdoptionAction.READ_STAGED, genericReadDigest(value), auth.clock.now()),
+            )
         return store.read(current, ticket, auth.actionSignature(ticket, current), value, auth.clock.now())
     }
 
@@ -95,7 +99,9 @@ internal class IdentityAdoptionGenericFixture(
 
     suspend fun edit() {
         auth.source.blueskyTransaction {
-            createStatement().use { it.executeUpdate("UPDATE sync_content SET content = 'new opaque source',server_version = 8") }
+            createStatement().use {
+                it.executeUpdate("UPDATE sync_content SET content = 'new opaque source',server_version = 8")
+            }
         }
     }
 

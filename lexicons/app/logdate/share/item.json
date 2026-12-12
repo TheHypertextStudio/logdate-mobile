@@ -9,12 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "author",
-          "kind",
-          "subjects",
-          "sharedAt"
-        ],
+        "required": ["author", "kind", "subjects", "sharedAt"],
         "properties": {
           "author": {
             "type": "string",
@@ -22,14 +17,7 @@
           },
           "kind": {
             "type": "string",
-            "knownValues": [
-              "entry",
-              "day",
-              "journal",
-              "rewind",
-              "postcard",
-              "sticker"
-            ]
+            "knownValues": ["entry", "day", "journal", "rewind", "postcard", "sticker"]
           },
           "subjects": {
             "type": "array",

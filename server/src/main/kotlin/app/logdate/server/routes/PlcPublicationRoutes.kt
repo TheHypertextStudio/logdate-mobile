@@ -39,7 +39,15 @@ internal fun Route.plcPublicationRoutes(
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")
             val service = consent ?: return@post call.publicationDisabled()
             val prompt = service.begin(account.id) ?: return@post call.publicationUnavailable()
-            call.respond(PlcPublicationReviewResponse(prompt.reviewId.toString(), prompt.username, prompt.history, prompt.passkey))
+            call
+                .respond(
+                    PlcPublicationReviewResponse(
+                        prompt.reviewId.toString(),
+                        prompt.username,
+                        prompt.history,
+                        prompt.passkey,
+                    ),
+                )
         }
         post("/confirm", PlcPublicationDocs.confirm) {
             val account = resolveIdentityApiAccount(call, accounts, tokens) ?: return@post

@@ -69,7 +69,9 @@ abstract class GenerateConformanceFixtures : DefaultTask() {
         val output = outputDirectory.get().asFile.resolve(packageName.get().replace('.', '/'))
         output.deleteRecursively()
         output.mkdirs()
-        output.resolve("${objectName.get()}.kt").writeText(conformanceFixtureSource(packageName.get(), objectName.get(), files))
+        output
+            .resolve("${objectName.get()}.kt")
+            .writeText(conformanceFixtureSource(packageName.get(), objectName.get(), files))
     }
 }
 
@@ -93,7 +95,9 @@ fun conformanceFixtureSource(
         appendLine("    val names: List<String> get() = files.keys.toList()")
         appendLine()
         appendLine("    /** The text of the fixture file called [name], such as `sealed/padding.json`. */")
-        appendLine("    fun text(name: String): String = files[name] ?: error(\"No conformance fixture called \$name\")")
+        appendLine(
+            "    fun text(name: String): String = files[name] ?: error(\"No conformance fixture called \$name\")",
+        )
         appendLine("}")
     }
 

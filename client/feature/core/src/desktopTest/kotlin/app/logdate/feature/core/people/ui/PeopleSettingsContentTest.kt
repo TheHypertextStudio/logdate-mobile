@@ -35,8 +35,10 @@ class PeopleSettingsContentTest {
 
             onAllNodes(isToggleable()).assertCountEquals(0)
             onNodeWithText("Enable People").assertDoesNotExist()
-            onNodeWithText("built on this device from names in your entries and voice note transcripts", substring = true)
-                .assertIsDisplayed()
+            onNodeWithText(
+                "built on this device from names in your entries and voice note transcripts",
+                substring = true,
+            ).assertIsDisplayed()
             onNodeWithText("isn't synced or included in exports", substring = true).assertIsDisplayed()
             onNodeWithText("12 people in your list").assertIsDisplayed()
             onNodeWithText("3 names to review").assertIsDisplayed()
@@ -78,7 +80,8 @@ class PeopleSettingsContentTest {
             onNodeWithText(BROWSE).assertIsNotEnabled().performClick()
 
             assertEquals(0, browsed)
-            onNodeWithText("No one is in your list yet. Names you add from suggestions appear here.").assertIsDisplayed()
+            onNodeWithText("No one is in your list yet. Names you add from suggestions appear here.")
+                .assertIsDisplayed()
             onNodeWithText(REVIEW).assertDoesNotExist()
         }
 

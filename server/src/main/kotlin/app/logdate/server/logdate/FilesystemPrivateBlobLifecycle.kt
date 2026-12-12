@@ -63,7 +63,11 @@ internal class FilesystemPrivateBlobLifecycle(
         requirePrivateBlobOwner(owner)
         val blobId = privateBlobId(storagePath) ?: return null
         return locked(blobId) { path ->
-            if (attribute(path, PRIVATE_BLOB_OWNER) != owner || attribute(path, PRIVATE_BLOB_STATE) != "live") return@locked null
+            if (attribute(path, PRIVATE_BLOB_OWNER) != owner ||
+                attribute(path, PRIVATE_BLOB_STATE) != "live"
+            ) {
+                return@locked null
+            }
             // A previous publisher may have lost its acknowledgement while syncing the directory.
             forcePayload(path)
             syncDirectory(path.parent)
@@ -151,7 +155,8 @@ internal class FilesystemPrivateBlobLifecycle(
         owner: String,
         state: String,
     ) {
-        val view = requireNotNull(Files.getFileAttributeView(path, UserDefinedFileAttributeView::class.java, NOFOLLOW_LINKS))
+        val view =
+            requireNotNull(Files.getFileAttributeView(path, UserDefinedFileAttributeView::class.java, NOFOLLOW_LINKS))
         view.write(PRIVATE_BLOB_OWNER, ByteBuffer.wrap(owner.toByteArray(Charsets.US_ASCII)))
         view.write(PRIVATE_BLOB_STATE, ByteBuffer.wrap(state.toByteArray(Charsets.US_ASCII)))
     }
@@ -161,7 +166,8 @@ internal class FilesystemPrivateBlobLifecycle(
         key: String,
     ): String? {
         if (!Files.isRegularFile(path, NOFOLLOW_LINKS)) return null
-        val view = Files.getFileAttributeView(path, UserDefinedFileAttributeView::class.java, NOFOLLOW_LINKS) ?: return null
+        val view =
+            Files.getFileAttributeView(path, UserDefinedFileAttributeView::class.java, NOFOLLOW_LINKS) ?: return null
         return try {
             if (key !in view.list()) return null
             val size = view.size(key)

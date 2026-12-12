@@ -27,7 +27,8 @@ internal suspend fun IdentityAdoptionCopyContext.beginPrivateBlob(call: Applicat
     withOperation(call) { account, current, service ->
         val ingress = service.privateMedia ?: return@withOperation missing(call)
         val request = call.receiveAccountRequest<IdentityAdoptionMediaBeginRequest>(metrics) ?: return@withOperation
-        val operation = expected(account, current, request.expected, request.phase) ?: return@withOperation changed(call)
+        val operation =
+            expected(account, current, request.expected, request.phase) ?: return@withOperation changed(call)
         val challenge =
             finalizationChallenge(
                 request.challenge,
@@ -35,8 +36,16 @@ internal suspend fun IdentityAdoptionCopyContext.beginPrivateBlob(call: Applicat
                 request.signature,
             ) ?: return@withOperation invalid(call)
         val value = request.upload
-        val upload = IdentityAdoptionMediaUpload(value.uploadId, value.source.domain(), value.sourceDigest, value.cid, value.size)
-        val receipt = ingress.begin(operation, challenge, request.signature, upload) ?: return@withOperation changed(call)
+        val upload =
+            IdentityAdoptionMediaUpload(
+                value.uploadId,
+                value.source.domain(),
+                value.sourceDigest,
+                value.cid,
+                value.size,
+            )
+        val receipt =
+            ingress.begin(operation, challenge, request.signature, upload) ?: return@withOperation changed(call)
         val view = view(call, operation) ?: return@withOperation
         call.respond(IdentityAdoptionMediaUploadResponse(true, IdentityAdoptionMediaUploadData(view, receipt.wire())))
     }
@@ -50,7 +59,8 @@ internal suspend fun IdentityAdoptionCopyContext.writePrivateBlob(call: Applicat
                 ?.toLongOrNull()
                 ?.takeIf { it in 0..IDENTITY_ADOPTION_MAX_BLOB_BYTES }
                 ?: return@withOperation invalid(call)
-        val operation = expected(account, current, request.expected, request.phase) ?: return@withOperation changed(call)
+        val operation =
+            expected(account, current, request.expected, request.phase) ?: return@withOperation changed(call)
         val challenge =
             finalizationChallenge(
                 request.challenge,
@@ -87,7 +97,10 @@ internal suspend fun IdentityAdoptionCopyContext.writePrivateBlob(call: Applicat
                     input,
                 ) ?: return@withOperation changed(call)
             val view = view(call, operation) ?: return@withOperation
-            call.respond(IdentityAdoptionMediaUploadResponse(true, IdentityAdoptionMediaUploadData(view, receipt.wire())))
+            call
+                .respond(
+                    IdentityAdoptionMediaUploadResponse(true, IdentityAdoptionMediaUploadData(view, receipt.wire())),
+                )
         } finally {
             slot.release()
         }
@@ -97,14 +110,17 @@ internal suspend fun IdentityAdoptionCopyContext.verifyPrivateBlob(call: Applica
     withOperation(call) { account, current, service ->
         val ingress = service.privateMedia ?: return@withOperation missing(call)
         val request = call.receiveAccountRequest<IdentityAdoptionMediaUploadProof>(metrics) ?: return@withOperation
-        val operation = expected(account, current, request.expected, request.phase) ?: return@withOperation changed(call)
+        val operation =
+            expected(account, current, request.expected, request.phase) ?: return@withOperation changed(call)
         val challenge =
             finalizationChallenge(
                 request.challenge,
                 IdentityAdoptionAction.READ_STAGED,
                 request.signature,
             ) ?: return@withOperation invalid(call)
-        val media = ingress.verify(operation, challenge, request.signature, request.uploadId) ?: return@withOperation changed(call)
+        val media =
+            ingress.verify(operation, challenge, request.signature, request.uploadId)
+                ?: return@withOperation changed(call)
         val view = view(call, operation) ?: return@withOperation
         call.respond(
             IdentityAdoptionMediaResponse(
@@ -128,11 +144,14 @@ internal suspend fun IdentityAdoptionCopyContext.discardPrivateBlob(call: Applic
     withOperation(call) { account, current, service ->
         val ingress = service.privateMedia ?: return@withOperation missing(call)
         val request = call.receiveAccountRequest<IdentityAdoptionMediaUploadProof>(metrics) ?: return@withOperation
-        val operation = expected(account, current, request.expected, request.phase) ?: return@withOperation changed(call)
+        val operation =
+            expected(account, current, request.expected, request.phase) ?: return@withOperation changed(call)
         val challenge =
             finalizationChallenge(request.challenge, IdentityAdoptionAction.BEGIN_BLOB, request.signature)
                 ?: return@withOperation invalid(call)
-        val receipt = ingress.discard(operation, challenge, request.signature, request.uploadId) ?: return@withOperation changed(call)
+        val receipt =
+            ingress.discard(operation, challenge, request.signature, request.uploadId)
+                ?: return@withOperation changed(call)
         val view = view(call, operation) ?: return@withOperation
         call.respond(IdentityAdoptionMediaUploadResponse(true, IdentityAdoptionMediaUploadData(view, receipt.wire())))
     }
@@ -141,7 +160,8 @@ internal suspend fun IdentityAdoptionCopyContext.readPrivateBlob(call: Applicati
     withOperation(call) { account, current, service ->
         val ingress = service.privateMedia ?: return@withOperation missing(call)
         val request = call.receiveAccountRequest<IdentityAdoptionMediaUploadProof>(metrics) ?: return@withOperation
-        val operation = expected(account, current, request.expected, request.phase) ?: return@withOperation changed(call)
+        val operation =
+            expected(account, current, request.expected, request.phase) ?: return@withOperation changed(call)
         val challenge =
             finalizationChallenge(
                 request.challenge,
@@ -180,4 +200,5 @@ private fun uploadProof(call: ApplicationCall): IdentityAdoptionMediaUploadProof
     }.getOrNull()
 }
 
-private fun IdentityAdoptionPrivateMediaReceipt.wire() = IdentityAdoptionMediaUploadReceiptView(uploadId, generation, cid, size, state)
+private fun IdentityAdoptionPrivateMediaReceipt.wire() =
+    IdentityAdoptionMediaUploadReceiptView(uploadId, generation, cid, size, state)

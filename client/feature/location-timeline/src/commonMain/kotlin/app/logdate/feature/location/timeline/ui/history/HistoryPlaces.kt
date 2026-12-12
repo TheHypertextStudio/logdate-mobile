@@ -168,7 +168,11 @@ private fun HistoryPlaceRow(
                 if (thumbnailUri != null) {
                     HistoryMemoryThumbnail(thumbnailUri, shownImage.kind == HistoryMemoryKind.Video, 48.dp)
                 } else {
-                    Surface(Modifier.size(48.dp), shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                    Surface(
+                        Modifier.size(48.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                    ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(categoryIcon(category), null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
                         }

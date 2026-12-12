@@ -270,7 +270,8 @@ interface LogDateCollectionsRepository {
         userId: UUID,
         entry: LogDateEntry,
         respectTombstones: Boolean,
-    ): ConditionalCreate<LogDateEntry> = entryState(userId, entry.id).createUnlessTaken(respectTombstones) { upsertEntry(userId, entry) }
+    ): ConditionalCreate<LogDateEntry> =
+        entryState(userId, entry.id).createUnlessTaken(respectTombstones) { upsertEntry(userId, entry) }
 
     /** Writes [journal] only if no live journal holds its ID. See [createEntryIfAbsent]. */
     suspend fun createJournalIfAbsent(
@@ -286,7 +287,8 @@ interface LogDateCollectionsRepository {
         associations: List<LogDateAssociation>,
     ): AssociationCreateResults {
         val live = listAssociations(userId).mapTo(mutableSetOf()) { LogDateAssociationRef(it.journalId, it.entryId) }
-        val tombstones = associationChanges(userId, since = 0L, limit = Int.MAX_VALUE).deletions.associateBy { it.association }
+        val tombstones =
+            associationChanges(userId, since = 0L, limit = Int.MAX_VALUE).deletions.associateBy { it.association }
         val existing = mutableListOf<LogDateAssociationRef>()
         val deleted = mutableListOf<LogDateAssociationDeletion>()
         val fresh = mutableListOf<LogDateAssociation>()

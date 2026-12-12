@@ -18,7 +18,8 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class WorkspaceRouteFrameTest {
     @Test
-    fun readingCollectionBoundsSurfaceAndAlignsSearchWithContent() = verify(PanelConstraints.ReadingCollection, 560f, 32f)
+    fun readingCollectionBoundsSurfaceAndAlignsSearchWithContent() =
+        verify(PanelConstraints.ReadingCollection, 560f, 32f)
 
     @Test
     fun existingReadingRoutesKeepTheirFullWorkingSurface() = verify(PanelConstraints.Reading, 1248f, 16f)

@@ -50,7 +50,13 @@ class DraftCustodyTransactionTest {
                 repository.saveDraftFromSync(scoped)
                 val source = scoped.copy(blocks = listOf(custodyBlock("Accepted conflicting source")))
                 storage.putStringOrThrow("editor_drafts_anonymous", Json.encodeToString(listOf(source)))
-                metadata.enqueuePendingForScope(scoped.id.toString(), EntityType.DRAFT, PendingOperation.UPDATE, UploadScope(OWNER, ORIGIN))
+                metadata
+                    .enqueuePendingForScope(
+                        scoped.id.toString(),
+                        EntityType.DRAFT,
+                        PendingOperation.UPDATE,
+                        UploadScope(OWNER, ORIGIN),
+                    )
                 val recoveredIds = mutableListOf<String>()
                 assertFailsWith<IllegalStateException> {
                     transactions.withTransaction {
@@ -68,7 +74,12 @@ class DraftCustodyTransactionTest {
                 assertEquals(2, repository.getAllDraftsForSync().size)
                 assertTrue(metadata.getPendingUploads(EntityType.DRAFT).any { it.entityId == recoveredIds.single() })
                 assertTrue(marker.hasEnqueuedDraftScope(OWNER, ORIGIN))
-                assertTrue(ArchiveDraftStorageState.decode(Json, storage.getStringOrThrow("editor_drafts_anonymous")).drafts.isEmpty())
+                assertTrue(
+                    ArchiveDraftStorageState
+                        .decode(Json, storage.getStringOrThrow("editor_drafts_anonymous"))
+                        .drafts
+                        .isEmpty(),
+                )
             } finally {
                 database.close()
                 Files.deleteIfExists(file)

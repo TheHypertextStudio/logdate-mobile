@@ -44,7 +44,8 @@ class PublicRepoListingTest {
                 object : PublicRepoGate {
                     override suspend fun mayShow(did: studio.hypertext.atproto.identity.AtprotoDid) = true
 
-                    override suspend fun standing(did: studio.hypertext.atproto.identity.AtprotoDid): RepoStanding? = RepoStanding.Active
+                    override suspend fun standing(did: studio.hypertext.atproto.identity.AtprotoDid): RepoStanding? =
+                        RepoStanding.Active
                 },
             policy = PublicRepoPolicy(),
             blocks = InMemoryRepoBlockStore(),
@@ -79,7 +80,8 @@ class PublicRepoListingTest {
     @Test
     fun `the work for one call is bounded however many candidates cannot be shown`() =
         runBlocking<Unit> {
-            val directory = CountingDirectory((1..5000).map { candidate("did:web:a${it.toString().padStart(5, '0')}.example.com") })
+            val directory =
+                CountingDirectory((1..5000).map { candidate("did:web:a${it.toString().padStart(5, '0')}.example.com") })
 
             val page = access(directory).listRepos(cursor = null, limit = 20)
 

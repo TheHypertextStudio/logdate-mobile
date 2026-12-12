@@ -58,7 +58,11 @@ internal fun Route.journalRoutes(
             try {
                 call.respond(collectionsRepository.merge(userId, journalId, request))
             } catch (_: JournalMergeDestinationMissingException) {
-                call.respond(HttpStatusCode.NotFound, error("MERGE_DESTINATION_MISSING", "Merge destination is unavailable"))
+                call
+                    .respond(
+                        HttpStatusCode.NotFound,
+                        error("MERGE_DESTINATION_MISSING", "Merge destination is unavailable"),
+                    )
             } catch (conflict: JournalMergeConflictException) {
                 call.respond(HttpStatusCode.Conflict, error("MERGE_CONFLICT", conflict.message.orEmpty()))
             } catch (invalid: IllegalArgumentException) {
@@ -79,7 +83,9 @@ internal fun Route.journalRoutes(
                         error("VALIDATION_ERROR", "Request body id must match path journalId"),
                     )
                 }
-                collectionsRepository.journalMergeDestination(userId, journalId)?.let { throw JournalMergedException(it) }
+                collectionsRepository.journalMergeDestination(userId, journalId)?.let {
+                    throw JournalMergedException(it)
+                }
                 val journal =
                     LogDateJournal(
                         id = journalId,
@@ -93,7 +99,9 @@ internal fun Route.journalRoutes(
                 val strictCreate = call.isStrictCreate()
                 if (strictCreate || call.isCreateOnly()) {
                     call.respondConditionalCreate(
-                        outcome = collectionsRepository.createJournalIfAbsent(userId, journal, respectTombstones = strictCreate),
+                        outcome =
+                            collectionsRepository
+                                .createJournalIfAbsent(userId, journal, respectTombstones = strictCreate),
                         noun = "journal",
                         location = "/api/v1/journals/$journalId",
                     ) { JournalUploadResponse(journalId, it.version, it.lastUpdated) }
@@ -125,7 +133,11 @@ internal fun Route.journalRoutes(
                 )
             } catch (_: StaleWriteException) {
                 metrics.recordConflict()
-                call.respond(HttpStatusCode.Conflict, error("DELETION_CONFLICT", "This item was deleted; keep the edit for review"))
+                call
+                    .respond(
+                        HttpStatusCode.Conflict,
+                        error("DELETION_CONFLICT", "This item was deleted; keep the edit for review"),
+                    )
             } finally {
                 metrics.recordOperation(METRIC_JOURNAL_UPLOAD, System.currentTimeMillis() - start, success)
             }
@@ -179,7 +191,9 @@ internal fun Route.journalRoutes(
                 val userId = extractSyncUserId(call, accessTokenVerifier, storageModes) ?: return@patch
                 val journalId = call.requiredPathParam("journalId")
                 val req = call.receive<JournalUpdateRequest>()
-                collectionsRepository.journalMergeDestination(userId, journalId)?.let { throw JournalMergedException(it) }
+                collectionsRepository.journalMergeDestination(userId, journalId)?.let {
+                    throw JournalMergedException(it)
+                }
                 val existing = collectionsRepository.getJournal(userId, journalId)
                 if (req.isOutdated(existing?.version)) {
                     metrics.recordConflict()
@@ -219,7 +233,11 @@ internal fun Route.journalRoutes(
                 )
             } catch (_: StaleWriteException) {
                 metrics.recordConflict()
-                call.respond(HttpStatusCode.Conflict, error("DELETION_CONFLICT", "This item was deleted; keep the edit for review"))
+                call
+                    .respond(
+                        HttpStatusCode.Conflict,
+                        error("DELETION_CONFLICT", "This item was deleted; keep the edit for review"),
+                    )
             } finally {
                 metrics.recordOperation(METRIC_JOURNAL_UPDATE, System.currentTimeMillis() - start, success)
             }
@@ -300,7 +318,12 @@ internal fun Route.associationRoutes(
                             existing = results.existing.map { AssociationDeleteItem(it.journalId, it.entryId) },
                             deleted =
                                 results.deleted.map {
-                                    AssociationDeletion(it.association.journalId, it.association.entryId, it.deletedAt, it.serverVersion)
+                                    AssociationDeletion(
+                                        it.association.journalId,
+                                        it.association.entryId,
+                                        it.deletedAt,
+                                        it.serverVersion,
+                                    )
                                 },
                         ),
                     )
@@ -312,7 +335,11 @@ internal fun Route.associationRoutes(
                 success = true
             } catch (_: StaleWriteException) {
                 metrics.recordConflict()
-                call.respond(HttpStatusCode.Conflict, error("DELETION_CONFLICT", "This item was deleted; keep the edit for review"))
+                call
+                    .respond(
+                        HttpStatusCode.Conflict,
+                        error("DELETION_CONFLICT", "This item was deleted; keep the edit for review"),
+                    )
             } finally {
                 metrics.recordOperation(METRIC_ASSOCIATION_UPLOAD, System.currentTimeMillis() - start, success)
             }
@@ -368,7 +395,11 @@ internal fun Route.associationRoutes(
                 success = true
             } catch (_: StaleWriteException) {
                 metrics.recordConflict()
-                call.respond(HttpStatusCode.Conflict, error("DELETION_CONFLICT", "This item was deleted; keep the edit for review"))
+                call
+                    .respond(
+                        HttpStatusCode.Conflict,
+                        error("DELETION_CONFLICT", "This item was deleted; keep the edit for review"),
+                    )
             } finally {
                 metrics.recordOperation(METRIC_ASSOCIATION_UPLOAD, System.currentTimeMillis() - start, success)
             }

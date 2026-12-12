@@ -9,12 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "rewind",
-          "promptKey",
-          "response",
-          "createdAt"
-        ],
+        "required": ["rewind", "promptKey", "response", "createdAt"],
         "properties": {
           "rewind": {
             "type": "ref",

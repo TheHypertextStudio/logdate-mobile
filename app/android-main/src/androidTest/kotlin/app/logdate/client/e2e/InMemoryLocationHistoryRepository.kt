@@ -49,7 +49,8 @@ class InMemoryLocationHistoryRepository : LocationHistoryRepository {
 
     override fun observeLocationHistory(): Flow<List<LocationHistoryItem>> = flowOf(sortedLocationHistory())
 
-    override suspend fun getRecentLocationHistory(limit: Int): List<LocationHistoryItem> = sortedLocationHistory().take(limit)
+    override suspend fun getRecentLocationHistory(limit: Int): List<LocationHistoryItem> =
+        sortedLocationHistory().take(limit)
 
     override suspend fun getLocationHistoryBetween(
         startTime: Instant,
@@ -61,7 +62,8 @@ class InMemoryLocationHistoryRepository : LocationHistoryRepository {
 
     override suspend fun getLastLocation(): LocationHistoryItem? = locationHistory.maxByOrNull { it.timestamp }
 
-    override fun observeLastLocation(): Flow<LocationHistoryItem?> = flowOf(locationHistory.maxByOrNull { it.timestamp })
+    override fun observeLastLocation(): Flow<LocationHistoryItem?> =
+        flowOf(locationHistory.maxByOrNull { it.timestamp })
 
     override suspend fun logLocation(
         location: Location,

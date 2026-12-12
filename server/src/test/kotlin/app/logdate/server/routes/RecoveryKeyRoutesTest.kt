@@ -70,7 +70,10 @@ class RecoveryKeyRoutesTest {
             assertEquals(HttpStatusCode.OK, prepared.status)
             val data = json.decodeFromString<PrepareIdentityRecoveryResponse>(prepared.bodyAsText()).data
             assertEquals(server.recoveryDidKey, data.recoveryDidKey)
-            assertTrue(data.unsignedOperationJson.contains(""""rotationKeys":["${server.recoveryDidKey}","${data.nextPublicKeyDidKey}"]"""))
+            assertTrue(
+                data.unsignedOperationJson
+                    .contains(""""rotationKeys":["${server.recoveryDidKey}","${data.nextPublicKeyDidKey}"]"""),
+            )
 
             val completed = client.complete(server, data.preparedKey, server.sign(data.signingPayloadBase64Url))
 
@@ -78,7 +81,9 @@ class RecoveryKeyRoutesTest {
             val installed = json.decodeFromString<ImportSigningKeyResponse>(completed.bodyAsText()).data
             assertEquals(data.nextPublicKeyDidKey, installed.publicKeyDidKey)
             val history =
-                client.get("/api/v1/identity/plc/operations") { header(HttpHeaders.Authorization, "Bearer ${server.accessToken}") }
+                client.get("/api/v1/identity/plc/operations") {
+                    header(HttpHeaders.Authorization, "Bearer ${server.accessToken}")
+                }
             val operations = json.decodeFromString<HostedPlcOperationsResponse>(history.bodyAsText()).data
             assertEquals(3, operations.size)
             assertEquals(operations[1].cid, operations[2].prevCid)
@@ -90,7 +95,8 @@ class RecoveryKeyRoutesTest {
             val server = installServer(recoveryKeysEnabled = true)
             client.register(server)
             val first = json.decodeFromString<PrepareIdentityRecoveryResponse>(client.prepare(server).bodyAsText()).data
-            val second = json.decodeFromString<PrepareIdentityRecoveryResponse>(client.prepare(server).bodyAsText()).data
+            val second =
+                json.decodeFromString<PrepareIdentityRecoveryResponse>(client.prepare(server).bodyAsText()).data
             client.complete(server, first.preparedKey, server.sign(first.signingPayloadBase64Url))
 
             val stale = client.complete(server, second.preparedKey, server.sign(second.signingPayloadBase64Url))
@@ -104,11 +110,18 @@ class RecoveryKeyRoutesTest {
         testApplication {
             val server = installServer(recoveryKeysEnabled = true)
             client.register(server)
-            val prepared = json.decodeFromString<PrepareIdentityRecoveryResponse>(client.prepare(server).bodyAsText()).data
+            val prepared =
+                json.decodeFromString<PrepareIdentityRecoveryResponse>(client.prepare(server).bodyAsText()).data
             val stranger = server.signingKeys.generateKeyPair(EcCurve.P256)
 
             val blank = client.complete(server, prepared.preparedKey, " ")
-            val wrongKey = client.complete(server, prepared.preparedKey, sign(stranger.privateKeyPkcs8, prepared.signingPayloadBase64Url))
+            val wrongKey =
+                client
+                    .complete(
+                        server,
+                        prepared.preparedKey,
+                        sign(stranger.privateKeyPkcs8, prepared.signingPayloadBase64Url),
+                    )
 
             assertEquals(HttpStatusCode.BadRequest, blank.status)
             assertEquals("SIGNATURE_REQUIRED", blank.errorCode())
@@ -169,8 +182,16 @@ class RecoveryKeyRoutesTest {
             assertEquals(HttpStatusCode.Forbidden, replace.status)
             assertEquals("STEP_UP_REQUIRED", replace.errorCode())
 
-            val prepared = json.decodeFromString<PrepareIdentityRecoveryResponse>(client.prepare(server).bodyAsText()).data
-            val complete = client.complete(server, prepared.preparedKey, server.sign(prepared.signingPayloadBase64Url), stepUp = null)
+            val prepared =
+                json.decodeFromString<PrepareIdentityRecoveryResponse>(client.prepare(server).bodyAsText()).data
+            val complete =
+                client
+                    .complete(
+                        server,
+                        prepared.preparedKey,
+                        server.sign(prepared.signingPayloadBase64Url),
+                        stepUp = null,
+                    )
             assertEquals(HttpStatusCode.Forbidden, complete.status)
             assertEquals("STEP_UP_REQUIRED", complete.errorCode())
         }
@@ -250,9 +271,14 @@ class RecoveryKeyRoutesTest {
             val replaced = client.replace(server, replacement)
 
             assertEquals(HttpStatusCode.OK, replaced.status)
-            assertEquals(replacement, json.decodeFromString<RegisterPlcRecoveryKeyResponse>(replaced.bodyAsText()).data.recoveryDidKey)
+            assertEquals(
+                replacement,
+                json.decodeFromString<RegisterPlcRecoveryKeyResponse>(replaced.bodyAsText()).data.recoveryDidKey,
+            )
             val history =
-                client.get("/api/v1/identity/plc/operations") { header(HttpHeaders.Authorization, "Bearer ${server.accessToken}") }
+                client.get("/api/v1/identity/plc/operations") {
+                    header(HttpHeaders.Authorization, "Bearer ${server.accessToken}")
+                }
             val operations = json.decodeFromString<HostedPlcOperationsResponse>(history.bodyAsText()).data
             assertEquals(3, operations.size)
             assertTrue(operations.last().operationJson.contains("\"rotationKeys\":[\"$replacement\","))
@@ -374,7 +400,15 @@ class RecoveryKeyRoutesTest {
             )
         val account =
             kotlinx.coroutines.runBlocking {
-                accounts.save(Account(id = Uuid.random(), username = "alice", displayName = "Alice", createdAt = Clock.System.now()))
+                accounts
+                    .save(
+                        Account(
+                            id = Uuid.random(),
+                            username = "alice",
+                            displayName = "Alice",
+                            createdAt = Clock.System.now(),
+                        ),
+                    )
             }
         application {
             install(ContentNegotiation) { json(json) }
@@ -494,7 +528,12 @@ class RecoveryKeyRoutesTest {
         val FRESH_STEP_UP =
             PasskeyStepUpProof(
                 challenge = "fresh",
-                credential = PasskeyAssertionResponse("fresh", "fresh", PasskeyAssertionAuthenticatorResponse("", "", "", "")),
+                credential =
+                    PasskeyAssertionResponse(
+                        "fresh",
+                        "fresh",
+                        PasskeyAssertionAuthenticatorResponse("", "", "", ""),
+                    ),
             )
 
         fun sign(

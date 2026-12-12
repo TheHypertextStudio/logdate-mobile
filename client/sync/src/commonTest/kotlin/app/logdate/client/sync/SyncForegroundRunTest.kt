@@ -54,7 +54,8 @@ class SyncForegroundRunTest {
     fun `a quick authentication failure is returned without announcing an upload`() =
         runTest {
             var notifications = 0
-            val failure = SyncResult(false, errors = listOf(SyncError(SyncErrorType.AUTHENTICATION_ERROR, "Sign in required")))
+            val failure =
+                SyncResult(false, errors = listOf(SyncError(SyncErrorType.AUTHENTICATION_ERROR, "Sign in required")))
             val result =
                 withSyncForegroundRun(MutableStateFlow(status()), {
                     notifications++

@@ -104,14 +104,23 @@ class IdentityAdoptionPasskeysTest {
             val action = IdentityAdoptionPasskeys(web)
             val decision = Uuid.random()
             val challenge = action.begin(account, decision).challenge
-            assertFalse(action.verify(account, decision, PasskeyStepUpProof(challenge, key.assert(challenge, tamperSignature = true))))
+            assertFalse(
+                action
+                    .verify(
+                        account,
+                        decision,
+                        PasskeyStepUpProof(challenge, key.assert(challenge, tamperSignature = true)),
+                    ),
+            )
             assertFalse(action.verify(account, decision, PasskeyStepUpProof(challenge, key.assert(challenge))))
         }
 
     @Test
     fun anAccountWithoutARegisteredPasskeyCannotStartTheCeremony() =
         runBlocking<Unit> {
-            assertFailsWith<IllegalStateException> { IdentityAdoptionPasskeys(service()).begin(Uuid.random(), Uuid.random()) }
+            assertFailsWith<IllegalStateException> {
+                IdentityAdoptionPasskeys(service()).begin(Uuid.random(), Uuid.random())
+            }
         }
 
     @Test

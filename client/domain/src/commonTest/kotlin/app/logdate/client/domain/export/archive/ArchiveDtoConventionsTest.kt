@@ -132,7 +132,11 @@ class ArchiveDtoConventionsTest {
         fun <T> roundTrip(
             serializer: KSerializer<T>,
             value: T,
-        ) = assertEquals(value, ArchiveJson.document.decodeFromString(serializer, ArchiveJson.document.encodeToString(serializer, value)))
+        ) = assertEquals(
+            value,
+            ArchiveJson.document
+                .decodeFromString(serializer, ArchiveJson.document.encodeToString(serializer, value)),
+        )
 
         roundTrip(ArchiveManifest.serializer(), ArchiveSamples.manifest)
         roundTrip(ArchiveJournalFile.serializer(), ArchiveSamples.journalFile)
@@ -148,7 +152,9 @@ class ArchiveDtoConventionsTest {
     fun `an unsafe media path in a file makes it unreadable`() {
         val hostile = """{"status":"included","path":"../../etc/passwd","mediaType":"image/jpeg"}"""
 
-        val failure = runCatching { ArchiveJson.document.decodeFromString(ArchiveMediaRef.serializer(), hostile) }.exceptionOrNull()
+        val failure =
+            runCatching { ArchiveJson.document.decodeFromString(ArchiveMediaRef.serializer(), hostile) }
+                .exceptionOrNull()
 
         assertTrue(failure != null, "an archive with a path outside the archive must not be readable")
     }

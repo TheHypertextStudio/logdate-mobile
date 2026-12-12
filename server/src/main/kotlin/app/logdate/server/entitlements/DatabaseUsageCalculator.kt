@@ -23,9 +23,11 @@ import java.util.UUID
 class DatabaseUsageCalculator(
     private val database: Database,
 ) : UsageCalculator {
-    override suspend fun storageBytes(accountId: UUID): Long = totals(accountId).let { it.spaceBytes + it.mediaBytes + it.backupBytes }
+    override suspend fun storageBytes(accountId: UUID): Long =
+        totals(accountId).let { it.spaceBytes + it.mediaBytes + it.backupBytes }
 
-    override suspend fun storageBytesOutsideSpaces(accountId: UUID): Long = totals(accountId).let { it.mediaBytes + it.backupBytes }
+    override suspend fun storageBytesOutsideSpaces(accountId: UUID): Long =
+        totals(accountId).let { it.mediaBytes + it.backupBytes }
 
     override suspend fun backupCount(accountId: UUID): Int =
         dbQuery(database) {
@@ -39,8 +41,11 @@ class DatabaseUsageCalculator(
     private suspend fun totals(accountId: UUID): StorageTotals =
         dbQuery(database) {
             AccountStorageUsageTable
-                .select(AccountStorageUsageTable.spaceBytes, AccountStorageUsageTable.mediaBytes, AccountStorageUsageTable.backupBytes)
-                .where { AccountStorageUsageTable.accountId eq accountId }
+                .select(
+                    AccountStorageUsageTable.spaceBytes,
+                    AccountStorageUsageTable.mediaBytes,
+                    AccountStorageUsageTable.backupBytes,
+                ).where { AccountStorageUsageTable.accountId eq accountId }
                 .singleOrNull()
                 ?.let {
                     StorageTotals(

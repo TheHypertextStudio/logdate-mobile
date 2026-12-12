@@ -46,7 +46,9 @@ data class SearchNarrowingOptions(
 
     /** True when any narrowing is chosen. */
     val anyChosen: Boolean
-        get() = types.any { it.selected } || people.any { it.selected } || places.any { it.selected } || years.any { it.selected }
+        get() =
+            types.any { it.selected } || people.any { it.selected } || places.any { it.selected } ||
+                years.any { it.selected }
 }
 
 private val typeOrder = SearchContentType.entries

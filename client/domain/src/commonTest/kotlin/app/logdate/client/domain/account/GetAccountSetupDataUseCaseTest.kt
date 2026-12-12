@@ -193,11 +193,13 @@ class GetAccountSetupDataUseCaseTest {
         override fun observeLong(
             key: String,
             defaultValue: Long,
-        ): Flow<Long> = longFlows.getOrPut(key) { MutableStateFlow((store[key] as? Long) ?: defaultValue) }.asStateFlow()
+        ): Flow<Long> =
+            longFlows.getOrPut(key) { MutableStateFlow((store[key] as? Long) ?: defaultValue) }.asStateFlow()
 
         override fun observeFloat(
             key: String,
             defaultValue: Float,
-        ): Flow<Float> = floatFlows.getOrPut(key) { MutableStateFlow((store[key] as? Float) ?: defaultValue) }.asStateFlow()
+        ): Flow<Float> =
+            floatFlows.getOrPut(key) { MutableStateFlow((store[key] as? Float) ?: defaultValue) }.asStateFlow()
     }
 }

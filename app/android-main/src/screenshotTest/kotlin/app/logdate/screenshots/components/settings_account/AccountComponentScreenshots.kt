@@ -44,7 +44,9 @@ fun AccountSettings_Default() {
             state =
                 AccountUiState.SignedIn(
                     header = AccountHeader(displayName = "Alex Rivera", username = "alex"),
-                    signIn = SignInSummary.Known(passkeyCount = 2, linkedProviders = listOf(LinkedSignInProvider.Kind.GOOGLE)),
+                    signIn =
+                        SignInSummary
+                            .Known(passkeyCount = 2, linkedProviders = listOf(LinkedSignInProvider.Kind.GOOGLE)),
                     hasRecoveryPhrase = true,
                     email = EmailRow(address = "alex@example.com", isVerified = true, canVerify = false),
                     server = ServerRow(name = "LogDate Cloud", host = "cloud.logdate.app", isLogDateCloud = true),
@@ -70,12 +72,30 @@ fun SignInMethods() {
                     SignInMethodsUiState.Loaded(
                         passkeys =
                             listOf(
-                                PasskeyRow("passkey-pixel", "Pixel 9", LocalDate(2026, 3, 12), LocalDate(2026, 9, 23), canRemove = true),
+                                PasskeyRow(
+                                    "passkey-pixel",
+                                    "Pixel 9",
+                                    LocalDate(2026, 3, 12),
+                                    LocalDate(2026, 9, 23),
+                                    canRemove = true,
+                                ),
                                 PasskeyRow("passkey-mac", "MacBook Pro", LocalDate(2026, 9, 22), null, canRemove = true),
-                                PasskeyRow("passkey-old", null, LocalDate(2025, 11, 2), LocalDate(2026, 1, 4), canRemove = true),
+                                PasskeyRow(
+                                    "passkey-old",
+                                    null,
+                                    LocalDate(2025, 11, 2),
+                                    LocalDate(2026, 1, 4),
+                                    canRemove = true,
+                                ),
                             ),
                         linkedProviders =
-                            listOf(LinkedProviderRow(LinkedSignInProvider.Kind.GOOGLE, "alex@example.com", LocalDate(2026, 9, 1))),
+                            listOf(
+                                LinkedProviderRow(
+                                    LinkedSignInProvider.Kind.GOOGLE,
+                                    "alex@example.com",
+                                    LocalDate(2026, 9, 1),
+                                ),
+                            ),
                         canAddPasskey = true,
                     ),
                 onBack = {},
@@ -96,7 +116,10 @@ fun SignInMethods_OnlyMethod() {
             SignInMethodsContent(
                 state =
                     SignInMethodsUiState.Loaded(
-                        passkeys = listOf(PasskeyRow("passkey-pixel", "Pixel 9", LocalDate(2026, 9, 23), null, canRemove = false)),
+                        passkeys =
+                            listOf(
+                                PasskeyRow("passkey-pixel", "Pixel 9", LocalDate(2026, 9, 23), null, canRemove = false),
+                            ),
                         linkedProviders = emptyList(),
                         canAddPasskey = true,
                     ),

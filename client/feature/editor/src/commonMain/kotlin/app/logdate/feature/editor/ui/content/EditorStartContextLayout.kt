@@ -36,7 +36,10 @@ internal fun EditorStartContextLayout(
     var contextHeight by remember { mutableIntStateOf(0) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val pickerHeight = (maxHeight - with(density) { contextHeight.toDp() }).coerceAtLeast(320.dp)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Box(
                 Modifier
                     .widthIn(max = 816.dp)

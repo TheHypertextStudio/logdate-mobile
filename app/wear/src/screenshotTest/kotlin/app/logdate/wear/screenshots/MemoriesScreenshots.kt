@@ -63,7 +63,14 @@ class MemoriesScreenshots {
     fun S04_MemoriesOnThisDayVoiceOnly() {
         MemoriesScene(
             MemoryCards(
-                onThisDay = OnThisDay(LocalDate(2024, 10, 3), yearsAgo = 2, leadMoment = walkMoment, momentCount = 1, summary = ""),
+                onThisDay =
+                    OnThisDay(
+                        LocalDate(2024, 10, 3),
+                        yearsAgo = 2,
+                        leadMoment = walkMoment,
+                        momentCount = 1,
+                        summary = "",
+                    ),
             ),
         )
     }

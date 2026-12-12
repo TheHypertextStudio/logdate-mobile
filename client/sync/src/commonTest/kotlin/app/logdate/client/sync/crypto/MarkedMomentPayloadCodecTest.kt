@@ -49,7 +49,8 @@ class MarkedMomentPayloadCodecTest {
         runTest {
             val codec = MarkedMomentPayloadCodec(cipher())
             for (state in MarkState.entries) {
-                val moment = mark.copy(state = state, location = null, heartRateBpm = null, resolvedNoteIds = emptySet())
+                val moment =
+                    mark.copy(state = state, location = null, heartRateBpm = null, resolvedNoteIds = emptySet())
                 assertEquals(moment, codec.decode(moment.id, 1, 3, codec.encode(moment)))
             }
         }

@@ -40,7 +40,9 @@ internal fun MarkContextBanner(
 ) {
     val marks: MarkedMomentRepository = koinInject()
     var resumeRevision by remember { mutableStateOf(0) }
-    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { resumeRevision += 1 }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        resumeRevision += 1
+    }
     val lookup by produceState<MarkContextLookup>(MarkContextLookup.Loading, markId, refreshKey, resumeRevision) {
         value =
             try {
@@ -91,7 +93,10 @@ fun MarkContextBannerContent(context: MarkedMoment) {
         text =
             stringResource(
                 Res.string.mark_context_label,
-                "${captured.date} ${captured.time.hour.toString().padStart(2, '0')}:${captured.time.minute.toString().padStart(2, '0')}",
+                "${captured.date} ${captured.time.hour.toString().padStart(2, '0')}:${captured.time.minute.toString().padStart(
+                    2,
+                    '0',
+                )}",
             ),
         capturedOnWatch = true,
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.sm),

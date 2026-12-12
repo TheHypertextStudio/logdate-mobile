@@ -38,13 +38,19 @@ class NativeRecoveryOwnerCasingTest {
             for (interrupt in listOf(false, true)) {
                 val directory = Files.createTempDirectory("native-owner-case").toFile()
                 try {
-                    val preferences = PreferenceDataStoreFactory.create(scope = backgroundScope) { File(directory, "main.preferences_pb") }
+                    val preferences =
+                        PreferenceDataStoreFactory.create(scope = backgroundScope) {
+                            File(directory, "main.preferences_pb")
+                        }
                     preferences.edit {
                         it[ownerKey] = raw
                         it[stringPreferencesKey("identity.canonical_owner_bound")] = "true"
                     }
                     val initial = preferences.data.first()
-                    val request = assertNotNull(nativeAccountRecoveryRequest(Uuid.random().toString(), Uuid.random().toString(), initial))
+                    val request =
+                        assertNotNull(
+                            nativeAccountRecoveryRequest(Uuid.random().toString(), Uuid.random().toString(), initial),
+                        )
                     val config = assertNotNull(nativeRestoreConfiguration(initial))
                     val inbox = NativeAccountRecoveryInbox(directory)
                     assertTrue(inbox.retain(request))

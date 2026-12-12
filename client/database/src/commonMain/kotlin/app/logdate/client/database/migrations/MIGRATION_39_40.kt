@@ -36,7 +36,10 @@ val MIGRATION_39_40 =
                 """.trimIndent(),
             )
             connection.execSQL("CREATE INDEX IF NOT EXISTS index_people_name ON people(name)")
-            connection.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_people_contact_lookup_key ON people(contact_lookup_key)")
+            connection
+                .execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS index_people_contact_lookup_key ON people(contact_lookup_key)",
+                )
             connection.execSQL("CREATE INDEX IF NOT EXISTS index_people_origin ON people(origin)")
         }
     }

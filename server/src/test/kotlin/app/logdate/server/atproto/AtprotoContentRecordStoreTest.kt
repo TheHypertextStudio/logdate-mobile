@@ -559,7 +559,9 @@ class AtprotoContentRecordStoreTest {
                 store.collectionsForDid("did:web:missing.logdate.app")
             }
             assertTrue(store.getRecord(unknownDidRecordId).isFailure)
-            assertTrue(store.listRecords(repo = unknownDidRecordId.repo, collection = unknownDidRecordId.collection).isFailure)
+            assertTrue(
+                store.listRecords(repo = unknownDidRecordId.repo, collection = unknownDidRecordId.collection).isFailure,
+            )
             assertTrue(store.putRecord(recordId = unknownDidRecordId, value = buildJsonObject {}).isFailure)
             assertTrue(store.deleteRecord(recordId = unknownDidRecordId).isFailure)
         }
@@ -604,8 +606,12 @@ class AtprotoContentRecordStoreTest {
         val syntheticCidClass = Class.forName("app.logdate.server.atproto.SyntheticCid")
         val instance = syntheticCidClass.getDeclaredField("INSTANCE").apply { isAccessible = true }.get(null)
 
-        val encodeVarint = syntheticCidClass.declaredMethod("encodeVarint", Int::class.javaPrimitiveType!!).apply { isAccessible = true }
-        val encodeBase32 = syntheticCidClass.declaredMethod("encodeBase32", ByteArray::class.java).apply { isAccessible = true }
+        val encodeVarint =
+            syntheticCidClass.declaredMethod("encodeVarint", Int::class.javaPrimitiveType!!).apply {
+                isAccessible = true
+            }
+        val encodeBase32 =
+            syntheticCidClass.declaredMethod("encodeBase32", ByteArray::class.java).apply { isAccessible = true }
 
         val encodedVarint = encodeVarint.invoke(instance, 300) as ByteArray
         val encodedEmpty = encodeBase32.invoke(instance, byteArrayOf()) as String

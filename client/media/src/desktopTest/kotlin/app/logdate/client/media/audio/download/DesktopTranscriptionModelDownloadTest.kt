@@ -90,18 +90,32 @@ class DesktopTranscriptionModelDownloadTest {
     fun waitingForUnpackingSpaceReusesTheCompleteArchiveEvenAfterRestart() {
         var freeBytes = 1_024L
         val transfers = AtomicInteger()
-        withServer(whisperArchive(contentSize = 100_000), { freeBytes }, { transfers.incrementAndGet() }) { root, manager, origin ->
+        withServer(whisperArchive(contentSize = 100_000), {
+            freeBytes
+        }, { transfers.incrementAndGet() }) { root, manager, origin ->
             root.resolve("silero-vad").mkdirs()
             root.resolve("silero-vad/silero_vad.onnx").writeText("existing speech detection")
-            assertEquals(ModelDownloadStatus.OutOfStorage, runBlocking { manager.downloadWhisperModel().toList() }.last())
+            assertEquals(
+                ModelDownloadStatus.OutOfStorage,
+                runBlocking { manager.downloadWhisperModel().toList() }.last(),
+            )
             assertEquals(1, transfers.get())
-            assertEquals(ModelDownloadStatus.OutOfStorage, runBlocking { manager.downloadWhisperModel().toList() }.last())
+            assertEquals(
+                ModelDownloadStatus.OutOfStorage,
+                runBlocking { manager.downloadWhisperModel().toList() }.last(),
+            )
             assertEquals(1, transfers.get())
             val restarted = DesktopSherpaModelManager(root, "$origin/whisper", "$origin/vad", { freeBytes })
-            assertEquals(ModelDownloadStatus.OutOfStorage, runBlocking { restarted.downloadWhisperModel().toList() }.last())
+            assertEquals(
+                ModelDownloadStatus.OutOfStorage,
+                runBlocking { restarted.downloadWhisperModel().toList() }.last(),
+            )
             assertEquals(1, transfers.get())
             freeBytes = 1_000_000
-            assertEquals(ModelDownloadStatus.Completed, runBlocking { restarted.downloadWhisperModel().toList() }.last())
+            assertEquals(
+                ModelDownloadStatus.Completed,
+                runBlocking { restarted.downloadWhisperModel().toList() }.last(),
+            )
             assertEquals(1, transfers.get())
             assertTrue(restarted.isWhisperModelReady())
             assertFalse(root.resolve("${DesktopSherpaModelManager.WHISPER_MODEL_DIR_NAME}.downloaded").exists())
@@ -133,7 +147,14 @@ class DesktopTranscriptionModelDownloadTest {
                 DesktopSherpaModelManager.WHISPER_DECODER_NAME,
                 DesktopSherpaModelManager.WHISPER_TOKENS_NAME,
             )) {
-                val contents = if (contentSize > 0) ByteArray(contentSize) { 1 } else "test model contents for $name".toByteArray()
+                val contents =
+                    if (contentSize >
+                        0
+                    ) {
+                        ByteArray(contentSize) { 1 }
+                    } else {
+                        "test model contents for $name".toByteArray()
+                    }
                 val entry = TarArchiveEntry("whisper/$name").apply { size = contents.size.toLong() }
                 tar.putArchiveEntry(entry)
                 tar.write(contents)
@@ -166,7 +187,11 @@ class DesktopTranscriptionModelDownloadTest {
         server.start()
         try {
             val origin = "http://127.0.0.1:${server.address.port}"
-            block(directory, DesktopSherpaModelManager(directory, "$origin/whisper", "$origin/vad", availableBytes), origin)
+            block(
+                directory,
+                DesktopSherpaModelManager(directory, "$origin/whisper", "$origin/vad", availableBytes),
+                origin,
+            )
         } finally {
             server.stop(0)
             directory.deleteRecursively()

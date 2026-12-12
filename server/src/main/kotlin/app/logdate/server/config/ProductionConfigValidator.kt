@@ -164,7 +164,8 @@ object ProductionConfigValidator {
             }
 
             value == readEnv(AtprotoSigningKeyKek.envVar)?.trim() -> {
-                failures += "$name must differ from ${AtprotoSigningKeyKek.envVar}; it only exists while moving to a new one."
+                failures +=
+                    "$name must differ from ${AtprotoSigningKeyKek.envVar}; it only exists while moving to a new one."
             }
         }
     }

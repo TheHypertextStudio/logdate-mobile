@@ -131,7 +131,10 @@ class AutomaticDiagnosticReportingSectionTest {
         val action = onNodeWithText(focus)
         action.performScrollTo().assertIsDisplayed()
         val bounds = action.fetchSemanticsNode().boundsInRoot
-        assertTrue(bounds.left >= 0f && bounds.right <= 411f, "The reporting action must fit the compact viewport at 200% text")
+        assertTrue(
+            bounds.left >= 0f && bounds.right <= 411f,
+            "The reporting action must fit the compact viewport at 200% text",
+        )
         if (state.deletion is ReportingDeleteOperation.Failed) {
             onNodeWithText("Try again").performScrollTo().assertIsDisplayed()
         } else {

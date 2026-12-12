@@ -92,15 +92,24 @@ fun SearchNarrowing(
     val unnamed = stringResource(Res.string.search_narrowing_unnamed)
     val people =
         options.people.map { option ->
-            Choice("person_${option.value}", option.label ?: unnamed, option.count, option.selected) { onTogglePerson(option.value) }
+            Choice("person_${option.value}", option.label ?: unnamed, option.count, option.selected) {
+                onTogglePerson(option.value)
+            }
         }
     val places =
         options.places.map { option ->
-            Choice("place_${option.value}", option.label ?: unnamed, option.count, option.selected) { onTogglePlace(option.value) }
+            Choice("place_${option.value}", option.label ?: unnamed, option.count, option.selected) {
+                onTogglePlace(option.value)
+            }
         }
     val types =
         options.types.map { option ->
-            Choice("type_${option.value.ftsValue}", stringResource(option.value.labelKey()), option.count, option.selected) {
+            Choice(
+                "type_${option.value.ftsValue}",
+                stringResource(option.value.labelKey()),
+                option.count,
+                option.selected,
+            ) {
                 onToggleType(option.value)
             }
         }
@@ -171,7 +180,10 @@ private fun ChipGroup(
     if (choices.isEmpty()) return
     PanelGroup(Modifier.fillMaxWidth()) {
         GroupHeading(title)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
             choices.forEach { CountChip(it) }
         }
     }
@@ -185,7 +197,10 @@ private fun NarrowingRow(
     onClear: () -> Unit,
     modifier: Modifier,
 ) {
-    Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm), modifier = modifier.testTag(SEARCH_NARROWING_TAG)) {
+    Column(
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
+        modifier = modifier.testTag(SEARCH_NARROWING_TAG),
+    ) {
         Presence(value = options.years.takeIf { it.isNotEmpty() }) { years ->
             PanelGroup(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg)) {
                 SearchTimeStrip(years, onToggleYear)
@@ -217,7 +232,13 @@ private fun CountChip(choice: Choice) {
         label = { Text(choice.label) },
         leadingIcon =
             if (choice.selected) {
-                { Icon(Icons.Filled.Done, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                {
+                    Icon(
+                        Icons.Filled.Done,
+                        contentDescription = null,
+                        modifier = Modifier.size(FilterChipDefaults.IconSize),
+                    )
+                }
             } else {
                 null
             },
@@ -242,7 +263,8 @@ fun SearchTimeStrip(
         modifier = modifier.fillMaxWidth().testTag(SEARCH_TIME_STRIP_TAG),
     ) {
         years.forEach { year ->
-            val description = pluralStringResource(Res.plurals.search_year_result_count, year.total, year.year, year.total)
+            val description =
+                pluralStringResource(Res.plurals.search_year_result_count, year.total, year.year, year.total)
             YearColumn(
                 year,
                 busiest,

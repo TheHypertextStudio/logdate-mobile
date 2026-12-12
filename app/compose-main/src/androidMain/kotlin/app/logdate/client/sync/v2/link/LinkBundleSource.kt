@@ -40,5 +40,6 @@ object PairOnlyBundleSource : LinkBundleSource {
 
     override suspend fun plan(watchFeatures: Set<String>): LinkPlan = LinkPlan(LinkMode.PAIR)
 
-    override suspend fun bundle(plan: LinkPlan): LinkBundleResult = LinkBundleResult.Ready(LinkBundle(mode = LinkMode.PAIR))
+    override suspend fun bundle(plan: LinkPlan): LinkBundleResult =
+        LinkBundleResult.Ready(LinkBundle(mode = LinkMode.PAIR))
 }

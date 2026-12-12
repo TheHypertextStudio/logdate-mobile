@@ -132,7 +132,8 @@ class WatchRecordIngestorV2(
     ): Map<String, String> {
         val map = mapper.toDataMap(note)
         val media = envelope.media.firstOrNull() ?: return map
-        return NoteDataMapper.withAudioDigest(map, AudioFileDigest(sizeBytes = media.sizeBytes, sha256Hex = media.sha256))
+        return NoteDataMapper
+            .withAudioDigest(map, AudioFileDigest(sizeBytes = media.sizeBytes, sha256Hex = media.sha256))
     }
 
     private suspend fun acknowledgeIfStored(note: JournalNote) {

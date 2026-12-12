@@ -26,7 +26,9 @@ data class CloudArchiveStatus(
     val supportsBackup: Boolean = true,
 ) {
     /** Whether the status surface should offer recovery for a failed or unconfirmed archive. */
-    val needsManualRetry: Boolean get() = supportsBackup && (phase == CloudArchivePhase.FAILED || phase == CloudArchivePhase.UNAVAILABLE)
+    val needsManualRetry: Boolean get() =
+        supportsBackup &&
+            (phase == CloudArchivePhase.FAILED || phase == CloudArchivePhase.UNAVAILABLE)
 
     val canRetry: Boolean
         get() =

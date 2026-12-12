@@ -34,7 +34,10 @@ class IdentityAdoptionSourceEvidenceTest {
         val item = item()
         val bytes = IdentityAdoptionSourceEvidence.canonicalItem(IdentityAdoptionSourceKind.SYNC_CONTENT, item)
         val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
-        assertEquals("63fea4f2cdc0b74406c08a2d04faf03defb6673aa82bbdd942671fcee222d083", HexFormat.of().formatHex(digest))
+        assertEquals(
+            "63fea4f2cdc0b74406c08a2d04faf03defb6673aa82bbdd942671fcee222d083",
+            HexFormat.of().formatHex(digest),
+        )
         assertContentEquals(IdentityAdoptionSourceEvidence.item(IdentityAdoptionSourceKind.SYNC_CONTENT, item), digest)
         assertContentEquals(bytes, DagCborCodec.encode(DagCborCodec.decode(bytes)))
     }
@@ -46,7 +49,10 @@ class IdentityAdoptionSourceEvidenceTest {
         val fields = body.getValue("fields").jsonArray
         assertEquals(JsonPrimitive("object"), fields[0])
         val values = fields[1].jsonObject
-        assertEquals(JsonArray(listOf(JsonPrimitive("number"), JsonPrimitive("0.123456789012345678901234567890"))), values["decimal"])
+        assertEquals(
+            JsonArray(listOf(JsonPrimitive("number"), JsonPrimitive("0.123456789012345678901234567890"))),
+            values["decimal"],
+        )
         assertEquals(JsonArray(listOf(JsonPrimitive("number"), JsonPrimitive("9223372036854775808"))), values["large"])
         assertEquals(JsonArray(listOf(JsonPrimitive("null"))), values["absent"])
         assertEquals(JsonArray(listOf(JsonPrimitive("null"))), values["jsonNull"])
@@ -72,7 +78,10 @@ class IdentityAdoptionSourceEvidenceTest {
         assertEquals(JsonPrimitive("a".repeat(64)), body["digest"])
         assertNull(body["bytes"])
         val withoutBody = item.copy(binary = item.binary?.copy(bytes = null))
-        assertContentEquals(bytes, IdentityAdoptionSourceEvidence.canonicalItem(IdentityAdoptionSourceKind.SYNC_CONTENT, withoutBody))
+        assertContentEquals(
+            bytes,
+            IdentityAdoptionSourceEvidence.canonicalItem(IdentityAdoptionSourceKind.SYNC_CONTENT, withoutBody),
+        )
     }
 
     @Test fun sourceSummaryMatchesTheNativeFrozenInventoryScan() {
@@ -80,7 +89,10 @@ class IdentityAdoptionSourceEvidenceTest {
         hash.update("app.logdate.identity-adoption.source-items|1\u0000".encodeToByteArray())
         hash.update(IdentityAdoptionSourceEvidence.item(IdentityAdoptionSourceKind.SYNC_CONTENT, item()))
         val items = hash.digest()
-        assertEquals("21633c0ab25813fa38f3fb6fa466d0041f2bb92eaf006dfa2aa28cef8f3c84f4", HexFormat.of().formatHex(items))
+        assertEquals(
+            "21633c0ab25813fa38f3fb6fa466d0041f2bb92eaf006dfa2aa28cef8f3c84f4",
+            HexFormat.of().formatHex(items),
+        )
         val summary = IdentityAdoptionSourceEvidence.summary(IdentityAdoptionSourceKind.SYNC_CONTENT, true, 1, items)
         assertEquals("77c59e886b83f79c4d1300d6dad137929a2647e2589d17d5a9358fb142ca06e8", summary.digest)
         assertEquals(1, summary.count)
@@ -144,12 +156,16 @@ class IdentityAdoptionSourceEvidenceTest {
                         .jsonArray.size
                         .toLong(),
             )
-        val summaries = IdentityAdoptionSourceKind.entries.map { IdentityAdoptionSourceSummary(it, true, counts[it] ?: 0, "07".repeat(32)) }
+        val summaries =
+            IdentityAdoptionSourceKind.entries.map {
+                IdentityAdoptionSourceSummary(it, true, counts[it] ?: 0, "07".repeat(32))
+            }
         val digest = IdentityAdoptionSourceEvidence.census(operation, 2, true, summaries, repository)
         assertEquals("f37f929de0b40da046ba4646240901b420adc14d45767972da8ec9de543a0e81", digest)
         assertNotEquals(
             digest,
-            IdentityAdoptionSourceEvidence.census(operation, 2, true, summaries, repository.copy(records = records.dropLast(1))),
+            IdentityAdoptionSourceEvidence
+                .census(operation, 2, true, summaries, repository.copy(records = records.dropLast(1))),
         )
     }
 

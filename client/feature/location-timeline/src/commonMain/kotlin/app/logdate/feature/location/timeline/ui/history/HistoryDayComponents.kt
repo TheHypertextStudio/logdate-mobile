@@ -73,7 +73,9 @@ internal fun HistoryDateHeader(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Presence(value = actions.onJumpToToday?.takeIf { !state.isToday }, axis = PresenceAxis.Horizontal) { onJumpToToday ->
+            Presence(value = actions.onJumpToToday?.takeIf { !state.isToday }, axis = PresenceAxis.Horizontal) {
+                onJumpToToday,
+                ->
                 TextButton(onClick = onJumpToToday) {
                     Text(stringResource(Res.string.history_today))
                 }
@@ -156,7 +158,10 @@ internal fun HistoryDayList(
                     Text(stringResource(Res.string.history_empty_day_body))
                     val latestDate = state.latestRecordedDate
                     val selectedDate = state.selectedDate
-                    val onJumpToLatest = actions.onJumpToLatest?.takeIf { latestDate != null && latestDate != selectedDate }
+                    val onJumpToLatest =
+                        actions.onJumpToLatest?.takeIf {
+                            latestDate != null && latestDate != selectedDate
+                        }
                     Presence(value = onJumpToLatest) { onJump ->
                         TextButton(onClick = onJump, contentPadding = PaddingValues(0.dp)) {
                             Text(stringResource(Res.string.history_jump_to_latest))
@@ -202,7 +207,11 @@ internal fun HistoryReplay(
             Column(Modifier.weight(1f)) {
                 Text(replayLabel, style = MaterialTheme.typography.labelLarge)
                 Presence(value = state.replayTimeLabel) { label ->
-                    Text(label.asString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        label.asString(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                 }
             }
             Presence(value = actions.onReplaySpeed, axis = PresenceAxis.Horizontal) { onSpeed ->
@@ -241,7 +250,13 @@ internal fun HistoryReplay(
                 ),
             onValueChange = { position ->
                 val onScrub = actions.onReplayScrub
-                if (onScrub != null) onScrub(position) else state.itemAtReplayPosition(position)?.let { actions.onSelectItem(it.id) }
+                if (onScrub !=
+                    null
+                ) {
+                    onScrub(position)
+                } else {
+                    state.itemAtReplayPosition(position)?.let { actions.onSelectItem(it.id) }
+                }
             },
             enabled = state.items.size > 1,
             modifier = Modifier.semantics { contentDescription = replayLabel },

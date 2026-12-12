@@ -249,7 +249,8 @@ internal fun JournalNote.toHistoryMemory(): HistoryMemoryUi =
         is JournalNote.Image -> {
             HistoryMemoryUi(
                 uid,
-                caption.takeIf { it.isNotBlank() }?.toUiText() ?: UiText.Resource(Res.string.history_memory_photo_fallback),
+                caption.takeIf { it.isNotBlank() }?.toUiText()
+                    ?: UiText.Resource(Res.string.history_memory_photo_fallback),
                 HistoryMemoryKind.Image,
                 creationTimestamp.toReadableDateShort().toUiText(),
                 mediaRef,
@@ -259,7 +260,8 @@ internal fun JournalNote.toHistoryMemory(): HistoryMemoryUi =
         is JournalNote.Video -> {
             HistoryMemoryUi(
                 uid,
-                caption.takeIf { it.isNotBlank() }?.toUiText() ?: UiText.Resource(Res.string.history_memory_video_fallback),
+                caption.takeIf { it.isNotBlank() }?.toUiText()
+                    ?: UiText.Resource(Res.string.history_memory_video_fallback),
                 HistoryMemoryKind.Video,
                 creationTimestamp.toReadableDateShort().toUiText(),
                 mediaRef,
@@ -298,7 +300,8 @@ internal fun LocationHistorySnapshot.collectionPlaces(): List<SemanticPlace> {
 }
 
 internal fun LocationHistorySnapshot.placeRows(): List<HistoryPlaceUi> {
-    val visitsByPlace = items.filterIsInstance<PlaceVisit>().groupBy { it.place?.id ?: "evidence:${it.evidenceIds.first()}" }
+    val visitsByPlace =
+        items.filterIsInstance<PlaceVisit>().groupBy { it.place?.id ?: "evidence:${it.evidenceIds.first()}" }
     val memoriesByPlace = collectMemoriesByPlace(visitsByPlace)
     return groupedCollectionPlaces()
         .map { group -> buildPlaceRow(group, visitsByPlace, memoriesByPlace) }
@@ -308,7 +311,9 @@ internal fun LocationHistorySnapshot.placeRows(): List<HistoryPlaceUi> {
         }
 }
 
-private fun LocationHistorySnapshot.collectMemoriesByPlace(visitsByPlace: Map<String, List<PlaceVisit>>): Map<String, List<JournalNote>> {
+private fun LocationHistorySnapshot.collectMemoriesByPlace(
+    visitsByPlace: Map<String, List<PlaceVisit>>,
+): Map<String, List<JournalNote>> {
     val notesById = notes.associateBy { it.uid }
     val linkedIds = visitsByPlace.values.flatten().flatMapTo(mutableSetOf()) { it.memoryIds }
     val memoriesByPlace = mutableMapOf<String, MutableList<JournalNote>>()
@@ -337,11 +342,17 @@ private fun buildPlaceRow(
     val place = group.first()
     val ids = group.mapTo(mutableSetOf()) { it.id }
     val visits = ids.flatMap { visitsByPlace[it].orEmpty() }
-    val memories = ids.flatMap { memoriesByPlace[it].orEmpty() }.distinctBy { it.uid }.sortedByDescending { it.creationTimestamp }
+    val memories =
+        ids.flatMap { memoriesByPlace[it].orEmpty() }.distinctBy { it.uid }.sortedByDescending { it.creationTimestamp }
     val count = visits.count { it.confirmedStay }
     val lastVisit =
         visits.filter { it.confirmedStay }.maxByOrNull { it.start }?.let {
-            UiText.Plural(Res.plurals.history_last_visited_with_count, count, listOf(it.start.toReadableDateShort(), count))
+            UiText
+                .Plural(
+                    Res.plurals.history_last_visited_with_count,
+                    count,
+                    listOf(it.start.toReadableDateShort(), count),
+                )
         }
     val lastClue =
         if (lastVisit == null) {
@@ -360,8 +371,10 @@ private fun buildPlaceRow(
             visits.maxOfOrNull { it.start.toEpochMilliseconds() } ?: 0L,
             memories.maxOfOrNull { it.creationTimestamp.toEpochMilliseconds() } ?: 0L,
         )
-    val title = place.name.takeIf { it.isNotBlank() }?.toUiText() ?: UiText.Resource(Res.string.history_place_in_memories)
-    val supportingParts = listOfNotNull(place.locality?.takeIf { it.isNotBlank() }?.toUiText(), lastVisit, lastClue, latestMemory)
+    val title =
+        place.name.takeIf { it.isNotBlank() }?.toUiText() ?: UiText.Resource(Res.string.history_place_in_memories)
+    val supportingParts =
+        listOfNotNull(place.locality?.takeIf { it.isNotBlank() }?.toUiText(), lastVisit, lastClue, latestMemory)
     return HistoryPlaceUi(
         id = place.id,
         title = title,

@@ -55,7 +55,8 @@ class TransferredSignOutPolicyTest {
             val settings = mutableMapOf<String, String>()
             val policy = NativeRestorePolicy({ settings[it] }, { key, value -> settings[key] = value })
             val config = DefaultLogDateConfigRepository(initialBackendUrl = origin)
-            val source = SecureSessionStorage(FakeSecureStorage(), config, backgroundScope, nativeRestorePolicy = policy)
+            val source =
+                SecureSessionStorage(FakeSecureStorage(), config, backgroundScope, nativeRestorePolicy = policy)
             val empty = assertNotNull(source.captureAuthenticationGuard())
             assertTrue(source.clearSessionIfUnchanged(empty))
             assertFalse(policy.canRestore(origin))
@@ -113,7 +114,9 @@ class TransferredSignOutPolicyTest {
                 assertNull(source.getSession())
                 assertFalse(source.hasValidSession())
                 assertFalse(policy.canRestore(origin))
-                assertNull(SecureSessionStorage(backing, config, backgroundScope, nativeRestorePolicy = policy).read(origin))
+                assertNull(
+                    SecureSessionStorage(backing, config, backgroundScope, nativeRestorePolicy = policy).read(origin),
+                )
             }
         }
 
@@ -138,7 +141,8 @@ class TransferredSignOutPolicyTest {
             val settings = mutableMapOf<String, String>()
             val policy = NativeRestorePolicy({ settings[it] }, { key, value -> settings[key] = value })
             val config = DefaultLogDateConfigRepository(initialBackendUrl = "https://other.example")
-            val source = SecureSessionStorage(FakeSecureStorage(), config, backgroundScope, nativeRestorePolicy = policy)
+            val source =
+                SecureSessionStorage(FakeSecureStorage(), config, backgroundScope, nativeRestorePolicy = policy)
             source.write(origin, session)
             val pinned = assertNotNull(source.openSessionStorage(origin, backgroundScope))
             assertTrue(pinned.supportsGuardedAuthentication)
@@ -157,12 +161,14 @@ class TransferredSignOutPolicyTest {
             val settings = mutableMapOf<String, String>()
             val policy = NativeRestorePolicy({ settings[it] }, { key, value -> settings[key] = value })
             val config = DefaultLogDateConfigRepository(initialBackendUrl = origin)
-            val source = SecureSessionStorage(FakeSecureStorage(), config, backgroundScope, nativeRestorePolicy = policy)
+            val source =
+                SecureSessionStorage(FakeSecureStorage(), config, backgroundScope, nativeRestorePolicy = policy)
             source.saveSession(session)
             source.clearSession()
             val transferred = settings.toMutableMap()
             val restoredPolicy = NativeRestorePolicy({ transferred[it] }, { key, value -> transferred[key] = value })
-            val target = SecureSessionStorage(FakeSecureStorage(), config, backgroundScope, nativeRestorePolicy = restoredPolicy)
+            val target =
+                SecureSessionStorage(FakeSecureStorage(), config, backgroundScope, nativeRestorePolicy = restoredPolicy)
             assertNull(target.captureInstallationGuard())
             assertNull(target.getSession())
         }
@@ -173,7 +179,8 @@ class TransferredSignOutPolicyTest {
             val settings = mutableMapOf<String, String>()
             val policy = NativeRestorePolicy({ settings[it] }, { key, value -> settings[key] = value })
             val config = DefaultLogDateConfigRepository(initialBackendUrl = origin)
-            val target = SecureSessionStorage(FakeSecureStorage(), config, backgroundScope, nativeRestorePolicy = policy)
+            val target =
+                SecureSessionStorage(FakeSecureStorage(), config, backgroundScope, nativeRestorePolicy = policy)
             val guard = assertNotNull(target.captureInstallationGuard())
             policy.setAllowed(origin, false)
             assertFalse(target.installSessionIfCurrent(guard, session))
@@ -186,7 +193,8 @@ class TransferredSignOutPolicyTest {
             val settings = mutableMapOf<String, String>()
             val policy = NativeRestorePolicy({ settings[it] }, { key, value -> settings[key] = value })
             val config = DefaultLogDateConfigRepository(initialBackendUrl = origin)
-            val target = SecureSessionStorage(FakeSecureStorage(), config, backgroundScope, nativeRestorePolicy = policy)
+            val target =
+                SecureSessionStorage(FakeSecureStorage(), config, backgroundScope, nativeRestorePolicy = policy)
             target.clearSession()
             assertNull(target.captureInstallationGuard())
             val guard = assertNotNull(target.captureAuthenticationGuard())
@@ -246,6 +254,8 @@ class TransferredSignOutPolicyTest {
             val binding = assertNotNull(source.getOriginBoundSession())
             SecureSessionStorage(backing, config, backgroundScope, nativeRestorePolicy = policy).clearSession()
             assertFalse(source.replaceSessionIfCurrent(binding, session.copy(accessToken = "obsolete")))
-            assertNull(SecureSessionStorage(backing, config, backgroundScope, nativeRestorePolicy = policy).read(origin))
+            assertNull(
+                SecureSessionStorage(backing, config, backgroundScope, nativeRestorePolicy = policy).read(origin),
+            )
         }
 }

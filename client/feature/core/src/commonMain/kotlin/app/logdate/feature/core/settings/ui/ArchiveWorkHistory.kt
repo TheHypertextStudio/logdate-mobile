@@ -20,7 +20,11 @@ internal fun selectArchiveWork(
     }
     return (history + listOfNotNull(recorded))
         .filter { it.state == ArchiveWorkState.FAILED || it.state == ArchiveWorkState.SUCCEEDED }
-        .maxWithOrNull(compareBy<CloudArchiveAttempt> { it.order }.thenBy { it.state == ArchiveWorkState.FAILED }.thenBy { it.workId })
+        .maxWithOrNull(
+            compareBy<CloudArchiveAttempt> { it.order }.thenBy { it.state == ArchiveWorkState.FAILED }.thenBy {
+                it.workId
+            },
+        )
 }
 
 /** A different device's or earlier request's archive cannot resolve this request's failure. */

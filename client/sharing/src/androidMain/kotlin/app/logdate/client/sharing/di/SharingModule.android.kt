@@ -25,8 +25,12 @@ actual val sharingModule: Module =
     module {
         includes(mediaModule)
         factory<ShareAssetInterface> { AndroidShareAssetGenerator(androidContext(), get(named("io-dispatcher"))) }
-        factory<RewindQuoteCardRenderer> { AndroidRewindQuoteCardRenderer(androidContext(), get(named("io-dispatcher"))) }
-        factory<RewindPanelCardRenderer> { AndroidRewindPanelCardRenderer(androidContext(), get(named("io-dispatcher"))) }
+        factory<RewindQuoteCardRenderer> {
+            AndroidRewindQuoteCardRenderer(androidContext(), get(named("io-dispatcher")))
+        }
+        factory<RewindPanelCardRenderer> {
+            AndroidRewindPanelCardRenderer(androidContext(), get(named("io-dispatcher")))
+        }
         factory<RewindStatsSummaryRenderer> {
             AndroidRewindStatsSummaryRenderer(androidContext(), get(named("io-dispatcher")))
         }

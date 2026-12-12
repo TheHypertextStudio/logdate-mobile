@@ -34,11 +34,13 @@ internal fun Route.locationHistoryRoutes(
 ) {
     route("/location-history") {
         put(LocationHistoryDocs.upload) {
-            val userId = extractUserId(call, tokenService)?.let { call.requireLegacyStorage(it, storageModes) } ?: return@put
+            val userId =
+                extractUserId(call, tokenService)?.let { call.requireLegacyStorage(it, storageModes) } ?: return@put
             try {
                 val body = call.receiveChannel().readBuffer(MAX_LOCATION_BATCH_BYTES + 1).readByteArray()
                 if (body.size > MAX_LOCATION_BATCH_BYTES) {
-                    return@put call.respond(HttpStatusCode.PayloadTooLarge, error("VALIDATION_ERROR", "Batch is too large"))
+                    return@put call
+                        .respond(HttpStatusCode.PayloadTooLarge, error("VALIDATION_ERROR", "Batch is too large"))
                 }
                 val request = locationHistoryJson.decodeFromString<LocationHistoryBatchRequest>(body.decodeToString())
                 val accepted = withContext(Dispatchers.IO) { repository.upload(userId, request.records) }
@@ -46,7 +48,11 @@ internal fun Route.locationHistoryRoutes(
             } catch (failure: IdentityWriteRefusedException) {
                 call.respondIdentityWriteRefusal(failure)
             } catch (_: LocationHistoryConflictException) {
-                call.respond(HttpStatusCode.Conflict, error("VERSION_CONFLICT", "Pull changes before retrying this batch"))
+                call
+                    .respond(
+                        HttpStatusCode.Conflict,
+                        error("VERSION_CONFLICT", "Pull changes before retrying this batch"),
+                    )
             } catch (_: SerializationException) {
                 call.respond(HttpStatusCode.BadRequest, error("VALIDATION_ERROR", "Invalid location history batch"))
             } catch (_: IllegalArgumentException) {
@@ -54,13 +60,20 @@ internal fun Route.locationHistoryRoutes(
             }
         }
         get(LocationHistoryDocs.changes) {
-            val userId = extractUserId(call, tokenService)?.let { call.requireLegacyStorage(it, storageModes) } ?: return@get
+            val userId =
+                extractUserId(call, tokenService)?.let { call.requireLegacyStorage(it, storageModes) } ?: return@get
             val since = call.request.queryParameters["since"]?.toLongOrNull() ?: 0L
             val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 100
             if (since < 0 ||
                 limit !in 1..100 ||
-                (call.request.queryParameters["since"] != null && call.request.queryParameters["since"]?.toLongOrNull() == null) ||
-                (call.request.queryParameters["limit"] != null && call.request.queryParameters["limit"]?.toIntOrNull() == null)
+                (
+                    call.request.queryParameters["since"] != null &&
+                        call.request.queryParameters["since"]?.toLongOrNull() == null
+                ) ||
+                (
+                    call.request.queryParameters["limit"] != null &&
+                        call.request.queryParameters["limit"]?.toIntOrNull() == null
+                )
             ) {
                 return@get call.respond(HttpStatusCode.BadRequest, error("VALIDATION_ERROR", "Invalid page parameters"))
             }

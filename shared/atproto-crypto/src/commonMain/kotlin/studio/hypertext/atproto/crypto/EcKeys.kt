@@ -28,7 +28,8 @@ public class EcPrivateKey private constructor(
      * so signing the same payload twice gives the same bytes. On iOS it uses a fresh random nonce,
      * so the bytes differ each time. Both verify everywhere.
      */
-    public fun signSha256(payload: ByteArray): ByteArray = EcScalars.toLowS(curve, EcPrimitives.signSha256(curve, scalar, payload))
+    public fun signSha256(payload: ByteArray): ByteArray =
+        EcScalars.toLowS(curve, EcPrimitives.signSha256(curve, scalar, payload))
 
     /** Never includes the scalar. */
     override fun toString(): String = "EcPrivateKey(curve=$curve)"
@@ -47,7 +48,9 @@ public class EcPrivateKey private constructor(
             curve: EcCurve,
             scalar: ByteArray,
         ): EcPrivateKey {
-            require(EcScalars.isValidPrivateKey(curve, scalar)) { "Not a valid ${curve.signingKeyAlgorithm} private key" }
+            require(EcScalars.isValidPrivateKey(curve, scalar)) {
+                "Not a valid ${curve.signingKeyAlgorithm} private key"
+            }
             return EcPrivateKey(curve, scalar.copyOf())
         }
     }
@@ -102,7 +105,8 @@ public class EcPublicKey private constructor(
         return EcPrimitives.verifySha256(curve, compressed, payload, signature)
     }
 
-    override fun equals(other: Any?): Boolean = other is EcPublicKey && curve == other.curve && compressed.contentEquals(other.compressed)
+    override fun equals(other: Any?): Boolean =
+        other is EcPublicKey && curve == other.curve && compressed.contentEquals(other.compressed)
 
     override fun hashCode(): Int = 31 * curve.hashCode() + compressed.contentHashCode()
 
@@ -153,7 +157,9 @@ public class EcPublicKey private constructor(
             y: ByteArray,
         ): EcPublicKey {
             val width = curve.coordinateBytes
-            require(x.size == width && y.size == width) { "JWK coordinates for ${curve.jwkCurveName} are $width bytes each" }
+            require(x.size == width && y.size == width) {
+                "JWK coordinates for ${curve.jwkCurveName} are $width bytes each"
+            }
             return EcPublicKey(curve, EcPrimitives.compressPublicKey(curve, byteArrayOf(UNCOMPRESSED_PREFIX) + x + y))
         }
 

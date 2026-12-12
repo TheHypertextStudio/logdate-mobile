@@ -126,7 +126,10 @@ class HttpStripeApiTest {
             assertEquals(1_802_592_000L, subscription.cancelAtEpochSeconds)
             assertEquals("0b0f7e3e-58a5-4c62-9a55-2f3f2a3c9a11", subscription.accountId)
             val (fixed, metered) = subscription.items
-            assertEquals(StripePrice("price_y", "logdate_cloud_plus_yearly", 7999, "usd", "year", metered = false), fixed.price)
+            assertEquals(
+                StripePrice("price_y", "logdate_cloud_plus_yearly", 7999, "usd", "year", metered = false),
+                fixed.price,
+            )
             assertEquals(1_831_536_000L, fixed.currentPeriodEndEpochSeconds)
             assertTrue(metered.price.metered)
             assertEquals("month", metered.price.interval)
@@ -162,9 +165,15 @@ class HttpStripeApiTest {
             val url = requests.single().url
             assertEquals(HttpMethod.Get, requests.single().method)
             assertEquals("/v1/prices", url.encodedPath)
-            assertEquals(listOf("logdate_cloud_monthly", "logdate_cloud_yearly"), url.parameters.getAll("lookup_keys[]"))
+            assertEquals(
+                listOf("logdate_cloud_monthly", "logdate_cloud_yearly"),
+                url.parameters.getAll("lookup_keys[]"),
+            )
             assertEquals("true", url.parameters["active"])
-            assertEquals(listOf(StripePrice("price_m", "logdate_cloud_monthly", 399, "usd", "month", metered = false)), prices)
+            assertEquals(
+                listOf(StripePrice("price_m", "logdate_cloud_monthly", 399, "usd", "month", metered = false)),
+                prices,
+            )
         }
 
     @Test
@@ -177,7 +186,11 @@ class HttpStripeApiTest {
 
             assertEquals("https://stripe.test/v1/subscriptions/sub_1", requests.first().url.toString())
             assertEquals(
-                mapOf("items[0][id]" to "si_fixed", "items[0][price]" to "price_plus", "proration_behavior" to "always_invoice"),
+                mapOf(
+                    "items[0][id]" to "si_fixed",
+                    "items[0][price]" to "price_plus",
+                    "proration_behavior" to "always_invoice",
+                ),
                 requests.first().form(),
             )
             assertEquals("create_prorations", requests.last().form()["proration_behavior"])
@@ -207,7 +220,8 @@ class HttpStripeApiTest {
     @Test
     fun `ending a subscription now deletes it, and one already gone is not an error`() =
         runTest {
-            api(HttpStatusCode.NotFound, """{"error":{"code":"resource_missing","message":"No such subscription"}}""").cancelNow("sub_1")
+            api(HttpStatusCode.NotFound, """{"error":{"code":"resource_missing","message":"No such subscription"}}""")
+                .cancelNow("sub_1")
 
             assertEquals(HttpMethod.Delete, requests.single().method)
             assertEquals("https://stripe.test/v1/subscriptions/sub_1", requests.single().url.toString())
@@ -246,7 +260,10 @@ class HttpStripeApiTest {
                 ).createPortalSession("cus_1", "https://cloud.logdate.test/return")
 
             assertEquals("https://billing.stripe.com/p/session/1", url)
-            assertEquals(mapOf("customer" to "cus_1", "return_url" to "https://cloud.logdate.test/return"), requests.single().form())
+            assertEquals(
+                mapOf("customer" to "cus_1", "return_url" to "https://cloud.logdate.test/return"),
+                requests.single().form(),
+            )
         }
 
     @Test

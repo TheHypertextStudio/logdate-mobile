@@ -144,7 +144,9 @@ internal object PhoneBenchmarkConfig {
             dismissEmulatorSystemDialog(device)
         }
         val evidence = saveScreenEvidence(device, "home-missing-after-back")
-        error("Home did not appear within ${HOME_AFTER_BACK_TIMEOUT_MS}ms of Back from the editor; screen saved as $evidence")
+        error(
+            "Home did not appear within ${HOME_AFTER_BACK_TIMEOUT_MS}ms of Back from the editor; screen saved as $evidence",
+        )
     }
 
     /**

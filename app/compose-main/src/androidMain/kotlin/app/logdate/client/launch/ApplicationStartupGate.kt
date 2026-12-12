@@ -184,9 +184,11 @@ private fun FragmentActivity.openJournalAppUpdate() {
     }
 }
 
-private fun Throwable.hasNativeRestoreInProgress(): Boolean = causesAndSuppressed().any { it is NativeRestoreInProgressException }
+private fun Throwable.hasNativeRestoreInProgress(): Boolean =
+    causesAndSuppressed().any { it is NativeRestoreInProgressException }
 
-private fun Throwable.hasNativeMediaQuarantinePending(): Boolean = causesAndSuppressed().any { it is NativeMediaQuarantinePendingException }
+private fun Throwable.hasNativeMediaQuarantinePending(): Boolean =
+    causesAndSuppressed().any { it is NativeMediaQuarantinePendingException }
 
 private fun Throwable.hasStorageFullCause(): Boolean =
     causesAndSuppressed().any { cause ->

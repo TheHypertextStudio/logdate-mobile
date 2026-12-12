@@ -195,7 +195,9 @@ private fun Modifier.onSecondaryButtonClick(action: () -> Unit): Modifier =
  *   Defaults to the bold-only style; pass a richer style (e.g. with `background`) at the call site
  *   when composable theme colors are available.
  */
-fun SearchResult.toUniversalSearchResultUiState(matchStyle: SpanStyle = DefaultMatchStyle): UniversalSearchResultUiState {
+fun SearchResult.toUniversalSearchResultUiState(
+    matchStyle: SpanStyle = DefaultMatchStyle,
+): UniversalSearchResultUiState {
     val (icon, labelKey) = contentType.visualInfo()
     return UniversalSearchResultUiState(
         id = "${contentType.ftsValue}_$uid",

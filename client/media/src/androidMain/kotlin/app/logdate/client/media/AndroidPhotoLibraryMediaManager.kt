@@ -28,7 +28,9 @@ class AndroidPhotoLibraryMediaManager(
     override suspend fun saveMedia(
         payload: MediaPayload,
         canCommit: () -> Boolean,
-    ): String = checkNotNull(delegate as? ConditionalMediaSaver) { "Guarded media storage unavailable" }.saveMedia(payload, canCommit)
+    ): String =
+        checkNotNull(delegate as? ConditionalMediaSaver) { "Guarded media storage unavailable" }
+            .saveMedia(payload, canCommit)
 
     override suspend fun saveMediaFromFile(
         sourceFilePath: String,
@@ -50,7 +52,8 @@ class AndroidPhotoLibraryMediaManager(
             else -> PhotoLibraryAccess.DENIED
         }
 
-    private fun granted(permission: String): Boolean = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+    private fun granted(permission: String): Boolean =
+        context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
     override suspend fun observeMediaByDate(
         start: Instant,
@@ -105,7 +108,8 @@ class AndroidPhotoLibraryMediaManager(
         }
 
     private fun Cursor.image(collection: Uri): MediaObject.Image {
-        val uri = Uri.withAppendedPath(collection, getLong(getColumnIndexOrThrow(MediaStore.Images.Media._ID)).toString())
+        val uri =
+            Uri.withAppendedPath(collection, getLong(getColumnIndexOrThrow(MediaStore.Images.Media._ID)).toString())
         return MediaCursorRow(
             uri = uri.toString(),
             displayName = stringOrNull(MediaStore.Images.Media.DISPLAY_NAME),
@@ -116,7 +120,8 @@ class AndroidPhotoLibraryMediaManager(
         ).toImage(recovery)
     }
 
-    private fun Cursor.longOrNull(column: String): Long? = getColumnIndex(column).let { if (it < 0 || isNull(it)) null else getLong(it) }
+    private fun Cursor.longOrNull(column: String): Long? =
+        getColumnIndex(column).let { if (it < 0 || isNull(it)) null else getLong(it) }
 
     private fun Cursor.stringOrNull(column: String): String? =
         getColumnIndex(column).let {

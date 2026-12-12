@@ -30,7 +30,8 @@ class NativeVerifiedJournalPreferenceRestoreTest {
             val job = SupervisorJob()
             try {
                 val key = stringPreferencesKey("journal.preferred_view")
-                val source = PreferenceDataStoreFactory.create(scope = CoroutineScope(job + Dispatchers.IO)) { original }
+                val source =
+                    PreferenceDataStoreFactory.create(scope = CoroutineScope(job + Dispatchers.IO)) { original }
                 source.edit { it[key] = "source-view" }
                 job.cancelAndJoin()
 

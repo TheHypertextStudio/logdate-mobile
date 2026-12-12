@@ -72,7 +72,8 @@ class IdentityAccountCasingTest {
             storage.putBytes("media_payload_key_v1", media)
             backup.writeAccountIdentity(AccountIdentityBackup(raw, root.copyOf(), media.copyOf()))
             val manager = IdentityKeyManager(storage, FakeCryptoManager(), backup, expectedAccountOwner = { raw })
-            val snapshot = assertNotNull(manager.snapshotExistingKeys(raw.lowercase()) { error("Existing media must win") })
+            val snapshot =
+                assertNotNull(manager.snapshotExistingKeys(raw.lowercase()) { error("Existing media must win") })
             assertEquals(raw, snapshot.accountId)
             assertEquals(raw, storage.getString("identity_account_id_v1"))
             assertEquals(raw, backup.readAccountIdentity()!!.accountId)

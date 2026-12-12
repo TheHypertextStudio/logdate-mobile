@@ -39,7 +39,11 @@ class OfflineFirstSearchResultDetailsRepositoryTest {
     private val file = Files.createTempFile("logdate-search-details-", ".db")
     private val database = getRoomDatabase(Room.databaseBuilder<LogDateDatabase>(file.toString()))
     private val repository =
-        OfflineFirstSearchResultDetailsRepository(database.searchDetailsDao(), database.personDao(), RewindLookup { null })
+        OfflineFirstSearchResultDetailsRepository(
+            database.searchDetailsDao(),
+            database.personDao(),
+            RewindLookup { null },
+        )
     private val created = Instant.parse("2025-07-19T15:00:00Z")
 
     @AfterTest
@@ -65,16 +69,31 @@ class OfflineFirstSearchResultDetailsRepositoryTest {
                 ImageNoteEntity(contentUri = "file:///a.jpg", uid = image, created = created, lastUpdated = created),
             )
             database.videoNoteDao().addNote(
-                VideoNoteEntity(contentUri = "file:///b.mp4", durationMs = 5_000, uid = video, created = created, lastUpdated = created),
+                VideoNoteEntity(
+                    contentUri = "file:///b.mp4",
+                    durationMs = 5_000,
+                    uid = video,
+                    created = created,
+                    lastUpdated = created,
+                ),
             )
 
             val details =
                 repository.describe(
-                    listOf(result(image, SearchContentType.MEDIA_CAPTION), result(video, SearchContentType.MEDIA_CAPTION)),
+                    listOf(
+                        result(image, SearchContentType.MEDIA_CAPTION),
+                        result(video, SearchContentType.MEDIA_CAPTION),
+                    ),
                 )
 
-            assertEquals(SearchResultDetail.Image("file:///a.jpg"), details[key(image, SearchContentType.MEDIA_CAPTION)])
-            assertEquals(SearchResultDetail.Video("file:///b.mp4", 5_000), details[key(video, SearchContentType.MEDIA_CAPTION)])
+            assertEquals(
+                SearchResultDetail.Image("file:///a.jpg"),
+                details[key(image, SearchContentType.MEDIA_CAPTION)],
+            )
+            assertEquals(
+                SearchResultDetail.Video("file:///b.mp4", 5_000),
+                details[key(video, SearchContentType.MEDIA_CAPTION)],
+            )
         }
 
     @Test
@@ -82,12 +101,21 @@ class OfflineFirstSearchResultDetailsRepositoryTest {
         runTest {
             val audio = Uuid.random()
             database.audioNoteDao().addNote(
-                AudioNoteEntity(contentUri = "memo.m4a", durationMs = 48_000, uid = audio, created = created, lastUpdated = created),
+                AudioNoteEntity(
+                    contentUri = "memo.m4a",
+                    durationMs = 48_000,
+                    uid = audio,
+                    created = created,
+                    lastUpdated = created,
+                ),
             )
 
             val details =
                 repository.describe(
-                    listOf(result(audio, SearchContentType.TRANSCRIPTION), result(audio, SearchContentType.AMBIENT_SOUND)),
+                    listOf(
+                        result(audio, SearchContentType.TRANSCRIPTION),
+                        result(audio, SearchContentType.AMBIENT_SOUND),
+                    ),
                 )
 
             assertEquals(SearchResultDetail.Audio(48_000), details[key(audio, SearchContentType.TRANSCRIPTION)])
@@ -112,7 +140,14 @@ class OfflineFirstSearchResultDetailsRepositoryTest {
             val start = Instant.parse("2025-06-21T00:00:00Z")
             val end = Instant.parse("2025-09-22T00:00:00Z")
             database.rewindDao().insertRewind(
-                RewindEntity(uid = rewind, startDate = start, endDate = end, generationDate = end, label = "Summer", title = "Summer 2025"),
+                RewindEntity(
+                    uid = rewind,
+                    startDate = start,
+                    endDate = end,
+                    generationDate = end,
+                    label = "Summer",
+                    title = "Summer 2025",
+                ),
             )
             database.rewindDao().insertImageContent(
                 listOf(
@@ -140,12 +175,25 @@ class OfflineFirstSearchResultDetailsRepositoryTest {
 
             val postcard = Uuid.random()
             database.postcardDao().insert(
-                PostcardEntity(id = postcard, title = "To Dad", createdAt = created, modifiedAt = end, documentJson = "{}"),
+                PostcardEntity(
+                    id = postcard,
+                    title = "To Dad",
+                    createdAt = created,
+                    modifiedAt = end,
+                    documentJson = "{}",
+                ),
             )
 
             val place = Uuid.random()
             database.placeDao().insert(
-                PlaceEntity(id = place, name = "Lake Mead", latitude = 36.1, longitude = -114.7, created = created, lastUpdated = created),
+                PlaceEntity(
+                    id = place,
+                    name = "Lake Mead",
+                    latitude = 36.1,
+                    longitude = -114.7,
+                    created = created,
+                    lastUpdated = created,
+                ),
             )
 
             val details =
@@ -159,8 +207,14 @@ class OfflineFirstSearchResultDetailsRepositoryTest {
                     ),
                 )
 
-            assertEquals(SearchResultDetail.Journal("file:///cover.jpg", 1), details[key(journal.id, SearchContentType.JOURNAL)])
-            assertEquals(SearchResultDetail.Rewind(start, end, "file:///r.jpg"), details[key(rewind, SearchContentType.REWIND)])
+            assertEquals(
+                SearchResultDetail.Journal("file:///cover.jpg", 1),
+                details[key(journal.id, SearchContentType.JOURNAL)],
+            )
+            assertEquals(
+                SearchResultDetail.Rewind(start, end, "file:///r.jpg"),
+                details[key(rewind, SearchContentType.REWIND)],
+            )
             assertEquals(SearchResultDetail.Sticker("file:///s.png"), details[key(sticker, SearchContentType.STICKER)])
             assertEquals(SearchResultDetail.Postcard(null, end), details[key(postcard, SearchContentType.POSTCARD)])
             assertEquals(SearchResultDetail.Place(36.1, -114.7), details[key(place, SearchContentType.PLACE)])
@@ -184,7 +238,10 @@ class OfflineFirstSearchResultDetailsRepositoryTest {
 
             val details = repository.describe(listOf(result(person, SearchContentType.PERSON)))
 
-            assertEquals(SearchResultDetail.Person("file:///sam.jpg", "Friend"), details[key(person, SearchContentType.PERSON)])
+            assertEquals(
+                SearchResultDetail.Person("file:///sam.jpg", "Friend"),
+                details[key(person, SearchContentType.PERSON)],
+            )
         }
 
     @Test
@@ -205,7 +262,14 @@ class OfflineFirstSearchResultDetailsRepositoryTest {
                 ),
             )
             database.placeDao().insert(
-                PlaceEntity(id = place, name = "Lake Mead", latitude = 36.1, longitude = -114.7, created = created, lastUpdated = created),
+                PlaceEntity(
+                    id = place,
+                    name = "Lake Mead",
+                    latitude = 36.1,
+                    longitude = -114.7,
+                    created = created,
+                    lastUpdated = created,
+                ),
             )
 
             val labels = repository.labelFacets(listOf(person, missingPerson), listOf(place, missingPlace))
@@ -224,7 +288,9 @@ class OfflineFirstSearchResultDetailsRepositoryTest {
     fun `text notes and unknown results have no detail`() =
         runTest {
             val note = Uuid.random()
-            database.textNoteDao().addNote(TextNoteEntity(content = "A lake day", uid = note, created = created, lastUpdated = created))
+            database
+                .textNoteDao()
+                .addNote(TextNoteEntity(content = "A lake day", uid = note, created = created, lastUpdated = created))
 
             val details =
                 repository.describe(
@@ -247,9 +313,21 @@ class OfflineFirstSearchResultDetailsRepositoryTest {
     @Test
     fun `a journal previews its description, start and latest entries`() =
         runTest {
-            val journal = JournalEntity(title = "Lake Days", description = "On the water", created = created, lastUpdated = created)
+            val journal =
+                JournalEntity(
+                    title = "Lake Days",
+                    description = "On the water",
+                    created = created,
+                    lastUpdated = created,
+                )
             database.journalDao().create(journal)
-            val note = TextNoteEntity(content = "Packed the kayak", uid = Uuid.random(), created = created, lastUpdated = created)
+            val note =
+                TextNoteEntity(
+                    content = "Packed the kayak",
+                    uid = Uuid.random(),
+                    created = created,
+                    lastUpdated = created,
+                )
             database.textNoteDao().addNote(note)
             database.journalContentDao().addContentToJournal(JournalContentEntityLink(journal.id, note.uid))
 
@@ -286,7 +364,11 @@ class OfflineFirstSearchResultDetailsRepositoryTest {
                         ),
                 )
             val withRewind =
-                OfflineFirstSearchResultDetailsRepository(database.searchDetailsDao(), database.personDao(), RewindLookup { rewind })
+                OfflineFirstSearchResultDetailsRepository(
+                    database.searchDetailsDao(),
+                    database.personDao(),
+                    RewindLookup { rewind },
+                )
 
             assertEquals(
                 SearchResultPreview.Rewind(highlights = emptyList(), people = listOf("Sam"), place = null),
@@ -307,10 +389,23 @@ class OfflineFirstSearchResultDetailsRepositoryTest {
         runTest {
             val place = Uuid.random()
             database.placeDao().insert(
-                PlaceEntity(id = place, name = "Lake Mead", latitude = 36.0, longitude = -114.7, created = created, lastUpdated = created),
+                PlaceEntity(
+                    id = place,
+                    name = "Lake Mead",
+                    latitude = 36.0,
+                    longitude = -114.7,
+                    created = created,
+                    lastUpdated = created,
+                ),
             )
             val note =
-                TextNoteEntity(content = "Packed the kayak", uid = Uuid.random(), created = created, lastUpdated = created, placeId = place)
+                TextNoteEntity(
+                    content = "Packed the kayak",
+                    uid = Uuid.random(),
+                    created = created,
+                    lastUpdated = created,
+                    placeId = place,
+                )
             database.textNoteDao().addNote(note)
 
             val preview = repository.preview(SearchResultKey(SearchContentType.PLACE, place)) as SearchResultPreview.Place
@@ -328,7 +423,13 @@ class OfflineFirstSearchResultDetailsRepositoryTest {
             database.personDao().insert(
                 PersonEntity(id = person, name = "Sam", origin = "MANUAL", created = created, lastUpdated = created),
             )
-            val note = TextNoteEntity(content = "Lunch with Sam", uid = Uuid.random(), created = created, lastUpdated = created)
+            val note =
+                TextNoteEntity(
+                    content = "Lunch with Sam",
+                    uid = Uuid.random(),
+                    created = created,
+                    lastUpdated = created,
+                )
             database.textNoteDao().addNote(note)
             database.personLinkDao().insertAll(
                 listOf(

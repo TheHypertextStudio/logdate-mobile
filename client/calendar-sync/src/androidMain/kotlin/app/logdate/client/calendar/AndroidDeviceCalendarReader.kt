@@ -68,7 +68,14 @@ class AndroidDeviceCalendarReader(
                                     displayName = cursor.getString(nameColumn) ?: "(unnamed calendar)",
                                     accountName = cursor.getString(accountNameColumn) ?: "Local",
                                     accountType = cursor.getString(accountTypeColumn) ?: "local",
-                                    color = if (cursor.isNull(colorColumn)) null else cursor.getInt(colorColumn).toLong(),
+                                    color =
+                                        if (cursor.isNull(colorColumn)) {
+                                            null
+                                        } else {
+                                            cursor
+                                                .getInt(colorColumn)
+                                                .toLong()
+                                        },
                                     isPrimary = cursor.getInt(primaryColumn) == 1,
                                 )
                         }

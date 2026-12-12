@@ -198,7 +198,8 @@ class SpaceDeletionRecoveryTest {
         val conflicts = Conflicts()
         val database = DownloadInboxTest.Database()
         val transactions = Transactions()
-        val inbox = DownloadInbox(database, database, { DownloadScope("test-account-id", sessions.currentOrigin) }, { 0L })
+        val inbox =
+            DownloadInbox(database, database, { DownloadScope("test-account-id", sessions.currentOrigin) }, { 0L })
         val swaps = InMemorySpaceSwapStore()
         val scope get() =
             app.logdate.client.sync.metadata
@@ -243,7 +244,12 @@ class SpaceDeletionRecoveryTest {
             )
 
         suspend fun writeDraft() {
-            home.putFromAnotherDevice(DRAFT_COLLECTION, draft.id.toString(), DraftRecordMapper().toRecord(SpaceDraft(draft)))
+            home
+                .putFromAnotherDevice(
+                    DRAFT_COLLECTION,
+                    draft.id.toString(),
+                    DraftRecordMapper().toRecord(SpaceDraft(draft)),
+                )
         }
 
         suspend fun receiveDraft() {

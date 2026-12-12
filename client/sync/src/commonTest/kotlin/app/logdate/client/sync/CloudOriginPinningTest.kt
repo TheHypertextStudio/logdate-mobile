@@ -190,7 +190,8 @@ class CloudOriginPinningTest {
                     ),
                 )
             assertTrue(
-                !report.contains("private-response-marker") && !report.contains("private-token-marker") && !report.contains("a.example"),
+                !report.contains("private-response-marker") && !report.contains("private-token-marker") &&
+                    !report.contains("a.example"),
             )
         }
 
@@ -212,13 +213,21 @@ class CloudOriginPinningTest {
             ).use { http ->
                 val api = LogDateCloudApiClient(config, http, sessions)
                 val accounts =
-                    DefaultCloudAccountRepository(api, InMemoryKeyValueStorage(), config, backgroundScope, sessionStorage = sessions)
+                    DefaultCloudAccountRepository(
+                        api,
+                        InMemoryKeyValueStorage(),
+                        config,
+                        backgroundScope,
+                        sessionStorage = sessions,
+                    )
                 val refresher = SyncTokenRefresher(sessions, accounts)
                 for (scope in listOf(
                     UploadScope("owner-b", serverA),
                     UploadScope("owner-a", serverB),
                 )) {
-                    assertTrue(refresher.withFreshToken(api::getAccountInfo, "account", expectedScope = scope).isFailure)
+                    assertTrue(
+                        refresher.withFreshToken(api::getAccountInfo, "account", expectedScope = scope).isFailure,
+                    )
                 }
             }
             assertEquals(0, requests)
@@ -308,7 +317,13 @@ class CloudOriginPinningTest {
                         saveSession(UserSession("a-access", "a-refresh", "owner-a"))
                     }
                 val accounts =
-                    DefaultCloudAccountRepository(api, InMemoryKeyValueStorage(), config, backgroundScope, sessionStorage = sessions)
+                    DefaultCloudAccountRepository(
+                        api,
+                        InMemoryKeyValueStorage(),
+                        config,
+                        backgroundScope,
+                        sessionStorage = sessions,
+                    )
 
                 SyncTokenRefresher(sessions, accounts).withFreshToken(api::getAccountInfo, "getAccountInfo")
             }
@@ -343,7 +358,8 @@ class CloudOriginPinningTest {
                         currentOrigin = serverA
                         saveSession(UserSession("a-access", "a-refresh", "owner-a"))
                     }
-                val accounts = DefaultCloudAccountRepository(api, storage, config, backgroundScope, sessionStorage = sessions)
+                val accounts =
+                    DefaultCloudAccountRepository(api, storage, config, backgroundScope, sessionStorage = sessions)
 
                 SyncTokenRefresher(sessions, accounts).withFreshToken(api::getAccountInfo, "getAccountInfo")
 

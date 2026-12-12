@@ -104,8 +104,14 @@ class AccountBoundSpaceUploadTest {
 
             assertFalse(result.success)
             assertEquals(originalScope.ownerId, admissions.first())
-            assertTrue(admissions.drop(1).all { it == "another-account" }, "Retries must admit only the newly captured scope")
-            assertTrue(result.errors.any { it.cause is SpaceScopeChangedException }, "The original admission must fail its scope fence")
+            assertTrue(
+                admissions.drop(1).all { it == "another-account" },
+                "Retries must admit only the newly captured scope",
+            )
+            assertTrue(
+                result.errors.any { it.cause is SpaceScopeChangedException },
+                "The original admission must fail its scope fence",
+            )
             assertEquals(0, device.home.writes)
             assertTrue(device.pendingJournals().isNotEmpty())
             assertEquals(originalScope.ownerId, storage.getString("identity_account_id_v1"))

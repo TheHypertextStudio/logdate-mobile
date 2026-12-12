@@ -31,6 +31,8 @@ internal fun LocationHistoryBetaContent(
     flags: FeatureFlagStore,
     historyContent: @Composable () -> Unit,
 ) {
-    val enabled: Boolean? by remember(flags) { flags.observe(FeatureFlag.PLACES_BETA) }.collectAsStateWithLifecycle(initialValue = null)
+    val enabled: Boolean? by remember(flags) {
+        flags.observe(FeatureFlag.PLACES_BETA)
+    }.collectAsStateWithLifecycle(initialValue = null)
     if (enabled == true) historyContent()
 }

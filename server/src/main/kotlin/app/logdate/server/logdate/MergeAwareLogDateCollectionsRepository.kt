@@ -20,7 +20,8 @@ internal class MergeAwareLogDateCollectionsRepository(
     override suspend fun journalMergeDestination(
         userId: UUID,
         id: String,
-    ): String? = store.withAccountLock(userId) { resolveMergeDestination(id, store.operations(userId)).takeUnless { it == id } }
+    ): String? =
+        store.withAccountLock(userId) { resolveMergeDestination(id, store.operations(userId)).takeUnless { it == id } }
 
     override suspend fun upsertJournal(
         userId: UUID,
@@ -99,7 +100,10 @@ internal class MergeAwareLogDateCollectionsRepository(
                             resolveMergeDestination(operation.destinationId, operations),
                         )
                     }
-            val ordered = (changes.map { it.version to it.id } + deletions.map { it.serverVersion to it.id }).sortedBy { it.first }
+            val ordered =
+                (changes.map { it.version to it.id } + deletions.map { it.serverVersion to it.id }).sortedBy {
+                    it.first
+                }
             val selected = ordered.take(pageSize)
             val ids = selected.map { it.second }.toSet()
             LogDateChangeSet(
@@ -191,7 +195,8 @@ internal class MergeAwareLogDateCollectionsRepository(
         userId: UUID,
         entry: LogDateEntry,
         respectTombstones: Boolean,
-    ): ConditionalCreate<LogDateEntry> = store.withAccountLock(userId) { delegate.createEntryIfAbsent(userId, entry, respectTombstones) }
+    ): ConditionalCreate<LogDateEntry> =
+        store.withAccountLock(userId) { delegate.createEntryIfAbsent(userId, entry, respectTombstones) }
 
     override suspend fun deleteEntry(
         userId: UUID,
@@ -204,12 +209,14 @@ internal class MergeAwareLogDateCollectionsRepository(
     override suspend fun upsertDraft(
         userId: UUID,
         draft: LogDateDraft,
-    ): LogDateDraft = store.withAccountLock(userId) { delegate.upsertDraft(userId, draft.redirected(store.operations(userId))) }
+    ): LogDateDraft =
+        store.withAccountLock(userId) { delegate.upsertDraft(userId, draft.redirected(store.operations(userId))) }
 
     override suspend fun getDraft(
         userId: UUID,
         id: String,
-    ): LogDateDraft? = store.withAccountLock(userId) { delegate.getDraft(userId, id)?.redirected(store.operations(userId)) }
+    ): LogDateDraft? =
+        store.withAccountLock(userId) { delegate.getDraft(userId, id)?.redirected(store.operations(userId)) }
 
     override suspend fun draftChanges(
         userId: UUID,
@@ -218,7 +225,9 @@ internal class MergeAwareLogDateCollectionsRepository(
     ): LogDateChangeSet<LogDateDraft, LogDateDraftDeletion> =
         store.withAccountLock(userId) {
             val operations = store.operations(userId)
-            delegate.draftChanges(userId, since, limit).let { page -> page.copy(changes = page.changes.map { it.redirected(operations) }) }
+            delegate.draftChanges(userId, since, limit).let { page ->
+                page.copy(changes = page.changes.map { it.redirected(operations) })
+            }
         }
 
     override suspend fun deleteDraft(

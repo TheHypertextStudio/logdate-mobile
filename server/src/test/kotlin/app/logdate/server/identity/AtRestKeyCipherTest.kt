@@ -45,7 +45,10 @@ class AtRestKeyCipherTest {
         val legacy = LegacyAtRestFormat.encrypt(OLD_KEK, plaintext)
 
         assertContentEquals(plaintext, AtRestKeyCipher(OLD_KEK).decrypt(legacy, CONTEXT))
-        assertContentEquals(plaintext, AtRestKeyCipher(NEW_KEK, decryptOnlySeeds = listOf(OLD_KEK)).decrypt(legacy, CONTEXT))
+        assertContentEquals(
+            plaintext,
+            AtRestKeyCipher(NEW_KEK, decryptOnlySeeds = listOf(OLD_KEK)).decrypt(legacy, CONTEXT),
+        )
     }
 
     @Test
@@ -59,7 +62,8 @@ class AtRestKeyCipherTest {
     fun `rewrap re-encrypts values from a decrypt-only key under the encrypting key`() {
         val previous = AtRestKeyCipher(OLD_KEK).encrypt(plaintext, CONTEXT)
 
-        val rewrapped = assertNotNull(AtRestKeyCipher(NEW_KEK, decryptOnlySeeds = listOf(OLD_KEK)).rewrap(previous, CONTEXT))
+        val rewrapped =
+            assertNotNull(AtRestKeyCipher(NEW_KEK, decryptOnlySeeds = listOf(OLD_KEK)).rewrap(previous, CONTEXT))
 
         assertContentEquals(plaintext, AtRestKeyCipher(NEW_KEK).decrypt(rewrapped, CONTEXT))
     }
@@ -82,7 +86,9 @@ class AtRestKeyCipherTest {
 
         assertFailsWith<AEADBadTagException> { cipher.decrypt(foreign, CONTEXT) }
         assertFailsWith<AEADBadTagException> { cipher.rewrap(foreign, CONTEXT) }
-        assertFailsWith<AEADBadTagException> { cipher.decrypt(LegacyAtRestFormat.encrypt(OTHER_KEK, plaintext), CONTEXT) }
+        assertFailsWith<AEADBadTagException> {
+            cipher.decrypt(LegacyAtRestFormat.encrypt(OTHER_KEK, plaintext), CONTEXT)
+        }
     }
 
     @Test

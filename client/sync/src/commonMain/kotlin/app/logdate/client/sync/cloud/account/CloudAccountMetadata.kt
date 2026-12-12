@@ -31,7 +31,9 @@ internal suspend fun KeyValueStorage.storeCloudAccount(
     putString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_DISPLAY_NAME, backendUrl), account.displayName)
     account.bio?.let { putString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_BIO, backendUrl), it) }
         ?: remove(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_BIO, backendUrl))
-    account.originalBio?.let { putString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_ORIGINAL_BIO, backendUrl), it) }
+    account.originalBio?.let {
+        putString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_ORIGINAL_BIO, backendUrl), it)
+    }
         ?: remove(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_ORIGINAL_BIO, backendUrl))
     account.did?.let { putString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_DID, backendUrl), it) }
         ?: remove(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_DID, backendUrl))
@@ -44,8 +46,14 @@ internal suspend fun KeyValueStorage.storeCloudAccount(
         cloudAccountScopedKey(CloudAccountStorageKeys.PASSKEY_IDS, backendUrl),
         account.passkeyCredentialIds.joinToString(",") { it.toString() },
     )
-    putString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_STORAGE_MODE, backendUrl), account.storageMode.wireValue)
-    putString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_IDENTITY_KIND, backendUrl), account.identityKind.wireValue)
+    putString(
+        cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_STORAGE_MODE, backendUrl),
+        account.storageMode.wireValue,
+    )
+    putString(
+        cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_IDENTITY_KIND, backendUrl),
+        account.identityKind.wireValue,
+    )
 }
 
 private val legacyAccountMetadataKeys =
@@ -71,7 +79,11 @@ internal suspend fun KeyValueStorage.migrateLegacyAccountMetadata(backendUrl: St
     putString(cloudAccountScopedKey(CloudAccountStorageKeys.ACCOUNT_ID, backendUrl), accountId)
     (
         legacyAccountMetadataKeys +
-            listOf(CloudAccountStorageKeys.ACCOUNT_ID, CloudAccountStorageKeys.ACCESS_TOKEN, CloudAccountStorageKeys.REFRESH_TOKEN)
+            listOf(
+                CloudAccountStorageKeys.ACCOUNT_ID,
+                CloudAccountStorageKeys.ACCESS_TOKEN,
+                CloudAccountStorageKeys.REFRESH_TOKEN,
+            )
     ).forEach { remove(it) }
 }
 
@@ -90,4 +102,5 @@ private suspend fun KeyValueStorage.copyLegacyValue(
 internal fun cloudAccountScopedKey(
     baseKey: String,
     backendUrl: String,
-): String = "${baseKey}_${backendUrl.trim().removePrefix("https://").removePrefix("http://").replace(Regex("[^A-Za-z0-9]"), "_")}"
+): String =
+    "${baseKey}_${backendUrl.trim().removePrefix("https://").removePrefix("http://").replace(Regex("[^A-Za-z0-9]"), "_")}"

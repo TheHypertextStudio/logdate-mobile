@@ -34,7 +34,9 @@ class OutputPickerManifestTest {
         val queries = document.getElementsByTagName("queries")
         if (queries.length == 0) return emptySet()
         val actions = (queries.item(0) as Element).getElementsByTagName("action")
-        return (0 until actions.length).map { (actions.item(it) as Element).getAttributeNS(ANDROID_NAMESPACE, "name") }.toSet()
+        return (0 until actions.length)
+            .map { (actions.item(it) as Element).getAttributeNS(ANDROID_NAMESPACE, "name") }
+            .toSet()
     }
 
     private companion object {

@@ -72,8 +72,10 @@ internal object TestJournalMapper : SpaceRecordMapper<SpaceJournal> {
         record: JsonObject,
     ): SpaceJournal {
         val title =
-            (record["title"] as? JsonPrimitive)?.contentOrNull ?: throw SpaceRecordMappingException("$JOURNAL_COLLECTION/$rkey: no title")
-        val created = parseDatetime("$JOURNAL_COLLECTION/$rkey createdAt", record.getValue("createdAt").jsonPrimitive.content)
+            (record["title"] as? JsonPrimitive)?.contentOrNull
+                ?: throw SpaceRecordMappingException("$JOURNAL_COLLECTION/$rkey: no title")
+        val created =
+            parseDatetime("$JOURNAL_COLLECTION/$rkey createdAt", record.getValue("createdAt").jsonPrimitive.content)
         return SpaceJournal(
             Journal(
                 id = parseUuidKey(JOURNAL_COLLECTION, rkey),
@@ -81,7 +83,10 @@ internal object TestJournalMapper : SpaceRecordMapper<SpaceJournal> {
                 description = record["description"]?.jsonPrimitive?.content.orEmpty(),
                 created = created,
                 lastUpdated =
-                    record["updatedAt"]?.let { parseDatetime("$JOURNAL_COLLECTION/$rkey updatedAt", it.jsonPrimitive.content) } ?: created,
+                    record["updatedAt"]?.let {
+                        parseDatetime("$JOURNAL_COLLECTION/$rkey updatedAt", it.jsonPrimitive.content)
+                    }
+                        ?: created,
             ),
         )
     }
@@ -151,7 +156,13 @@ internal class TestJournalRecords(
     }
 
     override suspend fun replaceLocal(item: SpaceJournal) {
-        if (journals.getJournalById(item.journal.id) == null) journals.create(item.journal) else journals.update(item.journal)
+        if (journals.getJournalById(item.journal.id) ==
+            null
+        ) {
+            journals.create(item.journal)
+        } else {
+            journals.update(item.journal)
+        }
     }
 }
 
@@ -186,7 +197,10 @@ internal object TestEntryMapper : SpaceRecordMapper<JournalNote> {
                     buildJsonObject {
                         put("\$type", "$ENTRY_COLLECTION#audioBlock")
                         put("id", value.uid.toString())
-                        put("media", encodeRecord(DefsMedia.serializer(), SpaceMediaResolver.mediaFor(value.mediaRef, owner)))
+                        put(
+                            "media",
+                            encodeRecord(DefsMedia.serializer(), SpaceMediaResolver.mediaFor(value.mediaRef, owner)),
+                        )
                         put("durationMs", value.durationMs)
                         if (value.transcript != null) {
                             put(
@@ -220,9 +234,11 @@ internal object TestEntryMapper : SpaceRecordMapper<JournalNote> {
         val owner = "$collection/$rkey"
         val uid = parseUuidKey(collection, rkey)
         val block =
-            (record["blocks"] as? JsonArray)?.singleOrNull() as? JsonObject ?: throw SpaceRecordMappingException("$owner: not one block")
+            (record["blocks"] as? JsonArray)?.singleOrNull() as? JsonObject
+                ?: throw SpaceRecordMappingException("$owner: not one block")
         val created = parseDatetime("$owner createdAt", record.getValue("createdAt").jsonPrimitive.content)
-        val updated = record["updatedAt"]?.let { parseDatetime("$owner updatedAt", it.jsonPrimitive.content) } ?: created
+        val updated =
+            record["updatedAt"]?.let { parseDatetime("$owner updatedAt", it.jsonPrimitive.content) } ?: created
         return when ((block["\$type"] as? JsonPrimitive)?.contentOrNull) {
             "$ENTRY_COLLECTION#textBlock" -> {
                 JournalNote.Text(
@@ -251,7 +267,9 @@ internal object TestEntryMapper : SpaceRecordMapper<JournalNote> {
     }
 
     override fun blobCidsOf(value: JournalNote): List<String> =
-        (value as? JournalNote.Audio)?.let { listOf(SpaceMediaResolver.blobCidFor(it.mediaRef, "$collection/${value.uid}")) }.orEmpty()
+        (value as? JournalNote.Audio)
+            ?.let { listOf(SpaceMediaResolver.blobCidFor(it.mediaRef, "$collection/${value.uid}")) }
+            .orEmpty()
 }
 
 internal fun transcriptKey(noteId: Uuid): String = "$noteId:$noteId"
@@ -315,7 +333,9 @@ internal fun noteKind(
     val transcript =
         SpacePart<JournalNote, TestTranscript>(
             mapper = TestTranscriptMapper,
-            recordsOf = { note -> (note as? JournalNote.Audio)?.transcript?.let { listOf(TestTranscript(note.uid, it)) }.orEmpty() },
+            recordsOf = { note ->
+                (note as? JournalNote.Audio)?.transcript?.let { listOf(TestTranscript(note.uid, it)) }.orEmpty()
+            },
             ownerOf = { rkey -> rkey.substringBefore(':') },
             rkeysOf = { id -> listOf("$id:$id") },
         )
@@ -350,7 +370,8 @@ internal class TestNoteRecords(
     private val notes: FakeJournalNotesRepository,
     override val conflictResolver: ConflictResolver<JournalNote>,
 ) : SpaceLocalRecords<JournalNote> {
-    override suspend fun load(entityId: String): JournalNote? = Uuid.parseOrNull(entityId)?.let { notes.getNoteById(it) }
+    override suspend fun load(entityId: String): JournalNote? =
+        Uuid.parseOrNull(entityId)?.let { notes.getNoteById(it) }
 
     override fun lastUpdatedOf(item: JournalNote): Instant = item.lastUpdated
 

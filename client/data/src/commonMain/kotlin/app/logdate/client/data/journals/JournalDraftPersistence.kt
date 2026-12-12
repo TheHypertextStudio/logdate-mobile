@@ -88,7 +88,10 @@ internal class JournalDraftPersistence(
         val storage = drafts.getDraftRecoveryScope() ?: return null
         val outbox = currentOutboxScope()
         check(drafts.getDraftRecoveryScope() == storage) { "Draft recovery account changed" }
-        check(storage.ownerId == null || (storage.ownerId == outbox.ownerId && storage.serverOrigin == outbox.serverOrigin)) {
+        check(
+            storage.ownerId == null ||
+                (storage.ownerId == outbox.ownerId && storage.serverOrigin == outbox.serverOrigin),
+        ) {
             "Draft recovery storage and upload scope differ"
         }
         return storage.copy(outboxOwnerId = outbox.ownerId, outboxServerOrigin = outbox.serverOrigin)
@@ -158,9 +161,15 @@ internal class JournalDraftPersistence(
         val applied =
             transactions.withTransaction {
                 requireRecoveryScope(recoveryScope)
-                if (recoveryId != null && drafts.hasArchiveRecoveryDecision(id, recoveryScope, recoveryId)) return@withTransaction false
+                if (recoveryId != null &&
+                    drafts.hasArchiveRecoveryDecision(id, recoveryScope, recoveryId)
+                ) {
+                    return@withTransaction false
+                }
                 val current = drafts.getDraftForRestore(id)
-                if (retainedSourceId != null && drafts.hasLocalDeletionForRetainedRestore(retainedSourceId, id, recoveryScope)) {
+                if (retainedSourceId != null &&
+                    drafts.hasLocalDeletionForRetainedRestore(retainedSourceId, id, recoveryScope)
+                ) {
                     requireRecoveryScope(recoveryScope)
                     drafts.compareAndSetDraftForRetainedRestore(
                         retainedSourceId,
@@ -216,7 +225,12 @@ internal class JournalDraftPersistence(
     ): Boolean {
         requireRecoveryScope(scope)
         val captured = uploadScope(scope)
-        if (replacement != null) return metadata.enqueueRestoreMutation(id.toString(), EntityType.DRAFT, PendingOperation.UPDATE, captured)
+        if (replacement !=
+            null
+        ) {
+            return metadata
+                .enqueueRestoreMutation(id.toString(), EntityType.DRAFT, PendingOperation.UPDATE, captured)
+        }
         if (captured == null) {
             metadata.enqueuePending(id.toString(), EntityType.DRAFT, PendingOperation.DELETE)
         } else {
@@ -242,5 +256,6 @@ internal class JournalDraftPersistence(
     }
 }
 
-internal suspend fun app.logdate.client.repository.journals.JournalRepository.resolveDraft(draft: EditorDraft): EditorDraft =
-    draft.copy(selectedJournalIds = draft.selectedJournalIds.map { resolveJournalId(it) }.distinct())
+internal suspend fun app.logdate.client.repository.journals.JournalRepository.resolveDraft(
+    draft: EditorDraft,
+): EditorDraft = draft.copy(selectedJournalIds = draft.selectedJournalIds.map { resolveJournalId(it) }.distinct())

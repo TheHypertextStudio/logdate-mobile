@@ -22,7 +22,8 @@ class SpaceDownloadTest {
         runTest {
             val device = SpaceDevice(FakeDataHome())
             val id = Uuid.random()
-            val stored = device.home.putFromAnotherDevice(JOURNAL_COLLECTION, id.toString(), journalRecord("From the tablet"))
+            val stored =
+                device.home.putFromAnotherDevice(JOURNAL_COLLECTION, id.toString(), journalRecord("From the tablet"))
 
             val result = device.manager.downloadRemoteChanges()
 
@@ -43,7 +44,9 @@ class SpaceDownloadTest {
             device.home.putFromAnotherDevice(JOURNAL_COLLECTION, id.toString(), journalRecord("From the tablet"))
             device.manager.downloadRemoteChanges()
 
-            val edited = device.home.putFromAnotherDevice(JOURNAL_COLLECTION, id.toString(), journalRecord("Renamed on the tablet"))
+            val edited =
+                device.home
+                    .putFromAnotherDevice(JOURNAL_COLLECTION, id.toString(), journalRecord("Renamed on the tablet"))
             val result = device.manager.downloadRemoteChanges()
 
             assertTrue(result.success, result.errors.toString())
@@ -214,7 +217,11 @@ class SpaceDownloadTest {
             assertTrue(result.success, result.errors.toString())
             val kept = device.database.rows.single { it.entityType == SPACE_UNREADABLE }
             assertEquals(DiagnosticReason.UNSUPPORTED_FORMAT.name, kept.reason)
-            assertEquals(0, device.inbox.count(), "Only an app update reads it, so nothing is left for this version to finish")
+            assertEquals(
+                0,
+                device.inbox.count(),
+                "Only an app update reads it, so nothing is left for this version to finish",
+            )
         }
 
     @Test
@@ -233,7 +240,12 @@ class SpaceDownloadTest {
                 app.logdate.space.SealedRecordCodec
                     .sealedRkey(testKeys(), JOURNAL_COLLECTION, removed.toString()),
             )
-            home.putFromAnotherDevice(JOURNAL_COLLECTION, kept.toString(), journalRecord("Kept and renamed", "2026-10-19T10:00:00Z"))
+            home
+                .putFromAnotherDevice(
+                    JOURNAL_COLLECTION,
+                    kept.toString(),
+                    journalRecord("Kept and renamed", "2026-10-19T10:00:00Z"),
+                )
             val result = device.manager.downloadRemoteChanges()
 
             assertTrue(result.success, result.errors.toString())
@@ -249,7 +261,8 @@ class SpaceDownloadTest {
     fun `an account in legacy storage doesn't read the space`() =
         runTest {
             val device = SpaceDevice(FakeDataHome()).apply { mode = AccountStorageMode.LEGACY }
-            device.home.putFromAnotherDevice(JOURNAL_COLLECTION, Uuid.random().toString(), journalRecord("From the tablet"))
+            device.home
+                .putFromAnotherDevice(JOURNAL_COLLECTION, Uuid.random().toString(), journalRecord("From the tablet"))
 
             device.manager.downloadRemoteChanges()
 

@@ -17,7 +17,8 @@ fun ByteArray.b64u(): String = Base64.encodeToString(this, Base64.URL_SAFE or Ba
 
 fun String.unb64u(): ByteArray = Base64.decode(this, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
 
-fun sha256(vararg parts: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").apply { parts.forEach(::update) }.digest()
+fun sha256(vararg parts: ByteArray): ByteArray =
+    MessageDigest.getInstance("SHA-256").apply { parts.forEach(::update) }.digest()
 
 /**
  * The tiny slice of CBOR that WebAuthn attestation needs: definite-length maps, byte strings, text

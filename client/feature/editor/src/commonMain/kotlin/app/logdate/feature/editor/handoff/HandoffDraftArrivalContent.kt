@@ -95,7 +95,9 @@ fun HandoffDraftArrivalContent(
                                 verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                                 itemVerticalAlignment = Alignment.CenterVertically,
                             ) {
-                                TextButton(onClick = onStartNewEntry) { Text(stringResource(Res.string.handoff_start_new_entry)) }
+                                TextButton(onClick = onStartNewEntry) {
+                                    Text(stringResource(Res.string.handoff_start_new_entry))
+                                }
                                 Button(onClick = onRetry) { Text(stringResource(Res.string.handoff_try_again)) }
                             }
                         }
@@ -108,7 +110,9 @@ fun HandoffDraftArrivalContent(
                                 title = stringResource(Res.string.handoff_waiting_title),
                                 body = stringResource(Res.string.handoff_waiting_body),
                             )
-                            TextButton(onClick = onStartNewEntry) { Text(stringResource(Res.string.handoff_start_new_entry)) }
+                            TextButton(onClick = onStartNewEntry) {
+                                Text(stringResource(Res.string.handoff_start_new_entry))
+                            }
                         }
                     }
                 }

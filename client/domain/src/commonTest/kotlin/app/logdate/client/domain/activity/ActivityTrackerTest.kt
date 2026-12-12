@@ -63,7 +63,8 @@ class ActivityTrackerTest {
     @Test
     fun `an activity whose grace period passed while the app was stopped reads as ended`() =
         runTest {
-            store.saved = ActivityLog(open = OpenActivity(ActivityKind.MOVING, start - 1.hours, leftAt = start - 20.minutes))
+            store.saved =
+                ActivityLog(open = OpenActivity(ActivityKind.MOVING, start - 1.hours, leftAt = start - 20.minutes))
 
             val agreed = tracker(isPhone = true).agreed.first()
 
@@ -136,7 +137,8 @@ class ActivityTrackerTest {
                     lastStartedAt = (start - 2.hours).toEpochMilliseconds(),
                     lastEndedAt = (start - 1.hours).toEpochMilliseconds(),
                 )
-            store.saved = ActivityLog(lastEnded = Activity(ActivityKind.IN_VEHICLE, start - 50.minutes, start - 10.minutes))
+            store.saved =
+                ActivityLog(lastEnded = Activity(ActivityKind.IN_VEHICLE, start - 50.minutes, start - 10.minutes))
 
             assertEquals(
                 ActivityKind.IN_VEHICLE,

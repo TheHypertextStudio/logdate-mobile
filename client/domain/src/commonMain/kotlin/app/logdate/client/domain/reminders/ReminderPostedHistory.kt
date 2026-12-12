@@ -44,7 +44,9 @@ class ReminderPostedHistory(
         val current = decode(storage.getString(STORAGE_KEY))
         if (at <= (current.sources[source] ?: 0)) return@withLock
         val observed = minOf(at, clock.now().toEpochMilliseconds())
-        val updated = current.copy(lastAt = maxOf(current.lastAt ?: observed, observed), sources = current.sources + (source to at))
+        val updated =
+            current
+                .copy(lastAt = maxOf(current.lastAt ?: observed, observed), sources = current.sources + (source to at))
         storage.putString(STORAGE_KEY, WearJson.encode(Snapshot.serializer(), updated))
     }
 
@@ -56,7 +58,10 @@ class ReminderPostedHistory(
             } catch (e: IllegalArgumentException) {
                 throw IllegalStateException("Stored reminder history could not be read", e)
             }
-        check(snapshot.schema == 1 && (snapshot.lastAt == null || snapshot.lastAt > 0) && snapshot.sources.values.all { it > 0 }) {
+        check(
+            snapshot.schema == 1 && (snapshot.lastAt == null || snapshot.lastAt > 0) &&
+                snapshot.sources.values.all { it > 0 },
+        ) {
             "Stored reminder history has an unsupported schema or invalid time"
         }
         return snapshot

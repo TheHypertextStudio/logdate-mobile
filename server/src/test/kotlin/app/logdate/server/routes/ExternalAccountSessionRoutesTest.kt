@@ -85,7 +85,8 @@ class ExternalAccountSessionRoutesTest {
                     setBody("""{"space":"$space","rkey":"private-entry","record":$sealed}""")
                 }
             assertEquals(HttpStatusCode.OK, put.status)
-            val get = client.get("/xrpc/app.logdate.space.getRecord?space=$space&rkey=private-entry") { bearerAuth(token) }
+            val get =
+                client.get("/xrpc/app.logdate.space.getRecord?space=$space&rkey=private-entry") { bearerAuth(token) }
             assertEquals(HttpStatusCode.OK, get.status)
             assertTrue(get.bodyAsText().contains(ciphertext))
             runBlocking { assertNull(env.signingKeyService.findActiveKey(account.id)) }
@@ -133,7 +134,9 @@ class ExternalAccountSessionRoutesTest {
                 app.logdate.server.devices.DeviceSessionRefresh
                     .Refreshed("sync-token", null)
             val env = configureAuthV1TestApp(accountRepository = repository, deviceLinkService = devices)
-            val refresh = env.tokenService.generateDeviceRefreshToken(account.id.toString(), account.did, Uuid.random().toString())
+            val refresh =
+                env.tokenService
+                    .generateDeviceRefreshToken(account.id.toString(), account.did, Uuid.random().toString())
             val response =
                 client.post("/api/v1/auth/token/refresh") {
                     contentType(ContentType.Application.Json)

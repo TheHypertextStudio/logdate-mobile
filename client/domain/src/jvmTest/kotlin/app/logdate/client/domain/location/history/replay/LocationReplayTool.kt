@@ -35,8 +35,14 @@ class LocationReplayTool {
     fun replay() {
         val input = System.getenv("LOCATION_REPLAY_JSON")?.takeIf { it.isNotBlank() } ?: return
         val inputFile = File(input)
-        val output = File(System.getenv("LOCATION_REPLAY_OUT")?.takeIf { it.isNotBlank() } ?: inputFile.resolveSibling("replay").path)
-        val zone = System.getenv("LOCATION_REPLAY_ZONE")?.takeIf { it.isNotBlank() }?.let(TimeZone::of) ?: TimeZone.currentSystemDefault()
+        val output =
+            File(
+                System.getenv("LOCATION_REPLAY_OUT")?.takeIf { it.isNotBlank() }
+                    ?: inputFile.resolveSibling("replay").path,
+            )
+        val zone =
+            System.getenv("LOCATION_REPLAY_ZONE")?.takeIf { it.isNotBlank() }?.let(TimeZone::of)
+                ?: TimeZone.currentSystemDefault()
         val samples = decode(inputFile)
         val days = replayDays(samples, zone, algorithms())
         output.mkdirs()
@@ -66,7 +72,10 @@ class LocationReplayTool {
         return algorithms.map { algorithm ->
             BenchmarkSuiteReport(
                 algorithmName = algorithm.name,
-                scenarios = scenarios.map { scenario -> scoreGoldenScenario(scenario, algorithm.reconstruct(scenario.observations)) },
+                scenarios =
+                    scenarios.map { scenario ->
+                        scoreGoldenScenario(scenario, algorithm.reconstruct(scenario.observations))
+                    },
             )
         }
     }
@@ -78,7 +87,9 @@ class LocationReplayTool {
             return file
                 .readLines()
                 .filter { it.isNotBlank() }
-                .mapIndexed { index, line -> json.decodeFromString(ArchiveLocationSample.serializer(), line).toObservation(index) }
+                .mapIndexed { index, line ->
+                    json.decodeFromString(ArchiveLocationSample.serializer(), line).toObservation(index)
+                }
         }
         return json
             .decodeFromString(LocationHistoryPayload.serializer(), file.readText())
@@ -126,9 +137,19 @@ class LocationReplayTool {
     private fun feature(item: LocationDayItem): JsonObject? {
         val geometry =
             when (item) {
-                is PlaceVisit -> point(item.longitude, item.latitude)
-                is JourneyLeg -> item.route.takeIf { it.size >= 2 }?.let { route -> line(route.map { it.longitude to it.latitude }) }
-                else -> null
+                is PlaceVisit -> {
+                    point(item.longitude, item.latitude)
+                }
+
+                is JourneyLeg -> {
+                    item.route.takeIf { it.size >= 2 }?.let { route ->
+                        line(route.map { it.longitude to it.latitude })
+                    }
+                }
+
+                else -> {
+                    null
+                }
             } ?: return null
         return buildJsonObject {
             put("type", "Feature")
@@ -158,7 +179,10 @@ class LocationReplayTool {
     private fun line(coordinates: List<Pair<Double, Double>>) =
         buildJsonObject {
             put("type", "LineString")
-            put("coordinates", JsonArray(coordinates.map { (lon, lat) -> JsonArray(listOf(JsonPrimitive(lon), JsonPrimitive(lat))) }))
+            put(
+                "coordinates",
+                JsonArray(coordinates.map { (lon, lat) -> JsonArray(listOf(JsonPrimitive(lon), JsonPrimitive(lat))) }),
+            )
         }
 
     private fun String.slug() = lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')

@@ -219,7 +219,8 @@ internal const val OLD_DATA_PURGE_ENABLED = "LOGDATE_PERSONAL_SPACE_OLD_DATA_PUR
  * Whether maintenance deletes moved journals' legacy copies. Unset means yes, so the 30-day cleanup
  * runs; anything but `true` pauses it, because a mistyped value should keep data rather than delete it.
  */
-internal fun oldDataPurgeEnabled(readEnv: (String) -> String?): Boolean = readEnv(OLD_DATA_PURGE_ENABLED)?.let { it == "true" } ?: true
+internal fun oldDataPurgeEnabled(readEnv: (String) -> String?): Boolean =
+    readEnv(OLD_DATA_PURGE_ENABLED)?.let { it == "true" } ?: true
 
 /**
  * Deletes the legacy copy of every journal that moved into its personal space more than 30 days ago,

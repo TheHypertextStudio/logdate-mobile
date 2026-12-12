@@ -142,7 +142,10 @@ fun AdaptiveSearchBody(
     knownPreviews: Map<SearchResultKey, SearchResultPreview> = emptyMap(),
     placeMap: (@Composable (name: String, latitude: Double, longitude: Double, modifier: Modifier) -> Unit)? = null,
 ) {
-    val previews = remember(knownPreviews) { mutableStateMapOf<SearchResultKey, SearchResultPreview>().apply { putAll(knownPreviews) } }
+    val previews =
+        remember(knownPreviews) {
+            mutableStateMapOf<SearchResultKey, SearchResultPreview>().apply { putAll(knownPreviews) }
+        }
     val zone = TimeZone.currentSystemDefault()
     val groups = remember(results, zone) { groupSearchResults(results, zone) }
     var chosen by rememberSaveable(stateSaver = SelectionSaver) { mutableStateOf<SearchSelection?>(null) }
@@ -276,10 +279,25 @@ private fun ResultSummary(
     val zone = TimeZone.currentSystemDefault()
     val supporting =
         when (detail) {
-            is SearchResultDetail.Journal -> pluralStringResource(Res.plurals.search_entry_count, detail.entryCount, detail.entryCount)
-            is SearchResultDetail.Person -> detail.relationshipLabel
-            is SearchResultDetail.Place -> null
-            else -> state.createdReadable
+            is SearchResultDetail.Journal -> {
+                pluralStringResource(
+                    Res.plurals.search_entry_count,
+                    detail.entryCount,
+                    detail.entryCount,
+                )
+            }
+
+            is SearchResultDetail.Person -> {
+                detail.relationshipLabel
+            }
+
+            is SearchResultDetail.Place -> {
+                null
+            }
+
+            else -> {
+                state.createdReadable
+            }
         }
     val period =
         when (detail) {
@@ -340,21 +358,35 @@ private fun ResultSummary(
                     )
                 }
                 Presence(value = supporting?.takeIf { period == null && it.isNotBlank() }) { shownSupporting ->
-                    Text(shownSupporting, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        shownSupporting,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
         Row(horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
             Presence(visible = result.contentType != SearchContentType.PLACE, axis = PresenceAxis.Horizontal) {
-                Button(onClick = { actions.onResultClick(result) }, modifier = Modifier.testTag(SEARCH_PREVIEW_OPEN_TAG)) {
+                Button(
+                    onClick = { actions.onResultClick(result) },
+                    modifier = Modifier.testTag(SEARCH_PREVIEW_OPEN_TAG),
+                ) {
                     Text(stringResource(Res.string.search_preview_open))
                 }
             }
-            val narrowType = result.contentType.takeIf { it == SearchContentType.PLACE || it == SearchContentType.PERSON }
+            val narrowType =
+                result.contentType.takeIf { it == SearchContentType.PLACE || it == SearchContentType.PERSON }
             Presence(value = narrowType, axis = PresenceAxis.Horizontal) { type ->
                 FilledTonalButton(
                     onClick = {
-                        if (type == SearchContentType.PLACE) actions.onTogglePlace(result.uid) else actions.onTogglePerson(result.uid)
+                        if (type ==
+                            SearchContentType.PLACE
+                        ) {
+                            actions.onTogglePlace(result.uid)
+                        } else {
+                            actions.onTogglePerson(result.uid)
+                        }
                     },
                     modifier = Modifier.testTag(SEARCH_PREVIEW_NARROW_TAG),
                 ) {
@@ -371,7 +403,9 @@ private fun ResultSummary(
             }
         }
         Presence(value = preview) { present ->
-            ContentSwap(targetState = present, contentKey = { it::class }, label = "SearchResultPreview") { shownPreview ->
+            ContentSwap(targetState = present, contentKey = { it::class }, label = "SearchResultPreview") {
+                shownPreview,
+                ->
                 when (shownPreview) {
                     is SearchResultPreview.Journal -> {
                         JournalPreviewBody(shownPreview, zone)
@@ -390,7 +424,9 @@ private fun ResultSummary(
                             onOpenEntry = { actions.onOpenDay(it.asEntryResult()) },
                             map =
                                 (detail as? SearchResultDetail.Place)?.let { place ->
-                                    placeMap?.let { map -> { map(state.contentText.text, place.latitude, place.longitude, Modifier) } }
+                                    placeMap?.let { map ->
+                                        { map(state.contentText.text, place.latitude, place.longitude, Modifier) }
+                                    }
                                 },
                         )
                     }
@@ -428,7 +464,10 @@ private fun ActivityPreviewBody(
         Presence(value = map) { shownMap ->
             Box(Modifier.fillMaxWidth().height(200.dp).clip(MaterialTheme.shapes.large)) { shownMap() }
         }
-        Column(Modifier.testTag(SEARCH_PREVIEW_ACTIVITY_TAG), verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs)) {
+        Column(
+            Modifier.testTag(SEARCH_PREVIEW_ACTIVITY_TAG),
+            verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs),
+        ) {
             Text(
                 pluralStringResource(Res.plurals.search_entry_count, activity.entryCount, activity.entryCount),
                 style = MaterialTheme.typography.titleMedium,
@@ -440,14 +479,20 @@ private fun ActivityPreviewBody(
             )
             Presence(value = activity.first) { first ->
                 Text(
-                    stringResource(Res.string.search_preview_first_written, first.toLocalDateTime(zone).date.toReadableDateShort()),
+                    stringResource(
+                        Res.string.search_preview_first_written,
+                        first.toLocalDateTime(zone).date.toReadableDateShort(),
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Presence(value = activity.latest) { latest ->
                 Text(
-                    stringResource(Res.string.search_preview_last_written, latest.toLocalDateTime(zone).date.toReadableDateShort()),
+                    stringResource(
+                        Res.string.search_preview_last_written,
+                        latest.toLocalDateTime(zone).date.toReadableDateShort(),
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -455,7 +500,10 @@ private fun ActivityPreviewBody(
         }
         Presence(value = activity.byYear.takeIf { it.isNotEmpty() }) { byYear ->
             PreviewSection(stringResource(Res.string.search_preview_by_year)) {
-                Column(Modifier.testTag(SEARCH_PREVIEW_YEARS_TAG), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                Column(
+                    Modifier.testTag(SEARCH_PREVIEW_YEARS_TAG),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                ) {
                     byYear.entries.sortedByDescending { it.key }.forEach { (year, count) ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(year.toString(), style = MaterialTheme.typography.bodyLarge)

@@ -56,7 +56,8 @@ class HangEvidenceTimeout(
                 }
         dump.lineSequence().forEach { Log.e(TAG, it) }
         val outputRoot = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir") ?: return
-        val output = File(outputRoot, "hangs/${description.testClass?.simpleName}-${description.methodName}").apply { mkdirs() }
+        val output =
+            File(outputRoot, "hangs/${description.testClass?.simpleName}-${description.methodName}").apply { mkdirs() }
         runCatching { File(output, "threads.txt").writeText(dump) }
         runCatching {
             val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())

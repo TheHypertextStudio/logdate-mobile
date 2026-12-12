@@ -20,7 +20,9 @@ class RetainedJournalWorkspaceTest {
             assertNotEquals("db_encryption_key", session.primaryKeyName)
             assertFalse(fixture.database.exists())
             fixture.assertRetained(session)
-            fixture.keys.forEach { (name, file) -> assertContentEquals(fixture.before.getValue(name), file.readBytes()) }
+            fixture.keys.forEach { (name, file) ->
+                assertContentEquals(fixture.before.getValue(name), file.readBytes())
+            }
         }
     }
 
@@ -41,8 +43,12 @@ class RetainedJournalWorkspaceTest {
                     beforePrepare = { captureRetainedSourceScope(anchor, read) },
                 )
 
-            assertFailsWith<IOException> { workspace { throw IOException("Preferences temporarily unavailable") }.prepare() }
-            fixture.sources().forEach { (name, file) -> assertContentEquals(fixture.before.getValue(name), file.readBytes()) }
+            assertFailsWith<IOException> {
+                workspace { throw IOException("Preferences temporarily unavailable") }.prepare()
+            }
+            fixture.sources().forEach { (name, file) ->
+                assertContentEquals(fixture.before.getValue(name), file.readBytes())
+            }
             assertEquals("prior anchor", anchor.readText())
             assertFalse(state.exists())
             assertFalse(authority.exists())
@@ -74,7 +80,9 @@ class RetainedJournalWorkspaceTest {
                 val resumed = fixture.store().resume()!!
                 assertEquals(RetainedJournalWorkspace.Phase.WORKING, resumed.phase)
                 fixture.assertRetained(resumed)
-                fixture.keys.forEach { (name, file) -> assertContentEquals(fixture.before.getValue(name), file.readBytes()) }
+                fixture.keys.forEach { (name, file) ->
+                    assertContentEquals(fixture.before.getValue(name), file.readBytes())
+                }
             }
         }
     }
@@ -85,7 +93,9 @@ class RetainedJournalWorkspaceTest {
             assertFailsWith<IOException> {
                 fixture.store { if (it.startsWith("copied:")) throw IOException("Controlled full disk") }.prepare()
             }
-            fixture.sources().forEach { (name, file) -> assertContentEquals(fixture.before.getValue(name), file.readBytes()) }
+            fixture.sources().forEach { (name, file) ->
+                assertContentEquals(fixture.before.getValue(name), file.readBytes())
+            }
             assertEquals(RetainedJournalWorkspace.Phase.PREPARING, fixture.store().current()!!.phase)
         }
     }
@@ -110,12 +120,16 @@ class RetainedJournalWorkspaceTest {
     fun `a corrupt retained copy cannot authorize deletion of another original`() {
         RetainedJournalWorkspaceFixture().use { fixture ->
             assertFailsWith<IOException> {
-                fixture.store { if (it == "detaching-committed") throw IOException("Controlled interruption") }.prepare()
+                fixture
+                    .store { if (it == "detaching-committed") throw IOException("Controlled interruption") }
+                    .prepare()
             }
             val session = fixture.store().current()!!
             File(fixture.retained, "${session.id}/database/logdate-wal").appendBytes(byteArrayOf(99))
             assertFailsWith<IllegalStateException> { fixture.store().resume() }
-            fixture.sources().forEach { (name, file) -> assertContentEquals(fixture.before.getValue(name), file.readBytes()) }
+            fixture.sources().forEach { (name, file) ->
+                assertContentEquals(fixture.before.getValue(name), file.readBytes())
+            }
         }
     }
 
@@ -134,11 +148,15 @@ class RetainedJournalWorkspaceTest {
     fun `a transferred transition marker cannot authorize local database detachment`() {
         RetainedJournalWorkspaceFixture().use { fixture ->
             assertFailsWith<IOException> {
-                fixture.store { if (it == "detaching-committed") throw IOException("Controlled interruption") }.prepare()
+                fixture
+                    .store { if (it == "detaching-committed") throw IOException("Controlled interruption") }
+                    .prepare()
             }
             check(File(fixture.root, "no-backup/authority").delete())
             assertFailsWith<IllegalStateException> { fixture.store().resume() }
-            fixture.sources().forEach { (name, file) -> assertContentEquals(fixture.before.getValue(name), file.readBytes()) }
+            fixture.sources().forEach { (name, file) ->
+                assertContentEquals(fixture.before.getValue(name), file.readBytes())
+            }
         }
     }
 
@@ -147,24 +165,41 @@ class RetainedJournalWorkspaceTest {
         RetainedJournalWorkspaceFixture().use { fixture ->
             val extra = File(fixture.root, "keys/new-recovery-material")
 
-            fun sources() = fixture.sources() + if (extra.exists()) mapOf("keys/new-recovery-material" to extra) else emptyMap()
+            fun sources() =
+                fixture.sources() + if (extra.exists()) mapOf("keys/new-recovery-material" to extra) else emptyMap()
 
             fun store(step: (String) -> Unit = {}) =
                 RetainedJournalWorkspace(
                     File(fixture.root, "session.json"),
                     fixture.retained,
                     ::sources,
-                    setOf("database/logdate", "database/logdate-wal", "database/logdate-shm", "database/logdate-journal"),
+                    setOf(
+                        "database/logdate",
+                        "database/logdate-wal",
+                        "database/logdate-shm",
+                        "database/logdate-journal",
+                    ),
                     File(fixture.root, "no-backup/authority"),
                     afterDurableStep = step,
                 )
             assertFailsWith<IllegalStateException> {
-                store { if (it.startsWith("copied:") && !extra.exists()) extra.writeText("Newly delivered recovery material") }.prepare()
+                store {
+                    if (it.startsWith("copied:") &&
+                        !extra.exists()
+                    ) {
+                        extra.writeText("Newly delivered recovery material")
+                    }
+                }.prepare()
             }
-            fixture.sources().forEach { (name, file) -> assertContentEquals(fixture.before.getValue(name), file.readBytes()) }
+            fixture.sources().forEach { (name, file) ->
+                assertContentEquals(fixture.before.getValue(name), file.readBytes())
+            }
             val session = store().resume()!!
             fixture.assertRetained(session)
-            assertEquals(extra.readText(), File(fixture.retained, "${session.id}/keys/new-recovery-material").readText())
+            assertEquals(
+                extra.readText(),
+                File(fixture.retained, "${session.id}/keys/new-recovery-material").readText(),
+            )
         }
     }
 
@@ -174,7 +209,9 @@ class RetainedJournalWorkspaceTest {
             val session = fixture.store().prepare()
             fixture.database.writeText("A tiny unrelated imported journal")
             val workingKey = File(fixture.root, "working-key").apply { writeText("Independent key") }
-            assertFailsWith<IllegalStateException> { fixture.store().requireBackupReady(false, fixture.database, workingKey) }
+            assertFailsWith<IllegalStateException> {
+                fixture.store().requireBackupReady(false, fixture.database, workingKey)
+            }
             fixture.assertRetained(session)
         }
     }
@@ -185,7 +222,9 @@ class RetainedJournalWorkspaceTest {
             val session = fixture.store().prepare()
             fixture.database.writeText("Working entries after includeMedia=false")
             val workingKey = File(fixture.root, "working-key").apply { writeText("Independent key") }
-            assertFailsWith<IllegalStateException> { fixture.store().requireBackupReady(false, fixture.database, workingKey) }
+            assertFailsWith<IllegalStateException> {
+                fixture.store().requireBackupReady(false, fixture.database, workingKey)
+            }
             fixture.assertRetained(session)
         }
     }
@@ -197,7 +236,9 @@ class RetainedJournalWorkspaceTest {
             fixture.database.writeText("Working entries with originals still pending")
             val workingKey = File(fixture.root, "working-key").apply { writeText("Independent key") }
             assertEquals(session, fixture.store().resume())
-            assertFailsWith<IllegalStateException> { fixture.store().requireBackupReady(false, fixture.database, workingKey) }
+            assertFailsWith<IllegalStateException> {
+                fixture.store().requireBackupReady(false, fixture.database, workingKey)
+            }
             fixture.assertRetained(session)
         }
     }
@@ -213,7 +254,9 @@ class RetainedJournalWorkspaceTest {
             fixture.assertRetained(session)
             assertEquals("Usable independent working content", fixture.database.readText())
             assertEquals("Independent key", workingKey.readText())
-            assertFailsWith<IllegalStateException> { fixture.store().requireBackupReady(false, fixture.database, workingKey) }
+            assertFailsWith<IllegalStateException> {
+                fixture.store().requireBackupReady(false, fixture.database, workingKey)
+            }
         }
     }
 
@@ -225,9 +268,13 @@ class RetainedJournalWorkspaceTest {
             val workingKey = File(fixture.root, "working-key").apply { writeText("Independent key") }
             val retained = File(fixture.retained, "${session.id}/database/logdate-wal")
             retained.appendBytes(byteArrayOf(99))
-            assertFailsWith<IllegalStateException> { fixture.store().requireBackupReady(true, fixture.database, workingKey) }
+            assertFailsWith<IllegalStateException> {
+                fixture.store().requireBackupReady(true, fixture.database, workingKey)
+            }
             check(retained.delete())
-            assertFailsWith<IllegalStateException> { fixture.store().requireBackupReady(true, fixture.database, workingKey) }
+            assertFailsWith<IllegalStateException> {
+                fixture.store().requireBackupReady(true, fixture.database, workingKey)
+            }
             assertEquals("Working content", fixture.database.readText())
         }
     }
@@ -236,14 +283,20 @@ class RetainedJournalWorkspaceTest {
     fun `direct transfer requires a working key and rejects an unfinished retention transaction`() {
         RetainedJournalWorkspaceFixture().use { fixture ->
             assertFailsWith<IOException> {
-                fixture.store { if (it == "detaching-committed") throw IOException("Controlled interruption") }.prepare()
+                fixture
+                    .store { if (it == "detaching-committed") throw IOException("Controlled interruption") }
+                    .prepare()
             }
             val workingKey = File(fixture.root, "working-key").apply { writeText("Independent key") }
-            assertFailsWith<IllegalStateException> { fixture.store().requireBackupReady(true, fixture.database, workingKey) }
+            assertFailsWith<IllegalStateException> {
+                fixture.store().requireBackupReady(true, fixture.database, workingKey)
+            }
             val session = fixture.store().resume()!!
             fixture.database.writeText("Working content")
             check(workingKey.delete())
-            assertFailsWith<IllegalStateException> { fixture.store().requireBackupReady(true, fixture.database, workingKey) }
+            assertFailsWith<IllegalStateException> {
+                fixture.store().requireBackupReady(true, fixture.database, workingKey)
+            }
             fixture.assertRetained(session)
         }
     }
@@ -276,7 +329,9 @@ class RetainedJournalWorkspaceTest {
             received.requireBackupReady(true, working, workingKey)
             assertFailsWith<IllegalStateException> { received.requireBackupReady(false, working, workingKey) }
             assertEquals(session, received.current())
-            fixture.before.forEach { (name, bytes) -> assertContentEquals(bytes, File(retained, "${session.id}/$name").readBytes()) }
+            fixture.before.forEach { (name, bytes) ->
+                assertContentEquals(bytes, File(retained, "${session.id}/$name").readBytes())
+            }
         }
     }
 

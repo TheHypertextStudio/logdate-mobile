@@ -124,7 +124,17 @@ internal fun MigrationFixture.legacyMedia(
         if (inline) {
             null
         } else {
-            storage.putBlob(LogDateBlobWriteRequest(account, LogDateBlobNamespace.MEDIA, mediaId, "photo.jpg", "image/jpeg", bytes))
+            storage
+                .putBlob(
+                    LogDateBlobWriteRequest(
+                        account,
+                        LogDateBlobNamespace.MEDIA,
+                        mediaId,
+                        "photo.jpg",
+                        "image/jpeg",
+                        bytes,
+                    ),
+                )
         }
     return mediaRecords.upsertMedia(
         account,

@@ -58,7 +58,10 @@ class CurrentWeekRewindE2ETest {
                     .first()
                     .map { it.uid }
                     .toSet()
-            assertTrue(notes.allNotesObserved.first().isEmpty(), "First-use acceptance requires a fresh managed-device journal")
+            assertTrue(
+                notes.allNotesObserved.first().isEmpty(),
+                "First-use acceptance requires a fresh managed-device journal",
+            )
             val now = Clock.System.now()
             val first =
                 JournalNote.Text(
@@ -75,7 +78,8 @@ class CurrentWeekRewindE2ETest {
             var createdRewind: Uuid? = null
             try {
                 notes.create(first)
-                val initial = withTimeout(90_000) { query().filterIsInstance<RewindQueryResult.Success>().first().rewind }
+                val initial =
+                    withTimeout(90_000) { query().filterIsInstance<RewindQueryResult.Success>().first().rewind }
                 createdRewind = initial.uid.takeUnless { it in existingIds }
                 assertTrue(initial.content.any { it.sourceId == first.uid })
                 assertEquals(
@@ -120,7 +124,9 @@ class CurrentWeekRewindE2ETest {
                     timeoutMillis = 30_000,
                 ) { compose.onAllNodesWithText("This week so far").fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithText("This week so far").performClick()
-                compose.waitUntil(timeoutMillis = 30_000) { compose.onAllNodesWithText("Play Rewind").fetchSemanticsNodes().isNotEmpty() }
+                compose.waitUntil(timeoutMillis = 30_000) {
+                    compose.onAllNodesWithText("Play Rewind").fetchSemanticsNodes().isNotEmpty()
+                }
                 compose.onNodeWithText("Play Rewind").assertIsDisplayed()
                 compose.onNodeWithText("Play Rewind").performClick()
                 assertEquals(initial.uid, opened)

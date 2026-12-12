@@ -313,7 +313,12 @@ class RetainedEditorFocusMotionTest {
             runOnIdle { focused = id }
             mainClock.advanceTimeBy(16)
             if (opening) {
-                assertEquals(1f, motion.surfaceProgress, 0.001f, "The opening motion already carries the memory into focus")
+                assertEquals(
+                    1f,
+                    motion.surfaceProgress,
+                    0.001f,
+                    "The opening motion already carries the memory into focus",
+                )
             } else {
                 assertTrue(motion.surfaceProgress < 0.5f, "A memory added later grows from its place")
             }

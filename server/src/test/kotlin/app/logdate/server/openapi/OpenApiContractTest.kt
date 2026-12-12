@@ -61,10 +61,19 @@ class OpenApiContractTest {
                         ?.jsonPrimitive
                         ?.content
                         .orEmpty()
-                assertTrue(summary.isNotBlank() && summary.length <= 60, "${op.label}: summary must be a short title, got '$summary'")
-                assertTrue(description.length >= 40, "${op.label}: description too short to help anyone: '$description'")
+                assertTrue(
+                    summary.isNotBlank() && summary.length <= 60,
+                    "${op.label}: summary must be a short title, got '$summary'",
+                )
+                assertTrue(
+                    description.length >= 40,
+                    "${op.label}: description too short to help anyone: '$description'",
+                )
                 assertTrue(!MACHINE_TEXT.matches(summary), "${op.label}: summary looks machine generated: '$summary'")
-                assertTrue(!description.contains("this endpoint", ignoreCase = true), "${op.label}: say what it does, not 'this endpoint'")
+                assertTrue(
+                    !description.contains("this endpoint", ignoreCase = true),
+                    "${op.label}: say what it does, not 'this endpoint'",
+                )
                 assertEquals(1, op.tags.size, "${op.label}: exactly one tag, got ${op.tags}")
                 val id = assertNotNull(op.operationId, "${op.label}: operationId")
                 assertTrue(OPERATION_ID.matches(id), "${op.label}: operationId must be camelCase, got '$id'")
@@ -88,7 +97,9 @@ class OpenApiContractTest {
                             ?.content
                             .orEmpty()
                 }
-            declared.forEach { (name, description) -> assertTrue(description.length >= 80, "tag '$name' needs a real description") }
+            declared.forEach { (name, description) ->
+                assertTrue(description.length >= 80, "tag '$name' needs a real description")
+            }
             val groups = assertNotNull(document["x-tagGroups"]?.jsonArray, "x-tagGroups missing")
             val grouped = groups.flatMap { it.jsonObject["tags"]!!.jsonArray.map { t -> t.jsonPrimitive.content } }
             assertEquals(grouped.size, grouped.toSet().size, "a tag appears in more than one group: $grouped")
@@ -109,9 +120,16 @@ class OpenApiContractTest {
                     op.body["parameters"]?.jsonArray.orEmpty().map { it.jsonObject }.filter {
                         it["in"]?.jsonPrimitive?.content == "path"
                     }
-                assertEquals(templated, declared.map { it["name"]!!.jsonPrimitive.content }.toSet(), "${op.label}: path parameters")
+                assertEquals(
+                    templated,
+                    declared.map { it["name"]!!.jsonPrimitive.content }.toSet(),
+                    "${op.label}: path parameters",
+                )
                 declared.forEach { parameter ->
-                    assertTrue(parameter["required"]?.jsonPrimitive?.content == "true", "${op.label}: path parameter must be required")
+                    assertTrue(
+                        parameter["required"]?.jsonPrimitive?.content == "true",
+                        "${op.label}: path parameter must be required",
+                    )
                     assertTrue(
                         parameter["description"]
                             ?.jsonPrimitive
@@ -182,7 +200,8 @@ class OpenApiContractTest {
         withSpec { _, operations ->
             operations.forEach { op ->
                 if (op.hasSecurity) {
-                    val unauthorized = assertNotNull(op.responses["401"], "${op.label}: protected but no 401 documented").jsonObject
+                    val unauthorized =
+                        assertNotNull(op.responses["401"], "${op.label}: protected but no 401 documented").jsonObject
                     val ref =
                         unauthorized["content"]
                             ?.jsonObject
@@ -195,7 +214,10 @@ class OpenApiContractTest {
                             ?.content
                     assertEquals("#/components/schemas/${envelopeFor(op.path)}", ref, "${op.label}: 401 envelope")
                 } else if (!op.hasSecurity) {
-                    assertTrue(op.operationId in PUBLIC_OPERATIONS, "${op.label}: no security declared but not listed as public")
+                    assertTrue(
+                        op.operationId in PUBLIC_OPERATIONS,
+                        "${op.label}: no security declared but not listed as public",
+                    )
                 }
             }
         }
@@ -207,9 +229,17 @@ class OpenApiContractTest {
                 if (op.operationId in RATE_LIMITED_WITH_RETRY_AFTER + RATE_LIMITED_WITHOUT_RETRY_AFTER) {
                     val limited = assertNotNull(op.responses["429"], "${op.label}: rate limited but no 429").jsonObject
                     val hasRetryAfter = limited["headers"]?.jsonObject?.containsKey("Retry-After") == true
-                    assertEquals(op.operationId in RATE_LIMITED_WITH_RETRY_AFTER, hasRetryAfter, "${op.label}: Retry-After header")
+                    assertEquals(
+                        op.operationId in RATE_LIMITED_WITH_RETRY_AFTER,
+                        hasRetryAfter,
+                        "${op.label}: Retry-After header",
+                    )
                 }
-                if (op.operationId in QUOTA_ENFORCED) assertNotNull(op.responses["402"], "${op.label}: quota enforced but no 402")
+                if (op.operationId in
+                    QUOTA_ENFORCED
+                ) {
+                    assertNotNull(op.responses["402"], "${op.label}: quota enforced but no 402")
+                }
                 if (op.path.startsWith("/xrpc/") && op.operationId !in XRPC_ALWAYS_AVAILABLE) {
                     assertNotNull(op.responses["501"], "${op.label}: XRPC methods answer 501 when disabled")
                 }
@@ -244,7 +274,8 @@ class OpenApiContractTest {
                 }
             }
             collect(document)
-            val dangling = refs.filterNot { it.startsWith(SCHEMA_REF_PREFIX) && it.removePrefix(SCHEMA_REF_PREFIX) in schemas }
+            val dangling =
+                refs.filterNot { it.startsWith(SCHEMA_REF_PREFIX) && it.removePrefix(SCHEMA_REF_PREFIX) in schemas }
             assertTrue(dangling.isEmpty(), "references that resolve to nothing: $dangling")
         }
 
@@ -262,7 +293,8 @@ class OpenApiContractTest {
                     ?.jsonPrimitive
                     ?.content,
             )
-            val servers = assertNotNull(document["servers"]?.jsonArray).map { it.jsonObject["url"]!!.jsonPrimitive.content }
+            val servers =
+                assertNotNull(document["servers"]?.jsonArray).map { it.jsonObject["url"]!!.jsonPrimitive.content }
             assertEquals(listOf("/", HOSTED_SERVER_URL), servers)
             assertNotNull(document["externalDocs"]?.jsonObject?.get("url"))
         }
@@ -277,13 +309,18 @@ class OpenApiContractTest {
     @Test
     fun `route files carry no inline documentation`() {
         val routesDir =
-            listOf(File("src/main/kotlin/app/logdate/server/routes"), File("server/src/main/kotlin/app/logdate/server/routes"))
-                .first { it.isDirectory }
+            listOf(
+                File("src/main/kotlin/app/logdate/server/routes"),
+                File("server/src/main/kotlin/app/logdate/server/routes"),
+            ).first { it.isDirectory }
         routesDir.walkTopDown().filter { it.isFile && it.extension == "kt" }.forEach { file ->
             val relative = file.relativeTo(routesDir).path
             if (relative.startsWith("docs/") || relative == "OpenApiDocumentation.kt") return@forEach
             val offending = file.readLines().withIndex().filter { (_, line) -> INLINE_DOC_LINE.containsMatchIn(line) }
-            assertTrue(offending.isEmpty(), "$relative documents routes inline; move it to routes/docs: ${offending.map { it.index + 1 }}")
+            assertTrue(
+                offending.isEmpty(),
+                "$relative documents routes inline; move it to routes/docs: ${offending.map { it.index + 1 }}",
+            )
         }
     }
 
@@ -371,7 +408,12 @@ class OpenApiContractTest {
 
         /** Operations that answer 201 without a Location header because the created thing has no URL of its own. */
         private val CREATED_WITHOUT_LOCATION =
-            setOf("completePasskeySignup", "completeAddPasskey", "pushAuthorizationRequest", "createTranscriptionSession")
+            setOf(
+                "completePasskeySignup",
+                "completeAddPasskey",
+                "pushAuthorizationRequest",
+                "createTranscriptionSession",
+            )
 
         private val RATE_LIMITED_WITHOUT_RETRY_AFTER =
             setOf(

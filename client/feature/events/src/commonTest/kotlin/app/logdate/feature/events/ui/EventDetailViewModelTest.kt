@@ -424,7 +424,8 @@ class EventDetailViewModelTest {
         runTest {
             val event = sampleEvent()
             val notesFlow = MutableStateFlow<List<Uuid>>(emptyList())
-            val viewModel = newViewModel(eventRepo = FakeEventRepository(events = listOf(event), notesForEventFlow = notesFlow))
+            val viewModel =
+                newViewModel(eventRepo = FakeEventRepository(events = listOf(event), notesForEventFlow = notesFlow))
 
             repeat(3) {
                 viewModel.loadEvent(event.id)

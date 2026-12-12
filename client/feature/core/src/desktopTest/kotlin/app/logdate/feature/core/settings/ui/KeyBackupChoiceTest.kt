@@ -109,7 +109,8 @@ class KeyBackupChoiceTest {
 private class KeyBackupFlag : FeatureFlagStore {
     val enabled = MutableStateFlow(false)
 
-    override fun observe(flag: FeatureFlag): Flow<Boolean> = if (flag == FeatureFlag.PLATFORM_KEY_BACKUP) enabled else emptyFlow()
+    override fun observe(flag: FeatureFlag): Flow<Boolean> =
+        if (flag == FeatureFlag.PLATFORM_KEY_BACKUP) enabled else emptyFlow()
 
     override suspend fun setEnabled(
         flag: FeatureFlag,

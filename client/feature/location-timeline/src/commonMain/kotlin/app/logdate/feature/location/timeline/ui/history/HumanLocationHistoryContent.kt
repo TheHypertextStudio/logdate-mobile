@@ -18,5 +18,14 @@ fun HumanLocationHistoryContent(
     initialSupportingExtent: SupportingExtent = SupportingExtent.Peek,
     mapAvailable: Boolean = true,
 ) {
-    HumanHistoryWorkspace(state, actions, modifier, mapContent, toolbarActions, supportingDetail, initialSupportingExtent, mapAvailable)
+    HumanHistoryWorkspace(
+        state,
+        actions,
+        modifier,
+        mapContent,
+        toolbarActions,
+        supportingDetail,
+        initialSupportingExtent,
+        mapAvailable,
+    )
 }

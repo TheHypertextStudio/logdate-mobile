@@ -25,7 +25,13 @@ class WidgetPhotoPermissionFlowTest {
     fun `granting photos returns to New Entry shape setup`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val permission =
-            if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE
+            if (Build.VERSION.SDK_INT >=
+                33
+            ) {
+                Manifest.permission.READ_MEDIA_IMAGES
+            } else {
+                Manifest.permission.READ_EXTERNAL_STORAGE
+            }
         assumeTrue(context.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED)
         val widgetId = 7199
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())

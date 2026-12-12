@@ -112,7 +112,16 @@ class JournalMergeViewModel(
     }
 
     fun updateQuery(query: String) {
-        savedStateHandle[if (mutableState.value.pickerTarget == JournalMergePickerTarget.Source) SOURCE_QUERY else QUERY] = query
+        savedStateHandle[
+            if (mutableState.value.pickerTarget ==
+                JournalMergePickerTarget.Source
+            ) {
+                SOURCE_QUERY
+            } else {
+                QUERY
+            },
+        ] =
+            query
         mutableState.update { it.copy(query = query) }
     }
 
@@ -210,12 +219,15 @@ class JournalMergeViewModel(
         val destination = savedStateHandle.get<String>(DESTINATION)?.let(Uuid::parse)
         mutableState.update { state ->
             state.copy(
-                destinationTitle = allCandidates.firstOrNull { it.journal.id == destination }?.journal?.title ?: state.destinationTitle,
+                destinationTitle =
+                    allCandidates.firstOrNull { it.journal.id == destination }?.journal?.title ?: state.destinationTitle,
                 source = allCandidates.firstOrNull { it.journal.id == sourceId } ?: state.source,
-                sourceTitle = allCandidates.firstOrNull { it.journal.id == sourceId }?.journal?.title ?: state.sourceTitle,
+                sourceTitle =
+                    allCandidates.firstOrNull { it.journal.id == sourceId }?.journal?.title ?: state.sourceTitle,
                 candidates =
                     allCandidates.filterNot {
-                        it.journal.id == if (state.pickerTarget == JournalMergePickerTarget.Source) destination else sourceId
+                        it.journal.id ==
+                            if (state.pickerTarget == JournalMergePickerTarget.Source) destination else sourceId
                     },
                 loading = false,
             )
@@ -231,7 +243,8 @@ class JournalMergeViewModel(
         viewModelScope.launch {
             val result =
                 try {
-                    recoveryId?.let { mergeJournals.retarget(it, review.preview) } ?: mergeJournals(review.preview, operationId)
+                    recoveryId?.let { mergeJournals.retarget(it, review.preview) }
+                        ?: mergeJournals(review.preview, operationId)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
@@ -262,7 +275,9 @@ class JournalMergeViewModel(
                 JournalMergeResult.Unavailable -> {
                     savedStateHandle[STAGE] = PICKER
                     savedStateHandle[DESTINATION] = null
-                    mutableState.update { it.copy(stage = JournalMergeStage.Picker, error = JournalMergeError.Unavailable) }
+                    mutableState.update {
+                        it.copy(stage = JournalMergeStage.Picker, error = JournalMergeError.Unavailable)
+                    }
                 }
             }
         }

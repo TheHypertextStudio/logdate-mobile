@@ -11,5 +11,6 @@ import kotlin.uuid.Uuid
 class GetJournalMembershipUseCase(
     private val journalContentRepository: JournalContentRepository,
 ) {
-    operator fun invoke(noteIds: Set<Uuid>): Flow<Map<Uuid, List<Journal>>> = journalContentRepository.observeJournalsForContents(noteIds)
+    operator fun invoke(noteIds: Set<Uuid>): Flow<Map<Uuid, List<Journal>>> =
+        journalContentRepository.observeJournalsForContents(noteIds)
 }

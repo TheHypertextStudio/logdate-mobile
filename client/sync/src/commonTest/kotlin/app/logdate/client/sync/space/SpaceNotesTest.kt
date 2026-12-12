@@ -101,7 +101,11 @@ class SpaceNotesTest {
             tablet.manager.downloadRemoteChanges()
             assertNull((tablet.note(note.uid) as JournalNote.Audio).transcript)
 
-            phone.saveNote(note.copy(transcript = transcript(2), lastUpdated = created + 1.hours), PendingOperation.UPDATE)
+            phone
+                .saveNote(
+                    note.copy(transcript = transcript(2), lastUpdated = created + 1.hours),
+                    PendingOperation.UPDATE,
+                )
             phone.manager.uploadPendingChanges()
             tablet.manager.downloadRemoteChanges()
 
@@ -155,7 +159,12 @@ class SpaceNotesTest {
             assertNull(tablet.note(note.uid))
             assertEquals(1, tablet.waitingRecords(), "The transcript waits for its entry")
 
-            home.putFromAnotherDevice(ENTRY_COLLECTION, note.uid.toString(), TestEntryMapper.toRecord(note.copy(transcript = null)))
+            home
+                .putFromAnotherDevice(
+                    ENTRY_COLLECTION,
+                    note.uid.toString(),
+                    TestEntryMapper.toRecord(note.copy(transcript = null)),
+                )
             tablet.manager.downloadRemoteChanges()
 
             assertEquals(transcript(3), (tablet.note(note.uid) as JournalNote.Audio).transcript)
@@ -216,7 +225,8 @@ class SpaceNotesTest {
             val sound = ByteArray(1_000) { 4 }
             val local = phone.media.saveMedia(MediaPayload("memo.m4a", "audio/mp4", sound.size.toLong(), sound))
             val note = recording().copy(mediaRef = local)
-            phone.mediaRefs.upsert(MediaSyncRef(note.uid.toString(), local, "https://cloud.test/api/v1/media/m1", "m1", 0))
+            phone.mediaRefs
+                .upsert(MediaSyncRef(note.uid.toString(), local, "https://cloud.test/api/v1/media/m1", "m1", 0))
             phone.saveNote(note)
 
             val result = phone.manager.uploadPendingChanges()
@@ -250,7 +260,13 @@ class SpaceNotesTest {
     fun `a note no record can hold is set aside while the rest upload`() =
         runTest {
             val device = SpaceDevice(FakeDataHome())
-            val photo = JournalNote.Image(mediaRef = uploadedAudioRef(Uuid.random()), creationTimestamp = created, lastUpdated = created)
+            val photo =
+                JournalNote
+                    .Image(
+                        mediaRef = uploadedAudioRef(Uuid.random()),
+                        creationTimestamp = created,
+                        lastUpdated = created,
+                    )
             val text = JournalNote.Text(creationTimestamp = created, lastUpdated = created, content = "Swam")
             device.saveNote(photo)
             device.saveNote(text)

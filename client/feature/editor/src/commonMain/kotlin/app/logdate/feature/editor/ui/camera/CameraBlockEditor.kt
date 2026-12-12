@@ -149,8 +149,11 @@ private fun CapturedMediaContent(
             else -> LOADING_RATIO
         }
     val presentation = block.presentation
-    val asPhoto = ImageBlockUiState(id = block.id, uri = block.uri, caption = block.caption, presentation = presentation)
-    val toCamera: (ImageBlockUiState) -> Unit = { onBlockUpdated(block.copy(caption = it.caption, presentation = it.presentation)) }
+    val asPhoto =
+        ImageBlockUiState(id = block.id, uri = block.uri, caption = block.caption, presentation = presentation)
+    val toCamera: (
+        ImageBlockUiState,
+    ) -> Unit = { onBlockUpdated(block.copy(caption = it.caption, presentation = it.presentation)) }
     Box(modifier.fillMaxSize()) {
         MediaFrame(
             presentation = presentation,
@@ -184,7 +187,10 @@ private fun CapturedMediaContent(
 
                     CapturedMediaType.VIDEO -> {
                         Box(
-                            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                             contentAlignment = Alignment.Center,
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {

@@ -28,7 +28,9 @@ class ScoredPlaceMatcher {
             places
                 .mapNotNull { place ->
                     val distance = geographicDistance(visit.latitude, visit.longitude, place.latitude, place.longitude)
-                    val maxGate = maxOf(place.radiusMeters, visit.uncertaintyRadiusMeters.toDouble()) + CANDIDATE_GATE_MARGIN_METERS
+                    val maxGate =
+                        maxOf(place.radiusMeters, visit.uncertaintyRadiusMeters.toDouble()) +
+                            CANDIDATE_GATE_MARGIN_METERS
                     if (distance > maxGate) {
                         null
                     } else {
@@ -42,7 +44,14 @@ class ScoredPlaceMatcher {
                         val confirmedWeight = if (place.userConfirmed) CONFIRMED_WEIGHT else UNCONFIRMED_WEIGHT
                         val visitCount = (visitCountsByPlaceId[place.id] ?: 0).coerceAtLeast(0)
                         val familiarityWeight = 1.0 + FAMILIARITY_LOG_WEIGHT * ln(1.0 + visitCount.toDouble())
-                        val explicitWeight = if (place.id == explicitCorrectionPlaceId) EXPLICIT_CORRECTION_WEIGHT else 1.0
+                        val explicitWeight =
+                            if (place.id ==
+                                explicitCorrectionPlaceId
+                            ) {
+                                EXPLICIT_CORRECTION_WEIGHT
+                            } else {
+                                1.0
+                            }
                         val score = distanceFactor * confirmedWeight * familiarityWeight * explicitWeight
                         ScoredCandidate(place, score)
                     }

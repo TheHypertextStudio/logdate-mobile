@@ -19,9 +19,9 @@ Run the integration becomes live.
 - Each event carries the configured `environment` tag (`production` or
   `development`) and a `release` of `logdate-server@1.0.0`.
 
-What's *not* captured today: route-level handled exceptions that get
+What's _not_ captured today: route-level handled exceptions that get
 swallowed by `try { … } catch (e: Exception) { call.respondApiError(…) }`
-patterns *without* a Napier.e or SLF4J error log. Those return an HTTP
+patterns _without_ a Napier.e or SLF4J error log. Those return an HTTP
 error to the client but never surface in Sentry. The auth route handlers
 already log their failures; new routes should follow the same pattern.
 
@@ -43,7 +43,6 @@ account read access, and mounts it as `SENTRY_DSN` — the three steps this used
 to spell out by hand, with the project, service, region and runtime service
 account kept in step by the script rather than by whoever is pasting. Reading
 the DSN from stdin keeps it out of shell history and process listings.
-
 
 The Cloud Run rollout is a fresh revision; existing in-flight requests
 finish on the old revision. After ~30 s the new revision is serving 100%

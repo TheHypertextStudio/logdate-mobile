@@ -27,7 +27,8 @@ import io.ktor.http.HttpStatusCode
 internal object BackupPartUploadDocs {
     private fun RequestConfig.uploadId() {
         pathParameter<String>("uploadId") {
-            description = "The upload's ID from `startBackupPartUpload`. Anything that is not a UUID answers `400 INVALID_ID`."
+            description =
+                "The upload's ID from `startBackupPartUpload`. Anything that is not a UUID answers `400 INVALID_ID`."
             example("Example") { value = SyncExamples.BACKUP_UPLOAD_ID }
         }
     }
@@ -50,7 +51,10 @@ internal object BackupPartUploadDocs {
             """,
         )
         request {
-            jsonBody(BackupPartUploadStartRequest(sizeBytes = 148_318_382), "The archive's total length in bytes, at most 2 GiB.")
+            jsonBody(
+                BackupPartUploadStartRequest(sizeBytes = 148_318_382),
+                "The archive's total length in bytes, at most 2 GiB.",
+            )
         }
         response {
             ok(
@@ -161,7 +165,11 @@ internal object BackupPartUploadDocs {
         response {
             created(
                 "The backup is stored.",
-                BackupUploadResponse(id = SyncExamples.BACKUP_ID, createdAt = SyncExamples.SERVER_VERSION, sizeBytes = 148_318_382),
+                BackupUploadResponse(
+                    id = SyncExamples.BACKUP_ID,
+                    createdAt = SyncExamples.SERVER_VERSION,
+                    sizeBytes = 148_318_382,
+                ),
                 "/api/v1/backups/${SyncExamples.BACKUP_ID}",
             )
             syncError(

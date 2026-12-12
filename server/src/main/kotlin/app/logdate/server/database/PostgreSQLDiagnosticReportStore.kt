@@ -86,7 +86,10 @@ class PostgreSQLDiagnosticReportStore : DiagnosticReportStore {
                     .selectAll()
                     .where {
                         (DiagnosticReportUploadsTable.accountId eq account) and
-                            (DiagnosticReportUploadsTable.createdAtMs greater report.createdAt - DiagnosticReportService.DAY_MS)
+                            (
+                                DiagnosticReportUploadsTable.createdAtMs greater
+                                    report.createdAt - DiagnosticReportService.DAY_MS
+                            )
                     }.count()
             if (used >= DiagnosticReportService.DAILY_LIMIT) return@dbQuery DiagnosticSaveResult.DAILY_LIMIT
 

@@ -35,7 +35,11 @@ internal class TranscriptionWorkRunner(
         return try {
             work = repository?.beginTranscription(noteId, audioUri)
             if (repository != null && work == null) return TranscriptionWorkOutcome.Success
-            if (repository == null && !update(noteId, null, TranscriptionStatus.IN_PROGRESS, null)) return retryOutcome()
+            if (repository == null &&
+                !update(noteId, null, TranscriptionStatus.IN_PROGRESS, null)
+            ) {
+                return retryOutcome()
+            }
             when (val result = withTimeout(timeoutMillis) { transcribe(audioUri) }) {
                 is TranscriptionResult.Success -> {
                     val final = result.isFinal && !result.isRefining
@@ -48,12 +52,24 @@ internal class TranscriptionWorkRunner(
                             if (final) TranscriptDocumentStatus.FINAL else TranscriptDocumentStatus.LISTENING,
                             TranscriptSource.LOCAL_REFINEMENT,
                         )
-                    if (final) finish(noteId, work, document, TranscriptionStatus.COMPLETED) else retry(noteId, work, document)
+                    if (final) {
+                        finish(noteId, work, document, TranscriptionStatus.COMPLETED)
+                    } else {
+                        retry(
+                            noteId,
+                            work,
+                            document,
+                        )
+                    }
                 }
 
-                is TranscriptionResult.Error -> handleFailure(noteId, work, result.reason)
+                is TranscriptionResult.Error -> {
+                    handleFailure(noteId, work, result.reason)
+                }
 
-                is TranscriptionResult.InProgress, TranscriptionResult.Cancelled -> retry(noteId, work)
+                is TranscriptionResult.InProgress, TranscriptionResult.Cancelled -> {
+                    retry(noteId, work)
+                }
             }
         } catch (_: TimeoutCancellationException) {
             runCatching {
@@ -102,7 +118,8 @@ internal class TranscriptionWorkRunner(
         status: TranscriptDocumentStatus,
     ): TranscriptDocument {
         val retained = repository?.getTranscription(noteId)
-        return (retained?.transcriptDocument ?: TranscriptDocument.fromPlainText(retained?.text.orEmpty(), status)).copy(status = status)
+        return (retained?.transcriptDocument ?: TranscriptDocument.fromPlainText(retained?.text.orEmpty(), status))
+            .copy(status = status)
     }
 
     private suspend fun retry(
@@ -116,7 +133,10 @@ internal class TranscriptionWorkRunner(
             finish(
                 noteId,
                 work,
-                document.copy(status = if (retryAllowed) TranscriptDocumentStatus.LISTENING else TranscriptDocumentStatus.FAILED),
+                document
+                    .copy(
+                        status = if (retryAllowed) TranscriptDocumentStatus.LISTENING else TranscriptDocumentStatus.FAILED,
+                    ),
                 if (retryAllowed) TranscriptionStatus.PENDING else TranscriptionStatus.FAILED,
                 if (retryAllowed) null else TranscriptionFailure.AudioError,
             )
@@ -155,7 +175,12 @@ internal class TranscriptionWorkRunner(
     ): TranscriptionWorkOutcome {
         val changed =
             if (work != null && repository != null) {
-                if (retryAllowed) repository.deferTranscription(work) else repository.failTranscription(work, reason.toString())
+                if (retryAllowed) {
+                    repository.deferTranscription(work)
+                } else {
+                    repository
+                        .failTranscription(work, reason.toString())
+                }
             } else {
                 update(
                     noteId,
@@ -164,7 +189,10 @@ internal class TranscriptionWorkRunner(
                     if (retryAllowed) null else reason.toString(),
                 )
             }
-        if (!changed) Napier.e("Could not persist transcription work state; original audio remains available for recovery")
+        if (!changed) {
+            Napier
+                .e("Could not persist transcription work state; original audio remains available for recovery")
+        }
         return retryOutcome()
     }
 }

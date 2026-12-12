@@ -13,7 +13,9 @@ internal fun backupStatus(
 ): AccountSyncStatus {
     if (archive?.phase == CloudArchivePhase.NEEDS_RECOVERY) return AccountSyncStatus.KEY_RECOVERY_REQUIRED
     val entries = status?.let { accountSyncStatus(it, reasons) } ?: AccountSyncStatus.CHECKING
-    if (entries != AccountSyncStatus.UP_TO_DATE && entries != AccountSyncStatus.WAITING && entries != AccountSyncStatus.CHECKING) {
+    if (entries != AccountSyncStatus.UP_TO_DATE && entries != AccountSyncStatus.WAITING &&
+        entries != AccountSyncStatus.CHECKING
+    ) {
         return entries
     }
     if (archive == null || !archive.supportsBackup) return entries

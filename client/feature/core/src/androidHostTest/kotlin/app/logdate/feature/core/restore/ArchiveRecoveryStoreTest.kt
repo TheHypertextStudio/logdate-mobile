@@ -62,7 +62,11 @@ class ArchiveRecoveryStoreTest {
             store.begin(id, scope, source, ImportOptions(), "Archive")
             store.recordPending(
                 id,
-                UnavailableMediaAsset(Uuid.random().toString(), reference = "missing", reason = UnavailableMediaReason.IMPORT_FAILED),
+                UnavailableMediaAsset(
+                    Uuid.random().toString(),
+                    reference = "missing",
+                    reason = UnavailableMediaReason.IMPORT_FAILED,
+                ),
             )
             store.finish(
                 id,
@@ -99,10 +103,21 @@ class ArchiveRecoveryStoreTest {
                 val store = ArchiveRecoveryStore(directory, staging)
                 val id = Uuid.random().toString()
                 val source = root.resolve("source.zip").apply { writeBytes(byteArrayOf(1, 2, 3)) }
-                store.begin(id, ArchiveRecoveryScope("owner", "https://example.test"), source, ImportOptions(), "Archive")
+                store
+                    .begin(
+                        id,
+                        ArchiveRecoveryScope("owner", "https://example.test"),
+                        source,
+                        ImportOptions(),
+                        "Archive",
+                    )
                 store.recordPending(
                     id,
-                    UnavailableMediaAsset(Uuid.random().toString(), reference = "missing", reason = UnavailableMediaReason.IMPORT_FAILED),
+                    UnavailableMediaAsset(
+                        Uuid.random().toString(),
+                        reference = "missing",
+                        reason = UnavailableMediaReason.IMPORT_FAILED,
+                    ),
                 )
                 store.finish(
                     id,
@@ -154,7 +169,12 @@ class ArchiveRecoveryStoreTest {
     @Test
     fun `retained resume rejects unavailable and finished recovery without blocking pending metadata`() {
         val scope = ArchiveRecoveryScope("owner", "https://example.test")
-        val pending = UnavailableMediaAsset(Uuid.random().toString(), reference = "missing", reason = UnavailableMediaReason.IMPORT_FAILED)
+        val pending =
+            UnavailableMediaAsset(
+                Uuid.random().toString(),
+                reference = "missing",
+                reason = UnavailableMediaReason.IMPORT_FAILED,
+            )
         val record =
             ArchiveRecoveryRecord(
                 Uuid.random().toString(),

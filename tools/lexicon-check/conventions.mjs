@@ -8,9 +8,9 @@
  */
 export function optionalCreatedAtProblems(doc) {
   const main = doc.defs?.main;
-  if (main?.type !== "record") return [];
+  if (main?.type !== 'record') return [];
   const createdAt = main.record?.properties?.createdAt;
-  if (!createdAt || (main.record.required ?? []).includes("createdAt")) return [];
-  if (typeof createdAt.description === "string" && createdAt.description.trim() !== "") return [];
+  if (!createdAt || (main.record.required ?? []).includes('createdAt')) return [];
+  if (typeof createdAt.description === 'string' && createdAt.description.trim() !== '') return [];
   return ["createdAt is optional, so its description must say when it's absent"];
 }

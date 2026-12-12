@@ -74,7 +74,8 @@ class EmailVerificationService(
 
         if (challenge.accountId != accountId) {
             // Cross-account replay attempt — burn the row (already consumed) and refuse.
-            Napier.w("email-verification: tx ${challenge.transactionId} belongs to ${challenge.accountId} not $accountId")
+            Napier
+                .w("email-verification: tx ${challenge.transactionId} belongs to ${challenge.accountId} not $accountId")
             return Result.Failed("challenge_account_mismatch")
         }
 

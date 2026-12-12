@@ -49,7 +49,9 @@ class WearPresenceResponderTest {
             runCurrent()
             reading?.invoke(1f)
             val bytes = assertNotNull(answer.await())
-            val response = assertIs<Decoded.Supported<PresenceResponse>>(WearJson.decode(bytes, 1, PresenceResponse.serializer())).value
+            val response =
+                assertIs<Decoded.Supported<PresenceResponse>>(WearJson.decode(bytes, 1, PresenceResponse.serializer()))
+                    .value
             assertEquals(peer, response.context)
             assertEquals(Presence(PresenceState.ON_WRIST, 10_000), response.presence)
             assertTrue(closed)

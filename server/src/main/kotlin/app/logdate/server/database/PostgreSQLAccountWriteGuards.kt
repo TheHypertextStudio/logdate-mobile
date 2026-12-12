@@ -25,7 +25,10 @@ internal fun Database.isPostgreSql(): Boolean = dialect is PostgreSQLDialect
 @OptIn(ExperimentalUuidApi::class)
 internal fun lockAccountCreationClaims(account: Account) {
     lockAccountDidClaims(account.did)
-    if (TransactionManager.current().db.isPostgreSql()) accountWriteConnection().lockAccountIdClaim(account.id.toJavaUUID())
+    if (TransactionManager.current().db.isPostgreSql()) {
+        accountWriteConnection()
+            .lockAccountIdClaim(account.id.toJavaUUID())
+    }
 }
 
 internal fun lockAccountDidClaims(vararg dids: String?) {

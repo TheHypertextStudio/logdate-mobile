@@ -67,7 +67,10 @@ class DiagnosticReportCodecTest {
     @Test
     fun `valid report round trips without adding private fields`() {
         val report =
-            SyncDiagnosticReport(id, events = listOf(SyncDiagnosticEvent(DiagnosticPhase.FETCH, DiagnosticOutcome.FAILED, requestId = id)))
+            SyncDiagnosticReport(
+                id,
+                events = listOf(SyncDiagnosticEvent(DiagnosticPhase.FETCH, DiagnosticOutcome.FAILED, requestId = id)),
+            )
         assertEquals(report, DiagnosticReportCodec.decode(DiagnosticReportCodec.encode(report)))
     }
 
@@ -128,6 +131,8 @@ class DiagnosticReportCodecTest {
 
     @Test
     fun `export validates locally constructed reports too`() {
-        assertFailsWith<IllegalArgumentException> { DiagnosticReportCodec.encode(SyncDiagnosticReport("private-account")) }
+        assertFailsWith<IllegalArgumentException> {
+            DiagnosticReportCodec.encode(SyncDiagnosticReport("private-account"))
+        }
     }
 }

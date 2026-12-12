@@ -63,7 +63,10 @@ private val requestDiagnostics =
             val phase = diagnosticRequestPhase(route, call.request.httpMethod == HttpMethod.Get)
             call.attributes.put(requestAttempt, RequestAttempt(id, System.nanoTime(), phase, route))
             call.response.headers.append(REQUEST_ID_HEADER, id)
-            recordRequestDiagnostic(call, SyncDiagnosticEvent(phase, DiagnosticOutcome.STARTED, requestId = id, route = route))
+            recordRequestDiagnostic(
+                call,
+                SyncDiagnosticEvent(phase, DiagnosticOutcome.STARTED, requestId = id, route = route),
+            )
         }
         on(CallFailed) { call, cause ->
             val attempt = call.attributes.getOrNull(requestAttempt)

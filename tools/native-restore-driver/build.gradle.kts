@@ -53,12 +53,15 @@ dependencies {
         if (pinnedApp.isPresent || pinnedProbe.isPresent) {
             require(pinnedApp.isPresent && pinnedProbe.isPresent) { "Supply both pinned native acceptance APKs" }
             val selected = listOf(pinnedApp.get(), pinnedProbe.get()).map(::File)
-            require(selected.all { it.isAbsolute && it.isFile }) { "Pinned acceptance APKs must exist at absolute paths" }
+            require(selected.all { it.isAbsolute && it.isFile }) {
+                "Pinned acceptance APKs must exist at absolute paths"
+            }
             files(selected)
         } else {
             files(
                 rootProject.file("app/android-main/build/outputs/apk/debug/android-main-debug.apk"),
-                rootProject.file("app/android-main/build/outputs/apk/androidTest/debug/android-main-debug-androidTest.apk"),
+                rootProject
+                    .file("app/android-main/build/outputs/apk/androidTest/debug/android-main-debug-androidTest.apk"),
             ).builtBy(":app:android-main:assembleDebug", ":app:android-main:assembleDebugAndroidTest")
         }
     androidTestUtil(supportApks)

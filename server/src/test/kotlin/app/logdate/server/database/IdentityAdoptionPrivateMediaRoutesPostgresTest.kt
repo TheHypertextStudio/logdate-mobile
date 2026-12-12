@@ -45,10 +45,17 @@ class IdentityAdoptionPrivateMediaRoutesPostgresTest {
             val fixture = this
             val tokens = JwtTokenService("synthetic-private-media-secret")
             val token = tokens.generateAccessToken(current.binding.accountId.toString())
-            val access = PostgreSQLIdentityAdoptionCopyAccess(auth.source, { limit }, auth.clock, privateMedia = ingress())
+            val access =
+                PostgreSQLIdentityAdoptionCopyAccess(auth.source, { limit }, auth.clock, privateMedia = ingress())
             val expected =
                 current.binding.let {
-                    IdentityAdoptionExpectedOperation(it.deviceId, it.sourceDid, it.targetDid, it.sourceEpoch, current.revision)
+                    IdentityAdoptionExpectedOperation(
+                        it.deviceId,
+                        it.sourceDid,
+                        it.targetDid,
+                        it.sourceEpoch,
+                        current.revision,
+                    )
                 }
             val phase = IdentityAdoptionPhaseView.valueOf(current.phase.name)
 
@@ -89,7 +96,10 @@ class IdentityAdoptionPrivateMediaRoutesPostgresTest {
                     auth.actionSignature(beginTicket, current),
                     IdentityAdoptionMediaUploadView(
                         upload.uploadId,
-                        IdentityAdoptionSourceReferenceView(IdentityAdoptionSourceKindView.SYNC_MEDIA, upload.source.key),
+                        IdentityAdoptionSourceReferenceView(
+                            IdentityAdoptionSourceKindView.SYNC_MEDIA,
+                            upload.source.key,
+                        ),
                         upload.sourceDigest,
                         upload.cid,
                         upload.size,
@@ -130,7 +140,10 @@ class IdentityAdoptionPrivateMediaRoutesPostgresTest {
                             sourceChallenge.bodyDigest,
                         ),
                         fixture.auth.actionSignature(sourceChallenge, fixture.current),
-                        IdentityAdoptionSourceReferenceView(IdentityAdoptionSourceKindView.SYNC_MEDIA, upload.source.key),
+                        IdentityAdoptionSourceReferenceView(
+                            IdentityAdoptionSourceKindView.SYNC_MEDIA,
+                            upload.source.key,
+                        ),
                         upload.sourceDigest,
                     )
                 val original =
@@ -163,7 +176,11 @@ class IdentityAdoptionPrivateMediaRoutesPostgresTest {
                         .decodeFromString<IdentityAdoptionMediaUploadResponse>(admitted.bodyAsText())
                         .data.upload.state,
                 )
-                val writeProof = Base64.getUrlEncoder().withoutPadding().encodeToString(Json.encodeToString(proof("write")).toByteArray())
+                val writeProof =
+                    Base64
+                        .getUrlEncoder()
+                        .withoutPadding()
+                        .encodeToString(Json.encodeToString(proof("write")).toByteArray())
                 val stored =
                     client.put("$prefix/private-blob") {
                         bearerAuth(token)

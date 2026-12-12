@@ -106,7 +106,9 @@ class RepoEventSequencerTest {
             val alice = h.createAccount("alice")
             h.write(h.did(alice), document, "3kabc", documentValue("A story"))
             h.write(h.did(alice), profile, "self", profileValue("Alice"))
-            DefaultRepoEngine(h.blocks).deleteRecord(RepoRecordId(h.did(alice), document, RecordKey.require("3kabc"))).getOrThrow()
+            DefaultRepoEngine(h.blocks)
+                .deleteRecord(RepoRecordId(h.did(alice), document, RecordKey.require("3kabc")))
+                .getOrThrow()
 
             val deletion = assertIs<RepoCommitEvent>(h.events().last())
 
@@ -133,13 +135,20 @@ class RepoEventSequencerTest {
             val engine = DefaultRepoEngine(h.blocks)
             engine
                 .putRecord(
-                    RepoRecordId(h.did(alice), Nsid.require("studio.hypertext.logdate.content"), RecordKey.require("entry-1")),
+                    RepoRecordId(
+                        h.did(alice),
+                        Nsid.require("studio.hypertext.logdate.content"),
+                        RecordKey.require("entry-1"),
+                    ),
                     buildJsonObject { put("content", "my diary") },
                 ).getOrThrow()
 
             h.write(h.did(alice), profile, "self", profileValue("Alice"))
 
-            assertTrue(h.events().isEmpty(), "a tree names every record, so a private record keeps the whole repository off the stream")
+            assertTrue(
+                h.events().isEmpty(),
+                "a tree names every record, so a private record keeps the whole repository off the stream",
+            )
         }
 
     @Test
@@ -148,7 +157,14 @@ class RepoEventSequencerTest {
             val h = FirehoseHarness()
             val alice = h.createAccount("alice", personalSpace = false)
             h.write(h.did(alice), profile, "self", profileValue("one"))
-            check(h.accounts.updateStorageModeIfUnchanged(alice.id, AccountStorageMode.LEGACY, AccountStorageMode.PERSONAL_SPACE_V1))
+            check(
+                h.accounts
+                    .updateStorageModeIfUnchanged(
+                        alice.id,
+                        AccountStorageMode.LEGACY,
+                        AccountStorageMode.PERSONAL_SPACE_V1,
+                    ),
+            )
 
             h.write(h.did(alice), profile, "self", profileValue("two"))
 
@@ -170,7 +186,11 @@ class RepoEventSequencerTest {
                 .putRecords(
                     (1..201).map { index ->
                         BatchRecordWrite(
-                            RepoRecordId(h.did(alice), document, RecordKey.require("3k" + index.toString().padStart(5, 'a'))),
+                            RepoRecordId(
+                                h.did(alice),
+                                document,
+                                RecordKey.require("3k" + index.toString().padStart(5, 'a')),
+                            ),
                             documentValue("story $index"),
                         )
                     },

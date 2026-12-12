@@ -1,327 +1,59 @@
-#!/usr/bin/env bash
-# >>> Hypertext Studio: ./run format >>>
-if [ "${1-}" = format ]; then
-  shift
-  case $0 in */*) here=${0%/*} ;; *) here=. ;; esac
-  exec python3 "$here/.hypertext/format.py" "$@"
+#!/bin/sh
+# The Studio launcher. Every product carries these exact bytes, and the
+# conformance gate rejects any edit. It runs the current v1 release of
+# TheHypertextStudio/release-engineering; see docs/standard.md there.
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+repo='TheHypertextStudio/release-engineering'
+channel='v1'
+fail() { printf '%s\n' "studio: $*" >&2; exit 1; }
+# The engine runs on the Python minor version studio/toolchains.json pins, and
+# tests/test_hooks.py keeps this value equal to that pin. Git hooks enter here
+# too, so an older python3 earlier on PATH never runs them.
+want='3.14'
+python=''
+for candidate in "python$want" python3; do
+    if "$candidate" -c 'import sys; sys.exit("%d.%d" % sys.version_info[:2] != sys.argv[1])' "$want" >/dev/null 2>&1; then
+        python=$candidate
+        break
+    fi
+done
+[ -n "$python" ] || fail "Python $want is required. Install it from https://www.python.org/downloads/ or with: brew install python@$want"
+# CI resolves v1 to one commit per run and hands every job that engine, so a
+# tag move in the middle of a run cannot mix two standards.
+if [ -n "${STUDIO_ENGINE:-}" ]; then exec "$python" "$STUDIO_ENGINE" --root "$root" "$@"; fi
+cache="${XDG_CACHE_HOME:-${HOME:?HOME is required}/.cache}/hypertext-studio/release-engineering/$channel"
+engine="$cache/studio.pyz"
+sums="$cache/SHA256SUMS"
+digest() { "$python" -c 'import hashlib,sys; print(hashlib.file_digest(sys.stdin.buffer,"sha256").hexdigest())' < "$1"; }
+expected() { awk '$2 == "studio.pyz" {print $1}' "$1"; }
+verified() { [ -f "$engine" ] && [ -f "$sums" ] && [ "$(digest "$engine")" = "$(expected "$sums")" ]; }
+fetch() {
+    if command -v curl >/dev/null 2>&1 &&
+        curl --fail --location --silent --show-error --connect-timeout 20 --max-time 300 \
+            "https://github.com/$repo/releases/download/$channel/$1" -o "$2" 2>/dev/null; then
+        return 0
+    fi
+    command -v gh >/dev/null 2>&1 && gh release download "$channel" --repo "$repo" --pattern "$1" --output "$2" --clobber 2>/dev/null
+}
+refresh() {
+    mkdir -p "$cache"
+    staging=$(mktemp -d "$cache/.download.XXXXXXXX")
+    fetch SHA256SUMS "$staging/SHA256SUMS" || { rm -rf "$staging"; return 1; }
+    want=$(expected "$staging/SHA256SUMS")
+    [ -n "$want" ] || { rm -rf "$staging"; fail 'The v1 release lists no studio.pyz checksum.'; }
+    if [ ! -f "$engine" ] || [ "$(digest "$engine")" != "$want" ]; then
+        fetch studio.pyz "$staging/studio.pyz" || { rm -rf "$staging"; return 1; }
+        [ "$(digest "$staging/studio.pyz")" = "$want" ] || { rm -rf "$staging"; fail 'Downloaded engine does not match the v1 checksum.'; }
+        mv -f "$staging/studio.pyz" "$engine"
+    fi
+    mv -f "$staging/SHA256SUMS" "$sums"
+    rm -rf "$staging"
+}
+# Setup always moves to the current v1. Other commands refresh a missing,
+# corrupt or day-old engine and keep a verified cached one when offline.
+if [ "${1:-}" = setup ] || ! verified || [ -n "$(find "$sums" -mtime +0 2>/dev/null)" ]; then
+    refresh || printf '%s\n' 'studio: could not reach the v1 release; using the cached engine.' >&2
 fi
-# <<< Hypertext Studio: ./run format <<<
-# run - Interactive entrypoint for LogDate development
-#
-# Usage:
-#   ./run              # Interactive menu
-#   ./run <command> [args...]  # Direct command execution; args are passed through
-#   ./run help                 # Show all commands
-
-set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")"
-
-# Source environment
-[[ -f "docs/environment/.env.example" ]] && {
-  set -a
-  source "docs/environment/.env.example"
-  set +a
-}
-[[ -f ".env" ]] && {
-  set -a
-  source ".env"
-  set +a
-}
-
-# ============================================================================
-# Command Registry (single source of truth)
-# Format: category|command|description|shell_command
-# ============================================================================
-
-COMMANDS='
-dev|dev:start|Start PostgreSQL and dev tools|./scripts/dev-start.sh
-dev|dev:stop|Stop all development services|./scripts/dev-stop.sh
-dev|dev:status|Show status of dev services|./scripts/dev-status.sh
-dev|dev:reset|Reset dev environment (deletes data)|./scripts/dev-reset.sh
-dev|dev:logs|Follow logs from dev services|./scripts/dev-logs.sh
-
-build|build:android|Build Android debug APK|./gradlew :app:android-main:assembleDebug
-build|build:android:release|Build Android release APK|./gradlew :app:android-main:assembleRelease
-build|build:desktop|Build desktop app for current OS|./gradlew :app:compose-main:packageDistributionForCurrentOS
-build|build:wear|Build Wear OS debug APK|./gradlew :app:wear:assembleDebug
-build|build:wear:release|Build the Wear OS release bundle|./gradlew :app:wear:bundleRelease
-build|build:server|Build server JAR|./gradlew :server:build
-build|build:server:docker|Build server Docker image locally|docker build --target production -t logdate-server:local .
-build|build:all|Build all modules, signing release builds with the debug key|./gradlew build --continue -Plogdate.allowDebugReleaseSigning=true
-
-run|run:android|Install and run on connected Android device|./gradlew :app:android-main:installDebug && adb shell am start -n studio.hypertext.logdate.debug/app.logdate.client.MainActivity
-run|run:android:dogfood|Install and run the passkey-capable dogfood build|./gradlew :app:android-main:installDogfood && adb shell am start -n studio.hypertext.logdate/app.logdate.client.MainActivity
-run|run:desktop|Run desktop app|./gradlew :app:compose-main:run
-run|run:server|Run server locally|./gradlew :server:run
-run|run:wear|Install and run on connected Wear device|./gradlew :app:wear:installDebug && adb shell am start -n studio.hypertext.logdate.debug/app.logdate.wear.presentation.MainActivity
-
-test|test|Run all unit tests|./gradlew test allTests
-test|test:android|Run Android unit tests|./gradlew :app:android-main:testDebugUnitTest
-test|test:android:e2e|Run the Android end-to-end suite on the managed phone and tablet|./gradlew :app:android-main:smokeDevicesGroupDebugAndroidTest -Plogdate.androidTestPackage=app.logdate.client.e2e
-test|test:android:multiwindow|Run the multi-window editor suite on the managed device matrix|./gradlew :app:android-main:deviceMatrixGroupDebugAndroidTest -Plogdate.androidTestClass=app.logdate.client.e2e.MultiWindowEditorE2ETest
-test|test:android:share|Run the Android share suites on the managed phone and tablet|./gradlew :app:android-main:smokeDevicesGroupDebugAndroidTest -Plogdate.androidTestClass=app.logdate.client.e2e.IncomingShareE2ETest,app.logdate.client.e2e.ShareReceiverE2ETest,app.logdate.client.e2e.SharingEntryPointsE2ETest
-test|test:server|Run server tests|./gradlew :server:test
-test|test:coverage|Generate test coverage report|./gradlew koverHtmlReport
-test|test:coverage:media|Measure AndroidMediaManager instrumentation coverage on the managed tablet|./gradlew mediaAndroidTestCoverageReport -Plogdate.managedDeviceProfile=tabletOnly -Plogdate.androidTestClass=app.logdate.client.media.AndroidMediaManagerTest
-test|test:verify|Verify coverage meets threshold|./gradlew koverVerify
-test|test:bench:phone|Run managed phone macrobenchmarks|./gradlew managedPhoneBenchmark
-test|test:bench:wear|Run managed Wear OS macrobenchmarks|./gradlew managedWearBenchmark
-test|test:bench:micro|Run Android microbenchmarks|./gradlew managedMicroBenchmark
-test|test:screenshots|Validate screenshot references in every lane: Android, desktop, and Wear|./gradlew --continue :app:android-main:validateDebugScreenshotTest :app:compose-main:validateDesktopScreenshotTest :app:wear:validateDebugScreenshotTest
-test|test:screenshots:update|Regenerate screenshot references in every lane: Android, desktop, and Wear|./gradlew :app:android-main:updateDebugScreenshotTest :app:compose-main:updateDesktopScreenshotTest :app:wear:updateDebugScreenshotTest
-test|screenshots:check|Check OS integration screenshot coverage and find stale references|./gradlew checkOsIntegrationScreenshotCoverage
-test|screenshots:sheet|Build labeled comparison sheets for OS integration screenshots (add -Pfeature=<name> for one)|./gradlew buildScreenshotComparisonSheet
-test|screenshots:os|Capture real system UI (launcher, shade, bubbles) on managed devices into docs/screenshots|./scripts/os-surface-screenshots.sh
-test|screenshots:desktop|Capture LogDate in Android desktop windowing on its own tablet emulator into docs/screenshots|./scripts/desktop-windowing-screenshots.sh
-test|screenshots:hub|Capture the Capture widget on the lock screen hub of the desktop emulator into docs/screenshots|./scripts/hub-widget-screenshots.sh
-test|location-replay|Replay exported location history through old and current reconstruction|./scripts/location-replay.sh
-test|identity:rehearse|Rehearse publishing identities against a PLC directory on this machine, never the public one|./scripts/identity-publishing-rehearsal.sh
-
-quality|lint|Run Android lint|./gradlew lint
-quality|lint:check|Check Kotlin code style|./gradlew ktlintCheck
-quality|lint:format|Auto-format Kotlin code|./gradlew ktlintFormat
-quality|lint:modules|Verify ktlint task coverage for all modules|./scripts/verify-ktlint-task-coverage.sh
-quality|lint:complexity|Check function and class size limits and unused declarations|./gradlew detekt
-quality|lint:deadcode|Find dead code: detekt, Android Lint, Dependency Analysis and SearchDeadCode|./gradlew detekt :app:android-main:lint :app:wear:lint buildHealth && searchdeadcode . --profile ci --unused-extras=false --write-only-dao=false --write-only-prefs=false
-quality|lint:lexicons|Validate the LogDate lexicon schemas and their example records|pnpm --dir tools/lexicon-check install --frozen-lockfile --silent && node tools/lexicon-check/check.mjs
-quality|lint:conformance|Check the shared client conformance fixtures against the lexicons|pnpm --dir tools/lexicon-check install --frozen-lockfile --silent && node tools/lexicon-check/conformance.mjs
-quality|conformance:update|Regenerate the shared client conformance fixtures from the lexicons|pnpm --dir tools/lexicon-check install --frozen-lockfile --silent && node tools/lexicon-check/conformance.mjs --write
-quality|check|Run all checks (tests + lint)|./gradlew check && ./run lint:deadcode
-quality|perf:baseline:phone|Generate phone baseline profile|./gradlew generatePhoneBaselineProfile
-quality|perf:baseline:wear|Generate Wear baseline profile|./gradlew generateWearBaselineProfile
-
-docs|docs|Generate the API documentation for every module|./gradlew :dokkaGenerate
-docs|docs:open|Open generated documentation|open build/dokka/html/index.html 2>/dev/null || xdg-open build/dokka/html/index.html 2>/dev/null || echo "Open build/dokka/html/index.html"
-docs|docs:performance|Open performance documentation index|open docs/performance/README.md 2>/dev/null || xdg-open docs/performance/README.md 2>/dev/null || echo "Open docs/performance/README.md"
-
-deploy|deploy:setup|One-time GCP infrastructure setup|./scripts/setup-gcp-deploy.sh
-deploy|deploy:cloud-run|Deploy server to Cloud Run|./scripts/deploy-cloud-run.sh
-deploy|deploy:bootstrap|Bootstrap a fresh GCP LogDate Cloud instance|./scripts/bootstrap-gcp-fresh.sh
-deploy|deploy:production|Interactive turnkey production deploy (autoconfigures project, Cloudflare DNS, secrets)|./scripts/deploy-production.sh
-deploy|deploy:backfill-identities|Count (--dry-run) or assign AT Protocol identities for accounts that predate them (--contract-file)|./scripts/identity-backfill-job.py
-deploy|deploy:check-handle|Check that a handle resolves to its DID for other AT Protocol apps (--handle, --service-url)|./scripts/check-handle-resolution.sh
-deploy|identity:publish-job|Inspect identities as a Cloud Run job from a deployment contract|python3 ./scripts/identity-publishing-job.py
-
-setup|setup|Set up this machine; add staging or production to prepare that environment|./scripts/setup/main.sh
-setup|setup:hooks|Configure git hooks for commit validation|./scripts/setup-hooks.sh
-
-utils|clean|Clean all build outputs|./gradlew clean
-utils|deps:update|Check for dependency updates|./gradlew dependencyUpdates
-utils|deps:add|Add a Gradle dependency to the version catalog|./scripts/add-dep.sh
-utils|gradle:stop|Stop Gradle daemon|./gradlew --stop
-'
-
-# Category display names
-CATEGORY_NAMES='
-dev|Development Environment
-build|Build
-run|Run
-test|Testing
-quality|Code Quality
-docs|Documentation
-deploy|Deployment
-setup|Setup
-utils|Utilities
-'
-
-CATEGORY_ORDER='dev build run test quality docs deploy setup utils'
-
-# Shortcuts: shortcut|actual_command
-SHORTCUTS='
-start|dev:start
-stop|dev:stop
-status|dev:status
-android|run:android
-desktop|run:desktop
-server|run:server
-'
-
-# ============================================================================
-# Colors
-# ============================================================================
-
-R='\033[0;31m' G='\033[0;32m' Y='\033[1;33m' B='\033[0;34m' C='\033[0;36m'
-BOLD='\033[1m' DIM='\033[2m' NC='\033[0m'
-
-# ============================================================================
-# Registry Lookups
-# ============================================================================
-
-get_command() {
-  echo "$COMMANDS" | grep "^[^|]*|$1|" | cut -d'|' -f4 || true
-}
-
-get_description() {
-  echo "$COMMANDS" | grep "^[^|]*|$1|" | cut -d'|' -f3 || true
-}
-
-get_category_name() {
-  echo "$CATEGORY_NAMES" | grep "^$1|" | cut -d'|' -f2 || true
-}
-
-get_commands_in_category() {
-  echo "$COMMANDS" | grep "^$1|" | cut -d'|' -f2 || true
-}
-
-resolve_shortcut() {
-  echo "$SHORTCUTS" | grep "^$1|" | cut -d'|' -f2 || true
-}
-
-# ============================================================================
-# UI
-# ============================================================================
-
-header() {
-  echo ""
-  echo -e "${BOLD}${B}╔══════════════════════════════════════════════════════════════╗${NC}"
-  echo -e "${BOLD}${B}║${NC}              ${BOLD}LogDate Development Console${NC}                   ${BOLD}${B}║${NC}"
-  echo -e "${BOLD}${B}╚══════════════════════════════════════════════════════════════╝${NC}"
-  echo ""
-}
-
-run_cmd() {
-  local cmd="$1"
-  shift
-  local shell_cmd desc
-
-  shell_cmd="$(get_command "$cmd")"
-  if [[ -z "$shell_cmd" ]]; then
-    echo -e "${R}Unknown command: $cmd${NC}"
-    echo "Run './run help' to see available commands."
-    exit 1
-  fi
-
-  desc="$(get_description "$cmd")"
-  echo -e "${C}▶ ${desc}${NC}"
-  echo -e "${DIM}  ${shell_cmd} $*${NC}"
-  echo ""
-  if [[ $# -gt 0 ]]; then
-    eval "$shell_cmd"' "$@"'
-  else
-    eval "$shell_cmd"
-  fi
-}
-
-print_help() {
-  echo -e "${BOLD}Usage:${NC}  ./run [command]"
-  echo ""
-  echo -e "${BOLD}Shortcuts:${NC}"
-  echo "$SHORTCUTS" | while IFS='|' read -r shortcut actual; do
-    [[ -z "$shortcut" ]] && continue
-    printf "  ./run %-10s → %s\n" "$shortcut" "$actual"
-  done
-  echo ""
-  echo -e "${BOLD}Commands:${NC}"
-
-  for cat in $CATEGORY_ORDER; do
-    local cat_name
-    cat_name="$(get_category_name "$cat")"
-    [[ -z "$cat_name" ]] && continue
-
-    echo ""
-    echo -e "${C}${cat_name}${NC}"
-    get_commands_in_category "$cat" | while read -r cmd; do
-      [[ -z "$cmd" ]] && continue
-      printf "  ${G}%-22s${NC} %s\n" "$cmd" "$(get_description "$cmd")"
-    done
-  done
-  echo ""
-}
-
-category_menu() {
-  local cat="$1"
-  local cat_name
-  cat_name="$(get_category_name "$cat")"
-
-  echo -e "${BOLD}${cat_name}${NC}"
-  echo ""
-
-  local i=1
-  local cmds=()
-  while read -r cmd; do
-    [[ -z "$cmd" ]] && continue
-    cmds+=("$cmd")
-    printf "  ${G}%d)${NC} %-20s ${DIM}%s${NC}\n" "$i" "$cmd" "$(get_description "$cmd")"
-    ((i++))
-  done < <(get_commands_in_category "$cat")
-
-  echo ""
-  printf '  %b0)%b ← Back\n' "$Y" "$NC"
-  echo ""
-
-  read -r -p "Select: " choice
-  [[ "$choice" == "0" || -z "$choice" ]] && return
-
-  if [[ "$choice" =~ ^[0-9]+$ ]] && ((choice >= 1 && choice <= ${#cmds[@]})); then
-    echo ""
-    run_cmd "${cmds[$((choice - 1))]}"
-  else
-    echo -e "${R}Invalid selection${NC}"
-  fi
-}
-
-main_menu() {
-  header
-  echo -e "${BOLD}What would you like to do?${NC}"
-  echo ""
-
-  local cats
-  read -r -a cats <<< "$CATEGORY_ORDER"
-  local i=1
-  for cat in "${cats[@]}"; do
-    printf "  ${G}%d)${NC} %s\n" "$i" "$(get_category_name "$cat")"
-    ((i++))
-  done
-
-  echo ""
-  echo -e "  ${Y}h)${NC} Help    ${Y}q)${NC} Quit"
-  echo ""
-
-  read -r -p "Select: " choice
-
-  case "$choice" in
-    [1-9])
-      echo ""
-      category_menu "${cats[$((choice - 1))]}"
-      ;;
-    q | Q)
-      echo "Bye!"
-      exit 0
-      ;;
-    h | H)
-      echo ""
-      print_help
-      ;;
-    *) echo -e "${R}Invalid selection${NC}" ;;
-  esac
-}
-
-# ============================================================================
-# Main
-# ============================================================================
-
-# Handle shortcuts
-if [[ $# -gt 0 ]]; then
-  resolved="$(resolve_shortcut "$1")"
-  [[ -n "$resolved" ]] && {
-    run_cmd "$resolved" "${@:2}"
-    exit 0
-  }
-fi
-
-case "${1:-}" in
-  "")
-    while true; do
-      main_menu
-      echo ""
-      read -r -p "Press Enter to continue..."
-    done
-    ;;
-  help | --help | -h)
-    header
-    print_help
-    ;;
-  *)
-    run_cmd "$@"
-    ;;
-esac
+verified || fail 'Engine cache is missing or corrupt, and the v1 release is unreachable.'
+exec "$python" "$engine" --root "$root" "$@"

@@ -53,7 +53,9 @@ class JournalNoteConflictResolver : ConflictResolver<JournalNote> {
         return withDevice.withCapturedDuring(facts.capturedDuring)
     }
 
-    private fun ConflictResolution<JournalNote>.withCaptureFactsFallback(facts: CaptureFacts): ConflictResolution<JournalNote> =
+    private fun ConflictResolution<JournalNote>.withCaptureFactsFallback(
+        facts: CaptureFacts,
+    ): ConflictResolution<JournalNote> =
         when (this) {
             is ConflictResolution.KeepLocal -> ConflictResolution.KeepLocal(value.withCaptureFactsIfMissing(facts))
             is ConflictResolution.KeepRemote -> ConflictResolution.KeepRemote(value.withCaptureFactsIfMissing(facts))
@@ -86,7 +88,12 @@ class JournalNoteConflictResolver : ConflictResolver<JournalNote> {
                 ) {
                     ConflictResolution.KeepRemote(remote)
                 } else {
-                    ConflictResolution.RequiresManualResolution(local, remote, "Handwriting differs between local and remote versions.")
+                    ConflictResolution
+                        .RequiresManualResolution(
+                            local,
+                            remote,
+                            "Handwriting differs between local and remote versions.",
+                        )
                 }
             }
 

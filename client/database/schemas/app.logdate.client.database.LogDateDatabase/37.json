@@ -76,27 +76,20 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         },
         "indices": [
           {
             "name": "index_text_notes_place_id",
             "unique": false,
-            "columnNames": [
-              "place_id"
-            ],
+            "columnNames": ["place_id"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_text_notes_place_id` ON `${TABLE_NAME}` (`place_id`)"
           },
           {
             "name": "index_text_notes_latitude_longitude",
             "unique": false,
-            "columnNames": [
-              "latitude",
-              "longitude"
-            ],
+            "columnNames": ["latitude", "longitude"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_text_notes_latitude_longitude` ON `${TABLE_NAME}` (`latitude`, `longitude`)"
           }
@@ -106,12 +99,8 @@
             "table": "places",
             "onDelete": "SET NULL",
             "onUpdate": "NO ACTION",
-            "columns": [
-              "place_id"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
+            "columns": ["place_id"],
+            "referencedColumns": ["id"]
           }
         ]
       },
@@ -187,27 +176,20 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         },
         "indices": [
           {
             "name": "index_image_notes_place_id",
             "unique": false,
-            "columnNames": [
-              "place_id"
-            ],
+            "columnNames": ["place_id"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_image_notes_place_id` ON `${TABLE_NAME}` (`place_id`)"
           },
           {
             "name": "index_image_notes_latitude_longitude",
             "unique": false,
-            "columnNames": [
-              "latitude",
-              "longitude"
-            ],
+            "columnNames": ["latitude", "longitude"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_image_notes_latitude_longitude` ON `${TABLE_NAME}` (`latitude`, `longitude`)"
           }
@@ -217,12 +199,8 @@
             "table": "places",
             "onDelete": "SET NULL",
             "onUpdate": "NO ACTION",
-            "columns": [
-              "place_id"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
+            "columns": ["place_id"],
+            "referencedColumns": ["id"]
           }
         ]
       },
@@ -303,27 +281,20 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         },
         "indices": [
           {
             "name": "index_video_notes_place_id",
             "unique": false,
-            "columnNames": [
-              "place_id"
-            ],
+            "columnNames": ["place_id"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_video_notes_place_id` ON `${TABLE_NAME}` (`place_id`)"
           },
           {
             "name": "index_video_notes_latitude_longitude",
             "unique": false,
-            "columnNames": [
-              "latitude",
-              "longitude"
-            ],
+            "columnNames": ["latitude", "longitude"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_video_notes_latitude_longitude` ON `${TABLE_NAME}` (`latitude`, `longitude`)"
           }
@@ -333,12 +304,8 @@
             "table": "places",
             "onDelete": "SET NULL",
             "onUpdate": "NO ACTION",
-            "columns": [
-              "place_id"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
+            "columns": ["place_id"],
+            "referencedColumns": ["id"]
           }
         ]
       },
@@ -420,27 +387,20 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         },
         "indices": [
           {
             "name": "index_audio_notes_place_id",
             "unique": false,
-            "columnNames": [
-              "place_id"
-            ],
+            "columnNames": ["place_id"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_audio_notes_place_id` ON `${TABLE_NAME}` (`place_id`)"
           },
           {
             "name": "index_audio_notes_latitude_longitude",
             "unique": false,
-            "columnNames": [
-              "latitude",
-              "longitude"
-            ],
+            "columnNames": ["latitude", "longitude"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_audio_notes_latitude_longitude` ON `${TABLE_NAME}` (`latitude`, `longitude`)"
           }
@@ -450,12 +410,8 @@
             "table": "places",
             "onDelete": "SET NULL",
             "onUpdate": "NO ACTION",
-            "columns": [
-              "place_id"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
+            "columns": ["place_id"],
+            "referencedColumns": ["id"]
           }
         ]
       },
@@ -517,9 +473,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         }
       },
       {
@@ -541,27 +495,20 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id",
-            "uid"
-          ]
+          "columnNames": ["id", "uid"]
         },
         "indices": [
           {
             "name": "index_journal_notes_id",
             "unique": false,
-            "columnNames": [
-              "id"
-            ],
+            "columnNames": ["id"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_journal_notes_id` ON `${TABLE_NAME}` (`id`)"
           },
           {
             "name": "index_journal_notes_uid",
             "unique": false,
-            "columnNames": [
-              "uid"
-            ],
+            "columnNames": ["uid"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_journal_notes_uid` ON `${TABLE_NAME}` (`uid`)"
           }
@@ -667,9 +614,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "sample_id"
-          ]
+          "columnNames": ["sample_id"]
         }
       },
       {
@@ -721,9 +666,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "contentId"
-          ]
+          "columnNames": ["contentId"]
         }
       },
       {
@@ -781,9 +724,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         }
       },
       {
@@ -817,9 +758,7 @@
         ],
         "primaryKey": {
           "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         }
       },
       {
@@ -857,27 +796,20 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "journal_id",
-            "content_id"
-          ]
+          "columnNames": ["journal_id", "content_id"]
         },
         "indices": [
           {
             "name": "index_journal_content_links_journal_id",
             "unique": false,
-            "columnNames": [
-              "journal_id"
-            ],
+            "columnNames": ["journal_id"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_journal_content_links_journal_id` ON `${TABLE_NAME}` (`journal_id`)"
           },
           {
             "name": "index_journal_content_links_content_id",
             "unique": false,
-            "columnNames": [
-              "content_id"
-            ],
+            "columnNames": ["content_id"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_journal_content_links_content_id` ON `${TABLE_NAME}` (`content_id`)"
           }
@@ -887,12 +819,8 @@
             "table": "journals",
             "onDelete": "CASCADE",
             "onUpdate": "NO ACTION",
-            "columns": [
-              "journal_id"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
+            "columns": ["journal_id"],
+            "referencedColumns": ["id"]
           }
         ]
       },
@@ -945,18 +873,13 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         },
         "indices": [
           {
             "name": "index_rewinds_startDate_endDate",
             "unique": true,
-            "columnNames": [
-              "startDate",
-              "endDate"
-            ],
+            "columnNames": ["startDate", "endDate"],
             "orders": [],
             "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_rewinds_startDate_endDate` ON `${TABLE_NAME}` (`startDate`, `endDate`)"
           }
@@ -999,26 +922,20 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         },
         "indices": [
           {
             "name": "index_rewind_text_content_rewindId",
             "unique": false,
-            "columnNames": [
-              "rewindId"
-            ],
+            "columnNames": ["rewindId"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_rewind_text_content_rewindId` ON `${TABLE_NAME}` (`rewindId`)"
           },
           {
             "name": "index_rewind_text_content_sourceId",
             "unique": false,
-            "columnNames": [
-              "sourceId"
-            ],
+            "columnNames": ["sourceId"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_rewind_text_content_sourceId` ON `${TABLE_NAME}` (`sourceId`)"
           }
@@ -1028,12 +945,8 @@
             "table": "rewinds",
             "onDelete": "CASCADE",
             "onUpdate": "NO ACTION",
-            "columns": [
-              "rewindId"
-            ],
-            "referencedColumns": [
-              "uid"
-            ]
+            "columns": ["rewindId"],
+            "referencedColumns": ["uid"]
           }
         ]
       },
@@ -1079,26 +992,20 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         },
         "indices": [
           {
             "name": "index_rewind_image_content_rewindId",
             "unique": false,
-            "columnNames": [
-              "rewindId"
-            ],
+            "columnNames": ["rewindId"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_rewind_image_content_rewindId` ON `${TABLE_NAME}` (`rewindId`)"
           },
           {
             "name": "index_rewind_image_content_sourceId",
             "unique": false,
-            "columnNames": [
-              "sourceId"
-            ],
+            "columnNames": ["sourceId"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_rewind_image_content_sourceId` ON `${TABLE_NAME}` (`sourceId`)"
           }
@@ -1108,12 +1015,8 @@
             "table": "rewinds",
             "onDelete": "CASCADE",
             "onUpdate": "NO ACTION",
-            "columns": [
-              "rewindId"
-            ],
-            "referencedColumns": [
-              "uid"
-            ]
+            "columns": ["rewindId"],
+            "referencedColumns": ["uid"]
           }
         ]
       },
@@ -1165,26 +1068,20 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         },
         "indices": [
           {
             "name": "index_rewind_video_content_rewindId",
             "unique": false,
-            "columnNames": [
-              "rewindId"
-            ],
+            "columnNames": ["rewindId"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_rewind_video_content_rewindId` ON `${TABLE_NAME}` (`rewindId`)"
           },
           {
             "name": "index_rewind_video_content_sourceId",
             "unique": false,
-            "columnNames": [
-              "sourceId"
-            ],
+            "columnNames": ["sourceId"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_rewind_video_content_sourceId` ON `${TABLE_NAME}` (`sourceId`)"
           }
@@ -1194,12 +1091,8 @@
             "table": "rewinds",
             "onDelete": "CASCADE",
             "onUpdate": "NO ACTION",
-            "columns": [
-              "rewindId"
-            ],
-            "referencedColumns": [
-              "uid"
-            ]
+            "columns": ["rewindId"],
+            "referencedColumns": ["uid"]
           }
         ]
       },
@@ -1250,27 +1143,20 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         },
         "indices": [
           {
             "name": "index_rewind_generation_requests_startTime_endTime",
             "unique": true,
-            "columnNames": [
-              "startTime",
-              "endTime"
-            ],
+            "columnNames": ["startTime", "endTime"],
             "orders": [],
             "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_rewind_generation_requests_startTime_endTime` ON `${TABLE_NAME}` (`startTime`, `endTime`)"
           },
           {
             "name": "index_rewind_generation_requests_rewindId",
             "unique": false,
-            "columnNames": [
-              "rewindId"
-            ],
+            "columnNames": ["rewindId"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_rewind_generation_requests_rewindId` ON `${TABLE_NAME}` (`rewindId`)"
           }
@@ -1280,12 +1166,8 @@
             "table": "rewinds",
             "onDelete": "SET NULL",
             "onUpdate": "NO ACTION",
-            "columns": [
-              "rewindId"
-            ],
-            "referencedColumns": [
-              "uid"
-            ]
+            "columns": ["rewindId"],
+            "referencedColumns": ["uid"]
           }
         ]
       },
@@ -1354,17 +1236,13 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         },
         "indices": [
           {
             "name": "index_indexed_media_images_uri",
             "unique": true,
-            "columnNames": [
-              "uri"
-            ],
+            "columnNames": ["uri"],
             "orders": [],
             "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_indexed_media_images_uri` ON `${TABLE_NAME}` (`uri`)"
           }
@@ -1441,17 +1319,13 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "uid"
-          ]
+          "columnNames": ["uid"]
         },
         "indices": [
           {
             "name": "index_indexed_media_videos_uri",
             "unique": true,
-            "columnNames": [
-              "uri"
-            ],
+            "columnNames": ["uri"],
             "orders": [],
             "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_indexed_media_videos_uri` ON `${TABLE_NAME}` (`uri`)"
           }
@@ -1482,10 +1356,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "serverOrigin",
-            "entityType"
-          ]
+          "columnNames": ["serverOrigin", "entityType"]
         }
       },
       {
@@ -1531,11 +1402,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "serverOrigin",
-            "entityType",
-            "entityId"
-          ]
+          "columnNames": ["serverOrigin", "entityType", "entityId"]
         }
       },
       {
@@ -1585,17 +1452,13 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         },
         "indices": [
           {
             "name": "index_transcriptions_noteId",
             "unique": true,
-            "columnNames": [
-              "noteId"
-            ],
+            "columnNames": ["noteId"],
             "orders": [],
             "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_transcriptions_noteId` ON `${TABLE_NAME}` (`noteId`)"
           }
@@ -1605,12 +1468,8 @@
             "table": "audio_notes",
             "onDelete": "CASCADE",
             "onUpdate": "NO ACTION",
-            "columns": [
-              "noteId"
-            ],
-            "referencedColumns": [
-              "uid"
-            ]
+            "columns": ["noteId"],
+            "referencedColumns": ["uid"]
           }
         ]
       },
@@ -1705,27 +1564,20 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         },
         "indices": [
           {
             "name": "index_places_latitude_longitude",
             "unique": false,
-            "columnNames": [
-              "latitude",
-              "longitude"
-            ],
+            "columnNames": ["latitude", "longitude"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_places_latitude_longitude` ON `${TABLE_NAME}` (`latitude`, `longitude`)"
           },
           {
             "name": "index_places_ap_uri",
             "unique": false,
-            "columnNames": [
-              "ap_uri"
-            ],
+            "columnNames": ["ap_uri"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_places_ap_uri` ON `${TABLE_NAME}` (`ap_uri`)"
           }
@@ -1785,9 +1637,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         }
       },
       {
@@ -1809,9 +1659,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "noteId"
-          ]
+          "columnNames": ["noteId"]
         }
       },
       {
@@ -1878,9 +1726,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "mediaUid"
-          ]
+          "columnNames": ["mediaUid"]
         }
       },
       {
@@ -1938,26 +1784,20 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         },
         "indices": [
           {
             "name": "index_health_snapshots_note_id",
             "unique": false,
-            "columnNames": [
-              "note_id"
-            ],
+            "columnNames": ["note_id"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_health_snapshots_note_id` ON `${TABLE_NAME}` (`note_id`)"
           },
           {
             "name": "index_health_snapshots_timestamp",
             "unique": false,
-            "columnNames": [
-              "timestamp"
-            ],
+            "columnNames": ["timestamp"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_health_snapshots_timestamp` ON `${TABLE_NAME}` (`timestamp`)"
           }
@@ -2005,26 +1845,20 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         },
         "indices": [
           {
             "name": "index_postcards_modified_at",
             "unique": false,
-            "columnNames": [
-              "modified_at"
-            ],
+            "columnNames": ["modified_at"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_postcards_modified_at` ON `${TABLE_NAME}` (`modified_at`)"
           },
           {
             "name": "index_postcards_source_moment_ref",
             "unique": false,
-            "columnNames": [
-              "source_moment_ref"
-            ],
+            "columnNames": ["source_moment_ref"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_postcards_source_moment_ref` ON `${TABLE_NAME}` (`source_moment_ref`)"
           }
@@ -2071,26 +1905,20 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         },
         "indices": [
           {
             "name": "index_stickers_created_at",
             "unique": false,
-            "columnNames": [
-              "created_at"
-            ],
+            "columnNames": ["created_at"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_stickers_created_at` ON `${TABLE_NAME}` (`created_at`)"
           },
           {
             "name": "index_stickers_source_moment_ref",
             "unique": false,
-            "columnNames": [
-              "source_moment_ref"
-            ],
+            "columnNames": ["source_moment_ref"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_stickers_source_moment_ref` ON `${TABLE_NAME}` (`source_moment_ref`)"
           }
@@ -2127,9 +1955,7 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         }
       },
       {
@@ -2215,35 +2041,27 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
+          "columnNames": ["id"]
         },
         "indices": [
           {
             "name": "index_events_start_time",
             "unique": false,
-            "columnNames": [
-              "start_time"
-            ],
+            "columnNames": ["start_time"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_events_start_time` ON `${TABLE_NAME}` (`start_time`)"
           },
           {
             "name": "index_events_place_id",
             "unique": false,
-            "columnNames": [
-              "place_id"
-            ],
+            "columnNames": ["place_id"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_events_place_id` ON `${TABLE_NAME}` (`place_id`)"
           },
           {
             "name": "index_events_external_calendar_id",
             "unique": false,
-            "columnNames": [
-              "external_calendar_id"
-            ],
+            "columnNames": ["external_calendar_id"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_events_external_calendar_id` ON `${TABLE_NAME}` (`external_calendar_id`)"
           }
@@ -2253,12 +2071,8 @@
             "table": "places",
             "onDelete": "SET NULL",
             "onUpdate": "NO ACTION",
-            "columns": [
-              "place_id"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
+            "columns": ["place_id"],
+            "referencedColumns": ["id"]
           }
         ]
       },
@@ -2297,27 +2111,20 @@
         ],
         "primaryKey": {
           "autoGenerate": false,
-          "columnNames": [
-            "event_id",
-            "note_id"
-          ]
+          "columnNames": ["event_id", "note_id"]
         },
         "indices": [
           {
             "name": "index_event_note_links_event_id",
             "unique": false,
-            "columnNames": [
-              "event_id"
-            ],
+            "columnNames": ["event_id"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_event_note_links_event_id` ON `${TABLE_NAME}` (`event_id`)"
           },
           {
             "name": "index_event_note_links_note_id",
             "unique": false,
-            "columnNames": [
-              "note_id"
-            ],
+            "columnNames": ["note_id"],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_event_note_links_note_id` ON `${TABLE_NAME}` (`note_id`)"
           }
@@ -2327,12 +2134,8 @@
             "table": "events",
             "onDelete": "CASCADE",
             "onUpdate": "NO ACTION",
-            "columns": [
-              "event_id"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
+            "columns": ["event_id"],
+            "referencedColumns": ["id"]
           }
         ]
       }

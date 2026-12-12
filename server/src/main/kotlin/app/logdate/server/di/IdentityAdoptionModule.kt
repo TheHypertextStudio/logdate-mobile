@@ -35,7 +35,9 @@ internal fun createServerIdentityAdoptionRuntime(
     koin: Koin,
 ): IdentityAdoptionRuntime? =
     createIdentityAdoptionRuntime(isDatabaseAvailable, bluesky) { source, oauth ->
-        require(oauth.client.clientMetadata.scope == "atproto") { "Identity adoption requires authentication-only OAuth" }
+        require(oauth.client.clientMetadata.scope == "atproto") {
+            "Identity adoption requires authentication-only OAuth"
+        }
         val attempts = requireNotNull(oauth.attempts) { "Identity adoption requires the protected OAuth attempt store" }
         val storage = koin.get<LogDateBlobStorage>()
         require(storage is FilesystemLogDateBlobStorage || storage is GcsMediaStorage) {
@@ -68,7 +70,10 @@ internal fun identityAdoptionBackendOrigin(endpoint: String): String {
             (parsed.port == -1 || parsed.port in 1..65535),
     ) { "Identity adoption requires a canonical HTTPS backend origin" }
     val origin = endpoint.removeSuffix("/")
-    val canonical = URI("https", null, parsed.host.lowercase(), if (parsed.port == 443) -1 else parsed.port, null, null, null)
-    require(origin == canonical.toASCIIString()) { "Identity adoption backend origin must match the canonical descriptor origin" }
+    val canonical =
+        URI("https", null, parsed.host.lowercase(), if (parsed.port == 443) -1 else parsed.port, null, null, null)
+    require(origin == canonical.toASCIIString()) {
+        "Identity adoption backend origin must match the canonical descriptor origin"
+    }
     return origin
 }

@@ -30,14 +30,16 @@ class FakeAudioNoteDao : AudioNoteDao {
 
     override suspend fun findNotesByIds(uids: List<Uuid>): List<AudioNoteEntity> = uids.mapNotNull { notes[it] }
 
-    override fun observeNoteById(uid: Uuid): Flow<AudioNoteEntity?> = notesFlow.map { notes -> notes.find { it.uid == uid } }
+    override fun observeNoteById(uid: Uuid): Flow<AudioNoteEntity?> =
+        notesFlow.map { notes -> notes.find { it.uid == uid } }
 
     override fun observeNotesByIds(uids: List<Uuid>): Flow<List<AudioNoteEntity>> =
         notesFlow.map { notes -> notes.filter { it.uid in uids }.sortedByDescending { it.created } }
 
     override fun getAllNotes(): Flow<List<AudioNoteEntity>> = notesFlow
 
-    override fun observeCreatedTimestamps(): Flow<List<Long>> = notesFlow.map { notes -> notes.map { it.created.toEpochMilliseconds() } }
+    override fun observeCreatedTimestamps(): Flow<List<Long>> =
+        notesFlow.map { notes -> notes.map { it.created.toEpochMilliseconds() } }
 
     override suspend fun getAll(): List<AudioNoteEntity> = notes.values.toList()
 
@@ -77,8 +79,9 @@ class FakeAudioNoteDao : AudioNoteDao {
 
     override suspend fun localFileContentUris(): List<NoteContentUri> =
         notes.values
-            .filter { it.contentUri.startsWith("file:") || it.contentUri.startsWith("/") || it.contentUri.getOrNull(1) == ':' }
-            .map { NoteContentUri(it.uid, it.contentUri) }
+            .filter {
+                it.contentUri.startsWith("file:") || it.contentUri.startsWith("/") || it.contentUri.getOrNull(1) == ':'
+            }.map { NoteContentUri(it.uid, it.contentUri) }
 
     override suspend fun findReferencedContentUris(contentUris: List<String>): List<String> {
         val candidates = contentUris.toSet()
@@ -130,7 +133,11 @@ class FakeAudioNoteDao : AudioNoteDao {
         durationMs: Long,
     ): Int {
         val existing = notes[noteId] ?: return 0
-        if (existing.contentUri != contentUri || existing.durationMs > 0 || existing.deletedAt != null || durationMs <= 0) return 0
+        if (existing.contentUri != contentUri || existing.durationMs > 0 || existing.deletedAt != null ||
+            durationMs <= 0
+        ) {
+            return 0
+        }
         notes[noteId] = existing.copy(durationMs = durationMs)
         updateFlow()
         return 1

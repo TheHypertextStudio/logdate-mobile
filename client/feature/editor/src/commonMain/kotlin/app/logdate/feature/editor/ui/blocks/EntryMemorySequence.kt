@@ -102,7 +102,8 @@ internal fun EntryMemorySequence(
             uiState.blocks
         }
     val density = LocalDensity.current
-    val contextControlsVisible = LocalEditorContextControlsVisible.current && presentation.entryActionsEnabled && uiState.allowBlockCreation
+    val contextControlsVisible =
+        LocalEditorContextControlsVisible.current && presentation.entryActionsEnabled && uiState.allowBlockCreation
     val currentContextControlsVisible by rememberUpdatedState(contextControlsVisible)
     val aspectRatios = remember { mutableStateMapOf<Uuid, Float>() }
     var gesture by remember { mutableStateOf(EntryAddGestureState()) }
@@ -175,7 +176,8 @@ internal fun EntryMemorySequence(
                     return Offset(0f, consumed)
                 }
 
-                override suspend fun onPreFling(available: Velocity): Velocity = if (settleGesture()) available else Velocity.Zero
+                override suspend fun onPreFling(available: Velocity): Velocity =
+                    if (settleGesture()) available else Velocity.Zero
 
                 override suspend fun onPostFling(
                     consumed: Velocity,
@@ -194,7 +196,9 @@ internal fun EntryMemorySequence(
                 ?.size
         }.collect { height ->
             if (height != null) {
-                if (gesture.dragging && !gesture.expanded && previousFooterHeight > 0 && height > previousFooterHeight) {
+                if (gesture.dragging && !gesture.expanded && previousFooterHeight > 0 &&
+                    height > previousFooterHeight
+                ) {
                     listState.dispatchRawDelta((height - previousFooterHeight).toFloat())
                 }
                 previousFooterHeight = height
@@ -269,7 +273,10 @@ internal fun EntryMemorySequence(
         }
     }
     val sequence: @Composable () -> Unit = {
-        Column(Modifier.widthIn(max = EditorColumnMaxWidth).fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            Modifier.widthIn(max = EditorColumnMaxWidth).fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().nestedScroll(pullConnection)) {
                 var photoViewportHeight by remember(maxWidth) { mutableStateOf(maxHeight) }
                 SideEffect { if (!keyboardVisible) photoViewportHeight = maxHeight }
@@ -294,12 +301,16 @@ internal fun EntryMemorySequence(
                 val itemPlacement = motion.defaultEffectsSpec<IntOffset>()
 
                 fun LazyItemScope.itemMotion() =
-                    Modifier.animateItem(fadeInSpec = itemFade, placementSpec = itemPlacement, fadeOutSpec = itemFadeOut)
+                    Modifier
+                        .animateItem(fadeInSpec = itemFade, placementSpec = itemPlacement, fadeOutSpec = itemFadeOut)
 
                 fun blockWidth(block: EntryBlockUiState): Dp {
                     val photo =
                         block is ImageBlockUiState ||
-                            (block is CameraBlockUiState && block.mediaType != CapturedMediaType.VIDEO && block.uri != null)
+                            (
+                                block is CameraBlockUiState && block.mediaType != CapturedMediaType.VIDEO &&
+                                    block.uri != null
+                            )
                     if (!photo) return EditorColumnMaxWidth
                     val framed = block.mediaPresentation == PhotoPresentation.Framed
                     val photoHeightLimit = (availablePhotoHeight - if (framed) 108.dp else 0.dp).coerceAtLeast(200.dp)
@@ -320,7 +331,8 @@ internal fun EntryMemorySequence(
                         val itemVisibility =
                             remember(block.id) {
                                 MutableTransitionState(
-                                    newBlockId != block.id && visibilityScope?.transition?.currentState != EnterExitState.PreEnter,
+                                    newBlockId != block.id &&
+                                        visibilityScope?.transition?.currentState != EnterExitState.PreEnter,
                                 ).apply { targetState = true }
                             }
                         androidx.compose.animation.AnimatedVisibility(
@@ -335,9 +347,11 @@ internal fun EntryMemorySequence(
                                     showFocusAction = showFocusActions,
                                     block = block,
                                     customPresentation = block.id in uiState.blockPresentations,
-                                    focusTransitionProgress = uiState.blockPresentations[block.id]?.focusTransitionProgress ?: 0f,
+                                    focusTransitionProgress =
+                                        uiState.blockPresentations[block.id]?.focusTransitionProgress ?: 0f,
                                     isSelected =
-                                        (recordingId == block.id && presentation.isRecording) || uiState.expandedBlockId == block.id,
+                                        (recordingId == block.id && presentation.isRecording) ||
+                                            uiState.expandedBlockId == block.id,
                                     onSelect = { uiState.onBlockFocused(block.id) },
                                     onEdit = {
                                         uiState.onBlockFocused(block.id)
@@ -378,9 +392,11 @@ internal fun EntryMemorySequence(
                                 ) {
                                     MemoryBlockContent(
                                         block,
-                                        newBlockId == block.id && itemVisibility.isIdle && sharedScope?.isTransitionActive != true,
+                                        newBlockId == block.id && itemVisibility.isIdle &&
+                                            sharedScope?.isTransitionActive != true,
                                         isSelected =
-                                            (recordingId == block.id && presentation.isRecording) || uiState.expandedBlockId == block.id,
+                                            (recordingId == block.id && presentation.isRecording) ||
+                                                uiState.expandedBlockId == block.id,
                                         editRequest = if (editedBlockId == block.id) editRequest else 0,
                                         onSelect = {
                                             uiState.onBlockFocused(block.id)

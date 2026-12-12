@@ -84,7 +84,9 @@ internal class WidgetRestoreRepair(
                     )
                 }
         }
-        val state = retained.copy(widgets = records, retiredSourceIds = retired, retiredRestoredSourceIds = retiredRestoredSources)
+        val state =
+            retained
+                .copy(widgets = records, retiredSourceIds = retired, retiredRestoredSourceIds = retiredRestoredSources)
         journal.write(state)
         preferences.write(reconciled(state, snapshot, liveIds))
     }
@@ -101,7 +103,15 @@ internal class WidgetRestoreRepair(
         val retiredRestoredSources =
             (state.retiredRestoredSourceIds ?: state.retiredSourceIds) + removed.values.flatMap { it.sourceIds }
         if (retained != state.widgets) {
-            journal.write(state.copy(widgets = retained, retiredSourceIds = retired, retiredRestoredSourceIds = retiredRestoredSources))
+            journal
+                .write(
+                    state
+                        .copy(
+                            widgets = retained,
+                            retiredSourceIds = retired,
+                            retiredRestoredSourceIds = retiredRestoredSources,
+                        ),
+                )
         }
     }
 

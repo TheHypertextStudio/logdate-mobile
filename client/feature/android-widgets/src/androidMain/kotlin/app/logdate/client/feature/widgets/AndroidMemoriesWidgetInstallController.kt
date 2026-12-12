@@ -38,7 +38,13 @@ class AndroidMemoriesWidgetInstallController(
         }
 
         val successIntent =
-            if (kind == HomeWidgetKind.NEW_ENTRY) null else MemoriesWidgetPinSuccessCallback.createPendingIntent(appContext, kind)
+            if (kind ==
+                HomeWidgetKind.NEW_ENTRY
+            ) {
+                null
+            } else {
+                MemoriesWidgetPinSuccessCallback.createPendingIntent(appContext, kind)
+            }
         val manager = GlanceAppWidgetManager(appContext)
         val accepted =
             when (kind) {

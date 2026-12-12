@@ -45,11 +45,20 @@ class RecoveryOutboxScopeTest {
                         override suspend fun hasBoundOwner(): Boolean = true
                     }
                 val metadata = DatabaseSyncMetadataService(database.syncMetadataDao(), config, provider)
-                val blocking = async { metadata.enqueuePending("blocking-operation", EntityType.DRAFT, PendingOperation.UPDATE) }
+                val blocking =
+                    async { metadata.enqueuePending("blocking-operation", EntityType.DRAFT, PendingOperation.UPDATE) }
                 entered.await()
                 val captured = UploadScope("owner-a", "https://one.example")
                 val recovery =
-                    async { metadata.enqueuePendingForScope("recovered-draft", EntityType.DRAFT, PendingOperation.DELETE, captured) }
+                    async {
+                        metadata
+                            .enqueuePendingForScope(
+                                "recovered-draft",
+                                EntityType.DRAFT,
+                                PendingOperation.DELETE,
+                                captured,
+                            )
+                    }
                 runCurrent()
                 owner = "owner-b"
                 config.updateBackendUrl("https://two.example")
@@ -57,16 +66,28 @@ class RecoveryOutboxScopeTest {
                 blocking.await()
                 recovery.await()
                 metadata.enqueueRepairForScopeIfAbsent("recovered-draft", EntityType.DRAFT, captured)
-                assertEquals(null, database.syncMetadataDao().getPending("owner-b", "https://two.example", "DRAFT", "recovered-draft"))
+                assertEquals(
+                    null,
+                    database.syncMetadataDao().getPending("owner-b", "https://two.example", "DRAFT", "recovered-draft"),
+                )
                 assertEquals(
                     "DELETE",
-                    database.syncMetadataDao().getPending("owner-a", "https://one.example", "DRAFT", "recovered-draft")?.operation,
+                    database
+                        .syncMetadataDao()
+                        .getPending("owner-a", "https://one.example", "DRAFT", "recovered-draft")
+                        ?.operation,
                 )
                 metadata.enqueueRepairForScopeIfAbsent("replay-repair", EntityType.DRAFT, captured)
-                assertEquals(null, database.syncMetadataDao().getPending("owner-b", "https://two.example", "DRAFT", "replay-repair"))
+                assertEquals(
+                    null,
+                    database.syncMetadataDao().getPending("owner-b", "https://two.example", "DRAFT", "replay-repair"),
+                )
                 assertEquals(
                     "UPDATE",
-                    database.syncMetadataDao().getPending("owner-a", "https://one.example", "DRAFT", "replay-repair")?.operation,
+                    database
+                        .syncMetadataDao()
+                        .getPending("owner-a", "https://one.example", "DRAFT", "replay-repair")
+                        ?.operation,
                 )
             } finally {
                 database.close()

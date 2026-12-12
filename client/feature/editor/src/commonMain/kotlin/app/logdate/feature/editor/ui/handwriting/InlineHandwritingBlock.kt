@@ -46,7 +46,9 @@ internal fun InlineHandwritingBlock(
     val interaction = remember { MutableInteractionSource() }
     BoxWithConstraints((if (fitPreviewToWidth) Modifier.widthIn(max = 360.dp) else Modifier).fillMaxWidth()) {
         val bottom = page.strokes.maxOfOrNull { stroke -> stroke.points.maxOfOrNull { it.y } ?: 0f } ?: 96f
-        val height = (if (fitPreviewToWidth) maxWidth * ((bottom + 48f) / page.width) else 240.dp).coerceAtLeast(minPreviewHeight)
+        val height =
+            (if (fitPreviewToWidth) maxWidth * ((bottom + 48f) / page.width) else 240.dp)
+                .coerceAtLeast(minPreviewHeight)
         HandwritingCanvas(
             page,
             Modifier
@@ -57,7 +59,13 @@ internal fun InlineHandwritingBlock(
                     if (shareCanvas) {
                         Modifier.clickable(enabled = !morphing, onClick = onFocus)
                     } else {
-                        Modifier.clickable(interactionSource = interaction, indication = null, enabled = !morphing, onClick = onFocus)
+                        Modifier
+                            .clickable(
+                                interactionSource = interaction,
+                                indication = null,
+                                enabled = !morphing,
+                                onClick = onFocus,
+                            )
                     },
                 ),
             presentationProgress = progress,

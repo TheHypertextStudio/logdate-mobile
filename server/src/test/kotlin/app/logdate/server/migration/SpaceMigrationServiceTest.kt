@@ -51,15 +51,21 @@ class SpaceMigrationServiceTest {
             val account = fixture.legacyAccount()
             fixture.service.begin(account, "move-1").done()
 
-            fixture.service.switch(account, fixture.proof(account, "move-1")).refusedWith(SpaceMigrationErrorCodes.HOLD_NOT_READY)
+            fixture.service
+                .switch(account, fixture.proof(account, "move-1"))
+                .refusedWith(SpaceMigrationErrorCodes.HOLD_NOT_READY)
             val held = fixture.service.hold(account, "move-1").done()
             assertTrue(fixture.holds.legacyWritesHeld(account))
             assertEquals(fixture.clock.now().toEpochMilliseconds() + 2.minutes.inWholeMilliseconds, held.holdReadyAt)
             fixture.clock.advance(1.minutes)
-            fixture.service.switch(account, fixture.proof(account, "move-1")).refusedWith(SpaceMigrationErrorCodes.HOLD_NOT_READY)
+            fixture.service
+                .switch(account, fixture.proof(account, "move-1"))
+                .refusedWith(SpaceMigrationErrorCodes.HOLD_NOT_READY)
             fixture.clock.advance(fixture.config.holdLifetime)
             assertFalse(fixture.holds.legacyWritesHeld(account), "A hold the device abandons lapses on its own")
-            fixture.service.switch(account, fixture.proof(account, "move-1")).refusedWith(SpaceMigrationErrorCodes.HOLD_NOT_READY)
+            fixture.service
+                .switch(account, fixture.proof(account, "move-1"))
+                .refusedWith(SpaceMigrationErrorCodes.HOLD_NOT_READY)
 
             assertEquals(AccountStorageMode.LEGACY, fixture.mode(account))
         }
@@ -125,7 +131,9 @@ class SpaceMigrationServiceTest {
             fixture.moveWithoutMigration(account)
 
             fixture.service.begin(account, "move-1").refusedWith(SpaceMigrationErrorCodes.WRONG_STORAGE_MODE)
-            fixture.service.begin(fixture.legacyAccount(did = null), "move-1").refusedWith(SpaceMigrationErrorCodes.NO_IDENTITY)
+            fixture.service
+                .begin(fixture.legacyAccount(did = null), "move-1")
+                .refusedWith(SpaceMigrationErrorCodes.NO_IDENTITY)
             fixture.service.begin(fixture.legacyAccount(), "not an id").refusedWith(SpaceMigrationErrorCodes.NOT_ACTIVE)
         }
 
@@ -152,7 +160,10 @@ class SpaceMigrationServiceTest {
 
             assertEquals(SpaceMigrationPhase.REVERTED, reverted.phase)
             assertEquals(AccountStorageMode.LEGACY, fixture.mode(account))
-            assertEquals(SpaceWriteRefusal.StorageChanged, fixture.holds.spaceWriteRefusal(account, AccountStorageMode.LEGACY))
+            assertEquals(
+                SpaceWriteRefusal.StorageChanged,
+                fixture.holds.spaceWriteRefusal(account, AccountStorageMode.LEGACY),
+            )
             assertFalse(fixture.holds.movedByMigration(account))
             assertEquals(
                 "move-2",
@@ -189,7 +200,10 @@ class SpaceMigrationServiceTest {
             fixture.service.hold(account, "move-1").done()
             val switched = stale.next(fixture.clock.now()) { copy(phase = SpaceMigrationPhase.SWITCHED) }
 
-            assertFalse(fixture.store.replaceAndSwitch(stale, switched, AccountStorageMode.LEGACY, AccountStorageMode.PERSONAL_SPACE_V1))
+            assertFalse(
+                fixture.store
+                    .replaceAndSwitch(stale, switched, AccountStorageMode.LEGACY, AccountStorageMode.PERSONAL_SPACE_V1),
+            )
             assertEquals(AccountStorageMode.LEGACY, fixture.mode(account))
             assertEquals(SpaceMigrationPhase.UPLOADING, fixture.store.get(account)?.phase)
         }
@@ -207,7 +221,8 @@ internal suspend fun MigrationFixture.switchedAccount(account: java.util.UUID? =
     return account
 }
 
-internal fun <T> SpaceMigrationResult<T>.done(): T = assertIs<SpaceMigrationResult.Done<T>>(this, "Refused: $this").value
+internal fun <T> SpaceMigrationResult<T>.done(): T =
+    assertIs<SpaceMigrationResult.Done<T>>(this, "Refused: $this").value
 
 internal fun SpaceMigrationResult<SpaceMigrationStatus>.refusedWith(code: String) {
     assertEquals(code, assertIs<SpaceMigrationResult.Refused>(this, "Expected a refusal, got $this").code)

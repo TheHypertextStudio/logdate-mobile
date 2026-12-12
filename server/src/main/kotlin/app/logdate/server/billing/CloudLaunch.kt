@@ -19,6 +19,7 @@ data class CloudLaunch(
     companion object {
         const val ENV_VAR: String = "LOGDATE_CLOUD_LAUNCHED"
 
-        fun fromEnvironment(readEnv: (String) -> String? = System::getenv): CloudLaunch = CloudLaunch(launched = readEnv(ENV_VAR) == "true")
+        fun fromEnvironment(readEnv: (String) -> String? = System::getenv): CloudLaunch =
+            CloudLaunch(launched = readEnv(ENV_VAR) == "true")
     }
 }

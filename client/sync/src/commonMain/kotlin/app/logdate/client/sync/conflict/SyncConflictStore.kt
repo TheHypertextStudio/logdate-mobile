@@ -114,17 +114,35 @@ class KeyValueSyncConflictStore(
 suspend fun SyncConflictStore.retainedMediaReferences(): Set<String> =
     list()
         .flatMap { record ->
-            val audioReferences = listOfNotNull(record.audioVersions?.local?.mediaRef, record.audioVersions?.remote?.mediaRef)
+            val audioReferences =
+                listOfNotNull(record.audioVersions?.local?.mediaRef, record.audioVersions?.remote?.mediaRef)
             val edit = record.deletedEdit ?: return@flatMap audioReferences
             audioReferences + listOfNotNull(edit.note?.let { it.mediaRefOrNull() }, edit.journal?.coverImageUri) +
                 edit.notes.mapNotNull { it.mediaRefOrNull() } +
                 edit.draft?.blocks.orEmpty().flatMap { block ->
                     when (block) {
-                        is app.logdate.shared.model.SerializableImageBlock -> listOfNotNull(block.uri)
-                        is app.logdate.shared.model.SerializableVideoBlock -> listOfNotNull(block.uri, block.thumbnailUri)
-                        is app.logdate.shared.model.SerializableAudioBlock -> listOfNotNull(block.uri)
-                        is app.logdate.shared.model.SerializableCameraBlock -> listOfNotNull(block.uri)
-                        else -> emptyList()
+                        is app.logdate.shared.model.SerializableImageBlock -> {
+                            listOfNotNull(block.uri)
+                        }
+
+                        is app.logdate.shared.model.SerializableVideoBlock -> {
+                            listOfNotNull(
+                                block.uri,
+                                block.thumbnailUri,
+                            )
+                        }
+
+                        is app.logdate.shared.model.SerializableAudioBlock -> {
+                            listOfNotNull(block.uri)
+                        }
+
+                        is app.logdate.shared.model.SerializableCameraBlock -> {
+                            listOfNotNull(block.uri)
+                        }
+
+                        else -> {
+                            emptyList()
+                        }
                     }
                 }
         }.toSet()

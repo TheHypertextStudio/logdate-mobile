@@ -16,7 +16,12 @@ import kotlin.test.assertTrue
 class NativeArchive31TranscriptionWorkTest {
     @Test
     fun `unfinished transcription work is admitted and reexported byte for byte`() {
-        for ((status, phase) in listOf("queued" to "QUEUED", "queued" to "RUNNING", "retry" to "RETRY", "paused" to "REFINING")) {
+        for ((status, phase) in listOf(
+            "queued" to "QUEUED",
+            "queued" to "RUNNING",
+            "retry" to "RETRY",
+            "paused" to "REFINING",
+        )) {
             val files = fixture(work(status = status, phase = phase))
             val bundle = read(files)
             assertEquals("3.1", bundle.schemaVersion)
@@ -144,9 +149,17 @@ class NativeArchive31TranscriptionWorkTest {
         val contents =
             buildList {
                 add("""{"mediaType":"text/plain","path":"README.txt","role":"readme"}""")
-                val documents = listOf("journals" to "journals", "notes" to "notes", "drafts" to "drafts", "mediaInventory" to "media")
+                val documents =
+                    listOf(
+                        "journals" to "journals",
+                        "notes" to "notes",
+                        "drafts" to "drafts",
+                        "mediaInventory" to "media",
+                    )
                 for ((role, name) in documents) {
-                    add("""{"mediaType":"application/json","path":"data/$name.json","role":"$role","schema":"schema/$name.schema.json"}""")
+                    add(
+                        """{"mediaType":"application/json","path":"data/$name.json","role":"$role","schema":"schema/$name.schema.json"}""",
+                    )
                 }
                 if (work != null) {
                     add(
@@ -164,7 +177,11 @@ class NativeArchive31TranscriptionWorkTest {
                     """"generator":{"name":"LogDate native archive writer","version":"3.1"},"owner":{},""" +
                     """"schemaVersion":"3.1","scope":{"complete":true,"omitted":[]}}"""
             ).encodeToByteArray()
-        if (work != null) files["data/transcription-work.json"] = """{"transcriptionWork":[$work]}""".encodeToByteArray()
+        if (work !=
+            null
+        ) {
+            files["data/transcription-work.json"] = """{"transcriptionWork":[$work]}""".encodeToByteArray()
+        }
         seal(files)
         return files
     }
@@ -180,7 +197,8 @@ class NativeArchive31TranscriptionWorkTest {
         seal(this)
     }
 
-    private fun read(files: Map<String, ByteArray>) = NativeArchive3Bundle.read(files.keys, { Buffer().write(files.getValue(it)) })
+    private fun read(files: Map<String, ByteArray>) =
+        NativeArchive3Bundle.read(files.keys, { Buffer().write(files.getValue(it)) })
 
     private fun seal(files: MutableMap<String, ByteArray>) {
         files["SHA256SUMS"] =

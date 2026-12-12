@@ -89,7 +89,10 @@ internal class IdentityAdoptionAuthorizedFixture(
             strictVerificationEnabled = true,
             challengeRepository = PostgreSQLPasskeyChallengeRepository(),
         )
-    val passkey = PasskeyTestAuthenticator().also { runBlocking { it.registerWith(web, operation.binding.accountId, "synthetic") } }
+    val passkey =
+        PasskeyTestAuthenticator().also {
+            runBlocking { it.registerWith(web, operation.binding.accountId, "synthetic") }
+        }
     val proofs = IdentityAdoptionProofs(decisions, IdentityAdoptionPasskeys(web), clock)
     val service = IdentityAdoptionAuthorizations(proofs, repository, clock)
     val pair = EcKeySupport.generateKeyPair(EcCurve.P256)
@@ -110,25 +113,34 @@ internal class IdentityAdoptionAuthorizedFixture(
         value: IdentityAdoptionOperation = operation,
     ): String {
         val payload = assertNotNull(IdentityAdoptionActionProof.message(value, challenge, device))
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(EcKeySupport.signSha256(pair.private, EcCurve.P256, payload))
+        return Base64
+            .getUrlEncoder()
+            .withoutPadding()
+            .encodeToString(EcKeySupport.signSha256(pair.private, EcCurve.P256, payload))
     }
 
-    suspend fun ticket() = assertNotNull(actions.issue(operation, IdentityAdoptionAction.HOLD, "a".repeat(64), clock.now()))
+    suspend fun ticket() =
+        assertNotNull(actions.issue(operation, IdentityAdoptionAction.HOLD, "a".repeat(64), clock.now()))
 
     suspend fun countConsumed(): Long =
         source.blueskyTransaction {
             createStatement().use { statement ->
-                statement.executeQuery("SELECT count(*) FROM identity_adoption_action_challenges WHERE consumed_at IS NOT NULL").use {
-                    check(it.next())
-                    it.getLong(1)
-                }
+                statement
+                    .executeQuery(
+                        "SELECT count(*) FROM identity_adoption_action_challenges WHERE consumed_at IS NOT NULL",
+                    ).use {
+                        check(it.next())
+                        it.getLong(1)
+                    }
             }
         }
 
     suspend fun authorize() =
         assertNotNull(proofs.begin(operation, device)).let { started ->
             val proof = PasskeyStepUpProof(started.options.challenge, passkey.assert(started.options.challenge))
-            assertNotNull(service.confirm(operation, started.decisionId, proof, sign(started.decisionId, proof.challenge)))
+            assertNotNull(
+                service.confirm(operation, started.decisionId, proof, sign(started.decisionId, proof.challenge)),
+            )
         }
 }
 

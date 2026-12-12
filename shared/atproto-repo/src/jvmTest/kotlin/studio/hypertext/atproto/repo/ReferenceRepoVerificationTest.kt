@@ -47,7 +47,11 @@ class ReferenceRepoVerificationTest {
                 engine.putRecord(record(entries, "entry-$index"), value(entries, "entry $index")).getOrThrow()
             }
             repeat(20) { index ->
-                engine.putRecord(record(journals, Tid.fromLong(1_000_000L + index).value), value(journals, "journal $index")).getOrThrow()
+                engine
+                    .putRecord(
+                        record(journals, Tid.fromLong(1_000_000L + index).value),
+                        value(journals, "journal $index"),
+                    ).getOrThrow()
             }
             (0 until 300 step 7).forEach { index -> engine.deleteRecord(record(entries, "entry-$index")).getOrThrow() }
             engine.putRecord(record(entries, "entry-1"), value(entries, "rewritten")).getOrThrow()
@@ -140,11 +144,20 @@ class ReferenceRepoVerificationTest {
                     repo,
                     SignedRepoCommit(
                         cid = legacyCid,
-                        commit = RepoCommit(repo = repo, root = legacyRoot.root, revision = 4, createdAtEpochMillis = 0, recordCount = 0),
+                        commit =
+                            RepoCommit(
+                                repo = repo,
+                                root = legacyRoot.root,
+                                revision = 4,
+                                createdAtEpochMillis = 0,
+                                recordCount = 0,
+                            ),
                         signature = "bafyreidigestsignature",
                     ),
                 ).getOrThrow()
-            blockStore.writeHead(RepoHead(repo = repo, root = legacyRoot.root, commitCid = legacyCid, revision = 4)).getOrThrow()
+            blockStore
+                .writeHead(RepoHead(repo = repo, root = legacyRoot.root, commitCid = legacyCid, revision = 4))
+                .getOrThrow()
             val signer = KeyPairCommitSigner(EcCurve.P256)
             val engine = DefaultRepoEngine(blockStore, signer = signer)
 
@@ -195,10 +208,14 @@ class ReferenceRepoVerificationTest {
             // blocks forever, and the timeout below could never fire.
             val process =
                 runCatching { ProcessBuilder(command).redirectOutput(stdout).redirectError(stderr).start() }
-                    .getOrElse { error -> fail("Could not start Node.js to run the reference verifier: ${error.message}") }
+                    .getOrElse { error ->
+                        fail("Could not start Node.js to run the reference verifier: ${error.message}")
+                    }
             if (!process.waitFor(VERIFIER_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
                 process.destroyForcibly().waitFor()
-                fail("Reference verifier did not finish within $VERIFIER_TIMEOUT_SECONDS seconds: ${stderr.readText().trim()}")
+                fail(
+                    "Reference verifier did not finish within $VERIFIER_TIMEOUT_SECONDS seconds: ${stderr.readText().trim()}",
+                )
             }
             return VerifierResult(process.exitValue(), stdout.readText().trim(), stderr.readText().trim())
         } finally {

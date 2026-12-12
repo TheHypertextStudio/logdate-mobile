@@ -90,7 +90,8 @@ internal class InstallTimeTranscriptionService(
         delegate?.cancelTranscription()
     }
 
-    override fun updatePreferredInputDevice(deviceId: String?): Boolean = delegate?.updatePreferredInputDevice(deviceId) == true
+    override fun updatePreferredInputDevice(deviceId: String?): Boolean =
+        delegate?.updatePreferredInputDevice(deviceId) == true
 
     override fun getSupportedLanguages(): List<String> = delegate?.getSupportedLanguages().orEmpty()
 

@@ -82,7 +82,11 @@ class SyncRecordStorageTest {
                 ),
             )
             assertEquals(
-                mapOf("media_upload_intent_v1_a" to "second", "media_receipt_required_v1_a" to "true", "missing" to null),
+                mapOf(
+                    "media_upload_intent_v1_a" to "second",
+                    "media_receipt_required_v1_a" to "true",
+                    "missing" to null,
+                ),
                 storage.getStringsOrThrow(setOf("media_upload_intent_v1_a", "media_receipt_required_v1_a", "missing")),
             )
         }

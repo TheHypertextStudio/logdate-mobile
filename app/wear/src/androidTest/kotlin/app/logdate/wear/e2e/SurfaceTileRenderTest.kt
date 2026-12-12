@@ -50,7 +50,11 @@ class SurfaceTileRenderTest {
 
     @Test
     fun render_populated_and_empty_tiles_at_watch_sizes() {
-        for ((name, size, scale) in listOf(Triple("small", 192, 1f), Triple("large", 227, 1f), Triple("large_font", 192, 1.24f))) {
+        for ((name, size, scale) in listOf(
+            Triple("small", 192, 1f),
+            Triple("large", 227, 1f),
+            Triple("large_font", 192, 1.24f),
+        )) {
             render("today_$name", size, scale) { todayTileLayout(TodaySummary(3, null, note)) }
             render("memory_$name", size, scale) { onThisDayTileLayout(day) }
             render("empty_$name", size, scale) { onThisDayTileLayout(null) }
@@ -118,7 +122,10 @@ class SurfaceTileRenderTest {
             parent.measure(spec, spec)
             parent.layout(0, 0, pixels, pixels)
             val canvas = Canvas(bitmap)
-            canvas.clipPath(Path().apply { addOval(RectF(0f, 0f, pixels.toFloat(), pixels.toFloat()), Path.Direction.CW) })
+            canvas
+                .clipPath(
+                    Path().apply { addOval(RectF(0f, 0f, pixels.toFloat(), pixels.toFloat()), Path.Direction.CW) },
+                )
             parent.draw(canvas)
         }
         val colors = IntArray(pixels * pixels)

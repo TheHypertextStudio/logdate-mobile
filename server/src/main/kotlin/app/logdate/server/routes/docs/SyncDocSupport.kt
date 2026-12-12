@@ -18,9 +18,11 @@ internal fun ResponsesConfig.syncStorageModeMismatch() =
     syncError(HttpStatusCode.Forbidden, SyncExamples.storageModeMismatch, SyncExamples.formatUpgradeRequired)
 
 /** A legacy sync write while a device checks the journal before moving it. */
-internal fun ResponsesConfig.syncMigrationHold() = syncError(HttpStatusCode.ServiceUnavailable, SyncExamples.migrationInProgress)
+internal fun ResponsesConfig.syncMigrationHold() =
+    syncError(HttpStatusCode.ServiceUnavailable, SyncExamples.migrationInProgress)
 
-internal fun ResponsesConfig.syncServerError() = syncError(HttpStatusCode.InternalServerError, SyncExamples.serverMisconfigured)
+internal fun ResponsesConfig.syncServerError() =
+    syncError(HttpStatusCode.InternalServerError, SyncExamples.serverMisconfigured)
 
 // Indented to match the descriptions it is spliced into, so `trimIndent()` strips evenly.
 internal const val PATCH_RULES =
@@ -82,7 +84,10 @@ internal fun RequestConfig.ifAbsentQuery(what: String) {
 internal val existsDetails = mapOf("serverVersion" to SyncExamples.SERVER_VERSION.toString())
 
 internal val deletedDetails =
-    mapOf("deletedAt" to (SyncExamples.CREATED_AT - 60_000).toString(), "serverVersion" to SyncExamples.SERVER_VERSION.toString())
+    mapOf(
+        "deletedAt" to (SyncExamples.CREATED_AT - 60_000).toString(),
+        "serverVersion" to SyncExamples.SERVER_VERSION.toString(),
+    )
 
 /** A bodiless answer whose meaning is in the status and the version headers; `HEAD` responses look like this. */
 internal fun ResponsesConfig.recordState(

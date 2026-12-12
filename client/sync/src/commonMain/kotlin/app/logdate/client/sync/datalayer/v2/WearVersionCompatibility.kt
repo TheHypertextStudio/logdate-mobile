@@ -64,7 +64,9 @@ fun evaluateWearCompatibility(
     localProtocolVersion: Int = WearProtocol.PROTOCOL_VERSION,
     localMinPeerProtocolVersion: Int = WearProtocol.MIN_COMPATIBLE_PROTOCOL_VERSION,
 ): WearCompatibility {
-    if (peerSchemaUnsupported || (peerMinPeerProtocolVersion != null && localProtocolVersion < peerMinPeerProtocolVersion)) {
+    if (peerSchemaUnsupported ||
+        (peerMinPeerProtocolVersion != null && localProtocolVersion < peerMinPeerProtocolVersion)
+    ) {
         return WearCompatibility.PhoneUpdateRequired(
             phoneVersion = localAppVersion,
             watchVersion = peerAppVersion,

@@ -15,6 +15,13 @@ internal suspend fun ApplicationCall.respondIdentityWriteRefusal(failure: Identi
             IdentityFenceOutcome.DELETED -> "ACCOUNT_UNAVAILABLE" to "This account is unavailable."
             IdentityFenceOutcome.ALLOWED -> error("An allowed write cannot be refused")
         }
-    val status = if (failure.outcome == IdentityFenceOutcome.DELETED) HttpStatusCode.Unauthorized else HttpStatusCode.Conflict
+    val status =
+        if (failure.outcome ==
+            IdentityFenceOutcome.DELETED
+        ) {
+            HttpStatusCode.Unauthorized
+        } else {
+            HttpStatusCode.Conflict
+        }
     respond(status, error(code, message))
 }

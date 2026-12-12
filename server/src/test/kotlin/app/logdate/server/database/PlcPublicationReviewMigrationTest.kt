@@ -42,10 +42,14 @@ class PlcPublicationReviewMigrationTest {
                             )
                         }
                         assertFailsWith<SQLException> {
-                            statement.execute("UPDATE plc_publication_reviews SET handle = 'other.logdate.app' WHERE id = '$first'")
+                            statement
+                                .execute(
+                                    "UPDATE plc_publication_reviews SET handle = 'other.logdate.app' WHERE id = '$first'",
+                                )
                         }
                         assertFailsWith<SQLException> {
-                            statement.execute("UPDATE plc_publication_reviews SET state = 'authorized' WHERE id = '$first'")
+                            statement
+                                .execute("UPDATE plc_publication_reviews SET state = 'authorized' WHERE id = '$first'")
                         }
                         assertEquals(
                             1,
@@ -62,7 +66,8 @@ class PlcPublicationReviewMigrationTest {
                             "UPDATE plc_publication_reviews SET state = 'uncertain', first_attempt_at = now() WHERE id = '$first'",
                         )
                         assertFailsWith<SQLException> {
-                            statement.execute("UPDATE plc_publication_reviews SET state = 'confirmed' WHERE id = '$first'")
+                            statement
+                                .execute("UPDATE plc_publication_reviews SET state = 'confirmed' WHERE id = '$first'")
                         }
                         statement.executeQuery("SELECT public_identity_did FROM accounts WHERE id = '$account'").use {
                             assertTrue(it.next())

@@ -135,7 +135,10 @@ class RecoveredMediaIntegrityTest {
                                     byteCount: Long,
                                 ): Long {
                                     assertTrue(byteCount <= 65_536, "Verification must not request the entire original")
-                                    assertTrue(sink.size <= 65_536, "Verification must consume each chunk before reading more")
+                                    assertTrue(
+                                        sink.size <= 65_536,
+                                        "Verification must consume each chunk before reading more",
+                                    )
                                     return input.readAtMostTo(sink, byteCount).also { if (it > 0) readBytes += it }
                                 }
 
@@ -153,11 +156,16 @@ class RecoveredMediaIntegrityTest {
     @Test
     fun `a malformed canonical directory cannot fall back to a legacy original`() =
         runTest {
-            assertFalse(readable("abc").isRecoveredOriginal(canonical.replace("/ba/", "/00/"), StoredMediaReferences.Unchanged))
+            assertFalse(
+                readable("abc").isRecoveredOriginal(canonical.replace("/ba/", "/00/"), StoredMediaReferences.Unchanged),
+            )
             assertFalse(
                 readable(
                     "abc",
-                ).isRecoveredOriginal("logdate-media://library/objects/sha256/not-a-digest.jpg", StoredMediaReferences.Unchanged),
+                ).isRecoveredOriginal(
+                    "logdate-media://library/objects/sha256/not-a-digest.jpg",
+                    StoredMediaReferences.Unchanged,
+                ),
             )
         }
 

@@ -199,7 +199,9 @@ actual val dataModule: Module =
                 mediaReclamation = get<MediaReclamationJournal>(),
                 mediaClaimFence = get<MediaClaimFence>(),
                 draftSnapshots = { get<EntryDraftRecoveryRepository>().getDraftSnapshotsForRecovery() },
-                journalCoverUris = { get<app.logdate.client.database.dao.JournalDao>().getAll().map { it.coverImageUri } },
+                journalCoverUris = {
+                    get<app.logdate.client.database.dao.JournalDao>().getAll().map { it.coverImageUri }
+                },
                 currentRecoveryScope = {
                     app.logdate.client.repository.journals.JournalMergeScope(
                         get<app.logdate.client.device.identity.CanonicalOwnerProvider>().getCanonicalOwnerId(),
@@ -237,7 +239,9 @@ actual val dataModule: Module =
             )
         }
         single {
-            NativeMediaQuarantine(get(), get(), get(), get(), get(), get()) { reference -> get<MediaManager>().exists(reference) }
+            NativeMediaQuarantine(get(), get(), get(), get(), get(), get()) { reference ->
+                get<MediaManager>().exists(reference)
+            }
         }
         single<NotePlaceResolver> { DatabaseNotePlaceResolver(get()) }
         single<JournalContentRepository> {
@@ -376,7 +380,14 @@ actual val dataModule: Module =
         single<UserStateRepository> { OfflineFirstUserStateRepository(get()) }
 
         // Networking
-        single { AccountKeyUnlockCoordinator(DefaultAccountKeyEnvelopeApi(httpClient), AccountKeyEnvelopeCipher(get()), get(), get()) }
+        single {
+            AccountKeyUnlockCoordinator(
+                DefaultAccountKeyEnvelopeApi(httpClient),
+                AccountKeyEnvelopeCipher(get()),
+                get(),
+                get(),
+            )
+        }
         single<PasskeyApiClientContract> { PasskeyApiClient(httpClient, get(), get()) }
         single<EmailVerificationApiClientContract> { EmailVerificationApiClient(httpClient, get()) }
         single<IdentityApiClientContract> { IdentityApiClient(httpClient, get(), get()) }

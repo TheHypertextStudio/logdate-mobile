@@ -61,10 +61,14 @@ class ExternalIdentityLifecycleTest {
             val keys = SigningKeyService(InMemorySigningKeyRepository(), "external-lifecycle-test")
             val service = AtprotoIdentityService(repository, keys, AtprotoIdentityConfig())
             assertFailsWith<IdentityLifecycleConflictException> {
-                service.ensureIdentity(account.copy(identityKind = AccountIdentityKind.HOSTED, did = null, handle = null))
+                service
+                    .ensureIdentity(account.copy(identityKind = AccountIdentityKind.HOSTED, did = null, handle = null))
             }
             assertFailsWith<IdentityLifecycleConflictException> {
-                service.ensureIdentity(account.copy(identityKind = AccountIdentityKind.HOSTED, signingKeyPublic = "zStale"))
+                service
+                    .ensureIdentity(
+                        account.copy(identityKind = AccountIdentityKind.HOSTED, signingKeyPublic = "zStale"),
+                    )
             }
             assertEquals(account, repository.findById(account.id))
             assertNull(keys.findActiveKey(account.id))

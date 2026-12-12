@@ -27,16 +27,24 @@ class SyncFailureCauseTest {
             val failure = IllegalStateException("fetch failed")
             val api = fakeCloudApiClient { getContentChangesResponse = Result.failure(failure) }
 
-            val result = testDefaultSyncManager(cloudContentDataSource = DefaultCloudContentDataSource(api)).downloadRemoteChanges()
+            val result =
+                testDefaultSyncManager(cloudContentDataSource = DefaultCloudContentDataSource(api))
+                    .downloadRemoteChanges()
 
             assertFalse(result.success)
-            assertTrue(result.causes().any { it === failure }, "Expected the fetch failure as a cause, got ${result.errors}")
+            assertTrue(
+                result.causes().any { it === failure },
+                "Expected the fetch failure as a cause, got ${result.errors}",
+            )
         }
 
     @Test
     fun `a remote change that fails to apply keeps the storage failure as its cause`() =
         runTest {
-            val api = fakeCloudApiClient { getContentChangesResponse = Result.success(changesPage(changes = listOf(remoteTextChange()))) }
+            val api =
+                fakeCloudApiClient {
+                    getContentChangesResponse = Result.success(changesPage(changes = listOf(remoteTextChange())))
+                }
 
             val result =
                 testDefaultSyncManager(
@@ -58,7 +66,10 @@ class SyncFailureCauseTest {
             val notes = FakeJournalNotesRepository()
             val local = notes.addTestNote("Local note")
             val deletion = ContentDeletion(local.uid.toString(), Clock.System.now().toEpochMilliseconds())
-            val api = fakeCloudApiClient { getContentChangesResponse = Result.success(changesPage(deletions = listOf(deletion))) }
+            val api =
+                fakeCloudApiClient {
+                    getContentChangesResponse = Result.success(changesPage(deletions = listOf(deletion)))
+                }
 
             val result =
                 testDefaultSyncManager(
@@ -67,7 +78,10 @@ class SyncFailureCauseTest {
                 ).downloadRemoteChanges()
 
             assertFalse(result.success)
-            assertTrue(result.causes().any { it === failure }, "Expected the deletion failure as a cause, got ${result.errors}")
+            assertTrue(
+                result.causes().any { it === failure },
+                "Expected the deletion failure as a cause, got ${result.errors}",
+            )
         }
 
     @Test
@@ -87,7 +101,10 @@ class SyncFailureCauseTest {
                 ).uploadPendingChanges()
 
             assertFalse(result.success)
-            assertTrue(result.causes().any { it === failure }, "Expected the upload failure as a cause, got ${result.errors}")
+            assertTrue(
+                result.causes().any { it === failure },
+                "Expected the upload failure as a cause, got ${result.errors}",
+            )
         }
 
     private class DeleteFailingNotesRepository(
@@ -97,7 +114,8 @@ class SyncFailureCauseTest {
         override suspend fun removeById(noteId: Uuid) = throw failure
     }
 
-    private fun SyncResult.causes(): List<Throwable> = errors.flatMap { error -> generateSequence(error.cause) { it.cause }.toList() }
+    private fun SyncResult.causes(): List<Throwable> =
+        errors.flatMap { error -> generateSequence(error.cause) { it.cause }.toList() }
 
     private fun changesPage(
         changes: List<ContentChange> = emptyList(),

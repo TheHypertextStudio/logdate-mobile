@@ -24,7 +24,8 @@ import kotlin.time.Instant
 class ReminderDeliveryResponderTest {
     private val storage = FakeKeyValueStorage()
     private val context = PeerDeliveryContext(LinkWire.encodeKey(ByteArray(32) { 1 }), "phone", "watch", LinkMode.PAIR)
-    private val claim = ReminderDayClaim(context, LocalDate(2026, 10, 12), "00000000-0000-4000-8000-000000000001", PeerRole.PHONE)
+    private val claim =
+        ReminderDayClaim(context, LocalDate(2026, 10, 12), "00000000-0000-4000-8000-000000000001", PeerRole.PHONE)
     private val now = Instant.parse("2026-10-12T12:00:00Z")
     private val clock =
         object : Clock {
@@ -71,7 +72,8 @@ class ReminderDeliveryResponderTest {
 
     private suspend fun status(responder: ReminderDeliveryResponder = responder()): ReminderDeliveryStatus =
         assertIs<Decoded.Supported<ReminderDeliveryResponse>>(
-            WearJson.decode(requireNotNull(responder.answer("phone", request())), 1, ReminderDeliveryResponse.serializer()),
+            WearJson
+                .decode(requireNotNull(responder.answer("phone", request())), 1, ReminderDeliveryResponse.serializer()),
         ).value.also { assertEquals(claim, it.claim) }.status
 
     @Test

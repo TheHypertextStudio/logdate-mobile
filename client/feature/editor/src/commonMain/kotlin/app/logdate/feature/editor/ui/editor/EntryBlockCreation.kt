@@ -6,12 +6,31 @@ import kotlin.uuid.Uuid
 /** A creation choice may replace only a placeholder that has no user content or recovery intent. */
 internal fun EntryBlockUiState.isEmptyCreationBlock(): Boolean =
     when (this) {
-        is TextBlockUiState -> content.isBlank()
-        is HandwritingBlockUiState -> page.strokes.isEmpty()
-        is AudioBlockUiState -> captureState == AudioCaptureState.Empty && caption.isBlank() && transcription.isBlank() && !startOnOpen
-        is CameraBlockUiState -> uri.isNullOrBlank() && pendingFilePath.isNullOrBlank() && caption.isBlank() && durationMs == 0L
-        is VideoBlockUiState -> uri.isNullOrBlank() && caption.isBlank() && durationMs == 0L
-        is ImageBlockUiState -> uri.isNullOrBlank() && caption.isBlank()
+        is TextBlockUiState -> {
+            content.isBlank()
+        }
+
+        is HandwritingBlockUiState -> {
+            page.strokes.isEmpty()
+        }
+
+        is AudioBlockUiState -> {
+            captureState == AudioCaptureState.Empty && caption.isBlank() && transcription.isBlank() &&
+                !startOnOpen
+        }
+
+        is CameraBlockUiState -> {
+            uri.isNullOrBlank() && pendingFilePath.isNullOrBlank() && caption.isBlank() &&
+                durationMs == 0L
+        }
+
+        is VideoBlockUiState -> {
+            uri.isNullOrBlank() && caption.isBlank() && durationMs == 0L
+        }
+
+        is ImageBlockUiState -> {
+            uri.isNullOrBlank() && caption.isBlank()
+        }
     }
 
 internal fun EntryBlockUiState.creationType(): BlockType =
@@ -39,7 +58,11 @@ internal fun EditorState.replaceEmptyCreationBlock(
     type: BlockType,
     inputToken: Uuid,
 ): EditorState {
-    if (!canMutateCreation() || expandedBlockId != targetId || isReadOnly(targetId) || blocks.any { it.id == inputToken }) return this
+    if (!canMutateCreation() || expandedBlockId != targetId || isReadOnly(targetId) ||
+        blocks.any { it.id == inputToken }
+    ) {
+        return this
+    }
     val target = blocks.firstOrNull { it.id == targetId } ?: return this
     if (!target.isEmptyCreationBlock() || target.creationType() == type) return this
     val replacement = emptyCreationBlock(type, target.id, target)
@@ -82,12 +105,39 @@ private fun emptyCreationBlock(
                 .currentTimeZoneId()
         }
     return when (type) {
-        BlockType.TEXT -> TextBlockUiState(id = id, timestamp = timestamp, location = location, timeZoneId = timeZone)
-        BlockType.HANDWRITING -> HandwritingBlockUiState(id = id, timestamp = timestamp, location = location, timeZoneId = timeZone)
-        BlockType.IMAGE -> ImageBlockUiState(id = id, timestamp = timestamp, location = location, timeZoneId = timeZone)
-        BlockType.AUDIO -> AudioBlockUiState(id = id, timestamp = timestamp, location = location, timeZoneId = timeZone)
-        BlockType.CAMERA -> CameraBlockUiState(id = id, timestamp = timestamp, location = location, timeZoneId = timeZone)
-        BlockType.VIDEO -> VideoBlockUiState(id = id, timestamp = timestamp, location = location, timeZoneId = timeZone)
+        BlockType.TEXT -> {
+            TextBlockUiState(id = id, timestamp = timestamp, location = location, timeZoneId = timeZone)
+        }
+
+        BlockType.HANDWRITING -> {
+            HandwritingBlockUiState(
+                id = id,
+                timestamp = timestamp,
+                location = location,
+                timeZoneId = timeZone,
+            )
+        }
+
+        BlockType.IMAGE -> {
+            ImageBlockUiState(id = id, timestamp = timestamp, location = location, timeZoneId = timeZone)
+        }
+
+        BlockType.AUDIO -> {
+            AudioBlockUiState(id = id, timestamp = timestamp, location = location, timeZoneId = timeZone)
+        }
+
+        BlockType.CAMERA -> {
+            CameraBlockUiState(
+                id = id,
+                timestamp = timestamp,
+                location = location,
+                timeZoneId = timeZone,
+            )
+        }
+
+        BlockType.VIDEO -> {
+            VideoBlockUiState(id = id, timestamp = timestamp, location = location, timeZoneId = timeZone)
+        }
     }
 }
 

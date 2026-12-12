@@ -156,7 +156,11 @@ fun FeedbackSheetContent(
                     title = stringResource(Res.string.feedback_diagnostics_preview),
                     description = stringResource(Res.string.feedback_diagnostics_preview_description),
                     leadingContent = {
-                        Icon(Icons.Outlined.Description, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Icon(
+                            Icons.Outlined.Description,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
                     },
                     onClick = { showPreview = true },
                     enabled = state.diagnosticsPreview != null && !state.sending,
@@ -171,9 +175,20 @@ fun FeedbackSheetContent(
         ) {
             val problem =
                 when (state.delivery) {
-                    FeedbackDelivery.FAILED -> stringResource(Res.string.feedback_failed, FeedbackMessages.SUPPORT_ADDRESS)
-                    FeedbackDelivery.REPORT_FAILED -> stringResource(Res.string.feedback_report_failed)
-                    else -> null
+                    FeedbackDelivery.FAILED -> {
+                        stringResource(
+                            Res.string.feedback_failed,
+                            FeedbackMessages.SUPPORT_ADDRESS,
+                        )
+                    }
+
+                    FeedbackDelivery.REPORT_FAILED -> {
+                        stringResource(Res.string.feedback_report_failed)
+                    }
+
+                    else -> {
+                        null
+                    }
                 }
             Presence(value = problem) { shown ->
                 SelectionContainer {

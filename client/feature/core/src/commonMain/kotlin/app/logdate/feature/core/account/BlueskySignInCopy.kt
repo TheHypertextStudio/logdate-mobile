@@ -44,15 +44,37 @@ internal fun blueskyDescription(
     stage: BlueskySignInState,
 ): StringResource? =
     when {
-        !ui.availabilityResolved -> null
-        !ui.available -> Res.string.bluesky_unavailable_body
-        stage is BlueskySignInState.AwaitingBrowser -> Res.string.bluesky_browser_body
-        stage is BlueskySignInState.ConfirmPasskey -> Res.string.bluesky_confirm_body
-        stage is BlueskySignInState.DeviceApproval -> Res.string.bluesky_approval_body
-        stage is BlueskySignInState.LocalDataConsent ->
+        !ui.availabilityResolved -> {
+            null
+        }
+
+        !ui.available -> {
+            Res.string.bluesky_unavailable_body
+        }
+
+        stage is BlueskySignInState.AwaitingBrowser -> {
+            Res.string.bluesky_browser_body
+        }
+
+        stage is BlueskySignInState.ConfirmPasskey -> {
+            Res.string.bluesky_confirm_body
+        }
+
+        stage is BlueskySignInState.DeviceApproval -> {
+            Res.string.bluesky_approval_body
+        }
+
+        stage is BlueskySignInState.LocalDataConsent -> {
             if (stage.requiresNewSignIn) Res.string.bluesky_expired else Res.string.bluesky_consent_body
-        stage is BlueskySignInState.Working || stage is BlueskySignInState.Complete -> null
-        else -> Res.string.bluesky_intro
+        }
+
+        stage is BlueskySignInState.Working || stage is BlueskySignInState.Complete -> {
+            null
+        }
+
+        else -> {
+            Res.string.bluesky_intro
+        }
     }
 
 internal fun blueskyFailure(
@@ -60,10 +82,23 @@ internal fun blueskyFailure(
     stage: BlueskySignInState,
 ): StringResource =
     when (failure) {
-        BlueskySignInFailure.CANCELED -> Res.string.bluesky_canceled
-        BlueskySignInFailure.EXPIRED -> Res.string.bluesky_expired
-        BlueskySignInFailure.CONTEXT_CHANGED -> Res.string.bluesky_context_changed
-        BlueskySignInFailure.UNAVAILABLE -> Res.string.bluesky_unavailable
-        BlueskySignInFailure.INVALID_REQUEST ->
+        BlueskySignInFailure.CANCELED -> {
+            Res.string.bluesky_canceled
+        }
+
+        BlueskySignInFailure.EXPIRED -> {
+            Res.string.bluesky_expired
+        }
+
+        BlueskySignInFailure.CONTEXT_CHANGED -> {
+            Res.string.bluesky_context_changed
+        }
+
+        BlueskySignInFailure.UNAVAILABLE -> {
+            Res.string.bluesky_unavailable
+        }
+
+        BlueskySignInFailure.INVALID_REQUEST -> {
             if (stage is BlueskySignInState.AccountDetails) Res.string.bluesky_check_profile else Res.string.bluesky_check_handle
+        }
     }

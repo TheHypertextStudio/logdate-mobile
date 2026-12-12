@@ -140,7 +140,11 @@ class PeopleGraphRefreshTest {
     /** Counts reads of every text entry, and holds the first read until [firstReadMayFinish] completes. */
     private fun TextNoteDao.countingReads(): TextNoteDao {
         val target = this
-        return Proxy.newProxyInstance(TextNoteDao::class.java.classLoader, arrayOf(TextNoteDao::class.java)) { _, method, args ->
+        return Proxy.newProxyInstance(TextNoteDao::class.java.classLoader, arrayOf(TextNoteDao::class.java)) {
+            _,
+            method,
+            args,
+            ->
             if (method.name == "getAll" && textNoteReads.incrementAndGet() == 1) {
                 runBlocking { firstReadMayFinish.await() }
             }

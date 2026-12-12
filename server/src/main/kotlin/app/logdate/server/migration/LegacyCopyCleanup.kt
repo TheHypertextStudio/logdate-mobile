@@ -56,7 +56,11 @@ class LegacyCopyCleanup(
         for (due in store.cleanupDue(now - config.legacyRetention, CLEANUP_BATCH)) {
             val claimed = claim(due, now) ?: continue
             try {
-                if (eraser.erase(claimed) && store.replace(claimed, claimed.next(clock.now()) { copy(cleanedAt = clock.now()) })) erased++
+                if (eraser.erase(claimed) &&
+                    store.replace(claimed, claimed.next(clock.now()) { copy(cleanedAt = clock.now()) })
+                ) {
+                    erased++
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {

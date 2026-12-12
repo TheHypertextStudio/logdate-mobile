@@ -137,7 +137,11 @@ class DraftRecordMapper(
         rkey: String,
         owner: String,
     ): Uuid {
-        if (collection != JournalRecord.TYPE) throw SpaceRecordMappingException("$owner: it lists a $collection as a journal")
+        if (collection !=
+            JournalRecord.TYPE
+        ) {
+            throw SpaceRecordMappingException("$owner: it lists a $collection as a journal")
+        }
         return parseUuidKey(JournalRecord.TYPE, rkey)
     }
 
@@ -152,12 +156,20 @@ class DraftRecordMapper(
         return when (block) {
             is SerializableHandwritingBlock -> {
                 DraftBlocksItem.HandwritingBlock(
-                    DraftHandwritingBlock(id = id, createdAt = createdAt, location = location, document = block.document.encode()),
+                    DraftHandwritingBlock(
+                        id = id,
+                        createdAt = createdAt,
+                        location = location,
+                        document = block.document.encode(),
+                    ),
                 )
             }
 
             is SerializableTextBlock -> {
-                DraftBlocksItem.TextBlock(DraftTextBlock(id = id, createdAt = createdAt, location = location, text = block.content))
+                DraftBlocksItem
+                    .TextBlock(
+                        DraftTextBlock(id = id, createdAt = createdAt, location = location, text = block.content),
+                    )
             }
 
             is SerializableImageBlock -> {
@@ -182,13 +194,22 @@ class DraftRecordMapper(
                         media = mediaOf(block.uri, owner),
                         thumbnail = mediaOf(block.thumbnailUri, owner),
                         caption = block.caption.ifEmpty { null },
-                        presentation = block.presentation.takeIf { it == PhotoPresentation.Framed }?.let(::presentationValue),
+                        presentation =
+                            block.presentation
+                                .takeIf { it == PhotoPresentation.Framed }
+                                ?.let(::presentationValue),
                     ),
                 )
             }
 
             is SerializableAudioBlock -> {
-                if (block.duration < 0) throw SpaceRecordMappingException("$owner: a recording length of ${block.duration} ms is negative")
+                if (block.duration <
+                    0
+                ) {
+                    throw SpaceRecordMappingException(
+                        "$owner: a recording length of ${block.duration} ms is negative",
+                    )
+                }
                 DraftBlocksItem.AudioBlock(
                     DraftAudioBlock(
                         id = id,
@@ -203,7 +224,12 @@ class DraftRecordMapper(
 
             is SerializableCameraBlock -> {
                 DraftBlocksItem.CameraBlock(
-                    DraftCameraBlock(id = id, createdAt = createdAt, location = location, media = mediaOf(block.uri, owner)),
+                    DraftCameraBlock(
+                        id = id,
+                        createdAt = createdAt,
+                        location = location,
+                        media = mediaOf(block.uri, owner),
+                    ),
                 )
             }
         }
@@ -239,7 +265,9 @@ class DraftRecordMapper(
             }
 
             is DraftBlocksItem.Unknown -> {
-                throw SpaceRecordMappingException("$draftOwner: this version of LogDate can't show a ${item.type} block")
+                throw SpaceRecordMappingException(
+                    "$draftOwner: this version of LogDate can't show a ${item.type} block",
+                )
             }
         }
 
@@ -351,7 +379,9 @@ class DraftRecordMapper(
         val altitude = block.altitude
         if (latitude == null && longitude == null && altitude == null) return null
         if (latitude == null || longitude == null) {
-            throw SpaceRecordMappingException("$owner: its location has an altitude or only one coordinate, which a record can't hold")
+            throw SpaceRecordMappingException(
+                "$owner: its location has an altitude or only one coordinate, which a record can't hold",
+            )
         }
         return DefsLocation(
             geo =
@@ -370,12 +400,20 @@ class DraftRecordMapper(
         draftOwner: String,
     ): Capture {
         val blockId =
-            Uuid.parseOrNull(id) ?: throw SpaceRecordMappingException("$draftOwner: it has a block whose id isn't one of LogDate's ids")
+            Uuid.parseOrNull(id)
+                ?: throw SpaceRecordMappingException("$draftOwner: it has a block whose id isn't one of LogDate's ids")
         val owner = "$draftOwner block $blockId"
-        if (location != null && (location.place != null || location.placeDetails != null || location.accuracyCentimeters != null)) {
-            throw SpaceRecordMappingException("$owner: its location has a place or an accuracy, which a draft block can't hold")
+        if (location != null &&
+            (location.place != null || location.placeDetails != null || location.accuracyCentimeters != null)
+        ) {
+            throw SpaceRecordMappingException(
+                "$owner: its location has a place or an accuracy, which a draft block can't hold",
+            )
         }
-        val geo = location?.let { it.geo ?: throw SpaceRecordMappingException("$owner: its location has no coordinates") }
+        val geo =
+            location?.let {
+                it.geo ?: throw SpaceRecordMappingException("$owner: its location has no coordinates")
+            }
         return Capture(
             id = blockId,
             timestamp = parseDatetime("$owner createdAt", createdAt),

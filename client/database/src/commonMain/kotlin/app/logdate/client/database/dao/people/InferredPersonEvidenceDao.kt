@@ -8,10 +8,14 @@ import kotlin.uuid.Uuid
 
 @Dao
 interface InferredPersonEvidenceDao {
-    @Query("SELECT * FROM inferred_person_evidence WHERE cluster_id = :clusterId ORDER BY confidence DESC, created DESC")
+    @Query(
+        "SELECT * FROM inferred_person_evidence WHERE cluster_id = :clusterId ORDER BY confidence DESC, created DESC",
+    )
     fun observeForCluster(clusterId: Uuid): Flow<List<InferredPersonEvidenceEntity>>
 
-    @Query("SELECT * FROM inferred_person_evidence WHERE cluster_id IN (:clusterIds) ORDER BY confidence DESC, created DESC")
+    @Query(
+        "SELECT * FROM inferred_person_evidence WHERE cluster_id IN (:clusterIds) ORDER BY confidence DESC, created DESC",
+    )
     suspend fun getForClusters(clusterIds: List<Uuid>): List<InferredPersonEvidenceEntity>
 
     @Query("DELETE FROM inferred_person_evidence WHERE cluster_id IN (:clusterIds)")

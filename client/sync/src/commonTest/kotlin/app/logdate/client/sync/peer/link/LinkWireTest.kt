@@ -24,7 +24,10 @@ class LinkWireTest {
     fun `a refusal reads back as a refusal whatever answer was expected`() {
         val bytes = LinkWire.refusal(LinkRefusal.BOUND_TO_ANOTHER_ACCOUNT)
 
-        assertEquals(LinkAnswer.Refused(LinkRefusal.BOUND_TO_ANOTHER_ACCOUNT), LinkWire.read(bytes, LinkConfirm.serializer()))
+        assertEquals(
+            LinkAnswer.Refused(LinkRefusal.BOUND_TO_ANOTHER_ACCOUNT),
+            LinkWire.read(bytes, LinkConfirm.serializer()),
+        )
     }
 
     @Test
@@ -39,7 +42,10 @@ class LinkWireTest {
     fun `an answer written by a newer version is unsupported`() {
         val bytes = """{"schema":2,"mac":"bWFj"}""".encodeToByteArray()
 
-        assertEquals(LinkAnswer.Unreadable(LinkExchangeFailure.UNSUPPORTED_SCHEMA), LinkWire.read(bytes, LinkConfirm.serializer()))
+        assertEquals(
+            LinkAnswer.Unreadable(LinkExchangeFailure.UNSUPPORTED_SCHEMA),
+            LinkWire.read(bytes, LinkConfirm.serializer()),
+        )
     }
 
     @Test

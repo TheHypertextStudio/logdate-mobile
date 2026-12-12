@@ -134,10 +134,14 @@ internal val catalogSearchScenes: List<SharedScreenshotSceneSpec> =
             AdaptiveSearchScene(adaptiveSearchResults.filterNot { it.contentType == SearchContentType.JOURNAL })
         },
         sharedScene(SharedScreenshotSceneId.SearchPreviewPlace, ScreenshotSceneGroup.SEARCH, standardMatrixVariants) {
-            AdaptiveSearchScene(listOf(adaptivePlace) + adaptiveSearchResults.filter { it.contentType == SearchContentType.TEXT_NOTE })
+            AdaptiveSearchScene(
+                listOf(adaptivePlace) + adaptiveSearchResults.filter { it.contentType == SearchContentType.TEXT_NOTE },
+            )
         },
         sharedScene(SharedScreenshotSceneId.SearchPreviewPerson, ScreenshotSceneGroup.SEARCH, standardMatrixVariants) {
-            AdaptiveSearchScene(listOf(adaptivePerson) + adaptiveSearchResults.filter { it.contentType == SearchContentType.TEXT_NOTE })
+            AdaptiveSearchScene(
+                listOf(adaptivePerson) + adaptiveSearchResults.filter { it.contentType == SearchContentType.TEXT_NOTE },
+            )
         },
         sharedScene(SharedScreenshotSceneId.SearchPreviewPostcard, ScreenshotSceneGroup.SEARCH, standardMatrixVariants) {
             AdaptiveSearchScene(
@@ -180,8 +184,18 @@ private val adaptiveSearchResults: List<SearchResult> =
             baseInstant - 600.days,
             SearchContentType.JOURNAL,
         ),
-        searchResult("00000000-0000-0000-0000-000000000072", "Summer 2025", baseInstant - 30.days, SearchContentType.REWIND),
-        searchResult("00000000-0000-0000-0000-000000000073", "Postcard to Dad", baseInstant - 90.days, SearchContentType.POSTCARD),
+        searchResult(
+            "00000000-0000-0000-0000-000000000072",
+            "Summer 2025",
+            baseInstant - 30.days,
+            SearchContentType.REWIND,
+        ),
+        searchResult(
+            "00000000-0000-0000-0000-000000000073",
+            "Postcard to Dad",
+            baseInstant - 90.days,
+            SearchContentType.POSTCARD,
+        ),
         searchResult(
             "00000000-0000-0000-0000-000000000074",
             "Packed the kayak and drove out to the [lake] before it got hot.",
@@ -271,7 +285,11 @@ private val adaptiveSearchPreviews: Map<app.logdate.client.repository.search.Sea
             ),
         adaptiveSearchResults[1].key to
             SearchResultPreview.Rewind(
-                highlights = listOf("The water was so clear we could see the anchor from the boat.", "We stayed until dark."),
+                highlights =
+                    listOf(
+                        "The water was so clear we could see the anchor from the boat.",
+                        "We stayed until dark.",
+                    ),
                 people = listOf("Sam", "Maya"),
                 place = "Lake Mead",
             ),

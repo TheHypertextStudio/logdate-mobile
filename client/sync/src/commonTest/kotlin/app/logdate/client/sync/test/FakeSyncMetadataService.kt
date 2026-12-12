@@ -152,7 +152,10 @@ class FakeSyncMetadataService(
             it.entityId == pending.entityId &&
                 it.scope == pending.scope &&
                 it.operationId == pending.operationId &&
-                (trackOperationIdentity || (it.operation == pending.operation && it.expectedServerVersion == pending.expectedServerVersion))
+                (
+                    trackOperationIdentity ||
+                        (it.operation == pending.operation && it.expectedServerVersion == pending.expectedServerVersion)
+                )
         }
 
     override suspend fun enqueueRepairIfAbsent(

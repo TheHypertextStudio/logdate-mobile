@@ -61,7 +61,8 @@ class OAuthClientMetadataResolver(
             }
 
             val document = fetchClientDocument(normalizedClientId, "Client metadata document")
-            val decoded = decodeClientDocument<OAuthClientMetadata>(document, "Client metadata document", normalizedClientId)
+            val decoded =
+                decodeClientDocument<OAuthClientMetadata>(document, "Client metadata document", normalizedClientId)
             val resolvedJwks =
                 when {
                     decoded.jwks != null -> decoded.jwks
@@ -129,14 +130,20 @@ class OAuthClientMetadataResolver(
                 }
 
                 else -> {
-                    throw OAuthInvalidClientException("Unsupported token_endpoint_auth_method=${metadata.token_endpoint_auth_method}")
+                    throw OAuthInvalidClientException(
+                        "Unsupported token_endpoint_auth_method=${metadata.token_endpoint_auth_method}",
+                    )
                 }
             }
         }
 
     private suspend fun fetchJwks(jwksUri: String): OAuthClientJwkSet {
         val normalizedUri = normalizeHttpsUrl(jwksUri, "jwks_uri")
-        return decodeClientDocument(fetchClientDocument(normalizedUri, "Client JWKS document"), "Client JWKS document", jwksUri)
+        return decodeClientDocument(
+            fetchClientDocument(normalizedUri, "Client JWKS document"),
+            "Client JWKS document",
+            jwksUri,
+        )
     }
 
     /**
@@ -216,9 +223,17 @@ class OAuthClientMetadataResolver(
             throw OAuthInvalidClientException("client_assertion must be a compact JWT")
         }
         val header =
-            decodeClientDocument<OAuthClientAssertionHeader>(segmentText(segments[0]), "Client assertion header", metadata.client_id)
+            decodeClientDocument<OAuthClientAssertionHeader>(
+                segmentText(segments[0]),
+                "Client assertion header",
+                metadata.client_id,
+            )
         val claims =
-            decodeClientDocument<OAuthClientAssertionClaims>(segmentText(segments[1]), "Client assertion claims", metadata.client_id)
+            decodeClientDocument<OAuthClientAssertionClaims>(
+                segmentText(segments[1]),
+                "Client assertion claims",
+                metadata.client_id,
+            )
         val assertionCurve =
             when (header.alg) {
                 EcCurve.P256.jwsAlgorithm -> EcCurve.P256
@@ -309,7 +324,9 @@ class OAuthClientMetadataResolver(
                         jwk.alg == EcCurve.K256.jwsAlgorithm
                 }
         if (keys.isEmpty()) {
-            throw OAuthInvalidClientException("Confidential clients must publish at least one ES256 or ES256K signing key")
+            throw OAuthInvalidClientException(
+                "Confidential clients must publish at least one ES256 or ES256K signing key",
+            )
         }
         return when {
             kid != null -> keys.firstOrNull { it.kid == kid }
@@ -349,7 +366,8 @@ class OAuthClientMetadataResolver(
         return Base64.getUrlDecoder().decode(value + padding)
     }
 
-    private fun base64UrlEncode(bytes: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+    private fun base64UrlEncode(bytes: ByteArray): String =
+        Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
 
     private data class CachedClientMetadata(
         val metadata: OAuthClientMetadata,

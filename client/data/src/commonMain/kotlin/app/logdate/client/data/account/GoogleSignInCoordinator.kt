@@ -44,8 +44,12 @@ internal class GoogleSignInCoordinator(
         return try {
             val origin = configRepository.getCurrentBackendUrl()
             val authenticationGuard = sessionStorage.captureAuthenticationGuard()
-            check(!sessionStorage.supportsGuardedAuthentication || authenticationGuard != null) { "Account access is not ready" }
-            check(authenticationGuard == null || authenticationGuard.origin == origin) { "Authentication server changed" }
+            check(!sessionStorage.supportsGuardedAuthentication || authenticationGuard != null) {
+                "Account access is not ready"
+            }
+            check(authenticationGuard == null || authenticationGuard.origin == origin) {
+                "Authentication server changed"
+            }
             bindingGuard.requireCanonicalOwnerBinding()
             val canonicalOwnerId = canonicalOwnerProvider.getCanonicalOwnerId()
             val tokenResult = googleSignInManager.getGoogleIdToken(serverClientId)
@@ -77,7 +81,8 @@ internal class GoogleSignInCoordinator(
             )
 
             createRestoreKey().onFailure { error ->
-                Napier.w("Google account created but restore key registration failed — user has no recovery path", error)
+                Napier
+                    .w("Google account created but restore key registration failed — user has no recovery path", error)
             }
 
             Napier.i("Account created with Google for user: ${data.account.username}")
@@ -94,8 +99,12 @@ internal class GoogleSignInCoordinator(
         return try {
             val origin = configRepository.getCurrentBackendUrl()
             val authenticationGuard = sessionStorage.captureAuthenticationGuard()
-            check(!sessionStorage.supportsGuardedAuthentication || authenticationGuard != null) { "Account access is not ready" }
-            check(authenticationGuard == null || authenticationGuard.origin == origin) { "Authentication server changed" }
+            check(!sessionStorage.supportsGuardedAuthentication || authenticationGuard != null) {
+                "Account access is not ready"
+            }
+            check(authenticationGuard == null || authenticationGuard.origin == origin) {
+                "Authentication server changed"
+            }
             bindingGuard.requireCanonicalOwnerBinding()
             val tokenResult = googleSignInManager.getGoogleIdToken(serverClientId)
             if (tokenResult.isFailure) {
@@ -149,7 +158,9 @@ internal class GoogleSignInCoordinator(
         if (authenticationGuard == null) {
             sessionStorage.saveExplicitSession(session)
         } else {
-            check(sessionStorage.installExplicitSessionIfCurrent(authenticationGuard, session)) { "Account access changed" }
+            check(sessionStorage.installExplicitSessionIfCurrent(authenticationGuard, session)) {
+                "Account access changed"
+            }
         }
 
         onSessionPersisted()

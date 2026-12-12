@@ -70,13 +70,30 @@ class AccountStorageUsagePostgresTest {
                     sql.insertBackup(account, 500)
                     assertEquals(Totals(0, 140, 500), sql.totals().getValue(account.toString()), "inserts add")
 
-                    sql.execute("UPDATE logdate_media_records SET size_bytes = 60 WHERE user_id = '$account' AND media_id = 'b'")
-                    assertEquals(Totals(0, 160, 500), sql.totals().getValue(account.toString()), "a changed size adds the difference")
+                    sql
+                        .execute(
+                            "UPDATE logdate_media_records SET size_bytes = 60 WHERE user_id = '$account' AND media_id = 'b'",
+                        )
+                    assertEquals(
+                        Totals(0, 160, 500),
+                        sql.totals().getValue(account.toString()),
+                        "a changed size adds the difference",
+                    )
 
-                    sql.execute("UPDATE logdate_media_records SET deleted = true WHERE user_id = '$account' AND media_id = 'a'")
-                    assertEquals(Totals(0, 60, 500), sql.totals().getValue(account.toString()), "deleting media stops counting it")
+                    sql
+                        .execute(
+                            "UPDATE logdate_media_records SET deleted = true WHERE user_id = '$account' AND media_id = 'a'",
+                        )
+                    assertEquals(
+                        Totals(0, 60, 500),
+                        sql.totals().getValue(account.toString()),
+                        "deleting media stops counting it",
+                    )
 
-                    sql.execute("UPDATE logdate_media_records SET deleted = false WHERE user_id = '$account' AND media_id = 'a'")
+                    sql
+                        .execute(
+                            "UPDATE logdate_media_records SET deleted = false WHERE user_id = '$account' AND media_id = 'a'",
+                        )
                     sql.execute("UPDATE logdate_media_records SET version = 2 WHERE user_id = '$account'")
                     assertEquals(
                         Totals(0, 160, 500),
@@ -86,15 +103,35 @@ class AccountStorageUsagePostgresTest {
 
                     sql.execute("DELETE FROM logdate_media_records WHERE user_id = '$account' AND media_id = 'a'")
                     sql.execute("DELETE FROM logdate_backups WHERE user_id = '$account'")
-                    assertEquals(Totals(0, 60, 0), sql.totals().getValue(account.toString()), "deleting rows removes their bytes")
-                    assertEquals(Totals(0, 9, 0), sql.totals().getValue(other.toString()), "another account's total is untouched")
+                    assertEquals(
+                        Totals(0, 60, 0),
+                        sql.totals().getValue(account.toString()),
+                        "deleting rows removes their bytes",
+                    )
+                    assertEquals(
+                        Totals(0, 9, 0),
+                        sql.totals().getValue(other.toString()),
+                        "another account's total is untouched",
+                    )
 
                     sql.execute("UPDATE logdate_media_records SET user_id = '$other' WHERE user_id = '$account'")
-                    assertEquals(Totals(0, 0, 0), sql.totals().getValue(account.toString()), "moved media leaves its old account")
-                    assertEquals(Totals(0, 69, 0), sql.totals().getValue(other.toString()), "moved media joins its new account")
+                    assertEquals(
+                        Totals(0, 0, 0),
+                        sql.totals().getValue(account.toString()),
+                        "moved media leaves its old account",
+                    )
+                    assertEquals(
+                        Totals(0, 69, 0),
+                        sql.totals().getValue(other.toString()),
+                        "moved media joins its new account",
+                    )
 
                     sql.execute("DELETE FROM accounts WHERE id IN ('$account', '$other')")
-                    assertEquals(emptyMap(), sql.totals(), "deleting an account deletes its rows and totals without error")
+                    assertEquals(
+                        emptyMap(),
+                        sql.totals(),
+                        "deleting an account deletes its rows and totals without error",
+                    )
                 }
             }
         }
@@ -142,8 +179,11 @@ class AccountStorageUsagePostgresTest {
     }
 
     private fun java.sql.Statement.totals(): Map<String, Totals> =
-        executeQuery("SELECT account_id::text, space_bytes, media_bytes, backup_bytes FROM account_storage_usage").use { rows ->
-            buildMap { while (rows.next()) put(rows.getString(1), Totals(rows.getLong(2), rows.getLong(3), rows.getLong(4))) }
+        executeQuery("SELECT account_id::text, space_bytes, media_bytes, backup_bytes FROM account_storage_usage").use {
+            rows ->
+            buildMap {
+                while (rows.next()) put(rows.getString(1), Totals(rows.getLong(2), rows.getLong(3), rows.getLong(4)))
+            }
         }
 
     private fun java.sql.Statement.insertAccount(id: UUID) {
@@ -178,8 +218,13 @@ class AccountStorageUsagePostgresTest {
 
     /** The newest migration version before the one named [description], so the test starts from the schema it changes. */
     private fun versionBefore(description: String): String {
-        val folder = File(requireNotNull(javaClass.classLoader.getResource("db/migration")) { "No migrations on the classpath" }.toURI())
-        val versions = folder.list().orEmpty().mapNotNull { Regex("""V(\d+)__(.*)\.sql""").matchEntire(it)?.destructured }
+        val folder =
+            File(
+                requireNotNull(javaClass.classLoader.getResource("db/migration")) { "No migrations on the classpath" }
+                    .toURI(),
+            )
+        val versions =
+            folder.list().orEmpty().mapNotNull { Regex("""V(\d+)__(.*)\.sql""").matchEntire(it)?.destructured }
         val mine = versions.single { (_, name) -> name == description }.component1().toInt()
         return versions
             .map { it.component1().toInt() }

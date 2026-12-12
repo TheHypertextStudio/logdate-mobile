@@ -46,7 +46,11 @@ class EditorDraftHeadingRevealTest {
         assertFalse(recorder.isRecording || recorder.isStartingRecording)
         val device = UiDevice.getInstance(instrumentation)
         val ui = NativeEditorAssertions(device, context.packageName)
-        val output = File(checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")), "editor-draft-heading")
+        val output =
+            File(
+                checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")),
+                "editor-draft-heading",
+            )
         check(output.mkdirs() || output.isDirectory)
         val now = Clock.System.now()
         val contextNotes =
@@ -62,7 +66,14 @@ class EditorDraftHeadingRevealTest {
             EntryDraft(
                 Uuid.random(),
                 listOf(JournalNote.Text(content = firstText, creationTimestamp = now, lastUpdated = now)) +
-                    List(6) { JournalNote.Text(content = "Following draft memory ${it + 1}", creationTimestamp = now, lastUpdated = now) },
+                    List(6) {
+                        JournalNote
+                            .Text(
+                                content = "Following draft memory ${it + 1}",
+                                creationTimestamp = now,
+                                lastUpdated = now,
+                            )
+                    },
                 now,
                 now,
             )
@@ -73,7 +84,11 @@ class EditorDraftHeadingRevealTest {
                 contextNotes.forEach { notes.create(it) }
                 assertEquals(draft.id, drafts.saveDraftSnapshot(draft))
             }
-            for ((label, width) in listOf("normal-phone" to 0, "foldable-sized-window" to 1000, "landscape-tablet-sized-window" to 1280)) {
+            for ((label, width) in listOf(
+                "normal-phone" to 0,
+                "foldable-sized-window" to 1000,
+                "landscape-tablet-sized-window" to 1280,
+            )) {
                 if (width != 0) {
                     device.executeShellCommand("wm density 160")
                     device.executeShellCommand("wm size ${width}x800")
@@ -87,7 +102,13 @@ class EditorDraftHeadingRevealTest {
                 ActivityScenario.launch<MainActivity>(intent).use { scenario ->
                     scenario.onActivity {
                         it.requestedOrientation =
-                            if (width == 0) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                            if (width ==
+                                0
+                            ) {
+                                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                            } else {
+                                ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                            }
                     }
                     var previous: Pair<Rect, Rect>? = null
                     var stable = 0
@@ -115,14 +136,19 @@ class EditorDraftHeadingRevealTest {
                                 headingBounds.top >= closeBounds.bottom + 16 * density &&
                                 fieldBounds.top >= headingBounds.bottom + 8 * density &&
                                 fieldBounds.bottom <= ui.bounds(add).top &&
-                                !WindowInsetsCompat.toWindowInsetsCompat(decor.rootWindowInsets).isVisible(WindowInsetsCompat.Type.ime())
+                                !WindowInsetsCompat
+                                    .toWindowInsetsCompat(decor.rootWindowInsets)
+                                    .isVisible(WindowInsetsCompat.Type.ime())
                         }
                         val bounds = headingBounds to fieldBounds
                         stable = if (ready && bounds == previous) stable + 1 else 0
                         previous = bounds
                         ready && stable >= 2
                     }
-                    assertTrue(ui.nodes().none { it.isEditable && it.isFocused }, "Revealing a loaded draft must not focus an input")
+                    assertTrue(
+                        ui.nodes().none { it.isEditable && it.isFocused },
+                        "Revealing a loaded draft must not focus an input",
+                    )
                     assertTrue(ui.description("Return to entry") == null, "Reveal must stay in overview")
                     assertFalse(recorder.isRecording || recorder.isStartingRecording, "Reveal must never start capture")
                     check(device.takeScreenshot(File(output, "$label.png")))

@@ -37,4 +37,5 @@ fun ApplicationTestBuilder.configureInMemorySyncApp(secret: String = "sync-test-
     return tokenService
 }
 
-fun authHeader(tokenService: JwtTokenService): String = "Bearer ${tokenService.generateAccessToken(UUID.randomUUID().toString())}"
+fun authHeader(tokenService: JwtTokenService): String =
+    "Bearer ${tokenService.generateAccessToken(UUID.randomUUID().toString())}"

@@ -96,7 +96,10 @@ class SherpaOnnxModelManager(
     fun getWhisperModelPath(): String? = if (isWhisperModelReady()) whisperModelDir.absolutePath else null
 
     fun checkWhisperModelReady(): Boolean =
-        checkedModelPackageReady(whisperModelDir.path, listOf(WHISPER_ENCODER_NAME, WHISPER_DECODER_NAME, WHISPER_TOKENS_NAME))
+        checkedModelPackageReady(
+            whisperModelDir.path,
+            listOf(WHISPER_ENCODER_NAME, WHISPER_DECODER_NAME, WHISPER_TOKENS_NAME),
+        )
 
     fun isWhisperModelReady(): Boolean = modelReady { checkWhisperModelReady() }
 
@@ -161,7 +164,13 @@ class SherpaOnnxModelManager(
     ): Flow<ModelDownloadStatus> =
         downloadModelPackage(
             url,
-            ModelPackageInstallation(targetDir, requiredNames, isReady, ::modelArchiveUnpackedBytes, ::extractModelArchive),
+            ModelPackageInstallation(
+                targetDir,
+                requiredNames,
+                isReady,
+                ::modelArchiveUnpackedBytes,
+                ::extractModelArchive,
+            ),
             availableBytes,
         )
 

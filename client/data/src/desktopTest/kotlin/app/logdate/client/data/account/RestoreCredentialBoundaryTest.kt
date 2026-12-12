@@ -118,8 +118,11 @@ class RestoreCredentialBoundaryTest {
                 apiClient = api,
                 passkeyManager = passkeys,
                 restoreCredentialManager =
-                    object : RestoreCredentialManager by DefaultPasskeyAccountRepositoryTest.FakeRestoreCredentialManager() {
-                        override suspend fun getRestoreCredential(options: PasskeyAuthenticationOptions): Result<String> = restoreResult
+                    object : RestoreCredentialManager by DefaultPasskeyAccountRepositoryTest
+                        .FakeRestoreCredentialManager() {
+                        override suspend fun getRestoreCredential(
+                            options: PasskeyAuthenticationOptions,
+                        ): Result<String> = restoreResult
                     },
                 sessionStorage = sessions,
                 platformAccountManager = DefaultPasskeyAccountRepositoryTest.FakePlatformAccountManager(),
@@ -133,7 +136,13 @@ class RestoreCredentialBoundaryTest {
                 hasLocalData = { true },
                 repositoryScope = scope.backgroundScope,
                 restoreCredentialRenewal = RestoreCredentialRenewal(RenewalStorage()) { api },
-                accountKeyUnlockCoordinator = AccountKeyUnlockCoordinator(envelopes, AccountKeyEnvelopeCipher(crypto), identity, media),
+                accountKeyUnlockCoordinator =
+                    AccountKeyUnlockCoordinator(
+                        envelopes,
+                        AccountKeyEnvelopeCipher(crypto),
+                        identity,
+                        media,
+                    ),
             )
 
         suspend fun assertKeysRemainUnavailable() {

@@ -168,7 +168,10 @@ class SearchIndexBootstrapperJvmTest {
 
             val search = reopenDatabase().searchDao()
 
-            assertTrue(search.searchRanked("heron*", limit = 10).isEmpty(), "the database rebuilt the index while opening")
+            assertTrue(
+                search.searchRanked("heron*", limit = 10).isEmpty(),
+                "the database rebuilt the index while opening",
+            )
             assertTrue(search.rebuildIfNeeded())
             val found = search.searchRanked("heron*", limit = 10)
             assertEquals(listOf(note.uid.toString()), found.map { it.uid })

@@ -80,7 +80,9 @@ class WatchWindowPublisher(
     private val mapper: NoteDataMapper = NoteDataMapper(),
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     private val clock: Clock = Clock.System,
-    private val moments: Flow<List<app.logdate.client.repository.moments.MarkedMoment>> = kotlinx.coroutines.flow.flowOf(emptyList()),
+    private val moments: Flow<List<app.logdate.client.repository.moments.MarkedMoment>> =
+        kotlinx.coroutines.flow
+            .flowOf(emptyList()),
     private val momentDeletions: Flow<Map<Uuid, Instant>> = kotlinx.coroutines.flow.flowOf(emptyMap()),
     private val acceptsMoments: suspend (PeerDeliveryContext) -> Boolean = { false },
     private val preferences: suspend () -> WatchWindowPreferences = { WatchWindowPreferences() },
@@ -157,8 +159,13 @@ class WatchWindowPublisher(
                 .distinctUntilChanged()
                 .flatMapLatest { taking ->
                     if (taking) {
-                        merge(notes.allNotesObserved.map { }, moments.map { }, momentDeletions.map { }, changes, dayStarts())
-                            .onStart { emit(Unit) }
+                        merge(
+                            notes.allNotesObserved.map { },
+                            moments.map { },
+                            momentDeletions.map { },
+                            changes,
+                            dayStarts(),
+                        ).onStart { emit(Unit) }
                     } else {
                         flowOf(Unit)
                     }
@@ -170,13 +177,19 @@ class WatchWindowPublisher(
         val now = clock.now()
         val selection = preferences()
         val window =
-            selectWindow(notes.allNotesObserved.first(), policy, extras.ids(), now, zone(), dayStartHour(), selection) { note ->
+            selectWindow(notes.allNotesObserved.first(), policy, extras.ids(), now, zone(), dayStartHour(), selection) {
+                note,
+                ->
                 NoteEnvelopeBody.encode(note, mapper)
             }
         val plan = window.plan
         val all = window.notes
         val bodies = window.bodies
-        if (plan.dropped > 0) Napier.w("${plan.dropped} note(s) do not fit the watch's library window; the most recent are chosen")
+        if (plan.dropped >
+            0
+        ) {
+            Napier.w("${plan.dropped} note(s) do not fit the watch's library window; the most recent are chosen")
+        }
         requireCurrent(peer)
         val previous = manifest.read(peer)
         val interrupted = manifest.beginPublication(peer)
@@ -185,7 +198,16 @@ class WatchWindowPublisher(
         val tombstones = previous.tombstones.toMutableMap()
         val counts = Counts()
         plan.members.forEach { member ->
-            write(peer, all.getValue(member.id), member, bodies.getValue(member.id), published, tombstones, counts, interrupted)
+            write(
+                peer,
+                all.getValue(member.id),
+                member,
+                bodies.getValue(member.id),
+                published,
+                tombstones,
+                counts,
+                interrupted,
+            )
         }
         val inWindow = plan.members.mapTo(HashSet()) { it.id.toString() }
         (published.keys - inWindow).forEach { id -> remove(peer, id, published, tombstones, now, counts) }

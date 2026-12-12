@@ -42,12 +42,14 @@ abstract class CheckComposeVisibilityContract
         @get:OutputFile abstract val result: RegularFileProperty
 
         @TaskAction fun check() {
-            workers.classLoaderIsolation { classpath.from(parserClasspath) }.submit(ComposeVisibilityContractWork::class.java) {
-                sources.from(this@CheckComposeVisibilityContract.sources)
-                budget.set(this@CheckComposeVisibilityContract.budget)
-                rootDirectory.set(this@CheckComposeVisibilityContract.rootDirectory)
-                result.set(this@CheckComposeVisibilityContract.result)
-            }
+            workers
+                .classLoaderIsolation { classpath.from(parserClasspath) }
+                .submit(ComposeVisibilityContractWork::class.java) {
+                    sources.from(this@CheckComposeVisibilityContract.sources)
+                    budget.set(this@CheckComposeVisibilityContract.budget)
+                    rootDirectory.set(this@CheckComposeVisibilityContract.rootDirectory)
+                    result.set(this@CheckComposeVisibilityContract.result)
+                }
         }
     }
 
@@ -71,13 +73,17 @@ abstract class ComposeVisibilityContractWork : WorkAction<ComposeVisibilityContr
                     val (reason, count) = line.split('|').map(String::trim)
                     reason to count.toInt()
                 }
-        val files = parameters.sources.files.filter { it.readText().contains("@Composable") }.sortedBy { it.path }
+        val files =
+            parameters.sources.files
+                .filter { it.readText().contains("@Composable") }
+                .sortedBy { it.path }
         val reports =
             ComposeVisibilityContract.withParser { factory ->
                 val texts = files.map { it.readText() }
                 val windows = ComposeVisibilityContract.windowFunctions(factory, texts)
                 files.zip(texts).map { (file, text) ->
-                    file.relativeTo(root).invariantSeparatorsPath to ComposeVisibilityContract.inspect(factory, text, windows)
+                    file.relativeTo(root).invariantSeparatorsPath to
+                        ComposeVisibilityContract.inspect(factory, text, windows)
                 }
             }
         val failures =
@@ -85,18 +91,26 @@ abstract class ComposeVisibilityContractWork : WorkAction<ComposeVisibilityContr
                 report.findings.map { "$path:${it.line} ${it.function} ${it.rule}: ${it.condition}" } +
                     report.exemptions
                         .filter { it.rule !in budget }
-                        .map { "$path:${it.line} ${it.function} has a @StaticBranch without a known reason (${it.rule})" }
+                        .map {
+                            "$path:${it.line} ${it.function} has a @StaticBranch without a known reason (${it.rule})"
+                        }
             }
         val used = reports.flatMap { it.second.exemptions }.groupingBy { it.rule }.eachCount()
         val overBudget =
             used
                 .filter { (reason, count) -> reason in budget && count > budget.getValue(reason) }
-                .map { (reason, count) -> "@StaticBranch($reason) is used $count times; config/compose/static-branch-budget.txt allows ${budget[reason]}" }
+                .map { (reason, count) ->
+                    "@StaticBranch($reason) is used $count times; config/compose/static-branch-budget.txt allows ${budget[reason]}"
+                }
         if (failures.isNotEmpty() || overBudget.isNotEmpty()) {
             throw GradleException(
                 buildString {
-                    appendLine("Compose visibility contract failed. UI must not appear, disappear, or swap through a bare branch.")
-                    appendLine("Use Presence (show/hide), Presence(value) (show while a value exists), or ContentSwap (replace)")
+                    appendLine(
+                        "Compose visibility contract failed. UI must not appear, disappear, or swap through a bare branch.",
+                    )
+                    appendLine(
+                        "Use Presence (show/hide), Presence(value) (show while a value exists), or ContentSwap (replace)",
+                    )
                     appendLine("from app.logdate.ui.motion, and PresenceArrangement.spacedBy around them.")
                     appendLine("See docs/reference/standards/compose-visibility.md.")
                     (failures + overBudget).forEach { appendLine(it) }

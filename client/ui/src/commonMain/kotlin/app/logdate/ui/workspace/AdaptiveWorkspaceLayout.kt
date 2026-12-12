@@ -59,9 +59,13 @@ fun AdaptiveWorkspaceLayout(
         // accessibility bounds where the list had been.
         key(browse != null) { PositionedPanel(composition.focus, PanelRole.Focus, placement, focus) }
         @StaticBranch(StaticBranchReason.LayoutStructure)
-        composition.browse?.let { bounds -> PositionedPanel(bounds, PanelRole.Browse, PanelPlacement.Floating, browse!!) }
+        composition.browse?.let { bounds ->
+            PositionedPanel(bounds, PanelRole.Browse, PanelPlacement.Floating, browse!!)
+        }
         @StaticBranch(StaticBranchReason.LayoutStructure)
-        composition.inspector?.let { bounds -> PositionedPanel(bounds, PanelRole.Inspector, PanelPlacement.Floating, inspector!!) }
+        composition.inspector?.let { bounds ->
+            PositionedPanel(bounds, PanelRole.Inspector, PanelPlacement.Floating, inspector!!)
+        }
     }
 }
 
@@ -72,8 +76,14 @@ private fun PositionedPanel(
     placement: PanelPlacement,
     content: @Composable () -> Unit,
 ) {
-    Box(Modifier.absoluteOffset { IntOffset(bounds.x.roundToPx(), bounds.y.roundToPx()) }.size(bounds.width, bounds.height)) {
-        CompositionLocalProvider(LocalPanelLayoutInfo provides PanelLayoutInfo(role, placement, bounds.width, bounds.height)) {
+    Box(
+        Modifier
+            .absoluteOffset { IntOffset(bounds.x.roundToPx(), bounds.y.roundToPx()) }
+            .size(bounds.width, bounds.height),
+    ) {
+        CompositionLocalProvider(
+            LocalPanelLayoutInfo provides PanelLayoutInfo(role, placement, bounds.width, bounds.height),
+        ) {
             content()
         }
     }

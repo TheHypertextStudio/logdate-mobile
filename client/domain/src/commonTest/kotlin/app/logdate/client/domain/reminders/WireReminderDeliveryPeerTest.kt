@@ -19,8 +19,10 @@ import kotlin.test.assertNull
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class WireReminderDeliveryPeerTest {
     private val context = PeerDeliveryContext(LinkWire.encodeKey(ByteArray(32) { 1 }), "phone", "watch", LinkMode.PAIR)
-    private val claim = ReminderDayClaim(context, LocalDate(2026, 10, 12), "00000000-0000-4000-8000-000000000001", PeerRole.PHONE)
-    private val request = ReminderDeliveryRequest(claim = claim, trigger = ReminderTrigger.ARRIVED_SOMEWHERE_NEW, openMarks = 2)
+    private val claim =
+        ReminderDayClaim(context, LocalDate(2026, 10, 12), "00000000-0000-4000-8000-000000000001", PeerRole.PHONE)
+    private val request =
+        ReminderDeliveryRequest(claim = claim, trigger = ReminderTrigger.ARRIVED_SOMEWHERE_NEW, openMarks = 2)
 
     @Test
     fun sendsExactClaimTriggerAndMarksToWatchDeliveryPath() =

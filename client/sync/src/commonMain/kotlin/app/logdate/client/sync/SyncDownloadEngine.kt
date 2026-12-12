@@ -44,7 +44,10 @@ internal class SyncDownloadEngine(
     internal val downloadInbox: DownloadInbox? = null,
     private val diagnosticSource: () -> DiagnosticSource? = { null },
     private val diagnostics: (SyncDiagnosticEvent, DiagnosticSource?) -> Unit = { _, _ -> },
-    private val retainDeletedEdit: suspend (EntityType, String) -> Unit = { _, _ -> error("Recovery storage unavailable") },
+    private val retainDeletedEdit: suspend (
+        EntityType,
+        String,
+    ) -> Unit = { _, _ -> error("Recovery storage unavailable") },
 ) {
     internal val recordDiagnostics = SyncDownloadRecordDiagnostics(::report)
 
@@ -108,7 +111,14 @@ internal class SyncDownloadEngine(
                 val page =
                     strategy.fetchChanges(accessToken, cursor).getOrElse { fetchError ->
                         if (fetchError is CancellationException) throw fetchError
-                        errors.add(SyncError(SyncErrorType.SERVER_ERROR, "Failed to fetch remote changes", cause = fetchError))
+                        errors
+                            .add(
+                                SyncError(
+                                    SyncErrorType.SERVER_ERROR,
+                                    "Failed to fetch remote changes",
+                                    cause = fetchError,
+                                ),
+                            )
                         Napier.e("Failed to fetch remote changes: ${fetchError::class.simpleName}")
                         return SyncResult(
                             success = false,
@@ -153,7 +163,11 @@ internal class SyncDownloadEngine(
                 val outsideWindowIds = mutableSetOf<String>()
                 val failedIds = mutableSetOf<String>()
 
-                if (downloadScope != null) check(downloadScope == downloadInbox.currentScope()) { "Download scope changed" }
+                if (downloadScope !=
+                    null
+                ) {
+                    check(downloadScope == downloadInbox.currentScope()) { "Download scope changed" }
+                }
                 val batchResult =
                     run {
                         var downloadedCount = 0
@@ -175,7 +189,8 @@ internal class SyncDownloadEngine(
                                         val item = hydration.getOrThrow()
                                         val id = strategy.idOf(item)
                                         val existing = strategy.localItem(id)
-                                        val pendingLocal = syncMetadataService.hasPending(strategy.entityType, id.toString())
+                                        val pendingLocal =
+                                            syncMetadataService.hasPending(strategy.entityType, id.toString())
 
                                         if (existing != null &&
                                             acknowledgeUploadedOperation(
@@ -223,7 +238,12 @@ internal class SyncDownloadEngine(
                                                     localUpdatedAt = strategy.lastUpdatedOf(existing),
                                                     remoteUpdatedAt = strategy.lastUpdatedOf(item),
                                                     textVersions = retainedTextVersions(existing, item, downloadScope),
-                                                    audioVersions = retainedAudioVersions(existing, remoteItem, downloadScope),
+                                                    audioVersions =
+                                                        retainedAudioVersions(
+                                                            existing,
+                                                            remoteItem,
+                                                            downloadScope,
+                                                        ),
                                                     selectedScope = downloadScope,
                                                 )
                                                 return@record
@@ -296,8 +316,18 @@ internal class SyncDownloadEngine(
                                                         remoteVersion = strategy.syncVersionOf(item),
                                                         localUpdatedAt = strategy.lastUpdatedOf(existing),
                                                         remoteUpdatedAt = strategy.lastUpdatedOf(item),
-                                                        textVersions = retainedTextVersions(existing, item, downloadScope),
-                                                        audioVersions = retainedAudioVersions(existing, remoteItem, downloadScope),
+                                                        textVersions =
+                                                            retainedTextVersions(
+                                                                existing,
+                                                                item,
+                                                                downloadScope,
+                                                            ),
+                                                        audioVersions =
+                                                            retainedAudioVersions(
+                                                                existing,
+                                                                remoteItem,
+                                                                downloadScope,
+                                                            ),
                                                         selectedScope = downloadScope,
                                                     )
                                                 }
@@ -325,7 +355,8 @@ internal class SyncDownloadEngine(
                                     ensureScope(downloadScope)
                                 }
                                 appliedIds += recordId.toString()
-                                recordDiagnostics.completed(diagnosticRow, attemptId, source, recordId.toString() in skippedIds)
+                                recordDiagnostics
+                                    .completed(diagnosticRow, attemptId, source, recordId.toString() in skippedIds)
                             } catch (e: Exception) {
                                 throwIfDeviceBlocked(e)
                                 downloadedCount = downloadedBefore
@@ -442,7 +473,8 @@ internal class SyncDownloadEngine(
                     Napier.w(
                         "Remote pagination did not advance",
                     )
-                    errors += SyncError(SyncErrorType.SERVER_ERROR, "Remote inventory remains incomplete", retryable = true)
+                    errors +=
+                        SyncError(SyncErrorType.SERVER_ERROR, "Remote inventory remains incomplete", retryable = true)
                     break
                 }
 
@@ -465,7 +497,11 @@ internal class SyncDownloadEngine(
         }
 
     internal fun ensureScope(selected: app.logdate.client.sync.recovery.DownloadScope?) {
-        if (selected != null && selected != downloadInbox?.currentScope()) throw CancellationException("Download scope changed")
+        if (selected != null &&
+            selected != downloadInbox?.currentScope()
+        ) {
+            throw CancellationException("Download scope changed")
+        }
     }
 
     suspend fun preserveDeletionConflict(

@@ -65,7 +65,11 @@ class PostgreSQLOAuthReplayStoreTest {
                 clock.nowValue = clock.nowValue + 2.minutes
 
                 assertTrue(store.firstUse("pkce:old", 1.minutes))
-                assertEquals(2, transaction { OAuthUsedValuesTable.selectAll().count() }, "a check leaves other expired rows alone")
+                assertEquals(
+                    2,
+                    transaction { OAuthUsedValuesTable.selectAll().count() },
+                    "a check leaves other expired rows alone",
+                )
 
                 assertEquals(1, store.purgeExpired(clock.now()))
                 assertEquals(1, transaction { OAuthUsedValuesTable.selectAll().count() }, "only the new record is left")
@@ -86,8 +90,9 @@ class PostgreSQLOAuthReplayStoreTest {
             val accepted =
                 runBlocking {
                     (1..16)
-                        .map { async(Dispatchers.IO) { PostgreSQLOAuthReplayStore(Clock.System).firstUse(key, 10.minutes) } }
-                        .awaitAll()
+                        .map {
+                            async(Dispatchers.IO) { PostgreSQLOAuthReplayStore(Clock.System).firstUse(key, 10.minutes) }
+                        }.awaitAll()
                 }
 
             assertEquals(1, accepted.count { it }, "exactly one instance accepts the value")

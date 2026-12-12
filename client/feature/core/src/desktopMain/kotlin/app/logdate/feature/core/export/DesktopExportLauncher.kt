@@ -104,7 +104,11 @@ class DesktopExportLauncher :
         try {
             val outcome =
                 try {
-                    exportArchiveToFile(zipFile, { exportArchiveUseCase.export(archiveOptions, it) }, ::publishArchiveProgress)
+                    exportArchiveToFile(
+                        zipFile,
+                        { exportArchiveUseCase.export(archiveOptions, it) },
+                        ::publishArchiveProgress,
+                    )
                 } catch (cancellation: CancellationException) {
                     throw cancellation
                 } catch (failure: Exception) {

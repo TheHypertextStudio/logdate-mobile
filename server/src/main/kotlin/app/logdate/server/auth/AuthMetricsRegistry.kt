@@ -51,7 +51,10 @@ class AuthMetricsRegistry {
         return AuthMetricsSnapshot(
             generatedAt = System.currentTimeMillis(),
             errorsByCode = errorsByCode.entries.associate { it.key to it.value.sum() }.toSortedMap(),
-            rateLimitedByOperation = rateLimitedByOperation.entries.associate { it.key to it.value.sum() }.toSortedMap(),
+            rateLimitedByOperation =
+                rateLimitedByOperation.entries
+                    .associate { it.key to it.value.sum() }
+                    .toSortedMap(),
             operations = operationSnapshots,
         )
     }

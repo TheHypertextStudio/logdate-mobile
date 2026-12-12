@@ -19,12 +19,16 @@ class DidWebResolverTest {
     fun `builds well known url`() {
         val resolver = DidWebResolver(mockHttpClient { _ -> HttpStatusCode.OK to """{"id":"did:web:example.com"}""" })
 
-        assertEquals("https://example.com/.well-known/did.json", resolver.urlFor(AtprotoDid.require("did:web:example.com")))
+        assertEquals(
+            "https://example.com/.well-known/did.json",
+            resolver.urlFor(AtprotoDid.require("did:web:example.com")),
+        )
     }
 
     @Test
     fun `decodes port from did web identifier`() {
-        val resolver = DidWebResolver(mockHttpClient { _ -> HttpStatusCode.OK to """{"id":"did:web:example.com%3A8443"}""" })
+        val resolver =
+            DidWebResolver(mockHttpClient { _ -> HttpStatusCode.OK to """{"id":"did:web:example.com%3A8443"}""" })
 
         assertEquals(
             "https://example.com:8443/.well-known/did.json",

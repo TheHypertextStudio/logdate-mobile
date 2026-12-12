@@ -118,7 +118,10 @@ class IdentityAdoptionStagingCleanupPostgresTest {
             assertTrue(used() > 0)
             auth.clock.time += 6.days
             val ticket =
-                assertNotNull(auth.actions.issue(current, IdentityAdoptionAction.READ_STAGED, genericReadDigest(value), auth.clock.now()))
+                assertNotNull(
+                    auth.actions
+                        .issue(current, IdentityAdoptionAction.READ_STAGED, genericReadDigest(value), auth.clock.now()),
+                )
             assertNull(store.read(current, ticket, "A".repeat(86), value, auth.clock.now()))
             assertTrue(current.id in cleanup.pending())
             assertTrue(cleanup.cleanup(current.id))

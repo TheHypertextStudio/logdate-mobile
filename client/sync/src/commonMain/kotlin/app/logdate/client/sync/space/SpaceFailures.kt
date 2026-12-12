@@ -121,7 +121,11 @@ internal fun translateSpaceFailure(error: Throwable): Throwable =
         }
 
         is XrpcSerializationException -> {
-            CloudApiException("INVALID_RESPONSE", "The server's personal space sent a response this version can't read", cause = error)
+            CloudApiException(
+                "INVALID_RESPONSE",
+                "The server's personal space sent a response this version can't read",
+                cause = error,
+            )
         }
 
         else -> {

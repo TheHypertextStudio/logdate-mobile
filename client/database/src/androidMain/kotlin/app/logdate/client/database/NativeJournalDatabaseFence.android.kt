@@ -39,7 +39,8 @@ internal fun nativeJournalOpenHelperFactory(
 
             // Room checks thread-local ownership before dispatching a suspend DAO call.
             // Reuse only this helper's validated handle; all actual SQL remains fenced.
-            private fun current(writable: Boolean): SupportSQLiteDatabase? = opened?.takeIf { it.isOpen && (!writable || !it.isReadOnly) }
+            private fun current(writable: Boolean): SupportSQLiteDatabase? =
+                opened?.takeIf { it.isOpen && (!writable || !it.isReadOnly) }
 
             private fun open(writable: Boolean): SupportSQLiteDatabase =
                 current(writable) ?: fence.run {
@@ -55,7 +56,8 @@ internal fun nativeJournalOpenHelperFactory(
             override val readableDatabase: SupportSQLiteDatabase
                 get() = open(writable = false)
 
-            override fun setWriteAheadLoggingEnabled(enabled: Boolean) = fence.run { helper.setWriteAheadLoggingEnabled(enabled) }
+            override fun setWriteAheadLoggingEnabled(enabled: Boolean) =
+                fence.run { helper.setWriteAheadLoggingEnabled(enabled) }
 
             override fun close() =
                 fence.run {
@@ -245,7 +247,8 @@ private class NativeJournalFencedDatabase(
 
     override fun setMaxSqlCacheSize(cacheSize: Int) = fence.run { database.setMaxSqlCacheSize(cacheSize) }
 
-    override fun setForeignKeyConstraintsEnabled(enabled: Boolean) = fence.run { database.setForeignKeyConstraintsEnabled(enabled) }
+    override fun setForeignKeyConstraintsEnabled(enabled: Boolean) =
+        fence.run { database.setForeignKeyConstraintsEnabled(enabled) }
 
     override fun enableWriteAheadLogging(): Boolean = fence.run { database.enableWriteAheadLogging() }
 

@@ -25,14 +25,18 @@ class WatchSettingsStatusTest {
     @Test
     fun `installed watch displays companion controls when supplied`() =
         runDesktopComposeUiTest(width = 411, height = 1600) {
-            setContent { WatchPage(WatchStatus.Ready("Pixel Watch", true), companionSettings = { Text("Companion controls") }) }
+            setContent {
+                WatchPage(WatchStatus.Ready("Pixel Watch", true), companionSettings = { Text("Companion controls") })
+            }
             onNodeWithText("Companion controls").assertExists()
         }
 
     @Test
     fun `uninstalled watch does not offer companion controls`() =
         runDesktopComposeUiTest(width = 411, height = 1600) {
-            setContent { WatchPage(WatchStatus.NotInstalled("Pixel Watch"), companionSettings = { Text("Companion controls") }) }
+            setContent {
+                WatchPage(WatchStatus.NotInstalled("Pixel Watch"), companionSettings = { Text("Companion controls") })
+            }
             onNodeWithText("Companion controls").assertDoesNotExist()
         }
 
@@ -54,8 +58,14 @@ class WatchSettingsStatusTest {
 
             val card = onNodeWithTag("watch_status_card").fetchSemanticsNode().boundsInRoot
             val action = onNodeWithText("Sync Now").fetchSemanticsNode().boundsInRoot
-            assertTrue(action.left >= card.left && action.right <= card.right, "Sync action should be inside the watch card: $action $card")
-            assertTrue(action.top >= card.top && action.bottom <= card.bottom, "Sync action should be inside the watch card: $action $card")
+            assertTrue(
+                action.left >= card.left && action.right <= card.right,
+                "Sync action should be inside the watch card: $action $card",
+            )
+            assertTrue(
+                action.top >= card.top && action.bottom <= card.bottom,
+                "Sync action should be inside the watch card: $action $card",
+            )
         }
 
     @Test
@@ -70,13 +80,20 @@ class WatchSettingsStatusTest {
             onNodeWithText("Sync Now").performScrollTo()
             val card = onNodeWithTag("watch_status_card").fetchSemanticsNode().boundsInRoot
             val action = onNodeWithText("Sync Now").fetchSemanticsNode().boundsInRoot
-            assertTrue(action.left >= card.left && action.right <= card.right, "Large-text sync action overflows its card: $action $card")
+            assertTrue(
+                action.left >= card.left && action.right <= card.right,
+                "Large-text sync action overflows its card: $action $card",
+            )
         }
 
     @Test
     fun `a watch that reports waiting moments says how many`() =
         runDesktopComposeUiTest(width = 411, height = 1600) {
-            setContent { WatchPage(WatchStatus.Ready(watchName = "Pixel Watch", nearby = true, sync = WatchSyncLine(waiting = 2))) }
+            setContent {
+                WatchPage(
+                    WatchStatus.Ready(watchName = "Pixel Watch", nearby = true, sync = WatchSyncLine(waiting = 2)),
+                )
+            }
 
             onNodeWithText("2 entries waiting to sync").assertExists()
         }
@@ -84,7 +101,11 @@ class WatchSettingsStatusTest {
     @Test
     fun `a watch that reports an empty queue is up to date`() =
         runDesktopComposeUiTest(width = 411, height = 1600) {
-            setContent { WatchPage(WatchStatus.Ready(watchName = "Pixel Watch", nearby = true, sync = WatchSyncLine(waiting = 0))) }
+            setContent {
+                WatchPage(
+                    WatchStatus.Ready(watchName = "Pixel Watch", nearby = true, sync = WatchSyncLine(waiting = 0)),
+                )
+            }
 
             onNodeWithText("Up to date").assertExists()
         }
@@ -126,7 +147,11 @@ class WatchSettingsStatusTest {
     @Test
     fun `a watch that lost its link asks to be set up again`() =
         runDesktopComposeUiTest(width = 411, height = 1600) {
-            setContent { WatchPage(WatchStatus.NeedsAttention(watchName = "Pixel Watch", nearby = true, issue = WatchIssue.SetUpAgain)) }
+            setContent {
+                WatchPage(
+                    WatchStatus.NeedsAttention(watchName = "Pixel Watch", nearby = true, issue = WatchIssue.SetUpAgain),
+                )
+            }
 
             onNodeWithText("Reconnect your watch").assertExists()
         }

@@ -40,7 +40,14 @@ class SaveEntryUseCase(
         editBase: EntryEditBase? = null,
     ) {
         val contextualNotes = if (visitContext == null) notes else notes.map { it.withVisitContext(visitContext) }
-        val savedNotes = if (markId == null) contextualNotes else prepareMarkedNotes(Uuid.parse(markId), contextualNotes)
+        val savedNotes =
+            if (markId ==
+                null
+            ) {
+                contextualNotes
+            } else {
+                prepareMarkedNotes(Uuid.parse(markId), contextualNotes)
+            }
         addNoteUseCase(
             notes = savedNotes,
             journalIds = journalIds,

@@ -121,7 +121,9 @@ fun HomeScreen(
         }
     }
     val mergeJournals: MergeJournalsUseCase = koinInject()
-    val mergeIssues = remember(mergeJournals) { mergeJournals.observeIssues() }.collectAsStateWithLifecycle(initialValue = emptyList())
+    val mergeIssues =
+        remember(mergeJournals) { mergeJournals.observeIssues() }
+            .collectAsStateWithLifecycle(initialValue = emptyList())
     val sourceState = rememberSaveableStateHolder()
     val journalsViewModel: JournalsOverviewViewModel = koinViewModel()
     val journalsState by journalsViewModel.uiState.collectAsStateWithLifecycle()

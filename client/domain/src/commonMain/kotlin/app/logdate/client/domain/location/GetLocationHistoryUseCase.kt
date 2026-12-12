@@ -9,5 +9,6 @@ import app.logdate.client.repository.location.LocationHistoryRepository
 class GetLocationHistoryUseCase(
     private val locationHistoryRepository: LocationHistoryRepository,
 ) {
-    suspend operator fun invoke(limit: Int = 50): List<LocationHistoryItem> = locationHistoryRepository.getRecentLocationHistory(limit)
+    suspend operator fun invoke(limit: Int = 50): List<LocationHistoryItem> =
+        locationHistoryRepository.getRecentLocationHistory(limit)
 }

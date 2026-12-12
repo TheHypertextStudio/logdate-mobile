@@ -33,7 +33,8 @@ class WearSettingsViewModel(
     private val locationTrackingManager: LocationTrackingManager,
     private val appVersion: String? = null,
 ) : ViewModel() {
-    private val locationPermissionGranted = MutableStateFlow(permissionManager.isPermissionGranted(PermissionType.LOCATION))
+    private val locationPermissionGranted =
+        MutableStateFlow(permissionManager.isPermissionGranted(PermissionType.LOCATION))
     private val isSyncingNow = MutableStateFlow(false)
 
     val uiState: StateFlow<WearSettingsUiState> =

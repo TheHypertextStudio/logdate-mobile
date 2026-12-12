@@ -68,8 +68,12 @@ internal class PasskeyRegistrationCoordinator(
             val origin = configRepository.getCurrentBackendUrl()
             check(ceremony == null || ceremony.backendOrigin == origin) { "Authentication server changed" }
             val authenticationGuard = sessionStorage.captureAuthenticationGuard()
-            check(!sessionStorage.supportsGuardedAuthentication || authenticationGuard != null) { "Account access is not ready" }
-            check(authenticationGuard == null || authenticationGuard.origin == origin) { "Authentication server changed" }
+            check(!sessionStorage.supportsGuardedAuthentication || authenticationGuard != null) {
+                "Account access is not ready"
+            }
+            check(authenticationGuard == null || authenticationGuard.origin == origin) {
+                "Authentication server changed"
+            }
             bindingGuard.requireCanonicalOwnerBinding()
             // Step 1: Begin account creation
             val canonicalOwnerId = canonicalOwnerProvider.getCanonicalOwnerId()
@@ -83,7 +87,8 @@ internal class PasskeyRegistrationCoordinator(
                     requestedOwnerId = canonicalOwnerId,
                 )
 
-            val beginData = (ceremony?.beginRegistration(beginRequest) ?: apiClient.beginAccountCreation(beginRequest)).getOrThrow()
+            val beginData =
+                (ceremony?.beginRegistration(beginRequest) ?: apiClient.beginAccountCreation(beginRequest)).getOrThrow()
 
             requireCeremonyCurrent(origin, authenticationGuard, canonicalOwnerId)
 
@@ -102,7 +107,8 @@ internal class PasskeyRegistrationCoordinator(
                 )
 
             val completeData =
-                (ceremony?.completeRegistration(completeRequest) ?: apiClient.completeAccountCreation(completeRequest)).getOrThrow()
+                (ceremony?.completeRegistration(completeRequest) ?: apiClient.completeAccountCreation(completeRequest))
+                    .getOrThrow()
             requireCeremonyCurrent(origin, authenticationGuard, canonicalOwnerId)
             if (!sameOwnerId(completeData.account.id.toString(), canonicalOwnerId)) {
                 return Result.failure(CanonicalOwnerMismatchException())
@@ -113,7 +119,13 @@ internal class PasskeyRegistrationCoordinator(
             ) {
                 throw AccountKeysNotReadyException()
             }
-            finishSession(completeData.account, completeData.tokens, origin, authenticationGuard, createPlatformAccount = true)
+            finishSession(
+                completeData.account,
+                completeData.tokens,
+                origin,
+                authenticationGuard,
+                createPlatformAccount = true,
+            )
             completeData.stepUpGrant?.let { onPasskeyConfirmed(completeData.account.id.toString(), it) }
 
             // Android enrollment is durable and continues independently of this sign-up result.
@@ -141,8 +153,12 @@ internal class PasskeyRegistrationCoordinator(
             val origin = configRepository.getCurrentBackendUrl()
             check(ceremony == null || ceremony.backendOrigin == origin) { "Authentication server changed" }
             val authenticationGuard = sessionStorage.captureAuthenticationGuard()
-            check(!sessionStorage.supportsGuardedAuthentication || authenticationGuard != null) { "Account access is not ready" }
-            check(authenticationGuard == null || authenticationGuard.origin == origin) { "Authentication server changed" }
+            check(!sessionStorage.supportsGuardedAuthentication || authenticationGuard != null) {
+                "Account access is not ready"
+            }
+            check(authenticationGuard == null || authenticationGuard.origin == origin) {
+                "Authentication server changed"
+            }
             bindingGuard.requireCanonicalOwnerBinding()
             if (!adoptLocalData && bindingGuard.localDataConsentRequired()) throw LocalDataAdoptionRequiredException()
             val originalOwner = canonicalOwnerProvider.getCanonicalOwnerId()
@@ -150,7 +166,9 @@ internal class PasskeyRegistrationCoordinator(
             val apiBaseUrl = configRepository.apiBaseUrl.first()
             // Step 1: Begin authentication
             val beginRequest = BeginAuthenticationRequest(username = username)
-            val beginData = (ceremony?.beginAuthentication(beginRequest) ?: apiClient.beginAuthentication(beginRequest)).getOrThrow()
+            val beginData =
+                (ceremony?.beginAuthentication(beginRequest) ?: apiClient.beginAuthentication(beginRequest))
+                    .getOrThrow()
 
             // Step 2: Convert to PasskeyAuthenticationOptions
             val authOptions = beginData.toPasskeyAuthenticationOptions()
@@ -175,7 +193,13 @@ internal class PasskeyRegistrationCoordinator(
             requireCeremonyCurrent(origin, authenticationGuard, originalOwner)
             prepareAccountAccess(completeData, assertion.id, unlockSecret, originalOwner, apiBaseUrl, adoptLocalData)
 
-            finishSession(completeData.account, completeData.tokens, origin, authenticationGuard, createPlatformAccount = false)
+            finishSession(
+                completeData.account,
+                completeData.tokens,
+                origin,
+                authenticationGuard,
+                createPlatformAccount = false,
+            )
             completeData.stepUpGrant?.let { onPasskeyConfirmed(completeData.account.id.toString(), it) }
 
             Napier.i("Authentication successful for user: ${completeData.account.username}")
@@ -209,7 +233,9 @@ internal class PasskeyRegistrationCoordinator(
         val personal = data.account.storageMode == AccountStorageMode.PERSONAL_SPACE_V1
         if (personal) {
             requireOwnerAllowed(bindingGuard.inspectOwnerBindingFor(data.account, adoptLocalData))
-            if (unlockAccountKeys(data, credentialId, secret, originalOwner, apiBaseUrl) != AccountKeyUnlockStatus.UNLOCKED) {
+            if (unlockAccountKeys(data, credentialId, secret, originalOwner, apiBaseUrl) !=
+                AccountKeyUnlockStatus.UNLOCKED
+            ) {
                 throw AccountKeysNotReadyException()
             }
         }
@@ -256,7 +282,9 @@ internal class PasskeyRegistrationCoordinator(
         currentCoroutineContext().ensureActive()
         check(configRepository.getCurrentBackendUrl() == origin) { "Authentication server changed" }
         check(sameOwnerId(canonicalOwnerProvider.getCanonicalOwnerId(), ownerId)) { "Journal ownership changed" }
-        check(authenticationGuard == null || sessionStorage.isAuthenticationGuardCurrent(authenticationGuard)) { "Account access changed" }
+        check(authenticationGuard == null || sessionStorage.isAuthenticationGuardCurrent(authenticationGuard)) {
+            "Account access changed"
+        }
     }
 
     private suspend fun unlockAccountKeys(
@@ -277,7 +305,9 @@ internal class PasskeyRegistrationCoordinator(
                 unlockSecret = unlockSecret,
                 mayPublishLocalKeys = sameOwnerId(originalOwner, completeData.account.id.toString()),
             )
-        return if (status != AccountKeyUnlockStatus.UNLOCKED && access.hasLocalAccountKeys(completeData.account.id.toString())) {
+        return if (status != AccountKeyUnlockStatus.UNLOCKED &&
+            access.hasLocalAccountKeys(completeData.account.id.toString())
+        ) {
             AccountKeyUnlockStatus.UNLOCKED
         } else {
             status
@@ -319,7 +349,11 @@ internal class PasskeyRegistrationCoordinator(
         origin: String,
     ) {
         val expected = OriginBoundSession(origin, UserSession(access, refresh, account.id.toString()))
-        check(sessionStorage.runIfSessionCurrent(expected) { sessionState.markAuthenticated(account, origin) }) { "Authentication changed" }
+        check(
+            sessionStorage.runIfSessionCurrent(expected) {
+                sessionState.markAuthenticated(account, origin)
+            },
+        ) { "Authentication changed" }
     }
 
     private suspend fun persistSession(
@@ -337,7 +371,9 @@ internal class PasskeyRegistrationCoordinator(
         if (authenticationGuard == null) {
             sessionStorage.saveExplicitSession(session)
         } else {
-            check(sessionStorage.installExplicitSessionIfCurrent(authenticationGuard, session)) { "Account access changed" }
+            check(sessionStorage.installExplicitSessionIfCurrent(authenticationGuard, session)) {
+                "Account access changed"
+            }
         }
         onSessionPersisted()
         currentCoroutineContext().ensureActive()

@@ -174,7 +174,8 @@ class DefaultPasskeyAccountRepository(
 
     init {
         repositoryScope.launch {
-            combine(sessionStorage.getSessionFlow(), restoreRenewalRequests) { session, _ -> session }.collectLatest { session ->
+            combine(sessionStorage.getSessionFlow(), restoreRenewalRequests) { session, _ -> session }.collectLatest {
+                session ->
                 val binding = currentBinding(session)
                 if (binding?.session != session) return@collectLatest
                 if (session != null && !bindingGuard.sessionBelongsToCanonicalOwner(session)) {
@@ -189,7 +190,11 @@ class DefaultPasskeyAccountRepository(
                     val published =
                         sessionStorage.runIfSessionCurrent(binding) {
                             sessionState.setAuthenticated(session != null)
-                            if (session == null || sessionState.accountOrigin != binding?.origin) sessionState.clearAccount()
+                            if (session == null ||
+                                sessionState.accountOrigin != binding?.origin
+                            ) {
+                                sessionState.clearAccount()
+                            }
                         }
                     if (published && session != null) renewBackgroundRestoreKey(session)
                 }
@@ -240,8 +245,14 @@ class DefaultPasskeyAccountRepository(
             isPending = pending@{
                 if (!captureComplete) {
                     val snapshot = sessionStorage.captureAuthenticationSnapshot()
-                    check(snapshot != null || !sessionStorage.supportsGuardedAuthentication) { "Restore authorization unavailable" }
-                    if (snapshot != null && snapshot.session != OriginBoundSession(origin, session)) return@pending false
+                    check(snapshot != null || !sessionStorage.supportsGuardedAuthentication) {
+                        "Restore authorization unavailable"
+                    }
+                    if (snapshot != null &&
+                        snapshot.session != OriginBoundSession(origin, session)
+                    ) {
+                        return@pending false
+                    }
                     captured = snapshot
                     captureComplete = true
                 }
@@ -313,7 +324,12 @@ class DefaultPasskeyAccountRepository(
             enrollments = enrollments,
             api = apiFactory,
             register = { request, ceremony -> registrationCoordinator.createAccountWithPasskey(request, ceremony) },
-            authenticate = { adopt, ceremony -> registrationCoordinator.authenticateWithPasskey(null, adopt, ceremony) },
+            authenticate = {
+                adopt,
+                ceremony,
+                ->
+                registrationCoordinator.authenticateWithPasskey(null, adopt, ceremony)
+            },
         )
 
     override suspend fun createAccountWithPasskey(request: AccountCreationRequest): Result<LogDateAccount> =
@@ -335,7 +351,10 @@ class DefaultPasskeyAccountRepository(
         if (beforeSignOut()) {
             sessionRefreshCoordinator.signOut()
         } else {
-            Result.failure(IllegalStateException("The linked watch could not be removed safely. Keep it nearby and try again."))
+            Result
+                .failure(
+                    IllegalStateException("The linked watch could not be removed safely. Keep it nearby and try again."),
+                )
         }
 
     override suspend fun deleteAccount(): Result<Unit> = sessionRefreshCoordinator.deleteAccount()
@@ -351,18 +370,21 @@ class DefaultPasskeyAccountRepository(
 
     override suspend fun listPasskeys(): Result<List<PasskeyInfo>> = sessionRefreshCoordinator.listPasskeys()
 
-    override suspend fun deletePasskey(credentialId: String): Result<Unit> = sessionRefreshCoordinator.deletePasskey(credentialId)
+    override suspend fun deletePasskey(credentialId: String): Result<Unit> =
+        sessionRefreshCoordinator.deletePasskey(credentialId)
 
     override suspend fun addPasskey(): Result<PasskeyInfo> = enrollmentCoordinator.addPasskey()
 
-    override suspend fun listLinkedSignInProviders(): Result<List<LinkedSignInProvider>> = enrollmentCoordinator.listLinkedSignInProviders()
+    override suspend fun listLinkedSignInProviders(): Result<List<LinkedSignInProvider>> =
+        enrollmentCoordinator.listLinkedSignInProviders()
 
     override suspend fun createRestoreKey(): Result<Unit> {
         if (!createsRestoreKey) return Result.success(Unit)
         if (restoreCredentialRenewal == null) return restoreCredentialCoordinator.createRestoreKey()
         return try {
             val origin = configRepository.getCurrentBackendUrl()
-            val session = sessionStorage.getSession() ?: return Result.failure(IllegalStateException("No active session"))
+            val session =
+                sessionStorage.getSession() ?: return Result.failure(IllegalStateException("No active session"))
             prepareRestoreEnrollment(origin, session.accountId)
             check(sessionStorage.getSession() == session) { "Enrollment session changed" }
             resumeRestoreEnrollment()
@@ -374,7 +396,8 @@ class DefaultPasskeyAccountRepository(
         }
     }
 
-    override suspend fun signInWithRestoreKey(): Result<LogDateAccount> = restoreCredentialCoordinator.signInWithRestoreKey()
+    override suspend fun signInWithRestoreKey(): Result<LogDateAccount> =
+        restoreCredentialCoordinator.signInWithRestoreKey()
 
     override suspend fun deleteRestoreKey(): Result<Unit> = restoreCredentialCoordinator.deleteRestoreKey()
 }

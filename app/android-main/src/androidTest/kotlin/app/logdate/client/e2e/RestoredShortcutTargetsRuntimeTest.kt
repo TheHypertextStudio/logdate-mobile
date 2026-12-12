@@ -37,7 +37,8 @@ class RestoredShortcutTargetsRuntimeTest {
                 val draft = DynamicShortcutDescriptor.ContinueDraft(Uuid.random())
                 val applier = AndroidDynamicShortcutApplier(context, imageLoader)
                 repeat(2) { assertTrue(applier.apply(listOf(draft)), "Android must accept reconstructed shortcuts") }
-                val shortcut = context.getSystemService(ShortcutManager::class.java).dynamicShortcuts.single { it.id == draft.id }
+                val shortcut =
+                    context.getSystemService(ShortcutManager::class.java).dynamicShortcuts.single { it.id == draft.id }
                 val intent = assertNotNull(shortcut.intent)
                 assertEquals(context.packageName, assertNotNull(intent.component).packageName)
                 assertEquals(AMBIENT_PROMPT_TARGET_DRAFT, intent.getStringExtra(EXTRA_AMBIENT_PROMPT_TARGET))
@@ -45,7 +46,12 @@ class RestoredShortcutTargetsRuntimeTest {
                 assertNotNull(context.packageManager.resolveActivity(intent, 0))
             } finally {
                 restoreFixtureState(
-                    { assertTrue(ShortcutManagerCompat.setDynamicShortcuts(context, original), "Restore original shortcut state") },
+                    {
+                        assertTrue(
+                            ShortcutManagerCompat.setDynamicShortcuts(context, original),
+                            "Restore original shortcut state",
+                        )
+                    },
                     { imageLoader.shutdown() },
                 )
             }
@@ -63,8 +69,15 @@ class RestoredShortcutTargetsRuntimeTest {
         shortcuts.forEach { shortcut ->
             val intent = assertNotNull(shortcut.intent)
             val component = assertNotNull(intent.component)
-            assertEquals(context.packageName, component.packageName, "${shortcut.id} must target the installed application")
-            assertNotNull(context.packageManager.resolveActivity(intent, 0), "${shortcut.id} must resolve after restore")
+            assertEquals(
+                context.packageName,
+                component.packageName,
+                "${shortcut.id} must target the installed application",
+            )
+            assertNotNull(
+                context.packageManager.resolveActivity(intent, 0),
+                "${shortcut.id} must resolve after restore",
+            )
         }
     }
 }

@@ -37,7 +37,8 @@ class AndroidLocalEntryDraftStoreTest {
                     override suspend fun <T> withExclusiveReclamation(block: suspend () -> T): T = error("unused")
                 }
             val dataStore = InMemoryPreferencesDataStore(mutablePreferencesOf()) { assertTrue(claimHeld) }
-            val store = AndroidLocalEntryDraftStore(dataStore, admitContent = { assertFalse(claimHeld) }, claimFence = fence)
+            val store =
+                AndroidLocalEntryDraftStore(dataStore, admitContent = { assertFalse(claimHeld) }, claimFence = fence)
             val now = Clock.System.now()
             val draft = EntryDraft(id = Uuid.random(), notes = emptyList(), createdAt = now, updatedAt = now)
 

@@ -23,7 +23,11 @@ class AtprotoIdentityDiscoveryTest {
                 AtprotoIdentityService(
                     accountRepository = accountRepository,
                     signingKeyService = SigningKeyService(InMemorySigningKeyRepository(), "test-kek"),
-                    config = AtprotoIdentityConfig(handleDomain = "logdate.app", pdsServiceEndpoint = "https://logdate.app"),
+                    config =
+                        AtprotoIdentityConfig(
+                            handleDomain = "logdate.app",
+                            pdsServiceEndpoint = "https://logdate.app",
+                        ),
                 )
             val account =
                 accountRepository.save(
@@ -49,7 +53,11 @@ class AtprotoIdentityDiscoveryTest {
                 AtprotoIdentityService(
                     accountRepository = accountRepository,
                     signingKeyService = SigningKeyService(InMemorySigningKeyRepository(), "test-kek"),
-                    config = AtprotoIdentityConfig(handleDomain = "logdate.app", pdsServiceEndpoint = "https://logdate.app"),
+                    config =
+                        AtprotoIdentityConfig(
+                            handleDomain = "logdate.app",
+                            pdsServiceEndpoint = "https://logdate.app",
+                        ),
                 )
             val account =
                 accountRepository.save(
@@ -110,7 +118,11 @@ class AtprotoIdentityDiscoveryTest {
                 AtprotoIdentityService(
                     accountRepository = accountRepository,
                     signingKeyService = SigningKeyService(InMemorySigningKeyRepository(), "test-kek"),
-                    config = AtprotoIdentityConfig(handleDomain = "logdate.app", pdsServiceEndpoint = "https://pds.logdate.app"),
+                    config =
+                        AtprotoIdentityConfig(
+                            handleDomain = "logdate.app",
+                            pdsServiceEndpoint = "https://pds.logdate.app",
+                        ),
                 )
             val ensured =
                 service.ensureIdentity(
@@ -215,13 +227,33 @@ class AtprotoIdentityDiscoveryTest {
                 AtprotoIdentityService(
                     accountRepository = accountRepository,
                     signingKeyService = SigningKeyService(InMemorySigningKeyRepository(), "test-kek"),
-                    config = AtprotoIdentityConfig(handleDomain = "logdate.app", pdsServiceEndpoint = "https://logdate.app"),
+                    config =
+                        AtprotoIdentityConfig(
+                            handleDomain = "logdate.app",
+                            pdsServiceEndpoint = "https://logdate.app",
+                        ),
                 )
             service.ensureIdentity(
-                delegate.save(Account(id = Uuid.random(), username = "provisioned", displayName = "P", createdAt = Clock.System.now())),
+                delegate
+                    .save(
+                        Account(
+                            id = Uuid.random(),
+                            username = "provisioned",
+                            displayName = "P",
+                            createdAt = Clock.System.now(),
+                        ),
+                    ),
             )
             val legacy =
-                delegate.save(Account(id = Uuid.random(), username = "legacy", displayName = "L", createdAt = Clock.System.now()))
+                delegate
+                    .save(
+                        Account(
+                            id = Uuid.random(),
+                            username = "legacy",
+                            displayName = "L",
+                            createdAt = Clock.System.now(),
+                        ),
+                    )
             accountRepository.lookups = 0
 
             assertNull(service.findByHandle("unknown.logdate.app"))

@@ -53,7 +53,8 @@ class SettingsActivityRenderTest {
     fun largeTextUsesSingleReadableSection() = verify("settings-large-text", 1280, 900, fontScale = 2f)
 
     @Test
-    fun rightToLeftPlacesCategoriesAtStart() = verify("settings-rtl-dark", 1280, 900, expectsCategories = true, rtl = true, dark = true)
+    fun rightToLeftPlacesCategoriesAtStart() =
+        verify("settings-rtl-dark", 1280, 900, expectsCategories = true, rtl = true, dark = true)
 
     @Test
     fun bookKeepsContentOutsideHinge() =
@@ -130,7 +131,12 @@ class SettingsActivityRenderTest {
                                 onNavigateToMemories = {},
                                 onNavigateToSync = {},
                                 onNavigateToExport = {},
-                                userProfile = UserProfile(name = "Alex Rivera", username = "alex", isAuthenticated = true),
+                                userProfile =
+                                    UserProfile(
+                                        name = "Alex Rivera",
+                                        username = "alex",
+                                        isAuthenticated = true,
+                                    ),
                                 selectedSection = "privacy",
                                 modifier = Modifier.testTag("settings_categories"),
                             )
@@ -154,18 +160,22 @@ class SettingsActivityRenderTest {
         val detailBounds = onNodeWithTag("settings_render_detail").fetchSemanticsNode().boundsInRoot
         if (expectsCategories) {
             val categoryBounds = onNodeWithTag("settings_categories").fetchSemanticsNode().boundsInRoot
-            assertTrue(if (rtl) detailBounds.right <= categoryBounds.left else categoryBounds.right <= detailBounds.left)
+            assertTrue(
+                if (rtl) detailBounds.right <= categoryBounds.left else categoryBounds.right <= detailBounds.left,
+            )
         }
         when (split) {
             is FoldableSplitLayout.Vertical -> {
                 assertTrue(
-                    detailBounds.left >= split.hingeBounds.right.value || detailBounds.right <= split.hingeBounds.left.value,
+                    detailBounds.left >= split.hingeBounds.right.value ||
+                        detailBounds.right <= split.hingeBounds.left.value,
                 )
             }
 
             is FoldableSplitLayout.Horizontal -> {
                 assertTrue(
-                    detailBounds.bottom <= split.hingeBounds.top.value || detailBounds.top >= split.hingeBounds.bottom.value,
+                    detailBounds.bottom <= split.hingeBounds.top.value ||
+                        detailBounds.top >= split.hingeBounds.bottom.value,
                 )
             }
 

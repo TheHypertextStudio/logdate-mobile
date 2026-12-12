@@ -39,7 +39,12 @@ class FirstEntryScenesTest(
             val vm = productionEditorViewModel(scope)
             setContent {
                 LogDateTheme(darkTheme = name.contains("dark"), dynamicColor = false) {
-                    EntryEditorContent(onNavigateBack = {}, onEntrySaved = {}, viewModel = vm, handwritingEnabled = true)
+                    EntryEditorContent(
+                        onNavigateBack = {},
+                        onEntrySaved = {},
+                        viewModel = vm,
+                        handwritingEnabled = true,
+                    )
                 }
             }
             waitForIdle()
@@ -50,7 +55,10 @@ class FirstEntryScenesTest(
 
                 name.contains("video") -> {
                     val video = vm.createNewBlock(BlockType.VIDEO) as VideoBlockUiState
-                    vm.updateBlock(video.copy(uri = samplePhotoUri(), durationMs = 14_000, presentation = scenePresentation()))
+                    vm
+                        .updateBlock(
+                            video.copy(uri = samplePhotoUri(), durationMs = 14_000, presentation = scenePresentation()),
+                        )
                     waitForIdle()
                     vm.updateBlock(
                         (
@@ -63,7 +71,15 @@ class FirstEntryScenesTest(
 
                 name.contains("gallery") -> {
                     val image = vm.createNewBlock(BlockType.IMAGE) as ImageBlockUiState
-                    vm.updateBlock(image.copy(uri = samplePhotoUri(), caption = sceneCaption(), presentation = scenePresentation()))
+                    vm
+                        .updateBlock(
+                            image
+                                .copy(
+                                    uri = samplePhotoUri(),
+                                    caption = sceneCaption(),
+                                    presentation = scenePresentation(),
+                                ),
+                        )
                     vm.setExpandedBlockId(image.id)
                 }
 
@@ -96,7 +112,8 @@ class FirstEntryScenesTest(
             scope.cancel()
         }
 
-    private fun scenePresentation() = if (name.contains("framed")) PhotoPresentation.Framed else PhotoPresentation.EdgeToEdge
+    private fun scenePresentation() =
+        if (name.contains("framed")) PhotoPresentation.Framed else PhotoPresentation.EdgeToEdge
 
     private fun sceneCaption() =
         when {

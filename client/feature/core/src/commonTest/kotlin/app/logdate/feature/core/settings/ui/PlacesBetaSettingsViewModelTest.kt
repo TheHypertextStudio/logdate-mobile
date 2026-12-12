@@ -38,7 +38,10 @@ class PlacesBetaSettingsViewModelTest {
             advanceUntilIdle()
             assertEquals(listOf(false), store.writes)
             assertEquals(PlacesBetaSettingsState.Ready(false), model.state.value)
-            assertEquals(PlacesBetaSettingsState.Ready(false), PlacesBetaSettingsViewModel(store).also { advanceUntilIdle() }.state.value)
+            assertEquals(
+                PlacesBetaSettingsState.Ready(false),
+                PlacesBetaSettingsViewModel(store).also { advanceUntilIdle() }.state.value,
+            )
         }
 
     @Test fun `a failed write retains the choice and can be retried`() =

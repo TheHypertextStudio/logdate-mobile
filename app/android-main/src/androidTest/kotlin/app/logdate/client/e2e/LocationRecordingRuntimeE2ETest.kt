@@ -79,7 +79,11 @@ class LocationRecordingRuntimeE2ETest {
                 Tasks.await(fused.setMockMode(true), 15, TimeUnit.SECONDS)
                 mockEnabled = true
                 scenario = ActivityScenario.launch(ComponentActivity::class.java)
-                settings.updateSettings(originalSettings.copy(backgroundTrackingEnabled = true, captureMode = LocationCaptureMode.ACTIVE))
+                settings
+                    .updateSettings(
+                        originalSettings
+                            .copy(backgroundTrackingEnabled = true, captureMode = LocationCaptureMode.ACTIVE),
+                    )
                 instrumentation.runOnMainSync { manager.startTracking() }
                 awaitStatus(LocationCaptureStatus.Running)
                 val running = awaitNotificationAction(context, "Pause")
@@ -113,9 +117,12 @@ class LocationRecordingRuntimeE2ETest {
                 awaitStatus(LocationCaptureStatus.Stopped)
                 if (mockEnabled) Tasks.await(fused.setMockMode(false), 15, TimeUnit.SECONDS)
                 shell("appops set ${context.packageName} android:mock_location $originalMockMode")
-                history.getAllLocationHistory().filter { it.timestamp.toEpochMilliseconds() == observedAtMillis && it.isMock }.forEach {
-                    history.deleteLocationEntry(it.userId, it.deviceId, it.timestamp).getOrThrow()
-                }
+                history
+                    .getAllLocationHistory()
+                    .filter { it.timestamp.toEpochMilliseconds() == observedAtMillis && it.isMock }
+                    .forEach {
+                        history.deleteLocationEntry(it.userId, it.deviceId, it.timestamp).getOrThrow()
+                    }
                 LocationRecordingActionReceiver.clearPausedNotification(context)
                 settings.updateSettings(originalSettings)
                 if (originalSettings.backgroundTrackingEnabled) manager.startTracking()
@@ -125,7 +132,8 @@ class LocationRecordingRuntimeE2ETest {
 
     private fun requireManagedEmulator() {
         val emulatorHardware = Build.HARDWARE in setOf("ranchu", "goldfish", "cutf_cvm")
-        val emulatorImage = Build.FINGERPRINT.contains("generic", ignoreCase = true) || Build.FINGERPRINT.contains("sdk_gphone")
+        val emulatorImage =
+            Build.FINGERPRINT.contains("generic", ignoreCase = true) || Build.FINGERPRINT.contains("sdk_gphone")
         check(emulatorHardware && emulatorImage) { "This test must run only on a Gradle Managed Device emulator." }
     }
 
@@ -136,7 +144,11 @@ class LocationRecordingRuntimeE2ETest {
             Manifest.permission.ACCESS_FINE_LOCATION,
             Manifest.permission.ACCESS_BACKGROUND_LOCATION,
         ).forEach { automation.grantRuntimePermission(context.packageName, it) }
-        if (Build.VERSION.SDK_INT >= 33) automation.grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT >=
+            33
+        ) {
+            automation.grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     private suspend fun awaitStatus(status: LocationCaptureStatus) =
@@ -158,7 +170,9 @@ class LocationRecordingRuntimeE2ETest {
                         .map { it.notification }
                         .filter { it.channelId == LogDateNotificationChannelKey.LOCATION_HISTORY.id }
                         .mapNotNull { notification ->
-                            notification.actions?.firstOrNull { it.title.toString() == title }?.let { notification to it }
+                            notification.actions?.firstOrNull { it.title.toString() == title }?.let {
+                                notification to it
+                            }
                         }.firstOrNull()
                 if (found == null) delay(100)
             }

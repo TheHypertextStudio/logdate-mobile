@@ -26,7 +26,11 @@ class WearReminderManifestTest {
                 Intent(Intent.ACTION_BOOT_COMPLETED).setPackage(context.packageName),
                 PackageManager.ResolveInfoFlags.of(0L),
             )
-        assertFalse(receivers.any { it.activityInfo.name == "app.logdate.client.location.tracking.LocationTrackingBootReceiver" })
+        assertFalse(
+            receivers.any {
+                it.activityInfo.name == "app.logdate.client.location.tracking.LocationTrackingBootReceiver"
+            },
+        )
     }
 
     @Test
@@ -46,7 +50,10 @@ class WearReminderManifestTest {
                 PackageManager.ResolveInfoFlags.of(0L),
             )
 
-        assertTrue(receivers.any { it.activityInfo.name == RESTORE_RECEIVER }, receivers.map { it.activityInfo.name }.toString())
+        assertTrue(
+            receivers.any { it.activityInfo.name == RESTORE_RECEIVER },
+            receivers.map { it.activityInfo.name }.toString(),
+        )
     }
 
     @Test
@@ -62,8 +69,10 @@ class WearReminderManifestTest {
 
     private fun requestedPermissions(): List<String> =
         context.packageManager
-            .getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong()))
-            .requestedPermissions
+            .getPackageInfo(
+                context.packageName,
+                PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong()),
+            ).requestedPermissions
             .orEmpty()
             .toList()
 

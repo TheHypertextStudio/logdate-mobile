@@ -55,7 +55,10 @@ class AtprotoOAuthConnectionProviderPostgresTest {
                 h.atmosphere.move(h.atmosphere.alice, h.atmosphere.secondPdsUrl)
                 assertFalse(AtprotoOAuthConnectionProvider(client, h.sessions).restore(did))
                 assertNull(h.sessions.get(did))
-                assertEquals(AtprotoConnectionState.RECONNECT_REQUIRED, PostgreSQLAtprotoConnectionRepository(source).snapshot(did)?.state)
+                assertEquals(
+                    AtprotoConnectionState.RECONNECT_REQUIRED,
+                    PostgreSQLAtprotoConnectionRepository(source).snapshot(did)?.state,
+                )
                 assertTrue(h.atmosphere.requestLog.none { it.contains(h.atmosphere.secondPdsUrl + "/oauth/") })
             }
         }
@@ -70,7 +73,10 @@ class AtprotoOAuthConnectionProviderPostgresTest {
                 h.atmosphere.move(h.atmosphere.alice, h.atmosphere.otherPdsUrl)
                 assertFalse(AtprotoOAuthConnectionProvider(client, h.sessions).restore(did))
                 assertNull(h.sessions.get(did))
-                assertEquals(AtprotoConnectionState.RECONNECT_REQUIRED, PostgreSQLAtprotoConnectionRepository(source).snapshot(did)?.state)
+                assertEquals(
+                    AtprotoConnectionState.RECONNECT_REQUIRED,
+                    PostgreSQLAtprotoConnectionRepository(source).snapshot(did)?.state,
+                )
                 assertTrue(h.atmosphere.requestLog.none { it.contains(h.atmosphere.otherIssuer + "/oauth/") })
             }
         }
@@ -86,7 +92,10 @@ class AtprotoOAuthConnectionProviderPostgresTest {
                 h.atmosphere.beforeRequest = { throw IOException("synthetic resolution outage") }
                 assertFailsWith<Exception> { AtprotoOAuthConnectionProvider(client, h.sessions).restore(did) }
                 assertEquals(before, h.sessions.get(did))
-                assertEquals(AtprotoConnectionState.CONNECTED, PostgreSQLAtprotoConnectionRepository(source).snapshot(did)?.state)
+                assertEquals(
+                    AtprotoConnectionState.CONNECTED,
+                    PostgreSQLAtprotoConnectionRepository(source).snapshot(did)?.state,
+                )
             }
         }
 

@@ -45,10 +45,22 @@ class ObjectUploadRecoveryPostgresTest {
                 val upload =
                     uploads.begin(
                         IdentityWriteExpectation(operation.binding.accountId, 0),
-                        if (kind == ObjectUploadKind.HOSTED_REPO) AtprotoDid.require(operation.binding.sourceDid) else null,
+                        if (kind ==
+                            ObjectUploadKind.HOSTED_REPO
+                        ) {
+                            AtprotoDid.require(operation.binding.sourceDid)
+                        } else {
+                            null
+                        },
                         storage.plannedPath(request),
                         kind,
-                        if (kind == ObjectUploadKind.SPACE) SpaceRef.personal(operation.binding.sourceDid).uri else null,
+                        if (kind ==
+                            ObjectUploadKind.SPACE
+                        ) {
+                            SpaceRef.personal(operation.binding.sourceDid).uri
+                        } else {
+                            null
+                        },
                     )
                 storage.putBlob(request)
                 uploads.stored(upload)
@@ -190,7 +202,14 @@ class ObjectUploadRecoveryPostgresTest {
             val storage = InMemoryLogDateBlobStorage()
             val request = request(ObjectUploadKind.BACKUP)
             val owner = operation.binding.accountId
-            val upload = uploads.begin(IdentityWriteExpectation(owner, 0), null, storage.plannedPath(request), ObjectUploadKind.BACKUP)
+            val upload =
+                uploads
+                    .begin(
+                        IdentityWriteExpectation(owner, 0),
+                        null,
+                        storage.plannedPath(request),
+                        ObjectUploadKind.BACKUP,
+                    )
             storage.putBlob(request)
             uploads.stored(upload)
             PostgreSQLLogDateBackupRepository().createBackup(

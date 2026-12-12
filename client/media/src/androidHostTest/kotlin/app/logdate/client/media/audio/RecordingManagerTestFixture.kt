@@ -275,7 +275,8 @@ internal class FakeTranscriptionService(
 
     override val supportsLiveTranscription: Boolean = fileRecovery == null && fileRecoveries.isEmpty()
 
-    override val supportsFileTranscription: Boolean = allowFileRecovery || fileRecovery != null || fileRecoveries.isNotEmpty()
+    override val supportsFileTranscription: Boolean =
+        allowFileRecovery || fileRecovery != null || fileRecoveries.isNotEmpty()
 
     override suspend fun resetTranscription() = Unit
 

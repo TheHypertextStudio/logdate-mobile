@@ -3,12 +3,14 @@
 ## Endpoints
 
 ### JSON snapshot
+
 `GET /api/v1/sync/metrics`
 
 - Auth required (Bearer token).
 - Returns cumulative counters per operation.
 
 ### Prometheus text
+
 `GET /api/v1/sync/metrics/prometheus`
 
 - Auth required (Bearer token).
@@ -27,9 +29,9 @@ scrape_configs:
     metrics_path: /api/v1/sync/metrics/prometheus
     scheme: https
     authorization:
-      credentials: "Bearer <service-token>"
+      credentials: 'Bearer <service-token>'
     static_configs:
-      - targets: ["api.logdate.example"]
+      - targets: ['api.logdate.example']
 ```
 
 ## Alert rules

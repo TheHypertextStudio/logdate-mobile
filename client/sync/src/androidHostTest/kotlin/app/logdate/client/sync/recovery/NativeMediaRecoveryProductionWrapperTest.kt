@@ -62,19 +62,34 @@ class NativeMediaRecoveryProductionWrapperTest {
                         return Result.success(MediaFile(original.uid, "original.png", "image/png", 3, bytes))
                     }
                 }
-            val media: MediaManager = AndroidPhotoLibraryMediaManager(InMemoryMediaManager(), mockk<Context>(relaxed = true))
+            val media: MediaManager =
+                AndroidPhotoLibraryMediaManager(InMemoryMediaManager(), mockk<Context>(relaxed = true))
             val recovery =
-                NativeMediaRecovery(inbox, notes, FakeJournalRepository(), media, SyncMediaTransfer(media, refs, cloud), refs, database)
+                NativeMediaRecovery(
+                    inbox,
+                    notes,
+                    FakeJournalRepository(),
+                    media,
+                    SyncMediaTransfer(media, refs, cloud),
+                    refs,
+                    database,
+                )
 
             recovery.recover("synthetic", EntityType.NOTE)
 
             val repaired = assertIs<JournalNote.Image>(notes.getNoteById(original.uid))
-            assertEquals("APPLIED", database.get(scope.owner, scope.origin, "MEDIA_NATIVE_NOTE", original.uid.toString())?.state)
+            assertEquals(
+                "APPLIED",
+                database.get(scope.owner, scope.origin, "MEDIA_NATIVE_NOTE", original.uid.toString())?.state,
+            )
             assertContentEquals(bytes, media.readMedia(repaired.mediaRef).data)
             assertEquals(original.caption, repaired.caption)
             assertEquals(original.creationTimestamp, repaired.creationTimestamp)
             assertEquals(original.lastUpdated, repaired.lastUpdated)
-            assertEquals("APPLIED", database.get(scope.owner, scope.origin, "MEDIA_NATIVE_NOTE", original.uid.toString())?.state)
+            assertEquals(
+                "APPLIED",
+                database.get(scope.owner, scope.origin, "MEDIA_NATIVE_NOTE", original.uid.toString())?.state,
+            )
             recovery.recover("synthetic", EntityType.NOTE)
             assertEquals(1, downloads)
         }

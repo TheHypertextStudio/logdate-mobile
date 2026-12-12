@@ -50,10 +50,12 @@ private val SWIFT_TEXT =
 
 class MacTextClientServerE2ETest {
     @Test
-    fun `clearing a photo caption is encrypted and reaches another device`() = runTest { verifyCaptionRemoval(video = false) }
+    fun `clearing a photo caption is encrypted and reaches another device`() =
+        runTest { verifyCaptionRemoval(video = false) }
 
     @Test
-    fun `clearing a video caption is encrypted and reaches another device`() = runTest { verifyCaptionRemoval(video = true) }
+    fun `clearing a video caption is encrypted and reaches another device`() =
+        runTest { verifyCaptionRemoval(video = true) }
 
     @Test
     fun `clearing an audio caption is encrypted and reaches another device`() =
@@ -76,7 +78,11 @@ class MacTextClientServerE2ETest {
                 val identity = IdentityKeyManager(secrets, crypto)
                 return DefaultCloudContentDataSource(
                     apiClient,
-                    SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto),
+                    SyncPayloadCipher(
+                        ContentEncryptionService(identity, KeyDerivation(crypto), crypto),
+                        identity,
+                        crypto,
+                    ),
                 )
             }
             val writer = device()
@@ -147,7 +153,8 @@ class MacTextClientServerE2ETest {
     fun `legacy text can be repaired under the current identity without changing its ID or overwriting a newer version`() =
         runTest {
             withServerClientHarness {
-                val account = apiClient.createAccountWithSyntheticPasskey("legacy_text_${Random.nextInt(100000, 999999)}").data
+                val account =
+                    apiClient.createAccountWithSyntheticPasskey("legacy_text_${Random.nextInt(100000, 999999)}").data
                 val token = account.tokens.accessToken
                 val id = Uuid.random()
                 val now = Instant.fromEpochMilliseconds(System.currentTimeMillis())
@@ -157,14 +164,20 @@ class MacTextClientServerE2ETest {
                     val secrets = MemorySecrets()
                     secrets.putBytes("identity_key_v1", ByteArray(32) { (it + seed).toByte() })
                     val identity = IdentityKeyManager(secrets, crypto)
-                    return SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto)
+                    return SyncPayloadCipher(
+                        ContentEncryptionService(identity, KeyDerivation(crypto), crypto),
+                        identity,
+                        crypto,
+                    )
                 }
 
                 val oldSecrets = MemorySecrets()
                 oldSecrets.putBytes("identity_key_v1", ByteArray(32) { it.toByte() })
                 val oldIdentity = IdentityKeyManager(oldSecrets, crypto)
                 val oldEncryption = ContentEncryptionService(oldIdentity, KeyDerivation(crypto), crypto)
-                val legacy = "LDSE1:" + Json.encodeToString(oldEncryption.encryptContent("sync:note:$id:text", "Surviving local entry"))
+                val legacy =
+                    "LDSE1:" +
+                        Json.encodeToString(oldEncryption.encryptContent("sync:note:$id:text", "Surviving local entry"))
                 val created =
                     httpClient.put("$baseUrl/contents/$id") {
                         header(HttpHeaders.Authorization, "Bearer $token")
@@ -218,7 +231,8 @@ class MacTextClientServerE2ETest {
     fun `Mac timeline text without a journal link becomes readable by Android sync`() =
         runTest {
             withServerClientHarness {
-                val account = apiClient.createAccountWithSyntheticPasskey("mac_timeline_${Random.nextInt(100000, 999999)}").data
+                val account =
+                    apiClient.createAccountWithSyntheticPasskey("mac_timeline_${Random.nextInt(100000, 999999)}").data
                 val token = account.tokens.accessToken
                 val now = System.currentTimeMillis()
                 val response =
@@ -240,11 +254,18 @@ class MacTextClientServerE2ETest {
                 secrets.putBytes("identity_key_v1", ByteArray(32) { it.toByte() })
                 val crypto = DesktopCryptoManager()
                 val identity = IdentityKeyManager(secrets, crypto)
-                val cipher = SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto)
-                val changes = DefaultCloudContentDataSource(apiClient, cipher).getContentChanges(token, start).getOrThrow()
+                val cipher =
+                    SyncPayloadCipher(
+                        ContentEncryptionService(identity, KeyDerivation(crypto), crypto),
+                        identity,
+                        crypto,
+                    )
+                val changes =
+                    DefaultCloudContentDataSource(apiClient, cipher).getContentChanges(token, start).getOrThrow()
                 val macEntry = changes.changes.single { it.uid.toString() == ENTRY_ID } as JournalNote.Text
                 assertEquals("Written on my Mac", macEntry.content)
-                val links = DefaultCloudAssociationDataSource(apiClient).getAssociationChanges(token, start).getOrThrow()
+                val links =
+                    DefaultCloudAssociationDataSource(apiClient).getAssociationChanges(token, start).getOrThrow()
                 assertTrue(links.additions.none { it.contentId.toString() == ENTRY_ID })
             }
         }
@@ -253,7 +274,8 @@ class MacTextClientServerE2ETest {
     fun `Mac encrypted text and journal link become readable by Android sync`() =
         runTest {
             withServerClientHarness {
-                val account = apiClient.createAccountWithSyntheticPasskey("mac_text_${Random.nextInt(100000, 999999)}").data
+                val account =
+                    apiClient.createAccountWithSyntheticPasskey("mac_text_${Random.nextInt(100000, 999999)}").data
                 val token = account.tokens.accessToken
                 val journalID = Uuid.random().toString()
                 val now = System.currentTimeMillis()
@@ -261,7 +283,12 @@ class MacTextClientServerE2ETest {
                 secrets.putBytes("identity_key_v1", ByteArray(32) { it.toByte() })
                 val crypto = DesktopCryptoManager()
                 val identity = IdentityKeyManager(secrets, crypto)
-                val androidCipher = SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto)
+                val androidCipher =
+                    SyncPayloadCipher(
+                        ContentEncryptionService(identity, KeyDerivation(crypto), crypto),
+                        identity,
+                        crypto,
+                    )
                 val title = androidCipher.encryptString("sync:journal:$journalID:title", "Everyday")
 
                 val journalResponse =
@@ -312,7 +339,11 @@ class MacTextClientServerE2ETest {
                     DefaultCloudAssociationDataSource(apiClient)
                         .getAssociationChanges(token, start)
                         .getOrThrow()
-                assertTrue(unlinked.deletions.any { it.journalId.toString() == journalID && it.contentId.toString() == ENTRY_ID })
+                assertTrue(
+                    unlinked.deletions.any {
+                        it.journalId.toString() == journalID && it.contentId.toString() == ENTRY_ID
+                    },
+                )
 
                 val restoredAssociation =
                     httpClient.post("$baseUrl/associations") {
@@ -325,10 +356,12 @@ class MacTextClientServerE2ETest {
                 assertEquals(HttpStatusCode.Conflict, restoredAssociation.status)
                 assertTrue(restoredAssociation.bodyAsText().contains("DELETION_CONFLICT"))
 
-                val journals = DefaultCloudJournalDataSource(apiClient, androidCipher).getJournalChanges(token, start).getOrThrow()
+                val journals =
+                    DefaultCloudJournalDataSource(apiClient, androidCipher).getJournalChanges(token, start).getOrThrow()
                 assertEquals("Everyday", journals.changes.single { it.id.toString() == journalID }.title)
 
-                val changes = DefaultCloudContentDataSource(apiClient, androidCipher).getContentChanges(token, start).getOrThrow()
+                val changes =
+                    DefaultCloudContentDataSource(apiClient, androidCipher).getContentChanges(token, start).getOrThrow()
                 val macEntry = changes.changes.single { it.uid.toString() == ENTRY_ID } as JournalNote.Text
                 assertEquals("Written on my Mac", macEntry.content)
                 assertTrue(macEntry.syncVersion > 0)
@@ -383,8 +416,11 @@ class MacTextClientServerE2ETest {
                 val clearedEntry = clearedChanges.changes.single { it.uid.toString() == ENTRY_ID } as JournalNote.Text
                 assertEquals("", clearedEntry.content)
 
-                val links = DefaultCloudAssociationDataSource(apiClient).getAssociationChanges(token, start).getOrThrow()
-                assertTrue(links.deletions.any { it.journalId.toString() == journalID && it.contentId.toString() == ENTRY_ID })
+                val links =
+                    DefaultCloudAssociationDataSource(apiClient).getAssociationChanges(token, start).getOrThrow()
+                assertTrue(
+                    links.deletions.any { it.journalId.toString() == journalID && it.contentId.toString() == ENTRY_ID },
+                )
 
                 val deletion =
                     httpClient.delete("$baseUrl/contents/$ENTRY_ID") {
@@ -440,9 +476,18 @@ class MacTextClientServerE2ETest {
                 assertTrue(restoredChanges.changes.none { it.uid.toString() == ENTRY_ID })
                 assertTrue(restoredChanges.deletions.any { it.toString() == ENTRY_ID })
                 assertEquals("Kept on my Mac", restoredEntry.content)
-                val restoredLinks = DefaultCloudAssociationDataSource(apiClient).getAssociationChanges(token, start).getOrThrow()
-                assertTrue(restoredLinks.additions.any { it.journalId.toString() == journalID && it.contentId.toString() == recoveredID })
-                assertTrue(restoredLinks.deletions.any { it.journalId.toString() == journalID && it.contentId.toString() == ENTRY_ID })
+                val restoredLinks =
+                    DefaultCloudAssociationDataSource(apiClient).getAssociationChanges(token, start).getOrThrow()
+                assertTrue(
+                    restoredLinks.additions.any {
+                        it.journalId.toString() == journalID && it.contentId.toString() == recoveredID
+                    },
+                )
+                assertTrue(
+                    restoredLinks.deletions.any {
+                        it.journalId.toString() == journalID && it.contentId.toString() == ENTRY_ID
+                    },
+                )
             }
         }
 }

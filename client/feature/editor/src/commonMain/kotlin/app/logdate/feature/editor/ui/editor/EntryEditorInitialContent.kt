@@ -117,8 +117,11 @@ internal fun EntryEditorViewModel.setInitialAttachmentsImpl(attachmentUris: List
                         viewModelScope.launch {
                             val resolved = resolveAudioDuration(attachment)
                             val current = mutableEditorState.value
-                            val attached = current.blocks.filterIsInstance<AudioBlockUiState>().find { it.id == block.id }
-                            if (!current.isEditingLocked && !current.shouldExit && attached?.captureState == attachment) {
+                            val attached =
+                                current.blocks.filterIsInstance<AudioBlockUiState>().find { it.id == block.id }
+                            if (!current.isEditingLocked && !current.shouldExit &&
+                                attached?.captureState == attachment
+                            ) {
                                 when (resolved) {
                                     is AudioCaptureState.Ready -> {
                                         updateBlock(attached.copy(captureState = resolved))
@@ -183,7 +186,10 @@ internal fun EntryEditorViewModel.loadExistingEntryImpl(
                 onFailure = { error ->
                     if (error is CancellationException) throw error
                     Napier.e("Failed to load existing entry: $entryId", error)
-                    finishRejectedEditorContentLoad(load, Res.string.editor_error_load_entry_failed.toUiText(error.message.toString()))
+                    finishRejectedEditorContentLoad(
+                        load,
+                        Res.string.editor_error_load_entry_failed.toUiText(error.message.toString()),
+                    )
                 },
             )
         } catch (cancelled: CancellationException) {

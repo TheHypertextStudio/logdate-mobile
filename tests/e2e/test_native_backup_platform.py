@@ -72,7 +72,8 @@ class NativeD2DRestoreEvidenceTest(unittest.TestCase):
         )
         self.assertTrue(
             any(
-                isinstance(node, ast.Call) and ast.unparse(node.func) == "backup_d2d_source"
+                isinstance(node, ast.Call)
+                and ast.unparse(node.func) == "backup_d2d_source"
                 for node in ast.walk(backup_helper)
             )
         )

@@ -86,9 +86,15 @@ internal class MigrationMediaPreparer(
                 transfer.uploadJournalCoverIfNeeded(token, item.journal) { SpaceMediaReference.parse(it) != null }
             }.getOrElse { throw unavailable(it, item.journal.id.toString()) }
         val cover = prepared.coverImageUri
-        if (cover == null || SpaceMediaReference.parse(cover) != null || !isOffDevice(cover)) return item.copy(journal = prepared)
+        if (cover == null || SpaceMediaReference.parse(cover) != null ||
+            !isOffDevice(cover)
+        ) {
+            return item.copy(journal = prepared)
+        }
         return item.copy(
-            journal = prepared.copy(coverImageUri = fromLegacyCopy(asset(prepared.id, prepared.id, JOURNAL_COVER_KIND), cover)),
+            journal =
+                prepared
+                    .copy(coverImageUri = fromLegacyCopy(asset(prepared.id, prepared.id, JOURNAL_COVER_KIND), cover)),
         )
     }
 
@@ -161,7 +167,9 @@ internal class MigrationMediaPreparer(
         file.moved()?.let { return it.remoteUrl }
         val legacy =
             file.legacy()
-                ?: legacyMediaIdOfUrl(reference)?.let { MediaSyncRef(file.contentId.toString(), reference, reference, it, 0) }
+                ?: legacyMediaIdOfUrl(reference)?.let {
+                    MediaSyncRef(file.contentId.toString(), reference, reference, it, 0)
+                }
                 ?: throw MigrationMediaUnavailableException(reference, cause)
         val mediaId = legacyMediaIdOf(legacy) ?: throw MigrationMediaUnavailableException(reference, cause)
         val downloaded = downloadLegacy(file.contentId, legacy.remoteUrl, mediaId, reference)
@@ -203,7 +211,8 @@ internal class MigrationMediaPreparer(
         val streamed =
             files?.let { source ->
                 withToken("downloadLegacyMedia($contentId)") { token ->
-                    source.downloadMediaToFile(token, remoteUrl, mediaId) ?: Result.failure(UnsupportedOperationException())
+                    source.downloadMediaToFile(token, remoteUrl, mediaId)
+                        ?: Result.failure(UnsupportedOperationException())
                 }.getOrNull()
             }
         if (streamed != null) {
@@ -218,7 +227,10 @@ internal class MigrationMediaPreparer(
         val whole =
             withToken("downloadLegacyMedia($contentId)") { token -> legacyMedia.downloadMedia(token, mediaId) }
                 .getOrElse { throw MigrationMediaUnavailableException(reference, it) }
-        val media = MediaFileSource(whole.fileName, whole.mimeType, whole.data.size.toLong()) { Buffer().apply { write(whole.data) } }
+        val media =
+            MediaFileSource(whole.fileName, whole.mimeType, whole.data.size.toLong()) {
+                Buffer().apply { write(whole.data) }
+            }
         return LegacyFile(media, null)
     }
 

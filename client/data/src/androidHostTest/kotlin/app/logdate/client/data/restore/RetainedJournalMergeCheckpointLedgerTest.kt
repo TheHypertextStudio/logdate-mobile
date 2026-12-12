@@ -32,7 +32,8 @@ class RetainedJournalMergeCheckpointLedgerTest {
         val pendingId = "source-retry"
         ledger.write(
             key(pendingId),
-            RetainedJournalMergeCheckpoint.Entry(GENERATION, "note_image", pendingId, HASH, pendingId, HASH, applied = false),
+            RetainedJournalMergeCheckpoint
+                .Entry(GENERATION, "note_image", pendingId, HASH, pendingId, HASH, applied = false),
         )
         assertFalse(ledger.allApplied(GENERATION))
         ledger.markApplied(key(pendingId), HASH)

@@ -47,7 +47,9 @@ class RepoImportBoundaryTest {
                 val forged =
                     export.copy(
                         repo = metadata.repo,
-                        head = export.head.copy(repo = metadata.repo, root = metadata.root, revision = metadata.revision),
+                        head =
+                            export.head
+                                .copy(repo = metadata.repo, root = metadata.root, revision = metadata.revision),
                         commits = listOf(original.copy(commit = metadata)),
                         blocks = (export.blocks + other.blocks).distinctBy(RepoBlock::cid),
                     )
@@ -66,9 +68,12 @@ class RepoImportBoundaryTest {
             val export = source.export(repo).getOrThrow()
             val original = export.commits.single()
             val block = export.blocks.first { it.cid == original.cid }
-            val unsigned = JsonObject(DagCborCodec.decode(block.bytes).jsonObject - "sig" + ("version" to JsonPrimitive(2)))
+            val unsigned =
+                JsonObject(DagCborCodec.decode(block.bytes).jsonObject - "sig" + ("version" to JsonPrimitive(2)))
             val signature = DigestRepoCommitSigner.sign(original.commit, DagCborCodec.encode(unsigned))
-            val bytes = DagCborCodec.encode(JsonObject(unsigned + ("sig" to DagCborCodec.bytes(encodeCommitSignature(signature)))))
+            val bytes =
+                DagCborCodec
+                    .encode(JsonObject(unsigned + ("sig" to DagCborCodec.bytes(encodeCommitSignature(signature)))))
             val cid = Cid.sha256(DAG_CBOR_CODEC, bytes)
             val forged =
                 export.copy(

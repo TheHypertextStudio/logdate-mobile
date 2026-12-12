@@ -9,14 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "item",
-          "recipient",
-          "recipientKey",
-          "algorithm",
-          "wrapped",
-          "createdAt"
-        ],
+        "required": ["item", "recipient", "recipientKey", "algorithm", "wrapped", "createdAt"],
         "properties": {
           "item": {
             "type": "string",

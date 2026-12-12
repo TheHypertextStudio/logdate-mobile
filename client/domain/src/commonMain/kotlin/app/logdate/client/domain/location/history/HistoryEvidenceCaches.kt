@@ -85,7 +85,9 @@ internal class HistoryLinkedMemoryCache(
             payloads
                 .filterIsInstance<HistoryPayload.MemoryLink>()
                 .filter { it.value.targetEvidenceId in contextEvidenceIds }
-                .mapNotNullTo(mutableSetOf()) { Uuid.parseOrNull(it.value.noteId)?.takeIf { id -> id !in boundedNoteIds } }
+                .mapNotNullTo(mutableSetOf()) {
+                    Uuid.parseOrNull(it.value.noteId)?.takeIf { id -> id !in boundedNoteIds }
+                }
         if (linkedIds != previousLinkIds || revision != previousNotesRevision) {
             refreshLinkedNotes(linkedIds, revision)
         }

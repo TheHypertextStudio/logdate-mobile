@@ -154,7 +154,8 @@ class PhoneDataLayerListenerMessagesTest : PhoneDataLayerListenerFixture() {
                     syncBridge = syncBridge,
                 )
 
-            service.onMessageReceived(message(path = WearAudioRequestPaths.SYNC_REQUEST_PATH, sourceNodeId = "watch-node"))
+            service
+                .onMessageReceived(message(path = WearAudioRequestPaths.SYNC_REQUEST_PATH, sourceNodeId = "watch-node"))
             advanceUntilIdle()
 
             coVerify(exactly = 1) { syncBridge.publishNotesToWatch("watch-node") }
@@ -174,7 +175,8 @@ class PhoneDataLayerListenerMessagesTest : PhoneDataLayerListenerFixture() {
                         true
                     },
                 )
-            service.onMessageReceived(message(path = WearAudioRequestPaths.SYNC_REQUEST_PATH, sourceNodeId = "watch-node"))
+            service
+                .onMessageReceived(message(path = WearAudioRequestPaths.SYNC_REQUEST_PATH, sourceNodeId = "watch-node"))
             advanceUntilIdle()
             assertEquals(listOf("watch-node"), requested)
             coVerify(exactly = 0) { syncBridge.publishNotesToWatch(any()) }

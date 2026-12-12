@@ -61,7 +61,8 @@ class AndroidWatchDiagnosticsAccess(
                 peerAppVersion = watchVersion,
                 peerProtocolVersion = reply?.protocolVersion ?: pingInfo?.protocolVersion ?: rawWatch?.protocolVersion,
                 peerMinPeerProtocolVersion =
-                    reply?.minPeerProtocolVersion ?: pingInfo?.minPeerProtocolVersion ?: rawWatch?.minPeerProtocolVersion,
+                    reply?.minPeerProtocolVersion ?: pingInfo?.minPeerProtocolVersion
+                        ?: rawWatch?.minPeerProtocolVersion,
                 peerSchemaUnsupported = schemaUnsupported,
                 legacyPeerPing = pingProbe is WatchPingProbe.LegacyAck,
             )
@@ -77,7 +78,8 @@ class AndroidWatchDiagnosticsAccess(
         return WatchDiagnosticSnapshot(
             connection = connection,
             peer = peer,
-            associated = audience != null || associations.observeAssociationState().value is WatchAssociationSnapshot.Associated,
+            associated =
+                audience != null || associations.observeAssociationState().value is WatchAssociationSnapshot.Associated,
             reply = reply,
             watchName = connection.displayWatchName(),
             phoneVersion = phoneVersion,
@@ -96,7 +98,10 @@ class AndroidWatchDiagnosticsAccess(
                 )
             val payload =
                 withTimeoutOrNull(5_000) {
-                    Wearable.getMessageClient(context).sendRequest(current.watchNode, WatchDiagnosticsProtocol.PATH, request).await()
+                    Wearable
+                        .getMessageClient(context)
+                        .sendRequest(current.watchNode, WatchDiagnosticsProtocol.PATH, request)
+                        .await()
                 }
             val decoded =
                 payload?.let {

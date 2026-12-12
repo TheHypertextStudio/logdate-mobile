@@ -65,7 +65,8 @@ class WearAudioRecordingManager(
         private const val STORAGE_HEADROOM_BYTES = 8L * 1024 * 1024
 
         /** The raw recording and the m4a it is wrapped into exist side by side until the note is saved. */
-        val REQUIRED_STORAGE_BYTES: Long = 2 * MAX_RECORDING_DURATION.inWholeSeconds * BYTES_PER_SECOND + STORAGE_HEADROOM_BYTES
+        val REQUIRED_STORAGE_BYTES: Long =
+            2 * MAX_RECORDING_DURATION.inWholeSeconds * BYTES_PER_SECOND + STORAGE_HEADROOM_BYTES
     }
 
     private val scope = CoroutineScope(SupervisorJob() + workDispatcher)
@@ -187,7 +188,10 @@ class WearAudioRecordingManager(
         routeSyncJob =
             scope.launch {
                 audioRouteRepository.inputDevices.collect { selection ->
-                    if (recordingStateFlow.value) serviceController.updatePreferredInputDevice(selection.selectedDeviceId)
+                    if (recordingStateFlow.value) {
+                        serviceController
+                            .updatePreferredInputDevice(selection.selectedDeviceId)
+                    }
                 }
             }
     }
@@ -206,7 +210,8 @@ class WearAudioRecordingManager(
         interruptedFlow.value = state.pausedByInterruption
         pausedFlow.value = state.isPaused
         if (!state.isRecording && recordingStateFlow.value) {
-            Napier.d("Recording service stopped on its own; file=${state.recordedFilePath} error=${state.failureMessage}")
+            Napier
+                .d("Recording service stopped on its own; file=${state.recordedFilePath} error=${state.failureMessage}")
             externallyRecordedPath = state.recordedFilePath
             recordingStateFlow.value = false
             pausedFlow.value = false
@@ -326,7 +331,8 @@ class WearAudioRecordingManager(
             return null
         }
         if (remuxer.remuxToM4a(raw, final)) return path
-        Napier.e("The recording ${final.name} has no audio that can be wrapped; its raw file stays for startup recovery")
+        Napier
+            .e("The recording ${final.name} has no audio that can be wrapped; its raw file stays for startup recovery")
         return null
     }
 

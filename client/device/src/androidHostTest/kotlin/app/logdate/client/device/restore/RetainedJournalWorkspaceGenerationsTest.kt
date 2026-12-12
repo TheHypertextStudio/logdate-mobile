@@ -52,7 +52,8 @@ class RetainedJournalWorkspaceGenerationsTest {
             val key = File(fixture.root, "working-key").apply { writeText("Third key") }
             val original = File(fixture.retained, "${first.id}/database/logdate")
 
-            fun hash(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+            fun hash(bytes: ByteArray) =
+                MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
             val oldHash = hash(original.readBytes())
             original.writeBytes(ByteArray(original.length().toInt()) { 42 })
             val manifest = File(fixture.retained, "${first.id}/manifest.json")
@@ -90,8 +91,12 @@ class RetainedJournalWorkspaceGenerationsTest {
                 val key = File(fixture.root, "working-key").apply { writeText("Third key") }
                 fixture.store().requireBackupReady(true, fixture.database, key)
                 File(fixture.retained, "${first.id}/database/logdate-wal").appendBytes(byteArrayOf(99))
-                assertFailsWith<IllegalStateException> { fixture.store().requireBackupReady(true, fixture.database, key) }
-                assertFailsWith<IllegalStateException> { fixture.store().requireBackupReady(false, fixture.database, key) }
+                assertFailsWith<IllegalStateException> {
+                    fixture.store().requireBackupReady(true, fixture.database, key)
+                }
+                assertFailsWith<IllegalStateException> {
+                    fixture.store().requireBackupReady(false, fixture.database, key)
+                }
             }
         }
     }

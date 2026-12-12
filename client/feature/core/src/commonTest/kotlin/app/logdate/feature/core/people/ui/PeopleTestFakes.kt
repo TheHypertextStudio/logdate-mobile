@@ -120,7 +120,8 @@ internal class FakePeopleStore :
         clusters.value = clusters.value.filterNot { it.uid == clusterId }
     }
 
-    override fun observePerson(personId: Uuid): Flow<Person?> = people.map { current -> current.firstOrNull { it.uid == personId } }
+    override fun observePerson(personId: Uuid): Flow<Person?> =
+        people.map { current -> current.firstOrNull { it.uid == personId } }
 
     override fun observeProfile(personId: Uuid): Flow<PersonRelatedContent?> {
         val failure = profileFailure

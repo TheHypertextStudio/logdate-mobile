@@ -36,7 +36,9 @@ class IncrementalTreeTest {
                     val (collection, recordKey) = keys[random.nextInt(keys.size)]
                     tree.put(collection, recordKey, cid(step))
                 } else {
-                    val key = collections[random.nextInt(collections.size)] to RecordKey.require("k${random.nextInt(100_000)}")
+                    val key =
+                        collections[random.nextInt(collections.size)] to
+                            RecordKey.require("k${random.nextInt(100_000)}")
                     if (key !in keys) keys += key
                     tree.put(key.first, key.second, cid(step))
                 }
@@ -66,7 +68,10 @@ class IncrementalTreeTest {
             val changes = loaded.put(collection, RecordKey.require("entry-new"), cid(0)).encodeChanges()
 
             assertEquals(changes.tree.toBlockGraph().root, changes.root)
-            assertTrue(changes.blocks.size <= MAX_PATH_NODES, "encoded ${changes.blocks.size} of ${graph.blocks.size} nodes")
+            assertTrue(
+                changes.blocks.size <= MAX_PATH_NODES,
+                "encoded ${changes.blocks.size} of ${graph.blocks.size} nodes",
+            )
         }
 
     @Test

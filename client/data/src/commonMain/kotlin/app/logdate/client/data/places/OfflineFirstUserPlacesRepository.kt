@@ -97,7 +97,11 @@ class OfflineFirstUserPlacesRepository(
                 check(currentRecoveryScope() == scope) { "Place recovery account changed" }
                 val id = place.uid.toString()
                 if (scope != null && recoveryReceipts.contains(scope, "PLACE", recoveryId, id)) return@withTransaction
-                if (userPlaceDao.getPlaceById(id) == null) userPlaceDao.insertPlace(place.asUserDefinedPlace().toEntity())
+                if (userPlaceDao.getPlaceById(id) ==
+                    null
+                ) {
+                    userPlaceDao.insertPlace(place.asUserDefinedPlace().toEntity())
+                }
                 if (scope != null) recoveryReceipts.record(scope, "PLACE", recoveryId, id)
                 check(currentRecoveryScope() == scope) { "Place recovery account changed" }
             }
@@ -110,7 +114,8 @@ class OfflineFirstUserPlacesRepository(
             Napier.e("Failed to delete user place", error)
         }
 
-    override suspend fun searchPlaces(query: String): List<Place> = userPlaceDao.searchPlaces(query).map { place -> place.toModel() }
+    override suspend fun searchPlaces(query: String): List<Place> =
+        userPlaceDao.searchPlaces(query).map { place -> place.toModel() }
 
     private fun UserPlaceEntity.toModel() =
         Place.UserDefined(

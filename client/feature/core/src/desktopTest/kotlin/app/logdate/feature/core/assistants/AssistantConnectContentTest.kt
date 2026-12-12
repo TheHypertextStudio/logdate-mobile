@@ -88,7 +88,9 @@ class AssistantConnectContentTest {
         runDesktopComposeUiTest(width = 560, height = 2400) {
             setContent { Sheet(AssistantAccessSelection(), requested = setOf(READ_PLACES)) }
             onNodeWithText("Places").assertIsDisplayed()
-            listOf("Entries", "People", "Start a voice note or entry", "Do").forEach { onNodeWithText(it).assertDoesNotExist() }
+            listOf("Entries", "People", "Start a voice note or entry", "Do").forEach {
+                onNodeWithText(it).assertDoesNotExist()
+            }
         }
 
     @Test

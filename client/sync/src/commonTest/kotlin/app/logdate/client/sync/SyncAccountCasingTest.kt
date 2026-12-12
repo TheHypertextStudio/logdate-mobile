@@ -37,7 +37,13 @@ class SyncAccountCasingTest {
                 withContext(FullSyncScope(refresher.currentUploadScope())) {
                     refresher.withFreshToken({ token ->
                         seen += token
-                        if (token == "expired") Result.failure(CloudApiException("EXPIRED", "expired", 401)) else Result.success("uploaded")
+                        if (token ==
+                            "expired"
+                        ) {
+                            Result.failure(CloudApiException("EXPIRED", "expired", 401))
+                        } else {
+                            Result.success("uploaded")
+                        }
                     }, "retained upload", expected)
                 }
             assertEquals("uploaded", result.getOrThrow())
@@ -52,8 +58,15 @@ class SyncAccountCasingTest {
             val sessions = FakeSessionStorage().apply { currentOrigin = origin }
             sessions.saveSession(UserSession("access", "refresh", raw.lowercase()))
             val refresher = SyncTokenRefresher(sessions, accounts())
-            for (scope in listOf(UploadScope("b930bf49-d1e9-4a65-b84b-8e74af45012b", origin), UploadScope(raw, "https://other.test"))) {
-                assertTrue(refresher.withFreshToken<Unit>({ error("Wrong scope must never dispatch") }, "refused", scope).isFailure)
+            for (scope in listOf(
+                UploadScope("b930bf49-d1e9-4a65-b84b-8e74af45012b", origin),
+                UploadScope(raw, "https://other.test"),
+            )) {
+                assertTrue(
+                    refresher
+                        .withFreshToken<Unit>({ error("Wrong scope must never dispatch") }, "refused", scope)
+                        .isFailure,
+                )
             }
         }
 

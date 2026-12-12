@@ -17,7 +17,8 @@ class PostgreSQLAccountKeyEnvelopeRepository : AccountKeyEnvelopeRepository {
             AccountKeyEnvelopeTable
                 .selectAll()
                 .where {
-                    (AccountKeyEnvelopeTable.accountId eq accountId) and (AccountKeyEnvelopeTable.credentialId eq credentialId)
+                    (AccountKeyEnvelopeTable.accountId eq accountId) and
+                        (AccountKeyEnvelopeTable.credentialId eq credentialId)
                 }.singleOrNull()
                 ?.get(AccountKeyEnvelopeTable.ciphertext)
         }
@@ -37,7 +38,8 @@ class PostgreSQLAccountKeyEnvelopeRepository : AccountKeyEnvelopeRepository {
             AccountKeyEnvelopeTable
                 .selectAll()
                 .where {
-                    (AccountKeyEnvelopeTable.accountId eq accountId) and (AccountKeyEnvelopeTable.credentialId eq credentialId)
+                    (AccountKeyEnvelopeTable.accountId eq accountId) and
+                        (AccountKeyEnvelopeTable.credentialId eq credentialId)
                 }.singleOrNull()
                 ?.get(AccountKeyEnvelopeTable.ciphertext) == ciphertext
         }
@@ -49,6 +51,7 @@ class PostgreSQLAccountKeyEnvelopeRepository : AccountKeyEnvelopeRepository {
         PasskeysTable
             .selectAll()
             .where {
-                (PasskeysTable.accountId eq accountId) and (PasskeysTable.credentialId eq credentialId) and (PasskeysTable.isActive eq true)
+                (PasskeysTable.accountId eq accountId) and (PasskeysTable.credentialId eq credentialId) and
+                    (PasskeysTable.isActive eq true)
             }.singleOrNull() != null
 }

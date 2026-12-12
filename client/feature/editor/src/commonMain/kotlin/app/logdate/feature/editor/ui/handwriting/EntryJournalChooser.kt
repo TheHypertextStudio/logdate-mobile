@@ -63,7 +63,9 @@ internal fun EntryJournalChooser(
         FilledTonalButton(
             onClick = { open = true },
             shapes = ButtonDefaults.shapes(),
-            colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+            colors =
+                ButtonDefaults
+                    .filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
             contentPadding = PaddingValues(start = 16.dp, end = 10.dp),
             modifier = Modifier.heightIn(min = ButtonDefaults.MinHeight).testTag("entry_journal_chooser"),
         ) {

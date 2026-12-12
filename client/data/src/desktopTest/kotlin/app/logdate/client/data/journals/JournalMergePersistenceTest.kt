@@ -136,7 +136,9 @@ class JournalMergePersistenceTest {
                             }
                     }
                 val repo = repository(database, JournalMergeScope("owner", "origin"), failBeforeCommit)
-                val preview = repository(database, JournalMergeScope("owner", "origin")).previewMerge(source.id, destination.id)!!
+                val preview =
+                    repository(database, JournalMergeScope("owner", "origin"))
+                        .previewMerge(source.id, destination.id)!!
                 assertFailsWith<IllegalStateException> { repo.merge(preview, Uuid.random()) }
                 assertNotNull(database.journalDao().getJournalById(source.id))
                 assertTrue(
@@ -169,7 +171,10 @@ class JournalMergePersistenceTest {
                 assertEquals(c.id, repo.resolveJournalId(a.id))
                 assertEquals(c, database.journalDao().getJournalById(c.id))
                 assertEquals(a.id, repository(database, JournalMergeScope("other", "origin")).resolveJournalId(a.id))
-                assertEquals(a.id, repository(database, JournalMergeScope("owner", "other-server")).resolveJournalId(a.id))
+                assertEquals(
+                    a.id,
+                    repository(database, JournalMergeScope("owner", "other-server")).resolveJournalId(a.id),
+                )
                 assertFailsWith<IllegalStateException> { repo.applyJournalRedirect(c.id, a.id) }
                 assertEquals(c.id, repo.resolveJournalId(a.id))
             }
@@ -230,14 +235,22 @@ class JournalMergePersistenceTest {
                 val b = journal("Keep")
                 listOf(a, b).forEach { database.journalDao().create(it) }
                 val original = repository(database, JournalMergeScope("offline-owner", "origin"))
-                val result = assertIs<JournalMergeResult.Merged>(original.merge(original.previewMerge(a.id, b.id)!!, Uuid.random()))
-                database.historyOwnerAdoptionDao().adopt("offline-owner", "account-owner", "other-server", "device") { it }
+                val result =
+                    assertIs<JournalMergeResult.Merged>(
+                        original.merge(original.previewMerge(a.id, b.id)!!, Uuid.random()),
+                    )
+                database.historyOwnerAdoptionDao().adopt("offline-owner", "account-owner", "other-server", "device") {
+                    it
+                }
                 assertEquals(b.id, original.resolveJournalId(a.id))
                 database.historyOwnerAdoptionDao().adopt("offline-owner", "account-owner", "origin", "device") { it }
                 val adopted = repository(database, JournalMergeScope("account-owner", "origin"))
                 assertEquals(b.id, adopted.resolveJournalId(a.id))
                 assertEquals(result.operation.operationId, adopted.pendingJournalMerges().single().operationId)
-                assertEquals(1, database.syncMetadataDao().getPendingByType("account-owner", "origin", "JOURNAL_MERGE").size)
+                assertEquals(
+                    1,
+                    database.syncMetadataDao().getPendingByType("account-owner", "origin", "JOURNAL_MERGE").size,
+                )
             }
         }
 
@@ -250,7 +263,9 @@ class JournalMergePersistenceTest {
                 val c = journal("Keep")
                 listOf(a, b, c).forEach { database.journalDao().create(it) }
                 val repo = repository(database, JournalMergeScope("owner", "origin"))
-                val old = assertIs<JournalMergeResult.Merged>(repo.merge(repo.previewMerge(a.id, b.id)!!, Uuid.random())).operation
+                val old =
+                    assertIs<JournalMergeResult.Merged>(repo.merge(repo.previewMerge(a.id, b.id)!!, Uuid.random()))
+                        .operation
                 repo.markJournalMergeNeedsDestination(old)
                 assertEquals(listOf(old.operationId), repo.observeJournalMergeIssues().first().map { it.operationId })
                 val preview = repo.previewPendingMerge(old.operationId, c.id)!!
@@ -296,7 +311,9 @@ class JournalMergePersistenceTest {
                 val later = Uuid.random()
                 database.journalContentDao().addContentToJournal(JournalContentEntityLink(a.id, original))
                 val repo = repository(database, scope)
-                val operation = assertIs<JournalMergeResult.Merged>(repo.merge(repo.previewMerge(a.id, b.id)!!, Uuid.random())).operation
+                val operation =
+                    assertIs<JournalMergeResult.Merged>(repo.merge(repo.previewMerge(a.id, b.id)!!, Uuid.random()))
+                        .operation
                 database.journalContentDao().addContentToJournal(JournalContentEntityLink(b.id, later))
                 database.syncMetadataDao().insertPending(
                     PendingUploadEntity(
@@ -391,10 +408,14 @@ class JournalMergePersistenceTest {
                         currentScope = { JournalMergeScope("owner", backend.value) },
                         mergeScopeChanges = backend,
                     )
-                val operation = assertIs<JournalMergeResult.Merged>(repo.merge(repo.previewMerge(a.id, b.id)!!, Uuid.random())).operation
+                val operation =
+                    assertIs<JournalMergeResult.Merged>(repo.merge(repo.previewMerge(a.id, b.id)!!, Uuid.random()))
+                        .operation
                 repo.markJournalMergeNeedsDestination(operation)
                 val initial = kotlinx.coroutines.CompletableDeferred<Unit>()
-                val changed = kotlinx.coroutines.CompletableDeferred<List<app.logdate.client.repository.journals.JournalMergeOperation>>()
+                val changed =
+                    kotlinx.coroutines
+                        .CompletableDeferred<List<app.logdate.client.repository.journals.JournalMergeOperation>>()
                 val observer =
                     kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
                         repo.observeJournalMergeIssues().collect { issues ->

@@ -32,7 +32,8 @@ class DatabaseSyncMetadataServiceTest {
             assertEquals(PendingOperation.UPDATE, repair.operation)
             assertEquals(42L, repair.expectedServerVersion)
             kotlin.test.assertNotEquals(captured.operationId, repair.operationId)
-            kotlin.test.assertFalse(metadata.settleIfCurrent(EntityType.NOTE, captured, Instant.fromEpochMilliseconds(10), 42))
+            kotlin.test
+                .assertFalse(metadata.settleIfCurrent(EntityType.NOTE, captured, Instant.fromEpochMilliseconds(10), 42))
             metadata.enqueuePending("legacy", EntityType.NOTE, PendingOperation.DELETE)
             val deletion = metadata.getPendingUploads(EntityType.NOTE).single()
             kotlin.test.assertFalse(metadata.bindCreateToServerVersion(EntityType.NOTE, captured, 43))
@@ -49,7 +50,10 @@ class DatabaseSyncMetadataServiceTest {
             metadata.enqueuePending("note", EntityType.NOTE, PendingOperation.CREATE)
             val transmittedCreate = metadata.getPendingUploads(EntityType.NOTE).single()
             metadata.enqueuePending("note", EntityType.NOTE, PendingOperation.DELETE)
-            kotlin.test.assertFalse(metadata.settleIfCurrent(EntityType.NOTE, transmittedCreate, Instant.fromEpochMilliseconds(10), 1))
+            kotlin.test
+                .assertFalse(
+                    metadata.settleIfCurrent(EntityType.NOTE, transmittedCreate, Instant.fromEpochMilliseconds(10), 1),
+                )
             assertEquals(PendingOperation.DELETE, metadata.getPendingUploads(EntityType.NOTE).single().operation)
         }
 
@@ -70,7 +74,8 @@ class DatabaseSyncMetadataServiceTest {
             val reopened = service(dao, "owner", "https://first.example")
             assertEquals(captured.operationId, reopened.getPendingUploads(EntityType.NOTE).single().operationId)
             reopened.enqueuePending("note", EntityType.NOTE, PendingOperation.DELETE)
-            kotlin.test.assertNotEquals(captured.operationId, reopened.getPendingUploads(EntityType.NOTE).single().operationId)
+            kotlin.test
+                .assertNotEquals(captured.operationId, reopened.getPendingUploads(EntityType.NOTE).single().operationId)
         }
 
     @Test
@@ -83,7 +88,8 @@ class DatabaseSyncMetadataServiceTest {
             val captured = first.getPendingUploads(EntityType.NOTE).single()
             first.enqueuePending("note", EntityType.NOTE, PendingOperation.DELETE)
             second.enqueuePending("note", EntityType.NOTE, PendingOperation.UPDATE)
-            kotlin.test.assertFalse(second.settleIfCurrent(EntityType.NOTE, captured, Instant.fromEpochMilliseconds(10), 1))
+            kotlin.test
+                .assertFalse(second.settleIfCurrent(EntityType.NOTE, captured, Instant.fromEpochMilliseconds(10), 1))
             assertEquals(PendingOperation.DELETE, first.getPendingUploads(EntityType.NOTE).single().operation)
             assertEquals(PendingOperation.UPDATE, second.getPendingUploads(EntityType.NOTE).single().operation)
         }
@@ -208,9 +214,15 @@ class DatabaseSyncMetadataServiceTest {
             assertEquals(PendingOperation.DELETE, service.getPendingUploads(EntityType.DRAFT).single().operation)
 
             service.enqueueRepairIfAbsent("repaired", EntityType.DRAFT, expectedServerVersion = 2L)
-            assertEquals(2L, service.getPendingUploads(EntityType.DRAFT).single { it.entityId == "repaired" }.expectedServerVersion)
+            assertEquals(
+                2L,
+                service.getPendingUploads(EntityType.DRAFT).single { it.entityId == "repaired" }.expectedServerVersion,
+            )
             service.enqueuePending("repaired", EntityType.DRAFT, PendingOperation.UPDATE)
-            assertEquals(null, service.getPendingUploads(EntityType.DRAFT).single { it.entityId == "repaired" }.expectedServerVersion)
+            assertEquals(
+                null,
+                service.getPendingUploads(EntityType.DRAFT).single { it.entityId == "repaired" }.expectedServerVersion,
+            )
             service.enqueuePending("repaired", EntityType.DRAFT, PendingOperation.DELETE)
             assertEquals(
                 PendingOperation.DELETE,
@@ -323,7 +335,9 @@ class DatabaseSyncMetadataServiceTest {
             serverOrigin: String,
             entityType: String,
         ): SyncCursorEntity? =
-            cursors.firstOrNull { it.ownerId == ownerId && it.serverOrigin == serverOrigin && it.entityType == entityType }
+            cursors.firstOrNull {
+                it.ownerId == ownerId && it.serverOrigin == serverOrigin && it.entityType == entityType
+            }
 
         override suspend fun getLegacyCursor(
             serverOrigin: String,
@@ -332,7 +346,8 @@ class DatabaseSyncMetadataServiceTest {
 
         override suspend fun upsertCursor(cursor: SyncCursorEntity) {
             cursors.removeAll {
-                it.ownerId == cursor.ownerId && it.serverOrigin == cursor.serverOrigin && it.entityType == cursor.entityType
+                it.ownerId == cursor.ownerId && it.serverOrigin == cursor.serverOrigin &&
+                    it.entityType == cursor.entityType
             }
             cursors += cursor
         }
@@ -363,14 +378,17 @@ class DatabaseSyncMetadataServiceTest {
         ): List<PendingUploadEntity> {
             if (ownerId.isNotEmpty()) typeReads++
             if (ownerId.isNotEmpty()) typeReadGate?.also { typeReadGate = null }?.await()
-            return pendingRows.filter { it.ownerId == ownerId && it.serverOrigin == serverOrigin && it.entityType == entityType }
+            return pendingRows.filter {
+                it.ownerId == ownerId && it.serverOrigin == serverOrigin && it.entityType == entityType
+            }
         }
 
         override suspend fun hasPendingOfType(
             ownerId: String,
             serverOrigin: String,
             entityType: String,
-        ): Boolean = pendingRows.any { it.ownerId == ownerId && it.serverOrigin == serverOrigin && it.entityType == entityType }
+        ): Boolean =
+            pendingRows.any { it.ownerId == ownerId && it.serverOrigin == serverOrigin && it.entityType == entityType }
 
         override suspend fun getLegacyPendingByType(
             serverOrigin: String,
@@ -384,7 +402,8 @@ class DatabaseSyncMetadataServiceTest {
             entityId: String,
         ): PendingUploadEntity? =
             pendingRows.firstOrNull {
-                it.ownerId == ownerId && it.serverOrigin == serverOrigin && it.entityType == entityType && it.entityId == entityId
+                it.ownerId == ownerId && it.serverOrigin == serverOrigin && it.entityType == entityType &&
+                    it.entityId == entityId
             }
 
         override suspend fun getAllPending(): List<PendingUploadEntity> = pendingRows.toList()
@@ -448,7 +467,8 @@ class DatabaseSyncMetadataServiceTest {
             entityId: String,
         ) {
             pendingRows.removeAll {
-                it.ownerId == ownerId && it.serverOrigin == serverOrigin && it.entityType == entityType && it.entityId == entityId
+                it.ownerId == ownerId && it.serverOrigin == serverOrigin && it.entityType == entityType &&
+                    it.entityId == entityId
             }
             publish()
         }
@@ -474,7 +494,8 @@ class DatabaseSyncMetadataServiceTest {
         override fun observePending(
             ownerId: String,
             serverOrigin: String,
-        ): Flow<List<PendingUploadEntity>> = rows.map { all -> all.filter { it.ownerId == ownerId && it.serverOrigin == serverOrigin } }
+        ): Flow<List<PendingUploadEntity>> =
+            rows.map { all -> all.filter { it.ownerId == ownerId && it.serverOrigin == serverOrigin } }
 
         override suspend fun incrementRetryCount(
             ownerId: String,
@@ -487,7 +508,9 @@ class DatabaseSyncMetadataServiceTest {
             serverOrigin: String,
             entityType: String,
         ) {
-            pendingRows.removeAll { it.ownerId.isEmpty() && it.serverOrigin == serverOrigin && it.entityType == entityType }
+            pendingRows.removeAll {
+                it.ownerId.isEmpty() && it.serverOrigin == serverOrigin && it.entityType == entityType
+            }
             publish()
         }
     }

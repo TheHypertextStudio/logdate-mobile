@@ -86,21 +86,28 @@ class CapturedPhotoFitTest(
                     val bounds = onNodeWithContentDescription("Captured photo").fetchSemanticsNode().boundsInRoot
                     val sample = bounds.topCenter.copy(y = bounds.top + bounds.height * 0.06f)
                     val color = onRoot().captureToImage().toPixelMap()[sample.x.toInt(), sample.y.toInt()]
-                    abs(color.red - 136f / 255) < 0.02f && abs(color.green - 136f / 255) < 0.02f && abs(color.blue - 136f / 255) < 0.02f
+                    abs(color.red - 136f / 255) < 0.02f && abs(color.green - 136f / 255) < 0.02f &&
+                        abs(color.blue - 136f / 255) < 0.02f
                 }
                 for (size in listOf(400 to 760, 600 to 600, 760 to 400, 320 to 260)) {
                     runOnIdle { viewport = size }
                     waitForIdle()
                     val snapshot = onRoot().captureToImage()
                     System.getProperty("logdate.media.test.evidence")?.let { output ->
-                        val destination = File(output, "photo-${sourceWidth}x$sourceHeight-${size.first}x${size.second}.png")
+                        val destination =
+                            File(output, "photo-${sourceWidth}x$sourceHeight-${size.first}x${size.second}.png")
                         destination.parentFile.mkdirs()
                         Image.makeFromBitmap(snapshot.asSkiaBitmap()).use { rendered ->
-                            requireNotNull(rendered.encodeToData()).use { encoded -> destination.writeBytes(encoded.bytes) }
+                            requireNotNull(rendered.encodeToData()).use { encoded ->
+                                destination.writeBytes(encoded.bytes)
+                            }
                         }
                     }
                     val points = snapshot.toPixelMap().fiducialCenters()
-                    assertTrue(points.all { it != null }, "All four original-image fiducials must remain visible at $size: $points")
+                    assertTrue(
+                        points.all { it != null },
+                        "All four original-image fiducials must remain visible at $size: $points",
+                    )
                     val red = points[0]!!
                     val green = points[1]!!
                     val blue = points[2]!!
@@ -108,7 +115,10 @@ class CapturedPhotoFitTest(
                     val dy = abs(blue.second - red.second)
                     val aspect = sourceWidth.toFloat() / sourceHeight
                     // Each rasterized marker center has at most one pixel of rounding uncertainty.
-                    assertTrue(abs(dx - aspect * dy) <= 1f + aspect, "Decoded photo must preserve its aspect ratio at $size: ${dx / dy}")
+                    assertTrue(
+                        abs(dx - aspect * dy) <= 1f + aspect,
+                        "Decoded photo must preserve its aspect ratio at $size: ${dx / dy}",
+                    )
                 }
             }
         } finally {

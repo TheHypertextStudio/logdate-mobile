@@ -69,12 +69,14 @@ object WidgetRenders {
                 minWidth = width
                 minHeight = height
             }
-        val remoteViews = runBlocking { widget.composeForPreview(context, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN, info) }
+        val remoteViews =
+            runBlocking { widget.composeForPreview(context, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN, info) }
         // A widget with several preview sizes gets one layout per size, and the host picks the one
         // for its own size, as a launcher's does. RemoteViews.apply on a plain view always picks the
         // smallest. A host takes its direction from its window; a detached one defaults to
         // left-to-right, so it is set to the configuration's direction.
-        val host = AppWidgetHostView(context).apply { layoutDirection = context.resources.configuration.layoutDirection }
+        val host =
+            AppWidgetHostView(context).apply { layoutDirection = context.resources.configuration.layoutDirection }
         host.layoutAt(width, height)
         host.updateAppWidget(remoteViews)
         val margin = (MARGIN_DP * density).roundToInt()

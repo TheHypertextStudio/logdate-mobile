@@ -119,17 +119,31 @@ public object DagCborCodec {
     private fun encodeArray(array: JsonArray): ByteArray =
         encodeHead(MAJOR_TYPE_ARRAY, array.size.toLong()) + array.map(::encodeJsonElement).flatten()
 
-    private fun encodeByteString(bytes: ByteArray): ByteArray = encodeHead(MAJOR_TYPE_BYTE_STRING, bytes.size.toLong()) + bytes
+    private fun encodeByteString(bytes: ByteArray): ByteArray =
+        encodeHead(MAJOR_TYPE_BYTE_STRING, bytes.size.toLong()) + bytes
 
     private fun encodeLink(cid: Cid): ByteArray =
         encodeHead(MAJOR_TYPE_TAG, CID_LINK_TAG) + encodeByteString(byteArrayOf(CID_LINK_LEAD_BYTE) + cid.toBytes())
 
     private fun encodePrimitive(primitive: JsonPrimitive): ByteArray =
         when {
-            primitive.isString -> encodeText(primitive.content)
-            primitive.booleanOrNull != null -> byteArrayOf(if (primitive.booleanOrNull == true) TRUE_SIMPLE_VALUE else FALSE_SIMPLE_VALUE)
-            primitive.longOrNull != null -> encodeLong(primitive.content.toLong())
-            else -> error("Unsupported DAG-CBOR primitive: ${primitive.content}")
+            primitive.isString -> {
+                encodeText(primitive.content)
+            }
+
+            primitive.booleanOrNull != null -> {
+                byteArrayOf(
+                    if (primitive.booleanOrNull == true) TRUE_SIMPLE_VALUE else FALSE_SIMPLE_VALUE,
+                )
+            }
+
+            primitive.longOrNull != null -> {
+                encodeLong(primitive.content.toLong())
+            }
+
+            else -> {
+                error("Unsupported DAG-CBOR primitive: ${primitive.content}")
+            }
         }
 
     private fun encodeText(value: String): ByteArray {
@@ -162,11 +176,31 @@ public object DagCborCodec {
     ): ByteArray {
         require(value >= 0L) { "CBOR values must be non-negative" }
         return when {
-            value < SMALL_VALUE_THRESHOLD -> byteArrayOf(((majorType shl MAJOR_TYPE_SHIFT) or value.toInt()).toByte())
-            value <= UBYTE_MAX -> byteArrayOf(((majorType shl MAJOR_TYPE_SHIFT) or ONE_BYTE_INFO).toByte(), value.toByte())
-            value <= USHORT_MAX -> byteArrayOf(((majorType shl MAJOR_TYPE_SHIFT) or TWO_BYTE_INFO).toByte()) + encodeBigEndian(value, 2)
-            value <= UINT_MAX -> byteArrayOf(((majorType shl MAJOR_TYPE_SHIFT) or FOUR_BYTE_INFO).toByte()) + encodeBigEndian(value, 4)
-            else -> byteArrayOf(((majorType shl MAJOR_TYPE_SHIFT) or EIGHT_BYTE_INFO).toByte()) + encodeBigEndian(value, 8)
+            value < SMALL_VALUE_THRESHOLD -> {
+                byteArrayOf(((majorType shl MAJOR_TYPE_SHIFT) or value.toInt()).toByte())
+            }
+
+            value <= UBYTE_MAX -> {
+                byteArrayOf(
+                    ((majorType shl MAJOR_TYPE_SHIFT) or ONE_BYTE_INFO).toByte(),
+                    value.toByte(),
+                )
+            }
+
+            value <= USHORT_MAX -> {
+                byteArrayOf(((majorType shl MAJOR_TYPE_SHIFT) or TWO_BYTE_INFO).toByte()) +
+                    encodeBigEndian(value, 2)
+            }
+
+            value <= UINT_MAX -> {
+                byteArrayOf(((majorType shl MAJOR_TYPE_SHIFT) or FOUR_BYTE_INFO).toByte()) +
+                    encodeBigEndian(value, 4)
+            }
+
+            else -> {
+                byteArrayOf(((majorType shl MAJOR_TYPE_SHIFT) or EIGHT_BYTE_INFO).toByte()) +
+                    encodeBigEndian(value, 8)
+            }
         }
     }
 

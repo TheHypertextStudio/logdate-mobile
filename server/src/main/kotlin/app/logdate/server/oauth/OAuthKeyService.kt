@@ -163,7 +163,10 @@ class OAuthKeyService(
         return KeySnapshot(
             active = activeKey,
             publishedKeys = listOf(activeKey.jwk) + accepted.map { it.first },
-            verificationKeys = (listOf(activeKey.jwk to activeKey.publicKey) + accepted).associate { (jwk, key) -> jwk.kid to key },
+            verificationKeys =
+                (listOf(activeKey.jwk to activeKey.publicKey) + accepted).associate { (jwk, key) ->
+                    jwk.kid to key
+                },
             loadedAt = now,
         )
     }
@@ -185,7 +188,8 @@ class OAuthKeyService(
     }
 
     private fun publicJwkAndKey(publicKeySpki: String): Pair<JsonWebKey, PublicKey> {
-        val publicKey = KeyFactory.getInstance(KEY_ALGORITHM).generatePublic(X509EncodedKeySpec(Base64.decode(publicKeySpki)))
+        val publicKey =
+            KeyFactory.getInstance(KEY_ALGORITHM).generatePublic(X509EncodedKeySpec(Base64.decode(publicKeySpki)))
         return buildJwk(publicKey as ECPublicKey) to publicKey
     }
 
@@ -287,7 +291,8 @@ data class OAuthKeyRotationPolicy(
 
         /** Reads [maxKeyAge] from [MAX_AGE_DAYS_ENV], at least one day. */
         fun fromEnvironment(readEnv: (String) -> String? = System::getenv): OAuthKeyRotationPolicy {
-            val days = readEnv(MAX_AGE_DAYS_ENV)?.trim()?.toIntOrNull()?.coerceAtLeast(1) ?: return OAuthKeyRotationPolicy()
+            val days =
+                readEnv(MAX_AGE_DAYS_ENV)?.trim()?.toIntOrNull()?.coerceAtLeast(1) ?: return OAuthKeyRotationPolicy()
             return OAuthKeyRotationPolicy(maxKeyAge = days.days)
         }
     }

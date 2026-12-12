@@ -36,7 +36,8 @@ class EnrichMarkLocationUseCaseTest {
     private val now = Instant.parse("2026-10-10T23:00:00Z")
     private val marks = FakeMarks()
     private val history = RoundTripLocationHistoryRepository()
-    private val preferences = DefaultWatchPreferencesRepository(StampedPreferenceStore(FakeKeyValueStorage(), PeerRole.PHONE))
+    private val preferences =
+        DefaultWatchPreferencesRepository(StampedPreferenceStore(FakeKeyValueStorage(), PeerRole.PHONE))
     private val enrich =
         EnrichMarkLocationUseCase(
             marks = marks,
@@ -170,7 +171,12 @@ class EnrichMarkLocationUseCaseTest {
         userId = "user",
         deviceId = "phone",
         timestamp = capturedAt + offset,
-        location = Location(latitude = latitude, longitude = LONGITUDE, altitude = LocationAltitude(10.0, AltitudeUnit.METERS)),
+        location =
+            Location(
+                latitude = latitude,
+                longitude = LONGITUDE,
+                altitude = LocationAltitude(10.0, AltitudeUnit.METERS),
+            ),
         confidence = 0.9f,
         isGenuine = isGenuine,
         accuracyMeters = accuracy,
@@ -204,7 +210,8 @@ class EnrichMarkLocationUseCaseTest {
             return mark
         }
 
-        override fun observeOpenMarks(): Flow<List<MarkedMoment>> = flowOf(marks.values.filter { it.state == MarkState.OPEN })
+        override fun observeOpenMarks(): Flow<List<MarkedMoment>> =
+            flowOf(marks.values.filter { it.state == MarkState.OPEN })
 
         override suspend fun getMark(id: Uuid): MarkedMoment? = marks[id]
 

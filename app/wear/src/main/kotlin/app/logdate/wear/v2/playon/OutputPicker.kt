@@ -81,8 +81,9 @@ class SystemOutputPicker(
         context.packageManager
             .queryIntentActivities(outputSwitcherIntent(), PackageManager.ResolveInfoFlags.of(0L))
             .mapNotNull { it.activityInfo }
-            .firstOrNull { info -> info.applicationInfo != null && info.applicationInfo.flags and SYSTEM_APP_FLAGS != 0 }
-            ?.let { info -> ComponentName(info.packageName, info.name) }
+            .firstOrNull { info ->
+                info.applicationInfo != null && info.applicationInfo.flags and SYSTEM_APP_FLAGS != 0
+            }?.let { info -> ComponentName(info.packageName, info.name) }
 
     private fun resolves(intent: Intent): Boolean =
         context.packageManager.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0L)).isNotEmpty()

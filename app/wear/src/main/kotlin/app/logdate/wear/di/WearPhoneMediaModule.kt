@@ -48,7 +48,9 @@ val wearPhoneMediaModule =
                 notes = get(),
                 cache = get(),
                 storage = get(),
-                request = { peer, path, payload -> koin.get<LinkedDataLayerTransportV2> { parametersOf(peer) }.request(path, payload) },
+                request = { peer, path, payload ->
+                    koin.get<LinkedDataLayerTransportV2> { parametersOf(peer) }.request(path, payload)
+                },
                 source = { peer -> koin.get<GoogleMediaRangeSource> { parametersOf(peer) } },
                 supported = { peer ->
                     peers.isCurrent(peer) &&
@@ -106,7 +108,8 @@ val wearPhoneMediaModule =
                 get<FeatureFlagStore>().observe(FeatureFlag.WATCH_EXPERIENCE_V2),
                 get<StampedPreferenceStore>().observe().map { state ->
                     WatchAudioDownloadPolicy.fromStored(
-                        SharedPreferenceKey.AudioDownloadPolicy.read(state[SharedPreferenceKey.AudioDownloadPolicy.name]),
+                        SharedPreferenceKey.AudioDownloadPolicy
+                            .read(state[SharedPreferenceKey.AudioDownloadPolicy.name]),
                     )
                 },
             )
@@ -124,7 +127,9 @@ val wearPhoneMediaModule =
                 enabled = { flags.isEnabled(FeatureFlag.WATCH_EXPERIENCE_V2) },
                 managed = { note -> peers.current()?.let { note.uid.toString() in members.read(it).entries } ?: false },
                 ownedRecording = { note ->
-                    files.filePath(note.mediaRef)?.let { files.refFor(it)?.collection == MediaCollection.Recordings && File(it).isFile }
+                    files.filePath(note.mediaRef)?.let {
+                        files.refFor(it)?.collection == MediaCollection.Recordings && File(it).isFile
+                    }
                         ?: false
                 },
                 prepare = { note -> withContext(Dispatchers.IO) { media.prepare(note) } },

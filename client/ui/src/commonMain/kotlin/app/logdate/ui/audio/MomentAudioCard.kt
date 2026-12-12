@@ -87,7 +87,10 @@ fun MomentAudioCard(
     val excerpt = remember(transcript) { transcript?.let(::buildTranscriptExcerpt)?.text }
     val isTranscribing = audio.noteId?.let(transcriptionState.isTranscriptionInProgress) ?: false
     val transcriptStatus = audio.noteId?.let(transcriptionState.getTranscriptionStatus)
-    val retryTranscription: (() -> Unit)? = audio.noteId?.let { noteId -> { transcriptionState.requestTranscription(noteId) } }
+    val retryTranscription: (() -> Unit)? =
+        audio.noteId?.let { noteId ->
+            { transcriptionState.requestTranscription(noteId) }
+        }
 
     // What the mini player and lock screen show. The transcript's opening sentence identifies a
     // recording far better than the generic title this used to carry.

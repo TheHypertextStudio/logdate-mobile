@@ -22,7 +22,9 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.serialization.json.Json
 
-internal suspend fun PasskeyApiClient.requestCheckUsernameAvailability(username: String): Result<UsernameAvailabilityData> =
+internal suspend fun PasskeyApiClient.requestCheckUsernameAvailability(
+    username: String,
+): Result<UsernameAvailabilityData> =
     try {
         val baseUrl = getBaseUrl()
         val response = httpClient.get("$baseUrl$AUTH_PATH/signup/username/$username/available")
@@ -38,7 +40,9 @@ internal suspend fun PasskeyApiClient.requestCheckUsernameAvailability(username:
         Result.failure(requestFailure("Failed to check username availability", e))
     }
 
-internal suspend fun PasskeyApiClient.requestBeginAccountCreation(request: BeginAccountCreationRequest): Result<BeginAccountCreationData> =
+internal suspend fun PasskeyApiClient.requestBeginAccountCreation(
+    request: BeginAccountCreationRequest,
+): Result<BeginAccountCreationData> =
     try {
         val baseUrl = getBaseUrl()
         val response =
@@ -99,7 +103,9 @@ internal suspend fun PasskeyApiClient.requestCompleteAccountCreation(
         Result.failure(requestFailure("Failed to complete account creation", e))
     }
 
-internal suspend fun PasskeyApiClient.requestBeginAuthentication(request: BeginAuthenticationRequest): Result<BeginAuthenticationData> =
+internal suspend fun PasskeyApiClient.requestBeginAuthentication(
+    request: BeginAuthenticationRequest,
+): Result<BeginAuthenticationData> =
     try {
         val baseUrl = getBaseUrl()
         val response =

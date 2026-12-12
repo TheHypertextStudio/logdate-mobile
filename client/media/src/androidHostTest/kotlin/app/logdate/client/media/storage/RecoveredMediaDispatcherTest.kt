@@ -31,7 +31,11 @@ class RecoveredMediaDispatcherTest {
                         val operations = AtomicInteger()
 
                         fun requireBackground() {
-                            assertNotEquals(mainThread, Thread.currentThread(), "Original verification must not block Main")
+                            assertNotEquals(
+                                mainThread,
+                                Thread.currentThread(),
+                                "Original verification must not block Main",
+                            )
                             operations.incrementAndGet()
                         }
                         val media =
@@ -63,9 +67,23 @@ class RecoveredMediaDispatcherTest {
                                     }
                                 }
                             }
-                        assertTrue(media.isRecoveredOriginal("logdate-media://library/original.jpg", StoredMediaReferences.Unchanged))
-                        assertEquals(6, operations.get(), "Existence, metadata, opening, both reads, and closing must run off Main")
-                        assertEquals(mainThread, Thread.currentThread(), "Verification must return to its caller's context")
+                        assertTrue(
+                            media
+                                .isRecoveredOriginal(
+                                    "logdate-media://library/original.jpg",
+                                    StoredMediaReferences.Unchanged,
+                                ),
+                        )
+                        assertEquals(
+                            6,
+                            operations.get(),
+                            "Existence, metadata, opening, both reads, and closing must run off Main",
+                        )
+                        assertEquals(
+                            mainThread,
+                            Thread.currentThread(),
+                            "Verification must return to its caller's context",
+                        )
                     }
                 } finally {
                     Dispatchers.resetMain()

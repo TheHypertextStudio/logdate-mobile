@@ -195,19 +195,21 @@ class AndroidMediaClaimFenceTest {
             val directory = root.resolve("media-reclamation").also { it.mkdirs() }
             val path = directory.resolve(".claims.lock").toPath()
             try {
-                FileChannel.open(path, StandardOpenOption.CREATE, StandardOpenOption.READ, StandardOpenOption.WRITE).use { channel ->
-                    channel.lock().use {
-                        val started = CompletableDeferred<Unit>()
-                        val claim =
-                            async {
-                                started.complete(Unit)
-                                AndroidMediaClaimFence(root).withClaim { true }
-                            }
-                        started.await()
-                        assertNull(withTimeoutOrNull(100) { claim.await() })
-                        withTimeout(5_000) { claim.cancelAndJoin() }
+                FileChannel
+                    .open(path, StandardOpenOption.CREATE, StandardOpenOption.READ, StandardOpenOption.WRITE)
+                    .use { channel ->
+                        channel.lock().use {
+                            val started = CompletableDeferred<Unit>()
+                            val claim =
+                                async {
+                                    started.complete(Unit)
+                                    AndroidMediaClaimFence(root).withClaim { true }
+                                }
+                            started.await()
+                            assertNull(withTimeoutOrNull(100) { claim.await() })
+                            withTimeout(5_000) { claim.cancelAndJoin() }
+                        }
                     }
-                }
                 assertTrue(withTimeout(5_000) { AndroidMediaClaimFence(root).withClaim { true } })
             } finally {
                 root.deleteRecursively()

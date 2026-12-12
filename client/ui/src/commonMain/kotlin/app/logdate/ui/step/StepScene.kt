@@ -70,13 +70,20 @@ internal fun StepWithScene(
     val safeDrawing = WindowInsets.safeDrawing
     SubcomposeLayout(modifier) { constraints ->
         val systemTop = if (fillsWindow) safeDrawing.getTop(this).toFloat() else 0f
-        val body = subcompose(SceneSlot.Step) { Box(Modifier.fillMaxSize(), content = step) }.first().measure(constraints)
+        val body =
+            subcompose(SceneSlot.Step) { Box(Modifier.fillMaxSize(), content = step) }.first().measure(constraints)
         val words = body.between(WordsTop, WordsBottom, WordsStart, WordsEnd)
         val actions = if (reachesActions) body.between(ActionsTop, ActionsBottom, ActionsStart, ActionsEnd) else null
         // A scene is drawn around the words, so a step that has not said where they are has none.
         val layer =
             words?.let {
-                val bounds = StepSceneBounds(Size(body.width.toFloat(), body.height.toFloat()), it, actions ?: Rect.Zero, systemTop)
+                val bounds =
+                    StepSceneBounds(
+                        Size(body.width.toFloat(), body.height.toFloat()),
+                        it,
+                        actions ?: Rect.Zero,
+                        systemTop,
+                    )
                 subcompose(SceneSlot.Scene) { Box(Modifier.fillMaxSize()) { scene(bounds) } }
                     .first()
                     .measure(Constraints.fixed(body.width, body.height))

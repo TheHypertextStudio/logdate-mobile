@@ -37,7 +37,9 @@ internal fun ExportNote.toJournalNote(
                     lastUpdated = updatedAt,
                     mediaRef = resolvedMediaRef ?: return null,
                     caption = caption.orEmpty(),
-                    presentation = PhotoPresentation.entries.firstOrNull { it.name == photoPresentation } ?: PhotoPresentation.EdgeToEdge,
+                    presentation =
+                        PhotoPresentation.entries.firstOrNull { it.name == photoPresentation }
+                            ?: PhotoPresentation.EdgeToEdge,
                     timeZoneId = timeZone,
                     syncVersion = syncVersion,
                     location = location,
@@ -51,7 +53,9 @@ internal fun ExportNote.toJournalNote(
                     lastUpdated = updatedAt,
                     mediaRef = resolvedMediaRef ?: return null,
                     caption = caption.orEmpty(),
-                    presentation = PhotoPresentation.entries.firstOrNull { it.name == photoPresentation } ?: PhotoPresentation.EdgeToEdge,
+                    presentation =
+                        PhotoPresentation.entries.firstOrNull { it.name == photoPresentation }
+                            ?: PhotoPresentation.EdgeToEdge,
                     timeZoneId = timeZone,
                     syncVersion = syncVersion,
                     location = location,
@@ -79,7 +83,9 @@ internal fun ExportNote.toJournalNote(
                 null
             }
         } ?: return null
-    return note.withCapturedOn(CaptureDevice.fromWireName(capturedOn)).withCapturedDuring(CaptureActivity.fromWireName(capturedDuring))
+    return note
+        .withCapturedOn(CaptureDevice.fromWireName(capturedOn))
+        .withCapturedDuring(CaptureActivity.fromWireName(capturedDuring))
 }
 
 private fun ExportNote.toTextNote(
@@ -114,7 +120,9 @@ private fun ExportNote.toHandwritingNote(
 private fun ArchiveNoteLocation.toNoteLocation() =
     NoteLocation(
         coordinates =
-            coordinates?.let { NoteCoordinates(it.latitude, it.longitude, it.altitudeMeters, it.accuracyMeters?.toFloat()) },
+            coordinates?.let {
+                NoteCoordinates(it.latitude, it.longitude, it.altitudeMeters, it.accuracyMeters?.toFloat())
+            },
         place = place?.let { NotePlace(Uuid.parse(it.id), it.name, it.latitude, it.longitude) },
     )
 

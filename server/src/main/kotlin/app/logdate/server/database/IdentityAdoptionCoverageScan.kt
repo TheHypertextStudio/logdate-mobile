@@ -44,7 +44,10 @@ internal class IdentityAdoptionCoverageScan(
 
     fun read(): IdentityAdoptionCoverage {
         for (kind in IdentityAdoptionSourceKind.entries) scan(kind)
-        stagingCheck(rows.count("identity_adoption_source_mappings", "copy_generation") == count, IdentityAdoptionStagingFailure.CONFLICT)
+        stagingCheck(
+            rows.count("identity_adoption_source_mappings", "copy_generation") == count,
+            IdentityAdoptionStagingFailure.CONFLICT,
+        )
         val records = rows.verifyTargets(targets, media)
         val originCoverage = origins.finish(authority.activeRepositoryRecords(census.repository))
         stagingCheck(
@@ -116,15 +119,22 @@ internal class IdentityAdoptionCoverageScan(
         val selected: List<IdentityAdoptionStagedRecord> =
             request.targets.map { target ->
                 val record = rows.target(target.rkey)
-                stagingCheck(record != null && record.targetDigest == target.digest, IdentityAdoptionStagingFailure.CONFLICT)
+                stagingCheck(
+                    record != null && record.targetDigest == target.digest,
+                    IdentityAdoptionStagingFailure.CONFLICT,
+                )
                 requireNotNull(record)
             }
         origins.require(request, selected)
-        val referenced = request.disposition != IdentityAdoptionDisposition.RETAINED_HISTORY || rows.hasReferences(request.source)
+        val referenced =
+            request.disposition != IdentityAdoptionDisposition.RETAINED_HISTORY || rows.hasReferences(request.source)
         val repositoryRoles = if (kind == IdentityAdoptionSourceKind.REPO_BLOCK) roles[item.key.single()] else null
         val retired =
             authority.retainsSource(kind, item) ||
-                (kind == IdentityAdoptionSourceKind.REPO_BLOCK && authority.retainsRepositoryBlock(item.key.single(), census.repository))
+                (
+                    kind == IdentityAdoptionSourceKind.REPO_BLOCK &&
+                        authority.retainsRepositoryBlock(item.key.single(), census.repository)
+                )
         IdentityAdoptionMappingPolicy.final(request, item, selected, referenced, repositoryRoles, retired)
         request.targets.forEach { targets += it.rkey }
         media += request.media

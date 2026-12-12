@@ -49,7 +49,10 @@ fun AndroidAssistantsContent(
 ) {
     AssistantPage(navigationIcon = { BackButton(onBack) }) {
         item(key = "header") {
-            Column(Modifier.fillMaxWidth().padding(bottom = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Column(
+                Modifier.fillMaxWidth().padding(bottom = Spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
                 Text(
                     stringResource(Res.string.android_assistants_title),
                     style = MaterialTheme.typography.headlineLargeEmphasized,
@@ -80,9 +83,15 @@ fun androidAssistantsSummary(capabilities: Set<AssistantCapability>): String {
     if (capabilities.isEmpty()) return stringResource(Res.string.android_assistants_off)
     val seen =
         listOfNotNull(
-            stringResource(Res.string.android_assistants_entries).takeIf { AssistantCapability.READ_MEMORIES in capabilities },
-            stringResource(Res.string.android_assistants_places).takeIf { AssistantCapability.READ_PLACES in capabilities },
-            stringResource(Res.string.android_assistants_people).takeIf { AssistantCapability.READ_PEOPLE in capabilities },
+            stringResource(Res.string.android_assistants_entries).takeIf {
+                AssistantCapability.READ_MEMORIES in capabilities
+            },
+            stringResource(Res.string.android_assistants_places).takeIf {
+                AssistantCapability.READ_PLACES in capabilities
+            },
+            stringResource(Res.string.android_assistants_people).takeIf {
+                AssistantCapability.READ_PEOPLE in capabilities
+            },
         )
     val sees =
         when (seen.size) {
@@ -91,6 +100,9 @@ fun androidAssistantsSummary(capabilities: Set<AssistantCapability>): String {
             2 -> stringResource(Res.string.android_assistants_sees_two, seen[0], seen[1])
             else -> stringResource(Res.string.android_assistants_sees_three, seen[0], seen[1], seen[2])
         }
-    val starts = stringResource(Res.string.android_assistants_starts).takeIf { AssistantCapability.START_CAPTURE in capabilities }
+    val starts =
+        stringResource(Res.string.android_assistants_starts).takeIf {
+            AssistantCapability.START_CAPTURE in capabilities
+        }
     return listOfNotNull(sees, starts).joinToString(" · ")
 }

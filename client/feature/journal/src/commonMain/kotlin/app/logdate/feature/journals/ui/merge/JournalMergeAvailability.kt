@@ -10,7 +10,11 @@ import kotlinx.coroutines.flow.combine
 internal fun journalMergeAvailability(
     flags: FeatureFlagStore,
     config: LogDateConfigRepository,
-) = combine(flags.observe(FeatureFlag.JOURNAL_MERGE), config.backendUrl, config.serverDescriptor) { enabled, backendUrl, descriptor ->
+) = combine(flags.observe(FeatureFlag.JOURNAL_MERGE), config.backendUrl, config.serverDescriptor) {
+    enabled,
+    backendUrl,
+    descriptor,
+    ->
     enabled && serverSupportsJournalMerge(backendUrl, descriptor)
 }
 

@@ -91,7 +91,13 @@ class AfterSaveController(
         if (!feelingSaver.save(feeling)) return false
         feelingsJob?.cancel()
         mutableWindow.update { current ->
-            if (current == null || current.noteId != window.noteId) current else current.copy(feelingsOffered = false, feeling = feeling)
+            if (current == null ||
+                current.noteId != window.noteId
+            ) {
+                current
+            } else {
+                current.copy(feelingsOffered = false, feeling = feeling)
+            }
         }
         return true
     }

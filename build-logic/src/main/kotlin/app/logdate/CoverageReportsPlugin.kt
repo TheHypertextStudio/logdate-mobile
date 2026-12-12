@@ -124,7 +124,8 @@ private fun registerFeatureCoverageReport(project: Project) {
             phone.layout.buildDirectory.file("outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec"),
         )
         classDirectories.setFrom(
-            wear.layout.buildDirectory.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes").map { classes ->
+            wear.layout.buildDirectory.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes").map {
+                classes ->
                 project.fileTree(classes) {
                     include(
                         "app/logdate/wear/playback/PhoneSyncedAudioResolver*.class",
@@ -144,7 +145,9 @@ private fun registerFeatureCoverageReport(project: Project) {
                 }
             },
             media.layout.buildDirectory.dir("classes/kotlin/android/main").map { classes ->
-                project.fileTree(classes) { include("app/logdate/client/media/audio/AndroidAudioPlaybackManager*.class") }
+                project.fileTree(classes) {
+                    include("app/logdate/client/media/audio/AndroidAudioPlaybackManager*.class")
+                }
             },
         )
         sourceDirectories.setFrom(
@@ -156,7 +159,11 @@ private fun registerFeatureCoverageReport(project: Project) {
 
         reports {
             xml.required.set(true)
-            xml.outputLocation.set(project.layout.buildDirectory.file("reports/jacoco/featureCoverageReport/featureCoverageReport.xml"))
+            xml.outputLocation
+                .set(
+                    project.layout.buildDirectory
+                        .file("reports/jacoco/featureCoverageReport/featureCoverageReport.xml"),
+                )
             html.required.set(true)
             html.outputLocation.set(project.layout.buildDirectory.dir("reports/jacoco/featureCoverageReport/html"))
             csv.required.set(false)
@@ -166,7 +173,9 @@ private fun registerFeatureCoverageReport(project: Project) {
         doFirst {
             val missing = executionFiles.files.filterNot { it.exists() }
             if (missing.isNotEmpty()) {
-                throw GradleException("Missing JaCoCo execution data for feature coverage: " + missing.joinToString { it.absolutePath })
+                throw GradleException(
+                    "Missing JaCoCo execution data for feature coverage: " + missing.joinToString { it.absolutePath },
+                )
             }
         }
     }
@@ -183,7 +192,8 @@ private fun registerMediaAndroidTestCoverageReport(project: Project) {
         val media = project.project(":client:media")
         val coverageFiles =
             project.files(
-                app.layout.buildDirectory.file("outputs/managed_device_code_coverage/debug/largeScreenTabletApi35/coverage.ec"),
+                app.layout.buildDirectory
+                    .file("outputs/managed_device_code_coverage/debug/largeScreenTabletApi35/coverage.ec"),
                 app.layout.buildDirectory.file(
                     "intermediates/managed_device_code_coverage/debugAndroidTest/largeScreenTabletApi35DebugAndroidTest/coverage.ec",
                 ),
@@ -203,10 +213,12 @@ private fun registerMediaAndroidTestCoverageReport(project: Project) {
         reports {
             xml.required.set(true)
             xml.outputLocation.set(
-                project.layout.buildDirectory.file("reports/jacoco/mediaAndroidTestCoverageReport/mediaAndroidTestCoverageReport.xml"),
+                project.layout.buildDirectory
+                    .file("reports/jacoco/mediaAndroidTestCoverageReport/mediaAndroidTestCoverageReport.xml"),
             )
             html.required.set(true)
-            html.outputLocation.set(project.layout.buildDirectory.dir("reports/jacoco/mediaAndroidTestCoverageReport/html"))
+            html.outputLocation
+                .set(project.layout.buildDirectory.dir("reports/jacoco/mediaAndroidTestCoverageReport/html"))
             csv.required.set(false)
         }
 

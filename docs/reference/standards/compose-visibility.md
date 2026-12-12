@@ -10,12 +10,12 @@ expressive motion scheme.
 
 ## Choose a primitive
 
-| The UI                                           | Use                                     |
-| ------------------------------------------------ | --------------------------------------- |
-| shows and hides on a Boolean                     | `Presence(visible = shown) { ... }`     |
-| shows while a value exists (error, selection)    | `Presence(value = error) { e -> ... }`  |
+| The UI                                                               | Use                                                                         |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| shows and hides on a Boolean                                         | `Presence(visible = shown) { ... }`                                         |
+| shows while a value exists (error, selection)                        | `Presence(value = error) { e -> ... }`                                      |
 | replaces other UI (loading/content/error, empty/filled, icon states) | `ContentSwap(targetState = state, contentKey = { it::class }) { s -> ... }` |
-| never changes while on screen                    | `@StaticBranch(StaticBranchReason.X)`   |
+| never changes while on screen                                        | `@StaticBranch(StaticBranchReason.X)`                                       |
 
 - `Presence` grows and shrinks vertically by default, so siblings in a column move smoothly. Pass
   `axis = PresenceAxis.Horizontal` in a row, and `axis = PresenceAxis.None` for an overlay in a `Box`
@@ -67,12 +67,12 @@ effects spring, and keep a recorded `GraphicsLayer` of a removed child so it fad
 
 `@StaticBranch` accepts a branch only for inputs that cannot change while the UI is on screen:
 
-| Reason            | Example                                                     |
-| ----------------- | ----------------------------------------------------------- |
-| `OptionalSlot`    | `if (onDelete != null)` for a callback the caller fixes     |
-| `Platform`        | an OS version, or whether the device has a camera           |
-| `Inspection`      | `LocalInspectionMode.current`                               |
-| `Navigation`      | route registration in a navigation graph builder            |
+| Reason            | Example                                                      |
+| ----------------- | ------------------------------------------------------------ |
+| `OptionalSlot`    | `if (onDelete != null)` for a callback the caller fixes      |
+| `Platform`        | an OS version, or whether the device has a camera            |
+| `Inspection`      | `LocalInspectionMode.current`                                |
+| `Navigation`      | route registration in a navigation graph builder             |
 | `LayoutStructure` | a posture or pane count, where the workspace owns the reflow |
 
 `config/compose/static-branch-budget.txt` caps each reason. Raising a cap is a reviewed decision:

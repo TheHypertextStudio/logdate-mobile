@@ -38,9 +38,10 @@ class AndroidAudioRouteRepository(
     private val _outputDevices = MutableStateFlow(buildOutputState())
     private var requestedInputId = _inputDevices.value.selectedDeviceId
     private val inputRequests =
-        MutableSharedFlow<String?>(replay = 1, extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST).apply {
-            tryEmit(requestedInputId)
-        }
+        MutableSharedFlow<String?>(replay = 1, extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+            .apply {
+                tryEmit(requestedInputId)
+            }
     private val routeStateLock = Any()
     private var recordingActive = false
     private var routedInputId: String? = null
@@ -140,7 +141,9 @@ class AndroidAudioRouteRepository(
             .filter { it.isSource && isMicrophoneInputType(it.type) }
             .map { it.toMediaDeviceUiState(MediaDeviceKind.AUDIO_INPUT) }
 
-    private fun buildInputState(microphones: List<MediaDeviceUiState> = microphoneDevices()): MediaDeviceSelectionUiState =
+    private fun buildInputState(
+        microphones: List<MediaDeviceUiState> = microphoneDevices(),
+    ): MediaDeviceSelectionUiState =
         MediaDeviceSelectionResolver.resolveAudioInput(
             devices = microphones,
             preferredDeviceId = AndroidAudioRouteDevices.getPreferredInputDeviceId(appContext),
@@ -166,7 +169,8 @@ object AndroidAudioRouteDevices {
     private const val KEY_OUTPUT_DEVICE_ID = "preferred_output_device_id"
 
     /** The shared preferences the route selection is persisted in. */
-    fun routePreferences(context: Context) = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    fun routePreferences(context: Context) =
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     fun getPreferredInputDeviceId(context: Context): String? =
         context

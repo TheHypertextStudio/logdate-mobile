@@ -61,7 +61,10 @@ class BackupPartUploadTest {
 
                         path.endsWith("/complete") -> {
                             completeBody = request.body.toByteArray().decodeToString()
-                            json("""{"id":"backup-1","createdAt":1,"sizeBytes":${archive.size}}""", HttpStatusCode.Created)
+                            json(
+                                """{"id":"backup-1","createdAt":1,"sizeBytes":${archive.size}}""",
+                                HttpStatusCode.Created,
+                            )
                         }
 
                         else -> {
@@ -70,7 +73,12 @@ class BackupPartUploadTest {
                     }
                 }
 
-            val result = client.uploadBackupFile("access-token", BackupUploadFileRequest("device-1", "{}", path, archive.size.toLong()))
+            val result =
+                client
+                    .uploadBackupFile(
+                        "access-token",
+                        BackupUploadFileRequest("device-1", "{}", path, archive.size.toLong()),
+                    )
 
             assertEquals(archive.size.toLong(), result.getOrThrow().sizeBytes)
             assertEquals(listOf(0, 1, 2), parts.keys.sorted())
@@ -98,7 +106,10 @@ class BackupPartUploadTest {
 
                         request.url.encodedPath.endsWith("/backups") -> {
                             multipart = request.body is MultiPartFormDataContent
-                            json("""{"id":"backup-1","createdAt":1,"sizeBytes":${archive.size}}""", HttpStatusCode.Created)
+                            json(
+                                """{"id":"backup-1","createdAt":1,"sizeBytes":${archive.size}}""",
+                                HttpStatusCode.Created,
+                            )
                         }
 
                         else -> {
@@ -107,7 +118,11 @@ class BackupPartUploadTest {
                     }
                 }
 
-            client.uploadBackupFile("access-token", BackupUploadFileRequest("device-1", "{}", path, archive.size.toLong())).getOrThrow()
+            client
+                .uploadBackupFile(
+                    "access-token",
+                    BackupUploadFileRequest("device-1", "{}", path, archive.size.toLong()),
+                ).getOrThrow()
 
             assertTrue(multipart)
         }
@@ -130,7 +145,10 @@ class BackupPartUploadTest {
                             attempts[index] = attempt
                             request.body.toByteArray()
                             if (index == 1 && attempt == 1) {
-                                respond("""{"code":"SERVER_BUSY","message":"busy"}""", HttpStatusCode.ServiceUnavailable)
+                                respond(
+                                    """{"code":"SERVER_BUSY","message":"busy"}""",
+                                    HttpStatusCode.ServiceUnavailable,
+                                )
                             } else {
                                 respond("", HttpStatusCode.NoContent)
                             }
@@ -146,7 +164,11 @@ class BackupPartUploadTest {
                     }
                 }
 
-            client.uploadBackupFile("access-token", BackupUploadFileRequest("device-1", "{}", path, archive.size.toLong())).getOrThrow()
+            client
+                .uploadBackupFile(
+                    "access-token",
+                    BackupUploadFileRequest("device-1", "{}", path, archive.size.toLong()),
+                ).getOrThrow()
 
             assertEquals(mapOf(0 to 1, 1 to 2, 2 to 1), attempts.toMap())
         }
@@ -179,19 +201,26 @@ class BackupPartUploadTest {
                     }
                 }
 
-            val result = client.uploadBackupFile("access-token", BackupUploadFileRequest("device-1", "{}", path, archive.size.toLong()))
+            val result =
+                client
+                    .uploadBackupFile(
+                        "access-token",
+                        BackupUploadFileRequest("device-1", "{}", path, archive.size.toLong()),
+                    )
 
             assertTrue(result.isFailure)
             assertEquals(400, (result.exceptionOrNull() as CloudApiException).statusCode)
             assertTrue(abandoned)
         }
 
-    private fun startBody(partCount: Int) = """{"uploadId":"upload-1","partSizeBytes":$partSize,"partCount":$partCount}"""
+    private fun startBody(partCount: Int) =
+        """{"uploadId":"upload-1","partSizeBytes":$partSize,"partCount":$partCount}"""
 
     private fun MockRequestHandleScope.json(
         body: String,
         status: HttpStatusCode = HttpStatusCode.OK,
-    ): HttpResponseData = respond(body, status, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
+    ): HttpResponseData =
+        respond(body, status, headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()))
 
     private fun withArchive(block: suspend (Path) -> Unit) =
         runTest {
@@ -204,8 +233,11 @@ class BackupPartUploadTest {
             }
         }
 
-    private fun client(handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData): LogDateCloudApiClient {
-        val httpClient = HttpClient(MockEngine(handler)) { install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) } }
+    private fun client(
+        handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
+    ): LogDateCloudApiClient {
+        val httpClient =
+            HttpClient(MockEngine(handler)) { install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) } }
         return LogDateCloudApiClient(FixedConfig(baseUrl), httpClient)
     }
 

@@ -104,7 +104,12 @@ class IosExportLauncher(
     ): Boolean {
         when (progress) {
             ArchiveExportProgress.Starting -> {
-                updateProgress(ExportProgressInfo(isActive = true, message = Res.string.export_progress_archive_starting.toUiText()))
+                updateProgress(
+                    ExportProgressInfo(
+                        isActive = true,
+                        message = Res.string.export_progress_archive_starting.toUiText(),
+                    ),
+                )
             }
 
             is ArchiveExportProgress.InProgress -> {

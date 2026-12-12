@@ -256,7 +256,8 @@ private fun WatchDiagnosticsReady(
         if (current.allClear()) {
             val summary =
                 if (current.watchVersion != null && current.phoneVersion != null) {
-                    val versionLine = stringResource(Res.string.watch_companion_versions, current.watchVersion, current.phoneVersion)
+                    val versionLine =
+                        stringResource(Res.string.watch_companion_versions, current.watchVersion, current.phoneVersion)
                     "${stringResource(Res.string.watch_v2_diagnostics_all_passed_summary, current.steps.size)}\n$versionLine"
                 } else {
                     stringResource(Res.string.watch_v2_diagnostics_all_passed_summary, current.steps.size)
@@ -286,7 +287,11 @@ private fun WatchDiagnosticsReady(
                 title = stringResource(Res.string.watch_v2_diagnostics),
                 onBack = onBack,
                 actions = {
-                    ContentSwap(targetState = busy, contentAlignment = Alignment.Center, label = "watch_diagnostics_refresh") { checking ->
+                    ContentSwap(
+                        targetState = busy,
+                        contentAlignment = Alignment.Center,
+                        label = "watch_diagnostics_refresh",
+                    ) { checking ->
                         if (checking) {
                             LoadingIndicator(
                                 modifier = Modifier.padding(end = Spacing.md).size(20.dp),
@@ -508,7 +513,9 @@ private fun WatchDiagnosticRow(
 
 @Composable
 private fun DiagnosticStatusBadge(outcome: WatchDiagnosticOutcome) {
-    ContentSwap(targetState = outcome, contentAlignment = Alignment.Center, label = "watch_diagnostic_badge") { shownOutcome ->
+    ContentSwap(targetState = outcome, contentAlignment = Alignment.Center, label = "watch_diagnostic_badge") {
+        shownOutcome,
+        ->
         when (shownOutcome) {
             WatchDiagnosticOutcome.PASSED -> {
                 Icon(

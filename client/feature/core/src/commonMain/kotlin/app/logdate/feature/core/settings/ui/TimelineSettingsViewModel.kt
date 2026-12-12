@@ -74,7 +74,9 @@ class TimelineSettingsViewModel(
                     throw cancelled
                 } catch (error: Exception) {
                     Napier.w("Could not read day schedule preferences", error)
-                    mutableState.update { it.copy(preferences = DaySchedulePreferencesState.Unavailable(it.preferences.values)) }
+                    mutableState.update {
+                        it.copy(preferences = DaySchedulePreferencesState.Unavailable(it.preferences.values))
+                    }
                 }
             }
     }

@@ -42,12 +42,18 @@ public class LexiconRecordValidator(
         val definition = registry.resolve(LexiconReference(collection, MAIN_DEFINITION_NAME))
         val schema =
             definition?.record?.takeIf { definition.type == LexiconType.RECORD }
-                ?: return LexiconValidationResult(listOf(LexiconValidationIssue("", notARecordType(collection, definition?.type))))
+                ?: return LexiconValidationResult(
+                    listOf(LexiconValidationIssue("", notARecordType(collection, definition?.type))),
+                )
         val issues = mutableListOf<LexiconValidationIssue>()
         record[TYPE_KEY]?.let { type ->
             val name = type.stringOrNull()
             if (name != collection.toString()) {
-                issues += LexiconValidationIssue(TYPE_KEY, "${name ?: type.display()} doesn't match the collection $collection")
+                issues +=
+                    LexiconValidationIssue(
+                        TYPE_KEY,
+                        "${name ?: type.display()} doesn't match the collection $collection",
+                    )
             }
         }
         Check(issues).value("", record, schema)
@@ -63,18 +69,57 @@ public class LexiconRecordValidator(
             field: LexiconField,
         ) {
             when (field.type) {
-                LexiconType.OBJECT -> objectValue(path, value, field)
-                LexiconType.STRING -> stringValue(path, value, field)
-                LexiconType.INTEGER -> integerValue(path, value, field)
-                LexiconType.BOOLEAN -> booleanValue(path, value, field)
-                LexiconType.ARRAY -> arrayValue(path, value, field)
-                LexiconType.BLOB -> blobValue(path, value, field)
-                LexiconType.BYTES -> bytesValue(path, value, field)
-                LexiconType.CID_LINK -> if (value.singleString(LINK_KEY) == null) report(path, "not a valid content link")
-                LexiconType.UNKNOWN -> if (value !is JsonObject) report(path, "expected an object")
-                LexiconType.REF -> refValue(path, value, requireNotNull(field.reference))
-                LexiconType.UNION -> unionValue(path, value, field)
-                else -> Unit
+                LexiconType.OBJECT -> {
+                    objectValue(path, value, field)
+                }
+
+                LexiconType.STRING -> {
+                    stringValue(path, value, field)
+                }
+
+                LexiconType.INTEGER -> {
+                    integerValue(path, value, field)
+                }
+
+                LexiconType.BOOLEAN -> {
+                    booleanValue(path, value, field)
+                }
+
+                LexiconType.ARRAY -> {
+                    arrayValue(path, value, field)
+                }
+
+                LexiconType.BLOB -> {
+                    blobValue(path, value, field)
+                }
+
+                LexiconType.BYTES -> {
+                    bytesValue(path, value, field)
+                }
+
+                LexiconType.CID_LINK -> {
+                    if (value.singleString(LINK_KEY) ==
+                        null
+                    ) {
+                        report(path, "not a valid content link")
+                    }
+                }
+
+                LexiconType.UNKNOWN -> {
+                    if (value !is JsonObject) report(path, "expected an object")
+                }
+
+                LexiconType.REF -> {
+                    refValue(path, value, requireNotNull(field.reference))
+                }
+
+                LexiconType.UNION -> {
+                    unionValue(path, value, field)
+                }
+
+                else -> {
+                    Unit
+                }
             }
         }
 
@@ -116,7 +161,9 @@ public class LexiconRecordValidator(
             field: LexiconField,
         ) {
             val primitive = value as? JsonPrimitive
-            val number = primitive?.takeUnless { it.isString }?.content?.toLongOrNull() ?: return report(path, "expected an integer")
+            val number =
+                primitive?.takeUnless { it.isString }?.content?.toLongOrNull()
+                    ?: return report(path, "expected an integer")
             field.minimum?.let { if (number < it) report(path, "less than the minimum of $it") }
             field.maximum?.let { if (number > it) report(path, "more than the maximum of $it") }
             closedValues(path, primitive, field)
@@ -156,7 +203,13 @@ public class LexiconRecordValidator(
             field.minLength?.let { if (value.size < it) report(path, "fewer than $it items") }
             val items = field.items ?: return
             value.forEachIndexed { index, item ->
-                if (item == JsonNull) report("$path[$index]", "null isn't allowed") else value("$path[$index]", item, items)
+                if (item ==
+                    JsonNull
+                ) {
+                    report("$path[$index]", "null isn't allowed")
+                } else {
+                    value("$path[$index]", item, items)
+                }
             }
         }
 
@@ -188,7 +241,9 @@ public class LexiconRecordValidator(
             field: LexiconField,
         ) {
             val decoded =
-                value.singleString(BYTES_KEY)?.let { encoded -> runCatching { bytesBase64.decode(encoded) }.getOrNull() }
+                value.singleString(BYTES_KEY)?.let { encoded ->
+                    runCatching { bytesBase64.decode(encoded) }.getOrNull()
+                }
                     ?: return report(path, "not valid bytes")
             byteLength(path, decoded.size.toLong(), field)
         }
@@ -207,7 +262,9 @@ public class LexiconRecordValidator(
             value: JsonElement,
             reference: LexiconReference,
         ) {
-            val target = registry.resolve(reference) ?: return report(path, "the schema refers to ${reference.label}, which isn't known")
+            val target =
+                registry.resolve(reference)
+                    ?: return report(path, "the schema refers to ${reference.label}, which isn't known")
             value(path, value, if (target.type == LexiconType.RECORD) requireNotNull(target.record) else target.asField)
         }
 
@@ -251,7 +308,8 @@ private fun JsonElement.display(): String = if (this is JsonPrimitive && isStrin
 private fun mimeMatches(
     pattern: String,
     mimeType: String,
-): Boolean = pattern == "*/*" || pattern == mimeType || (pattern.endsWith("/*") && mimeType.startsWith(pattern.dropLast(1)))
+): Boolean =
+    pattern == "*/*" || pattern == mimeType || (pattern.endsWith("/*") && mimeType.startsWith(pattern.dropLast(1)))
 
 private val uriPattern = Regex("^[A-Za-z][A-Za-z0-9+.-]*:\\S+$")
 private val cidPattern = Regex("^[A-Za-z0-9+=]{8,256}$")
@@ -345,7 +403,8 @@ private fun extendsCharacter(codePoint: Int): Boolean =
         else -> false
     }
 
-private val markCategories = setOf(CharCategory.NON_SPACING_MARK, CharCategory.ENCLOSING_MARK, CharCategory.COMBINING_SPACING_MARK)
+private val markCategories =
+    setOf(CharCategory.NON_SPACING_MARK, CharCategory.ENCLOSING_MARK, CharCategory.COMBINING_SPACING_MARK)
 
 // commonMain has no String.codePointAt.
 private fun codePointAt(

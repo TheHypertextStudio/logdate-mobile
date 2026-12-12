@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='UTF-8'?>
-<SmellBaseline>
-  <ManuallySuppressedIssues/>
-  <CurrentIssues>
-    <ID>LongMethod:OnboardingRoute.kt:@Suppress("ktlint:standard:function-naming") fun EntryProviderScope&lt;NavKey>.onboardingEntries</ID>
-  </CurrentIssues>
-</SmellBaseline>

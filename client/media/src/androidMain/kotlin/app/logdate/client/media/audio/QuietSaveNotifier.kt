@@ -17,7 +17,12 @@ class QuietSaveNotifier(
     fun saved(draftId: Uuid) {
         try {
             val manager = context.getSystemService(NotificationManager::class.java)
-            val channel = NotificationChannel(CHANNEL, context.getString(R.string.quiet_save_title), NotificationManager.IMPORTANCE_LOW)
+            val channel =
+                NotificationChannel(
+                    CHANNEL,
+                    context.getString(R.string.quiet_save_title),
+                    NotificationManager.IMPORTANCE_LOW,
+                )
             channel.setSound(null, null)
             channel.enableVibration(false)
             manager.createNotificationChannel(channel)

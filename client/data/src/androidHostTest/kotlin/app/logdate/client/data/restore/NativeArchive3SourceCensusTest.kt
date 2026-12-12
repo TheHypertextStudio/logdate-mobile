@@ -31,7 +31,9 @@ class NativeArchive3SourceCensusTest {
                 preferencesOf(key to """{"localDeletionIds":["22222222-2222-2222-2222-222222222222"]}"""),
             ),
         )
-        assertFalse(NativeArchive3SourceCensus.hasOnlyEmptyDraftState(preferencesOf(key to """{"futureReceipt":true}""")))
+        assertFalse(
+            NativeArchive3SourceCensus.hasOnlyEmptyDraftState(preferencesOf(key to """{"futureReceipt":true}""")),
+        )
         assertFalse(
             NativeArchive3SourceCensus.hasOnlyEmptyDraftState(
                 preferencesOf(stringPreferencesKey("editor_drafts_native_unparsed_1") to "unreadable"),
@@ -197,7 +199,10 @@ class NativeArchive3SourceCensusTest {
             database.execSQL("INSERT INTO text_notes VALUES (NULL, NULL, NULL, 'handwriting')")
             assertEquals(setOf("noteCaptureDevice"), NativeArchive3SourceCensus.unrepresentedNoteFields(database))
             database.execSQL("INSERT INTO text_notes VALUES (NULL, NULL, NULL, 'future-format')")
-            assertEquals(setOf("noteCaptureDevice", "noteContentFormat"), NativeArchive3SourceCensus.unrepresentedNoteFields(database))
+            assertEquals(
+                setOf("noteCaptureDevice", "noteContentFormat"),
+                NativeArchive3SourceCensus.unrepresentedNoteFields(database),
+            )
             database.execSQL("INSERT INTO audio_notes VALUES (NULL, 'future-activity', NULL)")
             database.execSQL("INSERT INTO video_notes VALUES (NULL, NULL, '{\"future\":true}', 'Framed')")
             database.execSQL("INSERT INTO image_notes VALUES (NULL, NULL, NULL, 'FuturePresentation')")
@@ -207,7 +212,13 @@ class NativeArchive3SourceCensusTest {
             )
             database.execSQL("INSERT INTO video_notes VALUES (NULL, NULL, NULL, 'FuturePresentation')")
             assertEquals(
-                setOf("noteCaptureDevice", "noteContentFormat", "noteCaptureActivity", "imagePresentation", "videoPresentation"),
+                setOf(
+                    "noteCaptureDevice",
+                    "noteContentFormat",
+                    "noteCaptureActivity",
+                    "imagePresentation",
+                    "videoPresentation",
+                ),
                 NativeArchive3SourceCensus.unrepresentedNoteFields(database),
             )
         } finally {
@@ -287,12 +298,20 @@ class NativeArchive3SourceCensusTest {
             database.execSQL("INSERT INTO user_places VALUES ('a', NULL)")
             assertEquals(emptySet(), NativeArchive3SourceCensus.unrepresentedLocationFields(database))
             assertEquals(emptySet(), NativeArchive3SourceCensus.unrepresentedPlaceFields(database))
-            database.execSQL("INSERT INTO location_logs (capture_pipeline, capture_source) VALUES ('FUTURE_PIPELINE', 'FUTURE_SOURCE')")
+            database
+                .execSQL(
+                    "INSERT INTO location_logs (capture_pipeline, capture_source) VALUES ('FUTURE_PIPELINE', 'FUTURE_SOURCE')",
+                )
             assertEquals(
                 setOf("locationCapturePipeline", "locationCaptureSource"),
                 NativeArchive3SourceCensus.unrepresentedLocationFields(database),
             )
-            for (column in listOf("provider", "speed_accuracy_mps", "vertical_accuracy_meters", "elapsed_realtime_nanos")) {
+            for (column in listOf(
+                "provider",
+                "speed_accuracy_mps",
+                "vertical_accuracy_meters",
+                "elapsed_realtime_nanos",
+            )) {
                 database.execSQL("DELETE FROM location_logs")
                 database.execSQL(
                     "INSERT INTO location_logs (capture_pipeline, capture_source, $column) VALUES ('HIGH_DETAIL', 'PASSIVE_UPDATE', '1')",
@@ -377,7 +396,13 @@ class NativeArchive3SourceCensusTest {
                     .callback(
                         object : SupportSQLiteOpenHelper.Callback(1) {
                             override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
-                                for (table in listOf("text_notes", "image_notes", "audio_notes", "video_notes", "journal_content_links")) {
+                                for (table in listOf(
+                                    "text_notes",
+                                    "image_notes",
+                                    "audio_notes",
+                                    "video_notes",
+                                    "journal_content_links",
+                                )) {
                                     db.execSQL("CREATE TABLE $table (deletedAt INTEGER)")
                                 }
                             }
@@ -419,7 +444,10 @@ class NativeArchive3SourceCensusTest {
                                 for (table in listOf("text_notes", "image_notes", "audio_notes", "video_notes")) {
                                     db.execSQL("CREATE TABLE $table (uid TEXT NOT NULL)")
                                 }
-                                db.execSQL("CREATE TABLE journal_content_links (journal_id TEXT NOT NULL, content_id TEXT NOT NULL)")
+                                db
+                                    .execSQL(
+                                        "CREATE TABLE journal_content_links (journal_id TEXT NOT NULL, content_id TEXT NOT NULL)",
+                                    )
                             }
 
                             override fun onUpgrade(
@@ -505,12 +533,19 @@ class NativeArchive3SourceCensusTest {
                 .jsonObject
                 .getValue("identityHash")
                 .jsonPrimitive.content
-        assertEquals(identity, NativeArchive3SourceCensus.REVIEWED_ROOM_IDENTITY, "Review ${newest.name} in NativeArchive3SourceCensus")
+        assertEquals(
+            identity,
+            NativeArchive3SourceCensus.REVIEWED_ROOM_IDENTITY,
+            "Review ${newest.name} in NativeArchive3SourceCensus",
+        )
     }
 
     @Test
     fun `sync records block transfer exactly as they did in preferences`() {
-        assertEquals(emptySet(), NativeArchive3SourceCensus.unsupportedPopulatedTables(mapOf("journals" to 1L, "sync_records" to 40L)))
+        assertEquals(
+            emptySet(),
+            NativeArchive3SourceCensus.unsupportedPopulatedTables(mapOf("journals" to 1L, "sync_records" to 40L)),
+        )
         listOf(
             "sync_media_ref_v2_5:owner18:https://a.example:photo",
             "sync_retry_NOTE_n1",

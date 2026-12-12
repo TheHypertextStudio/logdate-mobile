@@ -283,7 +283,8 @@ class CloudAccountOnboardingViewModelTest {
         runTest {
             val passkeys = FakePasskeyAccountRepository()
             val discovery = FakeServerDiscoveryClient()
-            val viewModel = buildViewModel(isEmailVerificationAvailable = false, passkeyRepo = passkeys, discovery = discovery)
+            val viewModel =
+                buildViewModel(isEmailVerificationAvailable = false, passkeyRepo = passkeys, discovery = discovery)
             advanceUntilIdle()
 
             viewModel.signInWithPasskey("alex")
@@ -298,7 +299,8 @@ class CloudAccountOnboardingViewModelTest {
         runTest {
             val passkeys = FakePasskeyAccountRepository()
             val discovery = FakeServerDiscoveryClient()
-            val viewModel = buildViewModel(isEmailVerificationAvailable = false, passkeyRepo = passkeys, discovery = discovery)
+            val viewModel =
+                buildViewModel(isEmailVerificationAvailable = false, passkeyRepo = passkeys, discovery = discovery)
             advanceUntilIdle()
 
             viewModel.signInWithPasskey("alex@journal.example.com")
@@ -316,7 +318,8 @@ class CloudAccountOnboardingViewModelTest {
         runTest {
             val passkeys = FakePasskeyAccountRepository()
             val discovery = FakeServerDiscoveryClient()
-            val viewModel = buildViewModel(isEmailVerificationAvailable = false, passkeyRepo = passkeys, discovery = discovery)
+            val viewModel =
+                buildViewModel(isEmailVerificationAvailable = false, passkeyRepo = passkeys, discovery = discovery)
             advanceUntilIdle()
 
             viewModel.signInWithPasskey("alex.logdate.app")
@@ -335,13 +338,17 @@ class CloudAccountOnboardingViewModelTest {
         runTest {
             val passkeys = FakePasskeyAccountRepository()
             val discovery = FakeServerDiscoveryClient(unreachable = setOf("https://journal.example.com"))
-            val viewModel = buildViewModel(isEmailVerificationAvailable = false, passkeyRepo = passkeys, discovery = discovery)
+            val viewModel =
+                buildViewModel(isEmailVerificationAvailable = false, passkeyRepo = passkeys, discovery = discovery)
             advanceUntilIdle()
 
             viewModel.signInWithPasskey("alex@journal.example.com")
             advanceUntilIdle()
 
-            assertTrue(passkeys.signInAttempts.isEmpty(), "the passkey was asked for although the server did not answer")
+            assertTrue(
+                passkeys.signInAttempts.isEmpty(),
+                "the passkey was asked for although the server did not answer",
+            )
             assertFalse(viewModel.uiState.value.isSigningIn)
             assertTrue(viewModel.uiState.value.errorMessage != null, "nothing says the server could not be used")
         }
@@ -350,17 +357,26 @@ class CloudAccountOnboardingViewModelTest {
     fun `opening sign-in while LogDate Cloud is down shows no error until the person signs in`() =
         runTest {
             val passkeys = FakePasskeyAccountRepository()
-            val discovery = FakeServerDiscoveryClient(unreachable = setOf(DefaultLogDateConfigRepository.DEFAULT_BACKEND_URL))
-            val viewModel = buildViewModel(isEmailVerificationAvailable = false, passkeyRepo = passkeys, discovery = discovery)
+            val discovery =
+                FakeServerDiscoveryClient(unreachable = setOf(DefaultLogDateConfigRepository.DEFAULT_BACKEND_URL))
+            val viewModel =
+                buildViewModel(isEmailVerificationAvailable = false, passkeyRepo = passkeys, discovery = discovery)
             viewModel.setInitialStep(OnboardingStep.SignIn)
             advanceUntilIdle()
 
-            assertEquals(null, viewModel.uiState.value.errorMessage, "an error greeted the person before they did anything")
+            assertEquals(
+                null,
+                viewModel.uiState.value.errorMessage,
+                "an error greeted the person before they did anything",
+            )
 
             viewModel.signInWithPasskey("alex")
             advanceUntilIdle()
 
-            assertTrue(passkeys.signInAttempts.isEmpty(), "the passkey was asked for although the server did not answer")
+            assertTrue(
+                passkeys.signInAttempts.isEmpty(),
+                "the passkey was asked for although the server did not answer",
+            )
             assertTrue(viewModel.uiState.value.errorMessage != null, "nothing says the server could not be used")
         }
 
@@ -368,8 +384,10 @@ class CloudAccountOnboardingViewModelTest {
     fun `signing in checks LogDate Cloud again and continues once it answers`() =
         runTest {
             val passkeys = FakePasskeyAccountRepository()
-            val discovery = FakeServerDiscoveryClient(unreachable = setOf(DefaultLogDateConfigRepository.DEFAULT_BACKEND_URL))
-            val viewModel = buildViewModel(isEmailVerificationAvailable = false, passkeyRepo = passkeys, discovery = discovery)
+            val discovery =
+                FakeServerDiscoveryClient(unreachable = setOf(DefaultLogDateConfigRepository.DEFAULT_BACKEND_URL))
+            val viewModel =
+                buildViewModel(isEmailVerificationAvailable = false, passkeyRepo = passkeys, discovery = discovery)
             viewModel.setInitialStep(OnboardingStep.SignIn)
             advanceUntilIdle()
 
@@ -444,7 +462,8 @@ class CloudAccountOnboardingViewModelTest {
     private class FakeEmailVerificationManager : EmailVerificationManager {
         override val isSupported: Boolean = true
 
-        override suspend fun verifyEmail(accessToken: String): EmailVerificationOutcome = EmailVerificationOutcome.Unsupported
+        override suspend fun verifyEmail(accessToken: String): EmailVerificationOutcome =
+            EmailVerificationOutcome.Unsupported
     }
 
     private class FakeSessionStorage : SessionStorage {
@@ -465,7 +484,8 @@ class CloudAccountOnboardingViewModelTest {
 
         override suspend fun isPlatformAuthenticatorAvailable(): Boolean = true
 
-        override suspend fun registerPasskey(options: PasskeyRegistrationOptions): Result<String> = Result.failure(NotImplementedError())
+        override suspend fun registerPasskey(options: PasskeyRegistrationOptions): Result<String> =
+            Result.failure(NotImplementedError())
 
         override suspend fun authenticateWithPasskey(options: PasskeyAuthenticationOptions): Result<String> =
             Result.failure(NotImplementedError())
@@ -673,9 +693,11 @@ class CloudAccountOnboardingViewModelTest {
         override suspend fun updateDisplayName(displayName: String): Result<LogDateProfile> =
             Result.success(LogDateProfile(displayName = displayName))
 
-        override suspend fun updateBirthday(birthday: Instant?): Result<LogDateProfile> = Result.success(LogDateProfile())
+        override suspend fun updateBirthday(birthday: Instant?): Result<LogDateProfile> =
+            Result.success(LogDateProfile())
 
-        override suspend fun updateProfilePhoto(profilePhotoUri: String?): Result<LogDateProfile> = Result.success(LogDateProfile())
+        override suspend fun updateProfilePhoto(profilePhotoUri: String?): Result<LogDateProfile> =
+            Result.success(LogDateProfile())
 
         override suspend fun updateBio(
             bio: String?,
@@ -719,21 +741,26 @@ class CloudAccountOnboardingViewModelTest {
         override suspend fun checkUsernameAvailability(username: String): Result<UsernameAvailabilityData> =
             Result.failure(NotImplementedError())
 
-        override suspend fun beginAccountCreation(request: BeginAccountCreationRequest): Result<BeginAccountCreationData> =
-            Result.failure(NotImplementedError())
+        override suspend fun beginAccountCreation(
+            request: BeginAccountCreationRequest,
+        ): Result<BeginAccountCreationData> = Result.failure(NotImplementedError())
 
-        override suspend fun completeAccountCreation(request: CompleteAccountCreationRequest): Result<CompleteAccountCreationData> =
-            Result.failure(NotImplementedError())
+        override suspend fun completeAccountCreation(
+            request: CompleteAccountCreationRequest,
+        ): Result<CompleteAccountCreationData> = Result.failure(NotImplementedError())
 
         override suspend fun beginAuthentication(request: BeginAuthenticationRequest): Result<BeginAuthenticationData> =
             Result.failure(NotImplementedError())
 
-        override suspend fun completeAuthentication(request: CompleteAuthenticationRequest): Result<CompleteAuthenticationData> =
+        override suspend fun completeAuthentication(
+            request: CompleteAuthenticationRequest,
+        ): Result<CompleteAuthenticationData> = Result.failure(NotImplementedError())
+
+        override suspend fun getAccountInfo(accessToken: String): Result<LogDateAccount> =
             Result.failure(NotImplementedError())
 
-        override suspend fun getAccountInfo(accessToken: String): Result<LogDateAccount> = Result.failure(NotImplementedError())
-
-        override suspend fun getEntitlement(accessToken: String): Result<EntitlementResponse> = Result.failure(NotImplementedError())
+        override suspend fun getEntitlement(accessToken: String): Result<EntitlementResponse> =
+            Result.failure(NotImplementedError())
 
         override suspend fun updateAccountProfile(
             accessToken: String,
@@ -760,10 +787,12 @@ class CloudAccountOnboardingViewModelTest {
             challenge: String,
         ): Result<Unit> = Result.failure(NotImplementedError())
 
-        override suspend fun beginRestoreSignIn(): Result<BeginAuthenticationData> = Result.failure(NotImplementedError())
-
-        override suspend fun completeRestoreSignIn(request: CompleteAuthenticationRequest): Result<CompleteAuthenticationData> =
+        override suspend fun beginRestoreSignIn(): Result<BeginAuthenticationData> =
             Result.failure(NotImplementedError())
+
+        override suspend fun completeRestoreSignIn(
+            request: CompleteAuthenticationRequest,
+        ): Result<CompleteAuthenticationData> = Result.failure(NotImplementedError())
 
         override suspend fun deleteAccount(accessToken: String): Result<Unit> = Result.failure(NotImplementedError())
     }

@@ -41,11 +41,15 @@ class HistoryOwnerAdoptionDaoTest {
                 records.upsert(row("old", "elsewhere", "outside"))
                 records.upsert(row("foreign", "origin", "foreign"))
                 adoption.adopt("old", "new", "origin", "device") { it.copy(ownerId = "new", payload = "rewritten") }
-                val owners = database.locationHistoryDao().getAllLocationHistory().associate { it.sampleId to it.userId }
+                val owners =
+                    database.locationHistoryDao().getAllLocationHistory().associate { it.sampleId to it.userId }
                 assertEquals("new", owners["owned"])
                 assertEquals("old", owners["other-device"])
                 assertEquals("foreign", owners["foreign"])
-                assertEquals(1, database.locationActivityDao().getPage("new", "device", Instant.DISTANT_PAST, "", 10).size)
+                assertEquals(
+                    1,
+                    database.locationActivityDao().getPage("new", "device", Instant.DISTANT_PAST, "", 10).size,
+                )
                 assertNull(records.record("old", "origin", "one"))
                 assertEquals("rewritten", records.record("new", "origin", "one")?.payload)
                 assertTrue(records.record("old", "elsewhere", "outside") != null)

@@ -43,7 +43,8 @@ class ReminderDayClaims(
                 if (current.claim.day > claim.day) return@withLock false
                 if (current.claim.day == claim.day) {
                     if (current.claim == claim && current.phase == Phase.RESERVED) return@withLock true
-                    val phoneWinsPendingRace = current.phase == Phase.PENDING && role == PeerRole.WATCH && claim.role == PeerRole.PHONE
+                    val phoneWinsPendingRace =
+                        current.phase == Phase.PENDING && role == PeerRole.WATCH && claim.role == PeerRole.PHONE
                     if (!phoneWinsPendingRace) return@withLock false
                 }
             }

@@ -90,7 +90,11 @@ class PlatformTokenContinuityTest {
             if (explicitLogin) {
                 vault.saveExplicitSession(refreshed)
             } else {
-                vault.replaceSessionIfCurrent(requireNotNull(vault.getOriginBoundSession()), refreshed.copy(accessToken = "newest-access"))
+                vault
+                    .replaceSessionIfCurrent(
+                        requireNotNull(vault.getOriginBoundSession()),
+                        refreshed.copy(accessToken = "newest-access"),
+                    )
             }
             release.complete(Unit)
             refreshing.await()

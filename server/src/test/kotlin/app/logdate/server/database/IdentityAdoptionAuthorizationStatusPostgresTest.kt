@@ -59,7 +59,14 @@ class IdentityAdoptionAuthorizationStatusPostgresTest {
                 authorize()
             }
             if (scenario == Scenario.FENCED || scenario == Scenario.CANCELED) {
-                val action = if (scenario == Scenario.FENCED) IdentityAdoptionAction.HOLD else IdentityAdoptionAction.CANCEL
+                val action =
+                    if (scenario ==
+                        Scenario.FENCED
+                    ) {
+                        IdentityAdoptionAction.HOLD
+                    } else {
+                        IdentityAdoptionAction.CANCEL
+                    }
                 val digest = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
                 val ticket = assertNotNull(actions.issue(operation, action, digest, clock.now()))
                 assertIs<IdentityAdoptionOutcome.Accepted<IdentityAdoptionOperation>>(
@@ -104,7 +111,8 @@ class IdentityAdoptionAuthorizationStatusPostgresTest {
                     }
                 }
                 repeat(2) {
-                    val response = client.get("/account/identity-adoption/${operation.id}") { token?.let { bearerAuth(it) } }
+                    val response =
+                        client.get("/account/identity-adoption/${operation.id}") { token?.let { bearerAuth(it) } }
                     val expected =
                         when (scenario) {
                             Scenario.ANONYMOUS -> HttpStatusCode.Unauthorized

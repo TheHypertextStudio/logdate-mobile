@@ -43,7 +43,10 @@ internal fun dbUpsertAssociations(
                     }.forUpdate()
                     .singleOrNull()
             if (existing != null && existing[AssociationSyncTable.deleted]) {
-                throw StaleWriteException("${key.journalId}/${key.contentId}", existing[AssociationSyncTable.deletedAt] ?: 0L)
+                throw StaleWriteException(
+                    "${key.journalId}/${key.contentId}",
+                    existing[AssociationSyncTable.deletedAt] ?: 0L,
+                )
             }
             val serverVersion = nextVersion(existing?.get(AssociationSyncTable.serverVersion))
             if (existing == null) {
@@ -89,7 +92,8 @@ internal fun dbDeleteAssociations(
                     .selectAll()
                     .where {
                         (AssociationSyncTable.journalId eq key.journalId) and
-                            (AssociationSyncTable.contentId eq key.contentId) and (AssociationSyncTable.userId eq userId)
+                            (AssociationSyncTable.contentId eq key.contentId) and
+                            (AssociationSyncTable.userId eq userId)
                     }.forUpdate()
                     .singleOrNull()
             val newVersion = nextVersion(existing?.get(AssociationSyncTable.serverVersion))

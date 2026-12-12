@@ -57,7 +57,15 @@ internal suspend fun resolveGoogleAccount(
     if (emailMatches.size == 1) {
         val matchedAccount = emailMatches.first()
         if (requestedOwnerId != null && matchedAccount.id != requestedOwnerId) return null
-        return linkGoogleByVerifiedEmail(matchedAccount, claims, normalizedEmail, now, accountRepository, identityRepository, call)
+        return linkGoogleByVerifiedEmail(
+            matchedAccount,
+            claims,
+            normalizedEmail,
+            now,
+            accountRepository,
+            identityRepository,
+            call,
+        )
     }
 
     if (!allowCreate) {
@@ -180,7 +188,8 @@ private suspend fun createGoogleAccount(
             fallbackEmail = normalizedEmail,
             accountRepository = accountRepository,
         ) ?: return null
-    val displayName = requestedDisplayName?.takeIf { it.isNotBlank() } ?: claims.name?.takeIf { it.isNotBlank() } ?: username
+    val displayName =
+        requestedDisplayName?.takeIf { it.isNotBlank() } ?: claims.name?.takeIf { it.isNotBlank() } ?: username
 
     val account =
         Account(

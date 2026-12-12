@@ -68,7 +68,11 @@ internal object BlueskyPreferencesDocs {
         notConfigured()
         pdsError(
             HttpStatusCode.Forbidden,
-            ErrorCase("Forbidden", "The account lacks an active public identity.", "Preferences require an active public identity."),
+            ErrorCase(
+                "Forbidden",
+                "The account lacks an active public identity.",
+                "Preferences require an active public identity.",
+            ),
             ErrorCase(
                 "InsufficientScope",
                 "The OAuth grant lacks preference access.",

@@ -46,7 +46,8 @@ class WearAudioRecordingManagerTest {
     private val recordingFile = File.createTempFile("wear-recording", ".m4a").also { it.deleteOnExit() }
     private val audioStorage =
         object : AudioStorage {
-            override suspend fun createRecordingTarget(extension: String) = AudioRecordingTarget(recordingFile.absolutePath)
+            override suspend fun createRecordingTarget(extension: String) =
+                AudioRecordingTarget(recordingFile.absolutePath)
         }
     private val audioRouteRepository = mockk<AudioRouteRepository>(relaxed = true)
     private var microphoneGranted = true
@@ -54,7 +55,9 @@ class WearAudioRecordingManagerTest {
     init {
         coEvery { storageChecker.getAvailableStorageSpace() } returns 100L * 1024 * 1024
         coEvery { audioRouteRepository.inputDevices } returns
-            MutableStateFlow(MediaDeviceSelectionUiState(MediaDeviceKind.AUDIO_INPUT, emptyList(), selectedDeviceId = null))
+            MutableStateFlow(
+                MediaDeviceSelectionUiState(MediaDeviceKind.AUDIO_INPUT, emptyList(), selectedDeviceId = null),
+            )
     }
 
     private fun TestScope.manager(
@@ -94,7 +97,8 @@ class WearAudioRecordingManagerTest {
     @Test
     fun `start fails and shuts the service down when the service reports an error`() =
         runTest {
-            controller.onStart = { controller.emit(RecordingServiceState(isRecording = false, failureMessage = "microphone busy")) }
+            controller.onStart =
+                { controller.emit(RecordingServiceState(isRecording = false, failureMessage = "microphone busy")) }
             val manager = manager()
 
             val started = manager.start()
@@ -181,7 +185,8 @@ class WearAudioRecordingManagerTest {
     @Test
     fun `start requires room for a full length recording`() =
         runTest {
-            coEvery { storageChecker.getAvailableStorageSpace() } returns WearAudioRecordingManager.REQUIRED_STORAGE_BYTES - 1
+            coEvery { storageChecker.getAvailableStorageSpace() } returns
+                WearAudioRecordingManager.REQUIRED_STORAGE_BYTES - 1
             val manager = manager()
 
             assertFalse(manager.start())
@@ -222,7 +227,14 @@ class WearAudioRecordingManagerTest {
                 )
             for ((problem, expected) in reasons) {
                 controller.onStart = {
-                    controller.emit(RecordingServiceState(isRecording = false, failureMessage = "failed", startProblem = problem))
+                    controller
+                        .emit(
+                            RecordingServiceState(
+                                isRecording = false,
+                                failureMessage = "failed",
+                                startProblem = problem,
+                            ),
+                        )
                 }
                 val manager = manager()
 
@@ -284,7 +296,8 @@ class WearAudioRecordingManagerTest {
     fun `a failed start removes the file it created`() =
         runTest {
             recordingFile.writeText("partial")
-            controller.onStart = { controller.emit(RecordingServiceState(isRecording = false, failureMessage = "microphone busy")) }
+            controller.onStart =
+                { controller.emit(RecordingServiceState(isRecording = false, failureMessage = "microphone busy")) }
 
             manager().start()
 

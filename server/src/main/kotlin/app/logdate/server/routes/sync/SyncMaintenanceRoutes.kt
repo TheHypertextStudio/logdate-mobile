@@ -99,7 +99,9 @@ internal fun Route.syncMaintenanceRoutes(
                 var deletedCount = 0
                 toPurge.forEach { backup ->
                     if (!withContext(Dispatchers.IO) {
-                            backupRepository.deleteBackupWithObject(userId, backup.id) { path -> storage.deleteLegacyObject(path) }
+                            backupRepository.deleteBackupWithObject(userId, backup.id) { path ->
+                                storage.deleteLegacyObject(path)
+                            }
                         }
                     ) {
                         Napier.w("Backup blob cleanup failed")

@@ -25,7 +25,8 @@ class BatchRecordWriteTest {
     private val repo = AtprotoDid.require("did:plc:ewvi7nxzyoun6zhxrhs64oiz")
     private val collection = Nsid.require("studio.hypertext.logdate.association")
 
-    private fun recordId(key: String) = RepoRecordId(repo = repo, collection = collection, recordKey = RecordKey.require(key))
+    private fun recordId(key: String) =
+        RepoRecordId(repo = repo, collection = collection, recordKey = RecordKey.require(key))
 
     @Test
     fun `writing a batch of records costs one commit rather than one per record`() =
@@ -83,7 +84,11 @@ class BatchRecordWriteTest {
                 engine
                     .putRecords(
                         listOf(
-                            BatchRecordWrite(recordId("existing"), buildJsonObject { put("index", 1) }, swapRecord = existing.cid),
+                            BatchRecordWrite(
+                                recordId("existing"),
+                                buildJsonObject { put("index", 1) },
+                                swapRecord = existing.cid,
+                            ),
                             BatchRecordWrite(recordId("link-1"), buildJsonObject { put("index", 2) }),
                         ),
                     ).getOrThrow()
@@ -118,7 +123,11 @@ class BatchRecordWriteTest {
                             // This one has no CAS guard and would normally succeed on its own.
                             BatchRecordWrite(recordId("link-1"), buildJsonObject { put("index", 1) }),
                             // A stale swapRecord: the current CID for "existing" isn't "stale-cid".
-                            BatchRecordWrite(recordId("existing"), buildJsonObject { put("index", 2) }, swapRecord = "stale-cid"),
+                            BatchRecordWrite(
+                                recordId("existing"),
+                                buildJsonObject { put("index", 2) },
+                                swapRecord = "stale-cid",
+                            ),
                         ),
                     ).getOrThrow()
             }
@@ -128,7 +137,10 @@ class BatchRecordWriteTest {
                 engine.listCommits(repo).getOrThrow().size,
                 "a failed batch must not leave a commit behind",
             )
-            assertNull(engine.getRecord(recordId("link-1")).getOrThrow(), "no record in a failed batch should be reachable, CAS or not")
+            assertNull(
+                engine.getRecord(recordId("link-1")).getOrThrow(),
+                "no record in a failed batch should be reachable, CAS or not",
+            )
             assertEquals(
                 0,
                 engine

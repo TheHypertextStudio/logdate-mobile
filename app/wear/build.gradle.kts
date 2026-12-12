@@ -1,6 +1,5 @@
 import app.logdate.LogDateReleaseExtension
 import com.android.build.api.dsl.ApplicationExtension
-import com.github.triplet.gradle.androidpublisher.ResolutionStrategy
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -9,7 +8,6 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlinx.serialization)
     alias(libs.plugins.screenshot)
-    alias(libs.plugins.gradlePlayPublisher)
     id("app.logdate.android-release")
     id("app.logdate.managed-devices")
 }
@@ -99,17 +97,6 @@ kotlin {
         jvmTarget.set(JvmTarget.JVM_17)
         freeCompilerArgs.add("-opt-in=kotlin.uuid.ExperimentalUuidApi")
     }
-}
-
-play {
-    // Wear OS releases go to the form factor's own track. LogDate internal testing is wear:internal.
-    track.set(release.wearPlayTrack)
-    defaultToAppBundles.set(true)
-    // Keyless: CI signs in with Workload Identity Federation as the Play service account.
-    useApplicationDefaultCredentials.set(System.getenv("ANDROID_PUBLISHER_CREDENTIALS").isNullOrBlank())
-    // Play assigns the phone and the watch codes from one sequence for the listing. AUTO asks Play during
-    // a publish; plain builds keep their local versionCode and need no Play credentials.
-    resolutionStrategy.set(if (release.playPublishRequested) ResolutionStrategy.AUTO else ResolutionStrategy.FAIL)
 }
 
 dependencies {

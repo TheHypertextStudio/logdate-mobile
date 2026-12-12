@@ -6,6 +6,5 @@
   "dependencies": {
     "@atproto/repo": "0.11.0",
     "@atproto/syntax": "0.7.7"
-  },
-  "packageManager": "pnpm@12.11.2"
+  }
 }

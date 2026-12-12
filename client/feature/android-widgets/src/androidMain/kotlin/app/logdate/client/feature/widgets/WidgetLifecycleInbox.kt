@@ -26,7 +26,8 @@ internal data class WidgetLifecycleEvent(
 
 internal const val WIDGET_REFRESH_ACTION = "app.logdate.widget.REFRESH"
 
-internal fun widgetRefreshEvent(eventId: String) = WidgetLifecycleEvent(eventId, "OnThisDayWidgetReceiver", WIDGET_REFRESH_ACTION)
+internal fun widgetRefreshEvent(eventId: String) =
+    WidgetLifecycleEvent(eventId, "OnThisDayWidgetReceiver", WIDGET_REFRESH_ACTION)
 
 @Serializable
 internal data class WidgetLifecycleRecord(
@@ -121,7 +122,13 @@ internal class WidgetLifecycleInbox(
                 output.write(bytes)
                 output.fd.sync()
             }
-            Files.move(temporary.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            Files
+                .move(
+                    temporary.toPath(),
+                    target.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
             if (read(target) != record) throw IOException("Widget lifecycle event was not committed")
         } finally {
             temporary.delete()

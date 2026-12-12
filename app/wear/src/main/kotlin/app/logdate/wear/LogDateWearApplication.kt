@@ -152,7 +152,9 @@ class LogDateWearApplication :
             )
         }
 
-        listOf(LogDateNotificationChannelKey.AUDIO_PLAYBACK, LogDateNotificationChannelKey.AUDIO_RECORDING).forEach { channel ->
+        listOf(LogDateNotificationChannelKey.AUDIO_PLAYBACK, LogDateNotificationChannelKey.AUDIO_RECORDING).forEach {
+            channel,
+            ->
             runCatching {
                 LogDateNotificationRegistrar(this).registerChannel(channel)
             }.onFailure { error ->

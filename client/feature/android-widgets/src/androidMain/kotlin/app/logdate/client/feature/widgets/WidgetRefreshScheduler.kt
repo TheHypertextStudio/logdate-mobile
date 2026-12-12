@@ -25,9 +25,14 @@ internal suspend fun persistWidgetRefresh(
     val workManager = WorkManager.getInstance(context)
     val manager = AppWidgetManager.getInstance(context)
     val hasWidgets =
-        listOf(OnThisDayWidgetReceiver::class.java, FixedMemoryWidgetReceiver::class.java, NewEntryWidgetReceiver::class.java)
-            .any { manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty() }
-    if (!hasWidgets && event.action in setOf(AppWidgetManager.ACTION_APPWIDGET_DELETED, AppWidgetManager.ACTION_APPWIDGET_DISABLED)) {
+        listOf(
+            OnThisDayWidgetReceiver::class.java,
+            FixedMemoryWidgetReceiver::class.java,
+            NewEntryWidgetReceiver::class.java,
+        ).any { manager.getAppWidgetIds(ComponentName(context, it)).isNotEmpty() }
+    if (!hasWidgets &&
+        event.action in setOf(AppWidgetManager.ACTION_APPWIDGET_DELETED, AppWidgetManager.ACTION_APPWIDGET_DISABLED)
+    ) {
         workManager.cancelUniqueWork("logdate:widget:immediate").await()
         workManager.cancelUniqueWork(OnThisDayWidget.UNIQUE_WORK_NAME).await()
         return

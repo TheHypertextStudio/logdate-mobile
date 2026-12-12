@@ -9,12 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "person",
-          "subject",
-          "status",
-          "createdAt"
-        ],
+        "required": ["person", "subject", "status", "createdAt"],
         "properties": {
           "person": {
             "type": "ref",
@@ -27,11 +22,7 @@
           },
           "provenance": {
             "type": "string",
-            "knownValues": [
-              "manual",
-              "inferred",
-              "contact"
-            ]
+            "knownValues": ["manual", "inferred", "contact"]
           },
           "confidence": {
             "type": "integer",
@@ -41,11 +32,7 @@
           },
           "status": {
             "type": "string",
-            "knownValues": [
-              "suggested",
-              "confirmed",
-              "rejected"
-            ]
+            "knownValues": ["suggested", "confirmed", "rejected"]
           },
           "createdAt": {
             "type": "string",

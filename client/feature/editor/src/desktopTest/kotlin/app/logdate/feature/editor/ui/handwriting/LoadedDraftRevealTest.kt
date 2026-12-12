@@ -92,7 +92,10 @@ class LoadedDraftRevealTest {
                 "Reveal must keep the heading below measured chrome: $heading / $header",
             )
             assertTrue(bounds.top >= heading.bottom + 12.dp, "The heading and first memory stay together")
-            assertTrue(bounds.top.value + 120f <= dock.top.value, "Current draft must be visible above Add to entry: $bounds / $dock")
+            assertTrue(
+                bounds.top.value + 120f <= dock.top.value,
+                "Current draft must be visible above Add to entry: $bounds / $dock",
+            )
             onAllNodesWithTag("editor_text_input").onFirst().assertIsNotFocused()
             assertEquals(0, focuses)
             assertEquals(1, consumes)
@@ -102,7 +105,13 @@ class LoadedDraftRevealTest {
             val revealed = page.scroll.value
             assertTrue(revealed > 0)
             runOnIdle { runBlocking { page.scroll.scrollTo(0) } }
-            runOnIdle { editor = editor.copy(contentRevision = 2, blocks = listOf(block.copy(content = "Current retained draft updated"))) }
+            runOnIdle {
+                editor =
+                    editor.copy(
+                        contentRevision = 2,
+                        blocks = listOf(block.copy(content = "Current retained draft updated")),
+                    )
+            }
             waitForIdle()
             assertEquals(0, page.scroll.value, "Consumed reveal must not fight later scrolling or input updates")
             assertEquals(1, consumes)
@@ -117,7 +126,9 @@ class LoadedDraftRevealTest {
         runDesktopComposeUiTest(width = 360, height = 800) {
             val block = TextBlockUiState(content = "Opened from a shortcut")
             val request = EditorDraftReveal(block.id, Uuid.random())
-            var editor by mutableStateOf(EditorState(blocks = listOf(block), pendingDraftReveal = request, isLoadingDrafts = true))
+            var editor by mutableStateOf(
+                EditorState(blocks = listOf(block), pendingDraftReveal = request, isLoadingDrafts = true),
+            )
             var earlier by mutableStateOf(0)
             val page = EntryPageOverviewState(false)
             var consumes = 0
@@ -202,8 +213,14 @@ class LoadedDraftRevealTest {
             val memory = onNodeWithTag("memory_block_${block.id}").getUnclippedBoundsInRoot()
             val dock = onNodeWithTag("entry_add_memory").getUnclippedBoundsInRoot()
             val heading = onNodeWithText("Now").getUnclippedBoundsInRoot()
-            assertTrue(heading.top.value >= header.bottom.value + 16f, "Heading must also clear taller chrome: $heading / $header")
-            assertTrue(memory.top.value >= header.bottom.value + 16f, "Reveal must use actual header geometry: $memory / $header")
+            assertTrue(
+                heading.top.value >= header.bottom.value + 16f,
+                "Heading must also clear taller chrome: $heading / $header",
+            )
+            assertTrue(
+                memory.top.value >= header.bottom.value + 16f,
+                "Reveal must use actual header geometry: $memory / $header",
+            )
             assertTrue(memory.top.value + 120f <= dock.top.value)
             onAllNodesWithTag("editor_text_input").onFirst().assertIsNotFocused()
         }
@@ -274,7 +291,10 @@ class LoadedDraftRevealTest {
             val header = onNodeWithTag("test_header").getUnclippedBoundsInRoot()
             val dock = onNodeWithTag("entry_add_memory").getUnclippedBoundsInRoot()
             val heading = onNodeWithText("Now").getUnclippedBoundsInRoot()
-            assertTrue(heading.top.value >= header.bottom.value + 16f, "Landscape heading must clear chrome: $heading / $header")
+            assertTrue(
+                heading.top.value >= header.bottom.value + 16f,
+                "Landscape heading must clear chrome: $heading / $header",
+            )
             assertTrue(memory.top.value >= header.bottom.value + 16f)
             assertTrue(memory.top.value + 120f <= dock.top.value)
             assertTrue((memory.bottom - memory.top).value > 500f, "Long writing must keep its real document height")
@@ -331,7 +351,10 @@ class LoadedDraftRevealTest {
         assertFalse(editor.isRecordingAudio)
         val output = File("build/reports/editor-draft-reveal/${width}x$height-font$fontScale.png")
         output.parentFile.mkdirs()
-        output.writeBytes(requireNotNull(Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData()).bytes)
+        output
+            .writeBytes(
+                requireNotNull(Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData()).bytes,
+            )
     }
 
     @Test

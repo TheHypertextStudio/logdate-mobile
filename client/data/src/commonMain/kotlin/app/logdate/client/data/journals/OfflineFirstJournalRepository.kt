@@ -147,7 +147,8 @@ class OfflineFirstJournalRepository(
 
     override suspend fun saveDraft(draft: EditorDraft) = withContext(dispatcher) { draftPersistence.save(draft) }
 
-    override suspend fun getDraftForRestore(id: Uuid): EditorDraft? = withContext(dispatcher) { draftPersistence.getForRestore(id) }
+    override suspend fun getDraftForRestore(id: Uuid): EditorDraft? =
+        withContext(dispatcher) { draftPersistence.getForRestore(id) }
 
     override suspend fun getDraftRecoveryScope(): DraftRecoveryScope? = draftPersistence.captureScope(currentScope)
 
@@ -163,7 +164,10 @@ class OfflineFirstJournalRepository(
         recoveryScope: DraftRecoveryScope?,
         enqueue: Boolean,
         recoveryId: String?,
-    ): Boolean = withContext(dispatcher) { draftPersistence.compareAndSet(id, expected, replacement, recoveryScope, enqueue, recoveryId) }
+    ): Boolean =
+        withContext(dispatcher) {
+            draftPersistence.compareAndSet(id, expected, replacement, recoveryScope, enqueue, recoveryId)
+        }
 
     override suspend fun compareAndSetDraftForRetainedRestore(
         sourceId: Uuid,
@@ -193,7 +197,8 @@ class OfflineFirstJournalRepository(
     override suspend fun getAllDraftsForSync(): List<EditorDraft> =
         withContext(dispatcher) { draftRepository.getAllDraftsForSync().map { resolveDraft(it) } }
 
-    override suspend fun hasUnclaimedDraft(id: Uuid): Boolean = withContext(dispatcher) { draftRepository.hasUnclaimedDraft(id) }
+    override suspend fun hasUnclaimedDraft(id: Uuid): Boolean =
+        withContext(dispatcher) { draftRepository.hasUnclaimedDraft(id) }
 
     override suspend fun getDraft(id: Uuid): EditorDraft? =
         withContext(dispatcher) { draftRepository.getDraft(id)?.let { resolveDraft(it) } }
@@ -220,14 +225,19 @@ class OfflineFirstJournalRepository(
     override suspend fun previewMerge(
         sourceId: Uuid,
         destinationId: Uuid,
-    ): JournalMergePreview? = transactionManager.withTransaction { readPreview(currentScope(), sourceId, destinationId) }
+    ): JournalMergePreview? =
+        transactionManager.withTransaction { readPreview(currentScope(), sourceId, destinationId) }
 
     private suspend fun readPreview(
         scope: JournalMergeScope,
         sourceId: Uuid,
         destinationId: Uuid,
     ): JournalMergePreview? {
-        if (sourceId == destinationId || resolve(scope, sourceId) != sourceId || resolve(scope, destinationId) != destinationId) return null
+        if (sourceId == destinationId || resolve(scope, sourceId) != sourceId ||
+            resolve(scope, destinationId) != destinationId
+        ) {
+            return null
+        }
         val source = journalDao.getJournalById(sourceId) ?: return null
         val destination = journalDao.getJournalById(destinationId) ?: return null
         return JournalMergePreview(
@@ -252,7 +262,8 @@ class OfflineFirstJournalRepository(
                 return@withTransaction JournalMergeResult.Merged(prior.toOperation())
             }
             val current =
-                readPreview(scope, preview.source.id, preview.destination.id) ?: return@withTransaction JournalMergeResult.Unavailable
+                readPreview(scope, preview.source.id, preview.destination.id)
+                    ?: return@withTransaction JournalMergeResult.Unavailable
             if (current != preview) return@withTransaction JournalMergeResult.ReviewChanged(current)
             val now = Clock.System.now().toEpochMilliseconds()
             val row = preview.toPendingMergeEntity(scope, operationId, now)
@@ -266,7 +277,8 @@ class OfflineFirstJournalRepository(
         }
     }
 
-    override suspend fun resolveJournalId(journalId: Uuid): Uuid = if (database == null) journalId else resolve(currentScope(), journalId)
+    override suspend fun resolveJournalId(journalId: Uuid): Uuid =
+        if (database == null) journalId else resolve(currentScope(), journalId)
 
     private suspend fun resolve(
         scope: JournalMergeScope,
@@ -314,7 +326,14 @@ class OfflineFirstJournalRepository(
             val superseded = existing?.pending == true && oldDestination != destination
             val oldDestinationMissing = oldDestination?.let { journalDao.getJournalById(it) == null } == true
             val retained =
-                if (superseded) recoveryContents(scope, existing) else existing?.takeUnless { it.pending }?.recoveryContents().orEmpty()
+                if (superseded) {
+                    recoveryContents(scope, existing)
+                } else {
+                    existing
+                        ?.takeUnless { it.pending }
+                        ?.recoveryContents()
+                        .orEmpty()
+                }
             val row =
                 existing?.redirected(destination, retained, superseded) ?: journalRedirectEntity(
                     scope,
@@ -350,7 +369,9 @@ class OfflineFirstJournalRepository(
 
     override suspend fun reconcileJournalRedirects(expectedScope: JournalMergeScope?) {
         val scope = expectedScope ?: currentScope()
-        merges.all(scope.ownerId, scope.serverOrigin).forEach { applyJournalRedirect(it.sourceId, it.destinationId, scope) }
+        merges.all(scope.ownerId, scope.serverOrigin).forEach {
+            applyJournalRedirect(it.sourceId, it.destinationId, scope)
+        }
     }
 
     private suspend fun transfer(
@@ -366,13 +387,23 @@ class OfflineFirstJournalRepository(
             val pending = outbox.getPending(scope.ownerId, scope.serverOrigin, "ASSOCIATION", key)
             if (pending?.operation == "DELETE") settle(pending)
             if (queueLinks && (pending == null || pending.operation == "DELETE")) {
-                outbox.insertPending(scope.toPendingAssociation(destinationId, id, Clock.System.now().toEpochMilliseconds()))
+                outbox
+                    .insertPending(
+                        scope.toPendingAssociation(destinationId, id, Clock.System.now().toEpochMilliseconds()),
+                    )
             }
         }
     }
 
     private suspend fun settle(pending: PendingUploadEntity) =
-        outbox.deletePendingIfCurrent(pending.ownerId, pending.serverOrigin, pending.entityType, pending.entityId, pending.operationId)
+        outbox
+            .deletePendingIfCurrent(
+                pending.ownerId,
+                pending.serverOrigin,
+                pending.entityType,
+                pending.entityId,
+                pending.operationId,
+            )
 
     private suspend fun queue(row: JournalMergeEntity) = outbox.insertPending(row.toPendingUpload())
 
@@ -398,9 +429,15 @@ class OfflineFirstJournalRepository(
         transactionManager.withTransaction {
             val scope = currentScope()
             val row =
-                merges.all(scope.ownerId, scope.serverOrigin).firstOrNull { it.pending && it.operationId == operationId }
+                merges.all(scope.ownerId, scope.serverOrigin).firstOrNull {
+                    it.pending && it.operationId == operationId
+                }
                     ?: return@withTransaction null
-            if (resolve(scope, destinationId) != destinationId || destinationId == row.sourceId) return@withTransaction null
+            if (resolve(scope, destinationId) != destinationId ||
+                destinationId == row.sourceId
+            ) {
+                return@withTransaction null
+            }
             val destination = journalDao.getJournalById(destinationId)?.toModel() ?: return@withTransaction null
             val operation = row.toOperation()
             JournalMergePreview(
@@ -419,18 +456,24 @@ class OfflineFirstJournalRepository(
     override fun observeJournalMergeIssues(): Flow<List<JournalMergeOperation>> =
         mergeChanges.map {
             val scope = currentScope()
-            merges.all(scope.ownerId, scope.serverOrigin).filter { it.pending && it.needsDestination }.map { it.toOperation() }
+            merges.all(scope.ownerId, scope.serverOrigin).filter { it.pending && it.needsDestination }.map {
+                it.toOperation()
+            }
         }
 
     override suspend fun markJournalMergeNeedsDestination(operation: JournalMergeOperation) {
         if (currentScope() != operation.scope) return
         transactionManager.withTransaction {
-            val row = merges.find(operation.scope.ownerId, operation.scope.serverOrigin, operation.sourceId) ?: return@withTransaction
+            val row =
+                merges.find(operation.scope.ownerId, operation.scope.serverOrigin, operation.sourceId)
+                    ?: return@withTransaction
             if (row.operationId == operation.operationId && row.pending) {
                 merges.put(
                     row.copy(
                         needsDestination = true,
-                        recoveryContentIds = Json.encodeToString(recoveryContents(operation.scope, row).map { it.toString() }),
+                        recoveryContentIds =
+                            Json
+                                .encodeToString(recoveryContents(operation.scope, row).map { it.toString() }),
                     ),
                 )
             }
@@ -440,7 +483,9 @@ class OfflineFirstJournalRepository(
     override suspend fun markJournalMergeSynced(operation: JournalMergeOperation) {
         if (currentScope() != operation.scope) return
         transactionManager.withTransaction {
-            val row = merges.find(operation.scope.ownerId, operation.scope.serverOrigin, operation.sourceId) ?: return@withTransaction
+            val row =
+                merges.find(operation.scope.ownerId, operation.scope.serverOrigin, operation.sourceId)
+                    ?: return@withTransaction
             if (row.operationId != operation.operationId) return@withTransaction
             merges.put(row.copy(pending = false, needsDestination = false, recoveryContentIds = "[]"))
             settle(row.toPendingUpload())
@@ -454,13 +499,18 @@ class OfflineFirstJournalRepository(
     ): JournalMergeResult {
         val scope = currentScope()
         return transactionManager.withTransaction {
-            merges.all(scope.ownerId, scope.serverOrigin).firstOrNull { it.operationId == replacementOperationId }?.let { prior ->
-                return@withTransaction if (prior.sourceId == preview.source.id && prior.requestedDestinationId == preview.destination.id) {
-                    JournalMergeResult.Merged(prior.toOperation())
-                } else {
-                    JournalMergeResult.Unavailable
+            merges
+                .all(scope.ownerId, scope.serverOrigin)
+                .firstOrNull { it.operationId == replacementOperationId }
+                ?.let { prior ->
+                    return@withTransaction if (prior.sourceId == preview.source.id &&
+                        prior.requestedDestinationId == preview.destination.id
+                    ) {
+                        JournalMergeResult.Merged(prior.toOperation())
+                    } else {
+                        JournalMergeResult.Unavailable
+                    }
                 }
-            }
             val row =
                 merges.all(scope.ownerId, scope.serverOrigin).firstOrNull {
                     it.pending &&
@@ -475,7 +525,8 @@ class OfflineFirstJournalRepository(
                 return@withTransaction JournalMergeResult.Unavailable
             }
             val currentDestination =
-                journalDao.getJournalById(destination)?.toModel() ?: return@withTransaction JournalMergeResult.Unavailable
+                journalDao.getJournalById(destination)?.toModel()
+                    ?: return@withTransaction JournalMergeResult.Unavailable
             val operation = row.toOperation()
             val current =
                 JournalMergePreview(
@@ -490,7 +541,9 @@ class OfflineFirstJournalRepository(
             val oldDestination = resolve(scope, row.destinationId)
             outbox.getPendingByType(scope.ownerId, scope.serverOrigin, "ASSOCIATION").forEach { pending ->
                 val key = AssociationPendingKey.fromPendingId(pending.entityId)
-                if (pending.operation == "CREATE" && key?.journalId == oldDestination && key.contentId in current.sourceContentIds) {
+                if (pending.operation == "CREATE" && key?.journalId == oldDestination &&
+                    key.contentId in current.sourceContentIds
+                ) {
                     settle(pending)
                 }
             }

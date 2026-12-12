@@ -95,7 +95,10 @@ fun CloudAccountHostingContent(
             supportingText = stringResource(Res.string.cloud_hosting_body),
             actions = {
                 StepPrimaryButton(
-                    text = stringResource(if (own) Res.string.cloud_hosting_use_own else Res.string.cloud_hosting_use_logdate),
+                    text =
+                        stringResource(
+                            if (own) Res.string.cloud_hosting_use_own else Res.string.cloud_hosting_use_logdate,
+                        ),
                     onClick = onDone,
                     modifier = Modifier.testTag(CLOUD_ACCOUNT_HOSTING_DONE_TAG),
                     // A server with no address cannot be used, so there is nothing to confirm yet.

@@ -43,7 +43,12 @@ class BlueskyMetadataRoutesTest {
         val http = HttpClient(MockEngine { error("Serving metadata must not contact a provider") })
         val oauth =
             AtprotoOAuthClient(
-                config = OAuthClientConfig(CLIENT_ID, listOf("https://cloud.logdate.app/oauth/bluesky/callback"), listOf(key)),
+                config =
+                    OAuthClientConfig(
+                        CLIENT_ID,
+                        listOf("https://cloud.logdate.app/oauth/bluesky/callback"),
+                        listOf(key),
+                    ),
                 identityResolver = mockk<IdentityResolver>(),
                 httpClient = http,
                 crypto = JvmOAuthCrypto,

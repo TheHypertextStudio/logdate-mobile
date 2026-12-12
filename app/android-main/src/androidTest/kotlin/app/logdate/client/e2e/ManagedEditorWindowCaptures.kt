@@ -136,9 +136,15 @@ internal class ManagedEditorWindowCaptures(
             } finally {
                 bitmap.recycle()
             }
-            check(device.click(initialDock.center.x.toInt() + screenX, (initialDock.top - 8 * density).toInt() + screenY))
+            check(
+                device.click(initialDock.center.x.toInt() + screenX, (initialDock.top - 8 * density).toInt() + screenY),
+            )
             compose.onNodeWithTag("entry_journal_chooser").assertIsDisplayed()
-            assertEquals(original.id, memories.fetchSemanticsNodes().single().id, "The clear gap cannot focus or replace the photo")
+            assertEquals(
+                original.id,
+                memories.fetchSemanticsNodes().single().id,
+                "The clear gap cannot focus or replace the photo",
+            )
             // A fitted photo may be taller than a resized window. Reveal its real lower edge,
             // rather than requiring the entire original image to shrink into that window.
             compose.onNodeWithTag("entry_page_creation").performScrollTo()
@@ -151,7 +157,10 @@ internal class ManagedEditorWindowCaptures(
             scenario.onActivity {
                 assertEquals(memory.left, dock.left, 1f, "Memory and Add share the content rail")
                 assertEquals(memory.right, dock.right, 1f, "Memory and Add share the content rail")
-                assertTrue(memory.bottom + 16 * density <= dock.top + 1f, "Memory and Add retain the same 16dp design clearance")
+                assertTrue(
+                    memory.bottom + 16 * density <= dock.top + 1f,
+                    "Memory and Add retain the same 16dp design clearance",
+                )
             }
         }
 

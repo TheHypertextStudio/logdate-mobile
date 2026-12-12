@@ -67,7 +67,9 @@ fun EntryProviderScope<NavKey>.journalDetailsEntry(
 internal fun JournalRepository.observeJournalRouteDestination(requestedId: Uuid): Flow<Uuid?> =
     allJournalsObserved
         .map { journals ->
-            resolveJournalId(requestedId).takeIf { resolved -> resolved == requestedId || journals.any { it.id == resolved } }
+            resolveJournalId(requestedId).takeIf { resolved ->
+                resolved == requestedId || journals.any { it.id == resolved }
+            }
         }.distinctUntilChanged()
 
 fun MutableList<NavKey>.redirectJournalDetail(

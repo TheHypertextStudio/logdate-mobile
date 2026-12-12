@@ -54,7 +54,8 @@ internal object SyncStorageDocs {
 
     private fun RequestConfig.mediaId() {
         pathParameter<String>("mediaId") {
-            description = "The opaque media ID assigned at upload, derived from an owner-scoped intent or the legacy entry and file name."
+            description =
+                "The opaque media ID assigned at upload, derived from an owner-scoped intent or the legacy entry and file name."
             example("Example") { value = SyncExamples.MEDIA_ID }
         }
     }
@@ -94,7 +95,8 @@ internal object SyncStorageDocs {
         )
         request {
             headerParameter<String>("X-LogDate-Upload-Intent") {
-                description = "Optional random UUID version 4. Creates a write-once receipt, scoped to the authenticated account. " +
+                description =
+                    "Optional random UUID version 4. Creates a write-once receipt, scoped to the authenticated account. " +
                     "Reuse only for the exact content and encryption version; check its receipt before replaying bytes. " +
                     "Requests without this header keep legacy replacement behavior."
                 required = false
@@ -155,7 +157,11 @@ internal object SyncStorageDocs {
                     "The server could not encrypt the file. Retry; report it if it persists.",
                     "Failed to encrypt media payload",
                 ),
-                ErrorCase("MEDIA_UPLOAD_FAILED", "Blob storage rejected the write. Retry with backoff.", "Failed to store media"),
+                ErrorCase(
+                    "MEDIA_UPLOAD_FAILED",
+                    "Blob storage rejected the write. Retry with backoff.",
+                    "Failed to store media",
+                ),
                 ErrorCase(
                     "MEDIA_METADATA_WRITE_FAILED",
                     "Metadata completion was not confirmed. Possibly committed bytes are retained; check the upload receipt before retrying.",
@@ -182,7 +188,10 @@ internal object SyncStorageDocs {
             }
         }
         response {
-            ok("Committed receipt, or null when no matching account-owned upload exists.", MediaUploadReceiptResponse(null))
+            ok(
+                "Committed receipt, or null when no matching account-owned upload exists.",
+                MediaUploadReceiptResponse(null),
+            )
             syncUnauthorized()
             syncStorageModeMismatch()
             syncError(
@@ -212,7 +221,10 @@ internal object SyncStorageDocs {
             ok("The file's details.", mediaMetadata)
             syncUnauthorized()
             syncStorageModeMismatch()
-            syncError(HttpStatusCode.NotFound, ErrorCase("NOT_FOUND", "No media with that ID belongs to this account.", "Media not found"))
+            syncError(
+                HttpStatusCode.NotFound,
+                ErrorCase("NOT_FOUND", "No media with that ID belongs to this account.", "Media not found"),
+            )
             syncServerError()
         }
     }

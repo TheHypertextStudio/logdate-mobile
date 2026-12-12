@@ -17,7 +17,8 @@ class CloudPlanCatalogTest {
     fun `the catalog lists both plans with their storage and what Stripe charges`() =
         runTest {
             withBillingDatabase { database ->
-                val catalog = StoredPlanCatalogService(database, StripePlanPrices(FakeStripe()), CloudLaunch(launched = true))
+                val catalog =
+                    StoredPlanCatalogService(database, StripePlanPrices(FakeStripe()), CloudLaunch(launched = true))
 
                 val (base, plus) = catalog.plans()
 
@@ -48,7 +49,8 @@ class CloudPlanCatalogTest {
     fun `before launch Plus is on sale and the base plan is listed with its price but not sold`() =
         runTest {
             withBillingDatabase { database ->
-                val catalog = StoredPlanCatalogService(database, StripePlanPrices(FakeStripe()), CloudLaunch(launched = false))
+                val catalog =
+                    StoredPlanCatalogService(database, StripePlanPrices(FakeStripe()), CloudLaunch(launched = false))
 
                 val (base, plus) = catalog.plans()
 
@@ -77,7 +79,10 @@ class CloudPlanCatalogTest {
     fun `a plan Stripe has no price for is not on sale`() =
         runTest {
             withBillingDatabase { database ->
-                val stripe = FakeStripe().apply { priceList.removeAll { it.lookupKey?.startsWith("logdate_cloud_plus") == true } }
+                val stripe =
+                    FakeStripe().apply {
+                        priceList.removeAll { it.lookupKey?.startsWith("logdate_cloud_plus") == true }
+                    }
                 val catalog = StoredPlanCatalogService(database, StripePlanPrices(stripe), CloudLaunch(launched = true))
 
                 val (base, plus) = catalog.plans()
@@ -94,7 +99,11 @@ class CloudPlanCatalogTest {
                 val stripe = FakeStripe()
                 val clock = SettableClock()
                 val catalog =
-                    StoredPlanCatalogService(database, StripePlanPrices(stripe, clock, ttl = 10.minutes), CloudLaunch(launched = true))
+                    StoredPlanCatalogService(
+                        database,
+                        StripePlanPrices(stripe, clock, ttl = 10.minutes),
+                        CloudLaunch(launched = true),
+                    )
                 catalog.plans()
 
                 stripe.unreachable = true

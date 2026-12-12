@@ -22,7 +22,9 @@ internal object NativeArchive3EntryDrafts {
                     draft.quietSave == null &&
                     draft.recordingOwners.isEmpty(),
             ) { "Entry draft has state outside the Apple editor" }
-            check(draft.selectedJournalIds.distinct().size == draft.selectedJournalIds.size) { "Duplicate draft journal membership" }
+            check(draft.selectedJournalIds.distinct().size == draft.selectedJournalIds.size) {
+                "Duplicate draft journal membership"
+            }
             check(
                 draft.notes
                     .map { it.uid }
@@ -43,7 +45,8 @@ internal object NativeArchive3EntryDrafts {
                         ) { "Entry draft block has state outside the Apple editor" }
                         val coordinates =
                             note.location?.let { location ->
-                                val coordinates = checkNotNull(location.coordinates) { "Entry draft place is not portable" }
+                                val coordinates =
+                                    checkNotNull(location.coordinates) { "Entry draft place is not portable" }
                                 check(
                                     location.place == null &&
                                         coordinates.accuracy == null &&

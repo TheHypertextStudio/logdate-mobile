@@ -40,7 +40,10 @@ class GoogleWindowBodyRangeSource(
             throw IOException("The window body identity changed")
         }
         val request = body.copy(offset = range.offset)
-        val bytes = transport.request(WindowBodyPaths.RANGE, WearJson.encodeToBytes(WindowBodyRequest.serializer(), request)).getOrThrow()
+        val bytes =
+            transport
+                .request(WindowBodyPaths.RANGE, WearJson.encodeToBytes(WindowBodyRequest.serializer(), request))
+                .getOrThrow()
         if (bytes.size > 8192) throw IOException("The window body ticket is too large")
         val ticket =
             (WearJson.decode(bytes, 1, WindowBodyTicket.serializer()) as? Decoded.Supported)?.value

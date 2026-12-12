@@ -59,7 +59,8 @@ class InMemoryJournalMergeStore : JournalMergeStore {
         action: suspend () -> T,
     ): T = locks.getOrPut(userId) { Mutex() }.withLock { action() }
 
-    override suspend fun operations(userId: UUID): List<JournalMergeOperation> = records[userId]?.values?.toList().orEmpty()
+    override suspend fun operations(userId: UUID): List<JournalMergeOperation> =
+        records[userId]?.values?.toList().orEmpty()
 
     override suspend fun removeUnstarted(
         userId: UUID,

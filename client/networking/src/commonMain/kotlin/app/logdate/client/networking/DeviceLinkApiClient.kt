@@ -62,7 +62,8 @@ class DeviceLinkApiClient(
 
     override suspend fun mintLinkCode(accessToken: String): Result<DeviceLinkCodeResponse> =
         request {
-            val response = httpClient.post("${devicesUrl()}/link") { header(HttpHeaders.Authorization, "Bearer $accessToken") }
+            val response =
+                httpClient.post("${devicesUrl()}/link") { header(HttpHeaders.Authorization, "Bearer $accessToken") }
             json.decodeFromString<DeviceLinkCodeResponse>(successBody(response))
         }
 
@@ -92,12 +93,18 @@ class DeviceLinkApiClient(
         accessToken: String,
     ): Result<Unit> =
         request<Unit> {
-            successBody(httpClient.delete("${devicesUrl()}/$deviceId") { header(HttpHeaders.Authorization, "Bearer $accessToken") })
+            successBody(
+                httpClient.delete("${devicesUrl()}/$deviceId") {
+                    header(HttpHeaders.Authorization, "Bearer $accessToken")
+                },
+            )
         }
 
     override suspend fun unlinkSelf(accessToken: String): Result<Unit> =
         request<Unit> {
-            successBody(httpClient.delete("${devicesUrl()}/self") { header(HttpHeaders.Authorization, "Bearer $accessToken") })
+            successBody(
+                httpClient.delete("${devicesUrl()}/self") { header(HttpHeaders.Authorization, "Bearer $accessToken") },
+            )
         }
 
     private suspend fun devicesUrl(): String = "${configRepository.apiBaseUrl.first()}/auth/devices"

@@ -102,7 +102,10 @@ class DevicesOperationStateTest {
                 viewModel.uiState.value.devices
                     .find { it.id == otherId },
             )
-            assertEquals(DeviceOperationState.Succeeded(DeviceAction.Remove), viewModel.uiState.value.operations[otherId])
+            assertEquals(
+                DeviceOperationState.Succeeded(DeviceAction.Remove),
+                viewModel.uiState.value.operations[otherId],
+            )
         }
 
     @Test
@@ -115,7 +118,10 @@ class DevicesOperationStateTest {
             viewModel.resetDeviceId()
             viewModel.removeDevice(otherId)
             runCurrent()
-            assertEquals(DeviceOperationState.Running(DeviceAction.Rename), viewModel.uiState.value.operations[currentId])
+            assertEquals(
+                DeviceOperationState.Running(DeviceAction.Rename),
+                viewModel.uiState.value.operations[currentId],
+            )
             assertEquals(1, repository.updateDeviceInfoCallCount)
             assertEquals(0, idProvider.refreshCallCount)
             assertNull(
@@ -145,7 +151,10 @@ class DevicesOperationStateTest {
             repository.updateAccepted = false
             viewModel.renameDevice("New name")
             advanceUntilIdle()
-            assertEquals(DeviceOperationState.Failed(DeviceAction.Rename), viewModel.uiState.value.operations[currentId])
+            assertEquals(
+                DeviceOperationState.Failed(DeviceAction.Rename),
+                viewModel.uiState.value.operations[currentId],
+            )
             assertEquals(
                 "This device".toUiText(),
                 viewModel.uiState.value.devices
@@ -154,9 +163,15 @@ class DevicesOperationStateTest {
             )
             repository.updateAccepted = true
             viewModel.renameDevice("New name")
-            assertEquals(DeviceOperationState.Running(DeviceAction.Rename), viewModel.uiState.value.operations[currentId])
+            assertEquals(
+                DeviceOperationState.Running(DeviceAction.Rename),
+                viewModel.uiState.value.operations[currentId],
+            )
             advanceUntilIdle()
-            assertEquals(DeviceOperationState.Succeeded(DeviceAction.Rename), viewModel.uiState.value.operations[currentId])
+            assertEquals(
+                DeviceOperationState.Succeeded(DeviceAction.Rename),
+                viewModel.uiState.value.operations[currentId],
+            )
             assertEquals(
                 "New name".toUiText(),
                 viewModel.uiState.value.devices
@@ -217,7 +232,10 @@ class DevicesOperationStateTest {
                     .first { it.isCurrentDevice }
             assertNotEquals(currentId, current.id)
             assertEquals(idProvider.getDeviceId().value, current.id)
-            assertEquals(DeviceOperationState.Failed(DeviceAction.ResetIdentity), viewModel.uiState.value.operations[current.id])
+            assertEquals(
+                DeviceOperationState.Failed(DeviceAction.ResetIdentity),
+                viewModel.uiState.value.operations[current.id],
+            )
         }
 
     @Test

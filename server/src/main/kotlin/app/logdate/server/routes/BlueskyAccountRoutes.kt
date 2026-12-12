@@ -53,17 +53,20 @@ internal fun Route.blueskyAccountRoutes(
     route("/auth/bluesky") {
         if (signIn != null) blueskyStartRoutes(signIn, limiter)
         post("/exchange", BlueskyAccountDocs.exchange) {
-            call.blueskyRequest<BlueskyExchangeRequest, BlueskyExchangeResponse>(limiter, "exchange", SIGNIN_RATE_LIMIT) { request ->
-                val next =
-                    continuations.exchange(request.attemptId, request.verifier)
-                        ?: throw BlueskyAccountFailure(BlueskyAccountFailureKind.EXPIRED)
-                val step =
-                    when (next.action) {
-                        BlueskyAccountAction.CREATE_ACCOUNT -> BlueskyAccountNextStep.CREATE_ACCOUNT
-                        BlueskyAccountAction.CONFIRM_PASSKEY -> BlueskyAccountNextStep.CONFIRM_PASSKEY
-                    }
-                BlueskyExchangeResponse(next.token, step)
-            }
+            call
+                .blueskyRequest<BlueskyExchangeRequest, BlueskyExchangeResponse>(limiter, "exchange", SIGNIN_RATE_LIMIT) {
+                    request,
+                    ->
+                    val next =
+                        continuations.exchange(request.attemptId, request.verifier)
+                            ?: throw BlueskyAccountFailure(BlueskyAccountFailureKind.EXPIRED)
+                    val step =
+                        when (next.action) {
+                            BlueskyAccountAction.CREATE_ACCOUNT -> BlueskyAccountNextStep.CREATE_ACCOUNT
+                            BlueskyAccountAction.CONFIRM_PASSKEY -> BlueskyAccountNextStep.CONFIRM_PASSKEY
+                        }
+                    BlueskyExchangeResponse(next.token, step)
+                }
         }
         blueskyRegistrationRoutes(passkeys, issueSession, limiter)
         blueskyAuthenticationRoutes(passkeys, issueSession, limiter)
@@ -79,7 +82,11 @@ private fun Route.blueskyStartRoutes(
             val handle =
                 Handle.parse(request.handle.trim().removePrefix("@")).getOrNull()
                     ?: throw BadRequestException("The sign-in request is invalid")
-            if (!request.challenge.matches(Regex("[A-Za-z0-9_-]{43}"))) throw BadRequestException("The sign-in request is invalid")
+            if (!request.challenge.matches(Regex("[A-Za-z0-9_-]{43}"))) {
+                throw BadRequestException(
+                    "The sign-in request is invalid",
+                )
+            }
             val started = signIn.start(handle, request.challenge)
             BlueskyStartResponse(started.attemptId, started.authorizationUrl)
         }
@@ -106,9 +113,14 @@ private fun Route.blueskyRegistrationRoutes(
         }
     }
     post("/registration/complete", BlueskyAccountDocs.completeRegistration) {
-        call.blueskyRequest<BlueskyRegistrationCompleteRequest, AuthResponse>(limiter, "registration.complete", SIGNUP_RATE_LIMIT) {
-            issueSession(passkeys.completeRegistration(it.continuationToken, it.credential, it.nickname))
-        }
+        call
+            .blueskyRequest<BlueskyRegistrationCompleteRequest, AuthResponse>(
+                limiter,
+                "registration.complete",
+                SIGNUP_RATE_LIMIT,
+            ) {
+                issueSession(passkeys.completeRegistration(it.continuationToken, it.credential, it.nickname))
+            }
     }
 }
 
@@ -128,9 +140,14 @@ private fun Route.blueskyAuthenticationRoutes(
         }
     }
     post("/authentication/complete", BlueskyAccountDocs.completeAuthentication) {
-        call.blueskyRequest<BlueskyAuthenticationCompleteRequest, AuthResponse>(limiter, "authentication.complete", SIGNIN_RATE_LIMIT) {
-            issueSession(passkeys.completeAuthentication(it.continuationToken, it.credential))
-        }
+        call
+            .blueskyRequest<BlueskyAuthenticationCompleteRequest, AuthResponse>(
+                limiter,
+                "authentication.complete",
+                SIGNIN_RATE_LIMIT,
+            ) {
+                issueSession(passkeys.completeAuthentication(it.continuationToken, it.credential))
+            }
     }
 }
 
@@ -145,7 +162,10 @@ private suspend inline fun <reified Request : Any, reified Response : Any> Appli
     val key = "$operation:${clientAddress()}"
     if (!limiter.allow(key, policy)) {
         response.headers.append(HttpHeaders.RetryAfter, limiter.retryAfterSeconds(key).toString())
-        return respond(HttpStatusCode.TooManyRequests, BlueskyApiError("RATE_LIMIT_EXCEEDED", "Too many sign-in requests"))
+        return respond(
+            HttpStatusCode.TooManyRequests,
+            BlueskyApiError("RATE_LIMIT_EXCEEDED", "Too many sign-in requests"),
+        )
     }
     try {
         respond(action(receive<Request>()))

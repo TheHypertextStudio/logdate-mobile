@@ -1,8 +1,0 @@
-<?xml version='1.0' encoding='UTF-8'?>
-<SmellBaseline>
-  <ManuallySuppressedIssues/>
-  <CurrentIssues>
-    <ID>LongMethod:RewindDetailViewModel.kt:RewindDetailViewModel$private suspend fun transformRewindToStoryPanels: List&lt;RewindPanelUiState></ID>
-    <ID>LongMethod:RewindShareContent.kt:suspend fun RewindPanelUiState.toShareContent: RewindShareContent?</ID>
-  </CurrentIssues>
-</SmellBaseline>

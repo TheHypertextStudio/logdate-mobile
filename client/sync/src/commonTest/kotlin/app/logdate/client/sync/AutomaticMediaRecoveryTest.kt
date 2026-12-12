@@ -30,7 +30,8 @@ import kotlin.uuid.Uuid
 class AutomaticMediaRecoveryTest {
     private val origin = "https://example.test"
     private val sessions = FakeSessionStorage().apply { currentOrigin = origin }
-    private val refs = KeyValueMediaSyncRefStore(InMemoryKeyValueStorage(), { origin }, { sessions.getSession()?.accountId.orEmpty() })
+    private val refs =
+        KeyValueMediaSyncRefStore(InMemoryKeyValueStorage(), { origin }, { sessions.getSession()?.accountId.orEmpty() })
     private val media = InMemoryMediaManager()
     private val id = Uuid.random()
     private var downloads = 0
@@ -42,7 +43,9 @@ class AutomaticMediaRecoveryTest {
             CloudAccountRepository by FakeCloudAccountRepository(),
             CloudRequestLocationProvider,
             app.logdate.client.sync.cloud.SessionRefreshingAccountRepository {
-            override suspend fun refreshSession(refreshToken: String): Result<app.logdate.client.sync.cloud.RefreshedSession> {
+            override suspend fun refreshSession(
+                refreshToken: String,
+            ): Result<app.logdate.client.sync.cloud.RefreshedSession> {
                 refreshes++
                 return Result.success(
                     app.logdate.client.sync.cloud
@@ -135,10 +138,14 @@ class AutomaticMediaRecoveryTest {
             assertIs<AutomaticMediaRecoveryResult.Pending>(repair.recover(id, null, "image", source, "missing", scope))
             assertEquals(0, downloads)
             withMobileDataConsent(scope) {
-                assertIs<AutomaticMediaRecoveryResult.Available>(repair.recover(id, null, "image", source, "missing", scope))
+                assertIs<AutomaticMediaRecoveryResult.Available>(
+                    repair.recover(id, null, "image", source, "missing", scope),
+                )
             }
             assertEquals(1, downloads)
-            assertIs<AutomaticMediaRecoveryResult.Available>(repair.recover(id, null, "image", source, "missing", scope))
+            assertIs<AutomaticMediaRecoveryResult.Available>(
+                repair.recover(id, null, "image", source, "missing", scope),
+            )
             assertEquals(1, downloads)
         }
 
@@ -233,7 +240,15 @@ class AutomaticMediaRecoveryTest {
     fun `another account cannot recover an earlier accounts attachments`() =
         runTest {
             assertIs<AutomaticMediaRecoveryResult.Pending>(
-                recovery().recover(id, null, "image", "$origin/media/original", "missing", scope.copy(ownerId = "other-account")),
+                recovery()
+                    .recover(
+                        id,
+                        null,
+                        "image",
+                        "$origin/media/original",
+                        "missing",
+                        scope.copy(ownerId = "other-account"),
+                    ),
             )
             assertEquals(0, downloads)
         }

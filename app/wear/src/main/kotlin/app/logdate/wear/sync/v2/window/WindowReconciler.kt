@@ -46,7 +46,8 @@ class WindowReconciler(
             try {
                 val peer = peers.current() ?: return@withLock null
                 if (!supported(peer)) return@withLock null
-                val payload = WearJson.encodeToBytes(WindowResyncRequest.serializer(), WindowResyncRequest(context = peer))
+                val payload =
+                    WearJson.encodeToBytes(WindowResyncRequest.serializer(), WindowResyncRequest(context = peer))
                 val bytes = request(peer, WearPaths.WINDOW_RESYNC, payload).getOrNull() ?: return@withLock null
                 if (!peers.isCurrent(peer)) return@withLock null
                 val response =
@@ -59,7 +60,8 @@ class WindowReconciler(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Napier.w("The phone library could not be reconciled; local notes are preserved and resync will retry", e)
+                Napier
+                    .w("The phone library could not be reconciled; local notes are preserved and resync will retry", e)
                 null
             }
         }

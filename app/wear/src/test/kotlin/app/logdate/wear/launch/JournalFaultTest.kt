@@ -11,24 +11,41 @@ class JournalFaultTest {
     @Test
     fun aFullDiskIsStorageFullByTypeOrMessageAnywhereInTheCauses() {
         assertEquals(JournalFault.STORAGE_FULL, journalFaultOf(SQLiteFullException()))
-        assertEquals(JournalFault.STORAGE_FULL, journalFaultOf(IllegalStateException("open failed", SQLiteFullException())))
-        assertEquals(JournalFault.STORAGE_FULL, journalFaultOf(java.io.IOException("write failed: ENOSPC (No space left on device)")))
+        assertEquals(
+            JournalFault.STORAGE_FULL,
+            journalFaultOf(IllegalStateException("open failed", SQLiteFullException())),
+        )
+        assertEquals(
+            JournalFault.STORAGE_FULL,
+            journalFaultOf(java.io.IOException("write failed: ENOSPC (No space left on device)")),
+        )
         val suppressed = IllegalStateException("migration failed").apply { addSuppressed(SQLiteFullException()) }
         assertEquals(JournalFault.STORAGE_FULL, journalFaultOf(suppressed))
     }
 
     @Test
     fun aNewerJournalNeedsAnUpdate() {
-        assertEquals(JournalFault.NEEDS_UPDATE, journalFaultOf(NewerDatabaseVersionException(retainedVersion = 99, supportedVersion = 1)))
         assertEquals(
             JournalFault.NEEDS_UPDATE,
-            journalFaultOf(IllegalStateException("open failed", NewerDatabaseVersionException(retainedVersion = 99, supportedVersion = 1))),
+            journalFaultOf(NewerDatabaseVersionException(retainedVersion = 99, supportedVersion = 1)),
+        )
+        assertEquals(
+            JournalFault.NEEDS_UPDATE,
+            journalFaultOf(
+                IllegalStateException(
+                    "open failed",
+                    NewerDatabaseVersionException(retainedVersion = 99, supportedVersion = 1),
+                ),
+            ),
         )
     }
 
     @Test
     fun aFullDiskWinsOverEverythingElseSinceFreeingSpaceIsTheFix() {
-        val both = IllegalStateException("open failed", SQLiteFullException()).apply { addSuppressed(NewerDatabaseVersionException(99, 1)) }
+        val both =
+            IllegalStateException("open failed", SQLiteFullException()).apply {
+                addSuppressed(NewerDatabaseVersionException(99, 1))
+            }
         assertEquals(JournalFault.STORAGE_FULL, journalFaultOf(both))
     }
 
@@ -46,7 +63,10 @@ class JournalFaultTest {
         assertEquals(JournalFault.UNREADABLE, journalFaultOf(SQLiteDatabaseCorruptException()))
         assertEquals(JournalFault.UNREADABLE, journalFaultOf(RuntimeException("file is not a database")))
         assertEquals(JournalFault.UNREADABLE, journalFaultOf(JournalCheckFailedException("*** in database main ***")))
-        assertEquals(JournalFault.UNREADABLE, journalFaultOf(IllegalStateException("Migration didn't properly handle notes")))
+        assertEquals(
+            JournalFault.UNREADABLE,
+            journalFaultOf(IllegalStateException("Migration didn't properly handle notes")),
+        )
     }
 
     @Test

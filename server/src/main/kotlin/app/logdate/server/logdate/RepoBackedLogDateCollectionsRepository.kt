@@ -32,7 +32,8 @@ internal class RepoBackedLogDateCollectionsRepository(
     blockStore: RepoBlockStore,
     internal val metadataStore: LogDateCollectionsMetadataStore,
 ) : LogDateCollectionsRepository {
-    internal val repoEngine = DefaultRepoEngine(blockStore, signer = HostedRepoCommitSigner(accountRepository, signingKeyService))
+    internal val repoEngine =
+        DefaultRepoEngine(blockStore, signer = HostedRepoCommitSigner(accountRepository, signingKeyService))
     private val transaction = blockStore as? RepoWriteTransaction ?: RepoWriteTransaction.Direct
     private val conditionalWriter =
         RepoConditionalWriter(
@@ -64,7 +65,8 @@ internal class RepoBackedLogDateCollectionsRepository(
                     transcript =
                         entry.transcript ?: getEntry(userId, entry.id)
                             ?.takeIf {
-                                it.type == entry.type && it.mediaUri == entry.mediaUri && it.durationMs == entry.durationMs
+                                it.type == entry.type && it.mediaUri == entry.mediaUri &&
+                                    it.durationMs == entry.durationMs
                             }?.transcript,
                 )
             val recordId = entryRecordId(repoDid, entry.id)
@@ -182,9 +184,18 @@ internal class RepoBackedLogDateCollectionsRepository(
                     respectTombstones = true,
                 )
             when (outcome) {
-                is ConditionalCreate.Created -> created += association.copy(version = outcome.record)
-                is ConditionalCreate.Exists -> existing += ref
-                is ConditionalCreate.Deleted -> deleted += LogDateAssociationDeletion(ref, outcome.deletedAt, outcome.serverVersion)
+                is ConditionalCreate.Created -> {
+                    created += association.copy(version = outcome.record)
+                }
+
+                is ConditionalCreate.Exists -> {
+                    existing += ref
+                }
+
+                is ConditionalCreate.Deleted -> {
+                    deleted +=
+                        LogDateAssociationDeletion(ref, outcome.deletedAt, outcome.serverVersion)
+                }
             }
         }
         return AssociationCreateResults(created, existing, deleted)
@@ -332,7 +343,10 @@ internal class RepoBackedLogDateCollectionsRepository(
                     .mapNotNull { (record, change) ->
                         record
                             ?.value
-                            ?.toLogDateJournal(recordKey = RecordKey.require(change.recordKey), version = change.version)
+                            ?.toLogDateJournal(
+                                recordKey = RecordKey.require(change.recordKey),
+                                version = change.version,
+                            )
                             ?: missingRecord(userId, LogDateCollectionKind.JOURNAL, change.recordKey)
                     },
             deletions =
@@ -389,14 +403,16 @@ internal class RepoBackedLogDateCollectionsRepository(
         limit: Int,
     ): LogDateChangeSet<LogDateDraft, LogDateDraftDeletion> = repoDraftChanges(userId, since, limit)
 
-    override suspend fun purgeTombstones(olderThan: Long): LogDateCollectionsPurgeResult = metadataStore.purgeAllTombstones(olderThan)
+    override suspend fun purgeTombstones(olderThan: Long): LogDateCollectionsPurgeResult =
+        metadataStore.purgeAllTombstones(olderThan)
 
     override suspend fun purgeTombstones(
         userId: UUID,
         olderThan: Long,
     ): LogDateCollectionsPurgeResult = metadataStore.purgeTombstones(userId = userId, olderThan = olderThan)
 
-    internal suspend fun canonicalRepoDid(userId: UUID): AtprotoDid = metadataStore.state(userId)?.repoDid ?: preferredRepoDid(userId)
+    internal suspend fun canonicalRepoDid(userId: UUID): AtprotoDid =
+        metadataStore.state(userId)?.repoDid ?: preferredRepoDid(userId)
 
     private suspend fun preferredRepoDid(userId: UUID): AtprotoDid {
         val account = accountRepository.findById(userId.toKotlinUuid())

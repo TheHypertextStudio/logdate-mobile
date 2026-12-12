@@ -28,7 +28,8 @@ class WavTest {
         fun short(value: Int) = ByteArray(2) { (value shr (8 * it)).toByte() }
         val fmt = short(1) + short(1) + int(sampleRate) + int(sampleRate * 2) + short(2) + short(16)
         val body =
-            "WAVE".encodeToByteArray() + "fmt ".encodeToByteArray() + int(16) + fmt + "data".encodeToByteArray() + int(samples.size) +
+            "WAVE".encodeToByteArray() + "fmt ".encodeToByteArray() + int(16) + fmt + "data".encodeToByteArray() +
+                int(samples.size) +
                 samples
         return "RIFF".encodeToByteArray() + int(body.size) + body
     }

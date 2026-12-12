@@ -41,12 +41,14 @@ abstract class CheckHomeWorkspaceContract
         @get:OutputFile abstract val result: RegularFileProperty
 
         @TaskAction fun check() {
-            workers.classLoaderIsolation { classpath.from(parserClasspath) }.submit(HomeWorkspaceContractWork::class.java) {
-                sources.from(this@CheckHomeWorkspaceContract.sources)
-                scopeManifest.set(this@CheckHomeWorkspaceContract.scopeManifest)
-                allowlist.set(this@CheckHomeWorkspaceContract.allowlist)
-                result.set(this@CheckHomeWorkspaceContract.result)
-            }
+            workers
+                .classLoaderIsolation { classpath.from(parserClasspath) }
+                .submit(HomeWorkspaceContractWork::class.java) {
+                    sources.from(this@CheckHomeWorkspaceContract.sources)
+                    scopeManifest.set(this@CheckHomeWorkspaceContract.scopeManifest)
+                    allowlist.set(this@CheckHomeWorkspaceContract.allowlist)
+                    result.set(this@CheckHomeWorkspaceContract.result)
+                }
         }
     }
 
@@ -82,7 +84,9 @@ abstract class HomeWorkspaceContractWork : WorkAction<HomeWorkspaceContractParam
                 .map { entry ->
                     val fields = entry.split('|')
                     if (fields.size != 4 || fields.any { it.isBlank() || '*' in it }) {
-                        throw GradleException("Workspace exceptions must name one path, function, rule, and reviewed reason")
+                        throw GradleException(
+                            "Workspace exceptions must name one path, function, rule, and reviewed reason",
+                        )
                     }
                     if (fields[1] !in scopes[fields[0]].orEmpty()) {
                         throw GradleException("Workspace exception names an unscoped function: ${fields[1]}")
@@ -99,7 +103,11 @@ abstract class HomeWorkspaceContractWork : WorkAction<HomeWorkspaceContractParam
                     if ("$relative|$function|$rule" in exceptions) null else "$relative:$line $function violates $rule"
                 }
             }
-        if (failures.isNotEmpty()) throw GradleException("Home workspace contract failed:\n${failures.joinToString("\n")}")
+        if (failures.isNotEmpty()) {
+            throw GradleException(
+                "Home workspace contract failed:\n${failures.joinToString("\n")}",
+            )
+        }
         parameters.result
             .get()
             .asFile

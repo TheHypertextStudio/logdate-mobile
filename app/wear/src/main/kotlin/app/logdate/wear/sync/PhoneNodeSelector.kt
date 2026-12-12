@@ -28,7 +28,10 @@ class PhoneNodeSelector(
                 .nodes
         nearestOf(advertising)?.let { return it }
         return nearestOf(nodeClient.connectedNodes.await())?.also { node ->
-            Napier.i("No reachable node advertises ${WearDataLayerClient.PHONE_CAPABILITY}; using connected node ${node.displayName}")
+            Napier
+                .i(
+                    "No reachable node advertises ${WearDataLayerClient.PHONE_CAPABILITY}; using connected node ${node.displayName}",
+                )
         }
     }
 

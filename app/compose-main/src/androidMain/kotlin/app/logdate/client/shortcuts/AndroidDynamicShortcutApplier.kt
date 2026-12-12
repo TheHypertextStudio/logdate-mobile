@@ -68,7 +68,10 @@ class AndroidDynamicShortcutApplier(
         val systemLimit =
             dynamicShortcutSlots(
                 maxPerActivity = ShortcutManagerCompat.getMaxShortcutCountPerActivity(context),
-                manifestShortcuts = ShortcutManagerCompat.getShortcuts(context, ShortcutManagerCompat.FLAG_MATCH_MANIFEST).size,
+                manifestShortcuts =
+                    ShortcutManagerCompat
+                        .getShortcuts(context, ShortcutManagerCompat.FLAG_MATCH_MANIFEST)
+                        .size,
                 liveShortcuts = liveShortcuts.size,
             )
         val launcherSlots = launcherDescriptors.take(systemLimit)

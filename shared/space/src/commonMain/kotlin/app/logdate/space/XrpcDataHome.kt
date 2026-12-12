@@ -139,7 +139,11 @@ public class XrpcDataHome(
                     queryParameter("limit", limit.toString())
                 }
             } catch (e: XrpcProtocolException) {
-                if (e.error == CURSOR_TOO_OLD) throw DataHomeCursorTooOldException(e.errorMessage ?: "List again from 0")
+                if (e.error ==
+                    CURSOR_TOO_OLD
+                ) {
+                    throw DataHomeCursorTooOldException(e.errorMessage ?: "List again from 0")
+                }
                 throw e.refusal() ?: e
             }
         val changes = output.ops.map { RecordChange(it.rkey, it.seq, it.deleted, it.cid, it.value) }
@@ -387,10 +391,29 @@ public class XrpcDataHome(
 
     private fun XrpcProtocolException.refusal(): Exception? =
         when (error) {
-            RATE_LIMIT_EXCEEDED -> DataHomeRateLimitedException(errorMessage ?: "Too many requests", retryAfterSeconds, cause = this)
-            SERVER_BUSY -> DataHomeBusyException(errorMessage ?: "The data home is busy", retryAfterSeconds, cause = this)
-            QUOTA_EXCEEDED -> DataHomeQuotaExceededException(cause = this)
-            else -> null
+            RATE_LIMIT_EXCEEDED -> {
+                DataHomeRateLimitedException(
+                    errorMessage ?: "Too many requests",
+                    retryAfterSeconds,
+                    cause = this,
+                )
+            }
+
+            SERVER_BUSY -> {
+                DataHomeBusyException(
+                    errorMessage ?: "The data home is busy",
+                    retryAfterSeconds,
+                    cause = this,
+                )
+            }
+
+            QUOTA_EXCEEDED -> {
+                DataHomeQuotaExceededException(cause = this)
+            }
+
+            else -> {
+                null
+            }
         }
 
     private companion object {

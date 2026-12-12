@@ -29,7 +29,8 @@ import kotlin.uuid.Uuid
 class ConnectedAssistantsContentTest {
     private val travel = Uuid.parse("00000000-0000-4000-8000-000000000001")
     private val journals = listOf(AssistantJournalOption(travel, "Travel"))
-    private val claude = ConnectedAssistantSummary("claude-1", "Claude", setOf(READ_MEMORIES, READ_PLACES), "October 30", "today")
+    private val claude =
+        ConnectedAssistantSummary("claude-1", "Claude", setOf(READ_MEMORIES, READ_PLACES), "October 30", "today")
     private val explanation = "A LogDate server gets a key to the backed-up journals you share"
 
     @Test
@@ -48,7 +49,13 @@ class ConnectedAssistantsContentTest {
     fun `each assistant opens its own page and says when it was last used`() =
         runDesktopComposeUiTest(width = 560, height = 2400) {
             val opened = mutableListOf<String>()
-            setContent { Page(listOf(claude, claude.copy(id = "other", name = "Other", lastUsedLabel = null)), null, onOpen = opened::add) }
+            setContent {
+                Page(
+                    listOf(claude, claude.copy(id = "other", name = "Other", lastUsedLabel = null)),
+                    null,
+                    onOpen = opened::add,
+                )
+            }
 
             onNodeWithText("Used today").assertIsDisplayed()
             onNodeWithText("Not used yet").assertIsDisplayed()
@@ -61,7 +68,8 @@ class ConnectedAssistantsContentTest {
         runDesktopComposeUiTest(width = 560, height = 2400) {
             setContent { Page(listOf(claude), anytimeAccess = null) }
             onNodeWithText("Answer while Alex’s Mac is off").assertDoesNotExist()
-            onNodeWithText("Assistants reach LogDate through Alex’s Mac while it’s awake and unlocked").assertIsDisplayed()
+            onNodeWithText("Assistants reach LogDate through Alex’s Mac while it’s awake and unlocked")
+                .assertIsDisplayed()
         }
 
     @Test
@@ -98,7 +106,9 @@ class ConnectedAssistantsContentTest {
     @Test
     fun `an assistant's page shows its activity, lets access change and disconnects`() =
         runDesktopComposeUiTest(width = 560, height = 2400) {
-            var access by mutableStateOf(AssistantAccessSelection(setOf(READ_MEMORIES, READ_PLACES), setOf(travel), includeUnfiled = false))
+            var access by mutableStateOf(
+                AssistantAccessSelection(setOf(READ_MEMORIES, READ_PLACES), setOf(travel), includeUnfiled = false),
+            )
             var disconnects = 0
             setContent {
                 LogDateTheme(dynamicColor = false) {

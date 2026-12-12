@@ -20,7 +20,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun rememberEarlierDayTransition(page: EntryPageOverviewState): androidx.compose.animation.core.Transition<Boolean> {
+internal fun rememberEarlierDayTransition(
+    page: EntryPageOverviewState,
+): androidx.compose.animation.core.Transition<Boolean> {
     val state = remember { SeekableTransitionState(page.earlierExpanded) }
     val scope = rememberCoroutineScope()
     val progress = remember { MutableStateFlow<Float?>(null) }

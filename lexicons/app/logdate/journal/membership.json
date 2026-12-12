@@ -9,10 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "journal",
-          "entry"
-        ],
+        "required": ["journal", "entry"],
         "properties": {
           "journal": {
             "type": "ref",

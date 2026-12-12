@@ -91,7 +91,9 @@ fun EntryStartPrototype(
         )
     }
     LaunchedEffect(blocks) { onBlocksChanged(blocks) }
-    var selected by remember { mutableStateOf(initialFocusedBlockId ?: if (initiallyFocused) blocks.lastOrNull()?.id else null) }
+    var selected by remember {
+        mutableStateOf(initialFocusedBlockId ?: if (initiallyFocused) blocks.lastOrNull()?.id else null)
+    }
     var selectedJournals by remember { mutableStateOf(listOf(journal.id)) }
     var journalExpanded by remember { mutableStateOf(false) }
     var focusProgress by remember { mutableStateOf(if (initiallyFocused) 1f else 0f) }
@@ -239,9 +241,12 @@ fun EntryStartPrototype(
     SharedTransitionLayout {
         CompositionLocalProvider(LocalSharedTransitionScope provides this) {
             Box(
-                Modifier.fillMaxSize().testTag(if (focusAnyBlock) "stories_editor" else "handwriting_editor").onSizeChanged {
-                    contextAvailable = with(density) { it.width.toDp() >= 840.dp }
-                },
+                Modifier
+                    .fillMaxSize()
+                    .testTag(if (focusAnyBlock) "stories_editor" else "handwriting_editor")
+                    .onSizeChanged {
+                        contextAvailable = with(density) { it.width.toDp() >= 840.dp }
+                    },
             ) {
                 ImmersiveEditorLayout(
                     isImmersiveBlockActive = immersiveTarget,
@@ -287,7 +292,9 @@ fun EntryStartPrototype(
                         }
                     },
                     editorContent = {
-                        CompositionLocalProvider(LocalEditorContextControlsVisible provides (continuousOverview || !focusAnyBlock)) {
+                        CompositionLocalProvider(
+                            LocalEditorContextControlsVisible provides (continuousOverview || !focusAnyBlock),
+                        ) {
                             MainEditorContent(
                                 uiState,
                                 entryContext =
@@ -320,7 +327,9 @@ fun EntryStartPrototype(
                         ContentSwap(targetState = focusAnyBlock) { focusing ->
                             if (focusing) {
                                 Presence(
-                                    visible = blocks.isNotEmpty() && !state.isRecordingAudio && (!continuousOverview || selected != null),
+                                    visible =
+                                        blocks.isNotEmpty() && !state.isRecordingAudio &&
+                                            (!continuousOverview || selected != null),
                                 ) {
                                     EntryFocusPrototypeTools(
                                         mode = captureModeForBlock(focusedBlock),

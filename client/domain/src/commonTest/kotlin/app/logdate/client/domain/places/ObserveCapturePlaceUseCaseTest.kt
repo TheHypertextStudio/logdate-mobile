@@ -27,7 +27,8 @@ class ObserveCapturePlaceUseCaseTest {
     fun namesTheSpotWithThePersonsOwnPlaceFirst() =
         runTest {
             val home = Place.UserDefined(Uuid.random(), "Home", park.latitude, park.longitude)
-            val useCase = ObserveCapturePlaceUseCase(Provider(), { PlaceResolutionResult.UserDefinedPlace(home) }, Settings())
+            val useCase =
+                ObserveCapturePlaceUseCase(Provider(), { PlaceResolutionResult.UserDefinedPlace(home) }, Settings())
 
             assertEquals(CapturePlace(park, "Home", home.id), useCase().first())
         }
@@ -35,9 +36,19 @@ class ObserveCapturePlaceUseCaseTest {
     @Test
     fun fallsBackToTheNeighborhoodWhenTheSpotHasNoName() =
         runTest {
-            val address = GeocodedAddress(thoroughfare = "Barton Springs Rd", subLocality = "Zilker", locality = "Austin", adminArea = "TX")
+            val address =
+                GeocodedAddress(
+                    thoroughfare = "Barton Springs Rd",
+                    subLocality = "Zilker",
+                    locality = "Austin",
+                    adminArea = "TX",
+                )
             val useCase =
-                ObserveCapturePlaceUseCase(Provider(), { PlaceResolutionResult.CoarseLocation(it, address) }, Settings())
+                ObserveCapturePlaceUseCase(
+                    Provider(),
+                    { PlaceResolutionResult.CoarseLocation(it, address) },
+                    Settings(),
+                )
 
             assertEquals(CapturePlace(park, "Zilker"), useCase().first())
         }
@@ -58,7 +69,12 @@ class ObserveCapturePlaceUseCaseTest {
     @Test
     fun showsNoPlaceWithoutLocationAccess() =
         runTest {
-            val useCase = ObserveCapturePlaceUseCase(Provider(permitted = false), { error("must not look up a place") }, Settings())
+            val useCase =
+                ObserveCapturePlaceUseCase(
+                    Provider(permitted = false),
+                    { error("must not look up a place") },
+                    Settings(),
+                )
 
             assertTrue(useCase().toList().isEmpty())
         }

@@ -114,7 +114,9 @@ class NativeIncomingJournalTest {
                         .toString(),
                 )
             assertFailsWith<IllegalArgumentException> { store.capture(id, "../canonical", 3, "old".byteInputStream()) }
-            assertFailsWith<IllegalArgumentException> { store.capture(id, "files/" + "x".repeat(1100), 3, "old".byteInputStream()) }
+            assertFailsWith<IllegalArgumentException> {
+                store.capture(id, "files/" + "x".repeat(1100), 3, "old".byteInputStream())
+            }
             assertFalse(File(root, "canonical").exists())
         }
 
@@ -208,7 +210,9 @@ class NativeIncomingJournalTest {
                         .toString(),
                 )
             val padding = List(4) { "p".repeat(80) }.joinToString("/")
-            repeat(5001) { index -> store.capture(id, "files/media/$padding/$index.jpg", 1, byteArrayOf(7).inputStream()) }
+            repeat(5001) { index ->
+                store.capture(id, "files/media/$padding/$index.jpg", 1, byteArrayOf(7).inputStream())
+            }
             val hash = store.finish(id)
             assertEquals(5001, store.verified(id, hash).size)
             assertEquals(5001, store.coherentVerified(id, hash)!!.size)

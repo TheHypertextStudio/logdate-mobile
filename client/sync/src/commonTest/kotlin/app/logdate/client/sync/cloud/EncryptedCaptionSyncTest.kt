@@ -22,7 +22,12 @@ class EncryptedCaptionSyncTest {
             val manager = TestCryptoManager()
             val identity = IdentityKeyManager(InMemorySecureStorage(), manager)
             identity.setupNewIdentity()
-            val cipher = SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(manager), manager), identity, manager)
+            val cipher =
+                SyncPayloadCipher(
+                    ContentEncryptionService(identity, KeyDerivation(manager), manager),
+                    identity,
+                    manager,
+                )
             val api = FakeCloudApiClient()
             val source = DefaultCloudContentDataSource(api, cipher)
             val now = Clock.System.now()
@@ -42,7 +47,8 @@ class EncryptedCaptionSyncTest {
                 assertTrue(source.uploadNote("token", note).isSuccess)
                 assertTrue(source.updateNote("token", note).isSuccess)
             }
-            val captions = api.uploadContentCalls.map { it.second.caption } + api.updateContentCalls.map { it.third.caption }
+            val captions =
+                api.uploadContentCalls.map { it.second.caption } + api.updateContentCalls.map { it.third.caption }
             for (payload in captions) {
                 assertTrue(payload.orEmpty().startsWith("LDSE2:"))
                 assertFalse(payload.orEmpty().contains(caption))
@@ -56,7 +62,12 @@ class EncryptedCaptionSyncTest {
             val manager = TestCryptoManager()
             val identity = IdentityKeyManager(InMemorySecureStorage(), manager)
             identity.setupNewIdentity()
-            val cipher = SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(manager), manager), identity, manager)
+            val cipher =
+                SyncPayloadCipher(
+                    ContentEncryptionService(identity, KeyDerivation(manager), manager),
+                    identity,
+                    manager,
+                )
             val api = FakeCloudApiClient()
             val source = DefaultCloudContentDataSource(api, cipher)
             val id = Uuid.random()
@@ -111,7 +122,8 @@ class EncryptedCaptionSyncTest {
             val crypto = TestCryptoManager()
             val identity = IdentityKeyManager(InMemorySecureStorage(), crypto)
             identity.setupNewIdentity()
-            val cipher = SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto)
+            val cipher =
+                SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto)
             val api = FakeCloudApiClient()
             val wrongField = Uuid.random()
             val corrupt = Uuid.random()
@@ -150,7 +162,8 @@ class EncryptedCaptionSyncTest {
                         lastTimestamp = 7,
                     ),
                 )
-            val result = DefaultCloudContentDataSource(api, cipher).getContentChanges("token", Clock.System.now()).getOrThrow()
+            val result =
+                DefaultCloudContentDataSource(api, cipher).getContentChanges("token", Clock.System.now()).getOrThrow()
             assertEquals(listOf(readable), result.changes.map { it.uid })
             assertTrue(result.unreadable.isEmpty())
             assertEquals(

@@ -39,7 +39,11 @@ class QuietSaveDetector {
         lastSample = elapsedMs
         lastCapturedAudioMs = capturedAudioMs
         // Only low-level input can establish the floor; speech cannot raise it indefinitely.
-        if (level < MAX_ADAPTATION_LEVEL) noiseFloor = (noiseFloor * 0.98f + level * 0.02f).coerceAtMost(MAX_NOISE_FLOOR)
+        if (level <
+            MAX_ADAPTATION_LEVEL
+        ) {
+            noiseFloor = (noiseFloor * 0.98f + level * 0.02f).coerceAtMost(MAX_NOISE_FLOOR)
+        }
         val threshold = maxOf(MIN_SOUND_LEVEL, noiseFloor * 3f)
         if (level >= threshold) {
             quietSince = null

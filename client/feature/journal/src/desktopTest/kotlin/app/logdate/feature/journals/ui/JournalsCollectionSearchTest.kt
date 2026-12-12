@@ -103,7 +103,10 @@ class JournalsCollectionSearchTest {
         val journals = remember { listOf(Journal(title = "Travel notes"), Journal(title = "Work notes")) }
         val search = remember { SearchJournalsUseCase(FakeDetailJournalRepository(journals)) }
         JournalsOverviewScreenContent(
-            journals = search.filterJournals(journals, SearchQuery(query)).map { JournalListItemUiState.ExistingJournal(it) },
+            journals =
+                search.filterJournals(journals, SearchQuery(query)).map {
+                    JournalListItemUiState.ExistingJournal(it)
+                },
             layoutMode = JournalLayoutMode.GRID,
             sortOption = JournalSortOption.TITLE,
             searchQuery = query,

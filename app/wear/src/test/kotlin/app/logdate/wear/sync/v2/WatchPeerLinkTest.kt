@@ -80,7 +80,8 @@ class WatchPeerLinkTest {
             every { info.nodes } returns emptySet()
             every { capabilityClient.addListener(any(), PHONE_V2) } returns Tasks.forResult<Void>(null)
             every { capabilityClient.removeListener(any(), PHONE_V2) } returns Tasks.forResult(true)
-            every { capabilityClient.getCapability(PHONE_V2, CapabilityClient.FILTER_REACHABLE) } returns Tasks.forResult(info)
+            every { capabilityClient.getCapability(PHONE_V2, CapabilityClient.FILTER_REACHABLE) } returns
+                Tasks.forResult(info)
 
             assertFalse(link.observe(PHONE_V2).first())
         }

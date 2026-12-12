@@ -29,10 +29,15 @@ fun appKeyboardShortcutGroups(scopes: List<AppShortcutScope>): List<KeyboardShor
                     },
                 ),
                 AppKeyboardShortcut.inScope(scope).map { shortcut ->
-                    KeyboardShortcutInfo(getString(shortcut.label), shortcut.chord.key.nativeKeyCode, shortcut.chord.androidModifiers())
+                    KeyboardShortcutInfo(
+                        getString(shortcut.label),
+                        shortcut.chord.key.nativeKeyCode,
+                        shortcut.chord.androidModifiers(),
+                    )
                 },
             )
         }
     }
 
-private fun KeyChord.androidModifiers(): Int = (if (primary) KeyEvent.META_CTRL_ON else 0) or (if (shift) KeyEvent.META_SHIFT_ON else 0)
+private fun KeyChord.androidModifiers(): Int =
+    (if (primary) KeyEvent.META_CTRL_ON else 0) or (if (shift) KeyEvent.META_SHIFT_ON else 0)

@@ -56,14 +56,17 @@ internal class FakeWatch(
         payload: ByteArray,
     ): ByteArray {
         refuseOffersWith?.let { return LinkWire.refusal(it) }
-        val offer = (WearJson.decode(payload, WearProtocol.LINK_SCHEMA, LinkOffer.serializer()) as Decoded.Supported).value
+        val offer =
+            (WearJson.decode(payload, WearProtocol.LINK_SCHEMA, LinkOffer.serializer()) as Decoded.Supported).value
         val step = checkNotNull(exchange.accept(offer, watchNode = nodeId, phoneNode = offer.phoneNode).valueOrNull())
         accepted = step
         return LinkWire.write(LinkAccept.serializer(), step.reply)
     }
 
     private fun answerBundle(payload: ByteArray): ByteArray {
-        val sealed = (WearJson.decode(payload, WearProtocol.LINK_SCHEMA, SealedLinkBundle.serializer()) as Decoded.Supported).value
+        val sealed =
+            (WearJson.decode(payload, WearProtocol.LINK_SCHEMA, SealedLinkBundle.serializer()) as Decoded.Supported)
+                .value
         val opened = checkNotNull(exchange.open(checkNotNull(accepted), sealed).valueOrNull())
         pairKey = opened.pairKey
         linkId = opened.linkId
@@ -103,7 +106,8 @@ internal class TestCloudLinkBundleSource(
 
     override suspend fun plan(watchFeatures: Set<String>) = LinkPlan(LinkMode.CLOUD, account)
 
-    override suspend fun bundle(plan: LinkPlan) = LinkBundleResult.Ready(LinkBundle(mode = LinkMode.CLOUD, accountId = account))
+    override suspend fun bundle(plan: LinkPlan) =
+        LinkBundleResult.Ready(LinkBundle(mode = LinkMode.CLOUD, accountId = account))
 }
 
 /** An account whose server can give no answer, as when it is down or out of reach, or refuse the link. */
@@ -116,13 +120,23 @@ internal class UnsteadyCloudLinkBundleSource(
 
     override fun changes() = kotlinx.coroutines.flow.flowOf(Unit)
 
-    override suspend fun plan(watchFeatures: Set<String>) = if (signedIn) LinkPlan(LinkMode.CLOUD, account) else LinkPlan(LinkMode.PAIR)
+    override suspend fun plan(watchFeatures: Set<String>) =
+        if (signedIn) LinkPlan(LinkMode.CLOUD, account) else LinkPlan(LinkMode.PAIR)
 
     override suspend fun bundle(plan: LinkPlan): LinkBundleResult =
         when {
-            plan.mode == LinkMode.PAIR -> LinkBundleResult.Ready(LinkBundle(mode = LinkMode.PAIR))
-            serverAnswers -> LinkBundleResult.Ready(LinkBundle(mode = LinkMode.CLOUD, accountId = account))
-            else -> LinkBundleResult.Unavailable(PhoneLinkFailure.LINK_CODE_UNAVAILABLE, serverUnreachable = !serverRefuses)
+            plan.mode == LinkMode.PAIR -> {
+                LinkBundleResult.Ready(LinkBundle(mode = LinkMode.PAIR))
+            }
+
+            serverAnswers -> {
+                LinkBundleResult.Ready(LinkBundle(mode = LinkMode.CLOUD, accountId = account))
+            }
+
+            else -> {
+                LinkBundleResult
+                    .Unavailable(PhoneLinkFailure.LINK_CODE_UNAVAILABLE, serverUnreachable = !serverRefuses)
+            }
         }
 }
 

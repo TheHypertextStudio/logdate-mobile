@@ -86,7 +86,8 @@ internal class SyncMediaTransfer(
 
     fun isRemoteRef(mediaRef: String): Boolean = mediaRef.startsWith("http://") || mediaRef.startsWith("https://")
 
-    fun requiresUpload(reference: String): Boolean = !isRemoteRef(reference) && !UnavailableMediaReferences.isUnavailable(reference)
+    fun requiresUpload(reference: String): Boolean =
+        !isRemoteRef(reference) && !UnavailableMediaReferences.isUnavailable(reference)
 
     /** Resolve every local attachment before the draft record can reference it remotely. */
     suspend fun uploadDraftMediaIfNeeded(
@@ -101,13 +102,29 @@ internal class SyncMediaTransfer(
                         when (block) {
                             is SerializableImageBlock -> {
                                 block.copy(
-                                    uri = uploadDraftAsset(accessToken, draft.id, block.id, "image", block.uri, reusable),
+                                    uri =
+                                        uploadDraftAsset(
+                                            accessToken,
+                                            draft.id,
+                                            block.id,
+                                            "image",
+                                            block.uri,
+                                            reusable,
+                                        ),
                                 )
                             }
 
                             is SerializableVideoBlock -> {
                                 block.copy(
-                                    uri = uploadDraftAsset(accessToken, draft.id, block.id, "video", block.uri, reusable),
+                                    uri =
+                                        uploadDraftAsset(
+                                            accessToken,
+                                            draft.id,
+                                            block.id,
+                                            "video",
+                                            block.uri,
+                                            reusable,
+                                        ),
                                     thumbnailUri =
                                         uploadDraftAsset(
                                             accessToken,
@@ -122,13 +139,29 @@ internal class SyncMediaTransfer(
 
                             is SerializableAudioBlock -> {
                                 block.copy(
-                                    uri = uploadDraftAsset(accessToken, draft.id, block.id, "audio", block.uri, reusable),
+                                    uri =
+                                        uploadDraftAsset(
+                                            accessToken,
+                                            draft.id,
+                                            block.id,
+                                            "audio",
+                                            block.uri,
+                                            reusable,
+                                        ),
                                 )
                             }
 
                             is SerializableCameraBlock -> {
                                 block.copy(
-                                    uri = uploadDraftAsset(accessToken, draft.id, block.id, "camera", block.uri, reusable),
+                                    uri =
+                                        uploadDraftAsset(
+                                            accessToken,
+                                            draft.id,
+                                            block.id,
+                                            "camera",
+                                            block.uri,
+                                            reusable,
+                                        ),
                                 )
                             }
 
@@ -151,7 +184,15 @@ internal class SyncMediaTransfer(
     ): Result<Journal> =
         runCatchingUnlessCancelled {
             journal.copy(
-                coverImageUri = uploadDraftAsset(accessToken, journal.id, journal.id, JOURNAL_COVER_KIND, journal.coverImageUri, reusable),
+                coverImageUri =
+                    uploadDraftAsset(
+                        accessToken,
+                        journal.id,
+                        journal.id,
+                        JOURNAL_COVER_KIND,
+                        journal.coverImageUri,
+                        reusable,
+                    ),
             )
         }
 
@@ -290,11 +331,18 @@ internal class SyncMediaTransfer(
         if (isStillCurrent != null && !isStillCurrent()) throw CancellationException("Media hydration scope changed")
         val localUri =
             try {
-                val payload = MediaPayload(downloaded.fileName, downloaded.mimeType, downloaded.data.size.toLong(), downloaded.data)
+                val payload =
+                    MediaPayload(
+                        downloaded.fileName,
+                        downloaded.mimeType,
+                        downloaded.data.size.toLong(),
+                        downloaded.data,
+                    )
                 if (isStillCurrent == null) {
                     mediaManager.saveMedia(payload)
                 } else {
-                    val conditionalSaver = mediaManager as? ConditionalMediaSaver ?: error("Conditional media saver unavailable")
+                    val conditionalSaver =
+                        mediaManager as? ConditionalMediaSaver ?: error("Conditional media saver unavailable")
                     conditionalSaver.saveMedia(payload) { isStillCurrent() }
                 }
             } catch (cancelled: CancellationException) {
@@ -340,7 +388,10 @@ internal class SyncMediaTransfer(
     suspend fun resolveNativeNote(note: JournalNote): JournalNote? {
         val reference = note.mediaRefOrNull() ?: return note
         if (UnavailableMediaReferences.nativeSource(reference) == null) return note
-        val mapping = mediaSyncRefStore.get(note.uid)?.takeIf { matchesLocalFile(it, reference) && isRemoteRef(it.remoteUrl) }
+        val mapping =
+            mediaSyncRefStore.get(note.uid)?.takeIf {
+                matchesLocalFile(it, reference) && isRemoteRef(it.remoteUrl)
+            }
         return mapping?.let { note.withMediaRef(it.remoteUrl) }
     }
 
@@ -357,7 +408,14 @@ internal class SyncMediaTransfer(
         val reference = note.mediaRefOrNull() ?: return note
         val native = UnavailableMediaReferences.nativeSource(reference) != null
         if (!native && !requiresUpload(reference)) return note
-        val cached = if (expectedScope == null) mediaSyncRefStore.get(note.uid) else mediaSyncRefStore.getScoped(note.uid, expectedScope)
+        val cached =
+            if (expectedScope ==
+                null
+            ) {
+                mediaSyncRefStore.get(note.uid)
+            } else {
+                mediaSyncRefStore.getScoped(note.uid, expectedScope)
+            }
         if (cached != null && matchesLocalFile(cached, reference) && cached.remoteUrl.isNotBlank() &&
             (if (native) isRemoteRef(cached.remoteUrl) else reusable(cached.remoteUrl))
         ) {
@@ -384,7 +442,9 @@ internal class SyncMediaTransfer(
             return Result.success(note)
         }
         val cached = mediaSyncRefStore.get(note.uid)
-        if (cached != null && matchesLocalFile(cached, mediaRef) && cached.remoteUrl.isNotBlank() && reusable(cached.remoteUrl)) {
+        if (cached != null && matchesLocalFile(cached, mediaRef) && cached.remoteUrl.isNotBlank() &&
+            reusable(cached.remoteUrl)
+        ) {
             return Result.success(note.withMediaRef(cached.remoteUrl))
         }
 
@@ -488,12 +548,17 @@ internal class SyncMediaTransfer(
                     sizeBytes = downloaded.data.size.toLong(),
                     data = downloaded.data,
                 )
-            if (isStillCurrent != null && !isStillCurrent()) throw CancellationException("Media hydration scope changed")
+            if (isStillCurrent != null &&
+                !isStillCurrent()
+            ) {
+                throw CancellationException("Media hydration scope changed")
+            }
             val localUri =
                 if (isStillCurrent == null) {
                     mediaManager.saveMedia(payload)
                 } else {
-                    val conditionalSaver = mediaManager as? ConditionalMediaSaver ?: error("Conditional media saver unavailable")
+                    val conditionalSaver =
+                        mediaManager as? ConditionalMediaSaver ?: error("Conditional media saver unavailable")
                     conditionalSaver.saveMedia(payload) { isStillCurrent() }
                 }
             check(originalAvailable(localUri))
@@ -536,7 +601,11 @@ internal class SyncMediaTransfer(
             }
         try {
             if (file.contentId != note.uid) return MediaHydrationResult.Pending(DiagnosticReason.CORRUPT_PAYLOAD)
-            if (isStillCurrent != null && !isStillCurrent()) throw CancellationException("Media hydration scope changed")
+            if (isStillCurrent != null &&
+                !isStillCurrent()
+            ) {
+                throw CancellationException("Media hydration scope changed")
+            }
             val ticket =
                 publicationCustody.reserve(
                     "sync-media:${note.uid}:$mediaId",
@@ -547,7 +616,8 @@ internal class SyncMediaTransfer(
                     if (isStillCurrent == null) {
                         mediaManager.saveMediaFromFile(file.path.toString(), file.fileName, file.mimeType)
                     } else {
-                        val saver = mediaManager as? ConditionalMediaSaver ?: error("Conditional media saver unavailable")
+                        val saver =
+                            mediaManager as? ConditionalMediaSaver ?: error("Conditional media saver unavailable")
                         saver.saveMediaFromFile(file.path.toString(), file.fileName, file.mimeType, isStillCurrent)
                     }
                 } catch (cancelled: CancellationException) {

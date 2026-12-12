@@ -31,7 +31,8 @@ class ItemIdentityKeyBackupStore(
 ) : IdentityKeyBackupStore {
     private val mutex = Mutex()
 
-    override suspend fun hasRootBackup(): Boolean = mutex.withLock { items.read(PHRASE) != null || items.read(ACCOUNT) != null }
+    override suspend fun hasRootBackup(): Boolean =
+        mutex.withLock { items.read(PHRASE) != null || items.read(ACCOUNT) != null }
 
     override suspend fun hasBackup(): Boolean = hasRootBackup() || hasMediaBackup()
 
@@ -83,7 +84,8 @@ class ItemIdentityKeyBackupStore(
         }
     }
 
-    private suspend fun readMedia(): List<MediaIdentityBackup> = items.read(MEDIA)?.let(RetainedIdentityRecords::decodeMedia).orEmpty()
+    private suspend fun readMedia(): List<MediaIdentityBackup> =
+        items.read(MEDIA)?.let(RetainedIdentityRecords::decodeMedia).orEmpty()
 
     private companion object {
         // The phrase keeps the name the first iOS store used, so a phrase it backed up still restores.

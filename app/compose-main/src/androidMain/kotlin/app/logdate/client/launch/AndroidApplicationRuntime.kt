@@ -146,7 +146,11 @@ internal class AndroidApplicationRuntime(
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (error: Exception) {
-                        Napier.w("Could not update Events background work; it reconciles on the next change or startup", error)
+                        Napier
+                            .w(
+                                "Could not update Events background work; it reconciles on the next change or startup",
+                                error,
+                            )
                     }
                 }
         }

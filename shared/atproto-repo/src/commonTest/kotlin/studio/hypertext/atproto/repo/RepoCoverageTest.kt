@@ -34,7 +34,10 @@ class RepoCoverageTest {
     @Test
     fun `repo models expose default constructors and serializer companions`() {
         val record =
-            RepoRecord(uri = AtUri.require("at://did:plc:ewvi7nxzyoun6zhxrhs64oiz/studio.hypertext.logdate.content/entry-1"), value = value)
+            RepoRecord(
+                uri = AtUri.require("at://did:plc:ewvi7nxzyoun6zhxrhs64oiz/studio.hypertext.logdate.content/entry-1"),
+                value = value,
+            )
         val page = RepoListPage(records = listOf(record))
         val writeResult = RepoWriteResult(uri = record.uri, cid = "cid-1")
         val encodedPage = Json.encodeToString(RepoListPage.serializer(), page)

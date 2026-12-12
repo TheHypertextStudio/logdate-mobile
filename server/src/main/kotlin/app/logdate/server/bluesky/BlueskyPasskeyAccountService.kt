@@ -136,7 +136,9 @@ internal class BlueskyPasskeyAccountService(
             val pending = handoffs.take(token) as? BlueskyAccountHandoff.Authentication ?: expired()
             val accountId = Uuid.parse(pending.accountId)
             matchingAccount(accountId, pending.did.toString())
-            val confirmed = passkeys.verifyBoundAuthentication(pending.challenge, credential, BLUESKY_SIGN_IN_CHALLENGE_TYPE, accountId)
+            val confirmed =
+                passkeys
+                    .verifyBoundAuthentication(pending.challenge, credential, BLUESKY_SIGN_IN_CHALLENGE_TYPE, accountId)
             if (!confirmed.success || confirmed.userId != accountId) passkeyFailed()
             // Recheck after verification in case adoption, moderation or deletion changed the account.
             val account = matchingAccount(accountId, pending.did.toString())
@@ -156,7 +158,11 @@ internal class BlueskyPasskeyAccountService(
         ) {
             conflict()
         }
-        if (account.identityKind == AccountIdentityKind.EXTERNAL && account.storageMode != AccountStorageMode.PERSONAL_SPACE_V1) conflict()
+        if (account.identityKind == AccountIdentityKind.EXTERNAL &&
+            account.storageMode != AccountStorageMode.PERSONAL_SPACE_V1
+        ) {
+            conflict()
+        }
         return account
     }
 

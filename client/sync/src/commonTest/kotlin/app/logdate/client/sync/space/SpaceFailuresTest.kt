@@ -23,7 +23,8 @@ import kotlin.test.assertTrue
 class SpaceFailuresTest {
     @Test
     fun `an expired token becomes the 401 the token refresher handles`() {
-        val failure = assertIs<CloudApiException>(translateSpaceFailure(XrpcProtocolException(401, "ExpiredToken", "expired")))
+        val failure =
+            assertIs<CloudApiException>(translateSpaceFailure(XrpcProtocolException(401, "ExpiredToken", "expired")))
 
         assertEquals(401, failure.statusCode)
         assertEquals(SyncErrorType.AUTHENTICATION_ERROR, failure.spaceErrorType())
@@ -32,7 +33,9 @@ class SpaceFailuresTest {
     @Test
     fun `rate limiting keeps the server's Retry-After`() {
         val failure =
-            assertIs<CloudApiException>(translateSpaceFailure(XrpcProtocolException(429, "RateLimitExceeded", retryAfterSeconds = 30)))
+            assertIs<CloudApiException>(
+                translateSpaceFailure(XrpcProtocolException(429, "RateLimitExceeded", retryAfterSeconds = 30)),
+            )
 
         assertEquals(30_000L, failure.retryAfterMillis)
         assertEquals(SyncErrorType.SERVER_ERROR, failure.spaceErrorType())
@@ -46,9 +49,13 @@ class SpaceFailuresTest {
 
         assertEquals(
             30_000L,
-            assertIs<CloudApiException>(translateSpaceFailure(DataHomeRateLimitedException("slow", 30, limited))).retryAfterMillis,
+            assertIs<CloudApiException>(translateSpaceFailure(DataHomeRateLimitedException("slow", 30, limited)))
+                .retryAfterMillis,
         )
-        assertEquals(5_000L, assertIs<CloudApiException>(translateSpaceFailure(DataHomeBusyException("busy", 5, busy))).retryAfterMillis)
+        assertEquals(
+            5_000L,
+            assertIs<CloudApiException>(translateSpaceFailure(DataHomeBusyException("busy", 5, busy))).retryAfterMillis,
+        )
         assertEquals(
             STORAGE_QUOTA_EXCEEDED,
             assertIs<CloudApiException>(translateSpaceFailure(DataHomeQuotaExceededException(full))).errorCode,
@@ -57,7 +64,10 @@ class SpaceFailuresTest {
 
     @Test
     fun `a full quota and an oversized file are named for what they are`() {
-        assertEquals(STORAGE_QUOTA_EXCEEDED, (translateSpaceFailure(XrpcProtocolException(507)) as CloudApiException).errorCode)
+        assertEquals(
+            STORAGE_QUOTA_EXCEEDED,
+            (translateSpaceFailure(XrpcProtocolException(507)) as CloudApiException).errorCode,
+        )
         assertEquals(
             SyncErrorType.STORAGE_ERROR,
             translateSpaceFailure(XrpcProtocolException(400, "QuotaExceeded")).spaceErrorType(),
@@ -73,7 +83,10 @@ class SpaceFailuresTest {
 
         assertEquals(SyncErrorType.NETWORK_ERROR, failure.spaceErrorType())
         assertEquals(false, failure.isPermanentSpaceFailure())
-        assertEquals("INVALID_RESPONSE", (translateSpaceFailure(XrpcSerializationException("bad")) as CloudApiException).errorCode)
+        assertEquals(
+            "INVALID_RESPONSE",
+            (translateSpaceFailure(XrpcSerializationException("bad")) as CloudApiException).errorCode,
+        )
     }
 
     @Test

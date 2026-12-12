@@ -25,7 +25,13 @@ internal fun identityAdoptionOrigin(value: String): String {
 }
 
 private fun explicitPort(authority: String): Int? {
-    val suffix = if (authority.startsWith('[')) authority.substringAfter(']', "") else authority.substringAfterLast(':', "")
+    val suffix =
+        if (authority.startsWith('[')) {
+            authority.substringAfter(']', "")
+        } else {
+            authority
+                .substringAfterLast(':', "")
+        }
     if (authority.startsWith('[')) {
         if (suffix.isEmpty()) return null
         originCheck(suffix.startsWith(':'))

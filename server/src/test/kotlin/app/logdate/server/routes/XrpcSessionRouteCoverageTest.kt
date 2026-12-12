@@ -150,7 +150,8 @@ class XrpcSessionRouteCoverageTest : XrpcRouteTestSupport() {
     fun `xrpc repo routes accept hosted atproto session bearer tokens`() =
         testApplication {
             val store = StubRepoRecordStore()
-            val atprotoSessionTokenService = AtprotoSessionTokenService(InMemoryAtprotoSessionRepository(), secret = "test")
+            val atprotoSessionTokenService =
+                AtprotoSessionTokenService(InMemoryAtprotoSessionRepository(), secret = "test")
             val env =
                 configureXrpcApp(
                     repoRecordStore = store,

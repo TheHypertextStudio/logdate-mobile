@@ -54,7 +54,11 @@ class NativeIosTransferSenderDeviceTest {
             val owner =
                 assertNotNull(
                     runBlocking {
-                        createAndroidMainDataStore(context).data.first()[stringPreferencesKey("identity.canonical_owner_id")]
+                        createAndroidMainDataStore(context).data.first()[
+                            stringPreferencesKey(
+                                "identity.canonical_owner_id",
+                            ),
+                        ]
                     },
                 )
             Uuid.parse(owner)
@@ -65,7 +69,10 @@ class NativeIosTransferSenderDeviceTest {
             assertTrue(emitted.any { it.endsWith("/.logdate-os-private/custody-v1.json") })
             assertEquals(1, profileDocuments.size)
             assertTrue(profileDocuments.single().contains("Alex"))
-            assertFalse(File(context.filesDir, "logdate-os-transfer").exists(), "Private staging must be removed after delivery")
+            assertFalse(
+                File(context.filesDir, "logdate-os-transfer").exists(),
+                "Private staging must be removed after delivery",
+            )
         }
 
     @Test
@@ -95,7 +102,9 @@ class NativeIosTransferSenderDeviceTest {
             assertTrue(File(retained, "incomplete").isFile)
             assertEquals(
                 null,
-                runBlocking { createAndroidMainDataStore(context).data.first()[stringPreferencesKey("identity.canonical_owner_id")] },
+                runBlocking {
+                    createAndroidMainDataStore(context).data.first()[stringPreferencesKey("identity.canonical_owner_id")]
+                },
             )
             assertFalse(context.getDatabasePath("logdate").exists())
         }
@@ -128,7 +137,8 @@ class NativeIosTransferSenderDeviceTest {
 
                 override fun getNoBackupFilesDir() = noBackup
 
-                override fun getDatabasePath(name: String) = File(name).takeIf(File::isAbsolute) ?: File(root, "database/$name")
+                override fun getDatabasePath(name: String) =
+                    File(name).takeIf(File::isAbsolute) ?: File(root, "database/$name")
 
                 override fun getApplicationContext() = this
             }
@@ -145,7 +155,8 @@ class NativeIosTransferSenderDeviceTest {
         onEmit: (File) -> Unit = {},
     ): List<String> {
         val snapshotClass = Class.forName("app.logdate.client.data.restore.NativeJournalTransferSnapshot")
-        val snapshot = snapshotClass.getDeclaredConstructor(Context::class.java).apply { isAccessible = true }.newInstance(context)
+        val snapshot =
+            snapshotClass.getDeclaredConstructor(Context::class.java).apply { isAccessible = true }.newInstance(context)
         val senderClass = Class.forName("app.logdate.client.data.restore.NativeIosTransferSender")
         val sender =
             senderClass
@@ -154,8 +165,12 @@ class NativeIosTransferSenderDeviceTest {
                 .newInstance(context, snapshot)
         val method =
             senderClass
-                .getDeclaredMethod("send", Int::class.javaPrimitiveType, Function1::class.java, Continuation::class.java)
-                .apply { isAccessible = true }
+                .getDeclaredMethod(
+                    "send",
+                    Int::class.javaPrimitiveType,
+                    Function1::class.java,
+                    Continuation::class.java,
+                ).apply { isAccessible = true }
         val flags = BackupAgent.FLAG_CROSS_PLATFORM_DATA_TRANSFER_IOS or BackupAgent.FLAG_CLIENT_SIDE_ENCRYPTION_ENABLED
         suspendCoroutine<Unit> { continuation ->
             try {

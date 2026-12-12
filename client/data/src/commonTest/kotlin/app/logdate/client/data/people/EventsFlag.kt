@@ -20,7 +20,8 @@ internal class EventsFlag(
 
 /** A flag store whose stored values cannot be read. */
 internal object UnreadableFlags : FeatureFlagStore {
-    override fun observe(flag: FeatureFlag): Flow<Boolean> = flow { throw IllegalStateException("Preferences unreadable") }
+    override fun observe(flag: FeatureFlag): Flow<Boolean> =
+        flow { throw IllegalStateException("Preferences unreadable") }
 
     override suspend fun setEnabled(
         flag: FeatureFlag,

@@ -26,6 +26,11 @@ class LearnedReminderHours(
     fun observe(): Flow<WakingHours?> =
         combine(enabled.distinctUntilChanged(), refreshes) { consent, _ -> consent }
             .mapLatest { consent ->
-                if (!consent) null else withTimeoutOrNull(10_000) { resolver.resolve(clock.now(), zone()) } ?: WakingHours.Fallback
+                if (!consent) {
+                    null
+                } else {
+                    withTimeoutOrNull(10_000) { resolver.resolve(clock.now(), zone()) }
+                        ?: WakingHours.Fallback
+                }
             }.distinctUntilChanged()
 }

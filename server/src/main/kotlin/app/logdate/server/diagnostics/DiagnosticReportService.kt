@@ -115,7 +115,9 @@ private class DiagnosticReportCipher(
     private val cipher: AesGcmCipher = AesGcmCipher(),
 ) {
     init {
-        require(keyring !== NoOpKeyring && keyring.getActiveKey().keyId != "noop") { "Diagnostic encryption key unavailable" }
+        require(keyring !== NoOpKeyring && keyring.getActiveKey().keyId != "noop") {
+            "Diagnostic encryption key unavailable"
+        }
     }
 
     fun encrypt(
@@ -150,7 +152,8 @@ private class DiagnosticReportCipher(
         owner: Uuid,
         id: Uuid,
         fingerprint: Boolean,
-    ): ByteArray = "${if (fingerprint) "diagnostic-fingerprint" else "diagnostic-report"}:$owner:$id".encodeToByteArray()
+    ): ByteArray =
+        "${if (fingerprint) "diagnostic-fingerprint" else "diagnostic-report"}:$owner:$id".encodeToByteArray()
 
     companion object {
         private val PREFIX = "LDSD1".encodeToByteArray()
@@ -186,7 +189,9 @@ class InMemoryDiagnosticReportStore : DiagnosticReportStore {
                     DiagnosticSaveResult.CONFLICT
                 }
             }
-            if (ledger.values.count { it.createdAt > now - DiagnosticReportService.DAY_MS } >= DiagnosticReportService.DAILY_LIMIT) {
+            if (ledger.values.count { it.createdAt > now - DiagnosticReportService.DAY_MS } >=
+                DiagnosticReportService.DAILY_LIMIT
+            ) {
                 return@withLock DiagnosticSaveResult.DAILY_LIMIT
             }
             owned[report.reportId] =
@@ -196,7 +201,9 @@ class InMemoryDiagnosticReportStore : DiagnosticReportStore {
                 )
             ledger[report.reportId] = Upload(now, report.encryptedFingerprint.copyOf())
             while (owned.size > DiagnosticReportService.RETAINED_LIMIT) {
-                val oldest = owned.values.minWith(compareBy<StoredDiagnosticReport> { it.createdAt }.thenBy { it.reportId.toString() })
+                val oldest =
+                    owned.values
+                        .minWith(compareBy<StoredDiagnosticReport> { it.createdAt }.thenBy { it.reportId.toString() })
                 owned.remove(oldest.reportId)
             }
             DiagnosticSaveResult.CREATED

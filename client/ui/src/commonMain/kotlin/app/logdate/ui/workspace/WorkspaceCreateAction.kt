@@ -61,6 +61,8 @@ internal fun WorkspaceCreateAction(
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         )
     } else {
-        FilledTonalIconButton(onClick = click, enabled = enabled, modifier = modifier) { Icon(PlatformIcons.newEntry(), label) }
+        FilledTonalIconButton(onClick = click, enabled = enabled, modifier = modifier) {
+            Icon(PlatformIcons.newEntry(), label)
+        }
     }
 }

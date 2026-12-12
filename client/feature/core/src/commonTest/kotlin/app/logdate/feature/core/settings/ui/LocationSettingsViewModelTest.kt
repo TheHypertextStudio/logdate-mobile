@@ -94,13 +94,17 @@ class LocationSettingsViewModelTest {
             assertEquals(LocationSettingOperation.Idle, model.available().operation(LocationSetting.TIMELINE_TRACKING))
             gate.complete(Unit)
             assertTrue(model.available().settings.backgroundTrackingEnabled)
-            assertEquals(LocationSettingOperation.Idle, model.available().operation(LocationSetting.BACKGROUND_TRACKING))
+            assertEquals(
+                LocationSettingOperation.Idle,
+                model.available().operation(LocationSetting.BACKGROUND_TRACKING),
+            )
         }
 
     @Test
     fun `failed preference saves retain authoritative values and retry only the failed target`() =
         runTest {
-            val repository = FakeLocationSettingsRepository().apply { beforeBackgroundWrite = { error("private details") } }
+            val repository =
+                FakeLocationSettingsRepository().apply { beforeBackgroundWrite = { error("private details") } }
             val model = LocationSettingsViewModel(repository)
             model.toggleBackgroundTracking(true)
 
@@ -117,7 +121,10 @@ class LocationSettingsViewModelTest {
             assertIs<LocationSettingOperation.Saving>(model.available().operation(LocationSetting.BACKGROUND_TRACKING))
             gate.complete(Unit)
             assertTrue(model.available().settings.backgroundTrackingEnabled)
-            assertEquals(LocationSettingOperation.Idle, model.available().operation(LocationSetting.BACKGROUND_TRACKING))
+            assertEquals(
+                LocationSettingOperation.Idle,
+                model.available().operation(LocationSetting.BACKGROUND_TRACKING),
+            )
         }
 
     @Test
@@ -132,7 +139,10 @@ class LocationSettingsViewModelTest {
             model.toggleBackgroundTracking(true)
 
             assertFalse(model.available().settings.backgroundTrackingEnabled)
-            assertEquals(LocationSettingOperation.Idle, model.available().operation(LocationSetting.BACKGROUND_TRACKING))
+            assertEquals(
+                LocationSettingOperation.Idle,
+                model.available().operation(LocationSetting.BACKGROUND_TRACKING),
+            )
         }
 
     @Test
@@ -210,7 +220,8 @@ class LocationSettingsViewModelTest {
     @Test
     fun `default location retry retains the failed coordinates and leaves server assist independent`() =
         runTest {
-            val repository = FakeLocationSettingsRepository().apply { beforeDefaultWrite = { error("private details") } }
+            val repository =
+                FakeLocationSettingsRepository().apply { beforeDefaultWrite = { error("private details") } }
             val model = LocationSettingsViewModel(repository)
             val fallback = DefaultLocation(36.1, -115.1, 600.0)
             model.setDefaultLocation(fallback)
@@ -239,7 +250,10 @@ class LocationSettingsViewModelTest {
 
             assertTrue(model.available().settings.backgroundTrackingEnabled)
             assertTrue(model.available().refreshFailed)
-            assertEquals(LocationSettingOperation.Idle, model.available().operation(LocationSetting.BACKGROUND_TRACKING))
+            assertEquals(
+                LocationSettingOperation.Idle,
+                model.available().operation(LocationSetting.BACKGROUND_TRACKING),
+            )
         }
 
     @Test
@@ -249,13 +263,19 @@ class LocationSettingsViewModelTest {
             val repository = FakeLocationSettingsRepository().apply { afterBackgroundWrite = { gate.await() } }
             val model = LocationSettingsViewModel(repository)
             model.toggleBackgroundTracking(true)
-            repository.updateSettings(LocationTrackingSettings(backgroundTrackingEnabled = false, minimumPersistIntervalMinutes = 5))
+            repository
+                .updateSettings(
+                    LocationTrackingSettings(backgroundTrackingEnabled = false, minimumPersistIntervalMinutes = 5),
+                )
 
             gate.complete(Unit)
 
             assertFalse(model.available().settings.backgroundTrackingEnabled)
             assertEquals(5, model.available().settings.minimumPersistIntervalMinutes)
-            assertEquals(LocationSettingOperation.Idle, model.available().operation(LocationSetting.BACKGROUND_TRACKING))
+            assertEquals(
+                LocationSettingOperation.Idle,
+                model.available().operation(LocationSetting.BACKGROUND_TRACKING),
+            )
         }
 
     private fun LocationSettingsViewModel.available(): LocationSettingsState.Available = assertIs(uiState.value)
@@ -302,13 +322,16 @@ class LocationSettingsViewModelTest {
         override suspend fun setTrackingInterval(intervalMinutes: Long) =
             change { it.copy(minimumPersistIntervalMinutes = intervalMinutes) }
 
-        override suspend fun setJournalTrackingEnabled(enabled: Boolean) = change { it.copy(autoTrackForJournalEntries = enabled) }
+        override suspend fun setJournalTrackingEnabled(enabled: Boolean) =
+            change { it.copy(autoTrackForJournalEntries = enabled) }
 
-        override suspend fun setTimelineTrackingEnabled(enabled: Boolean) = change { it.copy(autoTrackForTimelineReview = enabled) }
+        override suspend fun setTimelineTrackingEnabled(enabled: Boolean) =
+            change { it.copy(autoTrackForTimelineReview = enabled) }
 
         override suspend fun setCaptureMode(mode: LocationCaptureMode) = change { it.copy(captureMode = mode) }
 
-        override suspend fun setServerAssistEnabled(enabled: Boolean) = change { it.copy(serverAssistEnabled = enabled) }
+        override suspend fun setServerAssistEnabled(enabled: Boolean) =
+            change { it.copy(serverAssistEnabled = enabled) }
 
         override suspend fun setDefaultLocation(location: DefaultLocation?) {
             beforeDefaultWrite()

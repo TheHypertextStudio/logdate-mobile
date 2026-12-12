@@ -59,7 +59,8 @@ private class WidgetPreferencesXmlHandler : DefaultHandler2() {
                 require(seen.add(name))
                 require(qName == if (knownString) "string" else "boolean")
                 current = id to field
-                currentFlag = if (knownString) null else requireNotNull(attributes.getValue("value").toBooleanStrictOrNull())
+                currentFlag =
+                    if (knownString) null else requireNotNull(attributes.getValue("value").toBooleanStrictOrNull())
                 text.setLength(0)
             }
         }

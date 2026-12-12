@@ -136,7 +136,10 @@ fun TimelineList(
                 }
 
                 TimelineSuggestionBlock.MorningStart -> {
-                    TimelineSuggestionBlockUiState(type = TimelineSuggestionBlockType.MORNING_START, message = morningMessage)
+                    TimelineSuggestionBlockUiState(
+                        type = TimelineSuggestionBlockType.MORNING_START,
+                        message = morningMessage,
+                    )
                 }
 
                 is TimelineSuggestionBlock.CompleteDraft -> {
@@ -220,8 +223,9 @@ fun TimelineList(
                 listState.layoutInfo.visibleItemsInfo
                     .mapNotNullTo(HashSet()) { itemInfo -> dayIndicesByKey[itemInfo.key] }
             }.distinctUntilChanged()
-                .map { visibleDayIndices -> collectLazyTimelineAudioNoteIds(items = items, visibleDayIndices = visibleDayIndices) }
-                .distinctUntilChanged()
+                .map { visibleDayIndices ->
+                    collectLazyTimelineAudioNoteIds(items = items, visibleDayIndices = visibleDayIndices)
+                }.distinctUntilChanged()
                 .collect { noteIds ->
                     onVisibleAudioNoteIdsChanged(noteIds)
                 }

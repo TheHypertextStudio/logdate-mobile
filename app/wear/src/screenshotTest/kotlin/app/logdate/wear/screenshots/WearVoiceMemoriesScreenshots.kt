@@ -60,7 +60,9 @@ class WearVoiceMemoriesScreenshots {
     fun S04_PlayerPaused() {
         OnWatchSurface {
             WearMemoryPlayerContent(
-                playerState(WearPlaybackUiState.Active(memory.noteId, progress = 0.35f, durationMs = 84_000, isPaused = true)),
+                playerState(
+                    WearPlaybackUiState.Active(memory.noteId, progress = 0.35f, durationMs = 84_000, isPaused = true),
+                ),
                 timeZone = PREVIEW_ZONE,
             )
         }
@@ -70,14 +72,18 @@ class WearVoiceMemoriesScreenshots {
     @WearScreenshotPreviewMatrix
     @Composable
     fun S05_PlayerPreparing() {
-        OnWatchSurface { WearMemoryPlayerContent(playerState(WearPlaybackUiState.Preparing(memory.noteId)), timeZone = PREVIEW_ZONE) }
+        OnWatchSurface {
+            WearMemoryPlayerContent(playerState(WearPlaybackUiState.Preparing(memory.noteId)), timeZone = PREVIEW_ZONE)
+        }
     }
 
     @PreviewTest
     @WearScreenshotPreviewMatrix
     @Composable
     fun S06_PlayerLoadFailed() {
-        OnWatchSurface { WearMemoryPlayerContent(playerState(WearPlaybackUiState.Error(memory.noteId)), timeZone = PREVIEW_ZONE) }
+        OnWatchSurface {
+            WearMemoryPlayerContent(playerState(WearPlaybackUiState.Error(memory.noteId)), timeZone = PREVIEW_ZONE)
+        }
     }
 
     @PreviewTest

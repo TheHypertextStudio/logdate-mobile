@@ -16,14 +16,27 @@ internal fun scoreGoldenScenario(
     val expectedStays = scenario.expected.stays
     val stayMetrics = scoreStays(expectedStays, visits)
     val journeyMetrics = scoreJourneys(scenario.expected.journeys, journeys)
-    val falseBurstSplits = if (expectedStays.size == 1 && scenario.scenarioId == "B01") (visits.size - 1).coerceAtLeast(0) else 0
+    val falseBurstSplits =
+        if (expectedStays.size == 1 &&
+            scenario.scenarioId == "B01"
+        ) {
+            (visits.size - 1).coerceAtLeast(0)
+        } else {
+            0
+        }
     return ScenarioScore(
         scenarioId = scenario.scenarioId,
         title = scenario.title,
         matchedStays = stayMetrics.matched,
         expectedStays = expectedStays.size,
         predictedStays = visits.size,
-        stayPrecision = if (visits.isEmpty()) (if (expectedStays.isEmpty()) 1.0 else 0.0) else stayMetrics.matched.toDouble() / visits.size,
+        stayPrecision =
+            if (visits.isEmpty()) {
+                (if (expectedStays.isEmpty()) 1.0 else 0.0)
+            } else {
+                stayMetrics.matched.toDouble() /
+                    visits.size
+            },
         stayRecall = if (expectedStays.isEmpty()) 1.0 else stayMetrics.matched.toDouble() / expectedStays.size,
         boundaryErrorSeconds = stayMetrics.boundaryErrors,
         centroidErrorsMeters = stayMetrics.centroidErrors,
@@ -83,7 +96,8 @@ private fun scoreJourneys(
         val overlapping = journeys.filter { it.start <= expected.end && it.end >= expected.start }
         val dominant = overlapping.maxByOrNull { it.end - it.start }
         if (dominant != null && dominant.mode == expected.mode) matchedModes++
-        val actualDistance = overlapping.sumOf { leg -> leg.distanceMeters.takeIf { it > 0.0 } ?: pathLengthMeters(leg.smoothedRoute) }
+        val actualDistance =
+            overlapping.sumOf { leg -> leg.distanceMeters.takeIf { it > 0.0 } ?: pathLengthMeters(leg.smoothedRoute) }
         if (expected.expectedDistanceMeters > 0.0 && overlapping.isNotEmpty()) {
             distanceErrors += abs(actualDistance - expected.expectedDistanceMeters) / expected.expectedDistanceMeters
         }

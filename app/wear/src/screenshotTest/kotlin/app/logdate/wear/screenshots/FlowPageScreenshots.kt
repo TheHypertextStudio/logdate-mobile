@@ -91,10 +91,26 @@ private fun moment(
 
 private val recentMoments =
     listOf(
-        JournalNote.Audio(mediaRef = "audio/walk.m4a", durationMs = 42_000, creationTimestamp = moment(3, 16), lastUpdated = moment(3, 16)),
-        JournalNote.Text(creationTimestamp = moment(3, 9), lastUpdated = moment(3, 9), content = "Coffee before anyone else was up"),
+        JournalNote
+            .Audio(
+                mediaRef = "audio/walk.m4a",
+                durationMs = 42_000,
+                creationTimestamp = moment(3, 16),
+                lastUpdated = moment(3, 16),
+            ),
+        JournalNote
+            .Text(
+                creationTimestamp = moment(3, 9),
+                lastUpdated = moment(3, 9),
+                content = "Coffee before anyone else was up",
+            ),
         JournalNote.Image(mediaRef = "photos/lake.jpg", creationTimestamp = moment(2, 18), lastUpdated = moment(2, 18)),
-        JournalNote.Text(creationTimestamp = moment(1, 21), lastUpdated = moment(1, 21), content = "Long call with Mum about the trip"),
+        JournalNote
+            .Text(
+                creationTimestamp = moment(1, 21),
+                lastUpdated = moment(1, 21),
+                content = "Long call with Mum about the trip",
+            ),
     )
 
 @Composable

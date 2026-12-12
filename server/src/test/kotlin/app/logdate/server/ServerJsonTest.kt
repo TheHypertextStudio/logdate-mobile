@@ -20,11 +20,16 @@ class ServerJsonTest {
 
     @Test
     fun `requests must be standard JSON`() {
-        assertFailsWith<SerializationException> { serverJson.decodeFromString(Body.serializer(), """{name: a, count: 1}""") }
+        assertFailsWith<SerializationException> {
+            serverJson.decodeFromString(Body.serializer(), """{name: a, count: 1}""")
+        }
     }
 
     @Test
     fun `fields a newer client adds are ignored`() {
-        assertEquals(Body("a", 1), serverJson.decodeFromString(Body.serializer(), """{"name":"a","count":1,"extra":true}"""))
+        assertEquals(
+            Body("a", 1),
+            serverJson.decodeFromString(Body.serializer(), """{"name":"a","count":1,"extra":true}"""),
+        )
     }
 }

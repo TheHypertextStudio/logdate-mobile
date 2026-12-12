@@ -109,7 +109,11 @@ class LegacyUploadRoutesPostgresTest {
                             Scenario.DELETED, Scenario.RECEIPT_LOSER -> listOf("RETIRED")
                         }
                     assertEquals(phase, fixture.phases())
-                    if (scenario == Scenario.DELETED) assertEquals(emptyList(), fixture.memory.listOwnerBlobPaths(fixture.id))
+                    if (scenario ==
+                        Scenario.DELETED
+                    ) {
+                        assertEquals(emptyList(), fixture.memory.listOwnerBlobPaths(fixture.id))
+                    }
                     if (scenario == Scenario.RECEIPT_LOSER) {
                         assertEquals(listOf(fixture.winnerPath), fixture.memory.listOwnerBlobPaths(fixture.id))
                         val receipt = Json.decodeFromString<MediaUploadResponse>(response.bodyAsText())
@@ -213,7 +217,14 @@ class LegacyUploadRoutesPostgresTest {
 
         fun hold() =
             runBlocking {
-                adoption.transition(owner.id, operation.id, operation.revision, IdentityAdoptionPhase.FENCED, Clock.System.now())
+                adoption
+                    .transition(
+                        owner.id,
+                        operation.id,
+                        operation.revision,
+                        IdentityAdoptionPhase.FENCED,
+                        Clock.System.now(),
+                    )
             }
 
         fun phases(): List<String> =

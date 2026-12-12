@@ -116,8 +116,17 @@ internal class IdentityAdoptionCoverageFixture(
             for (item in page.items) {
                 if (kind == IdentityAdoptionSourceKind.SPACE_RECORD && item.key.last() == exceptRecord) continue
                 val targets =
-                    if (disposition in setOf(IdentityAdoptionDisposition.CONVERTED, IdentityAdoptionDisposition.REFERENCES)) {
-                        val sourceKey = if (kind == IdentityAdoptionSourceKind.SPACE_REFERENCE) item.key[2] else item.key.last()
+                    if (disposition in
+                        setOf(IdentityAdoptionDisposition.CONVERTED, IdentityAdoptionDisposition.REFERENCES)
+                    ) {
+                        val sourceKey =
+                            if (kind ==
+                                IdentityAdoptionSourceKind.SPACE_REFERENCE
+                            ) {
+                                item.key[2]
+                            } else {
+                                item.key.last()
+                            }
                         val key = targetFor(sourceKey)
                         listOf(IdentityAdoptionTargetReference(key, targetDigests.getValue(key)))
                     } else {
@@ -139,7 +148,10 @@ internal class IdentityAdoptionCoverageFixture(
                         },
                     )
                 val body = prepareIdentityAdoptionMapping(request).bodyDigest
-                val ticket = assertNotNull(auth.actions.issue(held, IdentityAdoptionAction.STAGE_RECORDS, body, auth.clock.now()))
+                val ticket =
+                    assertNotNull(
+                        auth.actions.issue(held, IdentityAdoptionAction.STAGE_RECORDS, body, auth.clock.now()),
+                    )
                 val signature = auth.actionSignature(ticket, held)
                 assertNotNull(
                     PostgreSQLIdentityAdoptionMappings(auth.source).put(

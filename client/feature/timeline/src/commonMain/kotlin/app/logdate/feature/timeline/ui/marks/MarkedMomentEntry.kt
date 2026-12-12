@@ -89,7 +89,9 @@ fun MarkedMomentEntry(
     val access = rememberMediaLibraryPermissionState(includeVideos = false)
     val permissions: app.logdate.client.permissions.PermissionManager = koinInject()
     var resumeRevision by remember { mutableStateOf(0) }
-    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { resumeRevision += 1 }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        resumeRevision += 1
+    }
     val photos by produceState<MarkPhotoSuggestions>(
         MarkPhotoSuggestions.Loading,
         mark.id,
@@ -117,7 +119,12 @@ fun MarkedMomentEntry(
         busy,
         if (editing.failed) failedMessage else null,
         onRequestAccess = {
-            if (photos is MarkPhotoSuggestions.Limited) permissions.openPermissionSettings() else access.requestPermission()
+            if (photos is MarkPhotoSuggestions.Limited) {
+                permissions.openPermissionSettings()
+            } else {
+                access
+                    .requestPermission()
+            }
         },
         onAttach = { uri -> mutate({ caption -> attach(mark.id, uri, caption) }) },
         onSaveCaption = { mutate({ caption -> saveCaption(mark.id, caption) }) },
@@ -136,7 +143,9 @@ fun MarkedMomentEntry(
                     mutate({ marks.delete(mark.id, Clock.System.now()) })
                 }) { Text(stringResource(Res.string.mark_delete)) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(Res.string.mark_cancel)) } },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) { Text(stringResource(Res.string.mark_cancel)) }
+            },
         )
     }
 }

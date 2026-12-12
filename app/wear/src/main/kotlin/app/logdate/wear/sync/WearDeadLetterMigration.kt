@@ -31,7 +31,10 @@ class WearDeadLetterMigration(
         val entityType = runCatching { EntityType.valueOf(record.entityType) }.getOrNull()
         val operation = runCatching { PendingOperation.valueOf(record.operation) }.getOrNull()
         if (entityType == null || operation == null) {
-            Napier.e("Cannot queue ${record.id} again: unknown type ${record.entityType} or operation ${record.operation}")
+            Napier
+                .e(
+                    "Cannot queue ${record.id} again: unknown type ${record.entityType} or operation ${record.operation}",
+                )
             return false
         }
         syncMetadataService.enqueuePending(record.entityId, entityType, operation)

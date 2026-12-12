@@ -30,7 +30,10 @@ class PeerStateStore {
 
                 is Decoded.Unsupported -> {
                     unsupportedSchemas.update { it + (nodeId to decoded.schema) }
-                    Napier.w("A $expectedRole state document uses schema ${decoded.schema}; it is ignored until this device updates")
+                    Napier
+                        .w(
+                            "A $expectedRole state document uses schema ${decoded.schema}; it is ignored until this device updates",
+                        )
                     return null
                 }
 

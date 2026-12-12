@@ -140,8 +140,14 @@ fun AccountScreen(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                AccountEvent.SignedOut -> destinations.onBack()
-                AccountEvent.SignOutFailed -> snackbarHostState.showSnackbar(getString(Res.string.account_sign_out_failed))
+                AccountEvent.SignedOut -> {
+                    destinations.onBack()
+                }
+
+                AccountEvent.SignOutFailed -> {
+                    snackbarHostState
+                        .showSnackbar(getString(Res.string.account_sign_out_failed))
+                }
             }
         }
     }
@@ -212,7 +218,11 @@ fun AccountContent(
                     minPaneWidth = 320.dp,
                     startPane = {
                         Column(
-                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = Spacing.lg),
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(vertical = Spacing.lg),
                             verticalArrangement = Arrangement.spacedBy(Spacing.lg),
                         ) {
                             Text(
@@ -226,19 +236,37 @@ fun AccountContent(
                     },
                     endPane = {
                         Column(
-                            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = Spacing.lg),
+                            modifier =
+                                Modifier
+                                    .fillMaxSize()
+                                    .verticalScroll(rememberScrollState())
+                                    .padding(vertical = Spacing.lg),
                             verticalArrangement = Arrangement.spacedBy(Spacing.lg),
                         ) {
-                            HostingAndSessionSections(shownState, destinations, showPlan = showPlan, onSignOut = askToSignOut)
+                            HostingAndSessionSections(
+                                shownState,
+                                destinations,
+                                showPlan = showPlan,
+                                onSignOut = askToSignOut,
+                            )
                         }
                     },
                     standardContent = {
-                        SettingsScaffold(title = title, onBack = destinations.onBack, snackbarHostState = snackbarHostState) {
+                        SettingsScaffold(
+                            title = title,
+                            onBack = destinations.onBack,
+                            snackbarHostState = snackbarHostState,
+                        ) {
                             item { AccountHeaderCard(shownState.header, onEditProfile = destinations.onProfile) }
                             item {
                                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
                                     SignInAndRecoverySection(shownState, destinations, onOpenEmailVerification)
-                                    HostingAndSessionSections(shownState, destinations, showPlan = showPlan, onSignOut = askToSignOut)
+                                    HostingAndSessionSections(
+                                        shownState,
+                                        destinations,
+                                        showPlan = showPlan,
+                                        onSignOut = askToSignOut,
+                                    )
                                 }
                             }
                         }
@@ -257,7 +285,11 @@ fun AccountContent(
                 Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
                     Text(stringResource(Res.string.account_sign_out_confirm_message, confirming.server.displayName()))
                     // The watch check finishes after the dialog opens, so its line arrives without a jump.
-                    ContentSwap(targetState = confirming.watch, contentKey = { it::class }, label = "account_sign_out_watch") { watch ->
+                    ContentSwap(
+                        targetState = confirming.watch,
+                        contentKey = { it::class },
+                        label = "account_sign_out_watch",
+                    ) { watch ->
                         when (watch) {
                             WatchAtSignOut.None -> {}
 
@@ -392,7 +424,11 @@ private fun SignInAndRecoverySection(
                     label = "account_recovery_icon",
                 ) { needsAttention ->
                     if (needsAttention) {
-                        Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                        Icon(
+                            Icons.Outlined.WarningAmber,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                        )
                     } else {
                         Icon(Icons.Outlined.Password, contentDescription = null)
                     }
@@ -448,7 +484,9 @@ private fun HostingAndSessionSections(
         SettingsNavigationItem(
             title = stringResource(Res.string.account_delete_title),
             description = stringResource(Res.string.account_delete_row_description, state.server.displayName()),
-            icon = { Icon(Icons.Outlined.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            icon = {
+                Icon(Icons.Outlined.DeleteForever, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+            },
             onClick = destinations.onDeleteAccount,
             destructive = true,
         )
@@ -523,7 +561,11 @@ private fun SignedOutPrompt(destinations: AccountDestinations) {
         Button(onClick = destinations.onSignIn, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
             Text(stringResource(Res.string.account_signed_out_sign_in))
         }
-        OutlinedButton(onClick = destinations.onCreateAccount, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
+        OutlinedButton(
+            onClick = destinations.onCreateAccount,
+            modifier = Modifier.fillMaxWidth(),
+            shapes = ButtonDefaults.shapes(),
+        ) {
             Text(stringResource(Res.string.account_signed_out_create))
         }
     }
@@ -538,7 +580,9 @@ private fun AccountPreview() {
         state =
             AccountUiState.SignedIn(
                 header = AccountHeader(displayName = "Alice Chen", username = "alice"),
-                signIn = SignInSummary.Known(passkeyCount = 2, linkedProviders = listOf(LinkedSignInProvider.Kind.GOOGLE)),
+                signIn =
+                    SignInSummary
+                        .Known(passkeyCount = 2, linkedProviders = listOf(LinkedSignInProvider.Kind.GOOGLE)),
                 hasRecoveryPhrase = true,
                 email = EmailRow(address = "alice@example.com", isVerified = true, canVerify = false),
                 server = ServerRow(name = "LogDate Cloud", host = "cloud.logdate.app", isLogDateCloud = true),

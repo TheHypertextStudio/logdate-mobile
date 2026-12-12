@@ -27,7 +27,10 @@ class EntryStartWritingFlowTest {
             )
             mainClock.advanceTimeBy(176)
             val opening = onNodeWithTag("handwriting_drawing_area").getBoundsInRoot()
-            assertTrue(opening.top.value > 1f && opening.top < source.top, "Canvas must travel into focus: $opening / $source")
+            assertTrue(
+                opening.top.value > 1f && opening.top < source.top,
+                "Canvas must travel into focus: $opening / $source",
+            )
             mainClock.advanceTimeBy(800)
             val focused = onNodeWithTag("handwriting_drawing_area").getBoundsInRoot()
             assertTrue(focused.top.value <= 1f && focused.bottom.value >= 799f, "Paper fills the editor: $focused")

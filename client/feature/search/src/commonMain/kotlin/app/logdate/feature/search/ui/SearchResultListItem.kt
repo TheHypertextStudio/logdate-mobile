@@ -143,7 +143,9 @@ private fun Leading(
                     shape = CircleShape,
                     modifier = Modifier.size(40.dp),
                 ) {
-                    Box(contentAlignment = Alignment.Center) { Icon(imageVector = state.typeIcon, contentDescription = label) }
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(imageVector = state.typeIcon, contentDescription = label)
+                    }
                 }
             }
         }

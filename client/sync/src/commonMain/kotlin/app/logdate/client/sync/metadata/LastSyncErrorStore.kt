@@ -28,7 +28,9 @@ class KeyValueLastSyncErrorStore(
     private val storage: KeyValueStorage,
 ) : LastSyncErrorStore {
     override suspend fun load(): SyncError? {
-        val type = storage.getString(KEY_TYPE)?.let { name -> SyncErrorType.entries.firstOrNull { it.name == name } } ?: return null
+        val type =
+            storage.getString(KEY_TYPE)?.let { name -> SyncErrorType.entries.firstOrNull { it.name == name } }
+                ?: return null
         storage.remove(KEY_MESSAGE)
         return SyncError(type = type, message = type.name)
     }

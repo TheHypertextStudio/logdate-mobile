@@ -69,7 +69,9 @@ class RemoteRecordFailureTest {
                 rows.readEach(idOf = { it.id }, versionOf = { it.version }) { throw CancellationException() }
             }
             assertFailsWith<IdentityKeyNotFoundException> {
-                rows.readEach(idOf = { it.id }, versionOf = { it.version }) { throw IdentityKeyNotFoundException("private-marker") }
+                rows.readEach(idOf = { it.id }, versionOf = { it.version }) {
+                    throw IdentityKeyNotFoundException("private-marker")
+                }
             }
         }
 }

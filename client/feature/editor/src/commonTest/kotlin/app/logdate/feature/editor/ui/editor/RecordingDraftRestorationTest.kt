@@ -174,7 +174,10 @@ class RecordingDraftRestorationTest {
             advanceUntilIdle()
             assertTrue(original.persistAudioRecordingTarget(audio.id, "/retained-recording.m4a"))
             val draftId = assertNotNull(original.recoverableDraftId)
-            val restored = buildViewModel(handle = SavedStateHandle(mapOf("editor.draftId" to handle.get<String>("editor.draftId"))))
+            val restored =
+                buildViewModel(
+                    handle = SavedStateHandle(mapOf("editor.draftId" to handle.get<String>("editor.draftId"))),
+                )
             assertEquals(draftId, restored.recoverableDraftId)
             restored.loadDraft(draftId)
             advanceUntilIdle()

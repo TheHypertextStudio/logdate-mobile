@@ -51,7 +51,8 @@ class BouncyCastleLinkHandshake(
         transcriptHash: ByteArray,
     ): SealedBytes {
         val iv = ByteArray(IV_BYTES).also(random::nextBytes)
-        val ciphertext = runGcm(forEncryption = true, key = bundleKey, iv = iv, associatedData = transcriptHash, input = plaintext)
+        val ciphertext =
+            runGcm(forEncryption = true, key = bundleKey, iv = iv, associatedData = transcriptHash, input = plaintext)
         return SealedBytes(iv, ciphertext)
     }
 
@@ -61,7 +62,13 @@ class BouncyCastleLinkHandshake(
         transcriptHash: ByteArray,
     ): ByteArray =
         try {
-            runGcm(forEncryption = false, key = bundleKey, iv = sealed.iv, associatedData = transcriptHash, input = sealed.ciphertext)
+            runGcm(
+                forEncryption = false,
+                key = bundleKey,
+                iv = sealed.iv,
+                associatedData = transcriptHash,
+                input = sealed.ciphertext,
+            )
         } catch (e: InvalidCipherTextException) {
             throw LinkHandshakeException("The link bundle failed its integrity check", e)
         }
@@ -82,7 +89,11 @@ class BouncyCastleLinkHandshake(
         privateKey: ByteArray,
         publicKey: ByteArray,
     ): ByteArray {
-        if (privateKey.size != KEY_BYTES || publicKey.size != KEY_BYTES) throw LinkHandshakeException("X25519 keys are $KEY_BYTES bytes")
+        if (privateKey.size != KEY_BYTES ||
+            publicKey.size != KEY_BYTES
+        ) {
+            throw LinkHandshakeException("X25519 keys are $KEY_BYTES bytes")
+        }
         val shared = ByteArray(KEY_BYTES)
         try {
             X25519PrivateKeyParameters(privateKey, 0).generateSecret(X25519PublicKeyParameters(publicKey, 0), shared, 0)
@@ -111,7 +122,11 @@ class BouncyCastleLinkHandshake(
         associatedData: ByteArray,
         input: ByteArray,
     ): ByteArray {
-        if (key.size != KEY_BYTES || iv.size != IV_BYTES) throw LinkHandshakeException("AES-256-GCM needs a 32-byte key and a 12-byte IV")
+        if (key.size != KEY_BYTES ||
+            iv.size != IV_BYTES
+        ) {
+            throw LinkHandshakeException("AES-256-GCM needs a 32-byte key and a 12-byte IV")
+        }
         val cipher = GCMBlockCipher.newInstance(AESEngine.newInstance())
         cipher.init(forEncryption, AEADParameters(KeyParameter(key), TAG_BITS, iv, associatedData))
         val output = ByteArray(cipher.getOutputSize(input.size))

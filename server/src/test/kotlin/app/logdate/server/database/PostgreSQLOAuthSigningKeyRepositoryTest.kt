@@ -48,11 +48,19 @@ class PostgreSQLOAuthSigningKeyRepositoryTest {
             val stored = repository.getOrCreate { key("kid-rewrap") }
 
             runBlocking {
-                assertEquals(listOf(EncryptedPrivateKey("kid-rewrap", stored.privateKeyEncrypted)), repository.encryptedPrivateKeys())
+                assertEquals(
+                    listOf(EncryptedPrivateKey("kid-rewrap", stored.privateKeyEncrypted)),
+                    repository.encryptedPrivateKeys(),
+                )
                 assertFalse(repository.replaceEncryptedPrivateKey("kid-rewrap", "stale", "ciphertext-new"))
-                assertTrue(repository.replaceEncryptedPrivateKey("kid-rewrap", stored.privateKeyEncrypted, "ciphertext-new"))
+                assertTrue(
+                    repository.replaceEncryptedPrivateKey("kid-rewrap", stored.privateKeyEncrypted, "ciphertext-new"),
+                )
             }
-            assertEquals("ciphertext-new", repository.getOrCreate { error("must not create a key") }.privateKeyEncrypted)
+            assertEquals(
+                "ciphertext-new",
+                repository.getOrCreate { error("must not create a key") }.privateKeyEncrypted,
+            )
         }
 
     @Test

@@ -71,7 +71,9 @@ class EntryPageProductionTest {
     @Test
     fun recordingDisablesCaptureSwitching() =
         runDesktopComposeUiTest(width = 360, height = 800) {
-            setContent { LogDateTheme(dynamicColor = false) { StoriesCaptureModes(StoryCaptureMode.Voice, {}, enabled = false) } }
+            setContent {
+                LogDateTheme(dynamicColor = false) { StoriesCaptureModes(StoryCaptureMode.Voice, {}, enabled = false) }
+            }
             onNodeWithContentDescription("Handwrite").assertExists()
             onNodeWithContentDescription("Handwrite").assertIsNotEnabled()
         }

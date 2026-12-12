@@ -36,7 +36,8 @@ class InMemoryRewindGenerationManager : RewindGenerationManager {
 
     override suspend fun getGenerationRequest(requestId: Uuid): RewindGenerationRequest? = activeRequests[requestId]
 
-    override fun observeGenerationStatus(requestId: Uuid): Flow<RewindGenerationRequest?> = flowOf(activeRequests[requestId])
+    override fun observeGenerationStatus(requestId: Uuid): Flow<RewindGenerationRequest?> =
+        flowOf(activeRequests[requestId])
 
     override suspend fun isGenerationInProgress(
         startTime: Instant,

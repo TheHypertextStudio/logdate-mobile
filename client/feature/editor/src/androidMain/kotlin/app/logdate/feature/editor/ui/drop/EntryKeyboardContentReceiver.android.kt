@@ -41,7 +41,12 @@ actual fun EntryKeyboardContentReceiver(
                 scope.launch {
                     try {
                         currentOnMediaImported(
-                            importIntoEntry(context, mediaManager, publicationCustody, listOf(info.contentUri.toString())),
+                            importIntoEntry(
+                                context,
+                                mediaManager,
+                                publicationCustody,
+                                listOf(info.contentUri.toString()),
+                            ),
                         )
                     } finally {
                         info.releasePermission()
@@ -72,7 +77,9 @@ private class KeyboardContentInterceptor(
                 override fun createInputConnection(outAttributes: EditorInfo): InputConnection {
                     val connection = request.createInputConnection(outAttributes)
                     EditorInfoCompat.setContentMimeTypes(outAttributes, keyboardContentMimeTypes.toTypedArray())
-                    return InputConnectionCompat.createWrapper(connection, outAttributes) { info, flags, _ -> commitContent(info, flags) }
+                    return InputConnectionCompat.createWrapper(connection, outAttributes) { info, flags, _ ->
+                        commitContent(info, flags)
+                    }
                 }
             }
         nextHandler.startInputMethod(withContent)

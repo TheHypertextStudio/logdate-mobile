@@ -49,7 +49,9 @@ class StandardLocationTrackerCancellationTest {
         runTest {
             val tracker = StandardLocationTracker(provider(cancelFix = false), cancelledRepository, "device")
 
-            assertFailsWith<CancellationException> { tracker.logLocation(location, Instant.fromEpochMilliseconds(1000)) }
+            assertFailsWith<CancellationException> {
+                tracker.logLocation(location, Instant.fromEpochMilliseconds(1000))
+            }
         }
 
     @Test

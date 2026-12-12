@@ -16,8 +16,9 @@ class AndroidCameraCanonicalContractTest {
             listOf("AndroidCameraCaptureManager.kt", "AndroidCameraCaptureOutput.kt", "AndroidCameraDeviceSelection.kt")
                 .joinToString("\n") { fileName ->
                     repoRoot
-                        .resolve("client/feature/editor/src/androidMain/kotlin/app/logdate/feature/editor/ui/camera/$fileName")
-                        .readText()
+                        .resolve(
+                            "client/feature/editor/src/androidMain/kotlin/app/logdate/feature/editor/ui/camera/$fileName",
+                        ).readText()
                 }
         val violations =
             buildList {

@@ -275,7 +275,8 @@ class EditorDraftLoadOwnershipTest {
             val target = entryDraftRepository.createDraft(listOf(note))
             val block = AudioBlockUiState()
             val token = Uuid.random()
-            viewModel.mutableEditorState.value = EditorState(blocks = listOf(block), creationInputTokens = mapOf(block.id to token))
+            viewModel.mutableEditorState.value =
+                EditorState(blocks = listOf(block), creationInputTokens = mapOf(block.id to token))
             entryDraftRepository.getDraftFailure = IllegalStateException("Temporarily unavailable")
             viewModel.loadDraft(target)
             advanceUntilIdle()

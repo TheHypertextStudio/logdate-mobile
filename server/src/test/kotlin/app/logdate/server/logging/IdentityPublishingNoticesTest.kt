@@ -21,7 +21,8 @@ class IdentityPublishingNoticesTest {
             IdentityPublishingNotices.RUN_STOPPED to "SERVER_IDENTITY_PUBLISHING_STOPPED",
             IdentityPublishingNotices.REFUSED_USAGE to "SERVER_IDENTITY_PUBLISHING_REFUSED_USAGE",
             IdentityPublishingNotices.REFUSED_PUBLISHING_OFF to "SERVER_IDENTITY_PUBLISHING_REFUSED_PUBLISHING_OFF",
-            IdentityPublishingNotices.REFUSED_DIRECTORY_UNCONFIRMED to "SERVER_IDENTITY_PUBLISHING_REFUSED_DIRECTORY_UNCONFIRMED",
+            IdentityPublishingNotices.REFUSED_DIRECTORY_UNCONFIRMED to
+                "SERVER_IDENTITY_PUBLISHING_REFUSED_DIRECTORY_UNCONFIRMED",
             IdentityPublishingNotices.REFUSED_NOT_PLC to "SERVER_IDENTITY_PUBLISHING_REFUSED_NOT_PLC",
             IdentityPublishingNotices.RUN_FAILED to "SERVER_IDENTITY_PUBLISHING_FAILED",
             IdentityPublishingNotices.ACCOUNT_FAILED to "SERVER_IDENTITY_PUBLISH_FAILED",
@@ -48,7 +49,11 @@ class IdentityPublishingNoticesTest {
         )
         assertEquals(
             "SERVER_NOTICE",
-            safeServerMessage(LogLevel.INFO, tag = null, message = "SERVER_IDENTITY_PUBLISHING_SUMMARY published=3 alice"),
+            safeServerMessage(
+                LogLevel.INFO,
+                tag = null,
+                message = "SERVER_IDENTITY_PUBLISHING_SUMMARY published=3 alice",
+            ),
         )
         assertFailsWith<IllegalArgumentException> { IdentityPublishingNotices.summary(mapOf("Bad Name" to 1)) }
         assertFailsWith<IllegalArgumentException> { IdentityPublishingNotices.summary(mapOf("failed" to -1)) }

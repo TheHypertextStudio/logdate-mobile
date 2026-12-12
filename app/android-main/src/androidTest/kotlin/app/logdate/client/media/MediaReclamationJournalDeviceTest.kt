@@ -65,7 +65,10 @@ class MediaReclamationJournalDeviceTest {
 
                 recording.get(10, TimeUnit.SECONDS)
                 held.get(10, TimeUnit.SECONDS)
-                assertEquals(listOf(reference), runBlocking { AndroidMediaReclamationJournal(root).pendingCandidates() })
+                assertEquals(
+                    listOf(reference),
+                    runBlocking { AndroidMediaReclamationJournal(root).pendingCandidates() },
+                )
             } finally {
                 File(root, "release").writeText("go")
                 executor.shutdownNow()

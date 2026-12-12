@@ -30,7 +30,11 @@ internal class PostgreSQLIdentityAdoptionStaging(
         now: Instant,
     ): IdentityAdoptionStagedRecord? {
         val prepared = prepareIdentityAdoptionRecord(request)
-        if (challenge.action != IdentityAdoptionAction.STAGE_RECORDS || challenge.bodyDigest != prepared.bodyDigest) return null
+        if (challenge.action != IdentityAdoptionAction.STAGE_RECORDS ||
+            challenge.bodyDigest != prepared.bodyDigest
+        ) {
+            return null
+        }
         stagingCheck(limitBytes >= 0, IdentityAdoptionStagingFailure.INVALID_REQUEST)
         return PostgreSQLIdentityAdoptionActions(source).consume(operation, challenge, signature, now) {
             val original = identityAdoptionSourceRecord(operation, prepared)
@@ -90,7 +94,11 @@ internal class PostgreSQLIdentityAdoptionStaging(
                     put("targetDigest", targetDigest)
                 },
             )
-        if (challenge.action != IdentityAdoptionAction.STAGE_RECORDS || challenge.bodyDigest != stagingHash(body)) return null
+        if (challenge.action != IdentityAdoptionAction.STAGE_RECORDS ||
+            challenge.bodyDigest != stagingHash(body)
+        ) {
+            return null
+        }
         return PostgreSQLIdentityAdoptionActions(source).consume(operation, challenge, signature, now) {
             val generation = generation(operation)
             stagingCheck(sourceGeneration < generation, IdentityAdoptionStagingFailure.INVALID_REQUEST)
@@ -142,7 +150,11 @@ internal class PostgreSQLIdentityAdoptionStaging(
                     put("rkey", rkey)
                 },
             )
-        if (challenge.action != IdentityAdoptionAction.READ_STAGED || challenge.bodyDigest != stagingHash(body)) return null
+        if (challenge.action != IdentityAdoptionAction.READ_STAGED ||
+            challenge.bodyDigest != stagingHash(body)
+        ) {
+            return null
+        }
         return PostgreSQLIdentityAdoptionActions(source).consume(operation, challenge, signature, now) {
             existing(operation, generation(operation), rkey)
         }
@@ -150,13 +162,18 @@ internal class PostgreSQLIdentityAdoptionStaging(
 
     private fun Connection.generation(operation: IdentityAdoptionOperation): Long {
         if (operation.phase == IdentityAdoptionPhase.PREPARING) return operation.revision
-        return prepareStatement("SELECT hold_generation FROM identity_adoption_operations WHERE id = ? AND account_id = ?").use {
+        return prepareStatement(
+            "SELECT hold_generation FROM identity_adoption_operations WHERE id = ? AND account_id = ?",
+        ).use {
             it.setString(1, operation.id)
             it.setObject(2, operation.binding.accountId.toJavaUUID())
             it.executeQuery().use { rows ->
                 stagingCheck(rows.next(), IdentityAdoptionStagingFailure.SOURCE_CHANGED)
                 rows.getLong(1).also { value ->
-                    stagingCheck(value > 0 && value <= operation.revision, IdentityAdoptionStagingFailure.UNSUPPORTED_SOURCE)
+                    stagingCheck(
+                        value > 0 && value <= operation.revision,
+                        IdentityAdoptionStagingFailure.UNSUPPORTED_SOURCE,
+                    )
                 }
             }
         }

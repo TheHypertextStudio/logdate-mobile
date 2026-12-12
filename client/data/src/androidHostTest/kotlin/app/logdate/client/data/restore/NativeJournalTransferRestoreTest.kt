@@ -72,7 +72,9 @@ class NativeJournalTransferRestoreTest {
             val payloads = f.payloads()
             val unacceptedKeyPath = "files/db_recovery/passphrase_backup"
             (payloads - unacceptedKeyPath).forEach { (path, file) ->
-                file.inputStream().use { custody.captureInCohort(cohort, NATIVE_JOURNAL_TRANSFER_PREFIX + path, file.length(), it) }
+                file.inputStream().use {
+                    custody.captureInCohort(cohort, NATIVE_JOURNAL_TRANSFER_PREFIX + path, file.length(), it)
+                }
             }
             val unacceptedKeyCohort = Uuid.random().toString()
             payloads.getValue(unacceptedKeyPath).inputStream().use {
@@ -83,17 +85,23 @@ class NativeJournalTransferRestoreTest {
                     it,
                 )
             }
-            camera.inputStream().use { custody.captureInCohort(cohort, "files/camera-captures/selected.mp4", camera.length(), it) }
+            camera.inputStream().use {
+                custody.captureInCohort(cohort, "files/camera-captures/selected.mp4", camera.length(), it)
+            }
 
             val accepted = verifiedNativeJournalSources(custody.sealedPayloads()).values.single()
             val receipt = nativeSnapshotChecksum(accepted.getValue("source_scope.json"))
-            val sourceFiles = accepted.mapKeys { (path, _) -> if (path == "source_scope.json") NATIVE_SOURCE_RECEIPT_PATH else path }
+            val sourceFiles =
+                accepted.mapKeys { (path, _) -> if (path == "source_scope.json") NATIVE_SOURCE_RECEIPT_PATH else path }
             val cameraPayload = custody.sealedPayloads().single { it.path == "files/camera-captures/selected.mp4" }
             val index = NativeJournalStagedSourceIndex(f.context)
             index.remember(sourceFiles)
             index.admitAfterMerged(receipt)
             val source = index.admittedSources().getValue(receipt)
-            assertEquals(setOf(cameraPayload.file.canonicalPath), source.stagedAuxiliaryPhysicalPaths["files/camera-captures/selected.mp4"])
+            assertEquals(
+                setOf(cameraPayload.file.canonicalPath),
+                source.stagedAuxiliaryPhysicalPaths["files/camera-captures/selected.mp4"],
+            )
             val inventoryPayload =
                 custody.sealedPayloads().single {
                     it.path == NATIVE_JOURNAL_TRANSFER_PREFIX + NATIVE_MEDIA_INVENTORY_PATH
@@ -145,7 +153,9 @@ class NativeJournalTransferRestoreTest {
             val payloads = f.payloads()
             val unacceptedKeyPath = "files/db_recovery/passphrase_backup"
             (payloads - unacceptedKeyPath).forEach { (path, file) ->
-                file.inputStream().use { custody.captureInCohort(cohort, NATIVE_JOURNAL_TRANSFER_PREFIX + path, file.length(), it) }
+                file.inputStream().use {
+                    custody.captureInCohort(cohort, NATIVE_JOURNAL_TRANSFER_PREFIX + path, file.length(), it)
+                }
             }
             val unacceptedKeyCohort = Uuid.random().toString()
             payloads.getValue(unacceptedKeyPath).inputStream().use {
@@ -165,7 +175,9 @@ class NativeJournalTransferRestoreTest {
                     it,
                 )
             }
-            camera.inputStream().use { custody.captureInCohort(cohort, "files/camera-captures/selected.mp4", camera.length(), it) }
+            camera.inputStream().use {
+                custody.captureInCohort(cohort, "files/camera-captures/selected.mp4", camera.length(), it)
+            }
 
             val accepted = verifiedNativeJournalSources(custody.sealedPayloads()).values.single()
             val stagedCameraPayload =
@@ -173,9 +185,13 @@ class NativeJournalTransferRestoreTest {
                     it.path ==
                         NATIVE_JOURNAL_TRANSFER_PREFIX + "files/camera-captures/selected.mp4"
                 }
-            assertEquals(stagedCameraPayload.file.canonicalFile, accepted.getValue("files/camera-captures/selected.mp4").canonicalFile)
+            assertEquals(
+                stagedCameraPayload.file.canonicalFile,
+                accepted.getValue("files/camera-captures/selected.mp4").canonicalFile,
+            )
             val receipt = nativeSnapshotChecksum(accepted.getValue("source_scope.json"))
-            val sourceFiles = accepted.mapKeys { (path, _) -> if (path == "source_scope.json") NATIVE_SOURCE_RECEIPT_PATH else path }
+            val sourceFiles =
+                accepted.mapKeys { (path, _) -> if (path == "source_scope.json") NATIVE_SOURCE_RECEIPT_PATH else path }
             val index = NativeJournalStagedSourceIndex(f.context)
             index.remember(sourceFiles)
             index.admitAfterMerged(receipt)
@@ -184,7 +200,8 @@ class NativeJournalTransferRestoreTest {
                 setOf(stagedCameraPayload.file.canonicalPath),
                 source.stagedAuxiliaryPhysicalPaths["files/camera-captures/selected.mp4"],
             )
-            val directCameraPayload = custody.sealedPayloads().single { it.path == "files/camera-captures/selected.mp4" }
+            val directCameraPayload =
+                custody.sealedPayloads().single { it.path == "files/camera-captures/selected.mp4" }
             val inventoryPayload =
                 custody.sealedPayloads().single {
                     it.path == NATIVE_JOURNAL_TRANSFER_PREFIX + NATIVE_MEDIA_INVENTORY_PATH
@@ -208,7 +225,10 @@ class NativeJournalTransferRestoreTest {
             val path = "files/camera-captures/selected.mp4"
 
             assertTrue(pinDirectNativeCameraOriginal(f.files, path, camera.length()) { camera.inputStream() })
-            assertFalse(File(f.files, "camera-captures").exists(), "The live capture directory receives only imported drafts")
+            assertFalse(
+                File(f.files, "camera-captures").exists(),
+                "The live capture directory receives only imported drafts",
+            )
 
             val restore = f.restore()
             assertTrue(restore.restore())
@@ -239,9 +259,15 @@ class NativeJournalTransferRestoreTest {
             assertTrue(pinDirectNativeCameraOriginal(f.files, path, substituted.length()) { substituted.inputStream() })
             assertFalse(pinned.exists())
             assertFalse(
-                pinDirectNativeCameraOriginal(f.files, "files/camera-captures/other.mp4", camera.length()) { camera.inputStream() },
+                pinDirectNativeCameraOriginal(f.files, "files/camera-captures/other.mp4", camera.length()) {
+                    camera.inputStream()
+                },
             )
-            assertFalse(pinDirectNativeCameraOriginal(f.files, "files/media/selected.mp4", camera.length()) { camera.inputStream() })
+            assertFalse(
+                pinDirectNativeCameraOriginal(f.files, "files/media/selected.mp4", camera.length()) {
+                    camera.inputStream()
+                },
+            )
             assertEquals(
                 listOf("native_journal_transfer"),
                 f.files
@@ -261,7 +287,10 @@ class NativeJournalTransferRestoreTest {
         fixture { f ->
             val camera = f.selectCameraOriginal(withDrafts = false)
             assertFalse(pinDirectNativeCameraOriginal(f.files, path, camera.length()) { camera.inputStream() })
-            assertFalse(File(f.current, path).exists(), "A version 3 receipt does not authorize a live-path camera original")
+            assertFalse(
+                File(f.current, path).exists(),
+                "A version 3 receipt does not authorize a live-path camera original",
+            )
         }
         fixture { f ->
             val camera = f.selectCameraOriginal()
@@ -285,7 +314,9 @@ class NativeJournalTransferRestoreTest {
             val cameraCohort = if (cameraInReceiptCohort) cohort else Uuid.random().toString()
             val custody = NativeJournalReplayCustody(f.context)
             f.payloads().forEach { (source, file) ->
-                file.inputStream().use { custody.captureInCohort(cohort, NATIVE_JOURNAL_TRANSFER_PREFIX + source, file.length(), it) }
+                file.inputStream().use {
+                    custody.captureInCohort(cohort, NATIVE_JOURNAL_TRANSFER_PREFIX + source, file.length(), it)
+                }
             }
             camera.inputStream().use { custody.captureInCohort(cameraCohort, path, camera.length(), it) }
             val delivered = custody.sealedPayloads()
@@ -301,7 +332,9 @@ class NativeJournalTransferRestoreTest {
             assertFalse(path in source.stagedAuxiliaryPhysicalPaths)
             assertEquals(
                 emptyList(),
-                index.verifiedAuxiliary(receipt, delivered).values.filter { it.canonicalFile == files.getValue(path).canonicalFile },
+                index.verifiedAuxiliary(receipt, delivered).values.filter {
+                    it.canonicalFile == files.getValue(path).canonicalFile
+                },
             )
             val failure =
                 assertFailsWith<IllegalStateException> {
@@ -319,7 +352,9 @@ class NativeJournalTransferRestoreTest {
 
         fixture { f -> assertRejected(f, f.selectCameraOriginal(), cameraInReceiptCohort = false) }
         fixture { f -> assertRejected(f, f.selectCameraOriginal(withDrafts = false), cameraInReceiptCohort = true) }
-        fixture { f -> assertRejected(f, f.selectCameraOriginal(inventoriedSizeOffset = 1), cameraInReceiptCohort = true) }
+        fixture { f ->
+            assertRejected(f, f.selectCameraOriginal(inventoriedSizeOffset = 1), cameraInReceiptCohort = true)
+        }
         fixture { f ->
             f.selectCameraOriginal()
             val other = File(f.root, "uninventoried.mp4").apply { writeText("another camera original") }
@@ -350,7 +385,10 @@ class NativeJournalTransferRestoreTest {
                     }
                     camera.inputStream().use { custody.captureInCohort(cohort, path, camera.length(), it) }
                     val delivered = custody.sealedPayloadsInCohort(cohort)
-                    index.remember(delivered.associate { it.path.removePrefix(NATIVE_JOURNAL_TRANSFER_PREFIX) to it.file })
+                    index
+                        .remember(
+                            delivered.associate { it.path.removePrefix(NATIVE_JOURNAL_TRANSFER_PREFIX) to it.file },
+                        )
                     delivered.single { it.path == path }.file.canonicalPath
                 }.toSet()
             assertEquals(2, revisions.size)
@@ -491,8 +529,12 @@ class NativeJournalTransferRestoreTest {
             assertFalse(f.current.exists())
             assertTrue(NativeJournalTransferStaging(f.context).hasPendingStageMarker())
             assertTrue(NativeJournalReplayCustody(f.context).hasInputs())
-            val source = verifiedNativeJournalSources(NativeJournalReplayCustody(f.context).sealedPayloads()).values.single()
-            assertEquals("verified draft fixture", source.getValue("files/datastore/entry_drafts.preferences_pb").readText())
+            val source =
+                verifiedNativeJournalSources(NativeJournalReplayCustody(f.context).sealedPayloads()).values.single()
+            assertEquals(
+                "verified draft fixture",
+                source.getValue("files/datastore/entry_drafts.preferences_pb").readText(),
+            )
             assertEquals("verified photo fixture", source.getValue("files/camera-captures/pending.jpg").readText())
             assertTrue(f.restore().finish(), "A process replay must resume the retained handoff")
             assertTrue(NativeJournalTransferStaging(f.context).hasPendingStageMarker())
@@ -749,17 +791,26 @@ class NativeJournalTransferRestoreTest {
                 index
                     .verifiedAuxiliary(
                         receipt,
-                        listOf(NativeIncomingJournal.Payload("files/db_recovery/passphrase_backup", rawKey, true, rawKey.length())),
+                        listOf(
+                            NativeIncomingJournal
+                                .Payload("files/db_recovery/passphrase_backup", rawKey, true, rawKey.length()),
+                        ),
                     ).keys,
             )
             val future = NativeJournalReplayCustody(f.context)
             rawKey.inputStream().use {
-                future.capture(NATIVE_JOURNAL_TRANSFER_PREFIX + "files/db_recovery/passphrase_backup", rawKey.length(), it)
+                future
+                    .capture(
+                        NATIVE_JOURNAL_TRANSFER_PREFIX + "files/db_recovery/passphrase_backup",
+                        rawKey.length(),
+                        it,
+                    )
             }
             val oldKeyPath = callbacks.single { it.path.endsWith("passphrase_backup") }.file.canonicalPath
             val laterKey =
                 future.sealedPayloads().single {
-                    it.path == NATIVE_JOURNAL_TRANSFER_PREFIX + "files/db_recovery/passphrase_backup" && it.file.canonicalPath != oldKeyPath
+                    it.path == NATIVE_JOURNAL_TRANSFER_PREFIX + "files/db_recovery/passphrase_backup" &&
+                        it.file.canonicalPath != oldKeyPath
                 }
             assertEquals(emptyMap(), index.verifiedAuxiliary(receipt, listOf(laterKey)))
         }
@@ -794,7 +845,10 @@ class NativeJournalTransferRestoreTest {
             val accepted = verifiedNativeJournalSources(callback.sealedPayloads()).values.single()
             val admitted = index.admittedSources().getValue(receipt)
             callback.acknowledgeMergedSource(receipt, accepted, admitted.sourceCorePhysicalPaths)
-            val verified = index.verifiedAuxiliary(receipt, callback.sealedPayloads()).values.mapTo(mutableSetOf()) { it.canonicalPath }
+            val verified =
+                index.verifiedAuxiliary(receipt, callback.sealedPayloads()).values.mapTo(mutableSetOf()) {
+                    it.canonicalPath
+                }
             callback.acknowledgeStagedAuxiliary(verified, admitted.pathSha256)
             assertFalse(callback.hasInputs())
         }
@@ -814,8 +868,12 @@ class NativeJournalTransferRestoreTest {
             assertEquals(3, source.receipt.version)
             assertEquals(emptyList(), source.mediaInventory?.files)
             val inventoryPayload =
-                NativeJournalReplayCustody(f.context).sealedPayloads().single { it.path.endsWith(NATIVE_MEDIA_INVENTORY_PATH) }
-            assertTrue(inventoryPayload.file.canonicalPath in index.verifiedAuxiliary(receipt, listOf(inventoryPayload)))
+                NativeJournalReplayCustody(f.context).sealedPayloads().single {
+                    it.path.endsWith(NATIVE_MEDIA_INVENTORY_PATH)
+                }
+            assertTrue(
+                inventoryPayload.file.canonicalPath in index.verifiedAuxiliary(receipt, listOf(inventoryPayload)),
+            )
         }
 
     @Test
@@ -867,7 +925,10 @@ class NativeJournalTransferRestoreTest {
                 restarted
                     .verifiedAuxiliary(
                         receipt,
-                        listOf(NativeIncomingJournal.Payload(NATIVE_MEDIA_INVENTORY_PATH, lateInventory, true, lateInventory.length())),
+                        listOf(
+                            NativeIncomingJournal
+                                .Payload(NATIVE_MEDIA_INVENTORY_PATH, lateInventory, true, lateInventory.length()),
+                        ),
                     ).keys,
             )
         }
@@ -1030,7 +1091,8 @@ class NativeJournalTransferRestoreTest {
             return camera
         }
 
-        fun payloads() = current.walkTopDown().filter(File::isFile).associateBy { it.relativeTo(current).invariantSeparatorsPath }
+        fun payloads() =
+            current.walkTopDown().filter(File::isFile).associateBy { it.relativeTo(current).invariantSeparatorsPath }
 
         fun assertStaged() {
             assertFalse(current.exists())

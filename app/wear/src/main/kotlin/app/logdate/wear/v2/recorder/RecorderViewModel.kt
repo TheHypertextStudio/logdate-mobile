@@ -274,7 +274,9 @@ class RecorderViewModel(
             current is RecorderState.Live -> {}
 
             current == RecorderState.Arming -> {
-                val decided = decision == GestureDecision.HOLD || decision == GestureDecision.LOCK || decision == GestureDecision.RELEASED
+                val decided =
+                    decision == GestureDecision.HOLD || decision == GestureDecision.LOCK ||
+                        decision == GestureDecision.RELEASED
                 applicationScope.launch { if (decided) stopAndSaveDetached() else recorder.discard() }
             }
         }
@@ -361,7 +363,10 @@ class RecorderViewModel(
     }
 
     private fun offerNotifications() {
-        if (permissions.takeOptionalPrompt(WatchPermission.NOTIFICATIONS)) permissionRequestChannel.trySend(WatchPermission.NOTIFICATIONS)
+        if (permissions.takeOptionalPrompt(WatchPermission.NOTIFICATIONS)) {
+            permissionRequestChannel
+                .trySend(WatchPermission.NOTIFICATIONS)
+        }
     }
 
     private fun askToConfirmDiscard(live: RecorderState.Live) {
@@ -472,7 +477,11 @@ class RecorderViewModel(
         val offerFeelings = moodAfterRecording()
         afterSave.open(note.uid, offerFeelings = offerFeelings)
         mutableState.value =
-            RecorderState.Saved(noteId = note.uid, duration = note.durationMs.milliseconds, feelingsOffered = offerFeelings)
+            RecorderState.Saved(
+                noteId = note.uid,
+                duration = note.durationMs.milliseconds,
+                feelingsOffered = offerFeelings,
+            )
     }
 
     private fun onTooShort() {
@@ -492,7 +501,9 @@ class RecorderViewModel(
     private fun observeRecorder() {
         viewModelScope.launch {
             recorder.audioLevel.collect { level ->
-                updateLive { live -> if (live.paused) live else live.copy(levels = (live.levels + level).takeLast(MAX_LEVEL_SAMPLES)) }
+                updateLive { live ->
+                    if (live.paused) live else live.copy(levels = (live.levels + level).takeLast(MAX_LEVEL_SAMPLES))
+                }
             }
         }
         viewModelScope.launch {
@@ -542,7 +553,8 @@ class RecorderViewModel(
             return
         }
         if (paused) haptics.recordingPaused() else haptics.recordingResumed()
-        mutableState.value = live.copy(paused = paused, pausedByInterruption = paused && interrupted, confirmingDiscard = false)
+        mutableState.value =
+            live.copy(paused = paused, pausedByInterruption = paused && interrupted, confirmingDiscard = false)
     }
 
     private inline fun updateLive(transform: (RecorderState.Live) -> RecorderState.Live) {

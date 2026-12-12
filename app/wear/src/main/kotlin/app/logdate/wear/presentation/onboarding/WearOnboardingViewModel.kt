@@ -39,7 +39,8 @@ class WearOnboardingViewModel(
             mutablePhoneCheckState.value =
                 try {
                     val link =
-                        withTimeoutOrNull(PHONE_LOOKUP_DEADLINE) { phoneLinks.observe().first { it.isSettled() } } ?: PhoneLink.Unknown
+                        withTimeoutOrNull(PHONE_LOOKUP_DEADLINE) { phoneLinks.observe().first { it.isSettled() } }
+                            ?: PhoneLink.Unknown
                     when (link) {
                         is PhoneLink.Connected -> {
                             PhoneCheckState.Connected(link.nodeId, link.phoneName)
@@ -77,7 +78,8 @@ class WearOnboardingViewModel(
                     is PhoneCheckState.Connected -> phoneHandoff.open(PHONE_WATCH_SETTINGS_LINK, link.nodeId)
                     is PhoneCheckState.AppMissing -> phoneHandoff.openAppListing(link.nodeId)
                 }
-            mutablePhoneActionState.value = if (result == HandoffResult.SENT) PhoneActionState.SENT else PhoneActionState.FAILED
+            mutablePhoneActionState.value =
+                if (result == HandoffResult.SENT) PhoneActionState.SENT else PhoneActionState.FAILED
         }
     }
 

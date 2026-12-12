@@ -70,7 +70,11 @@ internal object PlcPublicationDocs {
                 PlcPublicationConfirmRequest(
                     REVIEW_ID,
                     "challenge",
-                    PasskeyAuthenticationResponse("id", "id", AuthenticatorAssertionResponse("data", "data", "signature", null)),
+                    PasskeyAuthenticationResponse(
+                        "id",
+                        "id",
+                        AuthenticatorAssertionResponse("data", "data", "signature", null),
+                    ),
                 ),
                 "The review ID and the passkey assertion for its challenge.",
             )
@@ -96,9 +100,16 @@ internal object PlcPublicationDocs {
         bearerUnauthorized(ErrorEnvelope.API)
         apiError(
             HttpStatusCode.NotImplemented,
-            ErrorCase("PUBLICATION_UNAVAILABLE", "Publication is disabled on this server.", "Making usernames public is unavailable."),
+            ErrorCase(
+                "PUBLICATION_UNAVAILABLE",
+                "Publication is disabled on this server.",
+                "Making usernames public is unavailable.",
+            ),
         )
-        apiError(HttpStatusCode.NotFound, ErrorCase("ACCOUNT_NOT_FOUND", "The account does not exist.", "Account not found"))
+        apiError(
+            HttpStatusCode.NotFound,
+            ErrorCase("ACCOUNT_NOT_FOUND", "The account does not exist.", "Account not found"),
+        )
         apiError(
             HttpStatusCode.Conflict,
             ErrorCase(

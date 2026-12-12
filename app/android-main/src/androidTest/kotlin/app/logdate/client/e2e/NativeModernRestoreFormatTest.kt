@@ -117,11 +117,23 @@ class NativeModernRestoreFormatTest {
                 assertEquals(identity, PostRestoreDetector(context).capturePrivacyRepairIdentity())
                 assertEquals(0, accountRecoveries)
                 val retained = NativeJournalReplayCustody(context).sealedPayloads()
-                assertContentEquals(updated.readBytes(), retained.single { it.path == "database/logdate" }.file.readBytes())
-                assertContentEquals(incoming.readBytes(), retained.single { it.path == "files/logdate.preferences_pb" }.file.readBytes())
+                assertContentEquals(
+                    updated.readBytes(),
+                    retained.single { it.path == "database/logdate" }.file.readBytes(),
+                )
+                assertContentEquals(
+                    incoming.readBytes(),
+                    retained.single { it.path == "files/logdate.preferences_pb" }.file.readBytes(),
+                )
                 runBlocking {
-                    assertEquals("BIOMETRIC", createAndroidMainDataStore(context).data.first()[stringPreferencesKey("security_level")])
-                    assertEquals("destination-device", createAndroidMainDataStore(context).data.first()[stringPreferencesKey("device.id")])
+                    assertEquals(
+                        "BIOMETRIC",
+                        createAndroidMainDataStore(context).data.first()[stringPreferencesKey("security_level")],
+                    )
+                    assertEquals(
+                        "destination-device",
+                        createAndroidMainDataStore(context).data.first()[stringPreferencesKey("device.id")],
+                    )
                 }
             }
         }
@@ -131,7 +143,8 @@ class NativeModernRestoreFormatTest {
     fun interruptedMarkersAndFailedRejectionWritesPreserveRetainedContent() {
         for (suffix in listOf("", ".new", ".bak")) {
             withFixture {
-                File(context.noBackupFilesDir, ".logdate_native_restore_format_rejected$suffix").writeBytes(byteArrayOf())
+                File(context.noBackupFilesDir, ".logdate_native_restore_format_rejected$suffix")
+                    .writeBytes(byteArrayOf())
                 val before = retainedState()
                 val recreated = agent()
                 recreated.onRestoreFinished()
@@ -231,7 +244,14 @@ class NativeModernRestoreFormatTest {
                 override fun getCacheDir(): File = File(folder, "cache").apply { mkdirs() }
 
                 override fun getNoBackupFilesDir(): File =
-                    if (markerStorageBlocked) File(folder, "marker-storage-blocker/private") else File(folder, "private").apply { mkdirs() }
+                    if (markerStorageBlocked) {
+                        File(folder, "marker-storage-blocker/private")
+                    } else {
+                        File(
+                            folder,
+                            "private",
+                        ).apply { mkdirs() }
+                    }
 
                 override fun getDatabasePath(name: String): File = File(folder, "databases/$name")
             }
@@ -280,7 +300,9 @@ class NativeModernRestoreFormatTest {
             if (completeDelivery) {
                 val seed = object : NativeBackupAgent() {}
                 attach(seed)
-                seedFiles.forEach { (destination, payload) -> deliverModern(seed, destination, payload, transportFlags, "") }
+                seedFiles.forEach { (destination, payload) ->
+                    deliverModern(seed, destination, payload, transportFlags, "")
+                }
                 seed.onRestoreFinished()
                 seed.onDestroy()
                 val identity = assertNotNull(PostRestoreDetector(context).capturePrivacyRepairIdentity())
@@ -299,7 +321,9 @@ class NativeModernRestoreFormatTest {
                 writeText("Retained original media")
             }
             runBlocking {
-                createAndroidMainDataStore(context).edit { it[stringPreferencesKey("device.id")] = "destination-device" }
+                createAndroidMainDataStore(context).edit {
+                    it[stringPreferencesKey("device.id")] = "destination-device"
+                }
             }
             incoming.writeBytes(preferencesFile.readBytes())
         }
@@ -349,7 +373,10 @@ class NativeModernRestoreFormatTest {
                 assertFailsWith<InvocationTargetException> {
                     deliverModern(agent, destination, incoming, flags, version)
                 }
-            assertEquals("Native restore payload format is not supported", assertIs<IOException>(failure.targetException).message)
+            assertEquals(
+                "Native restore payload format is not supported",
+                assertIs<IOException>(failure.targetException).message,
+            )
         }
 
         fun rejectLegacy(
@@ -359,7 +386,15 @@ class NativeModernRestoreFormatTest {
             ParcelFileDescriptor.open(incoming, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
                 val failure =
                     assertFailsWith<IOException> {
-                        agent.onRestoreFile(descriptor, incoming.length(), destination, BackupAgent.TYPE_FILE, 0x180L, 1L)
+                        agent
+                            .onRestoreFile(
+                                descriptor,
+                                incoming.length(),
+                                destination,
+                                BackupAgent.TYPE_FILE,
+                                0x180L,
+                                1L,
+                            )
                     }
                 assertEquals("Native restore payload format is not supported", failure.message)
                 assertEquals(0L, Os.lseek(descriptor.fileDescriptor, 0L, OsConstants.SEEK_CUR))
@@ -375,7 +410,16 @@ class NativeModernRestoreFormatTest {
         ) {
             val inputType = Class.forName("android.app.backup.FullRestoreDataInput")
             ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
-                val input = nativeModernRestoreInput(inputType, descriptor, destination, source.length(), 0x180L, flags, version)
+                val input =
+                    nativeModernRestoreInput(
+                        inputType,
+                        descriptor,
+                        destination,
+                        source.length(),
+                        0x180L,
+                        flags,
+                        version,
+                    )
                 try {
                     NativeBackupAgent::class.java.getDeclaredMethod("onRestoreFile", inputType).invoke(agent, input)
                 } catch (failure: InvocationTargetException) {
@@ -415,13 +459,15 @@ class NativeModernRestoreFormatTest {
                 val media = assertNotNull(AndroidIdentityKeyBackupStore(context).readMediaIdentity(identityBinding))
                 assertEquals(mediaKey.toList(), media.key.toList())
             }
-            CipherDatabase.openDatabase(database.absolutePath, key, null, CipherDatabase.OPEN_READONLY, null, null).use {
-                it.rawQuery("SELECT content FROM retained_entries", emptyArray<String>()).use { cursor ->
-                    assertTrue(cursor.moveToFirst())
-                    assertEquals(expected, cursor.getString(0))
-                    assertTrue(!cursor.moveToNext())
+            CipherDatabase
+                .openDatabase(database.absolutePath, key, null, CipherDatabase.OPEN_READONLY, null, null)
+                .use {
+                    it.rawQuery("SELECT content FROM retained_entries", emptyArray<String>()).use { cursor ->
+                        assertTrue(cursor.moveToFirst())
+                        assertEquals(expected, cursor.getString(0))
+                        assertTrue(!cursor.moveToNext())
+                    }
                 }
-            }
             assertEquals("Retained original media", File(context.filesDir, "media/retained-original").readText())
         }
 

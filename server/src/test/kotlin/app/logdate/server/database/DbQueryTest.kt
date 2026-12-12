@@ -60,12 +60,16 @@ class DbQueryTest {
                 .filter { path ->
                     sourceRoot.resolve(path).readLines().any { line ->
                         val code = line.trimStart()
-                        !code.startsWith("import ") && !code.startsWith("*") && !code.startsWith("//") && blockingCall.containsMatchIn(code)
+                        !code.startsWith("import ") && !code.startsWith("*") && !code.startsWith("//") &&
+                            blockingCall.containsMatchIn(code)
                     }
                 }.toList()
 
         assertEquals(emptyList(), offenders, "Use dbQuery {} from suspend code instead of a blocking transaction {}")
-        assertTrue(STILL_BLOCKING.all { sourceRoot.resolve(it).isFile }, "Remove entries for files that no longer exist")
+        assertTrue(
+            STILL_BLOCKING.all { sourceRoot.resolve(it).isFile },
+            "Remove entries for files that no longer exist",
+        )
     }
 
     private object ProbeTable : Table("db_query_probe") {

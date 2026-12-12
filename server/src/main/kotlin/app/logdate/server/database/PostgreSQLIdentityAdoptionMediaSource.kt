@@ -76,7 +76,10 @@ internal class PostgreSQLIdentityAdoptionMediaSource(
         reference: IdentityAdoptionSourceReference,
         item: IdentityAdoptionSourceItem,
     ): RawSource? {
-        val path = (item.fields["storage_path"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
+        val path =
+            (item.fields["storage_path"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf {
+                it.isNotBlank()
+            }
         if (path == null) {
             val binary = item.binary
             stagingCheck(
@@ -172,7 +175,8 @@ internal class PostgreSQLIdentityAdoptionMediaSource(
                 clock.now(),
             )
         stagingCheck(
-            item != null && HexFormat.of().formatHex(IdentityAdoptionSourceEvidence.item(reference.kind, item)) == digest,
+            item != null &&
+                HexFormat.of().formatHex(IdentityAdoptionSourceEvidence.item(reference.kind, item)) == digest,
             IdentityAdoptionStagingFailure.SOURCE_CHANGED,
         )
         return requireNotNull(item)
@@ -223,16 +227,18 @@ private class InlineMediaInputStream(
         val payload =
             source.connection.use { connection ->
                 connection.autoCommit = true
-                connection.prepareStatement("SELECT substring(data from ? for ?) FROM $table WHERE user_id=? AND media_id=?").use {
-                    it.setInt(1, offset)
-                    it.setInt(2, minOf(length, 65536))
-                    it.setObject(3, operation.binding.accountId.toJavaUUID())
-                    it.setString(4, reference.key.single())
-                    it.executeQuery().use { rows ->
-                        check(rows.next())
-                        rows.getBytes(1)
+                connection
+                    .prepareStatement("SELECT substring(data from ? for ?) FROM $table WHERE user_id=? AND media_id=?")
+                    .use {
+                        it.setInt(1, offset)
+                        it.setInt(2, minOf(length, 65536))
+                        it.setObject(3, operation.binding.accountId.toJavaUUID())
+                        it.setString(4, reference.key.single())
+                        it.executeQuery().use { rows ->
+                            check(rows.next())
+                            rows.getBytes(1)
+                        }
                     }
-                }
             }
         if (payload.isEmpty()) return -1
         payload.copyInto(bytes, start)

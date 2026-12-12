@@ -53,7 +53,8 @@ class JwtTokenService(
 
     // A Mac is not thread-safe, so each thread keeps one initialised with the key. The first is made
     // here so a key the provider refuses stops startup instead of failing every request.
-    private val macs: ThreadLocal<Mac> = ThreadLocal.withInitial { Mac.getInstance(ALGORITHM).apply { init(signingKey) } }
+    private val macs: ThreadLocal<Mac> =
+        ThreadLocal.withInitial { Mac.getInstance(ALGORITHM).apply { init(signingKey) } }
 
     init {
         macs.get()
@@ -104,7 +105,8 @@ class JwtTokenService(
         sessionId: String,
     ): String =
         generateToken(
-            payload(accountId, did, "refresh", REFRESH_TOKEN_DURATION).copy(sid = sessionId, scp = TokenScope.SYNC.claim),
+            payload(accountId, did, "refresh", REFRESH_TOKEN_DURATION)
+                .copy(sid = sessionId, scp = TokenScope.SYNC.claim),
         )
 
     override fun generateEnrollmentTokens(
@@ -114,17 +116,34 @@ class JwtTokenService(
         issuedAt: Instant,
     ): AccountTokens {
         val access =
-            payload(accountId, did, "access", ACCESS_TOKEN_DURATION, issuedAt, jti = "device-enrollment-access:$enrollmentId")
-        val refresh = payload(accountId, did, "refresh", REFRESH_TOKEN_DURATION, issuedAt, jti = "device-enrollment:$enrollmentId")
+            payload(
+                accountId,
+                did,
+                "access",
+                ACCESS_TOKEN_DURATION,
+                issuedAt,
+                jti = "device-enrollment-access:$enrollmentId",
+            )
+        val refresh =
+            payload(
+                accountId,
+                did,
+                "refresh",
+                REFRESH_TOKEN_DURATION,
+                issuedAt,
+                jti = "device-enrollment:$enrollmentId",
+            )
         return AccountTokens(generateToken(access), generateToken(refresh))
     }
 
     override fun generateSessionToken(sessionId: String): String =
         generateToken(payload(sessionId, null, "session", SESSION_TOKEN_DURATION))
 
-    override fun validateAccessToken(token: String): String? = decode(token, "access")?.takeIf { it.scope == TokenScope.FULL }?.accountId
+    override fun validateAccessToken(token: String): String? =
+        decode(token, "access")?.takeIf { it.scope == TokenScope.FULL }?.accountId
 
-    override fun validateRefreshToken(token: String): String? = decode(token, "refresh")?.takeIf { it.scope == TokenScope.FULL }?.accountId
+    override fun validateRefreshToken(token: String): String? =
+        decode(token, "refresh")?.takeIf { it.scope == TokenScope.FULL }?.accountId
 
     override fun decodeAccessToken(token: String): AccessTokenClaims? = decode(token, "access")
 
@@ -237,7 +256,8 @@ class JwtTokenService(
         }
     }
 
-    private fun createSignature(message: String): String = base64UrlEncode(macs.get().doFinal(message.toByteArray(StandardCharsets.UTF_8)))
+    private fun createSignature(message: String): String =
+        base64UrlEncode(macs.get().doFinal(message.toByteArray(StandardCharsets.UTF_8)))
 
     private fun base64UrlEncode(data: String): String = base64UrlEncode(data.toByteArray(StandardCharsets.UTF_8))
 

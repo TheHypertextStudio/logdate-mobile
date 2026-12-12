@@ -28,7 +28,11 @@ class SealedEnvelopeConformanceTest {
             ConformanceFixtures.envelopes.forEach { entry ->
                 val encoded = LexiconData.encodeToDagCbor(SealedPayload.serializer(), payload(entry))
                 assertDigest(entry.obj("dagCbor"), encoded, "${entry.string("name")}: DAG-CBOR")
-                assertEquals(entry.int("paddedLength"), SealedPadding.paddedSize(encoded.size), "${entry.string("name")}: padded length")
+                assertEquals(
+                    entry.int("paddedLength"),
+                    SealedPadding.paddedSize(encoded.size),
+                    "${entry.string("name")}: padded length",
+                )
             }
         }
 
@@ -49,7 +53,9 @@ class SealedEnvelopeConformanceTest {
 
                 val known = entry["envelope"]?.let(::sealed) ?: write.record
                 assertEquals(known, write.record, "$name: stored envelope")
-                val opened = SealedRecordCodec.open(keys(entry), space(entry), entry.string("author"), entry.string("sealedRkey"), known)
+                val opened =
+                    SealedRecordCodec
+                        .open(keys(entry), space(entry), entry.string("author"), entry.string("sealedRkey"), known)
                 assertEquals(payload(entry), opened, "$name: opened payload")
             }
         }
@@ -62,7 +68,8 @@ class SealedEnvelopeConformanceTest {
             withRefusals.forEach { entry ->
                 entry.list("refusedEnvelopes").forEach { refusal ->
                     val envelope = JsonObject(entry.obj("envelope") + (refusal["envelope"] as? JsonObject).orEmpty())
-                    val keys = refusal["identityKey"]?.let { SealingKeys.personal(it.text().hexToBytes()) } ?: keys(entry)
+                    val keys =
+                        refusal["identityKey"]?.let { SealingKeys.personal(it.text().hexToBytes()) } ?: keys(entry)
                     assertFailsWith<SealedRecordException>("${entry.string("name")}: ${refusal.string("name")}") {
                         SealedRecordCodec.open(
                             keys,
@@ -85,16 +92,19 @@ class SealedEnvelopeConformanceTest {
             entry.string("nonce").hexToBytes(),
         )
 
-    private suspend fun keys(entry: JsonObject): SealingKeys = SealingKeys.personal(entry.string("identityKey").hexToBytes())
+    private suspend fun keys(entry: JsonObject): SealingKeys =
+        SealingKeys.personal(entry.string("identityKey").hexToBytes())
 
     private fun space(entry: JsonObject): SpaceRef = space(entry.string("space"))
 
     private fun space(uri: String): SpaceRef = requireNotNull(SpaceRef.parse(uri)) { "Not a space URI: $uri" }
 
     private fun payload(entry: JsonObject): SealedPayload =
-        LexiconData.json.decodeFromJsonElement(SealedPayload.serializer(), expanded(entry.obj("payload"), entry.list("expand")))
+        LexiconData.json
+            .decodeFromJsonElement(SealedPayload.serializer(), expanded(entry.obj("payload"), entry.list("expand")))
 
-    private fun sealed(envelope: JsonElement): Sealed = LexiconData.json.decodeFromJsonElement(Sealed.serializer(), envelope)
+    private fun sealed(envelope: JsonElement): Sealed =
+        LexiconData.json.decodeFromJsonElement(Sealed.serializer(), envelope)
 
     private fun JsonObject?.orEmpty(): JsonObject = this ?: JsonObject(emptyMap())
 

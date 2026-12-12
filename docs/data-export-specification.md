@@ -403,16 +403,16 @@ pin one version. Android's `NativeArchive3Writer` follows the same rule: it writ
 
 Each record in `transcriptionWork` describes one job:
 
-| Field | Meaning |
-| --- | --- |
-| `id` | The job's ID. |
-| `entryId` | The audio note the job transcribes. At most one record per note. |
-| `status` | `queued`, `retry` or `paused`. |
-| `sourcePhase` | The sending app's job phase. `queued` comes from `QUEUED`, `RUNNING`, `INSTALLING_MODEL` or a stale `COMPLETED` (the recording changed after the job finished); `retry` from `RETRY`; `paused` from `REFINING`, where a partial transcript exists. |
-| `generation` | `mediaRevision` (the sending app's opaque revision string), and `originalFileSHA256` and `plaintextSHA256`, which must both equal the SHA-256 of the note's original in `data/media.json`. Work that covers other bytes is refused. |
-| `baseTranscriptRevision` | The transcript revision the job builds on, or `null`. |
-| `retryAt` | `null`, or `{"kind": "nativeDate", "referenceSeconds": n}`: seconds since 2001-01-01T00:00:00Z, kept as the exact binary64 value the sending app stored. |
-| `attempts` | How many attempts the job has made. |
+| Field                    | Meaning                                                                                                                                                                                                                                            |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                     | The job's ID.                                                                                                                                                                                                                                      |
+| `entryId`                | The audio note the job transcribes. At most one record per note.                                                                                                                                                                                   |
+| `status`                 | `queued`, `retry` or `paused`.                                                                                                                                                                                                                     |
+| `sourcePhase`            | The sending app's job phase. `queued` comes from `QUEUED`, `RUNNING`, `INSTALLING_MODEL` or a stale `COMPLETED` (the recording changed after the job finished); `retry` from `RETRY`; `paused` from `REFINING`, where a partial transcript exists. |
+| `generation`             | `mediaRevision` (the sending app's opaque revision string), and `originalFileSHA256` and `plaintextSHA256`, which must both equal the SHA-256 of the note's original in `data/media.json`. Work that covers other bytes is refused.                |
+| `baseTranscriptRevision` | The transcript revision the job builds on, or `null`.                                                                                                                                                                                              |
+| `retryAt`                | `null`, or `{"kind": "nativeDate", "referenceSeconds": n}`: seconds since 2001-01-01T00:00:00Z, kept as the exact binary64 value the sending app stored.                                                                                           |
+| `attempts`               | How many attempts the job has made.                                                                                                                                                                                                                |
 
 Provider diagnostics, such as an error message from a speech service, are never written.
 
@@ -422,15 +422,15 @@ Provider diagnostics, such as an error message from a speech service, are never 
 a transcript on its note and, when the work is unfinished, one 3.1 work record. A row describes the
 current recording when its stored media URI and duration match the note's (or are unset).
 
-| Android row | Transcript on the note | Work record |
-| --- | --- | --- |
-| Final transcript of the current recording, whatever the row status | Carried | None. The receiver does not refine a final transcript, so a refinement still queued on Android stays behind. |
-| `PENDING`, no partial transcript | None | `QUEUED` |
-| `IN_PROGRESS`, no partial transcript | None | `RUNNING` |
-| `PENDING` or `IN_PROGRESS` with a partial transcript | Carried | `REFINING`, building on the partial transcript's revision |
-| `FAILED` | Carried when partial | `RETRY`, one attempt, no retry time |
-| `COMPLETED` for an earlier recording | Left behind; Android discards it when it transcribes again | `COMPLETED` (stale), starting from no transcript |
-| `PENDING`, `IN_PROGRESS` or `FAILED` for an earlier recording | Left behind | `QUEUED`, `RUNNING` or `RETRY`, starting from no transcript |
+| Android row                                                        | Transcript on the note                                     | Work record                                                                                                  |
+| ------------------------------------------------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Final transcript of the current recording, whatever the row status | Carried                                                    | None. The receiver does not refine a final transcript, so a refinement still queued on Android stays behind. |
+| `PENDING`, no partial transcript                                   | None                                                       | `QUEUED`                                                                                                     |
+| `IN_PROGRESS`, no partial transcript                               | None                                                       | `RUNNING`                                                                                                    |
+| `PENDING` or `IN_PROGRESS` with a partial transcript               | Carried                                                    | `REFINING`, building on the partial transcript's revision                                                    |
+| `FAILED`                                                           | Carried when partial                                       | `RETRY`, one attempt, no retry time                                                                          |
+| `COMPLETED` for an earlier recording                               | Left behind; Android discards it when it transcribes again | `COMPLETED` (stale), starting from no transcript                                                             |
+| `PENDING`, `IN_PROGRESS` or `FAILED` for an earlier recording      | Left behind                                                | `QUEUED`, `RUNNING` or `RETRY`, starting from no transcript                                                  |
 
 Android stores no attempt count or retry time for a job, so a failed job carries one attempt (the
 fewest it made) and no retry time: the receiver retries it at once, as Android does on its next

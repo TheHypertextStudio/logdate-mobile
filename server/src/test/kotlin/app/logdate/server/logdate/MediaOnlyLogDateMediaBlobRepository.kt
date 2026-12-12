@@ -61,4 +61,5 @@ class MediaOnlyLogDateMediaBlobRepository(
     ): LogDateAtprotoBlob? = null
 }
 
-fun LogDateMediaRepository.asLogDateMediaBlobRepository(): LogDateMediaBlobRepository = MediaOnlyLogDateMediaBlobRepository(this)
+fun LogDateMediaRepository.asLogDateMediaBlobRepository(): LogDateMediaBlobRepository =
+    MediaOnlyLogDateMediaBlobRepository(this)

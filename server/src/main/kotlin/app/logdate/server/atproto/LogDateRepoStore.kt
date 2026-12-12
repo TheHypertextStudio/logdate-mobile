@@ -68,7 +68,8 @@ class LogDateRepoStore(
     private val publicPolicy: PublicRepoPolicy? = null,
     private val publicRecords: PublicRecordValidator? = null,
 ) : RepoEngine {
-    private val canonicalEngine = DefaultRepoEngine(blockStore, signer = HostedRepoCommitSigner(accountRepository, signingKeyService))
+    private val canonicalEngine =
+        DefaultRepoEngine(blockStore, signer = HostedRepoCommitSigner(accountRepository, signingKeyService))
 
     suspend fun collectionsForDid(did: String): List<Nsid> {
         val userId = resolveUserId(AtprotoDid.require(did))
@@ -134,7 +135,13 @@ class LogDateRepoStore(
             val userId = resolveUserId(repo)
             val resolvedRecordKey = recordKey ?: definition.generatedRecordKey(value)
             val recordId = RepoRecordId(repo = repo, collection = collection, recordKey = resolvedRecordKey)
-            definition.upsert(collectionsRepository = collectionsRepository, userId = userId, recordId = recordId, value = value)
+            definition
+                .upsert(
+                    collectionsRepository = collectionsRepository,
+                    userId = userId,
+                    recordId = recordId,
+                    value = value,
+                )
             if (collection == entryCollection) {
                 requireNotNull(entryAliasRecord(repo, resolvedRecordKey)).toWriteResult()
             } else {
@@ -454,8 +461,20 @@ private object ContentCollectionAdapter : LogDateCollectionAdapter(LogDateRepoSt
                     id = requireMatchingId(recordId = recordId, value = value, fieldName = "id"),
                     type = value.stringValue("type") ?: existing?.type ?: DEFAULT_CONTENT_TYPE,
                     transcript = value.nullableStringValue("transcript"),
-                    content = if (value.containsKey("content")) value.nullableStringValue("content") else existing?.content,
-                    mediaUri = if (value.containsKey("mediaUri")) value.nullableStringValue("mediaUri") else existing?.mediaUri,
+                    content =
+                        if (value.containsKey("content")) {
+                            value.nullableStringValue("content")
+                        } else {
+                            existing
+                                ?.content
+                        },
+                    mediaUri =
+                        if (value.containsKey("mediaUri")) {
+                            value.nullableStringValue("mediaUri")
+                        } else {
+                            existing
+                                ?.mediaUri
+                        },
                     durationMs = value.longValue("durationMs") ?: existing?.durationMs ?: DEFAULT_DURATION_MS,
                     createdAt = value.longValue("createdAt") ?: existing?.createdAt ?: System.currentTimeMillis(),
                     lastUpdated = value.longValue("lastUpdated") ?: System.currentTimeMillis(),

@@ -53,7 +53,11 @@ internal class IdentityAdoptionCoverageOrigins(
                     IdentityAdoptionStagingFailure.CONFLICT,
                 )
                 stagingCheck(request.media == listOf(key[3]), IdentityAdoptionStagingFailure.CONFLICT)
-                records(IdentityAdoptionSourceReference(IdentityAdoptionSourceKind.SPACE_RECORD, key.take(3)), null, targets)
+                records(
+                    IdentityAdoptionSourceReference(IdentityAdoptionSourceKind.SPACE_RECORD, key.take(3)),
+                    null,
+                    targets,
+                )
             }
 
             else -> {
@@ -107,7 +111,15 @@ internal class IdentityAdoptionCoverageOrigins(
             IdentityAdoptionStagingFailure.CONFLICT,
         )
         val repository = if (reference.kind == IdentityAdoptionSourceKind.REPO_BLOCK) origin.sourceRecord else null
-        val request = IdentityAdoptionGenericRequest(reference, origin.sourceDigest, target.rkey, target.record, target.blobs, repository)
+        val request =
+            IdentityAdoptionGenericRequest(
+                reference,
+                origin.sourceDigest,
+                target.rkey,
+                target.record,
+                target.blobs,
+                repository,
+            )
         val profile = connection.identityAdoptionGenericSource(source, operation, request, now)
         stagingCheck(
             profile.record == origin.sourceRecord &&
@@ -116,7 +128,8 @@ internal class IdentityAdoptionCoverageOrigins(
             IdentityAdoptionStagingFailure.SOURCE_CHANGED,
         )
         if (repository != null) {
-            repositoryRecords.add(IdentityAdoptionRepositoryRecord(repository.collection, repository.rkey, reference.key.single()))
+            repositoryRecords
+                .add(IdentityAdoptionRepositoryRecord(repository.collection, repository.rkey, reference.key.single()))
         }
         if (seen.add(origin.bodyDigest)) hash.update(HexFormat.of().parseHex(origin.bodyDigest))
     }

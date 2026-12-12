@@ -257,7 +257,8 @@ class MomentExtractorTest {
     ) : NetworkAvailabilityMonitor {
         override fun isNetworkAvailable(): Boolean = available
 
-        override fun observeNetwork(): SharedFlow<NetworkState> = throw UnsupportedOperationException("Not used in tests")
+        override fun observeNetwork(): SharedFlow<NetworkState> =
+            throw UnsupportedOperationException("Not used in tests")
 
         fun setAvailable(isAvailable: Boolean) {
             available = isAvailable

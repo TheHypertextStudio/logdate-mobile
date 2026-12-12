@@ -40,7 +40,9 @@ internal class ArchiveMetadataReader(
     private fun readFolder(uri: Uri): String? {
         val folder = ArchiveFolder(context.contentResolver, uri)
         val entries = folder.entries().associateBy { it.path }
-        return RestoreArchiveReader.previewJson(entries.keys) { path -> entries[path]?.let(folder::read)?.decodeToString() }
+        return RestoreArchiveReader.previewJson(entries.keys) { path ->
+            entries[path]?.let(folder::read)?.decodeToString()
+        }
     }
 
     private suspend fun readZip(uri: Uri): String? =

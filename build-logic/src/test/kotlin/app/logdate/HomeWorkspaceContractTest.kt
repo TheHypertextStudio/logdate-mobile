@@ -78,6 +78,9 @@ class HomeWorkspaceContractTest {
     }
 
     @Test fun missingScopedRootFailsInsteadOfSilentlyPassing() {
-        assertEquals(listOf("MissingRoot|missing-root|1"), HomeWorkspaceContract.inspect("fun RenamedRoot() {}", setOf("MissingRoot")))
+        assertEquals(
+            listOf("MissingRoot|missing-root|1"),
+            HomeWorkspaceContract.inspect("fun RenamedRoot() {}", setOf("MissingRoot")),
+        )
     }
 }

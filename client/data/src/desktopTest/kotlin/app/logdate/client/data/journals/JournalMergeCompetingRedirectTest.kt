@@ -38,7 +38,8 @@ class JournalMergeCompetingRedirectTest {
                 val overlap = Uuid.random()
                 val ownedByB = Uuid.random()
                 val late = Uuid.random()
-                listOf(a.id to incoming, a.id to overlap, b.id to overlap, b.id to ownedByB).forEach { (journal, note) ->
+                listOf(a.id to incoming, a.id to overlap, b.id to overlap, b.id to ownedByB).forEach {
+                    (journal, note) ->
                     database.journalContentDao().addContentToJournal(JournalContentEntityLink(journal, note))
                 }
                 val preview = repo.previewMerge(a.id, b.id)!!
@@ -49,18 +50,30 @@ class JournalMergeCompetingRedirectTest {
                 assertEquals(setOf(incoming, overlap, late, ownedByB), contents(database, c.id))
                 assertTrue(contents(database, b.id).containsAll(setOf(overlap, ownedByB)))
                 assertTrue(repo.pendingJournalMerges().isEmpty())
-                assertTrue(database.syncMetadataDao().getPendingByType(scope.ownerId, scope.serverOrigin, "JOURNAL_MERGE").isEmpty())
+                assertTrue(
+                    database
+                        .syncMetadataDao()
+                        .getPendingByType(scope.ownerId, scope.serverOrigin, "JOURNAL_MERGE")
+                        .isEmpty(),
+                )
                 assertTrue(
                     database
                         .syncMetadataDao()
                         .getPendingByType(scope.ownerId, scope.serverOrigin, "ASSOCIATION")
                         .map { it.entityId }
                         .containsAll(
-                            listOf(AssociationPendingKey(b.id, late).toPendingId(), AssociationPendingKey(b.id, ownedByB).toPendingId()),
+                            listOf(
+                                AssociationPendingKey(b.id, late).toPendingId(),
+                                AssociationPendingKey(b.id, ownedByB).toPendingId(),
+                            ),
                         ),
                 )
                 assertEquals(c.id, repo.getJournalMerge(operation.operationId)?.destinationId)
-                assertEquals(c.id, assertIs<JournalMergeResult.Merged>(repo.merge(preview, operation.operationId)).operation.destinationId)
+                assertEquals(
+                    c.id,
+                    assertIs<JournalMergeResult.Merged>(repo.merge(preview, operation.operationId))
+                        .operation.destinationId,
+                )
                 database.journalContentDao().removeContentFromJournal(c.id, incoming)
                 repo.reconcileJournalRedirects(scope)
                 assertEquals(setOf(overlap, late, ownedByB), contents(database, c.id))
@@ -78,11 +91,18 @@ class JournalMergeCompetingRedirectTest {
                 val incoming = Uuid.random()
                 val late = Uuid.random()
                 database.journalContentDao().addContentToJournal(JournalContentEntityLink(a.id, incoming))
-                val operation = assertIs<JournalMergeResult.Merged>(repo.merge(repo.previewMerge(a.id, b.id)!!, Uuid.random())).operation
+                val operation =
+                    assertIs<JournalMergeResult.Merged>(repo.merge(repo.previewMerge(a.id, b.id)!!, Uuid.random()))
+                        .operation
                 addPending(database, b.id, late)
                 repo.deleteFromSync(b.id)
                 repo.applyJournalRedirect(a.id, c.id, scope)
-                assertTrue(database.syncMetadataDao().getPendingByType(scope.ownerId, scope.serverOrigin, "ASSOCIATION").isEmpty())
+                assertTrue(
+                    database
+                        .syncMetadataDao()
+                        .getPendingByType(scope.ownerId, scope.serverOrigin, "ASSOCIATION")
+                        .isEmpty(),
+                )
                 assertTrue(repo.pendingJournalMerges().isEmpty())
                 assertEquals(c.id, repo.getJournalMerge(operation.operationId)?.destinationId)
                 database.journalDao().create(c)
@@ -99,11 +119,19 @@ class JournalMergeCompetingRedirectTest {
                 val b = journal("Intermediate")
                 val c = journal("Survivor")
                 listOf(a, b, c).forEach { database.journalDao().create(it) }
-                val operation = assertIs<JournalMergeResult.Merged>(repo.merge(repo.previewMerge(a.id, b.id)!!, Uuid.random())).operation
+                val operation =
+                    assertIs<JournalMergeResult.Merged>(repo.merge(repo.previewMerge(a.id, b.id)!!, Uuid.random()))
+                        .operation
                 repo.applyJournalRedirect(b.id, c.id, scope)
                 repo.applyJournalRedirect(a.id, c.id, scope)
                 assertEquals(operation, repo.pendingJournalMerges().single())
-                assertEquals(1, database.syncMetadataDao().getPendingByType(scope.ownerId, scope.serverOrigin, "JOURNAL_MERGE").size)
+                assertEquals(
+                    1,
+                    database
+                        .syncMetadataDao()
+                        .getPendingByType(scope.ownerId, scope.serverOrigin, "JOURNAL_MERGE")
+                        .size,
+                )
                 assertEquals(c.id, repo.resolveJournalId(a.id))
             }
         }
@@ -127,9 +155,16 @@ class JournalMergeCompetingRedirectTest {
                         1L,
                     )
                 database.syncMetadataDao().insertPending(removal)
-                val operation = assertIs<JournalMergeResult.Merged>(repo.merge(repo.previewMerge(a.id, b.id)!!, Uuid.random())).operation
+                val operation =
+                    assertIs<JournalMergeResult.Merged>(repo.merge(repo.previewMerge(a.id, b.id)!!, Uuid.random()))
+                        .operation
                 assertEquals(setOf(note), contents(database, b.id))
-                assertTrue(database.syncMetadataDao().getPendingByType(scope.ownerId, scope.serverOrigin, "ASSOCIATION").isEmpty())
+                assertTrue(
+                    database
+                        .syncMetadataDao()
+                        .getPendingByType(scope.ownerId, scope.serverOrigin, "ASSOCIATION")
+                        .isEmpty(),
+                )
                 repo.markJournalMergeNeedsDestination(operation)
                 database.journalContentDao().removeContentFromJournal(b.id, note)
                 database.syncMetadataDao().insertPending(removal.copy(operationId = Uuid.random().toString()))

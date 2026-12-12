@@ -16,7 +16,13 @@ import kotlin.uuid.Uuid
 
 class RestoreCredentialExchangeTest {
     private val beginData =
-        BeginAuthenticationData("challenge", "example.com", listOf(PasskeyAllowCredential(id = "key")), 1000, "discouraged")
+        BeginAuthenticationData(
+            "challenge",
+            "example.com",
+            listOf(PasskeyAllowCredential(id = "key")),
+            1000,
+            "discouraged",
+        )
     private val account =
         LogDateAccount(
             Uuid.random(),

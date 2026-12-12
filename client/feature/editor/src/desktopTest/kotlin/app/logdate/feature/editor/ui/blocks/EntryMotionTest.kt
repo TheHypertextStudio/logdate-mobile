@@ -41,7 +41,9 @@ class EntryMotionTest {
     @Test
     fun `adding another writing block morphs from its Add choice`() =
         runSkikoComposeUiTest(size = Size(390f, 780f)) {
-            var blocks by mutableStateOf<List<EntryBlockUiState>>(listOf(TextBlockUiState(content = "Already in the entry.")))
+            var blocks by mutableStateOf<List<EntryBlockUiState>>(
+                listOf(TextBlockUiState(content = "Already in the entry.")),
+            )
             var selected by mutableStateOf<Uuid?>(null)
             mainClock.autoAdvance = false
             setContent {
@@ -93,7 +95,10 @@ class EntryMotionTest {
             screenshot("entry-add-after.png")
             val finalPixels = onRoot().captureToImage().toPixelMap()
             val finalRow = finish.top.value.toInt() + 60
-            val finalWidth = (0 until finalPixels.width).count { finalPixels[it, finalRow].toArgb() != finalPixels[0, finalRow].toArgb() }
+            val finalWidth =
+                (0 until finalPixels.width).count {
+                    finalPixels[it, finalRow].toArgb() != finalPixels[0, finalRow].toArgb()
+                }
             assertTrue(
                 middleWidth in 1 until finalWidth - 8,
                 "The additional block popped to full width: $middleWidth -> $finalWidth ($middle -> $finish)",
@@ -192,5 +197,6 @@ class EntryMotionTest {
 private fun androidx.compose.ui.test.ComposeUiTest.screenshot(name: String) {
     val directory = File(System.getProperty("logdate.review.screenshots", "build/reports/editor-screenshots/motion"))
     directory.mkdirs()
-    File(directory, name).writeBytes(requireNotNull(Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData()).bytes)
+    File(directory, name)
+        .writeBytes(requireNotNull(Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData()).bytes)
 }

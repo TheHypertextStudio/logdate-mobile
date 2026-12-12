@@ -127,8 +127,14 @@ class OAuthConnectionLifecycleTest {
 
             assertEquals(listOf(OAuthSessionEndReason.AUTHORITY_CHANGED), reasons)
             assertNull(harness.sessionStore.get(did))
-            assertTrue(harness.atmosphere.requestLog.none { it.startsWith("GET " + harness.atmosphere.secondPdsUrl + "/xrpc/") })
-            assertTrue(harness.atmosphere.requestLog.none { it == "POST " + harness.atmosphere.issuer + "/oauth/token" })
+            assertTrue(
+                harness.atmosphere.requestLog.none {
+                    it.startsWith("GET " + harness.atmosphere.secondPdsUrl + "/xrpc/")
+                },
+            )
+            assertTrue(
+                harness.atmosphere.requestLog.none { it == "POST " + harness.atmosphere.issuer + "/oauth/token" },
+            )
         }
 
     @Test

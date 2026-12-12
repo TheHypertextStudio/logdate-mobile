@@ -113,11 +113,13 @@ internal suspend fun AndroidAudioRecordingManager.startLiveTranscription() {
         service.resetTranscription()
         if (service.supportsLiveTranscription) {
             updateTranscriptionInput(
-                serviceController.serviceState.value?.routedInputDeviceId ?: audioRouteRepository.requestedInputDeviceIds.first(),
+                serviceController.serviceState.value?.routedInputDeviceId
+                    ?: audioRouteRepository.requestedInputDeviceIds.first(),
             )
             applyLiveStart(session, service.startLiveTranscription())
             updateTranscriptionInput(
-                serviceController.serviceState.value?.routedInputDeviceId ?: audioRouteRepository.requestedInputDeviceIds.first(),
+                serviceController.serviceState.value?.routedInputDeviceId
+                    ?: audioRouteRepository.requestedInputDeviceIds.first(),
                 verifyActiveInput = true,
             )
         }
@@ -225,7 +227,11 @@ internal fun AndroidAudioRecordingManager.scheduleTranscriptPersistence(
     noteId: Uuid? = sessionTargetNoteId,
     transcriptSession: TranscriptSessionHandle = activeTranscription.ownership,
 ) {
-    if ((result.text.isBlank() && !result.isFinal) || noteId == null || transcriptSession !is TranscriptSessionHandle.Pending) return
+    if ((result.text.isBlank() && !result.isFinal) || noteId == null ||
+        transcriptSession !is TranscriptSessionHandle.Pending
+    ) {
+        return
+    }
     // The active note is saved after recording stops; completed older sessions can
     // already persist while a new recording runs.
     if (recordingStateFlow.value && noteId == sessionTargetNoteId) return

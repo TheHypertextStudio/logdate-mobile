@@ -34,7 +34,8 @@ import kotlin.uuid.Uuid
 
 /** A small, realistic set of app data with poisoned device references, shared by the export tests. */
 open class ArchiveExportFixture {
-    val jpeg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte()) + "jpeg-bytes".encodeToByteArray()
+    val jpeg =
+        byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte()) + "jpeg-bytes".encodeToByteArray()
     val m4a = byteArrayOf(0, 0, 0, 0x18) + "ftypM4A ".encodeToByteArray() + ByteArray(24)
 
     val instantOf = { text: String -> Instant.parse(text) }
@@ -186,7 +187,10 @@ open class ArchiveExportFixture {
         userPlacesRepository = placesRepository,
         locationHistoryRepository = locationRepository,
         userStateRepository = StubUserStateRepository(),
-        appInfoProvider = StubAppInfoProvider(AppInfo(versionName = "9.9.9", versionCode = 1, packageName = "app.logdate.test")),
+        appInfoProvider =
+            StubAppInfoProvider(
+                AppInfo(versionName = "9.9.9", versionCode = 1, packageName = "app.logdate.test"),
+            ),
         mediaSourceOpener = opener,
         clock = clock,
         exportZone = { denver },

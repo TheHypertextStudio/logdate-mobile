@@ -19,7 +19,10 @@ import kotlin.uuid.Uuid
 class AndroidInstallationIdProviderTest {
     private val directory = createTempDirectory("installation-id").toFile()
     private val legacyId = Uuid.random()
-    private val storage = mockk<KeyValueStorage>(relaxed = true).also { coEvery { it.getString("device.id") } returns legacyId.toString() }
+    private val storage =
+        mockk<KeyValueStorage>(relaxed = true).also {
+            coEvery { it.getString("device.id") } returns legacyId.toString()
+        }
     private val context = mockk<Context>().also { every { it.noBackupFilesDir } returns directory }
 
     @AfterTest
@@ -53,6 +56,9 @@ class AndroidInstallationIdProviderTest {
         runTest {
             val provider = AndroidInstallationIdProvider(context, storage)
             provider.refreshDeviceId()
-            assertEquals(provider.getDeviceId().value, AndroidInstallationIdProvider(context, storage).getDeviceId().value)
+            assertEquals(
+                provider.getDeviceId().value,
+                AndroidInstallationIdProvider(context, storage).getDeviceId().value,
+            )
         }
 }

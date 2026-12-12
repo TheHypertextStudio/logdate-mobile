@@ -67,4 +67,5 @@ private fun JsonObject.number(key: String): Long {
     return requireNotNull(primitive.longOrNull)
 }
 
-private fun JsonObject.bytes(key: String): Bytes = LexiconData.json.decodeFromJsonElement(Bytes.serializer(), getValue(key))
+private fun JsonObject.bytes(key: String): Bytes =
+    LexiconData.json.decodeFromJsonElement(Bytes.serializer(), getValue(key))

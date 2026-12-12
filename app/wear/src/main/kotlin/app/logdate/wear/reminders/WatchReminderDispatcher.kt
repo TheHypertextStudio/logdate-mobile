@@ -49,7 +49,15 @@ class WatchReminderDispatcher(
     ): Boolean {
         if (currentActivity()?.kind?.holdsReminders == true) return false
         return deliverIfDue(WatchReminder.EVENING) { now ->
-            WatchReminderRules.eveningReminderDue(now, preferences.lastReminderAt(), momentsToday, phoneReachable, timeZone(), hours())
+            WatchReminderRules
+                .eveningReminderDue(
+                    now,
+                    preferences.lastReminderAt(),
+                    momentsToday,
+                    phoneReachable,
+                    timeZone(),
+                    hours(),
+                )
         }
     }
 

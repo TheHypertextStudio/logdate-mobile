@@ -47,7 +47,8 @@ class CameraShotSettleTest {
             // Set LOGDATE_CAMERA_SETTLE_FRAMES to a directory to keep the frames for review sheets.
             val frames = System.getenv("LOGDATE_CAMERA_SETTLE_FRAMES")?.let(::File)?.apply { mkdirs() }
 
-            fun keep(name: String) = frames?.let { ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", File(it, "$name.png")) }
+            fun keep(name: String) =
+                frames?.let { ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", File(it, "$name.png")) }
             keep("000")
             mainClock.autoAdvance = false
             runOnIdle { block = block.copy(uri = photo.toURI().toString()) }
@@ -63,7 +64,10 @@ class CameraShotSettleTest {
             mainClock.autoAdvance = true
             waitForIdle()
             val settled = onNodeWithContentDescription("Captured photo").fetchSemanticsNode().boundsInRoot.width
-            assertTrue(settling > settled + 1f, "The shot starts at the viewfinder's frame ($settling) and settles to its card ($settled)")
+            assertTrue(
+                settling > settled + 1f,
+                "The shot starts at the viewfinder's frame ($settling) and settles to its card ($settled)",
+            )
         }
     }
 }

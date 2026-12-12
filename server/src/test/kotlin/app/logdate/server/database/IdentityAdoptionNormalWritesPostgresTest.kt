@@ -100,14 +100,15 @@ class IdentityAdoptionNormalWritesPostgresTest {
                 val blob = assertNotNull(fixture.store.getBlob(fixture.space, Cid.rawSha256(bytes).value))
                 assertEquals(bytes.toList(), fixture.storage.getBlob(blob.storagePath)?.toList())
                 auth.source.blueskyTransaction {
-                    prepareStatement("SELECT identity_epoch,phase FROM object_upload_intents WHERE storage_path=?").use {
-                        it.setString(1, blob.storagePath)
-                        it.executeQuery().use { rows ->
-                            assertTrue(rows.next())
-                            assertEquals(1L, rows.getLong(1))
-                            assertEquals("ATTACHED", rows.getString(2))
+                    prepareStatement("SELECT identity_epoch,phase FROM object_upload_intents WHERE storage_path=?")
+                        .use {
+                            it.setString(1, blob.storagePath)
+                            it.executeQuery().use { rows ->
+                                assertTrue(rows.next())
+                                assertEquals(1L, rows.getLong(1))
+                                assertEquals("ATTACHED", rows.getString(2))
+                            }
                         }
-                    }
                 }
             }
         }

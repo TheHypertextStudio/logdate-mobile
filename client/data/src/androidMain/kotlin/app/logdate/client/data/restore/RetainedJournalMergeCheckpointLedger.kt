@@ -24,7 +24,9 @@ internal class RetainedJournalMergeCheckpointLedger(
                 ) { "Recovery checkpoint entry exceeds its size limit" }
             }?.let { encoded ->
                 json.decodeFromString<RetainedJournalMergeCheckpoint.Entry>(encoded).also {
-                    require(it.generationId.isNotBlank() && it.sourceId.isNotBlank()) { "Invalid recovery checkpoint identity" }
+                    require(it.generationId.isNotBlank() && it.sourceId.isNotBlank()) {
+                        "Invalid recovery checkpoint identity"
+                    }
                 }
             }
 
@@ -34,7 +36,9 @@ internal class RetainedJournalMergeCheckpointLedger(
     ) {
         require(key == "${entry.generationId}\u0000${entry.entityType}\u0000${entry.sourceId}")
         val encoded = json.encodeToString(entry)
-        require(encoded.toByteArray(Charsets.UTF_8).size <= MAX_ENTRY_BYTES) { "Recovery checkpoint entry exceeds its size limit" }
+        require(encoded.toByteArray(Charsets.UTF_8).size <= MAX_ENTRY_BYTES) {
+            "Recovery checkpoint entry exceeds its size limit"
+        }
         records.writeAtomically(recordName(key), encoded)
     }
 
@@ -49,7 +53,9 @@ internal class RetainedJournalMergeCheckpointLedger(
     fun allApplied(generationId: String): Boolean {
         var allApplied = true
         records.forEachRecord { encoded ->
-            require(encoded.toByteArray(Charsets.UTF_8).size in 1..MAX_ENTRY_BYTES) { "Recovery checkpoint entry exceeds its size limit" }
+            require(encoded.toByteArray(Charsets.UTF_8).size in 1..MAX_ENTRY_BYTES) {
+                "Recovery checkpoint entry exceeds its size limit"
+            }
             val entry = json.decodeFromString<RetainedJournalMergeCheckpoint.Entry>(encoded)
             if (entry.generationId == generationId && !entry.applied) {
                 allApplied = false

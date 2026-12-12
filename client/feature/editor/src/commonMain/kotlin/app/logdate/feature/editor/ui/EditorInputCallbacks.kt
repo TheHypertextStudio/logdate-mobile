@@ -24,7 +24,9 @@ internal fun audioResolverCallback(
     val tokens = renderedInputTokens.toMap()
     return { id, resolver ->
         val current = currentState()
-        if (current.blocks.any { it.id == id && it is AudioBlockUiState } && current.creationInputTokens[id] == tokens[id]) {
+        if (current.blocks.any { it.id == id && it is AudioBlockUiState } &&
+            current.creationInputTokens[id] == tokens[id]
+        ) {
             bind(id, resolver)
         }
     }

@@ -258,7 +258,12 @@ internal fun Application.accountApiRoutes() {
             deviceEnrollmentRoutes(tokenService, deviceEnrollmentRepository, accountRepository)
             deviceRoutes(deviceLinkService, accessTokenVerifier)
             accountDeviceRoutes(tokenService, accountDevices)
-            accountKeyEnvelopeRoutes(tokenService, passkeys, accountKeyEnvelopes, descriptorConfig.encryptedAccountKeysEnabled)
+            accountKeyEnvelopeRoutes(
+                tokenService,
+                passkeys,
+                accountKeyEnvelopes,
+                descriptorConfig.encryptedAccountKeysEnabled,
+            )
             planRoutes(planCatalogService)
             cloudBillingRoutes(tokenService, getKoin().getOrNull<CloudBillingService>())
             stripeWebhookRoutes(getKoin().getOrNull<StripeWebhookHandler>())
@@ -428,7 +433,9 @@ internal fun Application.blueskyApiRoutes() {
 
 internal fun Application.blueskyAccountApiRoutes() {
     val runtime = getKoin().getOrNull<BlueskyOAuthRuntime>() ?: return
-    check(getKoin().get<ServerDescriptorConfig>().personalSpaceEnabled) { "Bluesky sign-in requires personal-space storage" }
+    check(getKoin().get<ServerDescriptorConfig>().personalSpaceEnabled) {
+        "Bluesky sign-in requires personal-space storage"
+    }
     val continuations = getKoin().get<BlueskyAccountContinuationService>()
     val confirmations = getKoin().get<BlueskyPasskeyAccountService>()
     val accounts = getKoin().get<AccountRepository>()
@@ -439,7 +446,15 @@ internal fun Application.blueskyAccountApiRoutes() {
     routing {
         route("/api/v1") {
             blueskyAccountRoutes(continuations, confirmations, runtime.signIn) { account ->
-                issueAuthResponse(account, accounts, identities, passkeys, hostedIdentities, tokens, passkeyConfirmed = true)
+                issueAuthResponse(
+                    account,
+                    accounts,
+                    identities,
+                    passkeys,
+                    hostedIdentities,
+                    tokens,
+                    passkeyConfirmed = true,
+                )
             }
             getKoin().getOrNull<AtprotoConnectionService>()?.let { connection ->
                 atprotoConnectionRoutes(

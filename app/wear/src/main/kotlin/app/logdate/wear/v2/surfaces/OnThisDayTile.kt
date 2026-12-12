@@ -44,8 +44,12 @@ fun MaterialScope.onThisDayTileLayout(day: OnThisDay?): LayoutElementBuilders.La
     val presentation =
         app.logdate.ui.watch.OnThisDayTilePresentation(
             title = context.getString(R.string.wear_memory_on_this_day),
-            yearsAgo = day?.let { context.resources.getQuantityString(R.plurals.wear_memory_years_ago, it.yearsAgo, it.yearsAgo) },
-            summary = day?.let { onThisDayPreview(context, it) } ?: context.getString(R.string.wear_surface_on_this_day_empty),
+            yearsAgo =
+                day?.let {
+                    context.resources.getQuantityString(R.plurals.wear_memory_years_ago, it.yearsAgo, it.yearsAgo)
+                },
+            summary =
+                day?.let { onThisDayPreview(context, it) } ?: context.getString(R.string.wear_surface_on_this_day_empty),
         )
     return logDateOnThisDayTileLayout(
         presentation,

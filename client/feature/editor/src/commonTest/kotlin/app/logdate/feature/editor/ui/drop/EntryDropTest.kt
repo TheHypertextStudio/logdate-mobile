@@ -31,7 +31,10 @@ class EntryDropTest {
             )
 
         assertEquals(
-            EntryDrop(mediaUris = listOf("content://photos/1", "content://videos/2"), texts = listOf("A note from the browser")),
+            EntryDrop(
+                mediaUris = listOf("content://photos/1", "content://videos/2"),
+                texts = listOf("A note from the browser"),
+            ),
             routeDroppedItems(items),
         )
     }

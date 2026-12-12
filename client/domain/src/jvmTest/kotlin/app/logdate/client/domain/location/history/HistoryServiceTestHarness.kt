@@ -48,7 +48,8 @@ internal fun historyTestActivity(
 
 internal fun historyTestPlace(id: String) = SemanticPlace(id, id, 36.0, -115.0, userConfirmed = true)
 
-internal fun historyTestNote(time: Instant) = JournalNote.Text(creationTimestamp = time, lastUpdated = time, content = "Memory")
+internal fun historyTestNote(time: Instant) =
+    JournalNote.Text(creationTimestamp = time, lastUpdated = time, content = "Memory")
 
 internal inline fun <reified T> historyProxy(crossinline value: () -> Any?): T =
     Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, _, _ -> value() } as T
@@ -115,9 +116,11 @@ internal class HistoryServiceTestFixture(
                             null
                         } else {
                             record.payload?.let { text ->
-                                (Json.decodeFromString(HistoryPayload.serializer(), text) as? HistoryPayload.Observation)?.value?.let {
-                                    record to it
-                                }
+                                (Json.decodeFromString(HistoryPayload.serializer(), text) as? HistoryPayload.Observation)
+                                    ?.value
+                                    ?.let {
+                                        record to it
+                                    }
                             }
                         }
                     }.filter { (_, point) ->
@@ -179,8 +182,11 @@ internal class HistoryServiceTestFixture(
                                 it.userId == userId &&
                                     it.deviceId == deviceId &&
                                     (it.timestamp < before || (it.timestamp == before && it.sampleId < beforeSampleId))
-                            }.sortedWith(compareByDescending<LocationHistoryItem> { it.timestamp }.thenByDescending { it.sampleId })
-                            .take(limit)
+                            }.sortedWith(
+                                compareByDescending<LocationHistoryItem> { it.timestamp }.thenByDescending {
+                                    it.sampleId
+                                },
+                            ).take(limit)
 
                     override suspend fun getLocationHistoryBetween(
                         startTime: Instant,
@@ -203,7 +209,8 @@ internal class HistoryServiceTestFixture(
                         end: Instant,
                     ): Flow<List<JournalNote>> {
                         requestedRanges += start to end
-                        return notesFlow ?: flowOf(notes.filter { it.creationTimestamp >= start && it.creationTimestamp < end })
+                        return notesFlow
+                            ?: flowOf(notes.filter { it.creationTimestamp >= start && it.creationTimestamp < end })
                     }
 
                     override fun observeRecentNotes(limit: Int): Flow<List<JournalNote>> =
@@ -219,7 +226,9 @@ internal class HistoryServiceTestFixture(
             config = historyProxy<LogDateConfigRepository> { "https://example.test" },
             userPlaces = historyProxy<UserPlacesRepository> { placesFlow ?: flowOf(savedPlaces) },
             activityHistory =
-                object : ActivityHistoryRepository by historyProxy<ActivityHistoryRepository>({ activityFlow ?: flowOf(activities) }) {
+                object : ActivityHistoryRepository by historyProxy<ActivityHistoryRepository>(
+                    { activityFlow ?: flowOf(activities) },
+                ) {
                     override suspend fun latestBefore(
                         userId: String,
                         deviceId: String,

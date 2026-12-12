@@ -50,7 +50,9 @@ class NativeRestorePrivacyPolicyTest {
     @Test
     fun `legacy onboarded preferences retain the documented default lock policy`() =
         runTest {
-            NativeRestorePrivacyPolicy.verifyBeforeContent(preferencesOf(onboarded to true)) { error("Unexpected content read") }
+            NativeRestorePrivacyPolicy.verifyBeforeContent(preferencesOf(onboarded to true)) {
+                error("Unexpected content read")
+            }
         }
 
     @Test
@@ -75,7 +77,9 @@ class NativeRestorePrivacyPolicyTest {
     fun `backup cannot manufacture privacy metadata for an unverified retained journal`() =
         runTest {
             val store = MemoryStore(emptyPreferences())
-            assertFailsWith<NativeRestorePrivacyMetadataRequiredException> { NativeRestorePrivacyPolicy.prepareBackup(store) }
+            assertFailsWith<NativeRestorePrivacyMetadataRequiredException> {
+                NativeRestorePrivacyPolicy.prepareBackup(store)
+            }
             assertEquals(emptyPreferences(), store.data.value)
             assertFailsWith<NativeRestorePrivacyMetadataRequiredException> {
                 NativeRestorePrivacyPolicy.verifyBeforeContent(store.data.value) { true }
@@ -86,7 +90,8 @@ class NativeRestorePrivacyPolicyTest {
     fun `invalid privacy values do not become an unlocked restored journal`() =
         runTest {
             assertFailsWith<NativeRestorePrivacyMetadataRequiredException> {
-                NativeRestorePrivacyPolicy.verifyBeforeContent(preferencesOf(onboarded to true, security to "unknown")) { true }
+                NativeRestorePrivacyPolicy
+                    .verifyBeforeContent(preferencesOf(onboarded to true, security to "unknown")) { true }
             }
         }
 

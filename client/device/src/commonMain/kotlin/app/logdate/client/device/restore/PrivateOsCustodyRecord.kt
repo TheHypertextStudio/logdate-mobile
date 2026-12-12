@@ -143,7 +143,8 @@ class PrivateOsCustodyRecord private constructor(
 
         private fun encode(bytes: ByteArray): String = Base64.UrlSafe.encode(bytes).trimEnd('=')
 
-        private fun isDigest(value: String): Boolean = value.length == 64 && value.all { it in '0'..'9' || it in 'a'..'f' }
+        private fun isDigest(value: String): Boolean =
+            value.length == 64 && value.all { it in '0'..'9' || it in 'a'..'f' }
 
         // Client-side encryption (1) and cross-platform iOS transfer (8), supplied by BackupAgent.
         private const val REQUIRED_TRANSPORT_FLAGS = 1 or 8

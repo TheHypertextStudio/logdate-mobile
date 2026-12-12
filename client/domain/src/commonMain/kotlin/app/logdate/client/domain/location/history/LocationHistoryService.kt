@@ -81,7 +81,8 @@ class LocationHistoryService(
             ignoreUnknownKeys = true
             encodeDefaults = true
         }
-    private val writer = HistoryRecordWriter(rawHistory, store, owner, device, config, userPlaces, placeResolutionCache, json)
+    private val writer =
+        HistoryRecordWriter(rawHistory, store, owner, device, config, userPlaces, placeResolutionCache, json)
 
     fun observeDay(
         date: LocalDate,
@@ -103,7 +104,8 @@ class LocationHistoryService(
             val contextEnd = last.plus(DatePeriod(days = 1)).atStartOfDayIn(zone) + 24.hours
             var rawRev = 0L
             var recordRev = 0L
-            val boundaryCache = HistoryBoundaryCache(rawHistory, store, activityHistory, writer::decode, ownerId, origin, localDevice)
+            val boundaryCache =
+                HistoryBoundaryCache(rawHistory, store, activityHistory, writer::decode, ownerId, origin, localDevice)
             val memoryCache = HistoryLinkedMemoryCache(notes)
             emitAll(
                 combine(
@@ -111,9 +113,15 @@ class LocationHistoryService(
                         .observeLocationHistoryBetween(contextStart, contextEnd)
                         .map { it to ++rawRev },
                     store
-                        .observeRange(ownerId, origin, contextStart.toEpochMilliseconds(), contextEnd.toEpochMilliseconds())
-                        .map { it to ++recordRev },
-                    optionalHistorySection(HistoryFailedSection.NOTES) { notes.observeNotesInRange(contextStart, contextEnd) },
+                        .observeRange(
+                            ownerId,
+                            origin,
+                            contextStart.toEpochMilliseconds(),
+                            contextEnd.toEpochMilliseconds(),
+                        ).map { it to ++recordRev },
+                    optionalHistorySection(HistoryFailedSection.NOTES) {
+                        notes.observeNotesInRange(contextStart, contextEnd)
+                    },
                     optionalHistorySection(HistoryFailedSection.PLACES) { userPlaces.observeAllPlaces() },
                     optionalHistorySection(HistoryFailedSection.ACTIVITY) {
                         activityHistory?.observeActivityHistoryBetween(contextStart, contextEnd) ?: flowOf(emptyList())
@@ -169,7 +177,8 @@ class LocationHistoryService(
                 contextEnd,
                 writer::decode,
             )
-        val carried = boundaryCache.read(Triple(localSource.second, recordSource.second, activitySource.revision), evidence)
+        val carried =
+            boundaryCache.read(Triple(localSource.second, recordSource.second, activitySource.revision), evidence)
         val windowStart = first.atStartOfDayIn(zone)
         val windowEnd = last.plus(DatePeriod(days = 1)).atStartOfDayIn(zone)
         val reconstructed = reconstructRangeByDevice(carried, evidence.payloads, windowStart, windowEnd, zone)
@@ -227,7 +236,11 @@ class LocationHistoryService(
         primaryAnchorId: String,
         secondaryAnchorId: String,
     ) {
-        if (primaryAnchorId != secondaryAnchorId) writer.correct(primaryAnchorId, HistoryField.MERGE_WITH, secondaryAnchorId)
+        if (primaryAnchorId !=
+            secondaryAnchorId
+        ) {
+            writer.correct(primaryAnchorId, HistoryField.MERGE_WITH, secondaryAnchorId)
+        }
     }
 
     suspend fun splitVisit(
@@ -332,7 +345,10 @@ private fun buildDaySummaryMap(
     return buildMap {
         var cursor = first
         while (cursor <= last) {
-            put(cursor, RecordedDaySummary(cursor, hasVisits = cursor in visitDates, hasMemories = cursor in memoryDates))
+            put(
+                cursor,
+                RecordedDaySummary(cursor, hasVisits = cursor in visitDates, hasMemories = cursor in memoryDates),
+            )
             cursor = cursor.plus(DatePeriod(days = 1))
         }
     }

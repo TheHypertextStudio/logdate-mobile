@@ -79,7 +79,11 @@ class CompletedRecordingColdStartTest {
             val unfinished = CrashSafeRecording.backupExcludedFile(unfinishedFinal)
             try {
                 assertTrue(state.getInt("phase") == 1)
-                assertNotEquals(state.getInt("sourceProcess"), Process.myPid(), "Orchestrator must create a new process")
+                assertNotEquals(
+                    state.getInt("sourceProcess"),
+                    Process.myPid(),
+                    "Orchestrator must create a new process",
+                )
                 assertFalse(final.exists(), "Completed audio must still be pending before foreground startup")
                 assertTrue(staged.exists())
                 ActivityScenario.launch<MainActivity>(Intent(context, MainActivity::class.java)).use {
@@ -88,12 +92,16 @@ class CompletedRecordingColdStartTest {
                     assertContentEquals(completedBytes(), final.readBytes())
                     assertFalse(staged.exists())
                     assertFalse(File(staged.parentFile, "${staged.name}.ready").exists())
-                    assertFalse(unfinishedFinal.exists(), "Unfinished container bytes cannot become a completed original")
+                    assertFalse(
+                        unfinishedFinal.exists(),
+                        "Unfinished container bytes cannot become a completed original",
+                    )
                     assertContentEquals(byteArrayOf(1, 2, 3), unfinished.readBytes())
                     val services =
                         ParcelFileDescriptor
                             .AutoCloseInputStream(
-                                instrumentation.uiAutomation.executeShellCommand("dumpsys activity services ${context.packageName}"),
+                                instrumentation.uiAutomation
+                                    .executeShellCommand("dumpsys activity services ${context.packageName}"),
                             ).bufferedReader()
                             .use { output -> output.readText() }
                     assertFalse(services.contains("Permission Denial"))
@@ -113,7 +121,8 @@ class CompletedRecordingColdStartTest {
                                 preferences[LogdatePreferencesDataSource.SECURITY_LEVEL] = expected
                             }
                         }
-                        kotlin.test.assertEquals(expected, store.data.first()[LogdatePreferencesDataSource.SECURITY_LEVEL])
+                        kotlin.test
+                            .assertEquals(expected, store.data.first()[LogdatePreferencesDataSource.SECURITY_LEVEL])
                     },
                     { if (unfinished.exists()) check(unfinished.delete()) },
                 )

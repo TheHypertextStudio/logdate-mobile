@@ -64,7 +64,10 @@ class LinkTranscript(
                 phoneNonce,
                 watchNonce,
             )
-        val prefixed = fields.fold(LinkLabels.TRANSCRIPT.encodeToByteArray()) { encoded, field -> encoded + int32(field.size) + field }
+        val prefixed =
+            fields.fold(LinkLabels.TRANSCRIPT.encodeToByteArray()) { encoded, field ->
+                encoded + int32(field.size) + field
+            }
         return prefixed + int32(schema)
     }
 

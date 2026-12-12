@@ -5,6 +5,7 @@ Integration tests verify interactions between components and with real data sour
 ## Scope
 
 Integration tests cover:
+
 - Database operations (Room DAOs)
 - Repository implementations with real database
 - Network API interactions
@@ -423,16 +424,19 @@ class TimelineRepositoryTest {
 ## Best Practices
 
 1. **Use In-Memory Databases**: Faster than actual database
+
    ```kotlin
    Room.inMemoryDatabaseBuilder(context, Database::class.java)
    ```
 
 2. **Mock External Services**: Network, sensors, system
+
    ```kotlin
    private val apiClient = mockk<ApiClient>()
    ```
 
 3. **Test Real Data Persistence**: Use actual database schema
+
    ```kotlin
    val saved = dao.insert(entity)
    val retrieved = dao.getById(entity.id)
@@ -440,6 +444,7 @@ class TimelineRepositoryTest {
    ```
 
 4. **Verify Sync Correctness**: Test conflict resolution and ordering
+
    ```kotlin
    // Test both upload and download scenarios
    // Test conflict resolution strategies
@@ -447,6 +452,7 @@ class TimelineRepositoryTest {
    ```
 
 5. **Test Error Handling**: Network failures, database locks, etc.
+
    ```kotlin
    mockWebServer.enqueue(MockResponse().setResponseCode(500))
    val result = repository.fetch()

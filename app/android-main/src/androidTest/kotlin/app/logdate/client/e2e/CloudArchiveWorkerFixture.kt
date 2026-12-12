@@ -231,7 +231,12 @@ abstract class CloudArchiveWorkerFixture {
         override suspend fun refreshAccessToken(refreshToken: String): Result<String> {
             refreshCalls++
             onRefresh?.invoke()
-            return if (refreshResults.isNotEmpty()) refreshResults.removeAt(0) else Result.failure(UnsupportedOperationException())
+            return if (refreshResults.isNotEmpty()) {
+                refreshResults.removeAt(0)
+            } else {
+                Result
+                    .failure(UnsupportedOperationException())
+            }
         }
 
         override suspend fun uploadBackupFile(
@@ -307,7 +312,9 @@ abstract class CloudArchiveWorkerFixture {
             val sourceFile = downloadedFile
             if (sourceFile != null) {
                 sourceFile.inputStream().buffered().use { input ->
-                    WritebackFileOutputStream(destinationFile).buffered().use { output -> input.copyTo(output, 64 * 1024) }
+                    WritebackFileOutputStream(destinationFile).buffered().use { output ->
+                        input.copyTo(output, 64 * 1024)
+                    }
                 }
             } else {
                 val backup = downloaded ?: return Result.failure(UnsupportedOperationException())

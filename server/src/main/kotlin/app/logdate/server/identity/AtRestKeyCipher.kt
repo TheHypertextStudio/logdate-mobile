@@ -159,7 +159,9 @@ class AtRestKeyCipher(
         // RFC 5869 treats an empty salt as a hash-length block of zeros; the JCA refuses an empty key.
         private fun hmacSha256(key: ByteArray): Mac =
             Mac.getInstance(HMAC_SHA_256_ALGORITHM).apply {
-                init(SecretKeySpec(key.takeIf(ByteArray::isNotEmpty) ?: ByteArray(AES_KEY_BYTES), HMAC_SHA_256_ALGORITHM))
+                init(
+                    SecretKeySpec(key.takeIf(ByteArray::isNotEmpty) ?: ByteArray(AES_KEY_BYTES), HMAC_SHA_256_ALGORITHM),
+                )
             }
     }
 }

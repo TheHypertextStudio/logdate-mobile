@@ -20,7 +20,11 @@ internal class IdentityAdoptionAfterStatementFixture(
 
     override fun getConnection(): Connection {
         val connection = source.connection
-        return Proxy.newProxyInstance(Connection::class.java.classLoader, arrayOf(Connection::class.java)) { _, method, arguments ->
+        return Proxy.newProxyInstance(Connection::class.java.classLoader, arrayOf(Connection::class.java)) {
+            _,
+            method,
+            arguments,
+            ->
             val result = invoke(connection, method, arguments)
             val sql = arguments?.firstOrNull() as? String
             if (method.name == "prepareStatement" && sql?.trimStart()?.startsWith(prefix, ignoreCase = true) == true) {
@@ -32,7 +36,11 @@ internal class IdentityAdoptionAfterStatementFixture(
     }
 
     private fun statement(delegate: PreparedStatement): PreparedStatement =
-        Proxy.newProxyInstance(PreparedStatement::class.java.classLoader, arrayOf(PreparedStatement::class.java)) { _, method, arguments ->
+        Proxy.newProxyInstance(PreparedStatement::class.java.classLoader, arrayOf(PreparedStatement::class.java)) {
+            _,
+            method,
+            arguments,
+            ->
             val result = invoke(delegate, method, arguments)
             if (method.name == execution && observed.compareAndSet(false, true)) after()
             result

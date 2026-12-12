@@ -58,7 +58,8 @@ class LexiconDataTypesTest {
         val wrongType = """{"${'$'}type":"image","ref":{"${'$'}link":"$cid"},"mimeType":"image/jpeg","size":1}"""
         val legacy = """{"cid":"$cid","mimeType":"image/jpeg"}"""
 
-        val wrongTypeError = assertFailsWith<SerializationException> { Json.decodeFromString(Blob.serializer(), wrongType) }
+        val wrongTypeError =
+            assertFailsWith<SerializationException> { Json.decodeFromString(Blob.serializer(), wrongType) }
         val legacyError = assertFailsWith<SerializationException> { Json.decodeFromString(Blob.serializer(), legacy) }
 
         assertEquals("A blob's \$type must be \"blob\", not \"image\"", wrongTypeError.message)
@@ -79,11 +80,21 @@ class LexiconDataTypesTest {
         val blob = Blob(ref = CidLink(cid), mimeType = "audio/mp4", size = 99)
         val bytes = Bytes(byteArrayOf(0, 1, 2, 3, 0xff.toByte()))
 
-        assertEquals(blob, LexiconData.decodeFromDagCbor(Blob.serializer(), LexiconData.encodeToDagCbor(Blob.serializer(), blob)))
-        assertEquals(bytes, LexiconData.decodeFromDagCbor(Bytes.serializer(), LexiconData.encodeToDagCbor(Bytes.serializer(), bytes)))
+        assertEquals(
+            blob,
+            LexiconData.decodeFromDagCbor(Blob.serializer(), LexiconData.encodeToDagCbor(Blob.serializer(), blob)),
+        )
+        assertEquals(
+            bytes,
+            LexiconData.decodeFromDagCbor(Bytes.serializer(), LexiconData.encodeToDagCbor(Bytes.serializer(), bytes)),
+        )
         assertEquals(
             CidLink(cid),
-            LexiconData.decodeFromDagCbor(CidLink.serializer(), LexiconData.encodeToDagCbor(CidLink.serializer(), CidLink(cid))),
+            LexiconData
+                .decodeFromDagCbor(
+                    CidLink.serializer(),
+                    LexiconData.encodeToDagCbor(CidLink.serializer(), CidLink(cid)),
+                ),
         )
     }
 
@@ -98,5 +109,6 @@ class LexiconDataTypesTest {
         assertTrue(cbor.indexOfTag42() >= 0, "Expected a CBOR tag 42 link in $element")
     }
 
-    private fun ByteArray.indexOfTag42(): Int = indices.firstOrNull { this[it] == 0xd8.toByte() && getOrNull(it + 1) == 42.toByte() } ?: -1
+    private fun ByteArray.indexOfTag42(): Int =
+        indices.firstOrNull { this[it] == 0xd8.toByte() && getOrNull(it + 1) == 42.toByte() } ?: -1
 }

@@ -74,7 +74,13 @@ private class JournalOrMerge(
         remote: SpaceJournal,
         remoteTimestamp: Instant,
     ): DeletionResolution =
-        if (remote.mergedInto != null) DeletionResolution.DELETE else journals.resolveDeletion(remote.journal, remoteTimestamp)
+        if (remote.mergedInto !=
+            null
+        ) {
+            DeletionResolution.DELETE
+        } else {
+            journals.resolveDeletion(remote.journal, remoteTimestamp)
+        }
 }
 
 private class StoredJournals(

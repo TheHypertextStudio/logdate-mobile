@@ -34,14 +34,16 @@ class OfflineFirstAudioTagRepository(
         audioTagDao.replaceTagsForNote(noteId, entities)
     }
 
-    override suspend fun getTagsForNote(noteId: Uuid): List<AudioTag> = audioTagDao.getTagsForNote(noteId).map { it.toDomain() }
+    override suspend fun getTagsForNote(noteId: Uuid): List<AudioTag> =
+        audioTagDao.getTagsForNote(noteId).map { it.toDomain() }
 
     override fun observeTagsForNote(noteId: Uuid): Flow<List<AudioTag>> =
         audioTagDao
             .observeTagsForNote(noteId)
             .map { rows -> rows.map { it.toDomain() } }
 
-    override suspend fun findNotesBySoundName(soundName: String): List<Uuid> = audioTagDao.findNotesBySoundName(soundName)
+    override suspend fun findNotesBySoundName(soundName: String): List<Uuid> =
+        audioTagDao.findNotesBySoundName(soundName)
 
     private fun AudioTagEntity.toDomain(): AudioTag =
         AudioTag(

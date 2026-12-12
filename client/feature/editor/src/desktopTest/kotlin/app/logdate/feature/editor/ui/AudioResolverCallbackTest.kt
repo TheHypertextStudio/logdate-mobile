@@ -26,7 +26,10 @@ class AudioResolverCallbackTest {
 
         audioResolverCallback(emptyMap(), { state }) { id, bound -> bindings += id to bound }(block.id, resolver)
         state = state.copy(creationInputTokens = mapOf(block.id to token))
-        audioResolverCallback(state.creationInputTokens, { state }) { id, bound -> bindings += id to bound }(block.id, resolver)
+        audioResolverCallback(state.creationInputTokens, { state }) { id, bound -> bindings += id to bound }(
+            block.id,
+            resolver,
+        )
 
         assertEquals(listOf<Pair<Uuid, PendingAudioResolver>>(block.id to resolver, block.id to resolver), bindings)
     }
@@ -37,7 +40,8 @@ class AudioResolverCallbackTest {
             val block = AudioBlockUiState()
             val oldToken = Uuid.random()
             val newToken = Uuid.random()
-            val state = MutableStateFlow(EditorState(blocks = listOf(block), creationInputTokens = mapOf(block.id to oldToken)))
+            val state =
+                MutableStateFlow(EditorState(blocks = listOf(block), creationInputTokens = mapOf(block.id to oldToken)))
             val oldResolver = TestResolver()
             val newResolver = TestResolver()
             val bindings = mutableListOf<Pair<Uuid, PendingAudioResolver>>()
@@ -45,7 +49,9 @@ class AudioResolverCallbackTest {
             setContent {
                 val editorState by state.collectAsState()
                 latest =
-                    audioResolverCallback(editorState.creationInputTokens, { state.value }) { id, resolver -> bindings += id to resolver }
+                    audioResolverCallback(editorState.creationInputTokens, { state.value }) { id, resolver ->
+                        bindings += id to resolver
+                    }
             }
             lateinit var oldCallback: (Uuid, PendingAudioResolver) -> Unit
             runOnIdle {
@@ -57,7 +63,8 @@ class AudioResolverCallbackTest {
             runOnIdle {
                 oldCallback(block.id, oldResolver)
                 assertEquals(emptyList(), bindings)
-                state.value = state.value.copy(blocks = listOf(block), creationInputTokens = mapOf(block.id to newToken))
+                state.value =
+                    state.value.copy(blocks = listOf(block), creationInputTokens = mapOf(block.id to newToken))
             }
             waitForIdle()
             runOnIdle {
@@ -74,7 +81,8 @@ class AudioResolverCallbackTest {
         val token = Uuid.random()
         var state = EditorState(blocks = listOf(block), creationInputTokens = mapOf(block.id to token))
         val bindings = mutableListOf<Pair<Uuid, PendingAudioResolver>>()
-        val callback = audioResolverCallback(state.creationInputTokens, { state }) { id, resolver -> bindings += id to resolver }
+        val callback =
+            audioResolverCallback(state.creationInputTokens, { state }) { id, resolver -> bindings += id to resolver }
 
         state = state.copy(blocks = emptyList())
         callback(block.id, TestResolver())

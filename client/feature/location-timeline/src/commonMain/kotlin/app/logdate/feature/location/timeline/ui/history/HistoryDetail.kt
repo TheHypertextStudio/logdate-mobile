@@ -122,7 +122,10 @@ fun HumanLocationHistoryDetailContent(
                 ?.takeIf { !item.isApproximate && item.disambiguationCandidates.isNotEmpty() }
                 ?.let { onConfirmPlace -> Triple(item.id, item.disambiguationCandidates, onConfirmPlace) }
         Presence(value = confirmPlace) { (itemId, candidates, onConfirmPlace) ->
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 candidates.forEach { chip ->
                     SuggestionChip(
                         onClick = { onConfirmPlace(itemId, chip.place) },
@@ -245,9 +248,21 @@ private fun HistoryDetailActions(
 ) {
     val edits =
         when (item.kind) {
-            HistoryItemKind.Visit -> listOf(HistoryEditAction.ChangePlace, HistoryEditAction.ChangeTime, HistoryEditAction.LinkMemory)
-            HistoryItemKind.Journey -> listOf(HistoryEditAction.ChangeActivity, HistoryEditAction.ChangeTime)
-            HistoryItemKind.Gap -> listOf(HistoryEditAction.AddVisit)
+            HistoryItemKind.Visit -> {
+                listOf(
+                    HistoryEditAction.ChangePlace,
+                    HistoryEditAction.ChangeTime,
+                    HistoryEditAction.LinkMemory,
+                )
+            }
+
+            HistoryItemKind.Journey -> {
+                listOf(HistoryEditAction.ChangeActivity, HistoryEditAction.ChangeTime)
+            }
+
+            HistoryItemKind.Gap -> {
+                listOf(HistoryEditAction.AddVisit)
+            }
         }
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         edits.forEachIndexed { index, action ->

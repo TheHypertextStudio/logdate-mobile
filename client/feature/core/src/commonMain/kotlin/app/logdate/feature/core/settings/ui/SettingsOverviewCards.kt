@@ -81,8 +81,12 @@ internal fun SyncPromotionCard(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 verticalArrangement = Arrangement.spacedBy(Spacing.sm),
             ) {
-                Button(onClick = onCreateAccount, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.create_account)) }
-                TextButton(onClick = onSignIn, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.sign_in)) }
+                Button(onClick = onCreateAccount, shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(Res.string.create_account))
+                }
+                TextButton(onClick = onSignIn, shapes = ButtonDefaults.shapes()) {
+                    Text(stringResource(Res.string.sign_in))
+                }
             }
         }
     }

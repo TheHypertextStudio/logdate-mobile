@@ -124,7 +124,8 @@ fun pinnedLinkedDeviceClients(
         links = DeviceLinkApiClient(http, pinned),
         refresher =
             object : SessionRefreshingAccountRepository {
-                override suspend fun refreshSession(refreshToken: String): Result<RefreshedSession> = cloud.refreshSession(refreshToken)
+                override suspend fun refreshSession(refreshToken: String): Result<RefreshedSession> =
+                    cloud.refreshSession(refreshToken)
             },
     )
 }
@@ -178,9 +179,18 @@ class AccountLinkedDevicesRepository(
             }
         if (watch != null) {
             return when (val result = checkNotNull(watchRemoval).remove(watch)) {
-                is WatchRemovalResult.Removed -> LinkedDeviceRemoval.Removed(result.discarded)
-                WatchRemovalResult.RemovedWillWipeOnNextConnect -> LinkedDeviceRemoval.RemovedWillWipeOnNextConnect
-                is WatchRemovalResult.Failed -> LinkedDeviceRemoval.Failed(LinkedDevicesFailure.WatchRemovalStopped(result.step))
+                is WatchRemovalResult.Removed -> {
+                    LinkedDeviceRemoval.Removed(result.discarded)
+                }
+
+                WatchRemovalResult.RemovedWillWipeOnNextConnect -> {
+                    LinkedDeviceRemoval.RemovedWillWipeOnNextConnect
+                }
+
+                is WatchRemovalResult.Failed -> {
+                    LinkedDeviceRemoval
+                        .Failed(LinkedDevicesFailure.WatchRemovalStopped(result.step))
+                }
             }
         }
         return revoke(device.id)
@@ -263,7 +273,11 @@ class AccountLinkedDevicesRepository(
                 }
             }
         val second = request(clients.links, retryToken)
-        if (sessions.getOriginBoundSession()?.isSameAccount(bound) != true) return Call.Failure(LinkedDevicesFailure.AccountChanged)
+        if (sessions.getOriginBoundSession()?.isSameAccount(bound) !=
+            true
+        ) {
+            return Call.Failure(LinkedDevicesFailure.AccountChanged)
+        }
         return second.fold(onSuccess = { Call.Success(it) }, onFailure = { failure(it) })
     }
 

@@ -46,13 +46,15 @@ class FavoriteJournalMigrationJvmTest {
         }
 
         helper.runMigrationsAndValidate(57, listOf(MIGRATION_56_57)).use { connection ->
-            connection.prepare("SELECT title, syncVersion, coverImageUri, isFavorited FROM journals WHERE id = 'journal-1'").use { row ->
-                assertTrue(row.step(), "the journal is gone after the migration")
-                assertEquals("Daily", row.getText(0))
-                assertEquals(4L, row.getLong(1))
-                assertEquals("logdate-media://covers/a.jpg", row.getText(2))
-                assertEquals(0L, row.getLong(3))
-            }
+            connection
+                .prepare("SELECT title, syncVersion, coverImageUri, isFavorited FROM journals WHERE id = 'journal-1'")
+                .use { row ->
+                    assertTrue(row.step(), "the journal is gone after the migration")
+                    assertEquals("Daily", row.getText(0))
+                    assertEquals(4L, row.getLong(1))
+                    assertEquals("logdate-media://covers/a.jpg", row.getText(2))
+                    assertEquals(0L, row.getLong(3))
+                }
             connection.prepare("SELECT COUNT(*) FROM journals WHERE isFavorited = 0").use { row ->
                 assertTrue(row.step())
                 assertEquals(2L, row.getLong(0))

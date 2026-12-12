@@ -104,7 +104,8 @@ private data class StoredNoteLocation(
 )
 
 private fun NoteLocation.storedLocation(preserveSourcePlace: Boolean): String =
-    locationJson.encodeToString(StoredNoteLocation.serializer(), StoredNoteLocation(coordinates, place, preserveSourcePlace))
+    locationJson
+        .encodeToString(StoredNoteLocation.serializer(), StoredNoteLocation(coordinates, place, preserveSourcePlace))
 
 fun TextNoteEntity.toModel(place: NotePlace? = null): JournalNote =
     if (contentFormat == "handwriting") {
@@ -150,7 +151,14 @@ fun JournalNote.Text.toEntity(
     altitude = location?.coordinates?.altitude,
     locationAccuracy = location?.coordinates?.accuracy,
     placeId = linkedPlaceId,
-    locationMetadata = if (sourceLocation != null) sourceLocation.locationMetadata else location?.storedLocation(preserveSourcePlace),
+    locationMetadata =
+        if (sourceLocation !=
+            null
+        ) {
+            sourceLocation.locationMetadata
+        } else {
+            location?.storedLocation(preserveSourcePlace)
+        },
     timeZoneId = timeZoneId,
     capturedOn = capturedOn?.wireName,
     capturedDuring = capturedDuring?.wireName,
@@ -172,7 +180,14 @@ fun JournalNote.Handwriting.toEntity(
     altitude = location?.coordinates?.altitude,
     locationAccuracy = location?.coordinates?.accuracy,
     placeId = linkedPlaceId,
-    locationMetadata = if (sourceLocation != null) sourceLocation.locationMetadata else location?.storedLocation(preserveSourcePlace),
+    locationMetadata =
+        if (sourceLocation !=
+            null
+        ) {
+            sourceLocation.locationMetadata
+        } else {
+            location?.storedLocation(preserveSourcePlace)
+        },
     timeZoneId = timeZoneId,
     capturedOn = capturedOn?.wireName,
     capturedDuring = capturedDuring?.wireName,
@@ -211,7 +226,14 @@ fun JournalNote.Image.toEntity(
     altitude = location?.coordinates?.altitude,
     locationAccuracy = location?.coordinates?.accuracy,
     placeId = linkedPlaceId,
-    locationMetadata = if (sourceLocation != null) sourceLocation.locationMetadata else location?.storedLocation(preserveSourcePlace),
+    locationMetadata =
+        if (sourceLocation !=
+            null
+        ) {
+            sourceLocation.locationMetadata
+        } else {
+            location?.storedLocation(preserveSourcePlace)
+        },
     timeZoneId = timeZoneId,
     capturedOn = capturedOn?.wireName,
     capturedDuring = capturedDuring?.wireName,
@@ -252,7 +274,14 @@ fun JournalNote.Video.toEntity(
     altitude = location?.coordinates?.altitude,
     locationAccuracy = location?.coordinates?.accuracy,
     placeId = linkedPlaceId,
-    locationMetadata = if (sourceLocation != null) sourceLocation.locationMetadata else location?.storedLocation(preserveSourcePlace),
+    locationMetadata =
+        if (sourceLocation !=
+            null
+        ) {
+            sourceLocation.locationMetadata
+        } else {
+            location?.storedLocation(preserveSourcePlace)
+        },
     timeZoneId = timeZoneId,
     capturedOn = capturedOn?.wireName,
     capturedDuring = capturedDuring?.wireName,
@@ -294,7 +323,14 @@ fun JournalNote.Audio.toEntity(
     altitude = location?.coordinates?.altitude,
     locationAccuracy = location?.coordinates?.accuracy,
     placeId = linkedPlaceId,
-    locationMetadata = if (sourceLocation != null) sourceLocation.locationMetadata else location?.storedLocation(preserveSourcePlace),
+    locationMetadata =
+        if (sourceLocation !=
+            null
+        ) {
+            sourceLocation.locationMetadata
+        } else {
+            location?.storedLocation(preserveSourcePlace)
+        },
     timeZoneId = timeZoneId,
     capturedOn = capturedOn?.wireName,
     capturedDuring = capturedDuring?.wireName,

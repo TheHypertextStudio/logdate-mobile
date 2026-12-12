@@ -136,7 +136,10 @@ class CloudPlanBillingTest {
                     refused("BILLING_UNAVAILABLE") to CloudPlanProblem.NoBilling,
                     refused(CloudBillingException.NETWORK) to CloudPlanProblem.Offline,
                     refused("SOMETHING_NEW") to CloudPlanProblem.Unknown,
-                    refused("STORAGE_EXCEEDS_PLAN", mapOf("usedBytes" to "${70 * GIB}", "includedBytes" to "${50 * GIB}")) to
+                    refused(
+                        "STORAGE_EXCEEDS_PLAN",
+                        mapOf("usedBytes" to "${70 * GIB}", "includedBytes" to "${50 * GIB}"),
+                    ) to
                         CloudPlanProblem.StorageExceedsPlan(usedBytes = 70 * GIB, includedBytes = 50 * GIB),
                     refused("STORAGE_EXCEEDS_PLAN") to CloudPlanProblem.Unknown,
                 )
@@ -159,7 +162,11 @@ class CloudPlanBillingTest {
             value: T,
         ): Result<T> {
             tokens += accessToken
-            if (accessToken in rejectedTokens) return Result.failure(CloudBillingException("UNAUTHORIZED", status = 401))
+            if (accessToken in
+                rejectedTokens
+            ) {
+                return Result.failure(CloudBillingException("UNAUTHORIZED", status = 401))
+            }
             return failure?.let { Result.failure(it) } ?: Result.success(value)
         }
 
@@ -181,7 +188,8 @@ class CloudPlanBillingTest {
 
         override suspend fun keep(accessToken: String) = answer(accessToken, subscription)
 
-        override suspend fun paymentDetails(accessToken: String) = answer(accessToken, BillingPage("https://billing.example/1"))
+        override suspend fun paymentDetails(accessToken: String) =
+            answer(accessToken, BillingPage("https://billing.example/1"))
     }
 
     private class FakePlanCatalog(

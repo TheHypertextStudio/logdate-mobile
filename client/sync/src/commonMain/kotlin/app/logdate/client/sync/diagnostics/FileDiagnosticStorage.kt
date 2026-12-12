@@ -68,7 +68,8 @@ class FileDiagnosticStorage(
     }
 
     private companion object {
-        val PENDING_NAME = Regex("history-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.pending")
+        val PENDING_NAME =
+            Regex("history-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.pending")
         const val MAX_BYTES = 10L * 1024 * 1024
     }
 }

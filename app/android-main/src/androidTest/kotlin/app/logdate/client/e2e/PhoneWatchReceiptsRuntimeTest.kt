@@ -76,8 +76,13 @@ class PhoneWatchReceiptsRuntimeTest {
         action: String,
         path: String,
     ) {
-        val intent = Intent("com.google.android.gms.wearable.$action", "wear://watch$path".toUri()).setPackage(context.packageName)
+        val intent =
+            Intent("com.google.android.gms.wearable.$action", "wear://watch$path".toUri())
+                .setPackage(context.packageName)
         val services = context.packageManager.queryIntentServices(intent, PackageManager.ResolveInfoFlags.of(0L))
-        assertEquals(listOf("app.logdate.client.sync.PhoneDataLayerListenerService"), services.map { it.serviceInfo.name })
+        assertEquals(
+            listOf("app.logdate.client.sync.PhoneDataLayerListenerService"),
+            services.map { it.serviceInfo.name },
+        )
     }
 }

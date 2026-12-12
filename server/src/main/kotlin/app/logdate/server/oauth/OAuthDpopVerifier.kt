@@ -36,7 +36,8 @@ class OAuthDpopVerifier(
         nonceChallenge: OAuthNonceChallenge? = null,
         expectedAth: String? = null,
     ): Result<VerifiedDpopProof> {
-        val checked = checkProof(proof, method, htu, nonceChallenge, expectedAth).getOrElse { return Result.failure(it) }
+        val checked =
+            checkProof(proof, method, htu, nonceChallenge, expectedAth).getOrElse { return Result.failure(it) }
         // A proof stays acceptable for the clock-skew window on either side of its iat.
         if (!usedProofs.firstUse("dpop:${checked.keyThumbprint}:${checked.jwtId}", acceptedClockSkew * 2)) {
             return Result.failure(OAuthInvalidDpopProofException("DPoP proof has already been used"))
@@ -142,7 +143,8 @@ class OAuthDpopVerifier(
         return Base64.getUrlDecoder().decode(value + padding)
     }
 
-    private fun base64UrlEncode(bytes: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+    private fun base64UrlEncode(bytes: ByteArray): String =
+        Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
 
     private fun normalizeHtu(value: String): String {
         val uri =

@@ -99,7 +99,9 @@ internal val personalSettingsScenes: List<SharedScreenshotSceneSpec> =
                 state =
                     AccountUiState.SignedIn(
                         header = AccountHeader(displayName = "Alex Rivera", username = "alex"),
-                        signIn = SignInSummary.Known(passkeyCount = 2, linkedProviders = listOf(LinkedSignInProvider.Kind.GOOGLE)),
+                        signIn =
+                            SignInSummary
+                                .Known(passkeyCount = 2, linkedProviders = listOf(LinkedSignInProvider.Kind.GOOGLE)),
                         hasRecoveryPhrase = true,
                         email = EmailRow(address = "alex@example.com", isVerified = true, canVerify = false),
                         server = ServerRow(name = "LogDate Cloud", host = "cloud.logdate.app", isLogDateCloud = true),
@@ -171,7 +173,11 @@ internal val personalSettingsScenes: List<SharedScreenshotSceneSpec> =
                 accountRecovery = AccountRecoveryUiState.Ready,
             )
         },
-        sharedScene(SharedScreenshotSceneId.RecoveryPhraseFinishSetup, ScreenshotSceneGroup.SETTINGS, standardMatrixVariants) {
+        sharedScene(
+            SharedScreenshotSceneId.RecoveryPhraseFinishSetup,
+            ScreenshotSceneGroup.SETTINGS,
+            standardMatrixVariants,
+        ) {
             RecoveryPhraseContent(
                 state = RecoveryPhraseUiState.Available(),
                 onBack = {},

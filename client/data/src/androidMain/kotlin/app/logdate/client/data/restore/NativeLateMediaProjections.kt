@@ -57,9 +57,26 @@ private fun SerializableEntryBlock.lateMediaReferences(): List<String> =
 
 private fun SerializableEntryBlock.withLateMedia(replacements: Map<String, String>): SerializableEntryBlock =
     when (this) {
-        is SerializableImageBlock -> copy(uri = replacements[uri] ?: uri)
-        is SerializableVideoBlock -> copy(uri = replacements[uri] ?: uri, thumbnailUri = replacements[thumbnailUri] ?: thumbnailUri)
-        is SerializableAudioBlock -> copy(uri = replacements[uri] ?: uri)
-        is SerializableCameraBlock -> copy(uri = replacements[uri] ?: uri)
-        else -> this
+        is SerializableImageBlock -> {
+            copy(uri = replacements[uri] ?: uri)
+        }
+
+        is SerializableVideoBlock -> {
+            copy(
+                uri = replacements[uri] ?: uri,
+                thumbnailUri = replacements[thumbnailUri] ?: thumbnailUri,
+            )
+        }
+
+        is SerializableAudioBlock -> {
+            copy(uri = replacements[uri] ?: uri)
+        }
+
+        is SerializableCameraBlock -> {
+            copy(uri = replacements[uri] ?: uri)
+        }
+
+        else -> {
+            this
+        }
     }

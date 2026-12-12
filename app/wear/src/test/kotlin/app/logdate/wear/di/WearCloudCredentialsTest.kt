@@ -27,7 +27,8 @@ class WearCloudCredentialsTest {
     @Test
     fun `request location captures the selected server and invalidates after switching`() =
         runTest {
-            val config = DefaultLogDateConfigRepository(initialBackendUrl = "https://watch.test", initialApiVersion = "v2")
+            val config =
+                DefaultLogDateConfigRepository(initialBackendUrl = "https://watch.test", initialApiVersion = "v2")
             val accounts: CloudRequestLocationProvider =
                 WatchCloudAccountRepository(mockk(), config, mockk(), ServerAccountStore(MemoryKeyValueStorage()))
             val location = accounts.captureLocation()
@@ -52,7 +53,9 @@ class WearCloudCredentialsTest {
                         module {
                             single<KeyValueStorage> { storage }
                             single<SessionStorage> { mockk(relaxed = true) }
-                            single<LogDateConfigRepository> { DefaultLogDateConfigRepository(initialBackendUrl = "https://watch.test") }
+                            single<LogDateConfigRepository> {
+                                DefaultLogDateConfigRepository(initialBackendUrl = "https://watch.test")
+                            }
                             single<CloudApiClient>(WatchCloud) { api }
                         },
                     )

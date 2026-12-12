@@ -113,7 +113,8 @@ class ExportArchiveUseCase(
         val exportedAt = clock.now()
         val zone = exportZone()
 
-        val snapshot = reader.read(options) { stage, fraction -> emit(ArchiveExportProgress.InProgress(fraction, stage)) }
+        val snapshot =
+            reader.read(options) { stage, fraction -> emit(ArchiveExportProgress.InProgress(fraction, stage)) }
         emit(ArchiveExportProgress.InProgress(0.3f, ExportStage.PREPARING_DATA))
         val planned =
             if (options.includeMedia) {
@@ -139,7 +140,11 @@ class ExportArchiveUseCase(
         if (options.includeMedia) writeMediaInventory(writer, resolution)
         writer.text(ArchiveLayout.CHECKSUMS, ChecksumFile.render(writer.ledger.entries))
 
-        return ArchiveExportSummary(builder.counts(), manifest.scope, archiveSourceFingerprint(options, writer.ledger.entries))
+        return ArchiveExportSummary(
+            builder.counts(),
+            manifest.scope,
+            archiveSourceFingerprint(options, writer.ledger.entries),
+        )
     }
 
     private fun writeData(
@@ -172,8 +177,15 @@ class ExportArchiveUseCase(
             )
         }
         val places = snapshot.places.filterIsInstance<Place.UserDefined>().map { it.toArchivePlace() }
-        if (places.isNotEmpty()) writer.document(ArchiveLayout.PLACES, ArchivePlaceFile.serializer(), ArchivePlaceFile(places))
-        if (profile != null) writer.document(ArchiveLayout.PROFILE, ArchiveProfileFile.serializer(), ArchiveProfileFile(profile))
+        if (places.isNotEmpty()) {
+            writer
+                .document(ArchiveLayout.PLACES, ArchivePlaceFile.serializer(), ArchivePlaceFile(places))
+        }
+        if (profile !=
+            null
+        ) {
+            writer.document(ArchiveLayout.PROFILE, ArchiveProfileFile.serializer(), ArchiveProfileFile(profile))
+        }
         if (snapshot.locationHistory.isNotEmpty()) {
             writer.lines(
                 ArchiveLayout.LOCATION_HISTORY,
@@ -195,7 +207,10 @@ class ExportArchiveUseCase(
         planned.files.forEachIndexed { index, file ->
             val source = mediaSourceOpener.openOrNull(file.reference)
             if (source == null) unavailable += file.reference else source.use { writer.media(file.path, it, job) }
-            emit(ArchiveExportProgress.InProgress(0.4f + 0.55f * (index + 1) / planned.files.size, ExportStage.WRITING_ARCHIVE))
+            emit(
+                ArchiveExportProgress
+                    .InProgress(0.4f + 0.55f * (index + 1) / planned.files.size, ExportStage.WRITING_ARCHIVE),
+            )
         }
         return planned.withUnreadable(unavailable)
     }
@@ -219,7 +234,11 @@ class ExportArchiveUseCase(
     ): List<ArchiveContent> =
         buildList {
             add(ArchiveContent(ArchiveRole.README, ArchiveLayout.README, ArchiveLayout.TEXT_MEDIA_TYPE))
-            if (options.includeJournals) add(json(ArchiveRole.JOURNALS, ArchiveLayout.JOURNALS, ArchiveLayout.SCHEMA_JOURNALS))
+            if (options.includeJournals) {
+                add(
+                    json(ArchiveRole.JOURNALS, ArchiveLayout.JOURNALS, ArchiveLayout.SCHEMA_JOURNALS),
+                )
+            }
             if (options.includeNotes) add(json(ArchiveRole.NOTES, ArchiveLayout.NOTES, ArchiveLayout.SCHEMA_NOTES))
             if (options.includeDrafts) add(json(ArchiveRole.DRAFTS, ArchiveLayout.DRAFTS, ArchiveLayout.SCHEMA_DRAFTS))
             if (snapshot.places.any { it is Place.UserDefined }) {
@@ -238,7 +257,11 @@ class ExportArchiveUseCase(
                     ),
                 )
             }
-            if (options.includeMedia) add(json(ArchiveRole.MEDIA_INVENTORY, ArchiveLayout.MEDIA_INVENTORY, ArchiveLayout.SCHEMA_MEDIA))
+            if (options.includeMedia) {
+                add(
+                    json(ArchiveRole.MEDIA_INVENTORY, ArchiveLayout.MEDIA_INVENTORY, ArchiveLayout.SCHEMA_MEDIA),
+                )
+            }
             add(ArchiveContent(ArchiveRole.CHECKSUMS, ArchiveLayout.CHECKSUMS, ArchiveLayout.TEXT_MEDIA_TYPE))
         }
 

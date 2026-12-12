@@ -18,13 +18,17 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class WatchCloudStatusTest {
-    private val cloudLink = WatchLinkRecord(mode = LinkMode.CLOUD, phoneNode = "phone", linkedAt = 1L, accountId = "account")
+    private val cloudLink =
+        WatchLinkRecord(mode = LinkMode.CLOUD, phoneNode = "phone", linkedAt = 1L, accountId = "account")
 
     @Test
     fun `the cloud path applies only to a watch linked to an account under the new app`() {
         assertEquals(WatchCloudPath.UNUSED, watchCloudPathOf(newAppOn = false, link = cloudLink))
         assertEquals(WatchCloudPath.UNUSED, watchCloudPathOf(newAppOn = true, link = null))
-        assertEquals(WatchCloudPath.UNUSED, watchCloudPathOf(newAppOn = true, link = cloudLink.copy(mode = LinkMode.PAIR)))
+        assertEquals(
+            WatchCloudPath.UNUSED,
+            watchCloudPathOf(newAppOn = true, link = cloudLink.copy(mode = LinkMode.PAIR)),
+        )
         assertEquals(WatchCloudPath.UNUSED, watchCloudPathOf(newAppOn = true, link = cloudLink.copy(installing = true)))
         assertEquals(WatchCloudPath.ACTIVE, watchCloudPathOf(newAppOn = true, link = cloudLink))
     }
@@ -100,11 +104,12 @@ class WatchCloudStatusTest {
     @Test
     fun `an engine that cannot be built is reported as a failed backup`() =
         runTest {
-            watchCloudStatus(MutableStateFlow(WatchCloudPath.ACTIVE)) { error("The cloud engine has no database") }.test {
-                val failed = awaitItem()
-                assertTrue(failed?.hasErrors == true)
-                assertEquals(false, failed.lastError?.retryable)
-            }
+            watchCloudStatus(MutableStateFlow(WatchCloudPath.ACTIVE)) { error("The cloud engine has no database") }
+                .test {
+                    val failed = awaitItem()
+                    assertTrue(failed?.hasErrors == true)
+                    assertEquals(false, failed.lastError?.retryable)
+                }
         }
 
     @Test
@@ -130,13 +135,16 @@ class WatchCloudStatusTest {
     @Test
     fun `a path that cannot be read is reported as a failed backup`() =
         runTest {
-            watchCloudStatus(flow { throw IllegalStateException("Flags unreadable") }) { engine(MutableStateFlow(status())) }.test {
+            watchCloudStatus(flow { throw IllegalStateException("Flags unreadable") }) {
+                engine(MutableStateFlow(status()))
+            }.test {
                 assertTrue(awaitItem()?.hasErrors == true)
                 awaitComplete()
             }
         }
 
-    private fun engine(statusFlow: MutableStateFlow<SyncStatus>): SyncManager = mockk { every { syncStatusFlow } returns statusFlow }
+    private fun engine(statusFlow: MutableStateFlow<SyncStatus>): SyncManager =
+        mockk { every { syncStatusFlow } returns statusFlow }
 
     private fun status(
         pending: Int = 0,

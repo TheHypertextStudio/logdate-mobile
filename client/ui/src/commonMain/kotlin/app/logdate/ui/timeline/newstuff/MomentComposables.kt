@@ -97,9 +97,18 @@ internal fun SemanticTimelineDayContent(
                                         media.noteId ?: item.notes
                                             .firstOrNull { note ->
                                                 when (note) {
-                                                    is ImageNoteUiState -> note.uri == media.uri
-                                                    is VideoNoteUiState -> note.uri == media.uri || note.thumbnailUri == media.uri
-                                                    else -> false
+                                                    is ImageNoteUiState -> {
+                                                        note.uri == media.uri
+                                                    }
+
+                                                    is VideoNoteUiState -> {
+                                                        note.uri == media.uri ||
+                                                            note.thumbnailUri == media.uri
+                                                    }
+
+                                                    else -> {
+                                                        false
+                                                    }
                                                 }
                                             }?.noteId,
                                 )
@@ -201,8 +210,9 @@ private fun HeroMomentContainer(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f))))
-                                .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                                .background(
+                                    Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f))),
+                                ).padding(horizontal = Spacing.md, vertical = Spacing.sm),
                     ) {
                         Text(
                             text =
@@ -291,7 +301,11 @@ private fun SupportingMomentContainer(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     TimelineMediaTile(
-                        media = TimelineMediaItemUiState(uri = shown.media.first().uri, isVideo = shown.media.first().isVideo),
+                        media =
+                            TimelineMediaItemUiState(
+                                uri = shown.media.first().uri,
+                                isVideo = shown.media.first().isVideo,
+                            ),
                         onOpenNote = onOpenTextNote,
                         noteId = shown.media.first().noteId,
                         aspectRatio = 1f,
@@ -318,7 +332,12 @@ private fun SupportingMomentContainer(
                 MomentHeader(moment = shown, timeOfDay = shown.timeOfDay, color = style.accentColor)
                 MomentHandwritingContent(shown, onOpenTextNote)
                 Presence(value = shown.media.takeIf { it.isNotEmpty() }) { media ->
-                    MomentMediaGrid(media = media, layoutMode = layoutMode, emphasized = false, onOpenNote = onOpenTextNote)
+                    MomentMediaGrid(
+                        media = media,
+                        layoutMode = layoutMode,
+                        emphasized = false,
+                        onOpenNote = onOpenTextNote,
+                    )
                 }
                 Presence(value = shown.audio) { audio ->
                     MomentAudioCard(
@@ -367,7 +386,12 @@ private fun StackedMomentCard(
             MomentHeader(moment = moment, timeOfDay = moment.timeOfDay, color = style.accentColor)
             MomentHandwritingContent(moment, onOpenTextNote)
             Presence(value = moment.media.takeIf { it.isNotEmpty() }) { media ->
-                MomentMediaGrid(media = media, layoutMode = layoutMode, emphasized = moment.isHero, onOpenNote = onOpenTextNote)
+                MomentMediaGrid(
+                    media = media,
+                    layoutMode = layoutMode,
+                    emphasized = moment.isHero,
+                    onOpenNote = onOpenTextNote,
+                )
             }
             Presence(value = moment.audio) { audio ->
                 MomentAudioCard(
@@ -413,7 +437,13 @@ private fun MomentUiState.openTextEntryAction(onOpenTextNote: (Uuid) -> Unit): (
 
 @Composable
 private fun Modifier.openTextEntryOnClick(onClick: (() -> Unit)?): Modifier =
-    if (onClick == null) this else clickable(onClickLabel = stringResource(Res.string.timeline_open_full_entry), onClick = onClick)
+    if (onClick ==
+        null
+    ) {
+        this
+    } else {
+        clickable(onClickLabel = stringResource(Res.string.timeline_open_full_entry), onClick = onClick)
+    }
 
 @Composable
 private fun PersonAvatarRow(
@@ -585,7 +615,10 @@ internal fun MomentMediaGrid(
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                                 Presence(
-                                    value = hiddenCount.takeIf { showOverflowBadge && it > 0 && index == tail.lastIndex },
+                                    value =
+                                        hiddenCount.takeIf {
+                                            showOverflowBadge && it > 0 && index == tail.lastIndex
+                                        },
                                     modifier = Modifier.align(Alignment.BottomEnd),
                                     axis = PresenceAxis.None,
                                 ) { count ->

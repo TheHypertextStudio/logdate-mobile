@@ -143,7 +143,9 @@ internal class NativeIosTransferSender(
                     KeyDerivation(crypto).deriveKey(root, "media_payload", "media_payload_v1")
                 }
             } ?: run {
-                if (owner.isBound || archiveFiles.any { it.relativeTo(archive).invariantSeparatorsPath.startsWith("media/") }) {
+                if (owner.isBound ||
+                    archiveFiles.any { it.relativeTo(archive).invariantSeparatorsPath.startsWith("media/") }
+                ) {
                     throw IOException("Native iOS transfer is unavailable")
                 }
                 PrivateOsCustodyRecord.prepareRootlessPlaintext(
@@ -179,7 +181,9 @@ internal fun emitNativeIosStagedFiles(
         archive
             .walkTopDown()
             .onEnter {
-                check(Files.isDirectory(it.toPath(), LinkOption.NOFOLLOW_LINKS)) { "Native iOS transfer contains a linked directory" }
+                check(Files.isDirectory(it.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+                    "Native iOS transfer contains a linked directory"
+                }
                 true
             }
     val archiveFiles =

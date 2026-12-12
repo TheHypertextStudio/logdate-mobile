@@ -55,7 +55,10 @@ class SpaceWriteHoldTest {
             assertEquals(HttpStatusCode.ServiceUnavailable, held.status)
             assertTrue("ServerBusy" in held.bodyAsText())
             assertEquals("60", held.headers[HttpHeaders.RetryAfter])
-            assertEquals(HttpStatusCode.OK, client.get("/xrpc/app.logdate.space.listRepoOps?space=$space") { bearer(token) }.status)
+            assertEquals(
+                HttpStatusCode.OK,
+                client.get("/xrpc/app.logdate.space.listRepoOps?space=$space") { bearer(token) }.status,
+            )
 
             fixture.clock.advance(fixture.config.holdGrace)
             val seq = fixture.spaces.changes(space, did, 0, 100).cursor

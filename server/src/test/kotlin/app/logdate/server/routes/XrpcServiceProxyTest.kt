@@ -83,11 +83,15 @@ class XrpcServiceProxyTest {
                             assertNull(request.headers["atproto-proxy"])
                             val authorization = request.headers[HttpHeaders.Authorization].orEmpty()
                             val claims = tokenClaims(authorization)
-                            assertEquals("did:web:labeler.example#atproto_labeler", claims["aud"]?.jsonPrimitive?.content)
+                            assertEquals(
+                                "did:web:labeler.example#atproto_labeler",
+                                claims["aud"]?.jsonPrimitive?.content,
+                            )
                             assertEquals("com.atproto.moderation.createReport", claims["lxm"]?.jsonPrimitive?.content)
                             val body = (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
                             assertEquals("""{"reasonType":"test"}""", body)
-                            val contentType = request.headers[HttpHeaders.ContentType] ?: request.body.contentType?.toString()
+                            val contentType =
+                                request.headers[HttpHeaders.ContentType] ?: request.body.contentType?.toString()
                             assertEquals("application/json", contentType)
                             respond(
                                 """{"id":1}""",
@@ -129,7 +133,9 @@ class XrpcServiceProxyTest {
                     }
                 assertEquals(HttpStatusCode.Forbidden, privateResult.status)
                 assertEquals(0, upstreamCalls)
-                runBlocking { check(env.accountRepository.recordPublicIdentity(account.id, requireNotNull(account.did))) }
+                runBlocking {
+                    check(env.accountRepository.recordPublicIdentity(account.id, requireNotNull(account.did)))
+                }
 
                 val unsupported =
                     client.get("/xrpc/com.atproto.admin.getAccountInfo") {
@@ -153,7 +159,10 @@ class XrpcServiceProxyTest {
                 assertEquals("""{"id":1}""", response.bodyAsText())
                 assertEquals("did:web:other.example", response.headers["atproto-content-labelers"])
                 assertNull(response.headers[HttpHeaders.SetCookie])
-                assertTrue("atproto-content-labelers" in response.headers[HttpHeaders.AccessControlExposeHeaders].orEmpty().lowercase())
+                assertTrue(
+                    "atproto-content-labelers" in
+                        response.headers[HttpHeaders.AccessControlExposeHeaders].orEmpty().lowercase(),
+                )
                 assertEquals(2, upstreamCalls)
 
                 val redirected =

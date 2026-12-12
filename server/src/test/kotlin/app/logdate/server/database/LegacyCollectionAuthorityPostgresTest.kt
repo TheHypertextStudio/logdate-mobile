@@ -164,7 +164,10 @@ class LegacyCollectionAuthorityPostgresTest {
                 val resume = CompletableDeferred<Unit>()
                 val writer =
                     async(Dispatchers.IO) {
-                        assertEquals(AccountStorageMode.LEGACY, PostgreSQLAccountRepository().findById(owner.id)?.storageMode)
+                        assertEquals(
+                            AccountStorageMode.LEGACY,
+                            PostgreSQLAccountRepository().findById(owner.id)?.storageMode,
+                        )
                         authorized.complete(Unit)
                         resume.await()
                         runCatching { metadata.upsert(id, repo, LogDateCollectionKind.ENTRY, "entry") }
@@ -210,7 +213,8 @@ class LegacyCollectionAuthorityPostgresTest {
 
         suspend fun migration(heldAt: Instant?): SpaceMigration {
             val now = Clock.System.now()
-            val claim = SpaceMigration(id, "legacy-move", SpaceMigrationPhase.UPLOADING, now, now, holdStartedAt = heldAt)
+            val claim =
+                SpaceMigration(id, "legacy-move", SpaceMigrationPhase.UPLOADING, now, now, holdStartedAt = heldAt)
             assertTrue(PostgreSQLSpaceMigrationStore().replace(null, claim))
             return claim
         }
@@ -220,7 +224,9 @@ class LegacyCollectionAuthorityPostgresTest {
             assertTrue(
                 PostgreSQLSpaceMigrationStore().replaceAndSwitch(
                     claim,
-                    claim.next(Clock.System.now()) { copy(phase = SpaceMigrationPhase.SWITCHED, switchedAt = Clock.System.now()) },
+                    claim.next(Clock.System.now()) {
+                        copy(phase = SpaceMigrationPhase.SWITCHED, switchedAt = Clock.System.now())
+                    },
                     AccountStorageMode.LEGACY,
                     AccountStorageMode.PERSONAL_SPACE_V1,
                 ),

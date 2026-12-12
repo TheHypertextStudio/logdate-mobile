@@ -117,7 +117,9 @@ class PhoneMediaReader(
             withTimeoutOrNull(inactivityMs) { source.open(MediaRangeRequest(identity, position)) }
                 ?: throw SocketTimeoutException("The phone did not open the audio range")
         connection = opened
-        if (opened.identity != identity || opened.offset != position || opened.sourceNodeId != identity.peer.phoneNode) {
+        if (opened.identity != identity || opened.offset != position ||
+            opened.sourceNodeId != identity.peer.phoneNode
+        ) {
             throw IOException("The phone audio range belongs to another publication")
         }
         checkCurrent(identity)

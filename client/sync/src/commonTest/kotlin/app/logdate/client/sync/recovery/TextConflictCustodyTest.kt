@@ -65,8 +65,14 @@ class TextConflictCustodyTest {
                     ).jsonObject
                 assertEquals(Json.encodeToJsonElement(fixture.local), pair["local"])
                 assertEquals(Json.encodeToJsonElement(fixture.remote), pair["remote"])
-                assertEquals(Instant.fromEpochMilliseconds(1).toString(), pair["localTimestamp"]?.jsonPrimitive?.content)
-                assertEquals(Instant.fromEpochMilliseconds(2).toString(), pair["remoteTimestamp"]?.jsonPrimitive?.content)
+                assertEquals(
+                    Instant.fromEpochMilliseconds(1).toString(),
+                    pair["localTimestamp"]?.jsonPrimitive?.content,
+                )
+                assertEquals(
+                    Instant.fromEpochMilliseconds(2).toString(),
+                    pair["remoteTimestamp"]?.jsonPrimitive?.content,
+                )
                 fixture.replay()
                 assertTrue(fixture.download().success)
                 assertEquals(1, restarted.list().size)
@@ -150,7 +156,8 @@ class TextConflictCustodyTest {
             restarted.add(first.copy(id = Uuid.random().toString()))
             assertEquals(1, restarted.list().size)
             val pair = assertNotNull(first.textVersions)
-            val changed = pair.copy(local = pair.local.copy(content = "A later local edit at the same acknowledged base."))
+            val changed =
+                pair.copy(local = pair.local.copy(content = "A later local edit at the same acknowledged base."))
             restarted.add(first.copy(id = Uuid.random().toString(), textVersions = changed))
             assertEquals(2, restarted.list().size)
             assertEquals(setOf(pair, changed), restarted.list().map { it.textVersions }.toSet())
@@ -241,8 +248,16 @@ class TextConflictCustodyTest {
 
         suspend fun download(): SyncResult {
             if (!prepared) {
-                if (initiallyPending) metadata.enqueuePending(local.uid.toString(), EntityType.NOTE, PendingOperation.UPDATE)
-                inbox.stage("NOTE", 2, listOf(WireDownload(local.uid.toString(), 2, false, "encrypted-synthetic-record")))
+                if (initiallyPending) {
+                    metadata
+                        .enqueuePending(local.uid.toString(), EntityType.NOTE, PendingOperation.UPDATE)
+                }
+                inbox
+                    .stage(
+                        "NOTE",
+                        2,
+                        listOf(WireDownload(local.uid.toString(), 2, false, "encrypted-synthetic-record")),
+                    )
                 prepared = true
             }
             return SyncDownloadEngine(
@@ -260,7 +275,15 @@ class TextConflictCustodyTest {
                         _,
                         _,
                         ->
-                        Result.success(ChangesPage(inbox.pending("NOTE").map { remote }, emptyList(), remote.lastUpdated, false))
+                        Result
+                            .success(
+                                ChangesPage(
+                                    inbox.pending("NOTE").map { remote },
+                                    emptyList(),
+                                    remote.lastUpdated,
+                                    false,
+                                ),
+                            )
                     },
                     localItem = { id -> canonical.takeIf { it.uid == id } },
                     idOf = { it.uid },

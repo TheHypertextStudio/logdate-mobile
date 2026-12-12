@@ -166,7 +166,9 @@ internal class SyncStatusPublisher(
                     isEnabled = authenticated && isEnabled(),
                     lastSyncTime = latestSyncTime(),
                     pendingUploads = pendingCountResult.getOrDefault(0),
-                    queueReadable = pendingCountResult.isSuccess && recovery.isSuccess && review.isSuccess && !queueObservationFailed.value,
+                    queueReadable =
+                        pendingCountResult.isSuccess && recovery.isSuccess && review.isSuccess &&
+                            !queueObservationFailed.value,
                     pendingDownloads = recovery.getOrDefault(0),
                     backgroundWorkLimited = backgroundWorkLimited(),
                     isSyncing = syncStateFlow.value is SyncState.Syncing,
@@ -177,7 +179,9 @@ internal class SyncStatusPublisher(
                     completedInRun = runCompleted,
                     conflictCount = review.getOrNull()?.edits?.size ?: 0,
                     earlierConflictCount = review.getOrNull()?.earlierIssues ?: 0,
-                    unreadableCloudCount = runCatchingUnlessCancelled { unreadableCloudRecordStore.count() }.getOrDefault(0),
+                    unreadableCloudCount =
+                        runCatchingUnlessCancelled { unreadableCloudRecordStore.count() }
+                            .getOrDefault(0),
                 )
         }
 
@@ -252,7 +256,11 @@ internal class SyncStatusPublisher(
      */
     suspend fun currentPausedReason(authenticated: Boolean): SyncPausedReason? {
         if (!authenticated) return if (linkedDevice) SyncPausedReason.NEEDS_DEVICE_LINK else SyncPausedReason.NOT_SIGNED_IN
-        if (linkedDevice && (identityKeyMissing() || identityRecoveryNeededStore.isNeeded())) return SyncPausedReason.NEEDS_DEVICE_LINK
+        if (linkedDevice &&
+            (identityKeyMissing() || identityRecoveryNeededStore.isNeeded())
+        ) {
+            return SyncPausedReason.NEEDS_DEVICE_LINK
+        }
         if (identityRecoveryNeededStore.isNeeded()) return SyncPausedReason.NEEDS_RECOVERY_PHRASE
         readinessGate.reason.value?.let { return it }
         val restriction = runCatchingUnlessCancelled { dataUsagePolicy.currentRestriction() }.getOrNull()

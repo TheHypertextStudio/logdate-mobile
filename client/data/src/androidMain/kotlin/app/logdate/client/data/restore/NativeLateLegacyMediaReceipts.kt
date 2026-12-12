@@ -59,7 +59,13 @@ internal class NativeLateLegacyMediaReceipts(
                 )
                 it.fd.sync()
             }
-            Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            Files
+                .move(
+                    temporary.toPath(),
+                    destination.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
             FileChannel.open(parent.toPath(), StandardOpenOption.READ).use { it.force(true) }
         } finally {
             temporary.delete()

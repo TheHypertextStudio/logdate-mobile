@@ -7,10 +7,7 @@
       "type": "query",
       "parameters": {
         "type": "params",
-        "required": [
-          "space",
-          "intent"
-        ],
+        "required": ["space", "intent"],
         "properties": {
           "space": {
             "type": "string",
@@ -26,9 +23,7 @@
         "encoding": "application/json",
         "schema": {
           "type": "object",
-          "required": [
-            "supported"
-          ],
+          "required": ["supported"],
           "properties": {
             "supported": {
               "type": "boolean"
@@ -54,10 +49,7 @@
     },
     "receipt": {
       "type": "object",
-      "required": [
-        "cid",
-        "sizeBytes"
-      ],
+      "required": ["cid", "sizeBytes"],
       "properties": {
         "cid": {
           "type": "string",

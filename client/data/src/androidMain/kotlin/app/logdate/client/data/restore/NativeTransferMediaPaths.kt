@@ -31,7 +31,9 @@ internal fun nativeTransferMediaPaths(
                         listOfNotNull(parsed.path, parsed.alternatePath)
                             .mapNotNull { path ->
                                 val match = APP_PRIVATE_MEDIA.matchEntire(path) ?: return@mapNotNull null
-                                if (match.groupValues[1] !in setOf(packageName, "studio.hypertext.logdate", "co.reasonabletech.logdate")) {
+                                if (match.groupValues[1] !in
+                                    setOf(packageName, "studio.hypertext.logdate", "co.reasonabletech.logdate")
+                                ) {
                                     return@mapNotNull null
                                 }
                                 match.groupValues[2].takeIf(::safeNativeMediaRelative)
@@ -71,7 +73,9 @@ private fun safeNativeMediaRelative(relative: String): Boolean =
         relative.split('/').let { parts ->
             parts.size >= 2 &&
                 parts.first() in setOf("media", "user_media", "audio_notes", "camera-captures") &&
-                parts.none { it.isEmpty() || it == "." || it == ".." || '\\' in it || it.any { char -> char.code < 32 } }
+                parts.none {
+                    it.isEmpty() || it == "." || it == ".." || '\\' in it || it.any { char -> char.code < 32 }
+                }
         }
 
 private val APP_PRIVATE_MEDIA =

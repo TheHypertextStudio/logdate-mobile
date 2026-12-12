@@ -44,11 +44,18 @@ class NativeIosTransferMediaInteropFixtureTest {
                 val ownerId = "55555555-5555-5555-5555-555555555555"
                 val timestamp = Instant.parse("2026-10-23T00:00:00Z")
                 val reference = "file:///private/autumn-photo.png"
-                val original = Base64.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lV8AAAAASUVORK5CYII=")
+                val original =
+                    Base64
+                        .decode(
+                            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lV8AAAAASUVORK5CYII=",
+                        )
                 NativeArchive3SnapshotWriter.write(
                     NativeArchive3SnapshotInput(
                         exportedAt = timestamp.toString(),
-                        journals = listOf(Journal(id = journalId, title = "October", created = timestamp, lastUpdated = timestamp)),
+                        journals =
+                            listOf(
+                                Journal(id = journalId, title = "October", created = timestamp, lastUpdated = timestamp),
+                            ),
                         notes =
                             listOf(
                                 JournalNote.Image(
@@ -66,7 +73,11 @@ class NativeIosTransferMediaInteropFixtureTest {
                         locationHistory = emptyList(),
                         originals =
                             listOf(
-                                NativeArchive3Original(reference, original.size.toLong(), original.toByteString().sha256().hex()) {
+                                NativeArchive3Original(
+                                    reference,
+                                    original.size.toLong(),
+                                    original.toByteString().sha256().hex(),
+                                ) {
                                     Buffer().write(original)
                                 },
                             ),

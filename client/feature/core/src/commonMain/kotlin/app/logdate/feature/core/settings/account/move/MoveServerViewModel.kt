@@ -162,7 +162,8 @@ class MoveServerViewModel(
                         if (check.server.origin == choose.source.origin) {
                             choose.copy(problem = ChooseProblem.SameAsCurrent)
                         } else {
-                            MoveServerUiState.Review(source = choose.source, destination = check.server, survey = move.survey())
+                            MoveServerUiState
+                                .Review(source = choose.source, destination = check.server, survey = move.survey())
                         }
                     }
                 }
@@ -173,11 +174,21 @@ class MoveServerViewModel(
         _state.update { state ->
             when (state) {
                 is MoveServerUiState.Review -> {
-                    if (state.isWorking) state else MoveServerUiState.ChooseServer(state.source, address = state.destination.origin)
+                    if (state.isWorking) {
+                        state
+                    } else {
+                        MoveServerUiState
+                            .ChooseServer(state.source, address = state.destination.origin)
+                    }
                 }
 
                 is MoveServerUiState.CreateAccount -> {
-                    if (state.isWorking) state else MoveServerUiState.Review(state.source, state.destination, state.survey)
+                    if (state.isWorking) {
+                        state
+                    } else {
+                        MoveServerUiState
+                            .Review(state.source, state.destination, state.survey)
+                    }
                 }
 
                 else -> {
@@ -260,7 +271,8 @@ class MoveServerViewModel(
                 watchUpload(record)
             }.onFailure { error ->
                 Napier.e("Moving to ${destination.origin} failed", error)
-                _state.value = MoveServerUiState.Review(source, destination, survey, problem = MoveProblem.SWITCH_FAILED)
+                _state.value =
+                    MoveServerUiState.Review(source, destination, survey, problem = MoveProblem.SWITCH_FAILED)
             }
     }
 
@@ -271,7 +283,11 @@ class MoveServerViewModel(
             viewModelScope.launch {
                 move.progress(record).collect { progress ->
                     val current = _state.value
-                    if (current !is MoveServerUiState.Uploading && current !is MoveServerUiState.Finished) return@collect
+                    if (current !is MoveServerUiState.Uploading &&
+                        current !is MoveServerUiState.Finished
+                    ) {
+                        return@collect
+                    }
                     val done = progress.remaining == 0 && !progress.isSyncing && progress.syncedSinceSwitch
                     _state.value =
                         if (!done) {

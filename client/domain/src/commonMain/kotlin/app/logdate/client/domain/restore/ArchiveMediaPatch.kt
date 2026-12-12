@@ -30,11 +30,31 @@ internal fun SerializableEntryBlock.withRecoveredAsset(
     reference: String,
 ): SerializableEntryBlock =
     when (this) {
-        is app.logdate.shared.model.SerializableHandwritingBlock, is SerializableTextBlock -> this
-        is SerializableImageBlock -> copy(uri = reference)
-        is SerializableCameraBlock -> copy(uri = reference)
-        is SerializableAudioBlock -> copy(uri = reference)
-        is SerializableVideoBlock -> if (role == RecoveryMediaRole.ORIGINAL) copy(uri = reference) else copy(thumbnailUri = reference)
+        is app.logdate.shared.model.SerializableHandwritingBlock, is SerializableTextBlock -> {
+            this
+        }
+
+        is SerializableImageBlock -> {
+            copy(uri = reference)
+        }
+
+        is SerializableCameraBlock -> {
+            copy(uri = reference)
+        }
+
+        is SerializableAudioBlock -> {
+            copy(uri = reference)
+        }
+
+        is SerializableVideoBlock -> {
+            if (role ==
+                RecoveryMediaRole.ORIGINAL
+            ) {
+                copy(uri = reference)
+            } else {
+                copy(thumbnailUri = reference)
+            }
+        }
     }
 
 internal fun SerializableEntryBlock.archiveMediaKind(): String? =

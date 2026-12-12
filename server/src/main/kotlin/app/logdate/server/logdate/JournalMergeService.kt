@@ -47,23 +47,36 @@ internal class JournalMergeService(
                         it.sourceId != sourceId &&
                         resolveMergeDestination(it.destinationId, operations) == sourceId
                 }.forEach { resume(userId, it) }
-            val sourceContent = repository.listAssociations(userId).filter { it.journalId == sourceId }.map { it.entryId }
+            val sourceContent =
+                repository.listAssociations(userId).filter { it.journalId == sourceId }.map { it.entryId }
             val operation =
-                (existing ?: JournalMergeOperation(request.operationId, sourceId, request.destinationId, request.contentIds, emptyList()))
-                    .let {
-                        it.copy(
-                            supersededOperationIds =
-                                interrupted
-                                    ?.let { previous ->
-                                        previous.supersededOperationIds + previous.operationId
-                                    } ?: it.supersededOperationIds,
-                            contentIds =
-                                (it.contentIds + interrupted?.contentIds.orEmpty() + sourceContent + request.contentIds).distinct(),
+                (
+                    existing
+                        ?: JournalMergeOperation(
+                            request.operationId,
+                            sourceId,
+                            request.destinationId,
+                            request.contentIds,
+                            emptyList(),
                         )
-                    }
+                ).let {
+                    it.copy(
+                        supersededOperationIds =
+                            interrupted
+                                ?.let { previous ->
+                                    previous.supersededOperationIds + previous.operationId
+                                } ?: it.supersededOperationIds,
+                        contentIds =
+                            (it.contentIds + interrupted?.contentIds.orEmpty() + sourceContent + request.contentIds)
+                                .distinct(),
+                    )
+                }
             // Persist the complete membership union before the first canonical write.
             if (interrupted != null) {
-                if (interrupted.started) repository.getJournal(userId, destination) ?: throw JournalMergeDestinationMissingException()
+                if (interrupted.started) {
+                    repository.getJournal(userId, destination)
+                        ?: throw JournalMergeDestinationMissingException()
+                }
                 store.replaceIncomplete(userId, interrupted.operationId, operation.copy(started = interrupted.started))
             } else {
                 store.save(userId, operation)
@@ -98,7 +111,8 @@ internal class JournalMergeService(
     ): JournalMergeResponse {
         var operations = store.operations(userId)
         val destination = resolveMergeDestination(pending.destinationId, operations)
-        val destinationJournal = repository.getJournal(userId, destination) ?: throw JournalMergeDestinationMissingException()
+        val destinationJournal =
+            repository.getJournal(userId, destination) ?: throw JournalMergeDestinationMissingException()
         val operation = pending.copy(started = true)
         store.save(userId, operation)
         val existing =
@@ -111,7 +125,9 @@ internal class JournalMergeService(
         if (additions.isNotEmpty()) {
             repository.upsertAssociations(
                 userId,
-                additions.map { LogDateAssociation(destination, it, System.currentTimeMillis(), 0L, destinationJournal.deviceId) },
+                additions.map {
+                    LogDateAssociation(destination, it, System.currentTimeMillis(), 0L, destinationJournal.deviceId)
+                },
             )
         }
         val sourceAssociations = repository.listAssociations(userId).filter { it.journalId == operation.sourceId }

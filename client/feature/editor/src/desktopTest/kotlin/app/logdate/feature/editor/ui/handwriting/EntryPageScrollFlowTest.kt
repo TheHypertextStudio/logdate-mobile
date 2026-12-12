@@ -44,7 +44,8 @@ class EntryPageScrollFlowTest(
                 }
             }
 
-            fun range() = onNodeWithTag("entry_page_scroll").fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+            fun range() =
+                onNodeWithTag("entry_page_scroll").fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
 
             fun drag(
                 distance: Float,
@@ -56,7 +57,9 @@ class EntryPageScrollFlowTest(
                     down(Offset(width - 6f, if (distance < 0f) height - 30f else 30f))
                 }
                 repeat(steps) {
-                    onNodeWithTag("entry_page_scroll").performTouchInput { moveBy(Offset(0f, distance / steps), delayMillis = 40) }
+                    onNodeWithTag("entry_page_scroll").performTouchInput {
+                        moveBy(Offset(0f, distance / steps), delayMillis = 40)
+                    }
                     frames(1)
                 }
                 frames(hold)
@@ -78,7 +81,12 @@ class EntryPageScrollFlowTest(
             frames(14)
             val endPosition = range().value()
             assertTrue(endPosition > 0f)
-            assertEquals(range().maxValue(), endPosition, 1f, "The initial scroll must reach the creation area before pulling")
+            assertEquals(
+                range().maxValue(),
+                endPosition,
+                1f,
+                "The initial scroll must reach the creation area before pulling",
+            )
             onNodeWithTag("entry_page_creation").assertExists()
             // A second deliberate pull arms the selected default; release creates once.
             drag(-240f, steps = 16, hold = 12, armed = true)

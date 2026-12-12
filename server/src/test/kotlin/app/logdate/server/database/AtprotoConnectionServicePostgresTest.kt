@@ -254,7 +254,10 @@ class AtprotoConnectionServicePostgresTest {
             foreign.registerWith(f.webAuthn, Uuid.random(), "foreign")
             val challenge = f.service.beginDisconnect(f.account.id, 1)
             val proof =
-                PasskeyStepUpProof(challenge.authenticationOptions.challenge, foreign.assert(challenge.authenticationOptions.challenge))
+                PasskeyStepUpProof(
+                    challenge.authenticationOptions.challenge,
+                    foreign.assert(challenge.authenticationOptions.challenge),
+                )
             assertEquals(
                 ConnectionFailureKind.PROOF_INVALID,
                 assertFailsWith<AtprotoConnectionFailure> {
@@ -283,7 +286,8 @@ class AtprotoConnectionServicePostgresTest {
 
     private suspend fun assertClientReads(status: AtprotoConnectionSnapshot) {
         val body = Json.encodeToString(status)
-        val engine = MockEngine { respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json")) }
+        val engine =
+            MockEngine { respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json")) }
         HttpClient(engine).use { transport ->
             val client = AtprotoConnectionApiClient(transport, "https://cloud.logdate.app")
             assertEquals(status, client.snapshot("synthetic-account-token").getOrThrow())
@@ -402,7 +406,12 @@ class AtprotoConnectionServicePostgresTest {
                 if (!beforeRevoke()) return@withLock OAuthConditionalRevocation.SKIPPED
                 revocations++
                 removeLocal()
-                if (remoteFailure) throw OAuthRevocationException(did, IllegalStateException("synthetic-provider-failure"))
+                if (remoteFailure) {
+                    throw OAuthRevocationException(
+                        did,
+                        IllegalStateException("synthetic-provider-failure"),
+                    )
+                }
                 OAuthConditionalRevocation.CONFIRMED
             }
     }

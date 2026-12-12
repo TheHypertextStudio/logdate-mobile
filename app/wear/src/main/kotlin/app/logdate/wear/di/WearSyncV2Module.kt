@@ -96,7 +96,11 @@ val wearSyncV2Module =
         }
         factory { parameters ->
             val peer = parameters.get<PeerDeliveryContext>()
-            GoogleMediaRangeSource(get(), get<LinkedDataLayerTransportV2> { parametersOf(peer) }, Wearable.getChannelClient(get<Context>()))
+            GoogleMediaRangeSource(
+                get(),
+                get<LinkedDataLayerTransportV2> { parametersOf(peer) },
+                Wearable.getChannelClient(get<Context>()),
+            )
         }
         single { PeerDeliveryLedger(get()) }
         single { WatchReceiptApplier(ledger = get(), peers = get()) }
@@ -145,7 +149,8 @@ val wearSyncV2Module =
         }
         single<DeliveredRecordings> {
             SharedPreferencesDeliveredRecordings(
-                get<Context>().getSharedPreferences(SharedPreferencesDeliveredRecordings.PREFERENCES_NAME, Context.MODE_PRIVATE),
+                get<Context>()
+                    .getSharedPreferences(SharedPreferencesDeliveredRecordings.PREFERENCES_NAME, Context.MODE_PRIVATE),
             )
         }
         single {
@@ -214,7 +219,10 @@ val wearSyncV2Module =
                         freeBytes = get<StorageSpaceChecker>()::getAvailableStorageSpace,
                     ),
                 activity =
-                    combine(get<FeatureFlagStore>().observe(FeatureFlag.ACTIVITY_AWARENESS), get<ActivityTracker>().local) { on, log ->
+                    combine(
+                        get<FeatureFlagStore>().observe(FeatureFlag.ACTIVITY_AWARENESS),
+                        get<ActivityTracker>().local,
+                    ) { on, log ->
                         log.toSnapshot().takeIf { on }
                     },
                 appVersionName = appInfo?.versionName,
@@ -245,5 +253,7 @@ internal val watchSyncFeatures =
  */
 private suspend fun readLinkedAccount(engine: DefaultSyncManager) {
     val result = engine.refreshServerAccount() ?: return
-    result.exceptionOrNull()?.let { Napier.e("The linked account could not be read from the server; the next sync reads it again", it) }
+    result.exceptionOrNull()?.let {
+        Napier.e("The linked account could not be read from the server; the next sync reads it again", it)
+    }
 }

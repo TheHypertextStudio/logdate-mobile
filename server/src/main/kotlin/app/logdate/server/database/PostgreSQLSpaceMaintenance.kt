@@ -92,7 +92,13 @@ internal class PostgreSQLSpaceMaintenance(
                     .select(SpaceRecordsTable.accountId, SpaceRecordsTable.spaceUri, SpaceRecordsTable.authorDid)
                     .where { old }
                     .withDistinct()
-                    .map { Triple(it[SpaceRecordsTable.accountId], it[SpaceRecordsTable.spaceUri], it[SpaceRecordsTable.authorDid]) }
+                    .map {
+                        Triple(
+                            it[SpaceRecordsTable.accountId],
+                            it[SpaceRecordsTable.spaceUri],
+                            it[SpaceRecordsTable.authorDid],
+                        )
+                    }
             }
         repositories.forEach { (owner, space, author) ->
             dbQuery {
@@ -116,7 +122,9 @@ internal class PostgreSQLSpaceMaintenance(
                         .single()[highest] ?: return@dbQuery
                 SpaceRecordsTable.deleteWhere { tombstones }
                 if (highestSeq > purgedThrough) {
-                    SpaceStatesTable.update({ stateKey(space, author) }) { it[SpaceStatesTable.purgedThroughSeq] = highestSeq }
+                    SpaceStatesTable.update({ stateKey(space, author) }) {
+                        it[SpaceStatesTable.purgedThroughSeq] = highestSeq
+                    }
                 }
             }
         }
@@ -136,7 +144,8 @@ internal class PostgreSQLSpaceMaintenance(
                 .select(SpaceBlobsTable.spaceUri, SpaceBlobsTable.cid)
                 .where {
                     val candidate =
-                        ((SpaceBlobsTable.createdAt less createdBefore) or SpaceBlobsTable.purgeOperationId.isNotNull()) and unreferenced()
+                        ((SpaceBlobsTable.createdAt less createdBefore) or SpaceBlobsTable.purgeOperationId.isNotNull()) and
+                            unreferenced()
                     if (after == null) {
                         candidate
                     } else {
@@ -193,7 +202,8 @@ internal class PostgreSQLSpaceMaintenance(
             SpaceRecordBlobsTable
                 .select(SpaceRecordBlobsTable.cid)
                 .where {
-                    (SpaceRecordBlobsTable.spaceUri eq SpaceBlobsTable.spaceUri) and (SpaceRecordBlobsTable.cid eq SpaceBlobsTable.cid)
+                    (SpaceRecordBlobsTable.spaceUri eq SpaceBlobsTable.spaceUri) and
+                        (SpaceRecordBlobsTable.cid eq SpaceBlobsTable.cid)
                 },
         )
 }

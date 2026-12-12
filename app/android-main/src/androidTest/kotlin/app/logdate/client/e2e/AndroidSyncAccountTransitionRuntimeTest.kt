@@ -51,7 +51,10 @@ class AndroidSyncAccountTransitionRuntimeTest {
                 fixture.config.updateBackendUrl(SECOND_ORIGIN)
 
                 fixture.awaitReplacement(initial.immediate)
-                assertTrue(fixture.sessions.current.value === unchangedSession, "The session flow must not emit a change")
+                assertTrue(
+                    fixture.sessions.current.value === unchangedSession,
+                    "The session flow must not emit a change",
+                )
                 fixture.assertPeriodicId(initial.periodic)
                 fixture.assertOldRequestFinished(initial.immediate)
             }
@@ -70,7 +73,10 @@ class AndroidSyncAccountTransitionRuntimeTest {
 
                 val replacement = fixture.awaitReplacement(initial.immediate)
                 assertTrue(attempts.get() >= 2, "The interrupted scheduling step must retry without another flow event")
-                assertTrue(fixture.sessions.current.value === replacementSession, "Authentication must remain unchanged during retry")
+                assertTrue(
+                    fixture.sessions.current.value === replacementSession,
+                    "Authentication must remain unchanged during retry",
+                )
                 fixture.assertOldRequestFinished(initial.immediate)
                 fixture.assertPeriodicId(initial.periodic)
                 fixture.assertImmediateIdRemains(replacement)
@@ -102,10 +108,12 @@ class AndroidSyncAccountTransitionRuntimeTest {
         }
 
     @Test
-    fun policyLiftResumesMediaAfterRunningWorkRetries() = runBlocking { assertPolicyLiftResumesMedia(ListenableWorker.Result.retry()) }
+    fun policyLiftResumesMediaAfterRunningWorkRetries() =
+        runBlocking { assertPolicyLiftResumesMedia(ListenableWorker.Result.retry()) }
 
     @Test
-    fun successfulPartialWorkCannotDiscardMediaReadiness() = runBlocking { assertPolicyLiftResumesMedia(ListenableWorker.Result.success()) }
+    fun successfulPartialWorkCannotDiscardMediaReadiness() =
+        runBlocking { assertPolicyLiftResumesMedia(ListenableWorker.Result.success()) }
 
     private suspend fun assertPolicyLiftResumesMedia(result: ListenableWorker.Result) {
         withOwnedSyncWork(initialMode = DataUsageMode.Conservative) { fixture ->
@@ -137,7 +145,8 @@ class AndroidSyncAccountTransitionRuntimeTest {
             AccountTransitionGateWorker.gate = gate
             try {
                 val predecessor = fixture.startRunningPredecessor(gate)
-                fixture.sessions.current.value = sameAccount.copy(accessToken = "signed-in-access", refreshToken = "signed-in-refresh")
+                fixture.sessions.current.value =
+                    sameAccount.copy(accessToken = "signed-in-access", refreshToken = "signed-in-refresh")
                 val successor = fixture.awaitEnlistedSuccessor(predecessor)
                 gate.release.complete(result)
                 fixture.assertIndependentSuccessor(predecessor, successor)

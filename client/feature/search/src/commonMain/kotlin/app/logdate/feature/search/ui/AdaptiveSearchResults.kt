@@ -121,7 +121,13 @@ fun AdaptiveSearchResults(
             item(key = "top_matches") {
                 ResultGroup(stringResource(Res.string.search_section_top_matches), ADAPTIVE_SEARCH_TOP_MATCHES_TAG) {
                     groups.topMatches.forEach { result ->
-                        EntityItem(result, details[result.key], selected.isResult(result), onResultClick, onResultLongClick)
+                        EntityItem(
+                            result,
+                            details[result.key],
+                            selected.isResult(result),
+                            onResultClick,
+                            onResultLongClick,
+                        )
                     }
                 }
             }
@@ -130,7 +136,13 @@ fun AdaptiveSearchResults(
             item(key = "collections") {
                 ResultGroup(stringResource(Res.string.search_section_collections), ADAPTIVE_SEARCH_COLLECTIONS_TAG) {
                     groups.collections.forEach { result ->
-                        CollectionItem(result, details[result.key], selected.isResult(result), onResultClick, onResultLongClick)
+                        CollectionItem(
+                            result,
+                            details[result.key],
+                            selected.isResult(result),
+                            onResultClick,
+                            onResultLongClick,
+                        )
                     }
                 }
             }
@@ -195,9 +207,21 @@ private fun EntityItem(
     val state = result.toUniversalSearchResultUiState(rememberSearchHighlightStyle())
     val supporting =
         when (detail) {
-            is SearchResultDetail.Journal -> pluralStringResource(Res.plurals.search_entry_count, detail.entryCount, detail.entryCount)
-            is SearchResultDetail.Person -> detail.relationshipLabel
-            else -> null
+            is SearchResultDetail.Journal -> {
+                pluralStringResource(
+                    Res.plurals.search_entry_count,
+                    detail.entryCount,
+                    detail.entryCount,
+                )
+            }
+
+            is SearchResultDetail.Person -> {
+                detail.relationshipLabel
+            }
+
+            else -> {
+                null
+            }
         }
     val cover = (detail as? SearchResultDetail.Journal)?.coverUri ?: (detail as? SearchResultDetail.Person)?.photoUri
     ResultItem(
@@ -337,9 +361,11 @@ internal fun Cover(
 
 /** The container of a list row: the selected tone when it is the one previewed, otherwise the card behind it. */
 @Composable
-private fun selectedContainer(selected: Boolean): Color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
+private fun selectedContainer(selected: Boolean): Color =
+    if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
 
-private fun SearchSelection?.isResult(result: SearchResult): Boolean = this is SearchSelection.Result && key == result.key
+private fun SearchSelection?.isResult(result: SearchResult): Boolean =
+    this is SearchSelection.Result && key == result.key
 
 @Composable
 private fun SearchContentType.tonalColors(): Pair<Color, Color> {
@@ -405,7 +431,9 @@ private fun DayCard(
                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                 modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs),
             ) {
-                shownThumbnails.forEach { result -> DayThumbnail(result, details[result.key], onResultClick, onResultLongClick) }
+                shownThumbnails.forEach { result ->
+                    DayThumbnail(result, details[result.key], onResultClick, onResultLongClick)
+                }
             }
         }
         lines.take(MAX_LINES_PER_DAY).forEach { result ->

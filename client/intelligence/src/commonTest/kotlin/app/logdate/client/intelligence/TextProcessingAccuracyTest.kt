@@ -332,7 +332,9 @@ class TextProcessingAccuracyTest {
             assertEquals(expectedSummary, summary)
 
             // Verify the summary captures the achievement and celebration
-            assertTrue(summary.contains("achievement") || summary.contains("promotion") || summary.contains("milestone"))
+            assertTrue(
+                summary.contains("achievement") || summary.contains("promotion") || summary.contains("milestone"),
+            )
             assertTrue(summary.contains("celebrat") || summary.contains("accomplishment"))
         }
 

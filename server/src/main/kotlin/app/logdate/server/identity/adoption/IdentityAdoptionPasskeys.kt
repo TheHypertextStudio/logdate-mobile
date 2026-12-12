@@ -50,4 +50,5 @@ internal class IdentityAdoptionPasskeys(
     }
 }
 
-internal class IdentityAdoptionPasskeyUnavailable : IllegalStateException("Identity adoption requires a registered passkey")
+internal class IdentityAdoptionPasskeyUnavailable :
+    IllegalStateException("Identity adoption requires a registered passkey")

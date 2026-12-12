@@ -87,12 +87,19 @@ class TimelinePlacesUnificationTest {
                             },
                         externalPlacesProvider =
                             object : ExternalPlacesProvider {
-                                override suspend fun searchNearbyPlaces(location: Location) = emptyList<PlaceSuggestion>()
+                                override suspend fun searchNearbyPlaces(location: Location) =
+                                    emptyList<PlaceSuggestion>()
                             },
                         reverseGeocodingProvider =
                             object : ReverseGeocodingProvider {
                                 override suspend fun reverseGeocode(location: Location): GeocodedAddress =
-                                    GeocodedAddress("Market St", "SoMa", "San Francisco", "CA", subThoroughfare = "1420")
+                                    GeocodedAddress(
+                                        "Market St",
+                                        "SoMa",
+                                        "San Francisco",
+                                        "CA",
+                                        subThoroughfare = "1420",
+                                    )
                             },
                     ),
                 )

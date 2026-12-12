@@ -59,7 +59,8 @@ class DeviceParallaxLayers internal constructor(
 @Composable
 fun rememberDeviceParallaxLayers(enabled: Boolean = true): DeviceParallaxLayers {
     val target = rememberDeviceTurn(enabled)
-    val near = animateOffsetAsState(target.value, spring(dampingRatio = 0.62f, stiffness = 260f), label = "Near parallax")
+    val near =
+        animateOffsetAsState(target.value, spring(dampingRatio = 0.62f, stiffness = 260f), label = "Near parallax")
     val far = animateOffsetAsState(target.value, spring(dampingRatio = 1f, stiffness = 28f), label = "Far parallax")
     return remember(near, far) { DeviceParallaxLayers(near, far) }
 }

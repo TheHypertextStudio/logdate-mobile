@@ -40,11 +40,13 @@ class WatchRouteConditionsTest {
     private val network = mockk<NetworkSaverModeProvider>()
     private val battery = mockk<BatteryInfoProvider>()
     private val transport = mockk<DataLayerTransportV2>()
-    private var bound: OriginBoundSession? = OriginBoundSession("https://logdate.test", UserSession("access", "refresh", "account"))
+    private var bound: OriginBoundSession? =
+        OriginBoundSession("https://logdate.test", UserSession("access", "refresh", "account"))
     private val sessions = mockk<SessionStorage>()
     private val linkId = LinkWire.encodeKey(ByteArray(32) { 1 })
     private var enabled = true
-    private var captured = PeerDeliveryContext(linkId, "phone-node", "watch-node", LinkMode.CLOUD, "account", "https://logdate.test")
+    private var captured =
+        PeerDeliveryContext(linkId, "phone-node", "watch-node", LinkMode.CLOUD, "account", "https://logdate.test")
     private val peers = WatchDeliveryPeer(links, sessions, config, { "watch-node" }, { enabled })
     private val conditions get() =
         WatchRouteConditions(
@@ -65,7 +67,8 @@ class WatchRouteConditionsTest {
         every { config.getCurrentServerDescriptor() } returns
             descriptor(ServerProtocolFeature.DEVICE_LINKING_V1, ServerProtocolFeature.CONDITIONAL_CREATE_V1)
         coEvery { network.getCurrentDataSaverState() } returns NetworkSaverState(false, NetworkConnectionType.WIFI)
-        coEvery { battery.getCurrentBatteryState() } returns BatteryState(level = 50, isCharging = true, isPowerSaveMode = false)
+        coEvery { battery.getCurrentBatteryState() } returns
+            BatteryState(level = 50, isCharging = true, isPowerSaveMode = false)
     }
 
     @Test fun momentRoutingRequiresMomentSupportInAdditionToDeviceLinkingAndConditionalCreate() =
@@ -273,7 +276,8 @@ class WatchRouteConditionsTest {
     @Test
     fun `a renewed exchange cannot inherit an earlier run's routing conditions`() =
         runTest {
-            links.saveCloudLink("phone-node", "account", "https://logdate.test", LinkWire.encodeKey(ByteArray(32) { 2 }))
+            links
+                .saveCloudLink("phone-node", "account", "https://logdate.test", LinkWire.encodeKey(ByteArray(32) { 2 }))
             assertClosed()
         }
 
@@ -298,7 +302,13 @@ class WatchRouteConditionsTest {
         runTest {
             link()
             coEvery { network.getCurrentDataSaverState() } coAnswers {
-                links.saveCloudLink("phone-node", "account", "https://logdate.test", LinkWire.encodeKey(ByteArray(32) { 2 }))
+                links
+                    .saveCloudLink(
+                        "phone-node",
+                        "account",
+                        "https://logdate.test",
+                        LinkWire.encodeKey(ByteArray(32) { 2 }),
+                    )
                 NetworkSaverState(false, NetworkConnectionType.WIFI)
             }
             assertClosed()

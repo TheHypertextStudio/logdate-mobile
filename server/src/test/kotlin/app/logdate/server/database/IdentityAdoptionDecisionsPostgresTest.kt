@@ -104,7 +104,9 @@ class IdentityAdoptionDecisionsPostgresTest {
             assertTrue(repository.authorize(id, operation, challenge, now))
             assertFalse(repository.authorize(id, operation, challenge, now + 300.seconds))
             assertNull(repository.get(id, operation, now + 300.seconds))
-            assertNull(repository.consume(id, operation, now + 300.seconds) { error("Expired decision reached mutation") })
+            assertNull(
+                repository.consume(id, operation, now + 300.seconds) { error("Expired decision reached mutation") },
+            )
         }
 
     @Test
@@ -237,14 +239,25 @@ class IdentityAdoptionDecisionsPostgresTest {
     fun aRealForeignCredentialCannotAuthorizeTheOwnersDecision() =
         fixture {
             val web = webAuthn()
-            val ownerKey = PasskeyTestAuthenticator().also { it.registerWith(web, operation.binding.accountId, "synthetic") }
+            val ownerKey =
+                PasskeyTestAuthenticator().also { it.registerWith(web, operation.binding.accountId, "synthetic") }
             val foreign = createTestAccount(Uuid.random().toJavaUUID(), "did:web:foreign.example")
             val foreignKey = PasskeyTestAuthenticator().also { it.registerWith(web, foreign.id, "foreign") }
             val service = proofs(web)
             val started = assertNotNull(service.begin(operation))
             val challenge = started.options.challenge
-            assertNull(service.authorize(operation, started.decisionId, PasskeyStepUpProof(challenge, foreignKey.assert(challenge))))
-            assertNull(service.authorize(operation, started.decisionId, PasskeyStepUpProof(challenge, ownerKey.assert(challenge))))
+            assertNull(
+                service
+                    .authorize(
+                        operation,
+                        started.decisionId,
+                        PasskeyStepUpProof(challenge, foreignKey.assert(challenge)),
+                    ),
+            )
+            assertNull(
+                service
+                    .authorize(operation, started.decisionId, PasskeyStepUpProof(challenge, ownerKey.assert(challenge))),
+            )
             assertNull(assertNotNull(repository.get(started.decisionId, operation, now)).authorizedAt)
         }
 
@@ -256,9 +269,13 @@ class IdentityAdoptionDecisionsPostgresTest {
             val service = proofs(web)
             val started = assertNotNull(service.begin(operation))
             val ordinary = web.generateStepUpOptions(operation.binding.accountId).challenge
-            assertNull(service.authorize(operation, started.decisionId, PasskeyStepUpProof(ordinary, key.assert(ordinary))))
+            assertNull(
+                service.authorize(operation, started.decisionId, PasskeyStepUpProof(ordinary, key.assert(ordinary))),
+            )
             val challenge = started.options.challenge
-            assertNotNull(service.authorize(operation, started.decisionId, PasskeyStepUpProof(challenge, key.assert(challenge))))
+            assertNotNull(
+                service.authorize(operation, started.decisionId, PasskeyStepUpProof(challenge, key.assert(challenge))),
+            )
         }
 
     @Test
@@ -276,7 +293,9 @@ class IdentityAdoptionDecisionsPostgresTest {
             val genesis = history.listByAccountId(operation.binding.accountId).single()
             assertTrue(history.markPublicationAttempted(genesis.id))
             assertFalse(repository.authorize(id, operation, challenge, now))
-            assertNull(repository.consume(id, operation, now) { error("Publication history reached adoption mutation") })
+            assertNull(
+                repository.consume(id, operation, now) { error("Publication history reached adoption mutation") },
+            )
         }
 
     @Test
@@ -381,10 +400,12 @@ class IdentityAdoptionDecisionsPostgresTest {
                     check(it.executeUpdate() == 1)
                 }
             }
-            val binding = IdentityAdoptionBinding(owner.id, requireNotNull(owner.did), "did:web:target.example", "device-a", 0)
+            val binding =
+                IdentityAdoptionBinding(owner.id, requireNotNull(owner.did), "did:web:target.example", "device-a", 0)
             val operation =
                 assertNotNull(
-                    (PostgreSQLIdentityAdoptionRepository(source).begin(binding, now) as? IdentityAdoptionOutcome.Accepted)?.value,
+                    (PostgreSQLIdentityAdoptionRepository(source).begin(binding, now) as? IdentityAdoptionOutcome.Accepted)
+                        ?.value,
                 )
             Fixture(source, operation).block()
         }
@@ -415,9 +436,11 @@ class IdentityAdoptionDecisionsPostgresTest {
                 },
             )
 
-        suspend fun decision(): IdentityAdoptionDecision = assertNotNull(repository.create(id, operation, challenge, now))
+        suspend fun decision(): IdentityAdoptionDecision =
+            assertNotNull(repository.create(id, operation, challenge, now))
 
-        suspend fun ownerName(): String = assertNotNull(PostgreSQLAccountRepository().findById(operation.binding.accountId)).displayName
+        suspend fun ownerName(): String =
+            assertNotNull(PostgreSQLAccountRepository().findById(operation.binding.accountId)).displayName
 
         fun changeName(
             connection: Connection,

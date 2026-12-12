@@ -76,7 +76,9 @@ class PlaybackSessionCommandsTest {
         val mediaController = mediaController()
         var available = false
 
-        runOnMainSync { available = mediaController.isSessionCommandAvailable(PlaybackSessionCommands.SET_SKIP_SILENCE) }
+        runOnMainSync {
+            available = mediaController.isSessionCommandAvailable(PlaybackSessionCommands.SET_SKIP_SILENCE)
+        }
 
         assertTrue(available)
     }
@@ -86,7 +88,9 @@ class PlaybackSessionCommandsTest {
         val mediaController = mediaController()
         lateinit var result: ListenableFuture<SessionResult>
 
-        runOnMainSync { result = mediaController.sendCustomCommand(PlaybackSessionCommands.SET_SKIP_SILENCE, Bundle.EMPTY) }
+        runOnMainSync {
+            result = mediaController.sendCustomCommand(PlaybackSessionCommands.SET_SKIP_SILENCE, Bundle.EMPTY)
+        }
 
         assertEquals(SessionResult.RESULT_ERROR_BAD_VALUE, result.get(TIMEOUT_SECONDS, TimeUnit.SECONDS).resultCode)
     }

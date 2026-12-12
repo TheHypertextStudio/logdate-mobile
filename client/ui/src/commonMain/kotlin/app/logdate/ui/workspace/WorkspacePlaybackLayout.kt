@@ -57,8 +57,12 @@ fun WorkspacePlaybackLayout(
                     WindowInsets(
                         left = (origin.x + focusBounds.x).roundToPx().coerceAtLeast(0),
                         top = (origin.y + focusBounds.y).roundToPx().coerceAtLeast(0),
-                        right = (window.width - (origin.x + focusBounds.x + focusBounds.width).roundToPx()).coerceAtLeast(0),
-                        bottom = (window.height - (origin.y + focusBounds.y + focusBounds.height).roundToPx()).coerceAtLeast(0),
+                        right =
+                            (window.width - (origin.x + focusBounds.x + focusBounds.width).roundToPx())
+                                .coerceAtLeast(0),
+                        bottom =
+                            (window.height - (origin.y + focusBounds.y + focusBounds.height).roundToPx())
+                                .coerceAtLeast(0),
                     )
                 }
             CompositionLocalProvider(LocalWorkspacePlaybackInsets provides WindowInsets.safeDrawing.exclude(outside)) {

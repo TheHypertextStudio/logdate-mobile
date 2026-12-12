@@ -45,7 +45,8 @@ class AccountKeyUnlockCoordinatorTest {
                     .seal(owner, "AQ", secret, ByteArray(32) { 8 }, ByteArray(32) { 9 })
             val remote = EnvelopeRemote().apply { ciphertext = Base64.encode(sealed) }
             assertFailsWith<IllegalStateException> {
-                coordinator(remote, local).unlockOrProvision("https://server/api/v1", owner, "access", "AQ", secret, false)
+                coordinator(remote, local)
+                    .unlockOrProvision("https://server/api/v1", owner, "access", "AQ", secret, false)
             }
             assertContentEquals(retained.key, portable.key)
             assertFalse(local.identity.hasIdentityKey())
@@ -214,7 +215,8 @@ class AccountKeyUnlockCoordinatorTest {
                 ).seal(owner, "AQ", ByteArray(32), ByteArray(32) { 2 }, ByteArray(32) { 3 })
             val remote = EnvelopeRemote().apply { ciphertext = Base64.encode(sealed) }
             assertFailsWith<IllegalArgumentException> {
-                coordinator(remote, local).unlockOrProvision("https://server/api/v1", owner, "access", "AQ", ByteArray(32), false)
+                coordinator(remote, local)
+                    .unlockOrProvision("https://server/api/v1", owner, "access", "AQ", ByteArray(32), false)
             }
             assertFalse(local.identity.hasIdentityKey())
             assertContentEquals(ByteArray(32) { 1 }, local.media.getOrCreateKey())
@@ -263,7 +265,12 @@ class AccountKeyUnlockCoordinatorTest {
     private fun coordinator(
         remote: EnvelopeRemote,
         local: LocalKeys,
-    ) = AccountKeyUnlockCoordinator(remote, AccountKeyEnvelopeCipher(DesktopCryptoManager()), local.identity, local.media)
+    ) = AccountKeyUnlockCoordinator(
+        remote,
+        AccountKeyEnvelopeCipher(DesktopCryptoManager()),
+        local.identity,
+        local.media,
+    )
 
     private class LocalKeys(
         val identity: IdentityKeyManager,

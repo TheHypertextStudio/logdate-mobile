@@ -65,7 +65,14 @@ internal class NativeMediaRecovery(
                     reference,
                 )
             ) {
-                inbox.enqueueNativeMedia(type, note.uid.toString(), note.lastUpdated.toEpochMilliseconds(), reference, scope)
+                inbox
+                    .enqueueNativeMedia(
+                        type,
+                        note.uid.toString(),
+                        note.lastUpdated.toEpochMilliseconds(),
+                        reference,
+                        scope,
+                    )
             }
         }
         for (row in inbox.pending(type, scope)) {
@@ -86,9 +93,13 @@ internal class NativeMediaRecovery(
                         transactions.withTransaction {
                             val current = notes.getNoteById(id)
                             if (current?.mediaRefOrNull() == row.payload && current.type == original.type) {
-                                val syncable = notes as? SyncableJournalNotesRepository ?: error("Sync note repository unavailable")
+                                val syncable =
+                                    notes as? SyncableJournalNotesRepository
+                                        ?: error("Sync note repository unavailable")
                                 syncable.updateMediaRef(id, requireNotNull(result.note.mediaRefOrNull()))
-                                result.mapping?.let { refs.upsert(it.copy(ownerId = scope.owner, serverOrigin = scope.origin)) }
+                                result.mapping?.let {
+                                    refs.upsert(it.copy(ownerId = scope.owner, serverOrigin = scope.origin))
+                                }
                                 inbox.applied(type, row.entityId, row.version, scope)
                             }
                         }
@@ -129,7 +140,14 @@ internal class NativeMediaRecovery(
                     }
                 }
             if (references.any { isMissingLocal(it) }) {
-                inbox.enqueueNativeMedia(type, draft.id.toString(), draft.lastModifiedAt.toEpochMilliseconds(), "draft", scope)
+                inbox
+                    .enqueueNativeMedia(
+                        type,
+                        draft.id.toString(),
+                        draft.lastModifiedAt.toEpochMilliseconds(),
+                        "draft",
+                        scope,
+                    )
             }
         }
     }
@@ -191,7 +209,8 @@ internal class NativeMediaRecovery(
                 return@withTransaction
             }
             val currentDraft = drafts.getDraftForRestore(id) ?: return@withTransaction
-            val draftToPersist = resolveDraftAfterHydration(original, currentDraft, updated, mappings) ?: return@withTransaction
+            val draftToPersist =
+                resolveDraftAfterHydration(original, currentDraft, updated, mappings) ?: return@withTransaction
             mappings.forEach { mapping ->
                 if (scope != inbox.currentScope()) return@withTransaction
                 refs.upsertDraftAsset(
@@ -208,8 +227,14 @@ internal class NativeMediaRecovery(
                 return@withTransaction
             }
             when (result) {
-                is DraftMediaHydrationResult.Available -> inbox.applied(type, row.entityId, row.version, scope)
-                is DraftMediaHydrationResult.Pending -> inbox.failed(type, row.entityId, result.reason.name, row.version, scope)
+                is DraftMediaHydrationResult.Available -> {
+                    inbox.applied(type, row.entityId, row.version, scope)
+                }
+
+                is DraftMediaHydrationResult.Pending -> {
+                    inbox
+                        .failed(type, row.entityId, result.reason.name, row.version, scope)
+                }
             }
         }
     }
@@ -225,7 +250,8 @@ internal class NativeMediaRecovery(
             mappings.isEmpty() ||
             mappings.any { mapping ->
                 val originalReference = attachmentReference(original, mapping.blockId, mapping.kind)
-                originalReference.isNullOrBlank() || originalReference != attachmentReference(current, mapping.blockId, mapping.kind)
+                originalReference.isNullOrBlank() ||
+                    originalReference != attachmentReference(current, mapping.blockId, mapping.kind)
             }
         ) {
             return null

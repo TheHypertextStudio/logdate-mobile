@@ -75,7 +75,10 @@ class NativeJournalStagedCompletionTest {
                 override fun getDatabasePath(name: String): File = File(database.parentFile, name)
             }
         val inventory =
-            NativeJournalMediaInventory(1, listOf(NativeJournalMediaInventory.Entry("files/audio_notes/original", 12, "a".repeat(64))))
+            NativeJournalMediaInventory(
+                1,
+                listOf(NativeJournalMediaInventory.Entry("files/audio_notes/original", 12, "a".repeat(64))),
+            )
         val inventoryFile = File(root, "inventory").apply { writeText(Json.encodeToString(inventory)) }
 
         init {
@@ -107,7 +110,9 @@ class NativeJournalStagedCompletionTest {
         }
 
         fun capture(file: File) {
-            file.inputStream().use { NativeJournalReplayCustody(context).capture(NATIVE_MEDIA_INVENTORY_PATH, file.length(), it) }
+            file.inputStream().use {
+                NativeJournalReplayCustody(context).capture(NATIVE_MEDIA_INVENTORY_PATH, file.length(), it)
+            }
         }
     }
 }

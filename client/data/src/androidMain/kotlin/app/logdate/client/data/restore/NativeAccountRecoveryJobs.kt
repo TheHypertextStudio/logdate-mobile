@@ -66,8 +66,10 @@ internal fun scheduleNativeAccountRecovery(
         } else {
             val job =
                 JobInfo
-                    .Builder(NATIVE_ACCOUNT_RECOVERY_JOB, ComponentName(context, NativeAccountRecoveryJobService::class.java))
-                    .setPersisted(true)
+                    .Builder(
+                        NATIVE_ACCOUNT_RECOVERY_JOB,
+                        ComponentName(context, NativeAccountRecoveryJobService::class.java),
+                    ).setPersisted(true)
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                     .setBackoffCriteria(30_000, JobInfo.BACKOFF_POLICY_EXPONENTIAL)
                     .setExtras(PersistableBundle().apply { putString("request", payload) })
@@ -162,7 +164,11 @@ class NativeAccountRecoveryJobService : JobService() {
             if (!getSystemService(UserManager::class.java).isUserUnlocked) return@coroutineScope true
             val detector = PostRestoreDetector(this@NativeAccountRecoveryJobService)
             if (!detector.isNativeRestoreDeliveryComplete()) {
-                completeNativeAccountRecoveryDelivery(this@NativeAccountRecoveryJobService, request.delivery, request.generation)
+                completeNativeAccountRecoveryDelivery(
+                    this@NativeAccountRecoveryJobService,
+                    request.delivery,
+                    request.generation,
+                )
             }
             if (!deliveryCurrent(detector, request)) return@coroutineScope false
             val preferences = createAndroidMainDataStore(this@NativeAccountRecoveryJobService)

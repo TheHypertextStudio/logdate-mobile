@@ -81,7 +81,9 @@ class SpaceUploadTest {
             )
 
             device.edit(
-                device.journal(journal.id)!!.copy(title = "Edited on the phone", lastUpdated = Instant.parse("2026-10-02T12:00:00Z")),
+                device
+                    .journal(journal.id)!!
+                    .copy(title = "Edited on the phone", lastUpdated = Instant.parse("2026-10-02T12:00:00Z")),
             )
             val result = device.manager.uploadPendingChanges()
 
@@ -109,7 +111,9 @@ class SpaceUploadTest {
             )
 
             device.edit(
-                device.journal(journal.id)!!.copy(title = "Edited on the phone", lastUpdated = Instant.parse("2026-10-03T12:00:00Z")),
+                device
+                    .journal(journal.id)!!
+                    .copy(title = "Edited on the phone", lastUpdated = Instant.parse("2026-10-03T12:00:00Z")),
             )
             val result = device.manager.uploadPendingChanges()
 
@@ -198,7 +202,10 @@ class SpaceUploadTest {
             assertTrue(result.errors.all { it.retryable }, result.errors.toString())
             assertEquals(1, home.tokensSeen.size, "Only the refused request was sent")
             val next = assertNotNull(device.retrySchedule.nextAttemptAt(EntityType.JOURNAL, journal.id.toString()))
-            assertTrue(next >= (Clock.System.now() + 590.seconds).toEpochMilliseconds(), "Retried before the server's Retry-After")
+            assertTrue(
+                next >= (Clock.System.now() + 590.seconds).toEpochMilliseconds(),
+                "Retried before the server's Retry-After",
+            )
             assertEquals(2, device.pendingJournals().size)
             assertEquals(1, device.pendingNotes().size)
 
@@ -241,7 +248,10 @@ class SpaceUploadTest {
             val result = device.manager.uploadPendingChanges()
 
             assertFalse(result.success)
-            assertTrue(result.errors.isNotEmpty() && result.errors.all { "DID" in it.message }, result.errors.toString())
+            assertTrue(
+                result.errors.isNotEmpty() && result.errors.all { "DID" in it.message },
+                result.errors.toString(),
+            )
             assertEquals(1, device.pendingJournals().size)
         }
 

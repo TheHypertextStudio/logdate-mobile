@@ -177,7 +177,8 @@ class PostgreSQLPasskeyRepository : PasskeyRepository {
             isActive = this[PasskeysTable.isActive],
         )
 
-    private fun encodeByteArray(bytes: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+    private fun encodeByteArray(bytes: ByteArray): String =
+        Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
 
     private fun decodeByteArray(value: String): ByteArray =
         runCatching { Base64.getUrlDecoder().decode(value) }.getOrElse { value.toByteArray() }

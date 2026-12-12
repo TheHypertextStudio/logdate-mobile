@@ -67,7 +67,14 @@ class WatchSyncScheduler(
                 }
 
                 is NoteSchedule.Ledger -> {
-                    val collections = if (connected) earliestAttemptAt(UPLOADED_TYPES.filterNot { it == EntityType.NOTE }) else null
+                    val collections =
+                        if (connected) {
+                            earliestAttemptAt(
+                                UPLOADED_TYPES.filterNot { it == EntityType.NOTE },
+                            )
+                        } else {
+                            null
+                        }
                     listOfNotNull(notes.dueAt, collections).minOrNull()
                 }
             } ?: return

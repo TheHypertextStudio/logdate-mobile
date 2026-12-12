@@ -23,7 +23,8 @@ internal class RepoBackedLogDateMomentsRepository(
     private val repoDidFor: suspend (UUID) -> AtprotoDid,
     private val mutations: JournalMergeStore,
 ) : LogDateMomentsRepository {
-    private val repoEngine = DefaultRepoEngine(blockStore, signer = HostedRepoCommitSigner(accountRepository, signingKeyService))
+    private val repoEngine =
+        DefaultRepoEngine(blockStore, signer = HostedRepoCommitSigner(accountRepository, signingKeyService))
     private val transaction = blockStore as? RepoWriteTransaction ?: RepoWriteTransaction.Direct
     private val conditionalWriter = RepoConditionalWriter(repoEngine, metadataStore, transaction)
 
@@ -35,7 +36,11 @@ internal class RepoBackedLogDateMomentsRepository(
     ): MomentUpdateResult =
         mutations.withAccountLock(userId) {
             val existing = readMoment(userId, id) ?: return@withAccountLock MomentUpdateResult.Missing
-            if (expectedVersion != null && existing.version != expectedVersion) return@withAccountLock MomentUpdateResult.Conflict
+            if (expectedVersion != null &&
+                existing.version != expectedVersion
+            ) {
+                return@withAccountLock MomentUpdateResult.Conflict
+            }
             val changed = transform(existing)
             require(changed.id == id) { "A moment patch cannot change its identity" }
             MomentUpdateResult.Updated(transaction.write(userId) { writeMoment(userId, changed) })
@@ -44,7 +49,8 @@ internal class RepoBackedLogDateMomentsRepository(
     override suspend fun momentState(
         userId: UUID,
         id: String,
-    ): LogDateRecordState = mutations.withAccountLock(userId) { conditionalWriter.state(userId, LogDateCollectionKind.MOMENT, id) }
+    ): LogDateRecordState =
+        mutations.withAccountLock(userId) { conditionalWriter.state(userId, LogDateCollectionKind.MOMENT, id) }
 
     override suspend fun upsertMoment(
         userId: UUID,
@@ -55,7 +61,8 @@ internal class RepoBackedLogDateMomentsRepository(
         userId: UUID,
         moment: LogDateMoment,
         respectTombstones: Boolean,
-    ): ConditionalCreate<LogDateMoment> = mutations.withAccountLock(userId) { createMoment(userId, moment, respectTombstones) }
+    ): ConditionalCreate<LogDateMoment> =
+        mutations.withAccountLock(userId) { createMoment(userId, moment, respectTombstones) }
 
     override suspend fun getMoment(
         userId: UUID,
@@ -74,7 +81,8 @@ internal class RepoBackedLogDateMomentsRepository(
         userId: UUID,
         since: Long,
         limit: Int,
-    ): LogDateChangeSet<LogDateMoment, LogDateMomentDeletion> = mutations.withAccountLock(userId) { readChanges(userId, since, limit) }
+    ): LogDateChangeSet<LogDateMoment, LogDateMomentDeletion> =
+        mutations.withAccountLock(userId) { readChanges(userId, since, limit) }
 
     private suspend fun writeMoment(
         userId: UUID,
@@ -141,7 +149,10 @@ internal class RepoBackedLogDateMomentsRepository(
                 records.zip(metadata.changes).mapNotNull { (record, change) ->
                     record?.value?.toLogDateMoment(RecordKey.require(change.recordKey), change.version)
                 },
-            deletions = metadata.deletions.map { LogDateMomentDeletion(it.recordKey, requireNotNull(it.deletedAt), it.version) },
+            deletions =
+                metadata.deletions.map {
+                    LogDateMomentDeletion(it.recordKey, requireNotNull(it.deletedAt), it.version)
+                },
             lastTimestamp = metadata.lastTimestamp,
             hasMore = metadata.hasMore,
         )

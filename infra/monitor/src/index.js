@@ -12,7 +12,8 @@ export default {
     const beat = url.pathname.match(/^\/heartbeat\/([\w.-]{1,64})$/);
     if (beat && request.method === 'POST') {
       if (!authorized(request, env)) return new Response('unauthorized\n', { status: 401 });
-      if (!expectedSources(env).includes(beat[1])) return new Response('unknown source\n', { status: 404 });
+      if (!expectedSources(env).includes(beat[1]))
+        return new Response('unknown source\n', { status: 404 });
       const parsed = parseHeartbeat(await request.json().catch(() => null));
       if (!parsed) return new Response('malformed heartbeat\n', { status: 400 });
       await env.STATE.put(`heartbeat:${beat[1]}`, JSON.stringify({ at: Date.now(), ...parsed }));
@@ -28,8 +29,14 @@ export default {
     }
     if (url.pathname === '/test-alert' && request.method === 'POST') {
       if (!authorized(request, env)) return new Response('unauthorized\n', { status: 401 });
-      const sent = await send(env, { id: 'test', kind: 'firing', summary: 'Test alert from the LogDate monitor' });
-      return new Response(sent ? 'sent\n' : 'ntfy did not accept the alert; see the Worker log\n', { status: sent ? 200 : 502 });
+      const sent = await send(env, {
+        id: 'test',
+        kind: 'firing',
+        summary: 'Test alert from the LogDate monitor',
+      });
+      return new Response(sent ? 'sent\n' : 'ntfy did not accept the alert; see the Worker log\n', {
+        status: sent ? 200 : 502,
+      });
     }
     return new Response('not found\n', { status: 404 });
   },
@@ -76,7 +83,11 @@ async function probe(target) {
     }
     return { name: target.name, ok: true, detail: '' };
   } catch (error) {
-    return { name: target.name, ok: false, detail: error.name === 'TimeoutError' ? 'no answer in 15 s' : String(error.message ?? error) };
+    return {
+      name: target.name,
+      ok: false,
+      detail: error.name === 'TimeoutError' ? 'no answer in 15 s' : String(error.message ?? error),
+    };
   }
 }
 
@@ -86,7 +97,11 @@ async function send(env, message) {
     console.error(`NTFY_TOPIC is not set; cannot send ${message.id}`);
     return false;
   }
-  const title = { firing: 'LogDate alert', reminder: 'LogDate still down', resolved: 'LogDate recovered' }[message.kind];
+  const title = {
+    firing: 'LogDate alert',
+    reminder: 'LogDate still down',
+    resolved: 'LogDate recovered',
+  }[message.kind];
   try {
     const response = await fetch(`${env.NTFY_SERVER ?? 'https://ntfy.sh'}/${env.NTFY_TOPIC}`, {
       method: 'POST',

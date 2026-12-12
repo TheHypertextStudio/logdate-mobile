@@ -117,7 +117,8 @@ interface JournalNotesRepository {
     /**
      * Fast existence check for older notes before a timestamp.
      */
-    suspend fun hasNotesBefore(beforeExclusive: Instant): Boolean = getNotesBefore(beforeExclusive, limit = 1).isNotEmpty()
+    suspend fun hasNotesBefore(beforeExclusive: Instant): Boolean =
+        getNotesBefore(beforeExclusive, limit = 1).isNotEmpty()
 
     /**
      * Returns the subset of [paths] that at least one note still references.
@@ -166,7 +167,8 @@ interface JournalNotesRepository {
      * but none of its content. The default derives it from [allNotesObserved]; implementations
      * backed by a database should read the creation column directly instead.
      */
-    fun observeEntryTimestamps(): Flow<List<Instant>> = allNotesObserved.map { notes -> notes.map { it.creationTimestamp } }
+    fun observeEntryTimestamps(): Flow<List<Instant>> =
+        allNotesObserved.map { notes -> notes.map { it.creationTimestamp } }
 
     /**
      * Fetches a specific note by its ID. Used for loading entries for editing in new windows.

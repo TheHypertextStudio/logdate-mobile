@@ -75,14 +75,18 @@ class MediaUploadReceiptClientServerE2ETest {
                             val committed = actual.uploadMedia(accessToken, counted)
                             if (committed.isSuccess && loseResponse) {
                                 loseResponse = false
-                                return Result.failure(IOException("Synthetic acknowledgement loss after real server commit"))
+                                return Result
+                                    .failure(IOException("Synthetic acknowledgement loss after real server commit"))
                             }
                             return committed
                         }
                     }
                 val key = ByteArray(32) { (it + 1).toByte() }
                 val original = ByteArray(128 * 1024) { (it % 251).toByte() }
-                val file = MediaFileSource("synthetic.jpg", "image/jpeg", original.size.toLong()) { Buffer().apply { write(original) } }
+                val file =
+                    MediaFileSource("synthetic.jpg", "image/jpeg", original.size.toLong()) {
+                        Buffer().apply { write(original) }
+                    }
                 val content = Uuid.random()
 
                 fun client() =

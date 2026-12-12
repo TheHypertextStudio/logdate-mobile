@@ -118,7 +118,8 @@ class DraftDeletionOwnerAdoptionTest {
                 f.put("editor_drafts_anonymous", setOf(id))
                 val owner =
                     object : app.logdate.client.device.identity.CanonicalOwnerProvider by f.owner {
-                        override suspend fun adoptRemoteOwnerIfUninitialized(remoteOwnerId: String): Boolean = error("stop before binding")
+                        override suspend fun adoptRemoteOwnerIfUninitialized(remoteOwnerId: String): Boolean =
+                            error("stop before binding")
                     }
                 assertFailsWith<IllegalStateException> { f.adoption(owner = owner).adopt(ACCOUNT) }
                 assertFalse(f.adoption().adopt(OTHER))
@@ -141,7 +142,11 @@ class DraftDeletionOwnerAdoptionTest {
                             key: String,
                             value: String,
                         ) {
-                            if (fail && key == "identity.completed_history_owner_adoption.v1") error("receipt commit interrupted")
+                            if (fail &&
+                                key == "identity.completed_history_owner_adoption.v1"
+                            ) {
+                                error("receipt commit interrupted")
+                            }
                             f.storage.putString(key, value)
                         }
                     }
@@ -191,7 +196,9 @@ class DraftDeletionOwnerAdoptionTest {
                 var bound = false
                 for (target in listOf(ACCOUNT, f.old)) {
                     assertFailsWith<IllegalStateException> {
-                        DraftDeletionOwnerAdoption(f.storage).transfer(f.old, target, ORIGIN, "proof", "stale") { bound = true }
+                        DraftDeletionOwnerAdoption(f.storage).transfer(f.old, target, ORIGIN, "proof", "stale") {
+                            bound = true
+                        }
                     }
                     assertFalse(bound)
                 }
@@ -202,7 +209,9 @@ class DraftDeletionOwnerAdoptionTest {
         val path = Files.createTempDirectory("draft-deletion-adoption")
         val job = SupervisorJob()
         val scope = CoroutineScope(Dispatchers.IO + job)
-        val backend = PreferenceDataStoreFactory.create(scope = scope, produceFile = { path.resolve("state.preferences_pb").toFile() })
+        val backend =
+            PreferenceDataStoreFactory
+                .create(scope = scope, produceFile = { path.resolve("state.preferences_pb").toFile() })
         try {
             val storage = DataStoreKeyValueStorage(backend)
             val owner = DefaultCanonicalOwnerProvider(storage)

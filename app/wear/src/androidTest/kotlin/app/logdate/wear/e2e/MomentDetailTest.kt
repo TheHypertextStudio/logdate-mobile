@@ -57,7 +57,8 @@ class MomentDetailTest {
             transcription = "Walked to the lake",
             location = NoteLocation(place = NotePlace(Uuid.random(), "Golden Gate Park", 37.77, -122.45)),
         )
-    private val text = JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "Coffee before anyone else was up")
+    private val text =
+        JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "Coffee before anyone else was up")
 
     @Test
     fun a_voice_moment_opens_on_its_player() {
@@ -182,7 +183,10 @@ class MomentDetailTest {
     @Test
     fun no_output_offers_the_picker_on_the_player() {
         var picks = 0
-        show(ready(voice, PlaybackState.Failed(voice.uid, PlaybackFailure.NO_OUTPUT)), MomentActions(onPlayOn = { picks++ }))
+        show(
+            ready(voice, PlaybackState.Failed(voice.uid, PlaybackFailure.NO_OUTPUT)),
+            MomentActions(onPlayOn = { picks++ }),
+        )
 
         composeRule.onNodeWithTag(MomentTags.CHOOSE_OUTPUT).performClick()
 

@@ -99,7 +99,9 @@ class OnThisDayWidgetConfigActivity : SecureWidgetConfigActivity() {
                 LogDateTheme {
                     WidgetConfigScreen(
                         initialRecallMode = instanceSettings.recallMode(appWidgetId, currentSettings.recallMode),
-                        initialContentTypes = instanceSettings.contentTypes(appWidgetId, currentSettings.widgetContentTypes),
+                        initialContentTypes =
+                            instanceSettings
+                                .contentTypes(appWidgetId, currentSettings.widgetContentTypes),
                         recoveryState = widgetSetupSaveState.collectAsState().value,
                         onManageStorage = ::openWidgetStorageSettings,
                         onSelectionChanged = ::cancelPendingWidgetSetup,
@@ -156,7 +158,11 @@ private fun WidgetConfigScreen(
     var recallModeName by rememberSaveable { mutableStateOf(initialRecallMode.name) }
     val recallMode = RecallMode.entries.firstOrNull { it.name == recallModeName } ?: initialRecallMode
     var contentTypeNames by rememberSaveable { mutableStateOf(initialContentTypes.joinToString(",") { it.name }) }
-    val contentTypes = contentTypeNames.split(',').mapNotNull { name -> WidgetContentType.entries.firstOrNull { it.name == name } }.toSet()
+    val contentTypes =
+        contentTypeNames
+            .split(',')
+            .mapNotNull { name -> WidgetContentType.entries.firstOrNull { it.name == name } }
+            .toSet()
     var previewState by remember { mutableStateOf<OnThisDayWidgetState>(OnThisDayWidgetState.Loading) }
     LaunchedEffect(recallMode, contentTypes) { previewState = previewFor(recallMode, contentTypes) }
     val context = LocalContext.current
@@ -181,8 +187,16 @@ private fun WidgetConfigScreen(
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     for ((mode, label, icon) in listOf(
-                        Triple(RecallMode.ON_THIS_DAY, stringResource(R.string.widget_config_find_on_this_day), Icons.Rounded.AutoAwesome),
-                        Triple(RecallMode.REDISCOVER, stringResource(R.string.widget_config_find_archive), Icons.Rounded.History),
+                        Triple(
+                            RecallMode.ON_THIS_DAY,
+                            stringResource(R.string.widget_config_find_on_this_day),
+                            Icons.Rounded.AutoAwesome,
+                        ),
+                        Triple(
+                            RecallMode.REDISCOVER,
+                            stringResource(R.string.widget_config_find_archive),
+                            Icons.Rounded.History,
+                        ),
                     )) {
                         WidgetSetupChoice(
                             selected = recallMode == mode,
@@ -212,9 +226,21 @@ private fun WidgetConfigScreen(
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     for ((type, label, icon) in listOf(
-                        Triple(WidgetContentType.TEXT, stringResource(R.string.widget_config_show_text), Icons.AutoMirrored.Rounded.Notes),
-                        Triple(WidgetContentType.PHOTOS, stringResource(R.string.widget_config_content_photos), Icons.Rounded.PhotoLibrary),
-                        Triple(WidgetContentType.AUDIO, stringResource(R.string.widget_config_show_audio), Icons.Rounded.Mic),
+                        Triple(
+                            WidgetContentType.TEXT,
+                            stringResource(R.string.widget_config_show_text),
+                            Icons.AutoMirrored.Rounded.Notes,
+                        ),
+                        Triple(
+                            WidgetContentType.PHOTOS,
+                            stringResource(R.string.widget_config_content_photos),
+                            Icons.Rounded.PhotoLibrary,
+                        ),
+                        Triple(
+                            WidgetContentType.AUDIO,
+                            stringResource(R.string.widget_config_show_audio),
+                            Icons.Rounded.Mic,
+                        ),
                     )) {
                         WidgetSetupChoice(
                             selected = type in contentTypes,
@@ -252,7 +278,14 @@ internal fun sampleRotatingMemory(
     return OnThisDayWidgetState.HasMemory(
         dateIso = previousYear.toString(),
         dateFormatted = previousYear.formatForDisplay(context),
-        summary = if (WidgetContentType.PHOTOS in contentTypes) "Milo after the rain" else "We stayed out until the rain stopped",
+        summary =
+            if (WidgetContentType.PHOTOS in
+                contentTypes
+            ) {
+                "Milo after the rain"
+            } else {
+                "We stayed out until the rain stopped"
+            },
         thumbnailUri =
             if (WidgetContentType.PHOTOS in contentTypes) {
                 "android.resource://${context.packageName}/drawable/widget_photo_sample"

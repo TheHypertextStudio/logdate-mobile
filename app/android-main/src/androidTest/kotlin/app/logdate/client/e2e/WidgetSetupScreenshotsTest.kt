@@ -43,7 +43,9 @@ class WidgetSetupScreenshotsTest {
             context.assets.open("sample_note_photo.jpg").use { source ->
                 photoFile.outputStream().use { output -> source.copyTo(output) }
             }
-            val textNote = JournalNote.Text(creationTimestamp = timestamp, lastUpdated = timestamp, content = "We waited out the rain")
+            val textNote =
+                JournalNote
+                    .Text(creationTimestamp = timestamp, lastUpdated = timestamp, content = "We waited out the rain")
             val photoNote =
                 JournalNote.Image(
                     creationTimestamp = timestamp,
@@ -75,11 +77,16 @@ class WidgetSetupScreenshotsTest {
                 device.findObject(By.text("Garden walk with Milo")).click()
                 device.waitForIdle()
                 val selectionDeadline = System.currentTimeMillis() + 5_000L
-                while (device.findObject(By.text("Add widget"))?.isEnabled != true && System.currentTimeMillis() < selectionDeadline) {
+                while (device.findObject(By.text("Add widget"))?.isEnabled != true &&
+                    System.currentTimeMillis() < selectionDeadline
+                ) {
                     Thread.sleep(100)
                 }
                 assertTrue(device.findObject(By.text("Add widget")).isEnabled)
-                assertTrue(device.takeScreenshot(File(outputDir, "pinned-memory-choices-android-${Build.VERSION.SDK_INT}.png")))
+                assertTrue(
+                    device
+                        .takeScreenshot(File(outputDir, "pinned-memory-choices-android-${Build.VERSION.SDK_INT}.png")),
+                )
                 device.findObject(By.text("Add widget")).click()
                 device.waitForIdle()
                 assertEquals(photoNote.uid.toString(), WidgetInstanceSettings(context).chosenNoteId(7100))
@@ -164,7 +171,10 @@ class WidgetSetupScreenshotsTest {
                     device.waitForIdle()
                     Thread.sleep(700)
                     assertTrue(
-                        device.takeScreenshot(File(outputDir, "memories-without-photos-android-${Build.VERSION.SDK_INT}.png")),
+                        device
+                            .takeScreenshot(
+                                File(outputDir, "memories-without-photos-android-${Build.VERSION.SDK_INT}.png"),
+                            ),
                     )
                 }
                 if (name == "fixed-memory-setup") {
@@ -175,7 +185,8 @@ class WidgetSetupScreenshotsTest {
                     for (shape in listOf("Soft", "Circle")) {
                         device.findObject(By.text(shape)).click()
                         device.waitForIdle()
-                        val shapeOutput = File(outputDir, "new-entry-${shape.lowercase()}-setup-android-${Build.VERSION.SDK_INT}.png")
+                        val shapeOutput =
+                            File(outputDir, "new-entry-${shape.lowercase()}-setup-android-${Build.VERSION.SDK_INT}.png")
                         assertTrue(device.takeScreenshot(shapeOutput), "Could not capture $shape shape setup")
                     }
                     device.findObject(By.text("Save")).click()

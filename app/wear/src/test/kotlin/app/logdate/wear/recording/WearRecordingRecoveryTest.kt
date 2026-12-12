@@ -284,7 +284,8 @@ class WearRecordingRecoveryTest {
             try {
                 val recordings = File(root, "audio_notes").apply { mkdirs() }
                 val synced = File(root, SyncedAudioCache.DIRECTORY_NAME).apply { mkdirs() }
-                val pulled = File(synced, "recording_${Uuid.random()}.aac").apply { writeBytes(ByteArray(50_000) { 1 }) }
+                val pulled =
+                    File(synced, "recording_${Uuid.random()}.aac").apply { writeBytes(ByteArray(50_000) { 1 }) }
 
                 val recovered = WearRecordingRecovery(recordings, repository, resolver, remuxer).recover()
 

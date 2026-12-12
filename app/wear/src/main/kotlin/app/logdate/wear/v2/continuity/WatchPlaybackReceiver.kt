@@ -95,7 +95,11 @@ class WatchPlaybackReceiver(
                         }
                     }
                 }
-            WearJson.encodeToBytes(PlaybackHandoffResult.serializer(), PlaybackHandoffResult(accepted = failure == null, failure = failure))
+            WearJson
+                .encodeToBytes(
+                    PlaybackHandoffResult.serializer(),
+                    PlaybackHandoffResult(accepted = failure == null, failure = failure),
+                )
         }
 
     private suspend fun continuePlayback(

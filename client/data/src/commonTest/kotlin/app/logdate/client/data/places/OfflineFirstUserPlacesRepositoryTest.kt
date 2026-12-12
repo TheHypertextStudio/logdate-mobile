@@ -24,9 +24,24 @@ class OfflineFirstUserPlacesRepositoryTest {
             val dao =
                 FakeUserPlaceDao(
                     listOf(
-                        userPlace(id = "00000000-0000-0000-0000-000000000001", name = "Home", latitude = 37.77495, longitude = -122.41945),
-                        userPlace(id = "00000000-0000-0000-0000-000000000002", name = "Coffee", latitude = 37.7752, longitude = -122.4196),
-                        userPlace(id = "00000000-0000-0000-0000-000000000003", name = "Airport", latitude = 37.6213, longitude = -122.3790),
+                        userPlace(
+                            id = "00000000-0000-0000-0000-000000000001",
+                            name = "Home",
+                            latitude = 37.77495,
+                            longitude = -122.41945,
+                        ),
+                        userPlace(
+                            id = "00000000-0000-0000-0000-000000000002",
+                            name = "Coffee",
+                            latitude = 37.7752,
+                            longitude = -122.4196,
+                        ),
+                        userPlace(
+                            id = "00000000-0000-0000-0000-000000000003",
+                            name = "Airport",
+                            latitude = 37.6213,
+                            longitude = -122.3790,
+                        ),
                     ),
                 )
             val repository = OfflineFirstUserPlacesRepository(dao)

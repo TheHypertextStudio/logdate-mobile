@@ -115,7 +115,8 @@ class ActivityPresenter(
     }
 
     private fun ActivityUiState.showing(): Pair<SuggestionKind, Activity>? =
-        suggestion?.let { SuggestionKind.AFTER_ACTIVITY to it.activity } ?: morningStart?.let { SuggestionKind.MORNING_START to it }
+        suggestion?.let { SuggestionKind.AFTER_ACTIVITY to it.activity }
+            ?: morningStart?.let { SuggestionKind.MORNING_START to it }
 
     private fun List<SuggestionOutcome>.closed(
         kind: SuggestionKind,

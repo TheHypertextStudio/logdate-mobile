@@ -18,7 +18,9 @@ internal fun requirePortableCloudBackupKey(
 ) {
     val key = readRetainedDatabasePassphrases(listOf(recoveryKey)).singleOrNull()
     if (!database.exists()) {
-        check(!recoveryKey.exists() || key != null) { "Native cloud backup cannot export an unreadable orphan recovery key" }
+        check(!recoveryKey.exists() || key != null) {
+            "Native cloud backup cannot export an unreadable orphan recovery key"
+        }
         return
     }
     check(Files.isRegularFile(database.toPath(), LinkOption.NOFOLLOW_LINKS) && database.length() > 0) {

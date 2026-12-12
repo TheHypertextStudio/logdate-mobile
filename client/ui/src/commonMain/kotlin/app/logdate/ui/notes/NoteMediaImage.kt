@@ -105,7 +105,13 @@ fun NoteMediaImage(
     // The tonal surface stands in for the media until it loads; once it has, letterboxed or
     // transparent media sits on whatever surface holds it.
     val surface =
-        if (state == NoteMediaLoadState.Ready && !framesUnavailable) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh
+        if (state == NoteMediaLoadState.Ready &&
+            !framesUnavailable
+        ) {
+            Color.Transparent
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        }
     Box(
         modifier
             .background(surface)
@@ -117,9 +123,19 @@ fun NoteMediaImage(
                 },
             ).then(
                 when {
-                    state == NoteMediaLoadState.Loading -> Modifier.semantics { this.contentDescription = loadingLabel }
-                    framesUnavailable && contentDescription != null -> Modifier.semantics { this.contentDescription = contentDescription }
-                    else -> Modifier
+                    state == NoteMediaLoadState.Loading -> {
+                        Modifier.semantics { this.contentDescription = loadingLabel }
+                    }
+
+                    framesUnavailable && contentDescription != null -> {
+                        Modifier.semantics {
+                            this.contentDescription = contentDescription
+                        }
+                    }
+
+                    else -> {
+                        Modifier
+                    }
                 },
             ),
         contentAlignment = Alignment.Center,
@@ -207,7 +223,13 @@ private fun NoteMediaUnavailable(
 ) {
     val message =
         stringResource(
-            if (kind == NoteMediaKind.Video) Res.string.note_block_video_unavailable else Res.string.note_block_photo_unavailable,
+            if (kind ==
+                NoteMediaKind.Video
+            ) {
+                Res.string.note_block_video_unavailable
+            } else {
+                Res.string.note_block_photo_unavailable
+            },
         )
     val icon = if (kind == NoteMediaKind.Video) Icons.Outlined.VideocamOff else Icons.Outlined.BrokenImage
     @StaticBranch(StaticBranchReason.LayoutStructure)

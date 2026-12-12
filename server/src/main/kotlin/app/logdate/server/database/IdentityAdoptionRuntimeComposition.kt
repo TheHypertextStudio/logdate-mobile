@@ -41,7 +41,13 @@ internal fun composeIdentityAdoptionRuntime(
     val media = PostgreSQLIdentityAdoptionPrivateMedia(source, storage, quota, clock, encryption, transfers)
     return IdentityAdoptionRuntime(
         repository,
-        IdentityAdoptionOAuthService(provider, attempts, repository, PostgreSQLIdentityAdoptionBrowserCancellation(source), clock),
+        IdentityAdoptionOAuthService(
+            provider,
+            attempts,
+            repository,
+            PostgreSQLIdentityAdoptionBrowserCancellation(source),
+            clock,
+        ),
         IdentityAdoptionConfirmationService(proofs, decisions, authorizations, origin, clock),
         PostgreSQLIdentityAdoptionLifecycle(source, clock),
         PostgreSQLIdentityAdoptionFinalization(source, quota, clock),

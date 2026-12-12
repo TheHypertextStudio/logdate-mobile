@@ -88,7 +88,10 @@ class IdentityAdoptionRepoWritesPostgresTest {
                 ),
             )
             val result = withAccountWriteOrigin(otherId) { store.writeHead(head.copy(revision = 2)) }
-            assertEquals(IdentityFenceOutcome.CHANGED, assertIs<IdentityWriteRefusedException>(result.exceptionOrNull()).outcome)
+            assertEquals(
+                IdentityFenceOutcome.CHANGED,
+                assertIs<IdentityWriteRefusedException>(result.exceptionOrNull()).outcome,
+            )
             assertOriginal()
         }
 
@@ -110,7 +113,10 @@ class IdentityAdoptionRepoWritesPostgresTest {
                 }
             }
             val stale = withAccountWriteOrigin(owner.id) { store.writeHead(head.copy(revision = 2)) }
-            assertEquals(IdentityFenceOutcome.CHANGED, assertIs<IdentityWriteRefusedException>(stale.exceptionOrNull()).outcome)
+            assertEquals(
+                IdentityFenceOutcome.CHANGED,
+                assertIs<IdentityWriteRefusedException>(stale.exceptionOrNull()).outcome,
+            )
             assertOriginal()
             store.write(id, identityEpoch = 1) { store.writeHead(head.copy(revision = 2)).getOrThrow() }
             assertEquals(2L, store.readHead(repo).getOrThrow()?.revision)
@@ -144,7 +150,9 @@ class IdentityAdoptionRepoWritesPostgresTest {
                 ),
             )
             assertFailsWith<IdentityWriteRefusedException> {
-                store.write(id) { store.write(otherId.toJavaUUID()) { store.writeHead(head.copy(revision = 2)).getOrThrow() } }
+                store.write(id) {
+                    store.write(otherId.toJavaUUID()) { store.writeHead(head.copy(revision = 2)).getOrThrow() }
+                }
             }
             assertOriginal()
         }
@@ -156,7 +164,10 @@ class IdentityAdoptionRepoWritesPostgresTest {
             val forged = store.write(id) { store.writeBlock(repo, RepoBlock(block.cid, "forged".encodeToByteArray())) }
             assertTrue(forged.isFailure)
             assertContentEquals(block.bytes, assertNotNull(store.readBlock(block.cid).getOrThrow()).bytes)
-            assertContentEquals(block.bytes, assertNotNull(PostgreSQLRepoBlockStore().readBlock(block.cid).getOrThrow()).bytes)
+            assertContentEquals(
+                block.bytes,
+                assertNotNull(PostgreSQLRepoBlockStore().readBlock(block.cid).getOrThrow()).bytes,
+            )
         }
 
     @Test
@@ -165,10 +176,12 @@ class IdentityAdoptionRepoWritesPostgresTest {
             coroutineScope {
                 source.connection.use { control ->
                     control.autoCommit = false
-                    control.prepareStatement("SELECT repo_did FROM atproto_repo_heads WHERE repo_did = ? FOR UPDATE").use {
-                        it.setString(1, repo.toString())
-                        it.executeQuery().close()
-                    }
+                    control
+                        .prepareStatement("SELECT repo_did FROM atproto_repo_heads WHERE repo_did = ? FOR UPDATE")
+                        .use {
+                            it.setString(1, repo.toString())
+                            it.executeQuery().close()
+                        }
                     val writer =
                         async(Dispatchers.IO) {
                             runCatching { store.write(id) { store.writeHead(head.copy(revision = 2)).getOrThrow() } }
@@ -227,7 +240,10 @@ class IdentityAdoptionRepoWritesPostgresTest {
                 }
             }
             val result = withAccountWriteOrigin(owner.id) { store.writeHead(head.copy(revision = 2)) }
-            assertEquals(IdentityFenceOutcome.CHANGED, assertIs<IdentityWriteRefusedException>(result.exceptionOrNull()).outcome)
+            assertEquals(
+                IdentityFenceOutcome.CHANGED,
+                assertIs<IdentityWriteRefusedException>(result.exceptionOrNull()).outcome,
+            )
             assertOriginal()
         }
 
@@ -247,7 +263,10 @@ class IdentityAdoptionRepoWritesPostgresTest {
                 }
             }
             val result = withAccountWriteOrigin(owner.id) { store.clearRepo(repo) }
-            assertEquals(IdentityFenceOutcome.CHANGED, assertIs<IdentityWriteRefusedException>(result.exceptionOrNull()).outcome)
+            assertEquals(
+                IdentityFenceOutcome.CHANGED,
+                assertIs<IdentityWriteRefusedException>(result.exceptionOrNull()).outcome,
+            )
             assertOriginal()
         }
 
@@ -255,7 +274,10 @@ class IdentityAdoptionRepoWritesPostgresTest {
         withFixture {
             hold()
             val result = withAccountWriteOrigin(owner.id) { action() }
-            assertEquals(IdentityFenceOutcome.HELD, assertIs<IdentityWriteRefusedException>(result.exceptionOrNull()).outcome)
+            assertEquals(
+                IdentityFenceOutcome.HELD,
+                assertIs<IdentityWriteRefusedException>(result.exceptionOrNull()).outcome,
+            )
             assertOriginal()
         }
 
@@ -299,7 +321,14 @@ class IdentityAdoptionRepoWritesPostgresTest {
                     ),
                 ).value
             assertIs<IdentityAdoptionOutcome.Accepted<*>>(
-                adoption.transition(owner.id, operation.id, operation.revision, IdentityAdoptionPhase.FENCED, Clock.System.now()),
+                adoption
+                    .transition(
+                        owner.id,
+                        operation.id,
+                        operation.revision,
+                        IdentityAdoptionPhase.FENCED,
+                        Clock.System.now(),
+                    ),
             )
         }
 

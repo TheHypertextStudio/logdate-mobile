@@ -38,7 +38,8 @@ class WatchNudgeNotifier(
         openMarks: Int,
     ): Boolean {
         val granted =
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED
         if (!granted) {
             Napier.w("Notifications are off for LogDate on this watch, so the ${reminder.name} reminder was not shown")
             return false
@@ -53,13 +54,19 @@ class WatchNudgeNotifier(
         LogDateNotificationRegistrar(context).registerChannel(CHANNEL)
         val manager = NotificationManagerCompat.from(context)
         val channel = manager.getNotificationChannel(CHANNEL.id)
-        if (!manager.areNotificationsEnabled() || channel?.importance == NotificationManager.IMPORTANCE_NONE) return false
+        if (!manager.areNotificationsEnabled() ||
+            channel?.importance == NotificationManager.IMPORTANCE_NONE
+        ) {
+            return false
+        }
         val body =
             buildString {
                 append(context.getString(reminder.bodyRes))
                 if (openMarks > 0) {
                     append("\n")
-                    append(context.resources.getQuantityString(R.plurals.wear_reminder_open_marks, openMarks, openMarks))
+                    append(
+                        context.resources.getQuantityString(R.plurals.wear_reminder_open_marks, openMarks, openMarks),
+                    )
                 }
             }
         val notification =
@@ -72,8 +79,11 @@ class WatchNudgeNotifier(
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setAutoCancel(true)
                 .setContentIntent(WearLaunchIntents.home(context))
-                .addAction(R.drawable.ic_glyph_record, context.getString(R.string.wear_reminder_record), WearLaunchIntents.record(context))
-                .build()
+                .addAction(
+                    R.drawable.ic_glyph_record,
+                    context.getString(R.string.wear_reminder_record),
+                    WearLaunchIntents.record(context),
+                ).build()
         return try {
             manager.notify(TAG, NOTIFICATION_ID, notification)
             true

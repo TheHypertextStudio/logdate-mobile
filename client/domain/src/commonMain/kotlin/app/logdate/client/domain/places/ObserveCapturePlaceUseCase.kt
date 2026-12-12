@@ -47,7 +47,9 @@ class ObserveCapturePlaceUseCase(
                 Napier.w("Location settings are unreadable; the camera shows no place", it)
                 emit(false)
             }.distinctUntilChanged()
-            .flatMapLatest { allowed -> if (allowed && locationProvider.hasLocationPermission()) places() else emptyFlow() }
+            .flatMapLatest { allowed ->
+                if (allowed && locationProvider.hasLocationPermission()) places() else emptyFlow()
+            }
 
     private fun places(): Flow<CapturePlace> =
         locationProvider.currentLocation

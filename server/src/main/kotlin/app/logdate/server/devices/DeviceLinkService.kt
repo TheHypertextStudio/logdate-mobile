@@ -79,18 +79,32 @@ class DeviceLinkService(
         val now = nowMillis()
         val code = DeviceLinkCode(hashLinkCode(bytes), accountId, now, now + LINK_CODE_LIFETIME_MS)
         return when (repository.createLinkCode(code, LIMITS)) {
-            LinkCodeCreation.CREATED -> DeviceLinkMint.Minted(DeviceLinkCodeResponse(encodeLinkCode(bytes), code.expiresAt))
-            LinkCodeCreation.DEVICE_LIMIT_REACHED -> DeviceLinkMint.DeviceLimitReached
-            LinkCodeCreation.RATE_LIMITED -> DeviceLinkMint.RateLimited
+            LinkCodeCreation.CREATED -> {
+                DeviceLinkMint
+                    .Minted(DeviceLinkCodeResponse(encodeLinkCode(bytes), code.expiresAt))
+            }
+
+            LinkCodeCreation.DEVICE_LIMIT_REACHED -> {
+                DeviceLinkMint.DeviceLimitReached
+            }
+
+            LinkCodeCreation.RATE_LIMITED -> {
+                DeviceLinkMint.RateLimited
+            }
         }
     }
 
     suspend fun redeem(request: DeviceLinkRedeemRequest): DeviceLinkRedemption {
         val bytes = decodeLinkCode(request.code) ?: return DeviceLinkRedemption.InvalidCode
         val deviceName = request.deviceName.trim()
-        if (!isValidDeviceName(deviceName) || !PLATFORM.matches(request.platform)) return DeviceLinkRedemption.InvalidDevice
+        if (!isValidDeviceName(deviceName) ||
+            !PLATFORM.matches(request.platform)
+        ) {
+            return DeviceLinkRedemption.InvalidDevice
+        }
         val now = nowMillis()
-        val newSession = NewDeviceSession(Uuid.random().toJavaUUID(), deviceName, request.platform, now, now + SESSION_LIFETIME_MS)
+        val newSession =
+            NewDeviceSession(Uuid.random().toJavaUUID(), deviceName, request.platform, now, now + SESSION_LIFETIME_MS)
         val session =
             when (val outcome = repository.redeemLinkCode(hashLinkCode(bytes), newSession, LIMITS)) {
                 is LinkCodeRedemption.Redeemed -> outcome.session
@@ -138,7 +152,9 @@ class DeviceLinkService(
     }
 
     suspend fun refresh(claims: AccessTokenClaims): DeviceSessionRefresh {
-        val sessionId = claims.sessionId?.let { runCatching { UUID.fromString(it) }.getOrNull() } ?: return DeviceSessionRefresh.Revoked
+        val sessionId =
+            claims.sessionId?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+                ?: return DeviceSessionRefresh.Revoked
         val now = nowMillis()
         val session =
             repository.find(sessionId)?.takeIf { it.revokedAt == null && it.accountId.toString() == claims.accountId }
@@ -175,7 +191,8 @@ class DeviceLinkService(
         private val PLATFORM = Regex("[a-z][a-z0-9_]{0,31}")
         private val LIMITS = DeviceSessionLimits(MAX_ACTIVE_DEVICES, MAX_LINK_CODES_PER_HOUR, IDLE_DEVICE_AFTER_MS)
 
-        private fun isValidDeviceName(name: String): Boolean = name.length in 1..MAX_DEVICE_NAME_LENGTH && name.none(Char::isISOControl)
+        private fun isValidDeviceName(name: String): Boolean =
+            name.length in 1..MAX_DEVICE_NAME_LENGTH && name.none(Char::isISOControl)
     }
 }
 

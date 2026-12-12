@@ -121,7 +121,8 @@ object OsSurfaceCapture {
 
     /** How long to hold LogDate's icon. A slow launcher must still see the press as a long one. */
     private const val ICON_HOLD_MS = 3_000L
-    private val ANIMATION_SCALES = listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale")
+    private val ANIMATION_SCALES =
+        listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale")
 
     /** `FLAG_ACTIVITY_NEW_TASK` with `FLAG_ACTIVITY_CLEAR_TASK`, so the activity starts over. */
     private const val FLAGS_NEW_CLEARED_TASK = "0x10008000"
@@ -144,7 +145,9 @@ object OsSurfaceCapture {
         get() {
             val path =
                 InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
-                    ?: error("OS surface captures run on a Gradle Managed Device, which supplies additionalTestOutputDir")
+                    ?: error(
+                        "OS surface captures run on a Gradle Managed Device, which supplies additionalTestOutputDir",
+                    )
             return File(path, "os-integration")
         }
 
@@ -298,7 +301,13 @@ object OsSurfaceCapture {
             return block()
         } finally {
             previous.forEach { (key, value) ->
-                if (value.isEmpty() || value == "null") shell("settings delete global $key") else shell("settings put global $key $value")
+                if (value.isEmpty() ||
+                    value == "null"
+                ) {
+                    shell("settings delete global $key")
+                } else {
+                    shell("settings put global $key $value")
+                }
             }
         }
     }
@@ -332,7 +341,10 @@ object OsSurfaceCapture {
     fun recordingPromotionReport(): String {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val notifications = context.getSystemService(NotificationManager::class.java)
-        val recording = notifications.activeNotifications.firstOrNull { it.id == RECORDING_NOTIFICATION_ID }?.notification
+        val recording =
+            notifications.activeNotifications
+                .firstOrNull { it.id == RECORDING_NOTIFICATION_ID }
+                ?.notification
         return buildString {
             appendLine("sdk=${Build.VERSION.SDK_INT}")
             appendLine("recordingNotificationPosted=${recording != null}")
@@ -461,7 +473,9 @@ object OsSurfaceCapture {
      * LogDate's startup has run, so this starts it the way an activity would.
      */
     fun enableFlags(vararg flags: FeatureFlag) {
-        ensureLogDateApplicationStarted(InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as Application)
+        ensureLogDateApplicationStarted(
+            InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as Application,
+        )
         runBlocking {
             val store = GlobalContext.get().get<FeatureFlagStore>()
             flags.forEach { store.setEnabled(it, true) }
@@ -731,9 +745,14 @@ object OsSurfaceCapture {
                 put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
                 put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
             }
-        val uri = checkNotNull(resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)) { "Could not add $name to Downloads" }
+        val uri =
+            checkNotNull(resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)) {
+                "Could not add $name to Downloads"
+            }
         val assets = InstrumentationRegistry.getInstrumentation().targetContext.assets
-        resolver.openOutputStream(uri).use { output -> assets.open("sample_note_photo.jpg").use { it.copyTo(checkNotNull(output)) } }
+        resolver.openOutputStream(uri).use { output ->
+            assets.open("sample_note_photo.jpg").use { it.copyTo(checkNotNull(output)) }
+        }
     }
 
     /**
@@ -812,7 +831,8 @@ object OsSurfaceCapture {
         val steps = (durationMs / TOUCH_FRAME_MS).toInt().coerceAtLeast(1)
         for (step in 1..steps) {
             val fraction = step.toFloat() / steps
-            val point = Point(from.x + ((to.x - from.x) * fraction).toInt(), from.y + ((to.y - from.y) * fraction).toInt())
+            val point =
+                Point(from.x + ((to.x - from.x) * fraction).toInt(), from.y + ((to.y - from.y) * fraction).toInt())
             touch(MotionEvent.ACTION_MOVE, point, downTime)
             Thread.sleep(TOUCH_FRAME_MS)
         }

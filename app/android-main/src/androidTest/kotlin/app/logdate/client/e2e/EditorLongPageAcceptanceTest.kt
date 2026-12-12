@@ -43,7 +43,11 @@ class EditorLongPageAcceptanceTest {
         check(Build.HARDWARE in setOf("ranchu", "goldfish"))
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val device = UiDevice.getInstance(instrumentation)
-        val output = File(checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")), "editor-long-page")
+        val output =
+            File(
+                checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")),
+                "editor-long-page",
+            )
         check(output.mkdirs() || output.isDirectory)
         ensureLogDateApplicationStarted(instrumentation.targetContext.applicationContext as Application)
         val preferences = GlobalContext.get().get<LogdatePreferencesDataSource>()
@@ -81,21 +85,32 @@ class EditorLongPageAcceptanceTest {
                         }
                         compose.onNodeWithTag("editor_text_input").performClick().performTextInput(text)
                         compose.onNodeWithTag("editor_text_input").assertTextContains(text)
-                        if (compose.onAllNodesWithContentDescription("Return to entry").fetchSemanticsNodes().isNotEmpty()) {
+                        if (compose
+                                .onAllNodesWithContentDescription("Return to entry")
+                                .fetchSemanticsNodes()
+                                .isNotEmpty()
+                        ) {
                             compose.onNodeWithContentDescription("Return to entry").performClick()
                         }
                         compose.waitUntil(10_000) {
                             var keyboard = true
                             scenario.onActivity {
                                 keyboard =
-                                    ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+                                    ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(
+                                        WindowInsetsCompat.Type.ime(),
+                                    ) ==
+                                    true
                             }
-                            !keyboard && compose.onAllNodesWithTag("entry_journal_chooser").fetchSemanticsNodes().isNotEmpty()
+                            !keyboard &&
+                                compose.onAllNodesWithTag("entry_journal_chooser").fetchSemanticsNodes().isNotEmpty()
                         }
                         compose.waitForIdle()
                         val longText = compose.onNodeWithTag("editor_text_input").getUnclippedBoundsInRoot()
                         val initialCapture = compose.onNodeWithTag("entry_creation_actions").getUnclippedBoundsInRoot()
-                        assertTrue(longText.bottom > initialCapture.bottom, "Fixture must overflow before any scroll: $longText")
+                        assertTrue(
+                            longText.bottom > initialCapture.bottom,
+                            "Fixture must overflow before any scroll: $longText",
+                        )
                         assertSafeCapture(scenario, "$mode-$name-initial")
                         check(device.takeScreenshot(File(output, "$mode-$name-initial.png")))
                         compose.onNodeWithTag("entry_page_creation").performScrollTo()
@@ -127,7 +142,10 @@ class EditorLongPageAcceptanceTest {
         var statusTop = 0
         scenario.onActivity {
             statusTop =
-                checkNotNull(ViewCompat.getRootWindowInsets(it.window.decorView)).getInsets(WindowInsetsCompat.Type.statusBars()).top
+                checkNotNull(ViewCompat.getRootWindowInsets(it.window.decorView))
+                    .getInsets(
+                        WindowInsetsCompat.Type.statusBars(),
+                    ).top
         }
         check(statusTop > 4) { "The fixture must expose a status strip" }
         val bitmap = checkNotNull(BitmapFactory.decodeFile(screenshot.path))
@@ -165,7 +183,8 @@ class EditorLongPageAcceptanceTest {
             val scale = it.resources.displayMetrics.density
             val insets =
                 checkNotNull(ViewCompat.getRootWindowInsets(view)).getInsets(
-                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime(),
+                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or
+                        WindowInsetsCompat.Type.ime(),
                 )
             left = insets.left / scale
             top = insets.top / scale

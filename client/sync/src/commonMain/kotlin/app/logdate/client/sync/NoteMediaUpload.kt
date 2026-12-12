@@ -61,7 +61,14 @@ internal class NoteMediaUpload(
                     mediaUpload.exceptionOrNull()
                         ?: Exception("Unknown media upload error")
                 if (error is CloudApiException && error.statusCode == 409 && error.errorCode == "DELETION_CONFLICT") {
-                    errors += retryCoordinator.handleUploadConflict(EntityType.NOTE, pending, error, note.syncVersion, note.lastUpdated)
+                    errors +=
+                        retryCoordinator.handleUploadConflict(
+                            EntityType.NOTE,
+                            pending,
+                            error,
+                            note.syncVersion,
+                            note.lastUpdated,
+                        )
                     return null
                 }
                 // This used to `continue` without recording an attempt, so a

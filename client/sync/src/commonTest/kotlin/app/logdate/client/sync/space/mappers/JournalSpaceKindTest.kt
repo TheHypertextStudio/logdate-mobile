@@ -26,7 +26,12 @@ class JournalSpaceKindTest {
     private val created = Instant.parse("2026-10-12T07:41:09Z")
     private val survivor = Uuid.parse("0b8f3c1e-6a2d-4e9f-8c7b-1d2e3f4a5b6c")
     private val journal =
-        Journal(id = Uuid.parse("5b2c0d6e-8f41-4a7b-9c3d-2e1f0a9b8c7d"), title = "Lake trips", created = created, lastUpdated = created)
+        Journal(
+            id = Uuid.parse("5b2c0d6e-8f41-4a7b-9c3d-2e1f0a9b8c7d"),
+            title = "Lake trips",
+            created = created,
+            lastUpdated = created,
+        )
 
     @Test
     fun `a journal is the one record of its kind keyed by its id`() {
@@ -112,7 +117,11 @@ class JournalSpaceKindTest {
     @Test
     fun `the newest change in the space is the journal and its version`() {
         val written = SpacePartChange.Written(journal.id.toString(), SpaceJournal(journal), seq = 8)
-        val changes = SpaceItemChanges<SpaceJournal>(journal.id.toString(), mapOf("app.logdate.journal.journal" to listOf(written)))
+        val changes =
+            SpaceItemChanges<SpaceJournal>(
+                journal.id.toString(),
+                mapOf("app.logdate.journal.journal" to listOf(written)),
+            )
 
         assertEquals(SpaceJournal(journal.copy(syncVersion = 8)), kind.assemble(changes, null))
     }
@@ -160,7 +169,8 @@ class JournalSpaceKindTest {
         override suspend fun resolveJournalId(journalId: Uuid): Uuid =
             pending.firstOrNull { it.sourceId == journalId }?.destinationId ?: journalId
 
-        override suspend fun getJournalById(id: Uuid): Journal? = base.getJournalById(answersWith?.takeIf { id != it } ?: id)
+        override suspend fun getJournalById(id: Uuid): Journal? =
+            base.getJournalById(answersWith?.takeIf { id != it } ?: id)
 
         override suspend fun createFromSync(journal: Journal) {
             createdFromSync += journal.id

@@ -85,7 +85,9 @@ class FoldablePostureLayoutE2ETest {
     }
 
     private fun waitForDayDetail() {
-        composeRule.waitUntil(10_000) { composeRule.onAllNodes(dayDetailExitMatcher).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.waitUntil(10_000) {
+            composeRule.onAllNodes(dayDetailExitMatcher).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     private fun assertReadingActivity(

@@ -109,7 +109,12 @@ internal fun Route.recoveryKeyRoutes(
         ->
         atprotoIdentityService.registerPlcRecoveryKey(account, key)
     }
-    recoveryKeyChangeRoute(routes, "/plc/recovery-key/replace", RecoveryKeyDocs.replacePlcRecoveryKey, "replace the recovery key") {
+    recoveryKeyChangeRoute(
+        routes,
+        "/plc/recovery-key/replace",
+        RecoveryKeyDocs.replacePlcRecoveryKey,
+        "replace the recovery key",
+    ) {
         account,
         key,
         ->
@@ -125,7 +130,8 @@ private class RecoveryKeyRouteContext(
     val identity: AtprotoIdentityService,
     val passkeyStepUp: PasskeyStepUp?,
 ) {
-    suspend fun account(call: ApplicationCall): Account? = resolveIdentityApiAccount(call, accountRepository, tokenService)
+    suspend fun account(call: ApplicationCall): Account? =
+        resolveIdentityApiAccount(call, accountRepository, tokenService)
 }
 
 @OptIn(ExperimentalUuidApi::class)
@@ -250,7 +256,8 @@ private fun Route.completeRecoveryRoute(routes: RecoveryKeyRouteContext) {
                     else -> null
                 }
             if (missing != null) {
-                return@handleRecoveryKeyFailures call.respondIdentityApiError(HttpStatusCode.BadRequest, missing.first, missing.second)
+                return@handleRecoveryKeyFailures call
+                    .respondIdentityApiError(HttpStatusCode.BadRequest, missing.first, missing.second)
             }
             if (!call.recoveryKeysAvailable(routes.identity)) return@handleRecoveryKeyFailures
             if (!call.confirmStepUp(routes.passkeyStepUp, account, request.stepUp)) return@handleRecoveryKeyFailures
@@ -286,9 +293,17 @@ private suspend fun ApplicationCall.handleRecoveryKeyFailures(
     } catch (error: CancellationException) {
         throw error
     } catch (error: IdentityLifecycleValidationException) {
-        respondIdentityApiError(HttpStatusCode.BadRequest, error.code ?: RECOVERY_KEY_INVALID, error.message ?: "Invalid request")
+        respondIdentityApiError(
+            HttpStatusCode.BadRequest,
+            error.code ?: RECOVERY_KEY_INVALID,
+            error.message ?: "Invalid request",
+        )
     } catch (error: IdentityLifecycleConflictException) {
-        respondIdentityApiError(HttpStatusCode.Conflict, error.code ?: RECOVERY_KEY_CONFLICT, error.message ?: "Identity state conflict")
+        respondIdentityApiError(
+            HttpStatusCode.Conflict,
+            error.code ?: RECOVERY_KEY_CONFLICT,
+            error.message ?: "Identity state conflict",
+        )
     } catch (_: IdentityAccountMissingException) {
         respondIdentityApiError(HttpStatusCode.NotFound, "ACCOUNT_NOT_FOUND", "Account not found")
     } catch (error: Exception) {
@@ -320,7 +335,11 @@ private suspend fun ApplicationCall.confirmStepUp(
         return false
     }
     if (proof == null) {
-        respondIdentityApiError(HttpStatusCode.Forbidden, "STEP_UP_REQUIRED", "Confirm this change with a passkey first")
+        respondIdentityApiError(
+            HttpStatusCode.Forbidden,
+            "STEP_UP_REQUIRED",
+            "Confirm this change with a passkey first",
+        )
         return false
     }
     if (!passkeyStepUp.verify(account.id, proof)) {
@@ -333,12 +352,20 @@ private suspend fun ApplicationCall.confirmStepUp(
 /** Answers `409 RECOVERY_KEYS_UNAVAILABLE` before a step-up is spent on a change this server cannot make. */
 private suspend fun ApplicationCall.recoveryKeysAvailable(atprotoIdentityService: AtprotoIdentityService): Boolean {
     if (atprotoIdentityService.config.supportsRecoveryKeys) return true
-    respondIdentityApiError(HttpStatusCode.Conflict, RECOVERY_KEYS_UNAVAILABLE, "Recovery keys are not enabled on this server")
+    respondIdentityApiError(
+        HttpStatusCode.Conflict,
+        RECOVERY_KEYS_UNAVAILABLE,
+        "Recovery keys are not enabled on this server",
+    )
     return false
 }
 
 private suspend fun ApplicationCall.respondStepUpUnavailable() =
-    respondIdentityApiError(HttpStatusCode.Conflict, "STEP_UP_UNAVAILABLE", "This server cannot confirm changes with a passkey")
+    respondIdentityApiError(
+        HttpStatusCode.Conflict,
+        "STEP_UP_UNAVAILABLE",
+        "This server cannot confirm changes with a passkey",
+    )
 
 private const val RECOVERY_KEYS_UNAVAILABLE = "RECOVERY_KEYS_UNAVAILABLE"
 private const val PASSKEY_REQUIRED = "PASSKEY_REQUIRED"

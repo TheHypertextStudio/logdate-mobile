@@ -141,7 +141,8 @@ internal object HistoryMarkerBitmapCache {
         val pipRadius = 7.5f * density
         val pipX = cx + radius * 0.78f
         val pipY = cy - radius * 0.78f
-        canvas.drawCircle(pipX, pipY, pipRadius + 1.2f * density, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = rimColor })
+        canvas
+            .drawCircle(pipX, pipY, pipRadius + 1.2f * density, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = rimColor })
         canvas.drawCircle(
             pipX,
             pipY,
@@ -155,7 +156,13 @@ internal object HistoryMarkerBitmapCache {
                 textSize = 7.5f * density
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             }
-        canvas.drawText("+${memoryCount.coerceAtMost(9)}", pipX, pipY - (pipTextPaint.descent() + pipTextPaint.ascent()) / 2f, pipTextPaint)
+        canvas
+            .drawText(
+                "+${memoryCount.coerceAtMost(9)}",
+                pipX,
+                pipY - (pipTextPaint.descent() + pipTextPaint.ascent()) / 2f,
+                pipTextPaint,
+            )
     }
 
     private fun renderApproximateMarker(

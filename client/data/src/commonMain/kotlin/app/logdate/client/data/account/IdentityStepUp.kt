@@ -37,7 +37,11 @@ internal class PasskeyIdentityStepUp(
         val credentialJson =
             passkeyManager.authenticateWithPasskey(options).getOrElse { error ->
                 if (error is CancellationException) throw error
-                throw IdentityRecoveryException(stepUpFailureFor(error), "The passkey confirmation did not finish", error)
+                throw IdentityRecoveryException(
+                    stepUpFailureFor(error),
+                    "The passkey confirmation did not finish",
+                    error,
+                )
             }
         val credential =
             try {

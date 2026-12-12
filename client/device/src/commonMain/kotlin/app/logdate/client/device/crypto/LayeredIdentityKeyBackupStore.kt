@@ -32,7 +32,8 @@ class LayeredIdentityKeyBackupStore(
 
     override suspend fun hasMediaBackup(): Boolean = primary.hasMediaBackup()
 
-    override suspend fun readMediaIdentity(identityBinding: String): MediaIdentityBackup? = primary.readMediaIdentity(identityBinding)
+    override suspend fun readMediaIdentity(identityBinding: String): MediaIdentityBackup? =
+        primary.readMediaIdentity(identityBinding)
 
     override suspend fun writeMediaIdentity(identity: MediaIdentityBackup) = primary.writeMediaIdentity(identity)
 

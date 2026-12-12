@@ -46,10 +46,25 @@ internal val RecorderState.showsRecordButton: Boolean
 
 internal fun RecorderState.recordButton(): RecordButtonModel =
     when (this) {
-        RecorderState.Ready, RecorderState.TooShort, is RecorderState.Saved, is RecorderState.Failed -> startButton
-        RecorderState.Arming -> waitingButton(morph = 0f, descriptionRes = R.string.wear_today_record)
-        is RecorderState.Live -> waitingButton(lockProgress, R.string.wear_today_recorder_recording)
-        RecorderState.Saving -> waitingButton(morph = 1f, descriptionRes = R.string.wear_today_recorder_saving, enabled = false)
+        RecorderState.Ready, RecorderState.TooShort, is RecorderState.Saved, is RecorderState.Failed -> {
+            startButton
+        }
+
+        RecorderState.Arming -> {
+            waitingButton(morph = 0f, descriptionRes = R.string.wear_today_record)
+        }
+
+        is RecorderState.Live -> {
+            waitingButton(lockProgress, R.string.wear_today_recorder_recording)
+        }
+
+        RecorderState.Saving -> {
+            waitingButton(
+                morph = 1f,
+                descriptionRes = R.string.wear_today_recorder_saving,
+                enabled = false,
+            )
+        }
     }
 
 /** Record while a recording starts, runs as hold to talk, or saves: a touch passes through and a click does nothing. */
@@ -58,7 +73,19 @@ private fun waitingButton(
     @StringRes descriptionRes: Int,
     enabled: Boolean = true,
 ): RecordButtonModel =
-    RecordButtonModel(RecordButtonAction.NONE, armed = false, enabled = enabled, morph = morph, descriptionRes = descriptionRes)
+    RecordButtonModel(
+        RecordButtonAction.NONE,
+        armed = false,
+        enabled = enabled,
+        morph = morph,
+        descriptionRes = descriptionRes,
+    )
 
 private val startButton =
-    RecordButtonModel(RecordButtonAction.START, armed = true, enabled = true, morph = 0f, descriptionRes = R.string.wear_today_record)
+    RecordButtonModel(
+        RecordButtonAction.START,
+        armed = true,
+        enabled = true,
+        morph = 0f,
+        descriptionRes = R.string.wear_today_record,
+    )

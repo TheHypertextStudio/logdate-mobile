@@ -49,7 +49,13 @@ class WindDownTimeResolver(
                 } else {
                     val wake = average(sessions.map { it.endTime.toLocalDateTime(zone).time })
                     val bedtime = average(sessions.map { it.startTime.toLocalDateTime(zone).time })
-                    if (requireKnown && (wake == null || bedtime == null || wake == bedtime)) null else WakingHours.from(wake, bedtime)
+                    if (requireKnown &&
+                        (wake == null || bedtime == null || wake == bedtime)
+                    ) {
+                        null
+                    } else {
+                        WakingHours.from(wake, bedtime)
+                    }
                 }
             }
         } catch (e: CancellationException) {

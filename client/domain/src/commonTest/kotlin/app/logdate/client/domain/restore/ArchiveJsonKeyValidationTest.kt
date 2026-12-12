@@ -24,6 +24,8 @@ class ArchiveJsonKeyValidationTest {
 
     @Test
     fun `excessive nesting is refused before recursive deserialization`() {
-        assertFailsWith<IllegalArgumentException> { ArchiveJsonKeyValidation.requireUnique("[".repeat(129) + "0" + "]".repeat(129)) }
+        assertFailsWith<IllegalArgumentException> {
+            ArchiveJsonKeyValidation.requireUnique("[".repeat(129) + "0" + "]".repeat(129))
+        }
     }
 }

@@ -124,7 +124,8 @@ class OnboardingAndroidGraphTest {
     }
 
     private object ConnectedWatch : WatchSetupCoordinator {
-        override fun connection(): Flow<WatchConnectionState> = flowOf(WatchConnectionState.Connected("Watch", "watch-node"))
+        override fun connection(): Flow<WatchConnectionState> =
+            flowOf(WatchConnectionState.Connected("Watch", "watch-node"))
 
         override fun addToWatch(): Flow<WatchSetupState> = emptyFlow()
     }

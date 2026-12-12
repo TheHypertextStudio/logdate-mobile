@@ -42,8 +42,11 @@ class PhotoPresentationClientServerE2ETest {
                         .photoPresentation,
                 )
                 apiClient
-                    .updateContent(token, "photo-style", ContentUpdateRequest(lastUpdated = 2000, caption = "At sunset"))
-                    .getOrThrow()
+                    .updateContent(
+                        token,
+                        "photo-style",
+                        ContentUpdateRequest(lastUpdated = 2000, caption = "At sunset"),
+                    ).getOrThrow()
                 val updated =
                     apiClient
                         .getContentChanges(token, 0)
@@ -53,8 +56,11 @@ class PhotoPresentationClientServerE2ETest {
                 assertEquals("Framed", updated.photoPresentation)
                 assertEquals("At sunset", updated.caption)
                 apiClient
-                    .updateContent(token, "photo-style", ContentUpdateRequest(lastUpdated = 3000, photoPresentation = "EdgeToEdge"))
-                    .getOrThrow()
+                    .updateContent(
+                        token,
+                        "photo-style",
+                        ContentUpdateRequest(lastUpdated = 3000, photoPresentation = "EdgeToEdge"),
+                    ).getOrThrow()
                 assertEquals(
                     "EdgeToEdge",
                     apiClient

@@ -54,7 +54,8 @@ private fun pendingIdOf(rkey: String): String {
 }
 
 private fun rkeyOfPendingId(entityId: String): String {
-    val key = requireNotNull(AssociationPendingKey.fromPendingId(entityId)) { "An association names a journal and an entry" }
+    val key =
+        requireNotNull(AssociationPendingKey.fromPendingId(entityId)) { "An association names a journal and an entry" }
     return MembershipRecordMapper.rkeyFor(key.journalId, key.contentId)
 }
 
@@ -72,7 +73,13 @@ private class EarliestMembership : ConflictResolver<JournalMembership> {
         remoteTimestamp: Instant,
     ): ConflictResolution<JournalMembership> {
         val earliest = listOfNotNull(local.createdAt, remote.createdAt).minOrNull()
-        return if (earliest == local.createdAt) ConflictResolution.KeepLocal(local) else ConflictResolution.KeepRemote(remote)
+        return if (earliest ==
+            local.createdAt
+        ) {
+            ConflictResolution.KeepLocal(local)
+        } else {
+            ConflictResolution.KeepRemote(remote)
+        }
     }
 
     /** A membership has no edits to keep, so removing it here removes it everywhere. */

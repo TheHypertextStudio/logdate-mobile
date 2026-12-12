@@ -20,7 +20,9 @@ val historyOwnerAdoptionModule =
                 owner = get(),
                 config = get(),
                 deviceId = { device.getDeviceId().value.toString() },
-                moveRows = { old, new, origin, deviceId -> dao.adopt(old, new, origin, deviceId) { it.rewriteHistoryOwner(new) } },
+                moveRows = { old, new, origin, deviceId ->
+                    dao.adopt(old, new, origin, deviceId) { it.rewriteHistoryOwner(new) }
+                },
                 countRows = dao::localHistoryCount,
             )
         }

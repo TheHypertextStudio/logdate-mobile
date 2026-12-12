@@ -78,7 +78,10 @@ class HttpClientLoggingTest {
                 setBody("""{"text":"private journal entry"}""")
             }
 
-            assertFalse(antilog.messages.any { it.contains("private journal entry") }, "Request bodies must not be logged")
+            assertFalse(
+                antilog.messages.any { it.contains("private journal entry") },
+                "Request bodies must not be logged",
+            )
         }
 
     @Test

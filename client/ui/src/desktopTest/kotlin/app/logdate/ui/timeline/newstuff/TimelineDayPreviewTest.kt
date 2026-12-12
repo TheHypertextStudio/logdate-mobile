@@ -30,7 +30,8 @@ class TimelineDayPreviewTest {
     private fun checkPendingMemory(presentation: DayPresentation) =
         runDesktopComposeUiTest(width = 411, height = 891) {
             val at = Instant.parse("2026-10-28T12:00:00Z")
-            val mark = MarkedMoment(Uuid.random(), at, "UTC", null, null, MarkState.OPEN, "", emptySet(), "watch", at, 0)
+            val mark =
+                MarkedMoment(Uuid.random(), at, "UTC", null, null, MarkState.OPEN, "", emptySet(), "watch", at, 0)
             val earlier = TextNoteUiState(Uuid.random(), "Earlier entry", at - kotlin.time.Duration.parse("1m"))
             val day =
                 TimelineDayUiState(
@@ -71,7 +72,11 @@ class TimelineDayPreviewTest {
                             },
                     ),
                 )
-            setContent { LogDateTheme(dynamicColor = false) { TimelineDayListItem(state.value, TimelineDayLayoutMode.COMPACT, {}, {}) } }
+            setContent {
+                LogDateTheme(dynamicColor = false) {
+                    TimelineDayListItem(state.value, TimelineDayLayoutMode.COMPACT, {}, {})
+                }
+            }
             onNodeWithText("Retained entry 3").assertExists()
             onNodeWithText("Retained entry 2").assertExists()
             onNodeWithText("Retained entry 1").assertDoesNotExist()

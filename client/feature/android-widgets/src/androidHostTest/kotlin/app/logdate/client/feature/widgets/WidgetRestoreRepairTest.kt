@@ -76,7 +76,8 @@ class WidgetRestoreRepairTest {
     @Test
     fun `a live source ID collision cannot transfer an unrelated local lineage`() {
         val remote = choices("remote source")
-        val local = RestoredWidgetChoices(sourceIds = setOf(9), values = choices("local choice"), explicitlyChosen = true)
+        val local =
+            RestoredWidgetChoices(sourceIds = setOf(9), values = choices("local choice"), explicitlyChosen = true)
         val preferences = MemoryPreferences(mapOf(1 to remote))
         val journal = MemoryJournal().apply { state = WidgetRestoreState(widgets = mapOf(1 to local)) }
         val repair = WidgetRestoreRepair(journal, preferences)
@@ -118,9 +119,13 @@ class WidgetRestoreRepairTest {
         val preferences = MemoryPreferences(mapOf(1 to source, 9 to source))
         val journal =
             MemoryJournal().apply {
-                state = WidgetRestoreState(widgets = mapOf(1 to RestoredWidgetChoices(sourceIds = setOf(9), values = source)))
+                state =
+                    WidgetRestoreState(
+                        widgets = mapOf(1 to RestoredWidgetChoices(sourceIds = setOf(9), values = source)),
+                    )
             }
-        WidgetRestoreRepair(journal, preferences).remap(intArrayOf(1), intArrayOf(3), setOf(3), sourceValues = mapOf(1 to source))
+        WidgetRestoreRepair(journal, preferences)
+            .remap(intArrayOf(1), intArrayOf(3), setOf(3), sourceValues = mapOf(1 to source))
         assertNull(journal.state.widgets[1])
         assertEquals(
             setOf(1, 9),
@@ -525,7 +530,9 @@ class WidgetRestoreRepairTest {
             val source = mapOf(3 to choices("retained entry"))
             val preferences = MemoryPreferences(source)
             val journal = MemoryJournal()
-            assertFailsWith<IllegalArgumentException> { WidgetRestoreRepair(journal, preferences).remap(sourceIds, targetIds) }
+            assertFailsWith<IllegalArgumentException> {
+                WidgetRestoreRepair(journal, preferences).remap(sourceIds, targetIds)
+            }
             assertEquals(source, preferences.values)
             assertEquals(WidgetRestoreState(), journal.state)
         }
@@ -559,7 +566,10 @@ class WidgetRestoreRepairTest {
     }
 
     private fun choices(note: String) =
-        WidgetSettingValues(strings = mapOf("chosenNoteId" to note, "photoShape" to "CIRCLE"), flags = mapOf("usePhotoPrompt" to false))
+        WidgetSettingValues(
+            strings = mapOf("chosenNoteId" to note, "photoShape" to "CIRCLE"),
+            flags = mapOf("usePhotoPrompt" to false),
+        )
 
     private class MemoryPreferences(
         var values: Map<Int, WidgetSettingValues>,

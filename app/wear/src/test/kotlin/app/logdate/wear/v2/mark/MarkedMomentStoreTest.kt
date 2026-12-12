@@ -25,7 +25,13 @@ class MarkedMomentStoreTest {
     private val syncMetadataService = mockk<SyncMetadataService>(relaxed = true)
     private val now = Instant.fromEpochMilliseconds(1_760_000_000_000L)
     private val store =
-        MarkedMomentStore(marks, deliveries, syncMetadataService, clock = FixedClock(now), transactions = MarkTestTransactions)
+        MarkedMomentStore(
+            marks,
+            deliveries,
+            syncMetadataService,
+            clock = FixedClock(now),
+            transactions = MarkTestTransactions,
+        )
     private val mark =
         MarkedMomentEntity(
             id = Uuid.random(),
@@ -42,7 +48,9 @@ class MarkedMomentStoreTest {
             store.create(mark)
 
             assertEquals(mark, marks.rows[mark.id])
-            coVerify { syncMetadataService.enqueuePending(mark.id.toString(), EntityType.MOMENT, PendingOperation.CREATE) }
+            coVerify {
+                syncMetadataService.enqueuePending(mark.id.toString(), EntityType.MOMENT, PendingOperation.CREATE)
+            }
         }
 
     @Test
@@ -67,7 +75,9 @@ class MarkedMomentStoreTest {
             store.update(later)
 
             assertEquals(later, marks.rows[mark.id])
-            coVerify { syncMetadataService.enqueuePending(mark.id.toString(), EntityType.MOMENT, PendingOperation.UPDATE) }
+            coVerify {
+                syncMetadataService.enqueuePending(mark.id.toString(), EntityType.MOMENT, PendingOperation.UPDATE)
+            }
             val row = assertNotNull(delivery())
             assertEquals(later.lastUpdated.toEpochMilliseconds(), row.contentVersion)
         }
@@ -78,7 +88,8 @@ class MarkedMomentStoreTest {
             marks.upsert(mark)
             val preparedGuard =
                 object : WatchCaptureWriteGuard {
-                    override suspend fun <T> write(block: suspend () -> T): T = throw IllegalStateException("removal prepared")
+                    override suspend fun <T> write(block: suspend () -> T): T =
+                        throw IllegalStateException("removal prepared")
                 }
             val preparedStore =
                 MarkedMomentStore(
@@ -148,7 +159,15 @@ class MarkedMomentStoreTest {
     fun `duplicate creation and repeated sensors preserve the delivery attempt`() =
         runTest {
             store.create(mark)
-            val sensed = mark.copy(heartRateBpm = 72, latitude = 1.0, longitude = 2.0, locationAccuracy = 3f, lastUpdated = now + 5.seconds)
+            val sensed =
+                mark
+                    .copy(
+                        heartRateBpm = 72,
+                        latitude = 1.0,
+                        longitude = 2.0,
+                        locationAccuracy = 3f,
+                        lastUpdated = now + 5.seconds,
+                    )
             store.update(sensed)
             val waiting = assertNotNull(delivery()).copy(attempts = 3, nextAttemptAt = 9000)
             deliveries.upsert(waiting)
@@ -189,7 +208,14 @@ class MarkedMomentStoreTest {
             val current = mark.copy(latitude = 1.0, longitude = 2.0, locationAccuracy = 3f, heartRateBpm = 80)
             marks.upsert(current)
             store.update(
-                mark.copy(latitude = 4.0, longitude = 5.0, locationAccuracy = 6f, heartRateBpm = 72, lastUpdated = now + 5.seconds),
+                mark
+                    .copy(
+                        latitude = 4.0,
+                        longitude = 5.0,
+                        locationAccuracy = 6f,
+                        heartRateBpm = 72,
+                        lastUpdated = now + 5.seconds,
+                    ),
             )
             assertEquals(current, marks.rows[mark.id])
             assertNull(delivery())

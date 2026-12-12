@@ -84,7 +84,8 @@ internal fun stagingEnvelope(
     )
 }
 
-internal fun stagingHash(bytes: ByteArray): String = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+internal fun stagingHash(bytes: ByteArray): String =
+    HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
 
 internal fun stagingCheck(
     valid: Boolean,

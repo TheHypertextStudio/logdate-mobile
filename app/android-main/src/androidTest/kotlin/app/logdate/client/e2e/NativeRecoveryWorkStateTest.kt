@@ -103,7 +103,9 @@ class NativeRecoveryWorkStateTest {
     fun `the production dependency graph constructs the cloud restore worker`() {
         val params = mockk<WorkerParameters>(relaxed = true)
         every { params.id } returns Uuid.random().toJavaUuid()
-        assertIs<CloudRestoreWorker>(KoinWorkerFactory().createWorker(application, CloudRestoreWorker::class.java.name, params))
+        assertIs<CloudRestoreWorker>(
+            KoinWorkerFactory().createWorker(application, CloudRestoreWorker::class.java.name, params),
+        )
     }
 
     @Test

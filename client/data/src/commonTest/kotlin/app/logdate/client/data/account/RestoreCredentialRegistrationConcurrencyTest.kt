@@ -98,7 +98,9 @@ class RestoreCredentialRegistrationConcurrencyTest {
             sessions.saveSession(UserSession("expired", "revoked", owner))
             val api =
                 object : PasskeyApiClientContract by delegate {
-                    override suspend fun beginRestoreKeyRegistration(accessToken: String): Result<PasskeyRegistrationOptions> =
+                    override suspend fun beginRestoreKeyRegistration(
+                        accessToken: String,
+                    ): Result<PasskeyRegistrationOptions> =
                         Result.failure(PasskeyApiException("INVALID_TOKEN", "expired"))
 
                     override suspend fun refreshToken(refreshToken: String): Result<String> =

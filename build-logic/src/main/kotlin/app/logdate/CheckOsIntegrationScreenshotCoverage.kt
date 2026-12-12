@@ -65,6 +65,7 @@ abstract class CheckOsIntegrationScreenshotCoverage : DefaultTask() {
                 },
             )
         }
-        logger.lifecycle("OS integration screenshot coverage: ${requirements.size} requirements met, no stale references")
+        logger
+            .lifecycle("OS integration screenshot coverage: ${requirements.size} requirements met, no stale references")
     }
 }

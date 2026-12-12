@@ -53,7 +53,8 @@ internal class MomentDownloadFixture {
     var onFetch: suspend (String, Long) -> Result<MomentChangesResponse> = { _, _ -> Result.success(page) }
     val accounts: CloudAccountRepository =
         object : CloudAccountRepository by FakeCloudAccountRepository(), CloudRequestLocationProvider {
-            override fun captureLocation() = CloudRequestLocation(sessions.currentOrigin, "${sessions.currentOrigin}/api/v1/sync")
+            override fun captureLocation() =
+                CloudRequestLocation(sessions.currentOrigin, "${sessions.currentOrigin}/api/v1/sync")
 
             override fun isCurrentOrigin(origin: String) = sessions.currentOrigin == origin
         }
@@ -80,7 +81,11 @@ internal class MomentDownloadFixture {
     }
 
     suspend fun config() =
-        MomentSyncConfig(DefaultCloudMomentDataSource(DurableCloudApiClient(api, inbox), codec()), repository, { enabled })
+        MomentSyncConfig(
+            DefaultCloudMomentDataSource(DurableCloudApiClient(api, inbox), codec()),
+            repository,
+            { enabled },
+        )
 
     suspend fun downloader() =
         MomentDownloader(

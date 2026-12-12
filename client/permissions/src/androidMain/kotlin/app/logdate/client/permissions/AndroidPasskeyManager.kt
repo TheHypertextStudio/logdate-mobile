@@ -90,8 +90,9 @@ class AndroidPasskeyManager(
     override suspend fun authenticateWithPasskey(options: PasskeyAuthenticationOptions): Result<String> =
         requestAssertion(options, requestUnlock = false).map { it.credentialJson }
 
-    override suspend fun authenticateWithUnlock(options: PasskeyAuthenticationOptions): Result<PasskeyAuthenticationResult> =
-        requestAssertion(options, requestUnlock = true)
+    override suspend fun authenticateWithUnlock(
+        options: PasskeyAuthenticationOptions,
+    ): Result<PasskeyAuthenticationResult> = requestAssertion(options, requestUnlock = true)
 
     private suspend fun requestAssertion(
         options: PasskeyAuthenticationOptions,
@@ -164,7 +165,11 @@ class AndroidPasskeyManager(
             // carries the WebAuthn DOMException naming the real cause. Reporting a bare
             // "Registration failed" throws that away and leaves nothing to diagnose from.
             else -> {
-                PasskeyException(describe("Registration failed", e.type, e.errorMessage), PasskeyErrorCodes.UNKNOWN_ERROR, e)
+                PasskeyException(
+                    describe("Registration failed", e.type, e.errorMessage),
+                    PasskeyErrorCodes.UNKNOWN_ERROR,
+                    e,
+                )
             }
         }
 
@@ -195,7 +200,11 @@ class AndroidPasskeyManager(
             }
 
             else -> {
-                PasskeyException(describe("Authentication failed", e.type, e.errorMessage), PasskeyErrorCodes.UNKNOWN_ERROR, e)
+                PasskeyException(
+                    describe("Authentication failed", e.type, e.errorMessage),
+                    PasskeyErrorCodes.UNKNOWN_ERROR,
+                    e,
+                )
             }
         }
 

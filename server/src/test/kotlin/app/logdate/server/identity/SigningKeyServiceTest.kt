@@ -160,7 +160,9 @@ class SigningKeyServiceTest {
             val key = service.ensureActiveKey(Uuid.random())
 
             assertTrue(key.privateKeyEncrypted.startsWith("v2:"))
-            assertFailsWith<javax.crypto.AEADBadTagException> { service.decryptPrivateKey(key.copy(id = Uuid.random())) }
+            assertFailsWith<javax.crypto.AEADBadTagException> {
+                service.decryptPrivateKey(key.copy(id = Uuid.random()))
+            }
         }
 
     @Test

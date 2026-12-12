@@ -95,7 +95,10 @@ internal class SherpaOnnxLiveDecoder(
     fun bufferUtteranceForRefinement(samples: FloatArray) {
         if (bufferOverflowed || samples.isEmpty()) return
         if (bufferedSampleCount + samples.size > MAX_BUFFERED_SAMPLES) {
-            Napier.w("Refinement buffer exceeded ${MAX_BUFFERED_SAMPLES / SherpaOnnxRecognizerProvider.SAMPLE_RATE}s; dropping")
+            Napier
+                .w(
+                    "Refinement buffer exceeded ${MAX_BUFFERED_SAMPLES / SherpaOnnxRecognizerProvider.SAMPLE_RATE}s; dropping",
+                )
             utterancePcmBuffer.clear()
             bufferedSampleCount = 0
             bufferOverflowed = true
@@ -161,7 +164,8 @@ internal class SherpaOnnxLiveDecoder(
             timestampsSeconds = result.timestamps.toList(),
         )
 
-    private fun samplesToMs(sampleCount: Long): Long = ((sampleCount * 1000L) / SherpaOnnxRecognizerProvider.SAMPLE_RATE).coerceAtLeast(0L)
+    private fun samplesToMs(sampleCount: Long): Long =
+        ((sampleCount * 1000L) / SherpaOnnxRecognizerProvider.SAMPLE_RATE).coerceAtLeast(0L)
 
     private companion object {
         /**

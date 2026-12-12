@@ -14,11 +14,14 @@ internal suspend fun IdentityAdoptionCopyContext.verifySourceBlob(call: Applicat
     withOperation(call) { account, current, service ->
         val request = call.receiveAccountRequest<IdentityAdoptionMediaReuseRequest>(metrics) ?: return@withOperation
         if (!IdentityAdoptionVerifiedBlob.acceptsCid(request.cid)) return@withOperation invalid(call)
-        val operation = expected(account, current, request.expected, request.phase) ?: return@withOperation changed(call)
+        val operation =
+            expected(account, current, request.expected, request.phase) ?: return@withOperation changed(call)
         val challenge =
             finalizationChallenge(request.challenge, IdentityAdoptionAction.BEGIN_BLOB, request.signature)
                 ?: return@withOperation invalid(call)
-        val media = service.verifyMedia(operation, challenge, request.signature, request.cid) ?: return@withOperation changed(call)
+        val media =
+            service.verifyMedia(operation, challenge, request.signature, request.cid)
+                ?: return@withOperation changed(call)
         val view = view(call, operation) ?: return@withOperation
         call.respond(
             IdentityAdoptionMediaResponse(

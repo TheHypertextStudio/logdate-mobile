@@ -17,7 +17,10 @@ class WindowApplierTest {
     @Test fun `verified phone selection reasons survive projection and removal`() =
         runTest {
             val reasons = setOf(app.logdate.client.sync.datalayer.v2.WindowReason.REWIND)
-            assertEquals(WindowApplied(1, 0), f.applier.reconcile(f.peer, f.response(), listOf(f.item(reasons = reasons))))
+            assertEquals(
+                WindowApplied(1, 0),
+                f.applier.reconcile(f.peer, f.response(), listOf(f.item(reasons = reasons))),
+            )
             assertEquals(
                 reasons,
                 f.members
@@ -228,7 +231,15 @@ class WindowApplierTest {
         runTest {
             f.seed()
             var fails = true
-            val applier = WindowApplier(f.peers, f.notes, f.outbox, f.members, f.transactions, { if (fails) error("file unavailable") })
+            val applier =
+                WindowApplier(
+                    f.peers,
+                    f.notes,
+                    f.outbox,
+                    f.members,
+                    f.transactions,
+                    { if (fails) error("file unavailable") },
+                )
             assertFailsWith<IllegalStateException> { applier.onTombstone(f.tombstone()) }
             assertTrue(f.note.uid.toString() in f.members.read(f.peer).entries)
             fails = false
@@ -296,7 +307,8 @@ class WindowApplierTest {
     @Test fun `a settled edit to a known projection can be adopted only from its identical phone copy`() =
         runTest {
             f.seed()
-            val edited = f.note.copy(content = "watch edit now stored on phone", lastUpdated = Instant.fromEpochMilliseconds(6))
+            val edited =
+                f.note.copy(content = "watch edit now stored on phone", lastUpdated = Instant.fromEpochMilliseconds(6))
             f.stored[f.note.uid] = edited
             f.pending += f.note.uid.toString()
             assertFalse(f.applier.onItem(f.item(edited, 2)))

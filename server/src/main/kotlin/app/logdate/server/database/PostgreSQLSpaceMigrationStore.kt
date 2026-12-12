@@ -108,9 +108,11 @@ class PostgreSQLSpaceMigrationStore : SpaceMigrationStore {
         withContext(Dispatchers.IO) {
             transaction {
                 val switched =
-                    (SpaceMigrationsTable.phase eq SpaceMigrationPhase.SWITCHED.wireValue) and (SpaceMigrationsTable.switchedAt less cutoff)
+                    (SpaceMigrationsTable.phase eq SpaceMigrationPhase.SWITCHED.wireValue) and
+                        (SpaceMigrationsTable.switchedAt less cutoff)
                 val unfinished =
-                    (SpaceMigrationsTable.phase eq SpaceMigrationPhase.CLEANED.wireValue) and SpaceMigrationsTable.cleanedAt.isNull()
+                    (SpaceMigrationsTable.phase eq SpaceMigrationPhase.CLEANED.wireValue) and
+                        SpaceMigrationsTable.cleanedAt.isNull()
                 SpaceMigrationsTable
                     .selectAll()
                     .where {
@@ -136,7 +138,10 @@ class PostgreSQLSpaceMigrationStore : SpaceMigrationStore {
     ): Boolean {
         if (updated.version <= 0 ||
             updated.version != (expected?.version ?: 0) + 1 ||
-            (expected != null && (expected.accountId != updated.accountId || expected.identityEpoch != updated.identityEpoch))
+            (
+                expected != null &&
+                    (expected.accountId != updated.accountId || expected.identityEpoch != updated.identityEpoch)
+            )
         ) {
             return false
         }

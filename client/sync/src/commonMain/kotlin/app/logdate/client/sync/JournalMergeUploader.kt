@@ -58,7 +58,13 @@ internal class JournalMergeUploader(
         var settled = 0
         for (merge in merges.filter { it.sourceId.toString() !in waiting }) {
             journals.markJournalMergeSynced(merge)
-            retries.markUploadSettled(EntityType.JOURNAL_MERGE, queued.getValue(merge.operationId.toString()), Clock.System.now(), 0L)
+            retries
+                .markUploadSettled(
+                    EntityType.JOURNAL_MERGE,
+                    queued.getValue(merge.operationId.toString()),
+                    Clock.System.now(),
+                    0L,
+                )
             settled++
             recordProgress(1)
         }

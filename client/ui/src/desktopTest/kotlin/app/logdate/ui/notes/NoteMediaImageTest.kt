@@ -32,7 +32,13 @@ class NoteMediaImageTest {
         runComposeUiTest {
             setContent {
                 MaterialTheme {
-                    NoteMediaImage("", NoteMediaKind.Video, contentDescription = null, modifier = Modifier.size(56.dp), compact = true)
+                    NoteMediaImage(
+                        "",
+                        NoteMediaKind.Video,
+                        contentDescription = null,
+                        modifier = Modifier.size(56.dp),
+                        compact = true,
+                    )
                 }
             }
             onNodeWithContentDescription("This video couldn't be loaded").assertExists()
@@ -62,7 +68,9 @@ class NoteMediaImageTest {
             val at = Instant.parse("2026-11-17T12:00:00Z")
             setContent {
                 MaterialTheme {
-                    NoteThumbnail(JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "Coffee outside"))
+                    NoteThumbnail(
+                        JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "Coffee outside"),
+                    )
                 }
             }
             // Drawn on the tile, but left out of what accessibility services read.

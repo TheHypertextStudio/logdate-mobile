@@ -25,7 +25,10 @@ internal fun Connection.identityAdoptionSourceRecord(
             it.setObject(1, b.accountId.toJavaUUID())
             it.executeQuery().use { rows -> if (rows.next()) rows.getString(1) else null }
         }
-    stagingCheck(mode == AccountStorageMode.PERSONAL_SPACE_V1.wireValue, IdentityAdoptionStagingFailure.UNSUPPORTED_SOURCE)
+    stagingCheck(
+        mode == AccountStorageMode.PERSONAL_SPACE_V1.wireValue,
+        IdentityAdoptionStagingFailure.UNSUPPORTED_SOURCE,
+    )
     val space = SpaceRef.personal(b.sourceDid).uri
     val bytes =
         prepareStatement(
@@ -38,21 +41,26 @@ internal fun Connection.identityAdoptionSourceRecord(
             it.executeQuery().use { rows ->
                 stagingCheck(rows.next(), IdentityAdoptionStagingFailure.SOURCE_CHANGED)
                 stagingCheck(
-                    rows.getLong("seq") == request.sourceVersion && rows.getBoolean("deleted") == (request.targetBytes == null),
+                    rows.getLong("seq") == request.sourceVersion &&
+                        rows.getBoolean("deleted") == (request.targetBytes == null),
                     IdentityAdoptionStagingFailure.SOURCE_CHANGED,
                 )
                 rows.sourceBytes()
             }
         }
     stagingCheck(stagingHash(bytes) == request.sourceDigest, IdentityAdoptionStagingFailure.SOURCE_CHANGED)
-    stagingCheck(sourceBlobCids(operation, space, request.rkey) == request.blobCids, IdentityAdoptionStagingFailure.SOURCE_CHANGED)
+    stagingCheck(
+        sourceBlobCids(operation, space, request.rkey) == request.blobCids,
+        IdentityAdoptionStagingFailure.SOURCE_CHANGED,
+    )
     return bytes
 }
 
 private fun ResultSet.sourceBytes(): ByteArray {
     if (getBoolean("deleted")) {
         stagingCheck(
-            getBytes("record") == null && getString("cid") == null && getInt("size_bytes") == 0 && getTimestamp("deleted_at") != null,
+            getBytes("record") == null && getString("cid") == null && getInt("size_bytes") == 0 &&
+                getTimestamp("deleted_at") != null,
             IdentityAdoptionStagingFailure.UNSUPPORTED_SOURCE,
         )
         return DagCborCodec.encode(

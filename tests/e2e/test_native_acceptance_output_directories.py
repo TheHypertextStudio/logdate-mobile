@@ -20,7 +20,9 @@ def load_script(name, filename):
     return module
 
 
-MISSING_MEDIA = load_script("missing_media_acceptance", "native-missing-media-acceptance.py")
+MISSING_MEDIA = load_script(
+    "missing_media_acceptance", "native-missing-media-acceptance.py"
+)
 PERMISSIONS = load_script("permission_acceptance", "native-permission-acceptance.py")
 
 
@@ -42,11 +44,15 @@ class AcceptanceOutputDirectoryTest(unittest.TestCase):
             ]
             original_umask = os.umask(0o077)
             try:
-                with patch.object(sys, "argv", argv), patch.object(
-                    module,
-                    "run",
-                    return_value={"serial": "emulator-5554", "accepted": True},
-                ), contextlib.redirect_stdout(io.StringIO()):
+                with (
+                    patch.object(sys, "argv", argv),
+                    patch.object(
+                        module,
+                        "run",
+                        return_value={"serial": "emulator-5554", "accepted": True},
+                    ),
+                    contextlib.redirect_stdout(io.StringIO()),
+                ):
                     module.main()
             finally:
                 os.umask(original_umask)
@@ -55,10 +61,14 @@ class AcceptanceOutputDirectoryTest(unittest.TestCase):
             self.assertTrue((output / "acceptance.json").is_file())
 
     def test_missing_media_runner_creates_nested_output_directory(self):
-        self.assert_main_creates_private_nested_output(MISSING_MEDIA, ["--synthetic-data"])
+        self.assert_main_creates_private_nested_output(
+            MISSING_MEDIA, ["--synthetic-data"]
+        )
 
     def test_permission_runner_creates_nested_output_directory(self):
-        self.assert_main_creates_private_nested_output(PERMISSIONS, ["--synthetic-data"])
+        self.assert_main_creates_private_nested_output(
+            PERMISSIONS, ["--synthetic-data"]
+        )
 
 
 if __name__ == "__main__":

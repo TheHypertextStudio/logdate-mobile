@@ -62,7 +62,9 @@ class EntryFocusDraftJourneyTest {
     fun typedTextAndDrawnInkSurviveDraftReopen() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
-        check(Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish") { "This capture journey requires a Managed Device emulator" }
+        check(Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish") {
+            "This capture journey requires a Managed Device emulator"
+        }
         ensureLogDateApplicationStarted(context.applicationContext as Application)
         val device = UiDevice.getInstance(instrumentation)
         val output =
@@ -108,7 +110,8 @@ class EntryFocusDraftJourneyTest {
         ) {
             compose.mainClock.autoAdvance = false
             scenario.onActivity { activity ->
-                activity.onBackPressedDispatcher.dispatchOnBackStarted(BackEventCompat(0f, 400f, 0f, BackEventCompat.EDGE_LEFT))
+                activity.onBackPressedDispatcher
+                    .dispatchOnBackStarted(BackEventCompat(0f, 400f, 0f, BackEventCompat.EDGE_LEFT))
             }
             listOf(0.2f, 0.45f, 0.7f).forEach { progress ->
                 scenario.onActivity { activity ->
@@ -134,7 +137,10 @@ class EntryFocusDraftJourneyTest {
         ParcelFileDescriptor.AutoCloseOutputStream(recordInput).bufferedWriter().use {
             it.write("screenrecord --time-limit 150 ${output.absolutePath}/journey.mp4 >/dev/null 2>&1 & echo $!\n")
         }
-        val recordingPid = ParcelFileDescriptor.AutoCloseInputStream(recordOutput).bufferedReader().use { it.readText().trim().toInt() }
+        val recordingPid =
+            ParcelFileDescriptor.AutoCloseInputStream(recordOutput).bufferedReader().use {
+                it.readText().trim().toInt()
+            }
         try {
             runBlocking { preferences.setEntryStartMode(EntryStartMode.TEXT) }
             motionKeys.forEach { device.executeShellCommand("settings put global $it 1") }
@@ -168,7 +174,10 @@ class EntryFocusDraftJourneyTest {
                     }
                     compose.onNode(hasText("Add to entry") and isEnabled()).performClick()
                     compose.waitUntil(5_000) {
-                        compose.onAllNodes(hasContentDescription("Handwrite") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+                        compose
+                            .onAllNodes(hasContentDescription("Handwrite") and isEnabled())
+                            .fetchSemanticsNodes()
+                            .isNotEmpty()
                     }
                     compose.mainClock.autoAdvance = false
                     compose.onNodeWithContentDescription("Handwrite").performClick()
@@ -184,7 +193,10 @@ class EntryFocusDraftJourneyTest {
                     compose.onNodeWithTag("entry_mode_focus").assertIsDisplayed()
                     waitForKeyboard(scenario, visible = false)
                     compose.waitUntil(15_000) {
-                        compose.onAllNodes(hasTestTag("handwriting_canvas") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+                        compose
+                            .onAllNodes(hasTestTag("handwriting_canvas") and isEnabled())
+                            .fetchSemanticsNodes()
+                            .isNotEmpty()
                     }
                     val canvas = compose.onNodeWithTag("handwriting_canvas").fetchSemanticsNode().boundsInRoot
                     val strokes =
@@ -192,7 +204,9 @@ class EntryFocusDraftJourneyTest {
                             PointF(canvas.left + canvas.width * 0.15f, canvas.top + canvas.height * 0.35f),
                             minOf(canvas.width * 0.1f, canvas.height * 0.08f),
                         )
-                    check(strokes.flatten().all { it.x in canvas.left..canvas.right && it.y in canvas.top..canvas.bottom }) {
+                    check(
+                        strokes.flatten().all { it.x in canvas.left..canvas.right && it.y in canvas.top..canvas.bottom },
+                    ) {
                         "Pen input must stay inside the visible canvas: $canvas"
                     }
                     Stylus().write(strokes)
@@ -229,7 +243,9 @@ class EntryFocusDraftJourneyTest {
                     compose.onNodeWithContentDescription("Return to entry").performClick()
                     compose.onNodeWithContentDescription("Entry options").performClick()
                     compose.onNodeWithTag("entry_open_drafts").performClick()
-                    compose.waitUntil(15_000) { compose.onAllNodesWithTag("draft_item_${saved.id}").fetchSemanticsNodes().isNotEmpty() }
+                    compose.waitUntil(15_000) {
+                        compose.onAllNodesWithTag("draft_item_${saved.id}").fetchSemanticsNodes().isNotEmpty()
+                    }
                     capture("05-draft-list")
                     compose.onNodeWithTag("draft_item_${saved.id}").performClick()
                     compose.waitUntil(30_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
@@ -259,7 +275,9 @@ class EntryFocusDraftJourneyTest {
             }
             val notes = GlobalContext.get().get<JournalNotesRepository>()
             runBlocking {
-                notes.allNotesObserved.first { savedNotes -> savedNotes.any { it is JournalNote.Text && it.content == text } }
+                notes.allNotesObserved.first { savedNotes ->
+                    savedNotes.any { it is JournalNote.Text && it.content == text }
+                }
             }
             launch(entry = originalInk.uid).use {
                 evidence.recordingFailures {
@@ -270,20 +288,27 @@ class EntryFocusDraftJourneyTest {
                     compose.onNodeWithTag("memory_block_${originalInk.uid}").performScrollTo().performClick()
                     capture("09-saved-entry-ink")
                     val backY = device.displayHeight / 2
-                    check(device.swipe(arrayOf(Point(1, backY), Point(device.displayWidth / 5, backY), Point(1, backY)), 40))
+                    check(
+                        device
+                            .swipe(arrayOf(Point(1, backY), Point(device.displayWidth / 5, backY), Point(1, backY)), 40),
+                    )
                     compose.waitForIdle()
                     compose.onNodeWithTag("handwriting_focus_surface").assertIsDisplayed()
                     capture("09b-system-edge-back-cancel")
                     check(device.swipe(1, backY, device.displayWidth / 2, backY, 60))
-                    compose.waitUntil(10_000) { compose.onAllNodesWithTag("entry_mode_overview").fetchSemanticsNodes().isNotEmpty() }
+                    compose.waitUntil(10_000) {
+                        compose.onAllNodesWithTag("entry_mode_overview").fetchSemanticsNodes().isNotEmpty()
+                    }
                     compose.onNodeWithTag("entry_mode_overview").assertIsDisplayed()
                     capture("09c-system-edge-back-commit")
                     compose.onNodeWithTag("memory_block_${originalInk.uid}").performScrollTo().performClick()
                     val persistedInk =
-                        runBlocking { notes.allNotesObserved.first() }.filterIsInstance<JournalNote.Handwriting>().first {
-                            it.uid ==
-                                originalInk.uid
-                        }
+                        runBlocking { notes.allNotesObserved.first() }
+                            .filterIsInstance<JournalNote.Handwriting>()
+                            .first {
+                                it.uid ==
+                                    originalInk.uid
+                            }
                     assertEquals(originalInk.document, persistedInk.document)
                 }
             }
@@ -314,7 +339,10 @@ class EntryFocusDraftJourneyTest {
                     compose.onNodeWithTag("editor_text_input").performTextInput(currentText)
                     compose.onNodeWithContentDescription("Return to entry").performClick()
                     compose.waitUntil(15_000) {
-                        compose.onAllNodesWithContentDescription("Browse earlier today").fetchSemanticsNodes().isNotEmpty()
+                        compose
+                            .onAllNodesWithContentDescription("Browse earlier today")
+                            .fetchSemanticsNodes()
+                            .isNotEmpty()
                     }
                     compose.onNodeWithContentDescription("Browse earlier today").performClick()
                     predictiveBack(scenario, "11-earlier-back-cancel", commit = false)
@@ -332,7 +360,10 @@ class EntryFocusDraftJourneyTest {
             }
         } finally {
             previousMotion.forEach { (key, value) ->
-                device.executeShellCommand(if (value == "null") "settings delete global $key" else "settings put global $key $value")
+                device
+                    .executeShellCommand(
+                        if (value == "null") "settings delete global $key" else "settings put global $key $value",
+                    )
             }
             runBlocking { preferences.setEntryStartMode(previousDefault) }
             device.executeShellCommand("kill -2 $recordingPid")
@@ -351,7 +382,9 @@ class EntryFocusDraftJourneyTest {
 
     private fun waitForTextEditor() {
         try {
-            compose.waitUntil(15_000) { compose.onAllNodesWithTag("editor_text_input").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(15_000) {
+                compose.onAllNodesWithTag("editor_text_input").fetchSemanticsNodes().isNotEmpty()
+            }
             compose.waitForIdle()
             Thread.sleep(700)
         } catch (failure: Throwable) {
@@ -368,7 +401,9 @@ class EntryFocusDraftJourneyTest {
         fun keyboardMatches(): Boolean {
             var shown = false
             scenario.onActivity {
-                shown = ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+                shown =
+                    ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) ==
+                    true
             }
             return shown == visible
         }

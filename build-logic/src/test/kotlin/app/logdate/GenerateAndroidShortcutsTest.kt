@@ -22,7 +22,11 @@ class GenerateAndroidShortcutsTest {
 
     @Test
     fun `every target uses the exact variant application id`() {
-        for (applicationId in listOf("studio.hypertext.logdate", "studio.hypertext.logdate.debug", "co.reasonabletech.logdate")) {
+        for (applicationId in listOf(
+            "studio.hypertext.logdate",
+            "studio.hypertext.logdate.debug",
+            "co.reasonabletech.logdate",
+        )) {
             val xml = androidShortcutXml(template, applicationId)
             val targets = Regex("android:targetPackage=\"([^\"]+)\"").findAll(xml).map { it.groupValues[1] }.toList()
             assertEquals(List(3) { applicationId }, targets)
@@ -39,7 +43,10 @@ class GenerateAndroidShortcutsTest {
     @Test
     fun `templates must declare package substitution`() {
         assertFailsWith<IllegalArgumentException> {
-            androidShortcutXml(template.replace("@APPLICATION_ID@", "@string/logdate_application_id"), "studio.hypertext.logdate")
+            androidShortcutXml(
+                template.replace("@APPLICATION_ID@", "@string/logdate_application_id"),
+                "studio.hypertext.logdate",
+            )
         }
     }
 }

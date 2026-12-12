@@ -247,7 +247,8 @@ class CanonicalOwnerProviderTest {
                 storage.putString("identity.canonical_owner_bound", "true")
                 val failing =
                     object : KeyValueStorage by readOnlyCanonicalOwnerStorage(storage) {
-                        override suspend fun getString(key: String): String? = if (key == failedKey) null else storage.getString(key)
+                        override suspend fun getString(key: String): String? =
+                            if (key == failedKey) null else storage.getString(key)
 
                         override suspend fun getStringsOrThrow(keys: Set<String>): Map<String, String?> {
                             if (failedKey in keys) error("Synthetic durable read failure")
@@ -279,7 +280,8 @@ class CanonicalOwnerProviderTest {
                 var writes = 0
                 val failing =
                     object : KeyValueStorage by storage {
-                        override suspend fun getString(key: String): String? = if (key == failedKey) null else storage.getString(key)
+                        override suspend fun getString(key: String): String? =
+                            if (key == failedKey) null else storage.getString(key)
 
                         override suspend fun getStringsOrThrow(keys: Set<String>): Map<String, String?> {
                             if (failedKey in keys) error("Synthetic durable read failure")
@@ -356,7 +358,8 @@ class CanonicalOwnerProviderTest {
                     }
                 }
             assertFailsWith<IllegalStateException> {
-                DefaultCanonicalOwnerProvider(failing).adoptRemoteOwnerIfUninitialized("b930bf49-d1e9-4a65-b84b-8e74af45012b")
+                DefaultCanonicalOwnerProvider(failing)
+                    .adoptRemoteOwnerIfUninitialized("b930bf49-d1e9-4a65-b84b-8e74af45012b")
             }
             assertEquals(null, storage.getString("identity.canonical_owner_bound"))
             assertEquals(null, storage.getString("identity.canonical_owner_id"))
@@ -446,7 +449,10 @@ class CanonicalOwnerProviderTest {
                         return value
                     }
                 }
-            val owners = coroutineScope { List(2) { async { DefaultCanonicalOwnerProvider(shared).getCanonicalOwnerId() } }.awaitAll() }
+            val owners =
+                coroutineScope {
+                    List(2) { async { DefaultCanonicalOwnerProvider(shared).getCanonicalOwnerId() } }.awaitAll()
+                }
             assertEquals(1, owners.distinct().size)
             assertEquals(owners.first(), storage.getString("identity.canonical_owner_id"))
         }

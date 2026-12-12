@@ -71,7 +71,8 @@ class BlueskyCallbackAcceptancePostgresTest {
                         ): Boolean {
                             val accepted = underlying.complete(id, did)
                             check(accepted)
-                            currentCoroutineContext().cancel(CancellationException("fixture cancellation after proof completion"))
+                            currentCoroutineContext()
+                                .cancel(CancellationException("fixture cancellation after proof completion"))
                             currentCoroutineContext().ensureActive()
                             return accepted
                         }

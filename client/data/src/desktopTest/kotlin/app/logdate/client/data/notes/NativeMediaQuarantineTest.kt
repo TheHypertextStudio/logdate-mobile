@@ -56,7 +56,8 @@ class NativeMediaQuarantineTest {
                     object : DataStore<Preferences> {
                         override val data = MutableStateFlow(emptyPreferences())
 
-                        override suspend fun updateData(transform: suspend (Preferences) -> Preferences) = transform(data.value)
+                        override suspend fun updateData(transform: suspend (Preferences) -> Preferences) =
+                            transform(data.value)
                     }
                 val transcripts =
                     Proxy.newProxyInstance(
@@ -121,7 +122,8 @@ class NativeMediaQuarantineTest {
                     object : DataStore<Preferences> {
                         override val data = MutableStateFlow(emptyPreferences())
 
-                        override suspend fun updateData(transform: suspend (Preferences) -> Preferences) = transform(data.value)
+                        override suspend fun updateData(transform: suspend (Preferences) -> Preferences) =
+                            transform(data.value)
                     }
                 val transcripts =
                     Proxy.newProxyInstance(
@@ -227,7 +229,8 @@ class NativeMediaQuarantineTest {
     private class InMemoryPreferences : DataStore<Preferences> {
         override val data = MutableStateFlow(emptyPreferences())
 
-        override suspend fun updateData(transform: suspend (Preferences) -> Preferences) = transform(data.value).also { data.value = it }
+        override suspend fun updateData(transform: suspend (Preferences) -> Preferences) =
+            transform(data.value).also { data.value = it }
     }
 
     @Test
@@ -238,7 +241,11 @@ class NativeMediaQuarantineTest {
             try {
                 val timestamp = Instant.fromEpochMilliseconds(1)
                 val stale =
-                    ImageNoteEntity(contentUri = "content://media/external/images/media/123", created = timestamp, lastUpdated = timestamp)
+                    ImageNoteEntity(
+                        contentUri = "content://media/external/images/media/123",
+                        created = timestamp,
+                        lastUpdated = timestamp,
+                    )
                 val owned = stale.copy(uid = Uuid.random(), contentUri = "logdate-media://library/original.jpg")
                 val shared = stale.copy(uid = Uuid.random(), contentUri = "/storage/emulated/0/DCIM/123.jpg")
                 val missingPrivate =
@@ -301,11 +308,13 @@ class NativeMediaQuarantineTest {
                     database.imageNoteDao().getNoteOneOff(shared.uid),
                 )
                 assertEquals(
-                    missingPrivate.copy(contentUri = UnavailableMediaReferences.nativeRestore(missingPrivate.contentUri)),
+                    missingPrivate
+                        .copy(contentUri = UnavailableMediaReferences.nativeRestore(missingPrivate.contentUri)),
                     database.imageNoteDao().getNoteOneOff(missingPrivate.uid),
                 )
                 assertEquals(
-                    unknownPrivate.copy(contentUri = UnavailableMediaReferences.nativeRestore(unknownPrivate.contentUri)),
+                    unknownPrivate
+                        .copy(contentUri = UnavailableMediaReferences.nativeRestore(unknownPrivate.contentUri)),
                     database.imageNoteDao().getNoteOneOff(unknownPrivate.uid),
                 )
                 val rows = database.imageNoteDao().getAll()

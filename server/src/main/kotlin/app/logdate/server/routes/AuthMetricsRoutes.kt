@@ -80,7 +80,8 @@ private fun app.logdate.server.auth.AuthMetricsSnapshot.toPrometheus(): String {
         val label = escapeAuthMetricLabel(operation.name)
         builder.appendLine("logdate_auth_operation_success_total{operation=\"$label\"} ${operation.successCount}")
         builder.appendLine("logdate_auth_operation_error_total{operation=\"$label\"} ${operation.errorCount}")
-        builder.appendLine("logdate_auth_operation_duration_ms_total{operation=\"$label\"} ${operation.totalDurationMs}")
+        builder
+            .appendLine("logdate_auth_operation_duration_ms_total{operation=\"$label\"} ${operation.totalDurationMs}")
     }
     errorsByCode.forEach { (code, count) ->
         val label = escapeAuthMetricLabel(code)

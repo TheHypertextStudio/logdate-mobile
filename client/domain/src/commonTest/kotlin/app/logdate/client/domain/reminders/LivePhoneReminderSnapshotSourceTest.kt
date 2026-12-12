@@ -39,7 +39,12 @@ class LivePhoneReminderSnapshotSourceTest {
     private var supplementalReads = 0
     private var afterSupplemental: () -> Unit = {}
     private val draft =
-        AmbientPromptCandidate(AmbientPromptFamily.DRAFT_RESCUE, 100, "draft", AmbientPromptPayload.DraftRescue(Uuid.random()))
+        AmbientPromptCandidate(
+            AmbientPromptFamily.DRAFT_RESCUE,
+            100,
+            "draft",
+            AmbientPromptPayload.DraftRescue(Uuid.random()),
+        )
     private val notes =
         object : JournalNotesRepository by FakeNotesRepository() {
             override fun observeEntryTimestamps() = flowOf(times)
@@ -62,14 +67,17 @@ class LivePhoneReminderSnapshotSourceTest {
         object : SleepRepository {
             override suspend fun hasSleepPermissions() = true
 
-            override suspend fun requestSleepPermissions(): Boolean = error("Never request health permission in background")
+            override suspend fun requestSleepPermissions(): Boolean =
+                error("Never request health permission in background")
 
             override suspend fun getSleepSessions(
                 start: Instant,
                 end: Instant,
             ): List<SleepSession> {
                 healthReads++
-                return listOf(SleepSession("night", Instant.parse("2026-10-11T23:00:00Z"), Instant.parse("2026-10-12T08:00:00Z")))
+                return listOf(
+                    SleepSession("night", Instant.parse("2026-10-11T23:00:00Z"), Instant.parse("2026-10-12T08:00:00Z")),
+                )
             }
 
             override suspend fun getAverageWakeUpTime(
@@ -130,7 +138,10 @@ class LivePhoneReminderSnapshotSourceTest {
             marks = 0
             times = listOf(Instant.parse("2026-10-12T10:00:00Z"))
             val snapshot = source.read()
-            assertEquals(ReminderDecision.Skip(SkipReason.NOTHING_TO_REMIND), ReminderOrchestrator.decide(snapshot.clock, snapshot.signals))
+            assertEquals(
+                ReminderDecision.Skip(SkipReason.NOTHING_TO_REMIND),
+                ReminderOrchestrator.decide(snapshot.clock, snapshot.signals),
+            )
         }
 
     @Test
@@ -147,7 +158,8 @@ class LivePhoneReminderSnapshotSourceTest {
     fun `scope or consent changes during suspended signal collection hold delivery`() =
         runTest {
             val initial = current
-            val changes = listOf(initial.copy(audience = "other"), initial.copy(enabled = false), initial.copy(dayStartHour = 6))
+            val changes =
+                listOf(initial.copy(audience = "other"), initial.copy(enabled = false), initial.copy(dayStartHour = 6))
             for (changed in changes) {
                 current = initial
                 afterMarks = { current = changed }
@@ -180,9 +192,13 @@ class LivePhoneReminderSnapshotSourceTest {
     @Test
     fun `a drive under way holds the reminder and its end can be the reminder`() =
         runTest {
-            doing = AgreedActivity(current = Activity(ActivityKind.IN_VEHICLE, Instant.parse("2026-10-12T21:00:00Z"), null))
+            doing =
+                AgreedActivity(current = Activity(ActivityKind.IN_VEHICLE, Instant.parse("2026-10-12T21:00:00Z"), null))
             val driving = source().read()
-            assertEquals(ReminderDecision.Skip(SkipReason.ACTIVITY_UNDER_WAY), ReminderOrchestrator.decide(driving.clock, driving.signals))
+            assertEquals(
+                ReminderDecision.Skip(SkipReason.ACTIVITY_UNDER_WAY),
+                ReminderOrchestrator.decide(driving.clock, driving.signals),
+            )
 
             doing =
                 AgreedActivity(

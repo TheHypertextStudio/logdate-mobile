@@ -54,7 +54,10 @@ class AtprotoConnectionPendingStoreTest {
             assertNull(AtprotoConnectionPendingStore(storage) { 601000 }.current(BINDING))
             val saved = store.remember(BINDING, AtprotoConnectionPendingAction.Disconnect(ID, "frozen-proof"))
             val restored = assertNotNull(AtprotoConnectionPendingStore(storage) { 601000 }.current(BINDING))
-            assertEquals("frozen-proof", assertIs<AtprotoConnectionPendingAction.Disconnect>(restored.action).encodedProof)
+            assertEquals(
+                "frozen-proof",
+                assertIs<AtprotoConnectionPendingAction.Disconnect>(restored.action).encodedProof,
+            )
             assertEquals(saved.id, restored.id)
             assertNull(AtprotoConnectionPendingStore(storage) { 86401000 }.current(BINDING))
         }
@@ -65,7 +68,9 @@ class AtprotoConnectionPendingStoreTest {
             val storage = FakeSecureStorage()
             val store = AtprotoConnectionPendingStore(storage) { 1000 }
             val old = store.remember(BINDING, AtprotoConnectionPendingAction.Disconnect(ID, "old-proof"))
-            assertFailsWith<IllegalStateException> { store.remember(BINDING, AtprotoConnectionPendingAction.Reconnect(ID, VERIFIER)) }
+            assertFailsWith<IllegalStateException> {
+                store.remember(BINDING, AtprotoConnectionPendingAction.Reconnect(ID, VERIFIER))
+            }
             assertTrue(store.forget(old))
             val current = store.remember(BINDING, AtprotoConnectionPendingAction.Reconnect(ID, VERIFIER))
             assertFalse(store.forget(old))
@@ -84,7 +89,9 @@ class AtprotoConnectionPendingStoreTest {
                 }
             val store = AtprotoConnectionPendingStore(storage) { 1000 }
             val failure =
-                assertFailsWith<IllegalStateException> { store.remember(BINDING, AtprotoConnectionPendingAction.Reconnect(ID, VERIFIER)) }
+                assertFailsWith<IllegalStateException> {
+                    store.remember(BINDING, AtprotoConnectionPendingAction.Reconnect(ID, VERIFIER))
+                }
             assertFalse(failure.toString().contains(VERIFIER))
             assertNull(store.current(BINDING))
             assertFailsWith<IllegalStateException> {

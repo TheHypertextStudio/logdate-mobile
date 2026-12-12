@@ -9,9 +9,15 @@ internal object DiagnosticSchemaDocs {
     val docs: Map<String, SchemaDoc> =
         mapOf(
             "DiagnosticReportReference" to
-                SchemaDoc("Which report the server stored.", mapOf("reportId" to "The report's ID, as the client chose it.")),
+                SchemaDoc(
+                    "Which report the server stored.",
+                    mapOf("reportId" to "The report's ID, as the client chose it."),
+                ),
             "DiagnosticReportListing" to
-                SchemaDoc("The account's retained reports.", mapOf("reports" to "One item per retained report, newest first.")),
+                SchemaDoc(
+                    "The account's retained reports.",
+                    mapOf("reports" to "One item per retained report, newest first."),
+                ),
             "DiagnosticReportItem" to
                 SchemaDoc(
                     "One retained report.",
@@ -24,10 +30,12 @@ internal object DiagnosticSchemaDocs {
                 SchemaDoc(
                     "A sync diagnostic report. Only fixed codes, counters and random IDs: no content, names, paths or credentials.",
                     mapOf(
-                        "reportId" to "A random UUID the client picks. Sending the same report again with it is harmless.",
+                        "reportId" to
+                            "A random UUID the client picks. Sending the same report again with it is harmless.",
                         "schemaVersion" to "The report format version. Currently `1`.",
                         "events" to "Sync events, oldest first.",
-                        "droppedEvents" to "How many older events the device discarded to stay within its retention limit.",
+                        "droppedEvents" to
+                            "How many older events the device discarded to stay within its retention limit.",
                     ),
                 ),
             "SyncDiagnosticEvent" to
@@ -42,8 +50,10 @@ internal object DiagnosticSchemaDocs {
                         "runId" to RANDOM_ID,
                         "operationId" to "$RANDOM_ID Stays the same across retries of one queued change.",
                         "attemptId" to "$RANDOM_ID New for every attempt.",
-                        "requestId" to "$RANDOM_ID Also sent to the server, which echoes it, so both sides can be matched up.",
-                        "recordAlias" to "A per-report alias for the record involved, or `null`. Aliases are remapped in every report.",
+                        "requestId" to
+                            "$RANDOM_ID Also sent to the server, which echoes it, so both sides can be matched up.",
+                        "recordAlias" to
+                            "A per-report alias for the record involved, or `null`. Aliases are remapped in every report.",
                         "attemptCount" to "How many attempts this operation has had.",
                         "pendingCount" to "How many changes were still queued.",
                         "durationMs" to "How long this step took.",
@@ -75,7 +85,10 @@ internal object DiagnosticSchemaDocs {
             "DiagnosticFrame" to
                 SchemaDoc(
                     "A coarse stack frame: a component and line, never a class, method, file or exception name.",
-                    mapOf("component" to "Which part of the app the frame is in.", "line" to "The source line, or `null`."),
+                    mapOf(
+                        "component" to "Which part of the app the frame is in.",
+                        "line" to "The source line, or `null`.",
+                    ),
                 ),
             "DiagnosticPhase" to
                 SchemaDoc(
@@ -105,7 +118,8 @@ internal object DiagnosticSchemaDocs {
                             "SUCCEEDED" to "Work finished.",
                             "FAILED" to "Work failed.",
                             "RETRY_SCHEDULED" to "Work failed and a retry is scheduled.",
-                            "INTERRUPTED" to "No result was recorded, for example because the app was closed. Not proof of an error.",
+                            "INTERRUPTED" to
+                                "No result was recorded, for example because the app was closed. Not proof of an error.",
                             "CONFLICT" to "Another device changed the same record.",
                             "PAUSED" to "Work is waiting, for example for a network connection.",
                             "UNKNOWN" to "A future or unclassified outcome.",
@@ -224,13 +238,22 @@ internal object DiagnosticSchemaDocs {
             "DiagnosticNetworkState" to
                 SchemaDoc(
                     "Whether the device was online.",
-                    enumValues = mapOf("UNKNOWN" to "Not recorded.", "OFFLINE" to "No connection.", "ONLINE" to "Connected."),
+                    enumValues =
+                        mapOf(
+                            "UNKNOWN" to "Not recorded.",
+                            "OFFLINE" to "No connection.",
+                            "ONLINE" to "Connected.",
+                        ),
                 ),
             "DiagnosticSchedulerState" to
                 SchemaDoc(
                     "Whether the background scheduler was running sync.",
                     enumValues =
-                        mapOf("UNKNOWN" to "Not recorded.", "RUNNING" to "Sync was running.", "WAITING" to "Sync was waiting to run."),
+                        mapOf(
+                            "UNKNOWN" to "Not recorded.",
+                            "RUNNING" to "Sync was running.",
+                            "WAITING" to "Sync was waiting to run.",
+                        ),
                 ),
             "DiagnosticComponent" to
                 SchemaDoc(

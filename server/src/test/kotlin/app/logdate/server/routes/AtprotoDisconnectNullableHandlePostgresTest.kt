@@ -51,7 +51,8 @@ class AtprotoDisconnectNullableHandlePostgresTest {
         assertEquals(HttpStatusCode.OK, begun.status)
         val decision = Json.decodeFromString<AtprotoDisconnectChallenge>(begun.bodyAsText())
         val credential = f.key.assert(decision.authenticationOptions.challenge, tamperSignature = tampered)
-        val request = AtprotoDisconnectRequest(decision.decisionId, decision.authenticationOptions.challenge, credential)
+        val request =
+            AtprotoDisconnectRequest(decision.decisionId, decision.authenticationOptions.challenge, credential)
         val fields = Json.parseToJsonElement(Json.encodeToString(request)).jsonObject.toMutableMap()
         val assertion = fields.getValue("credential").jsonObject.toMutableMap()
         val response = assertion.getValue("response").jsonObject.toMutableMap()

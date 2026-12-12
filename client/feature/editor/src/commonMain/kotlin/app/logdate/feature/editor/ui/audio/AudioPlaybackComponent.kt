@@ -79,7 +79,12 @@ fun AudioPlaybackComponent(
     contentPadding: Dp = 16.dp,
 ) {
     val durationResolver: AudioDurationResolver = koinInject()
-    ValidatedAudioContent(audioUri, knownDurationMs, durationResolver::resolveDurationMs, modifier.padding(contentPadding)) { duration ->
+    ValidatedAudioContent(
+        audioUri,
+        knownDurationMs,
+        durationResolver::resolveDurationMs,
+        modifier.padding(contentPadding),
+    ) { duration ->
         ResolvedAudioPlaybackComponent(
             audioUri,
             Modifier,
@@ -110,10 +115,17 @@ private fun ResolvedAudioPlaybackComponent(
 
     val playbackFailed =
         uiState.currentUri == audioUri &&
-            (uiState.error == Res.string.capture_state_playback_failed || uiState.error == Res.string.capture_state_playback_start_failed)
+            (
+                uiState.error == Res.string.capture_state_playback_failed ||
+                    uiState.error == Res.string.capture_state_playback_start_failed
+            )
     ContentSwap(targetState = playbackFailed) { unavailable ->
         if (unavailable) {
-            AudioUnavailableContent(resolvedDurationMs, onRetry = { viewModel.startPlayback(audioUri) }, playbackFailure = true)
+            AudioUnavailableContent(
+                resolvedDurationMs,
+                onRetry = { viewModel.startPlayback(audioUri) },
+                playbackFailure = true,
+            )
         } else {
             AudioPlaybackControls(
                 audioUri,
@@ -147,7 +159,9 @@ private fun AudioPlaybackControls(
 
     val recordedAt = remember(audioUri) { Clock.System.now() }
     val waveformAmplitudes =
-        rememberAudioContext(audioUri, resolvedDurationMs, recordedAt, processor = audioContextProcessor)?.amplitudes.orEmpty()
+        rememberAudioContext(audioUri, resolvedDurationMs, recordedAt, processor = audioContextProcessor)
+            ?.amplitudes
+            .orEmpty()
 
     // Create playback state that manages playback
     val playbackState =
@@ -198,7 +212,8 @@ private fun AudioPlaybackControls(
         if (uiState.currentUri == audioUri) {
             playbackState.updatePlaybackState(uiState.isPlaying)
             if (uiState.playbackProgress > 0f && playbackState.totalDuration > Duration.ZERO) {
-                val progressDuration = (uiState.playbackProgress * playbackState.totalDuration.inWholeMilliseconds).toLong()
+                val progressDuration =
+                    (uiState.playbackProgress * playbackState.totalDuration.inWholeMilliseconds).toLong()
                 val newDuration = Duration.parse(progressDuration.toString() + "ms")
                 playbackState.updateProgress(newDuration)
             }
@@ -334,7 +349,8 @@ private fun AudioPlaybackControls(
             ) {
                 ContentSwap(
                     targetState =
-                        playbackState.isLoading || (uiState.currentUri == audioUri && uiState.isPlaying != playbackState.isPlaying),
+                        playbackState.isLoading ||
+                            (uiState.currentUri == audioUri && uiState.isPlaying != playbackState.isPlaying),
                     contentAlignment = Alignment.Center,
                 ) { loading ->
                     if (loading) {

@@ -74,7 +74,9 @@ class PhoneMediaServerTest {
         runTest {
             val media = assertNotNull(server.describe("watch", info))
             assertEquals((note as JournalNote.Audio).mediaRef, media.mediaRef)
-            assertNull(server.prepare("watch", PhoneMediaRangeRequest(media = media.copy(mediaRef = "other"), offset = 0)))
+            assertNull(
+                server.prepare("watch", PhoneMediaRangeRequest(media = media.copy(mediaRef = "other"), offset = 0)),
+            )
         }
 
     @Test fun `foreign node schema context and note version cannot obtain descriptors`() =

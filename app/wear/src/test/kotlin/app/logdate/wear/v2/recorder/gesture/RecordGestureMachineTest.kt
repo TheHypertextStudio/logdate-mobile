@@ -37,7 +37,8 @@ class RecordGestureMachineTest {
     fun `the pager claiming the touch yields`() = assertStep(pressed, Claimed, Idle, RecordGestureSignal.Yielded)
 
     @Test
-    fun `a touch the system cancels before the timeout yields`() = assertStep(pressed, Cancel, Idle, RecordGestureSignal.Yielded)
+    fun `a touch the system cancels before the timeout yields`() =
+        assertStep(pressed, Cancel, Idle, RecordGestureSignal.Yielded)
 
     @Test
     fun `the timeout commits to hold to talk`() = assertStep(pressed, Timeout, holding, RecordGestureSignal.Committed)
@@ -57,15 +58,32 @@ class RecordGestureMachineTest {
 
     @Test
     fun `progress follows the finger back down`() =
-        assertStep(holding.copy(lockProgress = 0.5f), Move(180f), holding.copy(lockProgress = 0.2f), RecordGestureSignal.LockProgress(0.2f))
+        assertStep(
+            holding.copy(lockProgress = 0.5f),
+            Move(180f),
+            holding.copy(lockProgress = 0.2f),
+            RecordGestureSignal.LockProgress(0.2f),
+        )
 
     @Test
     fun `sliding the whole distance locks`() =
-        assertStep(holding, Move(100f), RecordGesturePhase.Locked, RecordGestureSignal.LockProgress(1f), RecordGestureSignal.Locked)
+        assertStep(
+            holding,
+            Move(100f),
+            RecordGesturePhase.Locked,
+            RecordGestureSignal.LockProgress(1f),
+            RecordGestureSignal.Locked,
+        )
 
     @Test
     fun `sliding past the lock locks once`() =
-        assertStep(holding, Move(-50f), RecordGesturePhase.Locked, RecordGestureSignal.LockProgress(1f), RecordGestureSignal.Locked)
+        assertStep(
+            holding,
+            Move(-50f),
+            RecordGesturePhase.Locked,
+            RecordGestureSignal.LockProgress(1f),
+            RecordGestureSignal.Locked,
+        )
 
     @Test
     fun `lifting the finger while holding releases`() = assertStep(holding, Up, Idle, RecordGestureSignal.Released)

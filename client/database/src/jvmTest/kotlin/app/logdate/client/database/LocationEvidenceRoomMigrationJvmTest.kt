@@ -32,7 +32,8 @@ class LocationEvidenceRoomMigrationJvmTest {
                 )
             }
             helper.runMigrationsAndValidate(48, listOf(MIGRATION_47_48)).use { connection ->
-                connection.prepare("SELECT timestamp,logged_at,activity_type,time_zone_id FROM location_logs").use { row ->
+                connection.prepare("SELECT timestamp,logged_at,activity_type,time_zone_id FROM location_logs").use {
+                    row ->
                     assertTrue(row.step())
                     assertEquals(1000, row.getLong(0))
                     assertEquals(2000, row.getLong(1))

@@ -104,7 +104,8 @@ class RoundTripJournalNotesRepository : JournalNotesRepository {
 
     override val allNotesObserved: Flow<List<JournalNote>> = notesFlow
 
-    override fun observeNotesInJournal(journalId: Uuid): Flow<List<JournalNote>> = flowOf(notesByJournal[journalId] ?: emptyList())
+    override fun observeNotesInJournal(journalId: Uuid): Flow<List<JournalNote>> =
+        flowOf(notesByJournal[journalId] ?: emptyList())
 
     override fun observeNotesInRange(
         start: Instant,
@@ -291,7 +292,8 @@ class RoundTripUserPlacesRepository : UserPlacesRepository {
         return Result.success(Unit)
     }
 
-    override suspend fun searchPlaces(query: String): List<Place> = places.filter { it.name.contains(query, ignoreCase = true) }
+    override suspend fun searchPlaces(query: String): List<Place> =
+        places.filter { it.name.contains(query, ignoreCase = true) }
 }
 
 class RoundTripLocationHistoryRepository : LocationHistoryRepository {

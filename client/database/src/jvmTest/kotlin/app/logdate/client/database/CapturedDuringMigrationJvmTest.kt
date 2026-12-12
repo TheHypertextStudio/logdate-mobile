@@ -60,26 +60,33 @@ class CapturedDuringMigrationJvmTest {
         }
 
         helper.runMigrationsAndValidate(55, listOf(MIGRATION_54_55)).use { connection ->
-            listOf("text_notes" to "text-1", "image_notes" to "image-1", "video_notes" to "video-1", "audio_notes" to "audio-1")
-                .forEach { (table, uid) ->
-                    connection.prepare("SELECT uid, captured_during FROM $table WHERE uid = '$uid'").use { row ->
-                        assertTrue(row.step(), "$uid is gone after the migration")
-                        assertEquals(uid, row.getText(0))
-                        assertTrue(row.isNull(1), "$uid should have no activity")
-                    }
+            listOf(
+                "text_notes" to "text-1",
+                "image_notes" to "image-1",
+                "video_notes" to "video-1",
+                "audio_notes" to "audio-1",
+            ).forEach { (table, uid) ->
+                connection.prepare("SELECT uid, captured_during FROM $table WHERE uid = '$uid'").use { row ->
+                    assertTrue(row.step(), "$uid is gone after the migration")
+                    assertEquals(uid, row.getText(0))
+                    assertTrue(row.isNull(1), "$uid should have no activity")
                 }
-            connection.prepare("SELECT content, syncVersion, captured_on FROM text_notes WHERE uid = 'text-1'").use { row ->
+            }
+            connection.prepare("SELECT content, syncVersion, captured_on FROM text_notes WHERE uid = 'text-1'").use {
+                row ->
                 assertTrue(row.step())
                 assertEquals("Walk", row.getText(0))
                 assertEquals(3L, row.getLong(1))
                 assertEquals("watch", row.getText(2))
             }
-            connection.prepare("SELECT caption, syncVersion, capturedDuring FROM marked_moments WHERE id = 'mark-1'").use { row ->
-                assertTrue(row.step(), "mark-1 is gone after the migration")
-                assertEquals("By the lake", row.getText(0))
-                assertEquals(2L, row.getLong(1))
-                assertTrue(row.isNull(2), "mark-1 should have no activity")
-            }
+            connection
+                .prepare("SELECT caption, syncVersion, capturedDuring FROM marked_moments WHERE id = 'mark-1'")
+                .use { row ->
+                    assertTrue(row.step(), "mark-1 is gone after the migration")
+                    assertEquals("By the lake", row.getText(0))
+                    assertEquals(2L, row.getLong(1))
+                    assertTrue(row.isNull(2), "mark-1 should have no activity")
+                }
 
             connection.execSQL("UPDATE audio_notes SET captured_during = 'moving' WHERE uid = 'audio-1'")
             connection.prepare("SELECT captured_during FROM audio_notes WHERE uid = 'audio-1'").use { row ->

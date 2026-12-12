@@ -80,11 +80,13 @@ private fun postcard(
 private class FakePostcardDao : PostcardDao {
     val rows = MutableStateFlow<List<PostcardEntity>>(emptyList())
 
-    override fun getPostcard(id: Uuid): Flow<PostcardEntity?> = rows.map { postcards -> postcards.firstOrNull { it.id == id } }
+    override fun getPostcard(id: Uuid): Flow<PostcardEntity?> =
+        rows.map { postcards -> postcards.firstOrNull { it.id == id } }
 
     override suspend fun getPostcardOneShot(id: Uuid): PostcardEntity? = rows.value.firstOrNull { it.id == id }
 
-    override fun getAllPostcards(): Flow<List<PostcardEntity>> = rows.map { postcards -> postcards.sortedByDescending { it.modifiedAt } }
+    override fun getAllPostcards(): Flow<List<PostcardEntity>> =
+        rows.map { postcards -> postcards.sortedByDescending { it.modifiedAt } }
 
     override fun getPostcardsForMoment(momentRef: Uuid): Flow<List<PostcardEntity>> =
         rows.map { postcards -> postcards.filter { it.sourceMomentRef == momentRef } }

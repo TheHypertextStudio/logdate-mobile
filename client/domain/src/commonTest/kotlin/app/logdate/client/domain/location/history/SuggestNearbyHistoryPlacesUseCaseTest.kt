@@ -17,7 +17,8 @@ class SuggestNearbyHistoryPlacesUseCaseTest {
     @Test
     fun `adjacent businesses have distinct opaque identities and stay unconfirmed`() =
         runTest {
-            val useCase = SuggestNearbyHistoryPlacesUseCase(provider(listOf(suggestion("cafe"), suggestion("bookshop"))))
+            val useCase =
+                SuggestNearbyHistoryPlacesUseCase(provider(listOf(suggestion("cafe"), suggestion("bookshop"))))
             val first = useCase(36.1, -115.1, emptyList())
             assertEquals(2, first.size)
             assertNotEquals(first[0].id, first[1].id)
@@ -32,8 +33,17 @@ class SuggestNearbyHistoryPlacesUseCaseTest {
     @Test
     fun `only exact external identity reuses an existing place`() =
         runTest {
-            val saved = SemanticPlace(Uuid.random().toString(), "My favorite cafe", 36.1, -115.1, externalId = "cafe", userConfirmed = true)
-            val useCase = SuggestNearbyHistoryPlacesUseCase(provider(listOf(suggestion("cafe"), suggestion("bookshop"))))
+            val saved =
+                SemanticPlace(
+                    Uuid.random().toString(),
+                    "My favorite cafe",
+                    36.1,
+                    -115.1,
+                    externalId = "cafe",
+                    userConfirmed = true,
+                )
+            val useCase =
+                SuggestNearbyHistoryPlacesUseCase(provider(listOf(suggestion("cafe"), suggestion("bookshop"))))
             val candidates = useCase(36.1, -115.1, listOf(saved))
             assertEquals(saved.id, candidates.first().id)
             assertEquals(saved.name, candidates.first().name)
@@ -65,7 +75,8 @@ class SuggestNearbyHistoryPlacesUseCaseTest {
             val useCase =
                 SuggestNearbyHistoryPlacesUseCase(
                     object : ExternalPlacesProvider {
-                        override suspend fun searchNearbyPlaces(location: Location): List<PlaceSuggestion> = error("Unavailable")
+                        override suspend fun searchNearbyPlaces(location: Location): List<PlaceSuggestion> =
+                            error("Unavailable")
                     },
                 )
             assertEquals(emptyList(), useCase(36.1, -115.1, emptyList()))
@@ -77,7 +88,8 @@ class SuggestNearbyHistoryPlacesUseCaseTest {
             val useCase =
                 SuggestNearbyHistoryPlacesUseCase(
                     object : ExternalPlacesProvider {
-                        override suspend fun searchNearbyPlaces(location: Location): List<PlaceSuggestion> = throw CancellationException()
+                        override suspend fun searchNearbyPlaces(location: Location): List<PlaceSuggestion> =
+                            throw CancellationException()
                     },
                 )
             assertFailsWith<CancellationException> { useCase(36.1, -115.1, emptyList()) }
@@ -88,5 +100,6 @@ class SuggestNearbyHistoryPlacesUseCaseTest {
             override suspend fun searchNearbyPlaces(location: Location) = suggestions
         }
 
-    private fun suggestion(id: String?) = PlaceSuggestion("Business $id", "Arts District", 36.1, -115.1, 80, externalId = id)
+    private fun suggestion(id: String?) =
+        PlaceSuggestion("Business $id", "Arts District", 36.1, -115.1, 80, externalId = id)
 }

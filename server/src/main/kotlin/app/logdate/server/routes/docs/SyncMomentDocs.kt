@@ -74,7 +74,9 @@ internal object SyncMomentDocs {
         )
         request {
             momentId("Must match `id` in the body.")
-            ifAbsentQuery("a live moment answers `412 MOMENT_EXISTS` and a deleted one `410 MOMENT_DELETED`; neither writes anything.")
+            ifAbsentQuery(
+                "a live moment answers `412 MOMENT_EXISTS` and a deleted one `410 MOMENT_DELETED`; neither writes anything.",
+            )
             jsonBody(
                 MomentUploadRequest(
                     id = MOMENT_ID,
@@ -88,7 +90,11 @@ internal object SyncMomentDocs {
         }
         response {
             val saved =
-                MomentUploadResponse(id = MOMENT_ID, serverVersion = SyncExamples.SERVER_VERSION, uploadedAt = SyncExamples.SERVER_VERSION)
+                MomentUploadResponse(
+                    id = MOMENT_ID,
+                    serverVersion = SyncExamples.SERVER_VERSION,
+                    uploadedAt = SyncExamples.SERVER_VERSION,
+                )
             created("The moment did not exist and has been created.", saved, "/api/v1/moments/$MOMENT_ID")
             ok("The moment existed and has been replaced.", saved)
             syncError(
@@ -203,7 +209,10 @@ internal object SyncMomentDocs {
             )
         }
         response {
-            ok("The moment was updated.", MomentUpdateResponse(MOMENT_ID, SyncExamples.SERVER_VERSION + 1, SyncExamples.SERVER_VERSION + 1))
+            ok(
+                "The moment was updated.",
+                MomentUpdateResponse(MOMENT_ID, SyncExamples.SERVER_VERSION + 1, SyncExamples.SERVER_VERSION + 1),
+            )
             syncError(HttpStatusCode.BadRequest, invalidMoment)
             syncError(HttpStatusCode.NotFound, momentNotFound)
             syncError(HttpStatusCode.Conflict, SyncExamples.conflict)

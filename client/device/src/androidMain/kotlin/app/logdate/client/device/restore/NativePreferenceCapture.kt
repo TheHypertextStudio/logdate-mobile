@@ -23,7 +23,9 @@ internal class NativePreferenceCapture(
     private val deliveredSource: () -> ByteArray,
     private val deliveryComplete: () -> Boolean,
     private val deliveredDecision: () -> Boolean? = { null },
-    private val repairDestination: (ByteArray) -> Unit = { throw IOException("Native preference replay is unavailable") },
+    private val repairDestination: (
+        ByteArray,
+    ) -> Unit = { throw IOException("Native preference replay is unavailable") },
 ) {
     fun restore(
         incoming: () -> ByteArray,
@@ -105,7 +107,8 @@ internal class NativePreferenceCapture(
 
             "pending", null -> {
                 if (!deliveryComplete()) throw IOException("Native delivery is still in progress")
-                val delivered = deliveredDecision() ?: throw IOException("Restored preference delivery is still pending")
+                val delivered =
+                    deliveredDecision() ?: throw IOException("Restored preference delivery is still pending")
                 finish(delivered)
                 read()
             }
@@ -126,6 +129,10 @@ internal class NativePreferenceCapture(
 
     private fun snapshot(): NativePreferenceSnapshot? =
         store.read().also {
-            if (it != null && it.generation != generation) throw IOException("Restored preferences belong to a previous delivery")
+            if (it != null &&
+                it.generation != generation
+            ) {
+                throw IOException("Restored preferences belong to a previous delivery")
+            }
         }
 }

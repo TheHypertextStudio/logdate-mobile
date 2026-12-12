@@ -47,7 +47,8 @@ class SignInWithGoogleUseCaseTest {
             adoptLocalData: Boolean,
         ): Result<LogDateAccount> = Result.failure(NotImplementedError())
 
-        override suspend fun checkUsernameAvailability(username: String): Result<Boolean> = Result.failure(NotImplementedError())
+        override suspend fun checkUsernameAvailability(username: String): Result<Boolean> =
+            Result.failure(NotImplementedError())
 
         override suspend fun signOut(): Result<Unit> = Result.failure(NotImplementedError())
 
@@ -97,7 +98,8 @@ class SignInWithGoogleUseCaseTest {
     @Test
     fun `cancellation message maps to Cancelled`() =
         runTest {
-            val result = SignInWithGoogleUseCase(FakeRepository(Result.failure(Exception("Google sign-in was cancelled"))))()
+            val result =
+                SignInWithGoogleUseCase(FakeRepository(Result.failure(Exception("Google sign-in was cancelled"))))()
             assertIs<SignInWithGoogleUseCase.Result.Error>(result)
             assertEquals(GoogleAuthError.Cancelled, result.error)
         }

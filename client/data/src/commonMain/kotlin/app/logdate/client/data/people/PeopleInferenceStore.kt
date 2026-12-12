@@ -85,7 +85,12 @@ internal class PeopleInferenceStore(
                     suppressedNames = suppressedNames(),
                     openClusters = clusterDao.getByStatus(InferredPersonClusterStatus.OPEN.name),
                     artifacts =
-                        loadPeopleInferenceArtifacts(textNoteDao, audioNoteDao, transcriptionDao, eventDao.takeIf { readsEvents }),
+                        loadPeopleInferenceArtifacts(
+                            textNoteDao,
+                            audioNoteDao,
+                            transcriptionDao,
+                            eventDao.takeIf { readsEvents },
+                        ),
                     now = Clock.System.now(),
                 )
             clusterDao.replaceOpenInference(
@@ -160,7 +165,8 @@ internal class PeopleInferenceStore(
             personDao.softDelete(personId, now)
         }
 
-    private suspend fun <T> serialized(block: suspend () -> T): T = withContext(dispatcher) { writeLock.withLock { block() } }
+    private suspend fun <T> serialized(block: suspend () -> T): T =
+        withContext(dispatcher) { writeLock.withLock { block() } }
 
     private suspend fun <T> written(block: suspend () -> T): T = serialized { transactions.withTransaction(block) }
 

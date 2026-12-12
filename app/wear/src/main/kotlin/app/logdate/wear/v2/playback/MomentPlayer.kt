@@ -88,7 +88,8 @@ class MomentPlayer(
                     skipSilence = skipSilence.value,
                 ),
             ) { failed -> onFinished(note.uid, failed) }
-            val started = withTimeoutOrNull(3_500) { engine.status.first { it.noteId == note.uid && it.isPlaying } } != null
+            val started =
+                withTimeoutOrNull(3_500) { engine.status.first { it.noteId == note.uid && it.isPlaying } } != null
             if (!started) stopIfPlaying(note.uid)
             return started
         } catch (e: CancellationException) {
@@ -104,7 +105,14 @@ class MomentPlayer(
 
     fun seekTo(positionMs: Long) {
         val current = mutableState.value as? PlaybackState.Active ?: return
-        val target = if (current.durationMs > 0L) positionMs.coerceIn(0L, current.durationMs) else positionMs.coerceAtLeast(0L)
+        val target =
+            if (current.durationMs >
+                0L
+            ) {
+                positionMs.coerceIn(0L, current.durationMs)
+            } else {
+                positionMs.coerceAtLeast(0L)
+            }
         engine.seekTo(target)
         mutableState.value = current.copy(positionMs = target)
     }
@@ -156,11 +164,15 @@ class MomentPlayer(
         val uri =
             resolver.resolvePlayableUri(note).getOrElse { error ->
                 diagnose(PlaybackFailureStage.RESOLUTION, error.javaClass.simpleName)
-                if (isPreparing(note.uid)) mutableState.value = PlaybackState.Failed(note.uid, error.toPlaybackFailure())
+                if (isPreparing(note.uid)) {
+                    mutableState.value =
+                        PlaybackState.Failed(note.uid, error.toPlaybackFailure())
+                }
                 return
             }
         if (!isPreparing(note.uid)) return
-        mutableState.value = PlaybackState.Active(noteId = note.uid, positionMs = 0L, durationMs = note.durationMs, isPaused = false)
+        mutableState.value =
+            PlaybackState.Active(noteId = note.uid, positionMs = 0L, durationMs = note.durationMs, isPaused = false)
         val options = AudioPlaybackOptions(speed = speed.value.factor, skipSilence = skipSilence.value)
         engine.start(uri, note.uid, options) { failed -> onFinished(note.uid, failed) }
     }
@@ -178,7 +190,8 @@ class MomentPlayer(
     ) {
         if (mutableState.value.noteId != noteId) return
         if (failed) diagnose(PlaybackFailureStage.ENGINE, "PLAYBACK_FAILED")
-        mutableState.value = if (failed) PlaybackState.Failed(noteId, PlaybackFailure.UNPLAYABLE) else PlaybackState.Idle
+        mutableState.value =
+            if (failed) PlaybackState.Failed(noteId, PlaybackFailure.UNPLAYABLE) else PlaybackState.Idle
     }
 
     private fun onEngineStatus(status: EngineStatus) {

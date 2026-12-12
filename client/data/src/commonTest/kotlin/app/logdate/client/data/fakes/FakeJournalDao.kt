@@ -49,7 +49,10 @@ class FakeJournalDao : JournalDao {
     override suspend fun localFileCovers(): List<JournalCoverUri> =
         journals.values
             .mapNotNull { journal -> journal.coverImageUri?.let { JournalCoverUri(journal.id, it) } }
-            .filter { it.coverImageUri.startsWith("file:") || it.coverImageUri.startsWith("/") || it.coverImageUri.getOrNull(1) == ':' }
+            .filter {
+                it.coverImageUri.startsWith("file:") || it.coverImageUri.startsWith("/") ||
+                    it.coverImageUri.getOrNull(1) == ':'
+            }
 
     override suspend fun updateCoverImageUriIfUnchanged(
         journalId: Uuid,

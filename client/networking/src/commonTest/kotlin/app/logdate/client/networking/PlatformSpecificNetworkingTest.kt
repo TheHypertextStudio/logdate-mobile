@@ -73,7 +73,10 @@ class PlatformSpecificNetworkingTest {
                             respond(
                                 content = ByteReadChannel("""{"platform": "test"}"""),
                                 status = HttpStatusCode.OK,
-                                headers = headersOf(HttpHeaders.ContentType to listOf(ContentType.Application.Json.toString())),
+                                headers =
+                                    headersOf(
+                                        HttpHeaders.ContentType to listOf(ContentType.Application.Json.toString()),
+                                    ),
                             )
                         }
                     }
@@ -108,7 +111,10 @@ class PlatformSpecificNetworkingTest {
                             respond(
                                 content = ByteReadChannel("""{"config": "test1"}"""),
                                 status = HttpStatusCode.OK,
-                                headers = headersOf(HttpHeaders.ContentType to listOf(ContentType.Application.Json.toString())),
+                                headers =
+                                    headersOf(
+                                        HttpHeaders.ContentType to listOf(ContentType.Application.Json.toString()),
+                                    ),
                             )
                         }
                     }
@@ -122,7 +128,10 @@ class PlatformSpecificNetworkingTest {
                             respond(
                                 content = ByteReadChannel("""{"config": "test2"}"""),
                                 status = HttpStatusCode.OK,
-                                headers = headersOf(HttpHeaders.ContentType to listOf(ContentType.Application.Json.toString())),
+                                headers =
+                                    headersOf(
+                                        HttpHeaders.ContentType to listOf(ContentType.Application.Json.toString()),
+                                    ),
                             )
                         }
                     }
@@ -173,7 +182,10 @@ class PlatformSpecificNetworkingTest {
                                         """.trimIndent(),
                                     ),
                                 status = HttpStatusCode.OK,
-                                headers = headersOf(HttpHeaders.ContentType to listOf(ContentType.Application.Json.toString())),
+                                headers =
+                                    headersOf(
+                                        HttpHeaders.ContentType to listOf(ContentType.Application.Json.toString()),
+                                    ),
                             )
                         }
                     }
@@ -213,7 +225,10 @@ class PlatformSpecificNetworkingTest {
                             respond(
                                 content = ByteReadChannel("""{"logged": true}"""),
                                 status = HttpStatusCode.OK,
-                                headers = headersOf(HttpHeaders.ContentType to listOf(ContentType.Application.Json.toString())),
+                                headers =
+                                    headersOf(
+                                        HttpHeaders.ContentType to listOf(ContentType.Application.Json.toString()),
+                                    ),
                             )
                         }
                     }
@@ -248,7 +263,10 @@ class PlatformSpecificNetworkingTest {
                             respond(
                                 content = ByteReadChannel("""{"success": true}"""),
                                 status = HttpStatusCode.OK,
-                                headers = headersOf(HttpHeaders.ContentType to listOf(ContentType.Application.Json.toString())),
+                                headers =
+                                    headersOf(
+                                        HttpHeaders.ContentType to listOf(ContentType.Application.Json.toString()),
+                                    ),
                             )
                         }
                     }

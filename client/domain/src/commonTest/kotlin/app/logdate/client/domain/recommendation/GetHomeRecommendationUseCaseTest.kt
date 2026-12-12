@@ -112,7 +112,10 @@ class GetHomeRecommendationUseCaseTest {
             settings.setContextualRecommendationsEnabled(false)
             val walk = Activity(ActivityKind.MOVING, Instant.fromEpochSeconds(1_000), Instant.fromEpochSeconds(3_400))
             val withActivity =
-                useCase(flowOf(ActivityUiState(suggestion = ActivitySuggestion(walk, minutes = 40))), settings = settings)
+                useCase(
+                    flowOf(ActivityUiState(suggestion = ActivitySuggestion(walk, minutes = 40))),
+                    settings = settings,
+                )
 
             assertEquals(HomeRecommendation.None, withActivity().first())
         }
@@ -522,7 +525,8 @@ class GetHomeRecommendationUseCaseTest {
             floatFlows.clear()
         }
 
-        override fun observeString(key: String): Flow<String?> = stringFlows.getOrPut(key) { MutableStateFlow(store[key] as? String) }
+        override fun observeString(key: String): Flow<String?> =
+            stringFlows.getOrPut(key) { MutableStateFlow(store[key] as? String) }
 
         override fun observeBoolean(
             key: String,

@@ -65,7 +65,8 @@ class BlueskyPasskeyAccountPostgresTest {
                         },
                 )
             val begin = service.beginRegistration(h.identity(), profile(Uuid.random()))
-            service.completeRegistration(begin.token, PasskeyTestAuthenticator().register(begin.options.challenge), null)
+            service
+                .completeRegistration(begin.token, PasskeyTestAuthenticator().register(begin.options.challenge), null)
             assertTrue(insertWasLocked, "Ownership must not appear between cleanup's locked check and removal")
         }
 
@@ -76,12 +77,19 @@ class BlueskyPasskeyAccountPostgresTest {
             val owner = Uuid.random()
             val proof = h.identity()
             val begin = h.service.beginRegistration(proof, profile(owner))
-            assertTrue(h.accounts.getAllAccounts().isEmpty(), "a provider proof and registration challenge are not an account")
+            assertTrue(
+                h.accounts.getAllAccounts().isEmpty(),
+                "a provider proof and registration challenge are not an account",
+            )
             val authenticator = PasskeyTestAuthenticator()
             val account =
                 Harness(
                     source,
-                ).service.completeRegistration(begin.token, authenticator.register(begin.options.challenge), "My laptop")
+                ).service.completeRegistration(
+                    begin.token,
+                    authenticator.register(begin.options.challenge),
+                    "My laptop",
+                )
             assertEquals(owner, account.id)
             assertEquals(did.toString(), account.did)
             assertEquals(AccountIdentityKind.EXTERNAL, account.identityKind)
@@ -151,7 +159,8 @@ class BlueskyPasskeyAccountPostgresTest {
             val other = h.account("other").copy(did = "did:web:other.example.com")
             h.accounts.create(original)
             h.accounts.create(other)
-            val correct = PasskeyTestAuthenticator().also { it.registerWith(h.passkeys, original.id, original.username) }
+            val correct =
+                PasskeyTestAuthenticator().also { it.registerWith(h.passkeys, original.id, original.username) }
             val wrong = PasskeyTestAuthenticator().also { it.registerWith(h.passkeys, other.id, other.username) }
             val first = h.service.beginAuthentication(h.identity(original.id))
             val failure =
@@ -160,11 +169,20 @@ class BlueskyPasskeyAccountPostgresTest {
                 }
             assertEquals(BlueskyAccountFailureKind.PASSKEY_FAILED, failure.kind)
             val second = h.service.beginAuthentication(h.identity(original.id))
-            assertFalse(h.passkeys.verifyAuthentication(second.options.challenge, assertion(correct, second.options.challenge)).success)
             assertFalse(
-                h.passkeys.verifyStepUp(original.id, second.options.challenge, assertion(correct, second.options.challenge)).success,
+                h.passkeys
+                    .verifyAuthentication(second.options.challenge, assertion(correct, second.options.challenge))
+                    .success,
             )
-            val confirmed = Harness(source).service.completeAuthentication(second.token, assertion(correct, second.options.challenge))
+            assertFalse(
+                h.passkeys
+                    .verifyStepUp(original.id, second.options.challenge, assertion(correct, second.options.challenge))
+                    .success,
+            )
+            val confirmed =
+                Harness(source)
+                    .service
+                    .completeAuthentication(second.token, assertion(correct, second.options.challenge))
             assertEquals(original.id, confirmed.id)
             assertEquals(did.toString(), confirmed.did)
             assertNull(h.handoffs.take(second.token))
@@ -181,7 +199,9 @@ class BlueskyPasskeyAccountPostgresTest {
                 BlueskyAccountFailureKind.CONFLICT,
                 assertFailsWith<BlueskyAccountFailure> { h.service.beginAuthentication(token) }.kind,
             )
-            assertFailsWith<BlueskyAccountFailure> { h.service.beginRegistration(h.identity(original.id), profile(Uuid.random())) }
+            assertFailsWith<BlueskyAccountFailure> {
+                h.service.beginRegistration(h.identity(original.id), profile(Uuid.random()))
+            }
             assertEquals(1, h.accounts.getAllAccounts().size)
         }
 
@@ -234,7 +254,13 @@ class BlueskyPasskeyAccountPostgresTest {
                 strictVerificationEnabled = true,
                 challengeRepository = PostgreSQLPasskeyChallengeRepository(),
             )
-        val service = BlueskyPasskeyAccountService(accounts, handoffs, PostgreSQLBlueskyAccountEnrollmentRepository(source), passkeys)
+        val service =
+            BlueskyPasskeyAccountService(
+                accounts,
+                handoffs,
+                PostgreSQLBlueskyAccountEnrollmentRepository(source),
+                passkeys,
+            )
 
         suspend fun identity(accountId: Uuid? = null): String =
             handoffs.issue(BlueskyAccountHandoff.Identity(did, accountId?.toString()), Clock.System.now() + 5.minutes)

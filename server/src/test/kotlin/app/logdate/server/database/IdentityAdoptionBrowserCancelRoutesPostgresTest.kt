@@ -99,7 +99,8 @@ class IdentityAdoptionBrowserCancelRoutesPostgresTest {
             }
             val owner = operation.binding.accountId
             val binding = IdentityAdoptionOAuthBinding(owner, operation.binding.sourceDid, 0, "device-a", Uuid.random())
-            val attempts = PostgreSQLBlueskySignInAttemptStore(source, AtRestKeyCipher("synthetic-cancel-http-secret"), clock)
+            val attempts =
+                PostgreSQLBlueskySignInAttemptStore(source, AtRestKeyCipher("synthetic-cancel-http-secret"), clock)
             val backend = PostgreSQLIdentityAdoptionBrowserCancellation(source)
             val service = IdentityAdoptionOAuthService(Provider(), attempts, operations, backend, clock)
             val verifier = "v".repeat(64)
@@ -110,7 +111,9 @@ class IdentityAdoptionBrowserCancelRoutesPostgresTest {
             val started = assertNotNull(service.start(binding, Handle.require("target.example"), challenge))
             if (scenario == Scenario.EXCHANGED || scenario == Scenario.AUTHORIZED) {
                 assertEquals(true, attempts.complete(started.attemptId, AtprotoDid.require("did:web:target.example")))
-                val proposed = IdentityAdoptionProposals(attempts, operations, clock).exchange(binding, started.attemptId, verifier)
+                val proposed =
+                    IdentityAdoptionProposals(attempts, operations, clock)
+                        .exchange(binding, started.attemptId, verifier)
                 val op = assertIs<IdentityAdoptionOutcome.Accepted<IdentityAdoptionOperation>>(proposed).value
                 if (scenario == Scenario.AUTHORIZED) IdentityAdoptionAuthorizedFixture(source, clock, op).authorize()
             }
@@ -196,7 +199,10 @@ class IdentityAdoptionBrowserCancelRoutesPostgresTest {
                     assertEquals(binding.sourceEpoch, canceled.data.sourceEpoch)
                     val replay = send()
                     assertEquals(HttpStatusCode.OK, replay.status)
-                    assertEquals(canceled, Json.decodeFromString<IdentityAdoptionBrowserCancelResponse>(replay.bodyAsText()))
+                    assertEquals(
+                        canceled,
+                        Json.decodeFromString<IdentityAdoptionBrowserCancelResponse>(replay.bodyAsText()),
+                    )
                     assertFalse(attempts.complete(started.attemptId, AtprotoDid.require("did:web:target.example")))
                     val op = f.operations.get(owner, binding.proposalId.toString())
                     if (scenario == Scenario.EXCHANGED) {

@@ -23,7 +23,13 @@ internal class IdentityAdoptionProposals(
         val now = clock.now()
         if (proof.expiresAt <= now) return IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.PROOF_EXPIRED)
         return operations.beginForProposal(
-            IdentityAdoptionBinding(binding.accountId, binding.sourceDid, proof.did.toString(), binding.deviceId, binding.sourceEpoch),
+            IdentityAdoptionBinding(
+                binding.accountId,
+                binding.sourceDid,
+                proof.did.toString(),
+                binding.deviceId,
+                binding.sourceEpoch,
+            ),
             binding.proposalId,
             now,
             proof.expiresAt,

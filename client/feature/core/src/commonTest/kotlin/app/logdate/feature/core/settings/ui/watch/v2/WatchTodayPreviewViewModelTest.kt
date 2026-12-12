@@ -55,7 +55,8 @@ class WatchTodayPreviewViewModelTest {
             assertEquals(2, preview.summary.value?.momentCount)
         }
 
-    private fun text(at: Instant) = JournalNote.Text(content = "Walked to the market", creationTimestamp = at, lastUpdated = at)
+    private fun text(at: Instant) =
+        JournalNote.Text(content = "Walked to the market", creationTimestamp = at, lastUpdated = at)
 
     /** Fails any whole-library read, so the preview has to ask for today's range. */
     private class RangeOnlyNotes(
@@ -72,7 +73,8 @@ class WatchTodayPreviewViewModelTest {
         override fun observeNotesInRange(
             start: Instant,
             end: Instant,
-        ): Flow<List<JournalNote>> = notes.map { all -> all.filter { it.creationTimestamp >= start && it.creationTimestamp < end } }
+        ): Flow<List<JournalNote>> =
+            notes.map { all -> all.filter { it.creationTimestamp >= start && it.creationTimestamp < end } }
 
         override fun observeNotesInJournal(journalId: Uuid): Flow<List<JournalNote>> = error("unused")
 

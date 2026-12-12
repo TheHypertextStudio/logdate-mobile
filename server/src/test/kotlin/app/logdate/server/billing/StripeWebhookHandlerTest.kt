@@ -68,7 +68,8 @@ class StripeWebhookHandlerTest {
         type: String,
         subscriptionId: String,
         statusInEvent: String = "active",
-    ) = """{"id":"$eventId","type":"$type","data":{"object":{"id":"$subscriptionId","object":"subscription","status":"$statusInEvent"}}}"""
+    ) =
+        """{"id":"$eventId","type":"$type","data":{"object":{"id":"$subscriptionId","object":"subscription","status":"$statusInEvent"}}}"""
 
     @Test
     fun `a finished checkout puts the account on its plan without the app asking`() =
@@ -114,7 +115,15 @@ class StripeWebhookHandlerTest {
                 webhooks.stripe.setStatus(subscription.id, "canceled")
 
                 // An older "active" event arrives after the subscription has already ended.
-                webhooks.deliver(subscriptionEvent("evt_late", "customer.subscription.updated", subscription.id, statusInEvent = "active"))
+                webhooks
+                    .deliver(
+                        subscriptionEvent(
+                            "evt_late",
+                            "customer.subscription.updated",
+                            subscription.id,
+                            statusInEvent = "active",
+                        ),
+                    )
 
                 assertEquals("none", webhooks.entitlements.resolve(accountId).planId)
             }
@@ -131,7 +140,15 @@ class StripeWebhookHandlerTest {
                 assertEquals("cloud_plus", webhooks.entitlements.resolve(accountId).planId)
 
                 webhooks.stripe.setStatus(subscription.id, "canceled")
-                webhooks.deliver(subscriptionEvent("evt_2", "customer.subscription.deleted", subscription.id, statusInEvent = "canceled"))
+                webhooks
+                    .deliver(
+                        subscriptionEvent(
+                            "evt_2",
+                            "customer.subscription.deleted",
+                            subscription.id,
+                            statusInEvent = "canceled",
+                        ),
+                    )
 
                 val entitlement = webhooks.entitlements.resolve(accountId)
                 assertEquals("cloud", entitlement.planId)
@@ -152,7 +169,11 @@ class StripeWebhookHandlerTest {
                 val again = webhooks.deliver(event)
 
                 assertIs<StripeWebhookHandler.Outcome.Handled>(again)
-                assertEquals(reads, webhooks.stripe.subscriptionReads, "the repeat is answered without asking Stripe again")
+                assertEquals(
+                    reads,
+                    webhooks.stripe.subscriptionReads,
+                    "the repeat is answered without asking Stripe again",
+                )
             }
         }
 
@@ -162,7 +183,9 @@ class StripeWebhookHandlerTest {
             withBillingDatabase { database ->
                 val webhooks = Webhooks(database)
 
-                val outcome = webhooks.deliver("""{"id":"evt_other","type":"customer.created","data":{"object":{"id":"cus_9"}}}""")
+                val outcome =
+                    webhooks
+                        .deliver("""{"id":"evt_other","type":"customer.created","data":{"object":{"id":"cus_9"}}}""")
 
                 assertIs<StripeWebhookHandler.Outcome.Handled>(outcome)
                 assertEquals(0, webhooks.stripe.subscriptionReads)
@@ -201,7 +224,8 @@ class StripeWebhookHandlerTest {
                         items = emptyList(),
                     )
 
-                val outcome = webhooks.deliver(subscriptionEvent("evt_stray", "customer.subscription.created", "sub_stray"))
+                val outcome =
+                    webhooks.deliver(subscriptionEvent("evt_stray", "customer.subscription.created", "sub_stray"))
 
                 assertIs<StripeWebhookHandler.Outcome.Handled>(outcome)
                 assertNull(webhooks.store.subscription(accountId))

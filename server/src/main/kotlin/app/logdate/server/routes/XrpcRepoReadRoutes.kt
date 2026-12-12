@@ -60,7 +60,10 @@ private fun Route.registerXrpcDescribeRepo(context: XrpcRouteContext) {
             call.respond(
                 HttpStatusCode.OK,
                 repoDescription.copy(
-                    collections = repoDescription.collections.filter { OAuthScopes.isOpenToApps(it.toString(), openCollections) },
+                    collections =
+                        repoDescription.collections.filter {
+                            OAuthScopes.isOpenToApps(it.toString(), openCollections)
+                        },
                 ),
             )
         }
@@ -206,7 +209,11 @@ private fun Route.registerXrpcGetRecord(context: XrpcRouteContext) {
                 call.request.queryParameters["cid"]
                     ?.trim()
                     ?.takeIf(String::isNotEmpty)
-            if (publicReads?.tryGetRecord(call, repoValue, collectionValue, recordKeyValue, recordCid) == true) return@get
+            if (publicReads?.tryGetRecord(call, repoValue, collectionValue, recordKeyValue, recordCid) ==
+                true
+            ) {
+                return@get
+            }
             val respondInvalidRecordId: suspend ApplicationCall.() -> Unit = {
                 respond(
                     HttpStatusCode.BadRequest,
@@ -219,10 +226,14 @@ private fun Route.registerXrpcGetRecord(context: XrpcRouteContext) {
                     ?: return@get call.respondInvalidRecordId()
             principal.oauth?.let { grant ->
                 if (!call.allowOAuthRepositoryUse(grant)) return@get
-                if (!OAuthScopes.isOpenToApps(recordId.collection.toString(), openCollections)) return@get call.respondRecordNotFound()
+                if (!OAuthScopes.isOpenToApps(recordId.collection.toString(), openCollections)) {
+                    return@get call
+                        .respondRecordNotFound()
+                }
             }
 
-            val recordResult = repoApi.getRecord(GetRecordRequest(recordId.repo, recordId.collection, recordId.recordKey, recordCid))
+            val recordResult =
+                repoApi.getRecord(GetRecordRequest(recordId.repo, recordId.collection, recordId.recordKey, recordCid))
             if (recordResult.isFailure) {
                 call.respondForRepoError(recordResult.exceptionOrNull())
                 return@get
@@ -264,7 +275,11 @@ private fun Route.registerXrpcListRecords(context: XrpcRouteContext) {
                     ?.trim()
                     ?.takeIf(String::isNotEmpty)
             val pageReverse = call.request.queryParameters["reverse"]?.toBooleanStrictOrNull() ?: false
-            if (publicReads?.tryListRecords(call, repoValue, collectionValue, pageLimit, pageCursor, pageReverse) == true) return@get
+            if (publicReads?.tryListRecords(call, repoValue, collectionValue, pageLimit, pageCursor, pageReverse) ==
+                true
+            ) {
+                return@get
+            }
             val respondInvalidRepoOrCollection: suspend ApplicationCall.() -> Unit = {
                 respond(
                     HttpStatusCode.BadRequest,

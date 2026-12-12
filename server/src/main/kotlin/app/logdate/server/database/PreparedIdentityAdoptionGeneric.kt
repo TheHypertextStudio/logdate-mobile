@@ -20,13 +20,25 @@ internal data class PreparedIdentityAdoptionGeneric(
 )
 
 internal fun prepareIdentityAdoptionGeneric(request: IdentityAdoptionGenericRequest): PreparedIdentityAdoptionGeneric {
-    val frozen = request.copy(source = request.source.copy(key = request.source.key.toList()), blobs = request.blobs.toList())
-    val bounded = frozen.source.key.size in 1..4 && frozen.source.key.all { it.encodeToByteArray().size <= 4096 && '\u0000' !in it }
-    stagingCheck(bounded && frozen.sourceDigest.matches(Regex("[0-9a-f]{64}")), IdentityAdoptionStagingFailure.INVALID_REQUEST)
+    val frozen =
+        request.copy(source = request.source.copy(key = request.source.key.toList()), blobs = request.blobs.toList())
+    val bounded =
+        frozen.source.key.size in 1..4 &&
+            frozen.source.key.all { it.encodeToByteArray().size <= 4096 && '\u0000' !in it }
+    stagingCheck(
+        bounded && frozen.sourceDigest.matches(Regex("[0-9a-f]{64}")),
+        IdentityAdoptionStagingFailure.INVALID_REQUEST,
+    )
     val key = frozen.rkey
-    stagingCheck(key.matches(Regex("[A-Za-z0-9._:~-]{1,512}")) && key !in setOf(".", ".."), IdentityAdoptionStagingFailure.INVALID_REQUEST)
+    stagingCheck(
+        key.matches(Regex("[A-Za-z0-9._:~-]{1,512}")) && key !in setOf(".", ".."),
+        IdentityAdoptionStagingFailure.INVALID_REQUEST,
+    )
     val validBlobs = frozen.blobs.size <= 128 && frozen.blobs.all { it.length in 1..255 && it.none(Char::isWhitespace) }
-    stagingCheck(validBlobs && frozen.blobs == frozen.blobs.distinct().sorted(), IdentityAdoptionStagingFailure.INVALID_REQUEST)
+    stagingCheck(
+        validBlobs && frozen.blobs == frozen.blobs.distinct().sorted(),
+        IdentityAdoptionStagingFailure.INVALID_REQUEST,
+    )
     val bytes =
         frozen.record?.let {
             stagingEnvelope(it, IdentityAdoptionStagingFailure.INVALID_REQUEST)
@@ -34,7 +46,13 @@ internal fun prepareIdentityAdoptionGeneric(request: IdentityAdoptionGenericRequ
         }
     val snapshot = frozen.copy(record = bytes?.let(::decodeRecord))
     val blobs = DagCborCodec.encode(JsonArray(snapshot.blobs.map(::JsonPrimitive)))
-    return PreparedIdentityAdoptionGeneric(snapshot, bytes, blobs, genericBody(snapshot, false), genericBody(snapshot, true))
+    return PreparedIdentityAdoptionGeneric(
+        snapshot,
+        bytes,
+        blobs,
+        genericBody(snapshot, false),
+        genericBody(snapshot, true),
+    )
 }
 
 private fun genericBody(
@@ -45,7 +63,10 @@ private fun genericBody(
         DagCborCodec.encode(
             buildJsonObject {
                 put("version", 1)
-                put("purpose", if (read) "app.logdate.identity-adoption.generic-read" else "app.logdate.identity-adoption.generic-copy")
+                put(
+                    "purpose",
+                    if (read) "app.logdate.identity-adoption.generic-read" else "app.logdate.identity-adoption.generic-copy",
+                )
                 put(
                     "source",
                     buildJsonObject {

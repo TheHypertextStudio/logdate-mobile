@@ -48,10 +48,17 @@ class BlueskyOpenApiTest {
                 )
                 val request = assertNotNull(operation["requestBody"]?.jsonObject, "$path request is undocumented")
                 val requestProperties = properties(document, jsonMedia(request)["schema"]!!.jsonObject)
-                assertTrue(requestProperties.keys.containsAll(fields.first), "$path omits required native request fields")
+                assertTrue(
+                    requestProperties.keys.containsAll(fields.first),
+                    "$path omits required native request fields",
+                )
                 val success = operation["responses"]!!.jsonObject["200"]!!.jsonObject
                 val responseProperties = properties(document, jsonMedia(success)["schema"]!!.jsonObject)
-                assertEquals(fields.second, responseProperties.keys, "$path changes the flat versus session-envelope contract")
+                assertEquals(
+                    fields.second,
+                    responseProperties.keys,
+                    "$path changes the flat versus session-envelope contract",
+                )
             }
         }
 
@@ -60,7 +67,8 @@ class BlueskyOpenApiTest {
         withSpec { document ->
             PATHS.forEach { path ->
                 val responses = operation(document, path)["responses"]!!.jsonObject
-                val invalid = assertNotNull(responses["400"]?.jsonObject, "$path malformed-request response is undocumented")
+                val invalid =
+                    assertNotNull(responses["400"]?.jsonObject, "$path malformed-request response is undocumented")
                 assertEquals(setOf("error"), properties(document, jsonMedia(invalid)["schema"]!!.jsonObject).keys)
                 val limited = assertNotNull(responses["429"]?.jsonObject, "$path rate limit is undocumented")
                 assertNotNull(limited["headers"]?.jsonObject?.get("Retry-After"), "$path omits the retry deadline")
@@ -81,7 +89,9 @@ class BlueskyOpenApiTest {
                     route("/api/v1") {
                         // Only external business services are doubled. Real routes and the production
                         // schema/example generator produce the document; no provider call is needed.
-                        blueskyAccountRoutes(mockk(), mockk(), mockk()) { error("Schema generation must not issue a session") }
+                        blueskyAccountRoutes(mockk(), mockk(), mockk()) {
+                            error("Schema generation must not issue a session")
+                        }
                     }
                 }
             }
@@ -92,8 +102,10 @@ class BlueskyOpenApiTest {
         document: JsonObject,
         path: String,
     ): JsonObject =
-        assertNotNull(document["paths"]?.jsonObject?.get("/api/v1/auth/bluesky/$path"), "Missing published Bluesky $path")
-            .jsonObject["post"]!!
+        assertNotNull(
+            document["paths"]?.jsonObject?.get("/api/v1/auth/bluesky/$path"),
+            "Missing published Bluesky $path",
+        ).jsonObject["post"]!!
             .jsonObject
 
     private fun jsonMedia(body: JsonObject): JsonObject = body["content"]!!.jsonObject["application/json"]!!.jsonObject
@@ -107,13 +119,23 @@ class BlueskyOpenApiTest {
             if (reference == null) {
                 schema
             } else {
-                document["components"]!!.jsonObject["schemas"]!!.jsonObject[reference.substringAfterLast('/')]!!.jsonObject
+                document["components"]!!
+                    .jsonObject["schemas"]!!
+                    .jsonObject[reference.substringAfterLast('/')]!!
+                    .jsonObject
             }
         return assertNotNull(resolved["properties"]?.jsonObject, "Schema has no object properties: $resolved")
     }
 
     private companion object {
         val PATHS =
-            listOf("start", "exchange", "registration/begin", "registration/complete", "authentication/begin", "authentication/complete")
+            listOf(
+                "start",
+                "exchange",
+                "registration/begin",
+                "registration/complete",
+                "authentication/begin",
+                "authentication/complete",
+            )
     }
 }

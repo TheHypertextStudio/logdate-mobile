@@ -39,7 +39,8 @@ class WatchMediaPrefetcherTest {
     private val stored = mutableMapOf<Uuid, JournalNote>()
     private val notes = mockk<JournalNotesRepository> { coEvery { getNoteById(any()) } answers { stored[firstArg()] } }
     private val pending = mutableSetOf<String>()
-    private val outbox = mockk<SyncMetadataService> { coEvery { hasPending(any(), any()) } answers { secondArg<String>() in pending } }
+    private val outbox =
+        mockk<SyncMetadataService> { coEvery { hasPending(any(), any()) } answers { secondArg<String>() in pending } }
     private val downloaded = mutableListOf<Uuid>()
     private var during: suspend (suspend () -> Boolean) -> Unit = { assertTrue(it()) }
     private val prefetcher =

@@ -73,7 +73,9 @@ class EntryCreationSource internal constructor(
         val Saver =
             listSaver<EntryCreationSource, Any>(
                 save = { listOf(it.id, it.launched, it.departed) },
-                restore = { EntryCreationSource(it[0] as String, launched = it[1] as Boolean, departed = it[2] as Boolean) },
+                restore = {
+                    EntryCreationSource(it[0] as String, launched = it[1] as Boolean, departed = it[2] as Boolean)
+                },
             )
     }
 }
@@ -83,7 +85,8 @@ fun rememberEntryCreationSource(): EntryCreationSource {
     val source = rememberSaveable(saver = EntryCreationSource.Saver) { EntryCreationSource() }
     val transition = LocalNavAnimatedVisibilityScope.current?.transition
     val visible = transition == null || transition.targetState == EnterExitState.Visible
-    val settled = transition == null || (!transition.isRunning && transition.currentState == EnterExitState.Visible && visible)
+    val settled =
+        transition == null || (!transition.isRunning && transition.currentState == EnterExitState.Visible && visible)
     SideEffect { source.observeVisibility(visible, settled) }
     DisposableEffect(source) { onDispose { source.dispose() } }
     return source

@@ -32,7 +32,8 @@ class AndroidAudioNotificationHandler(
         KoinPlatform.getKoinOrNull()?.getOrNull<LiveUpdatesSwitch>() ?: LiveUpdatesSwitch.Off,
     private val recordingBubble: RecordingBubbleSwitch =
         KoinPlatform.getKoinOrNull()?.getOrNull<RecordingBubbleSwitch>() ?: RecordingBubbleSwitch.Off,
-    private val decorator: RecordingNotificationDecorator? = recordingNotificationDecoratorOf(context.applicationContext),
+    private val decorator: RecordingNotificationDecorator? =
+        recordingNotificationDecoratorOf(context.applicationContext),
 ) {
     companion object {
         val CHANNEL_ID = LogDateNotificationChannelKey.AUDIO_RECORDING.id

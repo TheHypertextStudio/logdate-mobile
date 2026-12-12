@@ -54,7 +54,13 @@ class PreviouslySyncedLegacyBackfillTest {
         val date = Instant.fromEpochMilliseconds(123)
         val note = JournalNote.Text(Uuid.random(), date, date, "Original entry", syncVersion = 73)
         val journal =
-            Journal(title = "Original journal", description = "Original description", created = date, lastUpdated = date, syncVersion = 81)
+            Journal(
+                title = "Original journal",
+                description = "Original description",
+                created = date,
+                lastUpdated = date,
+                syncVersion = 81,
+            )
         val cloudNote = note.copy(uid = Uuid.random())
         val removedNote = note.copy(uid = Uuid.random())
         val pendingNote = note.copy(uid = Uuid.random())
@@ -72,12 +78,18 @@ class PreviouslySyncedLegacyBackfillTest {
         inbox.stage(
             "NOTE",
             500,
-            listOf(WireDownload(cloudNote.uid.toString(), 100, false, ""), WireDownload(removedNote.uid.toString(), 101, true, "")),
+            listOf(
+                WireDownload(cloudNote.uid.toString(), 100, false, ""),
+                WireDownload(removedNote.uid.toString(), 101, true, ""),
+            ),
         )
         inbox.stage(
             "JOURNAL",
             500,
-            listOf(WireDownload(cloudJournal.id.toString(), 100, false, ""), WireDownload(removedJournal.id.toString(), 101, true, "")),
+            listOf(
+                WireDownload(cloudJournal.id.toString(), 100, false, ""),
+                WireDownload(removedJournal.id.toString(), 101, true, ""),
+            ),
         )
         val metadata = fakeSyncMetadataService()
         metadata.enqueuePending(pendingNote.uid.toString(), EntityType.NOTE, PendingOperation.DELETE)
@@ -89,9 +101,15 @@ class PreviouslySyncedLegacyBackfillTest {
 
         val noteWork = metadata.getPendingUploads(EntityType.NOTE).associate { it.entityId to it.operation }
         val journalWork = metadata.getPendingUploads(EntityType.JOURNAL).associate { it.entityId to it.operation }
-        assertEquals(mapOf(note.uid.toString() to PendingOperation.CREATE, pendingNote.uid.toString() to PendingOperation.DELETE), noteWork)
         assertEquals(
-            mapOf(journal.id.toString() to PendingOperation.CREATE, pendingJournal.id.toString() to PendingOperation.UPDATE),
+            mapOf(note.uid.toString() to PendingOperation.CREATE, pendingNote.uid.toString() to PendingOperation.DELETE),
+            noteWork,
+        )
+        assertEquals(
+            mapOf(
+                journal.id.toString() to PendingOperation.CREATE,
+                pendingJournal.id.toString() to PendingOperation.UPDATE,
+            ),
             journalWork,
         )
         assertEquals(note, notes.getNoteById(note.uid))

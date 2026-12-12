@@ -98,8 +98,16 @@ class LexiconRecordsUnionsMediaTest {
 
     @Test
     fun `a union ref that does not resolve or points at the wrong kind is reported`() {
-        assertIssue(unionLexicon(refs = "\"#missing\""), "#main.choice", "Unresolved ref target com.example.union#missing")
-        assertIssue(unionLexicon(refs = "\"#word\""), "#main.choice", "Union member com.example.union#word must be an object or a record")
+        assertIssue(
+            unionLexicon(refs = "\"#missing\""),
+            "#main.choice",
+            "Unresolved ref target com.example.union#missing",
+        )
+        assertIssue(
+            unionLexicon(refs = "\"#word\""),
+            "#main.choice",
+            "Union member com.example.union#word must be an object or a record",
+        )
     }
 
     @Test
@@ -111,8 +119,16 @@ class LexiconRecordsUnionsMediaTest {
 
     @Test
     fun `malformed blob and bytes limits are reported`() {
-        assertIssue(blobLexicon(accept = "\"image\""), "#main.file", "Blob accept entry 'image' must be a MIME type, type/* or */*")
-        assertIssue(blobLexicon(accept = "\"text/ht*\""), "#main.file", "Blob accept entry 'text/ht*' must be a MIME type, type/* or */*")
+        assertIssue(
+            blobLexicon(accept = "\"image\""),
+            "#main.file",
+            "Blob accept entry 'image' must be a MIME type, type/* or */*",
+        )
+        assertIssue(
+            blobLexicon(accept = "\"text/ht*\""),
+            "#main.file",
+            "Blob accept entry 'text/ht*' must be a MIME type, type/* or */*",
+        )
         assertIssue(blobLexicon(maxSize = -1), "#main.file", "maxSize must not be negative")
         assertIssue(bytesLexicon(minLength = 5, maxLength = 2), "#main.data", "minLength 5 is greater than maxLength 2")
         assertIssue(bytesLexicon(minLength = -1, maxLength = 2), "#main.data", "minLength must not be negative")
@@ -142,7 +158,9 @@ class LexiconRecordsUnionsMediaTest {
         val issues = LexiconValidator.validate(document).issues
         assertTrue(
             issues.any { it.path == "${document.id}$pathSuffix" && it.message == message },
-            "Expected '$message' at ${document.id}$pathSuffix, got: ${issues.joinToString { "${it.path}: ${it.message}" }}",
+            "Expected '$message' at ${document.id}$pathSuffix, got: ${issues.joinToString {
+                "${it.path}: ${it.message}"
+            }}",
         )
     }
 

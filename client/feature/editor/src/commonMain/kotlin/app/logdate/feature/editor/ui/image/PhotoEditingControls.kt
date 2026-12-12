@@ -56,7 +56,11 @@ internal fun PhotoEditingControls(
             decorationBox = { input ->
                 Box(Modifier.padding(vertical = 8.dp)) {
                     Presence(visible = block.caption.isEmpty(), axis = PresenceAxis.None) {
-                        Text(stringResource(Res.string.add_a_caption), style = captionStyle, color = captionColor.copy(alpha = 0.6f))
+                        Text(
+                            stringResource(Res.string.add_a_caption),
+                            style = captionStyle,
+                            color = captionColor.copy(alpha = 0.6f),
+                        )
                     }
                     input()
                 }

@@ -236,9 +236,17 @@ internal class IosPhotoLibrary(
                         },
                         completionHandler = { error ->
                             val closeFailure = runCatching { sink.close() }.exceptionOrNull()
-                            val failure = writeFailure ?: error?.let { IllegalStateException(it.localizedDescription) } ?: closeFailure
+                            val failure =
+                                writeFailure ?: error?.let { IllegalStateException(it.localizedDescription) }
+                                    ?: closeFailure
                             if (continuation.isActive) {
-                                if (failure == null) continuation.resume(Unit) else continuation.resumeWithException(failure)
+                                if (failure ==
+                                    null
+                                ) {
+                                    continuation.resume(Unit)
+                                } else {
+                                    continuation.resumeWithException(failure)
+                                }
                             }
                         },
                     )

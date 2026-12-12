@@ -25,10 +25,30 @@ object LaunchCatalog {
 
     val prices: List<CatalogPrice> =
         listOf(
-            CatalogPrice(StripeCatalogNames.monthlyLookupKey("cloud"), "LogDate Cloud", unitAmount = 399, interval = "month"),
-            CatalogPrice(StripeCatalogNames.yearlyLookupKey("cloud"), "LogDate Cloud", unitAmount = 3999, interval = "year"),
-            CatalogPrice(StripeCatalogNames.monthlyLookupKey("cloud_plus"), "LogDate Cloud Plus", unitAmount = 799, interval = "month"),
-            CatalogPrice(StripeCatalogNames.yearlyLookupKey("cloud_plus"), "LogDate Cloud Plus", unitAmount = 7999, interval = "year"),
+            CatalogPrice(
+                StripeCatalogNames.monthlyLookupKey("cloud"),
+                "LogDate Cloud",
+                unitAmount = 399,
+                interval = "month",
+            ),
+            CatalogPrice(
+                StripeCatalogNames.yearlyLookupKey("cloud"),
+                "LogDate Cloud",
+                unitAmount = 3999,
+                interval = "year",
+            ),
+            CatalogPrice(
+                StripeCatalogNames.monthlyLookupKey("cloud_plus"),
+                "LogDate Cloud Plus",
+                unitAmount = 799,
+                interval = "month",
+            ),
+            CatalogPrice(
+                StripeCatalogNames.yearlyLookupKey("cloud_plus"),
+                "LogDate Cloud Plus",
+                unitAmount = 7999,
+                interval = "year",
+            ),
             CatalogPrice(
                 StripeCatalogNames.extraStorageLookupKey("cloud_plus"),
                 "LogDate Cloud Plus extra storage (50 GB)",
@@ -123,11 +143,18 @@ class StripeCatalogSetup(
         val differences =
             listOfNotNull(
                 "amount ${found.unitAmount} instead of $unitAmount".takeIf { found.unitAmount != unitAmount },
-                "currency ${found.currency} instead of ${LaunchCatalog.CURRENCY}".takeIf { found.currency != LaunchCatalog.CURRENCY },
+                "currency ${found.currency} instead of ${LaunchCatalog.CURRENCY}".takeIf {
+                    found.currency != LaunchCatalog.CURRENCY
+                },
                 "billed every ${found.interval} instead of every $interval".takeIf { found.interval != interval },
                 (if (metered) "not billed by use" else "billed by use").takeIf { found.metered != metered },
             )
-        return if (differences.isEmpty()) CatalogStep.Present(name) else CatalogStep.Differs(name, differences.joinToString(", "))
+        return if (differences.isEmpty()) {
+            CatalogStep.Present(name)
+        } else {
+            CatalogStep
+                .Differs(name, differences.joinToString(", "))
+        }
     }
 
     private suspend fun findMeter(): String? =
@@ -166,7 +193,10 @@ class StripeCatalogSetup(
             append("recurring[interval]", price.interval)
             if (price.metered) {
                 append("recurring[usage_type]", "metered")
-                append("recurring[meter]", meterId ?: throw StripeException(0, null, "The extra storage meter does not exist"))
+                append(
+                    "recurring[meter]",
+                    meterId ?: throw StripeException(0, null, "The extra storage meter does not exist"),
+                )
             }
         }
     }
@@ -180,9 +210,12 @@ class StripeCatalogSetup(
         val name = "webhook $url"
         val events = WEBHOOK_EVENTS.joinToString(", ")
         val existing =
-            stripe.get("/v1/webhook_endpoints", listOf("limit" to "100")).objects("data").firstOrNull { it.string("url") == url }
+            stripe.get("/v1/webhook_endpoints", listOf("limit" to "100")).objects("data").firstOrNull {
+                it.string("url") == url
+            }
                 ?: return CatalogStep.Missing("$name (add it in Stripe, sending: $events)")
-        val sent = (existing["enabled_events"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }.orEmpty().toSet()
+        val sent =
+            (existing["enabled_events"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }.orEmpty().toSet()
         val missing = WEBHOOK_EVENTS.filterNot { it in sent || "*" in sent }
         return if (missing.isEmpty()) {
             CatalogStep.Present(
@@ -195,7 +228,8 @@ class StripeCatalogSetup(
 
     private fun JsonObject.string(key: String): String? = (get(key) as? JsonPrimitive)?.takeIf { it.isString }?.content
 
-    private fun JsonObject.objects(key: String): List<JsonObject> = (get(key) as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+    private fun JsonObject.objects(key: String): List<JsonObject> =
+        (get(key) as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
 
     companion object {
         /** The events the webhook handler acts on. */

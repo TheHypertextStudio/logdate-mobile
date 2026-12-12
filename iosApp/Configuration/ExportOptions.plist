@@ -4,11 +4,9 @@
   ExportOptions.plist consumed by:
     xcodebuild -exportArchive -exportOptionsPlist iosApp/Configuration/ExportOptions.plist
 
-  The publish-ios-app-store.yml workflow substitutes __PROVISIONING_PROFILE__
-  with the UUID of the installed App Store provisioning profile at runtime
-  (set by scripts/install-ios-signing.sh into LOGDATE_IOS_PROVISIONING_PROFILE_UUID).
-  Don't replace the placeholder by hand here — operators rotating profiles only
-  need to update the GitHub Secret IOS_PROVISIONING_PROFILE_BASE64.
+  The iOS release build substitutes __PROVISIONING_PROFILE__ with the UUID of
+  the installed App Store provisioning profile. Don't replace the placeholder
+  by hand here.
 -->
 <plist version="1.0">
 <dict>

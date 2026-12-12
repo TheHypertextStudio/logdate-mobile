@@ -166,7 +166,10 @@ class AfterSaveControllerTest {
             assertTrue(controller.chooseFeeling(Feeling.GOOD))
 
             assertEquals(listOf(Feeling.GOOD), savedFeelings)
-            assertEquals(AfterSaveWindow(noteId, feelingsOffered = false, feeling = Feeling.GOOD), controller.window.value)
+            assertEquals(
+                AfterSaveWindow(noteId, feelingsOffered = false, feeling = Feeling.GOOD),
+                controller.window.value,
+            )
         }
 
     @Test
@@ -222,6 +225,7 @@ class AfterSaveControllerTest {
 
     private fun audio(path: String): JournalNote.Audio {
         val now = Instant.fromEpochMilliseconds(1_710_000_000_000L)
-        return JournalNote.Audio(mediaRef = path, uid = noteId, creationTimestamp = now, lastUpdated = now, durationMs = 4_200)
+        return JournalNote
+            .Audio(mediaRef = path, uid = noteId, creationTimestamp = now, lastUpdated = now, durationMs = 4_200)
     }
 }

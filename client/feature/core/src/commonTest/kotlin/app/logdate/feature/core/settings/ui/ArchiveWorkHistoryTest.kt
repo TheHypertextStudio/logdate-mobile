@@ -31,7 +31,10 @@ class ArchiveWorkHistoryTest {
     @Test
     fun `unknown legacy success cannot hide known new failure`() {
         val failed = CloudArchiveAttempt("new", ArchiveWorkState.FAILED, 20)
-        assertEquals(failed, selectArchiveWork(listOf(CloudArchiveAttempt("legacy", ArchiveWorkState.SUCCEEDED), failed)))
+        assertEquals(
+            failed,
+            selectArchiveWork(listOf(CloudArchiveAttempt("legacy", ArchiveWorkState.SUCCEEDED), failed)),
+        )
     }
 
     @Test
@@ -41,6 +44,8 @@ class ArchiveWorkHistoryTest {
         val expected = BackupMetadata("backup", "device", "encrypted", 20, 42, "url")
         assertNull(confirmedArchiveAttemptAt(success, listOf(other), "encrypted"))
         assertEquals(20L, confirmedArchiveAttemptAt(success, listOf(other, expected), "encrypted"))
-        assertNull(confirmedArchiveAttemptAt(success.copy(state = ArchiveWorkState.FAILED), listOf(expected), "encrypted"))
+        assertNull(
+            confirmedArchiveAttemptAt(success.copy(state = ArchiveWorkState.FAILED), listOf(expected), "encrypted"),
+        )
     }
 }

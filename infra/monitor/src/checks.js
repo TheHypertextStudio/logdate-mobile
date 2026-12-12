@@ -23,7 +23,9 @@ export function evaluate({ now, probes, heartbeats, expectedSources, staleMinute
     conditions.push({
       id: `probe:${probe.name}`,
       firing: !probe.ok,
-      summary: probe.ok ? `${probe.name} is answering again` : `${probe.name} is down: ${probe.detail}`,
+      summary: probe.ok
+        ? `${probe.name} is answering again`
+        : `${probe.name} is down: ${probe.detail}`,
     });
   }
   for (const source of expectedSources) {
@@ -55,7 +57,9 @@ export function evaluate({ now, probes, heartbeats, expectedSources, staleMinute
       conditions.push({
         id: `service:${source}:${service}`,
         firing: !ok,
-        summary: ok ? `${source} ${service} is running again` : `${source} ${service} is not running`,
+        summary: ok
+          ? `${source} ${service} is running again`
+          : `${source} ${service} is not running`,
       });
     }
   }
@@ -93,8 +97,14 @@ export function plan(conditions, state, now) {
         next[condition.id] = { ...previous, strikes };
       }
     } else {
-      if (previous.firing) notify.push({ id: condition.id, kind: 'resolved', summary: condition.summary });
-      next[condition.id] = { firing: false, since: previous.firing ? now : previous.since, lastSent: previous.lastSent, strikes: 0 };
+      if (previous.firing)
+        notify.push({ id: condition.id, kind: 'resolved', summary: condition.summary });
+      next[condition.id] = {
+        firing: false,
+        since: previous.firing ? now : previous.since,
+        lastSent: previous.lastSent,
+        strikes: 0,
+      };
     }
   }
   return { notify, next };
@@ -132,6 +142,7 @@ export function parseHeartbeat(body) {
  */
 export function undeliver(message, previous, next) {
   if (message.kind === 'firing') next[message.id] = { ...next[message.id], firing: false };
-  else if (message.kind === 'reminder') next[message.id] = { ...next[message.id], lastSent: previous[message.id].lastSent };
+  else if (message.kind === 'reminder')
+    next[message.id] = { ...next[message.id], lastSent: previous[message.id].lastSent };
   else next[message.id] = previous[message.id];
 }

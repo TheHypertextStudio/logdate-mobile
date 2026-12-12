@@ -73,7 +73,14 @@ class IdentityAdoptionPrecopyPostgresTest {
     @Test fun aDeletionAfterCopyCannotResurrectTheOldLiveRecord() =
         fixture {
             val copied = assertNotNull(stage())
-            spaces.delete(current.binding.accountId.toJavaUUID(), sourceSpace, current.binding.sourceDid, original.rkey, null)
+            spaces
+                .delete(
+                    current.binding.accountId.toJavaUUID(),
+                    sourceSpace,
+                    current.binding.sourceDid,
+                    original.rkey,
+                    null,
+                )
             hold()
             val failure = assertFailsWith<IdentityAdoptionStagingException> { reuse(copied) }
             assertEquals(IdentityAdoptionStagingFailure.SOURCE_CHANGED, failure.reason)
@@ -105,7 +112,8 @@ class IdentityAdoptionPrecopyPostgresTest {
     @Test fun theSameSourceVersionCannotChooseANewCiphertextEvenBeforeTheHold() =
         fixture {
             val copied = assertNotNull(stage())
-            val failure = assertFailsWith<IdentityAdoptionStagingException> { stage(request.copy(record = sealed("changed"))) }
+            val failure =
+                assertFailsWith<IdentityAdoptionStagingException> { stage(request.copy(record = sealed("changed"))) }
             assertEquals(IdentityAdoptionStagingFailure.CONFLICT, failure.reason)
             assertEquals(copied, read())
         }
@@ -119,7 +127,8 @@ class IdentityAdoptionPrecopyPostgresTest {
             val targetBytes = recordCid(assertNotNull(replacement.record)).second.size.toLong()
             val charged = spaces.storedBytes(current.binding.accountId.toJavaUUID())
             val consumed = auth.countConsumed()
-            val failure = assertFailsWith<IdentityAdoptionStagingException> { stage(replacement, sourceBytes + targetBytes - 1) }
+            val failure =
+                assertFailsWith<IdentityAdoptionStagingException> { stage(replacement, sourceBytes + targetBytes - 1) }
             assertEquals(IdentityAdoptionStagingFailure.QUOTA, failure.reason)
             assertEquals(consumed, auth.countConsumed())
             assertEquals(charged, spaces.storedBytes(current.binding.accountId.toJavaUUID()))
@@ -133,7 +142,10 @@ class IdentityAdoptionPrecopyPostgresTest {
             hold()
             val owner = current
             current = owner.copy(binding = owner.binding.copy(deviceId = "another-device"))
-            assertNull(auth.actions.issue(current, IdentityAdoptionAction.STAGE_RECORDS, reuseDigest(copied), auth.clock.now()))
+            assertNull(
+                auth.actions
+                    .issue(current, IdentityAdoptionAction.STAGE_RECORDS, reuseDigest(copied), auth.clock.now()),
+            )
             current = owner
             assertNotNull(reuse(copied))
         }
@@ -190,7 +202,8 @@ class IdentityAdoptionPrecopyPostgresTest {
                         },
                     ),
                 )
-            val ticket = assertNotNull(auth.actions.issue(current, IdentityAdoptionAction.READ_STAGED, digest, auth.clock.now()))
+            val ticket =
+                assertNotNull(auth.actions.issue(current, IdentityAdoptionAction.READ_STAGED, digest, auth.clock.now()))
             return store.read(current, ticket, auth.actionSignature(ticket, current), original.rkey, auth.clock.now())
         }
 
@@ -208,7 +221,10 @@ class IdentityAdoptionPrecopyPostgresTest {
 
         suspend fun reuse(value: IdentityAdoptionStagedRecord): IdentityAdoptionStagedRecord? {
             val ticket =
-                assertNotNull(auth.actions.issue(current, IdentityAdoptionAction.STAGE_RECORDS, reuseDigest(value), auth.clock.now()))
+                assertNotNull(
+                    auth.actions
+                        .issue(current, IdentityAdoptionAction.STAGE_RECORDS, reuseDigest(value), auth.clock.now()),
+                )
             return store.reuse(
                 current,
                 ticket,

@@ -40,7 +40,8 @@ class AuthSigninFlowContractsTest {
         testApplication {
             val accountId = Uuid.random()
             val passkeyService = mockk<WebAuthnPasskeyService>(relaxed = true)
-            coEvery { passkeyService.generateAuthenticationOptions(any(), any()) } throws IllegalStateException("begin-boom")
+            coEvery { passkeyService.generateAuthenticationOptions(any(), any()) } throws
+                IllegalStateException("begin-boom")
             coEvery { passkeyService.verifyAuthentication(any(), any()) } returns
                 WebAuthnPasskeyService.AuthenticationResult(
                     success = true,
@@ -125,7 +126,9 @@ class AuthSigninFlowContractsTest {
             val response =
                 client.post("/api/v1/auth/signin/passkey/complete") {
                     contentType(ContentType.Application.Json)
-                    setBody(signinPasskeyCompleteBody(challenge = "challenge-catch", credentialId = "cred-catch-signin"))
+                    setBody(
+                        signinPasskeyCompleteBody(challenge = "challenge-catch", credentialId = "cred-catch-signin"),
+                    )
                 }
             assertEquals(HttpStatusCode.InternalServerError, response.status)
         }

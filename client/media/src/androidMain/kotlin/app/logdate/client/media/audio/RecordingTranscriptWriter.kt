@@ -24,7 +24,8 @@ internal class RecordingTranscriptWriter(
     suspend fun begin(
         noteId: Uuid,
         audioUri: String,
-    ): RecordingTranscriptSession = RecordingTranscriptSession(transcriptionRepository.captureRecordingTranscript(noteId, audioUri))
+    ): RecordingTranscriptSession =
+        RecordingTranscriptSession(transcriptionRepository.captureRecordingTranscript(noteId, audioUri))
 
     suspend fun persist(
         result: TranscriptionResult.Success,
@@ -42,7 +43,8 @@ internal class RecordingTranscriptWriter(
                 try {
                     session.mutex.withLock {
                         val work = session.work ?: return@withLock true
-                        session.work = transcriptionRepository.persistRecordingTranscript(work, document(result, status), status)
+                        session.work =
+                            transcriptionRepository.persistRecordingTranscript(work, document(result, status), status)
                         true
                     }
                 } catch (e: CancellationException) {

@@ -96,7 +96,10 @@ class OnThisDayWidgetPreviewTest {
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 assertNotEquals(0, info.previewLayout)
-                kotlin.test.assertNotNull(RemoteViews(context.packageName, info.previewLayout).apply(context, FrameLayout(context)))
+                kotlin.test
+                    .assertNotNull(
+                        RemoteViews(context.packageName, info.previewLayout).apply(context, FrameLayout(context)),
+                    )
             }
         }
     }
@@ -121,7 +124,8 @@ class OnThisDayWidgetPreviewTest {
                     minHeight = 180
                 }
 
-            val remoteViews = widget.composeForPreview(context, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN, providerInfo)
+            val remoteViews =
+                widget.composeForPreview(context, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN, providerInfo)
             val root = remoteViews.apply(context, FrameLayout(context))
             val matches = arrayListOf<View>()
             root.findViewsWithText(matches, "A walk by the lake", View.FIND_VIEWS_WITH_TEXT)
@@ -130,7 +134,10 @@ class OnThisDayWidgetPreviewTest {
             assertTextPresent(root, "A walk by the lake")
             assertTextAbsent(root, "Journal entry")
             assertTextAbsent(root, "September 30, 2025")
-            assertNotEquals(exactTextView(root, "“").currentTextColor, quotedBodyView(root, "A walk by the lake").currentTextColor)
+            assertNotEquals(
+                exactTextView(root, "“").currentTextColor,
+                quotedBodyView(root, "A walk by the lake").currentTextColor,
+            )
             assertNoStandaloneClosingQuote(root)
             assertTextAbsent(root, "MEMORIES")
             assertTextAbsent(root, "View memory ›")
@@ -360,7 +367,10 @@ class OnThisDayWidgetPreviewTest {
                             .toLong()
                     }
                 }
-            assertTrue(cornerCoverage(system) > cornerCoverage(soft), "Soft shape must round more than the system shape")
+            assertTrue(
+                cornerCoverage(system) > cornerCoverage(soft),
+                "Soft shape must round more than the system shape",
+            )
             assertTrue(android.graphics.Color.alpha(circle.getPixel((10 * density).toInt(), circle.height / 2)) == 0)
             assertTrue(android.graphics.Color.alpha(circle.getPixel(circle.width / 2, circle.height / 2)) > 0)
             capture(context, softRoot, "new-entry-soft-widget")
@@ -447,7 +457,8 @@ class OnThisDayWidgetPreviewTest {
     fun `new entry actions reposition across narrow and wide sizes`() =
         runBlocking {
             val context = ApplicationProvider.getApplicationContext<Context>()
-            val photoState = OnThisDayWidgetState.PhotoPrompt("android.resource://${context.packageName}/drawable/sample_note_photo")
+            val photoState =
+                OnThisDayWidgetState.PhotoPrompt("android.resource://${context.packageName}/drawable/sample_note_photo")
             val narrow =
                 NewEntryWidget()
                     .compose(context, AppWidgetId(4083), size = DpSize(180.dp, 180.dp), state = photoState)
@@ -455,7 +466,10 @@ class OnThisDayWidgetPreviewTest {
             renderRoot(context, narrow, 180, 180)
             capture(context, narrow, "new-entry-narrow-widget", 180, 180)
             val narrowWrite = descendantBounds(narrow, "Write entry")
-            assertTrue(narrowWrite.left >= 24 * context.resources.displayMetrics.density, "Narrow actions need breathing room")
+            assertTrue(
+                narrowWrite.left >= 24 * context.resources.displayMetrics.density,
+                "Narrow actions need breathing room",
+            )
 
             val wide =
                 NewEntryWidget()
@@ -531,7 +545,11 @@ class OnThisDayWidgetPreviewTest {
         root: View,
         text: String,
     ): android.widget.TextView =
-        kotlin.test.assertNotNull(textViews(root).firstOrNull { it.text.toString() == text }, "Missing exact widget text: $text")
+        kotlin.test
+            .assertNotNull(
+                textViews(root).firstOrNull { it.text.toString() == text },
+                "Missing exact widget text: $text",
+            )
 
     private fun quotedBodyView(
         root: View,
@@ -567,7 +585,10 @@ class OnThisDayWidgetPreviewTest {
         assertTrue(layout.getEllipsisCount(layout.lineCount - 1) == 0, "Android truncated the closing quote")
         val excerpt = rendered.dropLast(2)
         assertTrue(source.startsWith(excerpt), "Excerpt must preserve source text: $rendered")
-        assertTrue(source.getOrNull(excerpt.length)?.isWhitespace() == true, "Excerpt must end at a whole word: $rendered")
+        assertTrue(
+            source.getOrNull(excerpt.length)?.isWhitespace() == true,
+            "Excerpt must end at a whole word: $rendered",
+        )
     }
 
     private fun descendantBounds(
@@ -581,7 +602,11 @@ class OnThisDayWidgetPreviewTest {
         ): android.graphics.Rect? {
             val x = left + view.left
             val y = top + view.top
-            if (view.contentDescription == description) return android.graphics.Rect(x, y, x + view.width, y + view.height)
+            if (view.contentDescription ==
+                description
+            ) {
+                return android.graphics.Rect(x, y, x + view.width, y + view.height)
+            }
             if (view is android.view.ViewGroup) {
                 for (index in 0 until view.childCount) {
                     visit(view.getChildAt(index), x, y)?.let { return it }
@@ -645,7 +670,10 @@ class OnThisDayWidgetPreviewTest {
         val bitmap = renderRoot(context, root)
         val inset = (3 * density).toInt()
         assertTrue(android.graphics.Color.alpha(bitmap.getPixel(inset, inset)) == 0, "Widget has a sharp corner")
-        assertTrue(android.graphics.Color.alpha(bitmap.getPixel(bitmap.width / 2, inset)) > 0, "Widget is missing at the top edge")
+        assertTrue(
+            android.graphics.Color.alpha(bitmap.getPixel(bitmap.width / 2, inset)) > 0,
+            "Widget is missing at the top edge",
+        )
     }
 
     private fun renderRoot(
@@ -752,7 +780,16 @@ class OnThisDayWidgetPreviewTest {
         val iconColors = intArrayOf(0xFFE8E4D6.toInt(), 0xFFD3E4DD.toInt(), 0xFFF0DBCB.toInt(), 0xFFDBE0ED.toInt())
         for (index in 0..3) {
             paint.color = iconColors[index]
-            canvas.drawRoundRect(px(44f + index * 82f), px(746f), px(97f + index * 82f), px(799f), px(16f), px(16f), paint)
+            canvas
+                .drawRoundRect(
+                    px(44f + index * 82f),
+                    px(746f),
+                    px(97f + index * 82f),
+                    px(799f),
+                    px(16f),
+                    px(16f),
+                    paint,
+                )
         }
         FileOutputStream(File(outputDir, "$name-android-${Build.VERSION.SDK_INT}.png")).use {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)

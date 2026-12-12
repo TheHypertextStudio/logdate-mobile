@@ -64,12 +64,15 @@ internal fun QuietSaveReturnEffect(
                 repository
                     .getDrafts()
                     .first { entries ->
-                        entries.any { it.quietSave?.let { result -> !result.acknowledged && result.ownerId == owner } == true }
+                        entries.any {
+                            it.quietSave?.let { result -> !result.acknowledged && result.ownerId == owner } == true
+                        }
                     }.filter { it.quietSave?.let { result -> !result.acknowledged && result.ownerId == owner } == true }
                     .maxBy { it.quietSave!!.savedAt }
             val outcome = draft.quietSave ?: return@LaunchedEffect
             val audio =
-                draft.notes.filterIsInstance<JournalNote.Audio>().find { it.uid.toString() == outcome.blockId } ?: return@LaunchedEffect
+                draft.notes.filterIsInstance<JournalNote.Audio>().find { it.uid.toString() == outcome.blockId }
+                    ?: return@LaunchedEffect
             val viewingZone = TimeZone.currentSystemDefault()
             val knownCaptureZone = audio.timeZoneId?.let { runCatching { TimeZone.of(it) }.getOrNull() }
             val captureZone = knownCaptureZone ?: viewingZone

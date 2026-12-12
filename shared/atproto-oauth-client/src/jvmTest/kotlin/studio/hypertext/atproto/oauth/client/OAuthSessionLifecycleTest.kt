@@ -28,10 +28,15 @@ class OAuthSessionLifecycleTest {
             val did = harness.signIn().session.did
             atmosphere.clock.advance(6.minutes)
 
-            val renewed = (1..5).map { async { harness.client.restore(did).tokenInfo(OAuthRefreshMode.NEVER) } }.awaitAll()
+            val renewed =
+                (1..5).map { async { harness.client.restore(did).tokenInfo(OAuthRefreshMode.NEVER) } }.awaitAll()
 
             val grant = atmosphere.grantsFor(atmosphere.alice.did).single()
-            assertEquals(1, grant.usedRefreshTokens.size, "the callers queued behind the first renewal reuse its result")
+            assertEquals(
+                1,
+                grant.usedRefreshTokens.size,
+                "the callers queued behind the first renewal reuse its result",
+            )
             assertEquals(false, grant.revoked)
             assertEquals(setOf(atmosphere.clock.now() + 5.minutes), renewed.map { it.expiresAt }.toSet())
         }
@@ -69,7 +74,11 @@ class OAuthSessionLifecycleTest {
 
             assertTrue(body.contains(atmosphere.alice.did))
             val grant = atmosphere.grantsFor(atmosphere.alice.did).single()
-            assertEquals(grant.refreshToken, harness.sessionStore.get(session.did)!!.refreshToken, "the other instance's tokens are used")
+            assertEquals(
+                grant.refreshToken,
+                harness.sessionStore.get(session.did)!!.refreshToken,
+                "the other instance's tokens are used",
+            )
         }
 
     /**
@@ -106,7 +115,10 @@ class OAuthSessionLifecycleTest {
 
             val mismatch = assertIs<OAuthIssuerMismatchException>(error.cause)
             assertEquals(atmosphere.otherIssuer, mismatch.actualIssuer)
-            assertTrue(refreshToken in atmosphere.revokedTokens, "the tokens are revoked at the server that issued them")
+            assertTrue(
+                refreshToken in atmosphere.revokedTokens,
+                "the tokens are revoked at the server that issued them",
+            )
             assertNull(harness.sessionStore.get(did))
         }
 
@@ -146,7 +158,10 @@ class OAuthSessionLifecycleTest {
             assertTrue(body.contains(atmosphere.alice.did))
             assertEquals(atmosphere.secondPdsUrl, harness.sessionStore.get(session.did)!!.pdsUrl)
             val dataServerRequests = atmosphere.requestLog.filter { "/xrpc/" in it }
-            assertTrue(dataServerRequests.all { it.startsWith("GET ${atmosphere.secondPdsUrl}/") }, "$dataServerRequests")
+            assertTrue(
+                dataServerRequests.all { it.startsWith("GET ${atmosphere.secondPdsUrl}/") },
+                "$dataServerRequests",
+            )
         }
 
     @Test
@@ -177,11 +192,16 @@ class OAuthSessionLifecycleTest {
             xrpc.queryRaw(getSession)
             val firstCall = atmosphere.requestLog.count { it.endsWith("/xrpc/com.atproto.server.getSession") }
             xrpc.queryRaw(getSession)
-            val secondCall = atmosphere.requestLog.count { it.endsWith("/xrpc/com.atproto.server.getSession") } - firstCall
+            val secondCall =
+                atmosphere.requestLog.count { it.endsWith("/xrpc/com.atproto.server.getSession") } - firstCall
             atmosphere.requestLog.clear()
             harness.client.restore(session.did, OAuthRefreshMode.FORCE)
 
-            assertEquals(2, firstCall, "the data server's nonce is not the authorization server's, so the first call retries")
+            assertEquals(
+                2,
+                firstCall,
+                "the data server's nonce is not the authorization server's, so the first call retries",
+            )
             assertEquals(1, secondCall)
             assertEquals(
                 1,
@@ -273,7 +293,11 @@ class OAuthSessionLifecycleTest {
             val harness = OAuthTestHarness()
             val redirect = harness.client.authorize("alice.example.com")
             val parameters = harness.atmosphere.approve(redirect.url)
-            val rotated = harness.newClientInstance(harness.config.copy(keys = listOf(JvmOAuthCrypto.generateClientKey("client-key-2"))))
+            val rotated =
+                harness
+                    .newClientInstance(
+                        harness.config.copy(keys = listOf(JvmOAuthCrypto.generateClientKey("client-key-2"))),
+                    )
 
             val error = assertFailsWith<OAuthClientKeyRemovedException> { rotated.callback(parameters) }
 

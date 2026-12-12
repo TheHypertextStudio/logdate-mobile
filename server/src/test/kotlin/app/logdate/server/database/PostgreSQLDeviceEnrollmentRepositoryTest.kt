@@ -39,7 +39,8 @@ class PostgreSQLDeviceEnrollmentRepositoryTest {
             val repository = PostgreSQLDeviceEnrollmentRepository()
             val id = UUID.randomUUID()
             val now = System.currentTimeMillis()
-            val enrollment = DeviceEnrollment(id, owner, "Mac", "public", "123456", now + 60_000, claimHash = "approve-claim")
+            val enrollment =
+                DeviceEnrollment(id, owner, "Mac", "public", "123456", now + 60_000, claimHash = "approve-claim")
 
             runBlocking {
                 repository.create(enrollment)
@@ -100,7 +101,10 @@ class PostgreSQLDeviceEnrollmentRepositoryTest {
             runBlocking {
                 repository.create(enrollment)
                 assertEquals(SessionIssueResult.NOT_FOUND, repository.markSessionIssued(other, enrollment.id, now))
-                assertEquals(SessionIssueResult.NOT_FOUND, repository.markSessionIssued(owner, enrollment.id, now + 60_000))
+                assertEquals(
+                    SessionIssueResult.NOT_FOUND,
+                    repository.markSessionIssued(owner, enrollment.id, now + 60_000),
+                )
                 assertEquals(SessionIssueResult.ISSUED, repository.markSessionIssued(owner, enrollment.id, now))
                 assertEquals(
                     SessionIssueResult.ALREADY_ISSUED,

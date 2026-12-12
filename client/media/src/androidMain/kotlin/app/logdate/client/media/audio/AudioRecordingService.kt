@@ -168,7 +168,9 @@ class AudioRecordingService : Service() {
                         pauseOnInterruption = intent.getBooleanExtra(EXTRA_PAUSE_ON_INTERRUPTION, false),
                         holdWakeLock = intent.getBooleanExtra(EXTRA_HOLD_WAKE_LOCK, false),
                         crashSafe = intent.getBooleanExtra(EXTRA_CRASH_SAFE, false),
-                        excludeIncompleteFromBackup = intent.getBooleanExtra(EXTRA_EXCLUDE_INCOMPLETE_FROM_BACKUP, false),
+                        excludeIncompleteFromBackup =
+                            intent
+                                .getBooleanExtra(EXTRA_EXCLUDE_INCOMPLETE_FROM_BACKUP, false),
                         quietSave = intent.getBooleanExtra(EXTRA_QUIET_SAVE, false),
                     )
                 sessionGeneration++
@@ -482,17 +484,29 @@ class AudioRecordingService : Service() {
     }
 
     internal fun MediaRecorder.applyPreferredInputDevice(inputDeviceId: String?) {
-        val preferredDevice = AndroidAudioRouteDevices.findPreferredInputDevice(this@AudioRecordingService, inputDeviceId)
+        val preferredDevice =
+            AndroidAudioRouteDevices.findPreferredInputDevice(this@AudioRecordingService, inputDeviceId)
         try {
             val applied = setPreferredDevice(preferredDevice)
             mutableRecordingState.update {
-                it.copy(inputRoutingError = if (applied) null else Res.string.media_device_microphone_switch_failed.toUiText())
+                it
+                    .copy(
+                        inputRoutingError =
+                            if (applied) {
+                                null
+                            } else {
+                                Res.string.media_device_microphone_switch_failed
+                                    .toUiText()
+                            },
+                    )
             }
             if (this === mediaRecorder) publishInputRoute(this)
             Napier.d("Preferred recording microphone route applied=$applied")
         } catch (e: Exception) {
             Napier.e("Could not apply the recording microphone route", e)
-            mutableRecordingState.update { it.copy(inputRoutingError = Res.string.media_device_microphone_switch_failed.toUiText()) }
+            mutableRecordingState.update {
+                it.copy(inputRoutingError = Res.string.media_device_microphone_switch_failed.toUiText())
+            }
         }
     }
 }

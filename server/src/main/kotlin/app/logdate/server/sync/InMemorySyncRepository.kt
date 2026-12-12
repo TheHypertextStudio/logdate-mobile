@@ -56,7 +56,8 @@ class InMemorySyncRepository : SyncRepository {
                     record.transcript ?: content
                         .forUser(userId)[record.id]
                         ?.takeIf {
-                            it.type == record.type && it.mediaUri == record.mediaUri && it.durationMs == record.durationMs
+                            it.type == record.type && it.mediaUri == record.mediaUri &&
+                                it.durationMs == record.durationMs
                         }?.transcript,
             )
         content.forUser(userId)[record.id] = versioned
@@ -177,7 +178,9 @@ class InMemorySyncRepository : SyncRepository {
     ) {
         records.forEach { association ->
             val key = AssociationKey(association.journalId, association.contentId)
-            associationDeletions.forUser(userId)[key]?.let { throw StaleWriteException("${key.journalId}/${key.contentId}", it) }
+            associationDeletions.forUser(userId)[key]?.let {
+                throw StaleWriteException("${key.journalId}/${key.contentId}", it)
+            }
         }
         records.forEach { association ->
             associations.forUser(userId)[AssociationKey(association.journalId, association.contentId)] =
@@ -277,7 +280,8 @@ class InMemorySyncRepository : SyncRepository {
         id: UUID,
     ): BackupRecord? = backups.forUser(userId)[id]
 
-    override fun listBackups(userId: UUID): List<BackupRecord> = backups.forUser(userId).values.sortedByDescending { it.createdAt }
+    override fun listBackups(userId: UUID): List<BackupRecord> =
+        backups.forUser(userId).values.sortedByDescending { it.createdAt }
 
     override fun deleteBackup(
         userId: UUID,

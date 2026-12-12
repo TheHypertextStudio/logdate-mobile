@@ -132,7 +132,10 @@ class AppViewModel(
                 try {
                     val resolved =
                         withTimeoutOrNull(ATTEMPT_TIMEOUT_MS) {
-                            tryRestoreSignInAfterCloudRestoreInternal(request.recoverMissingContent, request.onAccountResolved)
+                            tryRestoreSignInAfterCloudRestoreInternal(
+                                request.recoverMissingContent,
+                                request.onAccountResolved,
+                            )
                         } == true
                     if (resolved && pendingNativeRecovery === request) pendingNativeRecovery = null
                     if (!resolved) lastNativeFailure = TimeSource.Monotonic.markNow()

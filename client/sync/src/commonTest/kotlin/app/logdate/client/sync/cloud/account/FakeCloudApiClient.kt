@@ -32,11 +32,13 @@ internal class FakeCloudApiClient(
     override suspend fun checkUsernameAvailability(username: String): Result<CheckUsernameAvailabilityResponse> =
         Result.success(CheckUsernameAvailabilityResponse(available = true, username = username))
 
-    override suspend fun beginAccountCreation(request: BeginAccountCreationRequest): Result<BeginAccountCreationResponse> =
-        Result.failure(NotImplementedError())
+    override suspend fun beginAccountCreation(
+        request: BeginAccountCreationRequest,
+    ): Result<BeginAccountCreationResponse> = Result.failure(NotImplementedError())
 
-    override suspend fun completeAccountCreation(request: CompleteAccountCreationRequest): Result<CompleteAccountCreationResponse> =
-        Result.success(requireNotNull(completeAccountCreationResult))
+    override suspend fun completeAccountCreation(
+        request: CompleteAccountCreationRequest,
+    ): Result<CompleteAccountCreationResponse> = Result.success(requireNotNull(completeAccountCreationResult))
 
     override suspend fun refreshAccessToken(refreshToken: String): Result<String> = Result.success("access")
 

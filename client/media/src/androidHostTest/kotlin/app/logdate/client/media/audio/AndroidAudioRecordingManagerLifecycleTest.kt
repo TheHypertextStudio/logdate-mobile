@@ -315,7 +315,10 @@ internal class AndroidAudioRecordingManagerLifecycleTest : RecordingManagerTestF
             val saved = repository.nextUpdate.await()
             assertEquals(firstNoteId, saved.first)
             assertEquals("First recording transcript", saved.second)
-            assertNull(manager.getTranscriptionFlow().first(), "An older session must not overwrite the current transcript")
+            assertNull(
+                manager.getTranscriptionFlow().first(),
+                "An older session must not overwrite the current transcript",
+            )
         }
 
     @Test

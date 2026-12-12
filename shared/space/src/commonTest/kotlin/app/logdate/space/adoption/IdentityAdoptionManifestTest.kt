@@ -133,7 +133,10 @@ class IdentityAdoptionManifestTest {
             inventory.append(second)
             assertEquals(2L, inventory.finish().count)
         }
-        for (invalid in listOf(second.copy(sourceVersion = first.sourceVersion + 1), second.copy(sourceDigest = Bytes(ByteArray(32))))) {
+        for (invalid in listOf(
+            second.copy(sourceVersion = first.sourceVersion + 1),
+            second.copy(sourceDigest = Bytes(ByteArray(32))),
+        )) {
             IdentityAdoptionRecordInventory().use { inventory ->
                 inventory.append(first)
                 assertFailsWith<IdentityAdoptionException> { inventory.append(invalid) }
@@ -161,8 +164,12 @@ class IdentityAdoptionManifestTest {
                 inventory.append(blob.text("cid"), blob.number("size"), blob.bytes("ciphertextDigest"))
             }
             val different = Cid.fromBytes(byteArrayOf(1, 0x55, 0x12, 0x20) + ByteArray(32) { 0xff.toByte() }).value
-            assertFailsWith<IdentityAdoptionException> { inventory.append(different, 1, blob.bytes("ciphertextDigest")) }
-            assertFailsWith<IdentityAdoptionException> { inventory.append(different, Long.MAX_VALUE, Bytes(ByteArray(32) { -1 })) }
+            assertFailsWith<IdentityAdoptionException> {
+                inventory.append(different, 1, blob.bytes("ciphertextDigest"))
+            }
+            assertFailsWith<IdentityAdoptionException> {
+                inventory.append(different, Long.MAX_VALUE, Bytes(ByteArray(32) { -1 }))
+            }
             assertEquals(expected.bytes("blobDigestHex"), inventory.finish().digest)
             assertEquals(blob.number("size"), inventory.finish().bytes)
         }

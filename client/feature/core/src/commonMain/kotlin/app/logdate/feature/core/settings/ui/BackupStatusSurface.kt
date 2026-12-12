@@ -89,7 +89,8 @@ internal fun BackupStatusItem(
     val status = backupStatus(syncStatus, cloudArchiveStatus)
     val showArchiveRetry = cloudArchiveStatus.needsManualRetry && status == AccountSyncStatus.UNKNOWN
     val archiveProgress = cloudArchiveStatus.progress.takeIf { cloudArchiveStatus.phase == CloudArchivePhase.RUNNING }
-    val noSavedBackup = cloudArchiveStatus.phase == CloudArchivePhase.NEVER_BACKED_UP && status == AccountSyncStatus.CHECKING
+    val noSavedBackup =
+        cloudArchiveStatus.phase == CloudArchivePhase.NEVER_BACKED_UP && status == AccountSyncStatus.CHECKING
     val savedBackupAvailable =
         cloudArchiveStatus.phase == CloudArchivePhase.COMPLETE &&
             cloudArchiveStatus.lastCompletedAt != null &&
@@ -120,7 +121,10 @@ internal fun BackupStatusItem(
             }
         }
     MaterialCard(
-        modifier = modifier.fillMaxWidth().testTag("backup_cloud_status").semantics { liveRegion = LiveRegionMode.Polite },
+        modifier =
+            modifier.fillMaxWidth().testTag("backup_cloud_status").semantics {
+                liveRegion = LiveRegionMode.Polite
+            },
         title = stringResource(Res.string.backup_cloud_title),
         titleStyle = MaterialTheme.typography.titleLarge,
         shape = MaterialTheme.shapes.extraLarge,
@@ -170,7 +174,12 @@ internal fun BackupStatusItem(
                                 modifier = Modifier.size(28.dp),
                             )
                         } else {
-                            Icon(shownIcon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(24.dp))
+                            Icon(
+                                shownIcon,
+                                null,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.size(24.dp),
+                            )
                         }
                     }
                 }
@@ -180,7 +189,10 @@ internal fun BackupStatusItem(
                         Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
                             val lastSaved = Instant.fromEpochMilliseconds(lastSavedAt)
                             Presence(visible = !savedBackupAvailable) {
-                                Text(stringResource(Res.string.backup_overview_last_saved), style = MaterialTheme.typography.labelLarge)
+                                Text(
+                                    stringResource(Res.string.backup_overview_last_saved),
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
                             }
                             Text(
                                 stringResource(
@@ -239,7 +251,10 @@ internal fun BackupStatusItem(
                 Text(stringResource(Res.string.data_state_sync_request_failed), color = MaterialTheme.colorScheme.error)
             }
             Presence(visible = archiveRequest == ArchiveRequestState.Failed) {
-                Text(stringResource(Res.string.data_state_archive_request_failed), color = MaterialTheme.colorScheme.error)
+                Text(
+                    stringResource(Res.string.data_state_archive_request_failed),
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
             Presence(visible = status == AccountSyncStatus.WAITING_FOR_WIFI) {
                 FilledTonalButton(
@@ -266,7 +281,9 @@ internal fun BackupStatusItem(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) { Text(stringResource(Res.string.journal_storage_enter_recovery_phrase)) }
             }
-            Presence(value = onUpdateApp?.takeIf { status == AccountSyncStatus.ACCOUNT_STORAGE_UNSUPPORTED }) { updateApp ->
+            Presence(value = onUpdateApp?.takeIf { status == AccountSyncStatus.ACCOUNT_STORAGE_UNSUPPORTED }) {
+                updateApp,
+                ->
                 Button(
                     onClick = updateApp,
                     shape = MaterialTheme.shapes.large,

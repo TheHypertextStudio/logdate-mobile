@@ -104,7 +104,10 @@ internal suspend fun ApplicationCall.respondSpaceQuotaExceeded(refused: SpaceQuo
     )
     respond(
         HttpStatusCode.PaymentRequired,
-        PdsErrorResponse(QUOTA_EXCEEDED, "Storage quota exceeded: ${refused.usedBytes} of ${refused.limitBytes} bytes in use."),
+        PdsErrorResponse(
+            QUOTA_EXCEEDED,
+            "Storage quota exceeded: ${refused.usedBytes} of ${refused.limitBytes} bytes in use.",
+        ),
     )
 }
 
@@ -122,4 +125,7 @@ internal suspend fun ApplicationCall.respondServerBusy(
 
 /** Answers `411 LengthRequired`: an upload must say how long it is before the server holds room for it. */
 internal suspend fun ApplicationCall.respondLengthRequired() =
-    respond(HttpStatusCode.LengthRequired, PdsErrorResponse(LENGTH_REQUIRED, "Send the file's length in a Content-Length header"))
+    respond(
+        HttpStatusCode.LengthRequired,
+        PdsErrorResponse(LENGTH_REQUIRED, "Send the file's length in a Content-Length header"),
+    )

@@ -51,15 +51,23 @@ internal fun AudioModelSetupPanel(
             contentColor = audioCapabilityOnContainer(capability),
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 4.dp, bottomEnd = 4.dp),
         ) {
-            Column(Modifier.fillMaxWidth().padding(Spacing.lg), verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
+            Column(
+                Modifier.fillMaxWidth().padding(Spacing.lg),
+                verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
+            ) {
                 AudioCapabilityEmblem(capability, size = 88.dp, filled = true)
                 Text(
-                    stringResource(if (transcription) Res.string.audio_transcription_heading else Res.string.audio_recognition_heading),
+                    stringResource(
+                        if (transcription) Res.string.audio_transcription_heading else Res.string.audio_recognition_heading,
+                    ),
                     style = MaterialTheme.typography.headlineMedium,
                 )
                 Text(description, style = MaterialTheme.typography.bodyLarge)
                 Presence(visible = !transcription && status != ModelDownloadStatus.NotSupported) {
-                    Text(stringResource(Res.string.voice_notes_model_tagging_non_speech), style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        stringResource(Res.string.voice_notes_model_tagging_non_speech),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
                 }
             }
         }
@@ -67,11 +75,18 @@ internal fun AudioModelSetupPanel(
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             shape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 28.dp, bottomEnd = 28.dp),
         ) {
-            Column(Modifier.fillMaxWidth().padding(Spacing.lg), verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
+            Column(
+                Modifier.fillMaxWidth().padding(Spacing.lg),
+                verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
+            ) {
                 AudioModelStateLabel(status, prominent = true)
                 AudioModelProgress(status, audioCapabilityColor(capability))
                 Presence(visible = status == ModelDownloadStatus.Idle) {
-                    ModelSetupAction(capability, stringResource(Res.string.voice_notes_model_action_download), onDownload)
+                    ModelSetupAction(
+                        capability,
+                        stringResource(Res.string.voice_notes_model_action_download),
+                        onDownload,
+                    )
                 }
             }
         }

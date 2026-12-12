@@ -41,7 +41,10 @@ class PhoneDataLayerListenerIngestTest : PhoneDataLayerListenerFixture() {
             coEvery { ingestor.onNoteMetadata(any()) } throws IllegalArgumentException("no payload")
             val service = serviceWithDependencies(noteIngestor = ingestor)
 
-            service.processEvents(PhoneDataLayerSnapshotEvent(path = NoteDataMapper.notePath(Uuid.random()), data = emptyMap()))
+            service
+                .processEvents(
+                    PhoneDataLayerSnapshotEvent(path = NoteDataMapper.notePath(Uuid.random()), data = emptyMap()),
+                )
 
             coVerify(exactly = 1) { ingestor.onNoteMetadata(emptyMap()) }
         }
@@ -64,7 +67,10 @@ class PhoneDataLayerListenerIngestTest : PhoneDataLayerListenerFixture() {
             val ingestor = mockk<WatchNoteIngestor>(relaxed = true)
             val service = serviceWithDependencies(noteIngestor = ingestor)
 
-            service.processEvents(PhoneDataLayerSnapshotEvent(path = "/logdate/notes/not-a-uuid/delete", data = emptyMap()))
+            service
+                .processEvents(
+                    PhoneDataLayerSnapshotEvent(path = "/logdate/notes/not-a-uuid/delete", data = emptyMap()),
+                )
 
             coVerify(exactly = 0) { ingestor.onNoteDeleted(any()) }
             confirmVerified(ingestor)
@@ -76,7 +82,8 @@ class PhoneDataLayerListenerIngestTest : PhoneDataLayerListenerFixture() {
             val noteId = Uuid.random()
             val ingestor = mockk<WatchNoteIngestor>(relaxed = true)
             val received = mutableListOf<ByteArray>()
-            coEvery { ingestor.onAudioBytes(noteId, any()) } coAnswers { received += secondArg<InputStream>().readBytes() }
+            coEvery { ingestor.onAudioBytes(noteId, any()) } coAnswers
+                { received += secondArg<InputStream>().readBytes() }
             val service =
                 TestPhoneDataLayerListenerService(
                     serviceScope = this,
@@ -195,7 +202,10 @@ class PhoneDataLayerListenerIngestTest : PhoneDataLayerListenerFixture() {
             val journalIngestor = mockk<WatchJournalIngestor>(relaxed = true)
             val service = serviceWithDependencies(journalIngestor = journalIngestor)
 
-            service.processEvents(PhoneDataLayerSnapshotEvent(path = "/logdate/associations/not-valid/delete", data = emptyMap()))
+            service
+                .processEvents(
+                    PhoneDataLayerSnapshotEvent(path = "/logdate/associations/not-valid/delete", data = emptyMap()),
+                )
 
             confirmVerified(journalIngestor)
         }

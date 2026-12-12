@@ -31,7 +31,9 @@ class AtprotoConnectionRegistrationTest {
                 getKoin().loadModules(
                     listOf(
                         module {
-                            single { ServerDescriptorConfig(encryptedAccountKeysEnabled = true, personalSpaceEnabled = true) }
+                            single {
+                                ServerDescriptorConfig(encryptedAccountKeysEnabled = true, personalSpaceEnabled = true)
+                            }
                             single { WebAuthnPasskeyService(strictVerificationEnabled = true) }
                         },
                     ),

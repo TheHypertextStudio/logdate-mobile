@@ -38,7 +38,10 @@ class DraftRepairTest {
             api.getDraftChangesResponse =
                 Result.success(
                     DraftChangesResponse(
-                        drafts = listOf(draftChange(draftId, oldKey.encryptString(draftFieldId(draftId), "written before"))),
+                        drafts =
+                            listOf(
+                                draftChange(draftId, oldKey.encryptString(draftFieldId(draftId), "written before")),
+                            ),
                     ),
                 )
             val manager: DefaultSyncManager =

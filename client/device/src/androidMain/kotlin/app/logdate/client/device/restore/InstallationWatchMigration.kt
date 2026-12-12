@@ -108,13 +108,18 @@ class InstallationWatchMigration(
         val times = listOf("linkedAt", "confirmedAt", "lastAttemptAt", "nextAttemptAt", "seenWatchDocAt")
         if (times.any { key ->
                 val value = record[key]
-                value != null && value != JsonNull && (value !is JsonPrimitive || value.isString || value.longOrNull == null)
+                value != null && value != JsonNull &&
+                    (value !is JsonPrimitive || value.isString || value.longOrNull == null)
             }
         ) {
             return false
         }
         val attempts = record["attempts"]
-        if (attempts != null && (attempts !is JsonPrimitive || attempts.isString || attempts.intOrNull == null)) return false
+        if (attempts != null &&
+            (attempts !is JsonPrimitive || attempts.isString || attempts.intOrNull == null)
+        ) {
+            return false
+        }
         if (listOf("failure", "lastFailure").any { key ->
                 val value = record[key]
                 value != null && value != JsonNull && !validFailure(value)
@@ -129,7 +134,8 @@ class InstallationWatchMigration(
     private fun validFailure(value: kotlinx.serialization.json.JsonElement): Boolean =
         value is JsonPrimitive && value.isString && value.content in FAILURES
 
-    private fun objectOrNull(text: String): JsonObject? = runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull()
+    private fun objectOrNull(text: String): JsonObject? =
+        runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull()
 
     private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
 

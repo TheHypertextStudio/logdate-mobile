@@ -31,7 +31,10 @@ val MIGRATION_43_44 =
                 )
                 """.trimIndent(),
             )
-            connection.execSQL("CREATE INDEX IF NOT EXISTS index_transcription_segments_noteId ON transcription_segments(noteId)")
+            connection
+                .execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_transcription_segments_noteId ON transcription_segments(noteId)",
+                )
             connection.execSQL(
                 """
                 CREATE INDEX IF NOT EXISTS index_transcription_segments_noteId_startMs

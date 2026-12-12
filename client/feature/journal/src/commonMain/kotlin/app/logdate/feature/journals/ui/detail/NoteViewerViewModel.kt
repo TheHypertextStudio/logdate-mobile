@@ -58,7 +58,8 @@ class NoteViewerViewModel(
     private fun loadJournalContext(journalId: Uuid) {
         viewModelScope.launch {
             val journal = journalRepository.observeJournalById(journalId).firstOrNull() ?: return@launch
-            val siblingNotes = journalContentRepository.observeContentForJournal(journalId).firstOrNull() ?: return@launch
+            val siblingNotes =
+                journalContentRepository.observeContentForJournal(journalId).firstOrNull() ?: return@launch
             val sortedIds = siblingNotes.sortedByDescending { it.creationTimestamp }.map { it.uid }
             val currentIndex = sortedIds.indexOf(noteId).coerceAtLeast(0)
 
@@ -144,7 +145,10 @@ class NoteViewerViewModel(
             }.onSuccess {
                 onDeleted()
             }.onFailure { error ->
-                _uiState.value = NoteViewerUiState.Error(Res.string.note_viewer_error_delete_failed.toUiText(error.message.toString()))
+                _uiState.value =
+                    NoteViewerUiState.Error(
+                        Res.string.note_viewer_error_delete_failed.toUiText(error.message.toString()),
+                    )
             }
         }
     }

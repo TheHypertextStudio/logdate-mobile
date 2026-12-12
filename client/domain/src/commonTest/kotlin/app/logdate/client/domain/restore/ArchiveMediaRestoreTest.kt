@@ -34,7 +34,11 @@ internal class ArchiveMediaRestoreTest : RestoreArchiveTestFixture() {
             val result = useCase.restore(bundle)
 
             assertEquals(1, result.notesImported)
-            assertTrue(assertIs<JournalNote.Image>(notesRepo.created.single()).mediaRef.startsWith("logdate-unavailable://archive/"))
+            assertTrue(
+                assertIs<JournalNote.Image>(notesRepo.created.single())
+                    .mediaRef
+                    .startsWith("logdate-unavailable://archive/"),
+            )
             assertEquals(UnavailableMediaReason.NOT_IN_ARCHIVE, result.unavailableMedia.single().reason)
         }
 
@@ -167,7 +171,10 @@ internal class ArchiveMediaRestoreTest : RestoreArchiveTestFixture() {
             val result = useCase.restore(bundle, mediaImporter = FakeMediaImporter())
 
             assertEquals(1, result.notesImported)
-            assertEquals(result.unavailableMedia.single().reference, assertIs<JournalNote.Audio>(notesRepo.created.single()).mediaRef)
+            assertEquals(
+                result.unavailableMedia.single().reference,
+                assertIs<JournalNote.Audio>(notesRepo.created.single()).mediaRef,
+            )
             assertEquals(noteId.toString(), result.unavailableMedia.single().entityId)
             assertEquals(UnavailableMediaReason.NOT_IN_ARCHIVE, result.unavailableMedia.single().reason)
         }

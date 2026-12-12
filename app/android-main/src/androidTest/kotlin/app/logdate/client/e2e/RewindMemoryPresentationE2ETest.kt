@@ -37,7 +37,14 @@ class RewindMemoryPresentationE2ETest {
     @Test fun memoryFormattingUsesTheSupportedMarkdownRenderer() {
         compose.setContent {
             LogDateTheme {
-                TextNotePanel(MARKDOWN, "Tuesday", Color(0xFF172431), null, Modifier.fillMaxSize(), memoryId = "formatted")
+                TextNotePanel(
+                    MARKDOWN,
+                    "Tuesday",
+                    Color(0xFF172431),
+                    null,
+                    Modifier.fillMaxSize(),
+                    memoryId = "formatted",
+                )
             }
         }
         compose.onNodeWithText("A useful day", substring = true).assertIsDisplayed()
@@ -60,7 +67,12 @@ class RewindMemoryPresentationE2ETest {
         compose.setContent {
             CompositionLocalProvider(LocalUriHandler provides uriHandler) {
                 LogDateTheme {
-                    RewindMemoryFrame("stable-memory", state.value, Modifier.fillMaxSize(), errorMessage = "This memory is unavailable.") {
+                    RewindMemoryFrame(
+                        "stable-memory",
+                        state.value,
+                        Modifier.fillMaxSize(),
+                        errorMessage = "This memory is unavailable.",
+                    ) {
                         RewindRichMemoryText(
                             "## Your memory\n\nA **formatted** memory remains in the same block.\n\n[Memory link](https://example.invalid/memory)",
                         )
@@ -74,7 +86,9 @@ class RewindMemoryPresentationE2ETest {
         fun tapMemoryLink() {
             val link = compose.onNodeWithText("Memory link", useUnmergedTree = true).fetchSemanticsNode()
             val firstLetter = Offset(link.boundsInRoot.left + 8f, link.boundsInRoot.center.y)
-            compose.onNodeWithTag("rewind_memory_stable-memory").performTouchInput { click(firstLetter - initialBounds.topLeft) }
+            compose.onNodeWithTag("rewind_memory_stable-memory").performTouchInput {
+                click(firstLetter - initialBounds.topLeft)
+            }
         }
         tapMemoryLink()
         compose.runOnIdle { assertEquals(0, openedLinks) }

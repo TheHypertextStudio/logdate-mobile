@@ -59,7 +59,13 @@ class AndroidInstallationIdProvider(
             it.write(id.toString().encodeToByteArray())
             it.fd.sync()
         }
-        Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        Files
+            .move(
+                temporary.toPath(),
+                file.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING,
+            )
     }
 
     private fun identityFile() = File(context.noBackupFilesDir, ".logdate_installation_id")

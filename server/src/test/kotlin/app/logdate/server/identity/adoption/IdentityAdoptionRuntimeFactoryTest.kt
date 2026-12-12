@@ -29,7 +29,12 @@ class IdentityAdoptionRuntimeFactoryTest {
                 "LOGDATE_ENCRYPTED_ACCOUNT_KEYS_ENABLED" to "true",
                 "LOGDATE_PERSONAL_SPACE_ENABLED" to "true",
             )
-        for (missing in listOf("database", "oauth", "LOGDATE_ENCRYPTED_ACCOUNT_KEYS_ENABLED", "LOGDATE_PERSONAL_SPACE_ENABLED")) {
+        for (missing in listOf(
+            "database",
+            "oauth",
+            "LOGDATE_ENCRYPTED_ACCOUNT_KEYS_ENABLED",
+            "LOGDATE_PERSONAL_SPACE_ENABLED",
+        )) {
             assertFailsWith<IllegalArgumentException> {
                 createIdentityAdoptionRuntime(
                     missing != "database",

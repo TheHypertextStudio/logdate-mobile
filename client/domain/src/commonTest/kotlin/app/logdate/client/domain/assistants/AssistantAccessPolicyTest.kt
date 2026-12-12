@@ -63,7 +63,10 @@ class AssistantAccessPolicyTest {
             device.copy(deviceId = "other-desktop"),
             device.copy(resource = device.resource + "/other"),
         ).forEachIndexed { index, changed ->
-            assertIs<AssistantAccessDecision.Denied>(authorize(fixture.snapshot.copy(device = changed)), "device $index")
+            assertIs<AssistantAccessDecision.Denied>(
+                authorize(fixture.snapshot.copy(device = changed)),
+                "device $index",
+            )
         }
     }
 
@@ -98,7 +101,10 @@ class AssistantAccessPolicyTest {
             grant.copy(expiresAt = grant.approvedAt),
             grant.copy(expiresAt = grant.approvedAt - 1.seconds),
         ).forEachIndexed { index, changed ->
-            assertIs<AssistantAccessDecision.Denied>(authorize(fixture.snapshot.copy(grant = changed)), "grant time $index")
+            assertIs<AssistantAccessDecision.Denied>(
+                authorize(fixture.snapshot.copy(grant = changed)),
+                "grant time $index",
+            )
         }
     }
 
@@ -110,7 +116,8 @@ class AssistantAccessPolicyTest {
             request.copy(issuedAt = fixture.now + 1.seconds),
             request.copy(expiresAt = request.issuedAt),
             request.copy(expiresAt = request.issuedAt - 1.seconds),
-            request.copy(issuedAt = fixture.grant.approvedAt - 1.seconds, expiresAt = fixture.grant.approvedAt + 1.seconds),
+            request
+                .copy(issuedAt = fixture.grant.approvedAt - 1.seconds, expiresAt = fixture.grant.approvedAt + 1.seconds),
         ).forEachIndexed { index, changed ->
             assertIs<AssistantAccessDecision.Denied>(authorize(request = changed), "token time $index")
         }

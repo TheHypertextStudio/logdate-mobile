@@ -38,7 +38,9 @@ class KeyBackupChoiceRenderTest {
 
     @Test
     fun `privacy page on a dark tablet with the key kept on this device`() {
-        render("privacy-tablet-dark-kept", 840, 1100, dark = true) { privacy(KeyBackupChoiceState(keptOnDevice = true)) }
+        render("privacy-tablet-dark-kept", 840, 1100, dark = true) {
+            privacy(KeyBackupChoiceState(keptOnDevice = true))
+        }
     }
 
     @Test

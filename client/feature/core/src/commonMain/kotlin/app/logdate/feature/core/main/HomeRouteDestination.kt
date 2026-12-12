@@ -68,7 +68,8 @@ enum class HomeRouteDestination(
         fun visibleEntries(
             isLibraryEnabled: Boolean,
             isPlacesEnabled: Boolean = false,
-        ): List<HomeRouteDestination> = entries.filter { (it != Library || isLibraryEnabled) && (it != LocationHistory || isPlacesEnabled) }
+        ): List<HomeRouteDestination> =
+            entries.filter { (it != Library || isLibraryEnabled) && (it != LocationHistory || isPlacesEnabled) }
 
         val ALL = entries.toTypedArray()
     }

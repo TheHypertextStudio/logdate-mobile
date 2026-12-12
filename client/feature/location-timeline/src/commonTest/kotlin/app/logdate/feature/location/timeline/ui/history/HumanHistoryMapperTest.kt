@@ -82,8 +82,12 @@ class HumanHistoryMapperTest {
         assertEquals("Library".toUiText(), result.title)
         assertEquals(memory.uid, result.memories.single().id)
         val supporting = result.supportingText as UiText.Joined
-        assertTrue(supporting.parts.any { it is UiText.Resource && it.resource == Res.string.history_latest_memory_date })
-        assertFalse(supporting.parts.any { it is UiText.Plural && it.resource == Res.plurals.history_last_visited_with_count })
+        assertTrue(
+            supporting.parts.any { it is UiText.Resource && it.resource == Res.string.history_latest_memory_date },
+        )
+        assertFalse(
+            supporting.parts.any { it is UiText.Plural && it.resource == Res.plurals.history_last_visited_with_count },
+        )
     }
 
     @Test
@@ -106,7 +110,9 @@ class HumanHistoryMapperTest {
                     Res.plurals.history_last_visited_with_count
             }
         assertEquals(2, visited.quantity)
-        assertTrue(supporting.parts.any { it is UiText.Resource && it.resource == Res.string.history_latest_memory_date })
+        assertTrue(
+            supporting.parts.any { it is UiText.Resource && it.resource == Res.string.history_latest_memory_date },
+        )
         assertEquals(1, result.memories.size)
     }
 
@@ -193,7 +199,8 @@ class HumanHistoryMapperTest {
     fun `user named places stay separate even when they share coordinates and a name`() {
         val one = SemanticPlace("one", "Home", 36.0, -115.0, userConfirmed = true)
         val two = SemanticPlace("two", "Home", 36.0, -115.0, userConfirmed = true)
-        val rows = snapshot(listOf(visit("one").copy(place = one), visit("two").copy(place = two)), emptyList()).placeRows()
+        val rows =
+            snapshot(listOf(visit("one").copy(place = one), visit("two").copy(place = two)), emptyList()).placeRows()
         assertEquals(2, rows.size)
     }
 

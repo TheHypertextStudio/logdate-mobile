@@ -105,7 +105,10 @@ class NativeArchive32SnapshotWriterTest {
                     .jsonArray
                     .single()
                     .jsonObject
-            assertEquals(setOf("id", "tool", "color", "width", "points", "x", "y", "rotation", "scaleX", "scaleY", "zIndex"), stroke.keys)
+            assertEquals(
+                setOf("id", "tool", "color", "width", "points", "x", "y", "rotation", "scaleX", "scaleY", "zIndex"),
+                stroke.keys,
+            )
         }
 
     @Test
@@ -129,7 +132,9 @@ class NativeArchive32SnapshotWriterTest {
 
     @Test
     fun `3_2 content is refused under an older version`() =
-        withArchive(input(notes = listOf(inkNote()), places = listOf(place("home")), history = listOf(sample(detail = true)))) { _, root ->
+        withArchive(
+            input(notes = listOf(inkNote()), places = listOf(place("home")), history = listOf(sample(detail = true))),
+        ) { _, root ->
             val names = names(root)
             for (version in listOf("3.0", "3.1")) {
                 val relabelled = relabel(root, version)
@@ -187,7 +192,9 @@ class NativeArchive32SnapshotWriterTest {
                 "3.1" to "3c0e74333397e7f1bb2de4cf6c5fe7b548c63464b4b7ca1b78ccfaa3a14d1b4e",
                 "3.2" to "1928c9ab826622d186eda22197ae2946d880f3c7a80cbc21e9031ac6875a4b75",
             ),
-            listOf("3.0", "3.1", "3.2").associateWith { schemaDigest(checkNotNull(NativeArchive3Schemas.forVersion(it))) },
+            listOf("3.0", "3.1", "3.2").associateWith {
+                schemaDigest(checkNotNull(NativeArchive3Schemas.forVersion(it)))
+            },
         )
     }
 
@@ -280,12 +287,22 @@ class NativeArchive32SnapshotWriterTest {
         validateContext = {},
     )
 
-    private fun textNote() = JournalNote.Text(uid = textId, content = "Lake day", creationTimestamp = timestamp, lastUpdated = timestamp)
+    private fun textNote() =
+        JournalNote.Text(uid = textId, content = "Lake day", creationTimestamp = timestamp, lastUpdated = timestamp)
 
-    private fun inkNote() = JournalNote.Handwriting(uid = inkId, creationTimestamp = timestamp, lastUpdated = timestamp, document = ink)
+    private fun inkNote() =
+        JournalNote.Handwriting(uid = inkId, creationTimestamp = timestamp, lastUpdated = timestamp, document = ink)
 
     private fun place(category: String) =
-        Place.UserDefined(id = placeId, displayName = "Corner cafe", lat = 36.1, lng = -115.2, radiusMeters = 50.0, category = category)
+        Place
+            .UserDefined(
+                id = placeId,
+                displayName = "Corner cafe",
+                lat = 36.1,
+                lng = -115.2,
+                radiusMeters = 50.0,
+                category = category,
+            )
 
     private fun sample(detail: Boolean) =
         LocationHistoryItem(

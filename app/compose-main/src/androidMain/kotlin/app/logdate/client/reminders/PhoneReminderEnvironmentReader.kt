@@ -43,7 +43,8 @@ class PhoneReminderEnvironmentReader(
                     "local"
                 }
 
-                bound != null && bound.session == session && bound.origin == backend && bound.session.accountId.isNotBlank() -> {
+                bound != null && bound.session == session && bound.origin == backend &&
+                    bound.session.accountId.isNotBlank() -> {
                     Json.encodeToString(listOf("cloud", bound.origin, bound.session.accountId))
                 }
 
@@ -51,12 +52,14 @@ class PhoneReminderEnvironmentReader(
                     ""
                 }
             }
-        val enabled = flags.isEnabled(FeatureFlag.WATCH_EXPERIENCE_V2) && shared.get(SharedPreferenceKey.RemindersEnabled)
+        val enabled =
+            flags.isEnabled(FeatureFlag.WATCH_EXPERIENCE_V2) && shared.get(SharedPreferenceKey.RemindersEnabled)
         val capturePlaces = shared.get(SharedPreferenceKey.CapturePlaces) && locationAllowed()
         val dayStart = (preferences.getPreferences().dayStartHour ?: DEFAULT_STREAK_DAY_START_HOUR).coerceIn(0, 23)
         val watch = if (enabled && audience.isNotBlank()) readWatch() else null
         val stable =
-            sessions.getSession() == session && sessions.getOriginBoundSession() == bound && config.getCurrentBackendUrl() == backend
+            sessions.getSession() == session && sessions.getOriginBoundSession() == bound &&
+                config.getCurrentBackendUrl() == backend
         return PhoneReminderEnvironment(
             audience = if (stable) audience else "",
             enabled = stable && audience.isNotBlank() && enabled,
@@ -82,7 +85,9 @@ class PhoneReminderEnvironmentReader(
         val documents = states.documents(PeerRole.WATCH).first()
         return contexts
             .mapNotNull { context ->
-                val watch = documents[context.watchNode]?.watch?.takeIf { it.linkId == context.linkId } ?: return@mapNotNull null
+                val watch =
+                    documents[context.watchNode]?.watch?.takeIf { it.linkId == context.linkId }
+                        ?: return@mapNotNull null
                 ReminderWatch(
                     context,
                     context.watchNode in reachable,
@@ -91,7 +96,9 @@ class PhoneReminderEnvironmentReader(
                     WearFeatures.ACTIVITY_REMINDERS in watch.features,
                 )
             }.sortedWith(
-                compareByDescending<ReminderWatch> { it.reachable && it.supportsReminders }.thenBy { it.context.watchNode },
+                compareByDescending<ReminderWatch> { it.reachable && it.supportsReminders }.thenBy {
+                    it.context.watchNode
+                },
             ).firstOrNull()
     }
 }

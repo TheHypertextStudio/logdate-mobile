@@ -51,7 +51,8 @@ public object RepoCommitChanges {
         commit: SignedRepoCommit,
     ): Result<RepoCommitChange> =
         runCatching {
-            val commitBlock = requireNotNull(store.readBlock(commit.cid).getOrThrow()) { "Missing commit block ${commit.cid}" }
+            val commitBlock =
+                requireNotNull(store.readBlock(commit.cid).getOrThrow()) { "Missing commit block ${commit.cid}" }
             val previous = commit.commit.prev?.let { loadCommit(store, it) }
             val newTree = MerkleSearchTree.fromBlocks(commit.commit.root) { cid -> store.readBlock(cid).getOrThrow() }
             val oldTree =
@@ -64,7 +65,9 @@ public object RepoCommitChanges {
                 store
                     .readBlocks(recordCids)
                     .getOrThrow()
-                    .mapIndexed { index, block -> requireNotNull(block) { "Missing record block ${recordCids[index]}" } }
+                    .mapIndexed { index, block ->
+                        requireNotNull(block) { "Missing record block ${recordCids[index]}" }
+                    }
             RepoCommitChange(
                 commit = commit,
                 commitBlock = commitBlock,
@@ -126,7 +129,13 @@ public object RepoCommitChanges {
             after.values.mapNotNull { entry ->
                 val old = before[entry.collection to entry.recordKey] ?: return@mapNotNull null
                 if (old.cid == entry.cid) return@mapNotNull null
-                RepoOperation(RepoOperationAction.UPDATE, entry.collection, entry.recordKey, cid = entry.cid, prev = old.cid)
+                RepoOperation(
+                    RepoOperationAction.UPDATE,
+                    entry.collection,
+                    entry.recordKey,
+                    cid = entry.cid,
+                    prev = old.cid,
+                )
             }
         val deleted =
             before.filterKeys { it !in after }.values.map {

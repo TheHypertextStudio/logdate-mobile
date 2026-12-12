@@ -41,7 +41,11 @@ class KtorXrpcClientTest {
                                 respond(
                                     content = """{"did":"did:plc:ewvi7nxzyoun6zhxrhs64oiz"}""",
                                     status = HttpStatusCode.OK,
-                                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                                    headers =
+                                        headersOf(
+                                            HttpHeaders.ContentType,
+                                            ContentType.Application.Json.toString(),
+                                        ),
                                 )
                             },
                         ),
@@ -70,7 +74,11 @@ class KtorXrpcClientTest {
                                 respond(
                                     content = """{"ok":true}""",
                                     status = HttpStatusCode.OK,
-                                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                                    headers =
+                                        headersOf(
+                                            HttpHeaders.ContentType,
+                                            ContentType.Application.Json.toString(),
+                                        ),
                                 )
                             },
                         ),
@@ -100,7 +108,11 @@ class KtorXrpcClientTest {
                                 respond(
                                     content = """{"error":"InvalidRequest","message":"missing handle"}""",
                                     status = HttpStatusCode.BadRequest,
-                                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                                    headers =
+                                        headersOf(
+                                            HttpHeaders.ContentType,
+                                            ContentType.Application.Json.toString(),
+                                        ),
                                 )
                             },
                         ),
@@ -237,7 +249,11 @@ class KtorXrpcClientTest {
                                 respond(
                                     content = """{"missingDid":true}""",
                                     status = HttpStatusCode.OK,
-                                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                                    headers =
+                                        headersOf(
+                                            HttpHeaders.ContentType,
+                                            ContentType.Application.Json.toString(),
+                                        ),
                                 )
                             },
                         ),

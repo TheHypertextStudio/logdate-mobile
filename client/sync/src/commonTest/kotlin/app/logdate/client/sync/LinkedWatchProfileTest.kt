@@ -52,9 +52,11 @@ class LinkedWatchProfileTest {
     @Test
     fun `a linked watch without a key pauses for its phone and creates none`() =
         runTest {
-            val identity = IdentityKeyManager(InMemorySecureStorage(), TestCryptoManager(), mintPolicy = IdentityMintPolicy.NEVER)
+            val identity =
+                IdentityKeyManager(InMemorySecureStorage(), TestCryptoManager(), mintPolicy = IdentityMintPolicy.NEVER)
             val api = fakeCloudApiClient()
-            val manager = testDefaultSyncManager(identityKeyManager = identity, cloudApiClient = api, profile = everything)
+            val manager =
+                testDefaultSyncManager(identityKeyManager = identity, cloudApiClient = api, profile = everything)
 
             manager.fullSync()
 
@@ -80,7 +82,8 @@ class LinkedWatchProfileTest {
     @Test
     fun `a linked watch without a session waits for its phone`() =
         runTest {
-            val manager = testDefaultSyncManager(sessionStorage = fakeSessionStorage(authenticated = false), profile = everything)
+            val manager =
+                testDefaultSyncManager(sessionStorage = fakeSessionStorage(authenticated = false), profile = everything)
 
             assertEquals(SyncPausedReason.NEEDS_DEVICE_LINK, manager.getSyncStatus().pausedReason)
         }
@@ -149,7 +152,8 @@ class LinkedWatchProfileTest {
     fun `a note deleted on another device is removed from the watch`() =
         runTest {
             val fixture = queuedNote(PendingOperation.CREATE)
-            fixture.api.createContentIfAbsentResponse = Result.success(ConditionalCreateResult.Deleted(Instant.fromEpochMilliseconds(5)))
+            fixture.api.createContentIfAbsentResponse =
+                Result.success(ConditionalCreateResult.Deleted(Instant.fromEpochMilliseconds(5)))
 
             fixture.manager.uploadPendingChanges()
 
@@ -161,7 +165,8 @@ class LinkedWatchProfileTest {
     fun `a create that fails stays queued`() =
         runTest {
             val fixture = queuedNote(PendingOperation.CREATE)
-            fixture.api.createContentIfAbsentResponse = Result.failure(CloudApiException("SERVICE_UNAVAILABLE", "down", statusCode = 503))
+            fixture.api.createContentIfAbsentResponse =
+                Result.failure(CloudApiException("SERVICE_UNAVAILABLE", "down", statusCode = 503))
 
             val result = fixture.manager.uploadPendingChanges()
 
@@ -173,7 +178,8 @@ class LinkedWatchProfileTest {
     fun `a linked watch never syncs drafts`() =
         runTest {
             val api = fakeCloudApiClient()
-            val manager = testDefaultSyncManager(cloudDraftDataSource = DefaultCloudDraftDataSource(api), profile = everything)
+            val manager =
+                testDefaultSyncManager(cloudDraftDataSource = DefaultCloudDraftDataSource(api), profile = everything)
 
             manager.fullSync()
 
@@ -185,7 +191,9 @@ class LinkedWatchProfileTest {
         runTest {
             val api = fakeCloudApiClient()
             api.getContentChangesResponse =
-                Result.success(changes(type = "IMAGE", mediaUri = "https://example.com/api/v1/media/image-media/binary"))
+                Result.success(
+                    changes(type = "IMAGE", mediaUri = "https://example.com/api/v1/media/image-media/binary"),
+                )
             val notes = FakeJournalNotesRepository()
             val manager =
                 testDefaultSyncManager(
@@ -250,7 +258,8 @@ class LinkedWatchProfileTest {
     fun `a journal deleted on another device is removed from the watch`() =
         runTest {
             val fixture = queuedJournal()
-            fixture.api.createJournalIfAbsentResponse = Result.success(ConditionalCreateResult.Deleted(Instant.fromEpochMilliseconds(5)))
+            fixture.api.createJournalIfAbsentResponse =
+                Result.success(ConditionalCreateResult.Deleted(Instant.fromEpochMilliseconds(5)))
 
             fixture.manager.uploadPendingChanges()
 
@@ -287,9 +296,15 @@ class LinkedWatchProfileTest {
             val metadata = fakeSyncMetadataService()
             val manager =
                 testDefaultSyncManager(
-                    journalNotesRepository = fakeJournalNotesRepository("captured on the watch and unknown to the cloud"),
+                    journalNotesRepository =
+                        fakeJournalNotesRepository(
+                            "captured on the watch and unknown to the cloud",
+                        ),
                     syncMetadataService = metadata,
-                    firstSyncEnqueueStore = InMemoryFirstSyncEnqueueStore().apply { markAuditedLegacyScope(scope.owner, scope.origin) },
+                    firstSyncEnqueueStore =
+                        InMemoryFirstSyncEnqueueStore().apply {
+                            markAuditedLegacyScope(scope.owner, scope.origin)
+                        },
                     downloadInbox = DownloadInbox(database, database, { scope }, { 1L }),
                     profile = everything,
                 )
@@ -303,7 +318,11 @@ class LinkedWatchProfileTest {
         val api = fakeCloudApiClient()
         val journals = FakeJournalRepository()
         val journal =
-            Journal(title = "from the watch", created = Instant.fromEpochMilliseconds(1), lastUpdated = Instant.fromEpochMilliseconds(1))
+            Journal(
+                title = "from the watch",
+                created = Instant.fromEpochMilliseconds(1),
+                lastUpdated = Instant.fromEpochMilliseconds(1),
+            )
         journals.create(journal)
         val metadata = fakeSyncMetadataService()
         metadata.enqueuePending(journal.id.toString(), EntityType.JOURNAL, PendingOperation.CREATE)

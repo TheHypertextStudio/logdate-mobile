@@ -44,8 +44,11 @@ class DefaultAmbientPromptHistoryRepositoryTest {
                     }
                 }
             val postedAt = Instant.parse("2026-04-02T08:00:00.000123456Z")
-            val repository = DefaultAmbientPromptHistoryRepository(DataStoreKeyValueStorage(store), now = { postedAt + 4.hours })
-            assertFailsWith<IllegalStateException> { repository.recordShown(captureCandidate("capture:first"), postedAt) }
+            val repository =
+                DefaultAmbientPromptHistoryRepository(DataStoreKeyValueStorage(store), now = { postedAt + 4.hours })
+            assertFailsWith<IllegalStateException> {
+                repository.recordShown(captureCandidate("capture:first"), postedAt)
+            }
             assertTrue(repository.canShow(captureCandidate("capture:second")))
         }
 
@@ -80,7 +83,8 @@ class DefaultAmbientPromptHistoryRepositoryTest {
                 object : DataStore<Preferences> {
                     override val data: Flow<Preferences> = flow { error("Preferences unavailable") }
 
-                    override suspend fun updateData(transform: suspend (Preferences) -> Preferences) = transform(emptyPreferences())
+                    override suspend fun updateData(transform: suspend (Preferences) -> Preferences) =
+                        transform(emptyPreferences())
                 }
             val repository = DefaultAmbientPromptHistoryRepository(DataStoreKeyValueStorage(store))
             assertFailsWith<IllegalStateException> { repository.canShow(captureCandidate("retained-draft")) }
@@ -266,7 +270,8 @@ internal class FakeKeyValueStorage : KeyValueStorage {
         floatFlows.clear()
     }
 
-    override fun observeString(key: String): Flow<String?> = stringFlows.getOrPut(key) { MutableStateFlow(store[key] as? String) }
+    override fun observeString(key: String): Flow<String?> =
+        stringFlows.getOrPut(key) { MutableStateFlow(store[key] as? String) }
 
     override fun observeBoolean(
         key: String,

@@ -37,7 +37,9 @@ class LearnedReminderHoursTest {
                 end: Instant,
             ): List<SleepSession> {
                 gate?.await()
-                return listOf(SleepSession("sleep", Instant.parse("2026-10-11T23:00:00Z"), Instant.parse("2026-10-12T08:00:00Z")))
+                return listOf(
+                    SleepSession("sleep", Instant.parse("2026-10-11T23:00:00Z"), Instant.parse("2026-10-12T08:00:00Z")),
+                )
             }
 
             override suspend fun getAverageWakeUpTime(

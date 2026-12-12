@@ -86,7 +86,8 @@ class RepoEngineIntegrityTest {
             val export = exportOneRecord()
             val target = InMemoryRepoBlockStore()
 
-            val failure = DefaultRepoEngine(target, signer = RecordingSigner(valid = false)).import(export).exceptionOrNull()
+            val failure =
+                DefaultRepoEngine(target, signer = RecordingSigner(valid = false)).import(export).exceptionOrNull()
 
             assertIs<IllegalArgumentException>(failure)
             assertTrue(target.listBlocks(repo).getOrThrow().isEmpty())
@@ -180,7 +181,8 @@ class RepoEngineIntegrityTest {
         return engine.export(repo).getOrThrow()
     }
 
-    private fun recordId(key: String) = RepoRecordId(repo = repo, collection = collection, recordKey = RecordKey.require(key))
+    private fun recordId(key: String) =
+        RepoRecordId(repo = repo, collection = collection, recordKey = RecordKey.require(key))
 
     private fun entry(text: String) =
         buildJsonObject {
@@ -238,6 +240,7 @@ class RepoEngineIntegrityTest {
                 }
             },
         )
-        assertNotNull(outcome, "The in-memory engine never suspends, so the test body must finish synchronously").getOrThrow()
+        assertNotNull(outcome, "The in-memory engine never suspends, so the test body must finish synchronously")
+            .getOrThrow()
     }
 }

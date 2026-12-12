@@ -39,7 +39,10 @@ class AndroidNativeRestoreDeliveryGateTest {
             }
         try {
             assertTrue(attempted.await(1, TimeUnit.SECONDS))
-            assertFalse(entered.await(100, TimeUnit.MILLISECONDS), "A duplicate completion cannot share the active completion owner")
+            assertFalse(
+                entered.await(100, TimeUnit.MILLISECONDS),
+                "A duplicate completion cannot share the active completion owner",
+            )
         } finally {
             AndroidNativeRestoreDeliveryGate.endRestore()
             release.countDown()

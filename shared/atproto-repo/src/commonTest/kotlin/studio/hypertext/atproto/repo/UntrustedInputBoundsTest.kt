@@ -17,14 +17,27 @@ import kotlin.test.fail
  */
 class UntrustedInputBoundsTest {
     private val eightByteMax =
-        byteArrayOf(0x7f, 0xff.toByte(), 0xff.toByte(), 0xff.toByte(), 0xff.toByte(), 0xff.toByte(), 0xff.toByte(), 0xff.toByte())
+        byteArrayOf(
+            0x7f,
+            0xff.toByte(),
+            0xff.toByte(),
+            0xff.toByte(),
+            0xff.toByte(),
+            0xff.toByte(),
+            0xff.toByte(),
+            0xff.toByte(),
+        )
     private val fourByteMax = byteArrayOf(0x7f, 0xff.toByte(), 0xff.toByte(), 0xff.toByte())
 
     @Test
     fun `a byte or text string longer than the input is refused`() {
         assertFailsWith<IllegalArgumentException> { DagCborCodec.decode(byteArrayOf(0x5b) + eightByteMax) }
-        assertFailsWith<IllegalArgumentException> { DagCborCodec.decode(byteArrayOf(0x7a) + fourByteMax + byteArrayOf(0x61)) }
-        assertFailsWith<IllegalArgumentException> { DagCborCodec.decode(byteArrayOf(0x5b, 0x80.toByte(), 0, 0, 0, 0, 0, 0, 0)) }
+        assertFailsWith<IllegalArgumentException> {
+            DagCborCodec.decode(byteArrayOf(0x7a) + fourByteMax + byteArrayOf(0x61))
+        }
+        assertFailsWith<IllegalArgumentException> {
+            DagCborCodec.decode(byteArrayOf(0x5b, 0x80.toByte(), 0, 0, 0, 0, 0, 0, 0))
+        }
     }
 
     @Test
@@ -40,7 +53,9 @@ class UntrustedInputBoundsTest {
     fun `integers outside 64 signed bits are refused and the extremes still decode`() {
         val tooLarge = byteArrayOf(0x1b, 0x80.toByte(), 0, 0, 0, 0, 0, 0, 0)
         assertFailsWith<IllegalArgumentException> { DagCborCodec.decode(tooLarge) }
-        assertFailsWith<IllegalArgumentException> { DagCborCodec.decode(byteArrayOf(0x3b) + tooLarge.copyOfRange(1, 9)) }
+        assertFailsWith<IllegalArgumentException> {
+            DagCborCodec.decode(byteArrayOf(0x3b) + tooLarge.copyOfRange(1, 9))
+        }
 
         assertEquals(JsonPrimitive(Long.MAX_VALUE), DagCborCodec.decode(byteArrayOf(0x1b) + eightByteMax))
         assertEquals(JsonPrimitive(Long.MIN_VALUE), DagCborCodec.decode(byteArrayOf(0x3b) + eightByteMax))
@@ -96,7 +111,9 @@ class UntrustedInputBoundsTest {
 
     @Test
     fun `a CAR varint longer than nine bytes is refused`() {
-        assertFailsWith<IllegalArgumentException> { CarCodec.readCar(ByteArray(12) { 0x80.toByte() } + byteArrayOf(0x01)) }
+        assertFailsWith<IllegalArgumentException> {
+            CarCodec.readCar(ByteArray(12) { 0x80.toByte() } + byteArrayOf(0x01))
+        }
     }
 
     @Test
@@ -104,7 +121,9 @@ class UntrustedInputBoundsTest {
         val archive = CarCodec.writeCar(emptyList(), emptyList())
         // version 1, dag-cbor, sha2-256, then a digest length far past the end of the section.
         val block = byteArrayOf(0x01, 0x71, 0x12, 0xff.toByte(), 0xff.toByte(), 0xff.toByte(), 0xff.toByte(), 0x07)
-        assertFailsWith<IllegalArgumentException> { CarCodec.readCar(archive + byteArrayOf(block.size.toByte()) + block) }
+        assertFailsWith<IllegalArgumentException> {
+            CarCodec.readCar(archive + byteArrayOf(block.size.toByte()) + block)
+        }
     }
 
     @Test
@@ -113,7 +132,9 @@ class UntrustedInputBoundsTest {
         val header = CarCodec.writeCar(emptyList(), emptyList())
         repeat(5_000) { attempt ->
             val tail = random.nextBytes(random.nextInt(0, 64))
-            assertMalformedOrDecoded("CAR input #$attempt") { CarCodec.readCar(if (attempt % 2 == 0) header + tail else tail) }
+            assertMalformedOrDecoded("CAR input #$attempt") {
+                CarCodec.readCar(if (attempt % 2 == 0) header + tail else tail)
+            }
         }
     }
 

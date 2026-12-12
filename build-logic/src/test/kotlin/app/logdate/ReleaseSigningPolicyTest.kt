@@ -40,7 +40,8 @@ class ReleaseSigningPolicyTest {
     fun `a release package may be debug signed only when that is explicitly allowed`() {
         assertNull(ReleaseSigningPolicy.releaseBlocker(hasUploadKey = false, allowDebugReleaseSigning = true))
 
-        val blocker = assertNotNull(ReleaseSigningPolicy.releaseBlocker(hasUploadKey = false, allowDebugReleaseSigning = false))
+        val blocker =
+            assertNotNull(ReleaseSigningPolicy.releaseBlocker(hasUploadKey = false, allowDebugReleaseSigning = false))
         assertContains(blocker, "LOGDATE_RELEASE_STORE_FILE")
         assertContains(blocker, "-Plogdate.allowDebugReleaseSigning=true")
     }

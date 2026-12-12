@@ -10,14 +10,14 @@ another.
 
 ## What's in here
 
-| Path | What it checks |
-|---|---|
-| `records/<nsid>.json` | One file for each `app.logdate.*` record type. Valid records, each with the DAG-CBOR bytes and CID it must encode to, and invalid records, each labeled with the failure a validator must report. |
-| `sealed/key-schedule.json` | How the personal space's content key, index key, key ID and opaque record keys derive from an identity key. |
-| `sealed/padding.json` | How a payload is padded to its size bucket before encryption. |
-| `sealed/envelopes.json` | Whole `app.logdate.crypto.sealed` envelopes: the plaintext payload, the nonce, the DAG-CBOR bytes, the ciphertext, and changes that must make an envelope fail to open. |
-| `sealed/reference/verify.py` | A second implementation in Python. It reproduces every sealed fixture, opens every envelope and refuses every listed change, and recomputes the DAG-CBOR bytes and CID of every valid record. |
-| `manifest.json` | The suite's version, the failure kinds, the record types, every fixture file, and `inputs`: the digest of the lexicon files the record fixtures were generated from. |
+| Path                         | What it checks                                                                                                                                                                                    |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `records/<nsid>.json`        | One file for each `app.logdate.*` record type. Valid records, each with the DAG-CBOR bytes and CID it must encode to, and invalid records, each labeled with the failure a validator must report. |
+| `sealed/key-schedule.json`   | How the personal space's content key, index key, key ID and opaque record keys derive from an identity key.                                                                                       |
+| `sealed/padding.json`        | How a payload is padded to its size bucket before encryption.                                                                                                                                     |
+| `sealed/envelopes.json`      | Whole `app.logdate.crypto.sealed` envelopes: the plaintext payload, the nonce, the DAG-CBOR bytes, the ciphertext, and changes that must make an envelope fail to open.                           |
+| `sealed/reference/verify.py` | A second implementation in Python. It reproduces every sealed fixture, opens every envelope and refuses every listed change, and recomputes the DAG-CBOR bytes and CID of every valid record.     |
+| `manifest.json`              | The suite's version, the failure kinds, the record types, every fixture file, and `inputs`: the digest of the lexicon files the record fixtures were generated from.                              |
 
 Don't edit the `.json` files by hand. They are generated from the lexicons in `lexicons/` and from
 the sealed-record format, by `tools/lexicon-check/conformance.mjs` (see [Changing the
@@ -27,11 +27,11 @@ suite](#changing-the-suite)).
 
 Nobody has to trust a single implementation:
 
-| Fixtures | Produced by | Checked by |
-|---|---|---|
-| `records/` DAG-CBOR bytes and CIDs | `@atproto/lex-cbor`, the AT Protocol reference implementation (Node) | `sealed/reference/verify.py`, with its own encoder (Python), and the Kotlin codec in `RecordConformanceTest` |
-| `records/` valid and invalid labels | `@atproto/lexicon`, the reference validator, which must agree with every label when the fixtures are generated | `RecordConformanceTest`, with the Kotlin validator |
-| `sealed/` | `tools/lexicon-check/conformance/sealed.mjs`, with Node's crypto | `sealed/reference/verify.py` (Python's `cryptography` package) and `SealedEnvelopeConformanceTest` (Kotlin, on JVM, Android and iOS) |
+| Fixtures                            | Produced by                                                                                                    | Checked by                                                                                                                           |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `records/` DAG-CBOR bytes and CIDs  | `@atproto/lex-cbor`, the AT Protocol reference implementation (Node)                                           | `sealed/reference/verify.py`, with its own encoder (Python), and the Kotlin codec in `RecordConformanceTest`                         |
+| `records/` valid and invalid labels | `@atproto/lexicon`, the reference validator, which must agree with every label when the fixtures are generated | `RecordConformanceTest`, with the Kotlin validator                                                                                   |
+| `sealed/`                           | `tools/lexicon-check/conformance/sealed.mjs`, with Node's crypto                                               | `sealed/reference/verify.py` (Python's `cryptography` package) and `SealedEnvelopeConformanceTest` (Kotlin, on JVM, Android and iOS) |
 
 The values in the records are synthetic: they follow the schemas and mean nothing. A record whose
 fields are all required has no `every-field` case, because it would repeat `minimal`.
@@ -65,8 +65,14 @@ Every `records/<nsid>.json` file looks like this:
   "collection": "app.logdate.journal.entry",
   "recordKey": "any",
   "recordKeys": { "valid": ["3jzfcijpj2z2a", "self"], "invalid": ["", "a/b"] },
-  "valid":   [{ "name": "minimal", "record": { }, "dagCbor": "a365…", "cid": "bafyrei…" }],
-  "invalid": [{ "name": "missing-createdAt", "record": { }, "failure": { "kind": "missing-required", "path": "/createdAt" } }]
+  "valid": [{ "name": "minimal", "record": {}, "dagCbor": "a365…", "cid": "bafyrei…" }],
+  "invalid": [
+    {
+      "name": "missing-createdAt",
+      "record": {},
+      "failure": { "kind": "missing-required", "path": "/createdAt" }
+    }
+  ]
 }
 ```
 
@@ -95,18 +101,18 @@ For each **invalid** case, a client's validator must refuse `record` and report 
 record, such as `/blocks/0/text`. The validator may report more than one problem and may word its
 messages however it likes. It only has to include this one.
 
-| Kind | The record has |
-|---|---|
-| `missing-required` | no value for a required field |
-| `wrong-type` | a value of the wrong type, such as a number where a string belongs |
-| `too-long` | a string, byte string or array over its limit |
-| `too-short` | a string, byte string or array under its limit |
-| `out-of-range` | an integer outside its minimum or maximum |
-| `not-allowed-value` | a value that isn't one of a field's allowed values |
-| `invalid-format` | a string that doesn't follow its declared format, such as `datetime` or `did` |
-| `wrong-record-type` | a `$type` that isn't the record's collection |
-| `union-member-not-allowed` | a `$type` that a closed union doesn't list |
-| `union-member-missing-type` | a union value with no `$type` |
+| Kind                        | The record has                                                                |
+| --------------------------- | ----------------------------------------------------------------------------- |
+| `missing-required`          | no value for a required field                                                 |
+| `wrong-type`                | a value of the wrong type, such as a number where a string belongs            |
+| `too-long`                  | a string, byte string or array over its limit                                 |
+| `too-short`                 | a string, byte string or array under its limit                                |
+| `out-of-range`              | an integer outside its minimum or maximum                                     |
+| `not-allowed-value`         | a value that isn't one of a field's allowed values                            |
+| `invalid-format`            | a string that doesn't follow its declared format, such as `datetime` or `did` |
+| `wrong-record-type`         | a `$type` that isn't the record's collection                                  |
+| `union-member-not-allowed`  | a `$type` that a closed union doesn't list                                    |
+| `union-member-missing-type` | a union value with no `$type`                                                 |
 
 LogDate's own schemas don't yet use every constraint, so some kinds appear in no case today. They
 start appearing when a schema first uses the constraint, and `tools/lexicon-check/conformance.test.mjs`

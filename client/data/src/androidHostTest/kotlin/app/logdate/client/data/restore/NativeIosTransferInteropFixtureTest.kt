@@ -107,7 +107,10 @@ class NativeIosTransferInteropFixtureTest {
                                                         creationTimestamp = timestamp,
                                                         lastUpdated = timestamp,
                                                         content = "Still writing",
-                                                        location = NoteLocation(NoteCoordinates(36.1699, -115.1398, altitude = 625.0)),
+                                                        location =
+                                                            NoteLocation(
+                                                                NoteCoordinates(36.1699, -115.1398, altitude = 625.0),
+                                                            ),
                                                     ),
                                                 ),
                                             createdAt = timestamp,

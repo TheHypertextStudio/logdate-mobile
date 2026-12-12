@@ -68,7 +68,14 @@ class AndroidCanonicalMediaStore(
                         )
                     lockChannel.use {
                         lockChannel.lock().use {
-                            publishUnderLock(stagingFile, destinationDirectory, hexDigest, extension, copiedBytes, canCommit)
+                            publishUnderLock(
+                                stagingFile,
+                                destinationDirectory,
+                                hexDigest,
+                                extension,
+                                copiedBytes,
+                                canCommit,
+                            )
                         }
                     }
                 }
@@ -244,7 +251,9 @@ class AndroidCanonicalMediaStore(
     }
 
     private fun ensurePrivateDirectory(directory: File) {
-        require(directory.isDirectory || directory.mkdirs() || directory.isDirectory) { "Unable to create private media directory" }
+        require(directory.isDirectory || directory.mkdirs() || directory.isDirectory) {
+            "Unable to create private media directory"
+        }
         check(!Files.isSymbolicLink(directory.toPath())) { "Private media directory cannot be a symlink" }
     }
 

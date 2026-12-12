@@ -41,7 +41,8 @@ class OfflineFirstMarkedMomentRepository(
             val row = dao.getById(id)?.takeIf { it.deletedAt == null } ?: return@withTransaction false
             val existing = row.toModel()?.takeIf { it.state == MarkState.OPEN } ?: return@withTransaction false
             if (existing.caption == caption) return@withTransaction true
-            val updated = existing.copy(caption = caption, lastUpdated = maxOf(updatedAt, existing.lastUpdated + 1.milliseconds))
+            val updated =
+                existing.copy(caption = caption, lastUpdated = maxOf(updatedAt, existing.lastUpdated + 1.milliseconds))
             dao.upsert(updated.toEntity())
             metadata.enqueuePending(id.toString(), EntityType.MOMENT, PendingOperation.UPDATE)
             true

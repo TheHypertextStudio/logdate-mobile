@@ -92,8 +92,18 @@ class NativeJournalReplayCustodyTest {
             }
             val key = File(f.root, "source-key").apply { writeText("sender key") }
             val media = File(f.root, "source-media").apply { writeText("original media") }
-            f.capture(NativeJournalReplayCustody(f.context), NATIVE_JOURNAL_TRANSFER_PREFIX + "files/db_recovery/passphrase_backup", key)
-            f.capture(NativeJournalReplayCustody(f.context), NATIVE_JOURNAL_TRANSFER_PREFIX + "files/media/original.jpg", media)
+            f
+                .capture(
+                    NativeJournalReplayCustody(f.context),
+                    NATIVE_JOURNAL_TRANSFER_PREFIX + "files/db_recovery/passphrase_backup",
+                    key,
+                )
+            f
+                .capture(
+                    NativeJournalReplayCustody(f.context),
+                    NATIVE_JOURNAL_TRANSFER_PREFIX + "files/media/original.jpg",
+                    media,
+                )
             val replay = NativeJournalReplayCustody(f.context)
             val accepted = verifiedNativeJournalSources(replay.sealedPayloads()).values.single()
             val receipt = retainedJournalChecksum(accepted.getValue("source_scope.json"))
@@ -118,7 +128,12 @@ class NativeJournalReplayCustodyTest {
             f.payloads.forEach { (path, file) -> f.capture(original, NATIVE_JOURNAL_TRANSFER_PREFIX + path, file) }
             val originalPaths = original.sealedPayloads().mapTo(mutableSetOf()) { it.file.canonicalPath }
             val later = NativeJournalReplayCustody(f.context)
-            f.capture(later, NATIVE_JOURNAL_TRANSFER_PREFIX + "database/logdate", f.payloads.getValue("database/logdate"))
+            f
+                .capture(
+                    later,
+                    NATIVE_JOURNAL_TRANSFER_PREFIX + "database/logdate",
+                    f.payloads.getValue("database/logdate"),
+                )
             val all = later.sealedPayloads()
             val accepted = verifiedNativeJournalSources(all).values.single()
             val receipt = retainedJournalChecksum(accepted.getValue("source_scope.json"))
@@ -254,7 +269,8 @@ class NativeJournalReplayCustodyTest {
             database.delete()
             authority.begin(resumeInterrupted = false)
             val receipt = retainedJournalChecksum(payloads.getValue(NATIVE_SOURCE_RECEIPT_PATH))
-            authority.prepareInstallation(receipt, database, retainedJournalChecksum(payloads.getValue("database/logdate")))
+            authority
+                .prepareInstallation(receipt, database, retainedJournalChecksum(payloads.getValue("database/logdate")))
             database.writeText("new local edit")
             authority.rememberCompletedSnapshot(receipt, payloads)
         }

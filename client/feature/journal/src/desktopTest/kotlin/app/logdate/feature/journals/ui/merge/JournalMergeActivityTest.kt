@@ -80,7 +80,10 @@ class JournalMergeActivityTest {
             val sourceBounds = onNodeWithTag("journal_merge_source").getUnclippedBoundsInRoot()
             val pickerBounds = onNodeWithTag("journal_merge_picker").getUnclippedBoundsInRoot()
             assertTrue(sourceBounds.bottom <= onNodeWithTag("journal_merge_search").getUnclippedBoundsInRoot().top)
-            assertTrue(pickerBounds.right - pickerBounds.left in 1000.dp..1120.dp, "The collection uses the available wide canvas")
+            assertTrue(
+                pickerBounds.right - pickerBounds.left in 1000.dp..1120.dp,
+                "The collection uses the available wide canvas",
+            )
         }
 
     @Test
@@ -105,7 +108,9 @@ class JournalMergeActivityTest {
         runDesktopComposeUiTest(width = 1280, height = 800) {
             setContent {
                 LogDateTheme {
-                    JournalMergeScreenContent(JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(preview)))
+                    JournalMergeScreenContent(
+                        JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(preview)),
+                    )
                 }
             }
             val identities = onNodeWithTag("journal_merge_identities").getUnclippedBoundsInRoot()
@@ -117,7 +122,10 @@ class JournalMergeActivityTest {
             val viewport = onRoot().getUnclippedBoundsInRoot()
             assertTrue(collapsedDecision.top <= viewport.top + 24.dp, "The panel begins at the safe top gutter")
             assertTrue(collapsedDecision.bottom >= viewport.bottom - 24.dp, "The panel fills the safe height")
-            assertTrue((identities.bottom - identities.top) <= 580.dp, "The books do not stretch into a full-height empty stage")
+            assertTrue(
+                (identities.bottom - identities.top) <= 580.dp,
+                "The books do not stretch into a full-height empty stage",
+            )
             val heading = onNodeWithText("Merge journals?").getUnclippedBoundsInRoot()
             assertTrue(heading.bottom - heading.top <= 32.dp, "Heading stays at normal reading scale")
             onNodeWithText("Merge journals").assertIsDisplayed()
@@ -211,7 +219,10 @@ class JournalMergeActivityTest {
                 }
             }
             val role = onNodeWithText("Move contents from", useUnmergedTree = true).getUnclippedBoundsInRoot()
-            assertTrue(role.bottom - role.top <= 24.dp, "The instruction has the card width rather than a narrow label column")
+            assertTrue(
+                role.bottom - role.top <= 24.dp,
+                "The instruction has the card width rather than a narrow label column",
+            )
         }
 
     @Test
@@ -221,7 +232,9 @@ class JournalMergeActivityTest {
             val overlapping = JournalMergePreview(source, destination, ids.take(12).toSet(), ids.drop(8).toSet())
             setContent {
                 LogDateTheme {
-                    JournalMergeScreenContent(JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(overlapping)))
+                    JournalMergeScreenContent(
+                        JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(overlapping)),
+                    )
                 }
             }
             onNodeWithTag("journal_merge_quantities").assertDoesNotExist()
@@ -244,7 +257,9 @@ class JournalMergeActivityTest {
         runDesktopComposeUiTest(width = 1280, height = 800) {
             setContent {
                 LogDateTheme {
-                    JournalMergeScreenContent(JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(preview)))
+                    JournalMergeScreenContent(
+                        JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(preview)),
+                    )
                 }
             }
             onNodeWithText("+").assertDoesNotExist()
@@ -288,14 +303,19 @@ class JournalMergeActivityTest {
             runDesktopComposeUiTest(width = width, height = height) {
                 setContent {
                     LogDateTheme {
-                        JournalMergeScreenContent(JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(preview)))
+                        JournalMergeScreenContent(
+                            JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(preview)),
+                        )
                     }
                 }
                 val merge = onNodeWithText("Merge journals").getUnclippedBoundsInRoot()
                 val cancel = onNodeWithText("Cancel").getUnclippedBoundsInRoot()
                 val decision = onNodeWithTag("journal_merge_decision").getUnclippedBoundsInRoot()
                 assertTrue(cancel.right <= merge.left, "Secondary action precedes primary action")
-                assertTrue(cancel.top < merge.bottom && merge.top < cancel.bottom, "Both actions share a row when there is room")
+                assertTrue(
+                    cancel.top < merge.bottom && merge.top < cancel.bottom,
+                    "Both actions share a row when there is room",
+                )
                 assertTrue(cancel.left >= decision.left && merge.right <= decision.right)
             }
         }
@@ -307,19 +327,27 @@ class JournalMergeActivityTest {
             val overlapping = preview.copy(sourceContentIds = preview.sourceContentIds + preview.destinationContentIds)
             setContent {
                 LogDateTheme {
-                    JournalMergeScreenContent(JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(overlapping)))
+                    JournalMergeScreenContent(
+                        JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(overlapping)),
+                    )
                 }
             }
             val viewport = onRoot().getUnclippedBoundsInRoot()
             listOf("journal_merge_source_cover", "journal_merge_destination_cover").forEach { tag ->
                 val bounds = onNodeWithTag(tag).getUnclippedBoundsInRoot()
-                assertTrue(bounds.top >= viewport.top && bounds.bottom <= viewport.bottom, "Both book titles fit before scrolling")
+                assertTrue(
+                    bounds.top >= viewport.top && bounds.bottom <= viewport.bottom,
+                    "Both book titles fit before scrolling",
+                )
             }
             onNodeWithText("Merge journals").performScrollTo().assertIsDisplayed()
             onNodeWithText("Cancel").performScrollTo().assertIsDisplayed()
             listOf("Merge journals", "Cancel").forEach { action ->
                 val bounds = onNodeWithText(action).getUnclippedBoundsInRoot()
-                assertTrue(bounds.top >= viewport.top && bounds.bottom <= viewport.bottom, "Complete actions fit after scrolling")
+                assertTrue(
+                    bounds.top >= viewport.top && bounds.bottom <= viewport.bottom,
+                    "Complete actions fit after scrolling",
+                )
             }
         }
 
@@ -328,7 +356,9 @@ class JournalMergeActivityTest {
         runDesktopComposeUiTest(width = 800, height = 1280) {
             setContent {
                 LogDateTheme {
-                    JournalMergeScreenContent(JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(preview)))
+                    JournalMergeScreenContent(
+                        JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(preview)),
+                    )
                 }
             }
             val identities = onNodeWithTag("journal_merge_identities").getUnclippedBoundsInRoot()
@@ -361,7 +391,9 @@ class JournalMergeActivityTest {
         runDesktopComposeUiTest(width = 411, height = 891) {
             setContent {
                 LogDateTheme {
-                    JournalMergeScreenContent(JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(preview)))
+                    JournalMergeScreenContent(
+                        JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(preview)),
+                    )
                 }
             }
             onNodeWithText("S").assertDoesNotExist()
@@ -381,7 +413,9 @@ class JournalMergeActivityTest {
         runDesktopComposeUiTest(width = 320, height = 891) {
             setContent {
                 LogDateTheme {
-                    JournalMergeScreenContent(JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(preview)))
+                    JournalMergeScreenContent(
+                        JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(preview)),
+                    )
                 }
             }
             val sourceCover = onNodeWithTag("journal_merge_source_cover").getUnclippedBoundsInRoot()
@@ -399,7 +433,9 @@ class JournalMergeActivityTest {
             setContent {
                 LogDateTheme {
                     CompositionLocalProvider(LocalDensity provides Density(1f, 2f)) {
-                        JournalMergeScreenContent(JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(preview)))
+                        JournalMergeScreenContent(
+                            JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(preview)),
+                        )
                     }
                 }
             }
@@ -407,7 +443,10 @@ class JournalMergeActivityTest {
             val destinationCover = onNodeWithTag("journal_merge_destination_cover").getUnclippedBoundsInRoot()
             assertTrue(sourceCover.right - sourceCover.left >= 240.dp)
             assertTrue(destinationCover.right - destinationCover.left >= 240.dp)
-            assertTrue(destinationCover.top >= sourceCover.bottom, "Large text gives both identities their own readable space")
+            assertTrue(
+                destinationCover.top >= sourceCover.bottom,
+                "Large text gives both identities their own readable space",
+            )
             onNodeWithText("Merge journals").performScrollTo().assertIsDisplayed()
         }
 
@@ -417,7 +456,9 @@ class JournalMergeActivityTest {
             setContent {
                 LogDateTheme {
                     CompositionLocalProvider(LocalDensity provides Density(1f, 2f)) {
-                        JournalMergeScreenContent(JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(preview)))
+                        JournalMergeScreenContent(
+                            JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(preview)),
+                        )
                     }
                 }
             }
@@ -503,7 +544,8 @@ class JournalMergeActivityTest {
             onRoot().performKeyInput { pressKey(Key.Tab) }
             onNodeWithText(destination.title).assertIsFocused()
             onRoot().performKeyInput { pressKey(Key.Enter) }
-            onNodeWithContentDescription("Change source journal").performSemanticsAction(SemanticsActions.RequestFocus) { it() }
+            onNodeWithContentDescription("Change source journal")
+                .performSemanticsAction(SemanticsActions.RequestFocus) { it() }
             onRoot().performKeyInput { pressKey(Key.Tab) }
             onNodeWithContentDescription("Change destination").assertIsFocused()
             onRoot().performKeyInput { pressKey(Key.Tab) }
@@ -521,7 +563,9 @@ class JournalMergeActivityTest {
             setContent {
                 LogDateTheme {
                     CompositionLocalProvider(LocalDensity provides Density(1f, 2f)) {
-                        JournalMergeScreenContent(JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(preview)))
+                        JournalMergeScreenContent(
+                            JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(preview)),
+                        )
                     }
                 }
             }
@@ -541,7 +585,9 @@ class JournalMergeActivityTest {
             val overlapping = preview.copy(sourceContentIds = preview.sourceContentIds + preview.destinationContentIds)
             setContent {
                 LogDateTheme {
-                    JournalMergeScreenContent(JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(overlapping)))
+                    JournalMergeScreenContent(
+                        JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(overlapping)),
+                    )
                 }
             }
             val viewport = onRoot().getUnclippedBoundsInRoot()
@@ -560,7 +606,9 @@ class JournalMergeActivityTest {
         runDesktopComposeUiTest(width = 411, height = 891) {
             setContent {
                 LogDateTheme {
-                    JournalMergeScreenContent(JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(preview)))
+                    JournalMergeScreenContent(
+                        JournalMergeUiState(loading = false, stage = JournalMergeStage.Review(preview)),
+                    )
                 }
             }
             onNodeWithText("Merge journals").assertIsDisplayed()

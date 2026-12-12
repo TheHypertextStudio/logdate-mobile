@@ -21,8 +21,12 @@ class NativeLegacyLateMediaCandidatesTest {
 
             assertEquals(
                 listOf(pending.path),
-                selectNativeLegacyLateMediaCandidates(listOf(pending), setOf(reference), packageName, inventory(pending))
-                    .map { it.logicalPath },
+                selectNativeLegacyLateMediaCandidates(
+                    listOf(pending),
+                    setOf(reference),
+                    packageName,
+                    inventory(pending),
+                ).map { it.logicalPath },
             )
             assertTrue(
                 selectNativeLegacyLateMediaCandidates(listOf(pending), setOf(reference), packageName, inventory())
@@ -38,8 +42,12 @@ class NativeLegacyLateMediaCandidatesTest {
 
             assertEquals(
                 listOf(pending.path),
-                selectNativeLegacyLateMediaCandidates(listOf(pending), setOf(reference), packageName, inventory(pending))
-                    .map { it.logicalPath },
+                selectNativeLegacyLateMediaCandidates(
+                    listOf(pending),
+                    setOf(reference),
+                    packageName,
+                    inventory(pending),
+                ).map { it.logicalPath },
             )
             assertTrue(
                 selectNativeLegacyLateMediaCandidates(listOf(pending), setOf(reference), packageName, inventory())
@@ -94,7 +102,12 @@ class NativeLegacyLateMediaCandidatesTest {
             )
             ) {
                 assertTrue(
-                    selectNativeLegacyLateMediaCandidates(listOf(media), setOf(reference), packageName, inventory(media)).isEmpty(),
+                    selectNativeLegacyLateMediaCandidates(
+                        listOf(media),
+                        setOf(reference),
+                        packageName,
+                        inventory(media),
+                    ).isEmpty(),
                 )
             }
         }
@@ -202,9 +215,11 @@ class NativeLegacyLateMediaCandidatesTest {
             1,
             payloads
                 .map { payload ->
-                    NativeJournalMediaInventory.Entry(payload.path, payload.expectedSize, sha256(payload.file.readBytes()))
+                    NativeJournalMediaInventory
+                        .Entry(payload.path, payload.expectedSize, sha256(payload.file.readBytes()))
                 }.sortedBy(NativeJournalMediaInventory.Entry::path),
         )
 
-    private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 }

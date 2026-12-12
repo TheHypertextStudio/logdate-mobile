@@ -121,7 +121,11 @@ class IdentityKeyManager(
         expectedFingerprint: String,
     ) {
         require(key.size == 32) { "Invalid identity key length" }
-        if (IdentityKeyFingerprint.of(key, cryptoManager) != expectedFingerprint) throw IdentityKeyFingerprintMismatchException()
+        if (IdentityKeyFingerprint.of(key, cryptoManager) !=
+            expectedFingerprint
+        ) {
+            throw IdentityKeyFingerprintMismatchException()
+        }
         identityMutex.withLock {
             val existing = secureStorage.getBytes(KEY_IDENTITY_KEY)
             check(existing == null || existing.contentEquals(key)) { "A different identity key is already installed" }
@@ -185,7 +189,12 @@ class IdentityKeyManager(
     }
 
     private suspend fun ensurePortableBackupLocked() {
-        portable.synchronize(getIdentityKey(), secureStorage.getString(KEY_RECOVERY_PHRASE), secureStorage.getString(KEY_ACCOUNT_ID))
+        portable
+            .synchronize(
+                getIdentityKey(),
+                secureStorage.getString(KEY_RECOVERY_PHRASE),
+                secureStorage.getString(KEY_ACCOUNT_ID),
+            )
     }
 
     suspend fun snapshotAccountKeys(
@@ -195,7 +204,9 @@ class IdentityKeyManager(
         identityMutex.withLock {
             ensureIdentityKeyLocked()
             require(canUseForAccount(accountId)) { "Local keys belong to another account" }
-            expectedAccountOwner?.invoke()?.let { require(sameOwnerId(it, accountId)) { "Keys do not match the retained journal owner" } }
+            expectedAccountOwner?.invoke()?.let {
+                require(sameOwnerId(it, accountId)) { "Keys do not match the retained journal owner" }
+            }
             if (secureStorage.getString(KEY_ACCOUNT_ID) == null) secureStorage.putString(KEY_ACCOUNT_ID, accountId)
             val root = getIdentityKey()
             val media = selectMedia(root)
@@ -233,12 +244,20 @@ class IdentityKeyManager(
     /** Observes rootless material only; never classifies original files as plaintext or creates keys. */
     suspend fun observeRootlessKeys(): RootlessIdentityKeyObservation? =
         identityMutex.withLock {
-            if (expectedAccountOwner?.invoke() != null || secureStorage.getString(KEY_ACCOUNT_ID) != null) return@withLock null
-            if (secureStorage.getString(KEY_RECOVERY_PHRASE) != null || secureStorage.getString(KEY_RECOVERY_VERIFIED) != null) {
+            if (expectedAccountOwner?.invoke() != null ||
+                secureStorage.getString(KEY_ACCOUNT_ID) != null
+            ) {
+                return@withLock null
+            }
+            if (secureStorage.getString(KEY_RECOVERY_PHRASE) != null ||
+                secureStorage.getString(KEY_RECOVERY_VERIFIED) != null
+            ) {
                 return@withLock null
             }
             if (secureStorage.readExistingTransferKey(KEY_IDENTITY_KEY) != null) return@withLock null
-            if (backupStore.hasRootBackup() || backupStore.readPhrase() != null || backupStore.readAccountIdentity() != null) {
+            if (backupStore.hasRootBackup() || backupStore.readPhrase() != null ||
+                backupStore.readAccountIdentity() != null
+            ) {
                 return@withLock null
             }
             RootlessIdentityKeyObservation(
@@ -339,13 +358,17 @@ class IdentityKeyManager(
 
         val accountBackup = backupStore.readAccountIdentity()
         if (accountBackup != null) {
-            check(accountBackup.key.size == 32 && accountBackup.accountId.isNotBlank()) { "Invalid account identity backup" }
+            check(accountBackup.key.size == 32 && accountBackup.accountId.isNotBlank()) {
+                "Invalid account identity backup"
+            }
             val storedAccount = secureStorage.getString(KEY_ACCOUNT_ID)
             check(
                 storedAccount == null || sameOwnerId(storedAccount, accountBackup.accountId),
             ) { "Identity backup belongs to another account" }
             expectedAccountOwner?.let { expected ->
-                check(sameOwnerId(expected(), accountBackup.accountId)) { "Identity backup does not match the retained journal owner" }
+                check(sameOwnerId(expected(), accountBackup.accountId)) {
+                    "Identity backup does not match the retained journal owner"
+                }
             }
             if (storedAccount == null) secureStorage.putString(KEY_ACCOUNT_ID, accountBackup.accountId)
             secureStorage.putBytes(KEY_IDENTITY_KEY, accountBackup.key)
@@ -483,7 +506,8 @@ enum class IdentityMintPolicy {
 class IdentityMintingNotAllowedException :
     IllegalStateException("This device never creates its own identity key; it is linked from a phone")
 
-class IdentityKeyFingerprintMismatchException : IllegalArgumentException("The identity key does not match the fingerprint sent with it")
+class IdentityKeyFingerprintMismatchException :
+    IllegalArgumentException("The identity key does not match the fingerprint sent with it")
 
 class IdentityRecoveryOwnerMismatchException : Exception("The retained journal belongs to another account")
 

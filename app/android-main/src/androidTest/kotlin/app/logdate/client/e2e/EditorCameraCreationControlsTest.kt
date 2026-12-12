@@ -84,23 +84,33 @@ class EditorCameraCreationControlsTest {
         try {
             runBlocking { preferences.setEntryStartMode(EntryStartMode.TEXT) }
             device.executeShellCommand("settings put secure show_ime_with_hard_keyboard 1")
-            device.executeShellCommand("cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural")
+            device
+                .executeShellCommand(
+                    "cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural",
+                )
             val intent = Intent(context, MainActivity::class.java).putExtra(DEBUG_SKIP_ONBOARDING_EXTRA, true)
             ActivityScenario.launch<MainActivity>(intent).use { scenario ->
                 scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
                 try {
                     val create =
-                        hasText("Create Entry") or hasContentDescription("Create new entry") or hasContentDescription("Add a memory")
+                        hasText("Create Entry") or hasContentDescription("Create new entry") or
+                            hasContentDescription("Add a memory")
                     compose.waitUntil(20_000) { compose.onAllNodes(create).fetchSemanticsNodes().isNotEmpty() }
                     tap(device, scenario, compose.onAllNodes(create).onFirst())
                     compose.waitUntil(20_000) {
-                        compose.onAllNodes(hasContentDescription("Camera") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+                        compose
+                            .onAllNodes(hasContentDescription("Camera") and isEnabled())
+                            .fetchSemanticsNodes()
+                            .isNotEmpty()
                     }
                     awaitImeAndCameraTarget(scenario, output)
                     check(device.takeScreenshot(File(output, "camera-choice-before-tap.png")))
                     tap(device, scenario, compose.onNodeWithContentDescription("Camera").assertIsEnabled())
                     compose.waitUntil(20_000) {
-                        compose.onAllNodes(hasContentDescription("Take Photo") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+                        compose
+                            .onAllNodes(hasContentDescription("Take Photo") and isEnabled())
+                            .fetchSemanticsNodes()
+                            .isNotEmpty()
                     }
                     check(device.takeScreenshot(File(output, "camera-before-stream.png")))
                     compose.waitUntil(30_000) {
@@ -118,11 +128,22 @@ class EditorCameraCreationControlsTest {
                             .single()
                             .config[SemanticsProperties.TestTag]
                     // Front and back cameras get a flip beside the shutter, not a picker sheet.
-                    val flip = compose.onNodeWithContentDescription("Switch camera").assertIsDisplayed().assertIsEnabled()
-                    val backBounds = compose.onNodeWithContentDescription("Return to entry").fetchSemanticsNode().boundsInRoot
-                    assertTrue(flip.fetchSemanticsNode().boundsInRoot.top >= backBounds.bottom, "Camera flip must clear Return to entry")
-                    assertTrue(compose.onAllNodesWithTag(MediaDeviceSelectorTags.chip("Camera")).fetchSemanticsNodes().isEmpty())
-                    val shutter = compose.onNodeWithContentDescription("Take Photo").assertIsDisplayed().assertIsEnabled()
+                    val flip =
+                        compose.onNodeWithContentDescription("Switch camera").assertIsDisplayed().assertIsEnabled()
+                    val backBounds =
+                        compose.onNodeWithContentDescription("Return to entry").fetchSemanticsNode().boundsInRoot
+                    assertTrue(
+                        flip.fetchSemanticsNode().boundsInRoot.top >= backBounds.bottom,
+                        "Camera flip must clear Return to entry",
+                    )
+                    assertTrue(
+                        compose
+                            .onAllNodesWithTag(MediaDeviceSelectorTags.chip("Camera"))
+                            .fetchSemanticsNodes()
+                            .isEmpty(),
+                    )
+                    val shutter =
+                        compose.onNodeWithContentDescription("Take Photo").assertIsDisplayed().assertIsEnabled()
                     val shutterBounds = shutter.fetchSemanticsNode().boundsInRoot
                     // In Camera mode the dock reads as a row of words under the shutter.
                     val wordRow =
@@ -143,7 +164,9 @@ class EditorCameraCreationControlsTest {
                         val insets =
                             WindowInsetsCompat
                                 .toWindowInsetsCompat(view.rootWindowInsets)
-                                .getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                                .getInsets(
+                                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+                                )
                         assertTrue(
                             shutterBounds.bottom <= view.height - insets.bottom,
                             "Camera owns the lower controls and clears system UI",
@@ -166,7 +189,10 @@ class EditorCameraCreationControlsTest {
                         assertFalse(window.isNavigationBarContrastEnforced)
                         assertFalse(window.isStatusBarContrastEnforced)
                         val icons = WindowInsetsControllerCompat(window, window.decorView)
-                        assertFalse(icons.isAppearanceLightStatusBars, "Camera status icons must be light over its dark preview")
+                        assertFalse(
+                            icons.isAppearanceLightStatusBars,
+                            "Camera status icons must be light over its dark preview",
+                        )
                         assertFalse(icons.isAppearanceLightNavigationBars)
                     }
                     // A tap goes straight into the entry; there is no review step to get past.
@@ -212,8 +238,16 @@ class EditorCameraCreationControlsTest {
                         ) {
                             if (rows.size >= 200) return
                             val state = if (view is PreviewView) " preview=${view.previewStreamState.value}" else ""
-                            rows += "${" ".repeat(depth)}${view.javaClass.simpleName} ${view.width}x${view.height}$state"
-                            if (view is ViewGroup) for (index in 0 until view.childCount) visit(view.getChildAt(index), depth + 1)
+                            rows +=
+                                "${" ".repeat(depth)}${view.javaClass.simpleName} ${view.width}x${view.height}$state"
+                            if (view is ViewGroup) {
+                                for (index in 0 until view.childCount) {
+                                    visit(
+                                        view.getChildAt(index),
+                                        depth + 1,
+                                    )
+                                }
+                            }
                         }
                         visit(activity.window.decorView, 0)
                         File(output, "camera-terminal-views.txt").writeText(rows.joinToString("\n"))

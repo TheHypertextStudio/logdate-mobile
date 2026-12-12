@@ -20,7 +20,9 @@ private object SyntheticCid {
         val payload = "$uri\n${json.encodeToString(JsonObject.serializer(), value)}".encodeToByteArray()
         val digest = sha256(payload)
         val cidBytes =
-            encodeVarint(CID_VERSION) + encodeVarint(RAW_CODEC) + byteArrayOf(SHA256_CODE.toByte(), SHA256_SIZE.toByte()) + digest
+            encodeVarint(CID_VERSION) + encodeVarint(RAW_CODEC) +
+                byteArrayOf(SHA256_CODE.toByte(), SHA256_SIZE.toByte()) +
+                digest
         return "b${encodeBase32(cidBytes)}"
     }
 

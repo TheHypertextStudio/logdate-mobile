@@ -324,7 +324,8 @@ class AtprotoConnectionControllerTest {
             deleteFailure?.let { return Result.failure(AtprotoConnectionApiException(it)) }
             if (loseDelete) return Result.failure(IllegalStateException("lost response"))
             current = snapshot(AtprotoConnectionState.DISCONNECTED, 2)
-            return Result.success(AtprotoDisconnectResponse(AtprotoDisconnectReceipt(ID, 2, current.observedAt, false), current))
+            return Result
+                .success(AtprotoDisconnectResponse(AtprotoDisconnectReceipt(ID, 2, current.observedAt, false), current))
         }
 
         override suspend fun startReconnect(
@@ -350,11 +351,22 @@ class AtprotoConnectionControllerTest {
         const val OTHER_OWNER = "00000000-0000-4000-8000-000000000002"
         const val NOW = 1793059200000L
         val ID = "A".repeat(43)
-        val BINDING = AtprotoConnectionBinding("https://cloud.logdate.app", "00000000-0000-4000-8000-000000000001", "C".repeat(43))
+        val BINDING =
+            AtprotoConnectionBinding(
+                "https://cloud.logdate.app",
+                "00000000-0000-4000-8000-000000000001",
+                "C".repeat(43),
+            )
 
         fun snapshot(
             state: AtprotoConnectionState = AtprotoConnectionState.CONNECTED,
             revision: Long = 1,
-        ) = AtprotoConnectionSnapshot(state, revision, "2026-10-27T00:00:00Z", true, state == AtprotoConnectionState.CONNECTED)
+        ) = AtprotoConnectionSnapshot(
+            state,
+            revision,
+            "2026-10-27T00:00:00Z",
+            true,
+            state == AtprotoConnectionState.CONNECTED,
+        )
     }
 }

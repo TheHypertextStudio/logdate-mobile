@@ -53,7 +53,8 @@ class AtprotoConnectionRoutesPostgresTest {
     @Test
     fun `a linked sync only device cannot inspect or mutate connection state`() =
         withAtprotoConnectionHttp { f ->
-            val token = f.tokens.generateDeviceAccessToken(f.account.id.toString(), f.account.did, Uuid.random().toString())
+            val token =
+                f.tokens.generateDeviceAccessToken(f.account.id.toString(), f.account.did, Uuid.random().toString())
             val response = client.get(BASE) { bearerAuth(token) }
             assertEquals(HttpStatusCode.Forbidden, response.status)
             assertTrue(response.bodyAsText().contains("DEVICE_SCOPE_DENIED"))

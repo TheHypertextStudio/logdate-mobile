@@ -32,8 +32,18 @@ class TimelineTextEntryTapTest {
                         item =
                             TimelineDayUiState(
                                 summary = "",
-                                notes = listOf(ImageNoteUiState(noteId, "file:///photo.png", Instant.fromEpochMilliseconds(0))),
-                                moments = listOf(MomentUiState("photo", "", media = listOf(MomentMediaUiState("file:///photo.png")))),
+                                notes =
+                                    listOf(
+                                        ImageNoteUiState(noteId, "file:///photo.png", Instant.fromEpochMilliseconds(0)),
+                                    ),
+                                moments =
+                                    listOf(
+                                        MomentUiState(
+                                            "photo",
+                                            "",
+                                            media = listOf(MomentMediaUiState("file:///photo.png")),
+                                        ),
+                                    ),
                             ),
                         layoutMode = TimelineDayLayoutMode.COMPACT,
                         pendingMomentContent = {},

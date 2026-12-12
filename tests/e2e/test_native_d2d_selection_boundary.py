@@ -246,7 +246,6 @@ class D2dSelectionBoundaryTest(unittest.TestCase):
         self.assertEqual(1, len(backups))
 
 
-
 class GmsCleanupRaceTest(unittest.TestCase):
     """GMS's MigrateCleaner selects the cloud transport again shortly after GMS registers it."""
 
@@ -294,7 +293,9 @@ class GmsCleanupRaceTest(unittest.TestCase):
         self.assertEqual(1, state["backups"])
 
     def test_transport_that_never_stays_selected_fails_before_backup(self):
-        state, adb, sleep = self.fake_device(cleanups=[True] * D2D.SELECTION_HOLD_ATTEMPTS)
+        state, adb, sleep = self.fake_device(
+            cleanups=[True] * D2D.SELECTION_HOLD_ATTEMPTS
+        )
         with (
             tempfile.TemporaryDirectory() as folder,
             patch.object(D2D.HARNESS, "adb", side_effect=adb),
@@ -324,12 +325,15 @@ class GmsCleanupRaceTest(unittest.TestCase):
             clock[0] += seconds
 
         with (
-            patch.object(D2D.HARNESS, "adb", return_value=b"* " + D2D.D2D_TRANSPORT.encode()),
+            patch.object(
+                D2D.HARNESS, "adb", return_value=b"* " + D2D.D2D_TRANSPORT.encode()
+            ),
             patch.object(D2D.HARNESS.time, "sleep", side_effect=sleep),
             patch.object(D2D.HARNESS.time, "monotonic", side_effect=lambda: clock[0]),
         ):
-            self.assertFalse(D2D.wait_for_gms_backup_transport("emulator-5582", seconds=10))
-
+            self.assertFalse(
+                D2D.wait_for_gms_backup_transport("emulator-5582", seconds=10)
+            )
 
 
 GMS_RESTART_LOGCAT = (
@@ -393,14 +397,18 @@ class GmsRestartDuringBackupTest(unittest.TestCase):
 
     def test_transport_error_without_a_gms_restart_is_not_retried(self):
         state, adb = self.fake_device([TRANSPORT_ERROR], logcat=b"")
-        with self.assertRaisesRegex(RuntimeError, "did not complete the native backup$"):
+        with self.assertRaisesRegex(
+            RuntimeError, "did not complete the native backup$"
+        ):
             self.run_backup(adb)
         self.assertEqual(1, state["backups"])
 
     def test_retry_still_refuses_a_transport_that_is_not_d2d(self):
         # After the restart GMS keeps switching back to its cloud transport, so the retry never backs up.
         current = {"value": D2D.D2D_TRANSPORT}
-        state, adb = self.fake_device([TRANSPORT_ERROR], selected=lambda: current["value"])
+        state, adb = self.fake_device(
+            [TRANSPORT_ERROR], selected=lambda: current["value"]
+        )
 
         def adb_with_cleanup(serial, *args, **kwargs):
             result = adb(serial, *args, **kwargs)
@@ -408,7 +416,9 @@ class GmsRestartDuringBackupTest(unittest.TestCase):
                 current["value"] = D2D.GMS_BACKUP_TRANSPORT
             return result
 
-        with self.assertRaisesRegex(RuntimeError, "Google D2D transport (is not available|did not stay)"):
+        with self.assertRaisesRegex(
+            RuntimeError, "Google D2D transport (is not available|did not stay)"
+        ):
             self.run_backup(adb_with_cleanup)
         self.assertEqual(1, state["backups"])
 

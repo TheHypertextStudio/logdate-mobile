@@ -79,7 +79,9 @@ fun RecordingSessionControl(
                     )
                     Column {
                         Text(
-                            stringResource(if (paused) Res.string.recording_session_paused else Res.string.recording_session_active),
+                            stringResource(
+                                if (paused) Res.string.recording_session_paused else Res.string.recording_session_active,
+                            ),
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -96,7 +98,10 @@ fun RecordingSessionControl(
             }
             val action: @Composable () -> Unit = {
                 RecordingStopButton(
-                    label = stringResource(if (stopping) Res.string.recording_session_saving else Res.string.recording_session_stop_short),
+                    label =
+                        stringResource(
+                            if (stopping) Res.string.recording_session_saving else Res.string.recording_session_stop_short,
+                        ),
                     onStop = onStop,
                     contentDescription = stringResource(Res.string.recording_session_stop),
                     enabled = !stopping,

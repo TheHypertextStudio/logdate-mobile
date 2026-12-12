@@ -34,7 +34,9 @@ class PreferenceBudget(
             val length = value?.length ?: return@forEach
             val family = keyFamily(key)
             if (length > maxValueChars && reportedValueKeys.add(family)) {
-                report("Preference $family holds $length characters (budget $maxValueChars); bound it or move it to a file")
+                report(
+                    "Preference $family holds $length characters (budget $maxValueChars); bound it or move it to a file",
+                )
             }
         }
     }

@@ -73,8 +73,12 @@ fun JournalMergeScreenContent(
 ) {
     val picker = state.stage == JournalMergeStage.Picker
     val merging = state.stage is JournalMergeStage.Merging
-    val title = stringResource(if (picker) Res.string.journal_merge_choose_title else Res.string.journal_merge_review_title)
-    Surface(modifier.fillMaxSize().testTag("journal_merge_activity"), color = MaterialTheme.colorScheme.surfaceContainer) {
+    val title =
+        stringResource(if (picker) Res.string.journal_merge_choose_title else Res.string.journal_merge_review_title)
+    Surface(
+        modifier.fillMaxSize().testTag("journal_merge_activity"),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
         MergeSafeRegion(Modifier.safeDrawingPadding().imePadding()) {
             Box(Modifier.widthIn(max = 1120.dp).fillMaxSize().semantics { paneTitle = title }) {
                 MergeActivityBody(
@@ -91,7 +95,11 @@ fun JournalMergeScreenContent(
                 FilledTonalIconButton(
                     onClick = onBack,
                     enabled = !merging,
-                    modifier = Modifier.align(Alignment.TopStart).padding(Spacing.lg).size(IconButtonDefaults.mediumContainerSize()),
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopStart)
+                            .padding(Spacing.lg)
+                            .size(IconButtonDefaults.mediumContainerSize()),
                     shapes =
                         IconButtonDefaults.shapes(
                             shape = IconButtonDefaults.mediumSquareShape,
@@ -191,7 +199,13 @@ private fun MergeActivitySteps(
         val coverTransition = JournalCoverTransition(visible, duration)
         if (picker) {
             CompositionLocalProvider(LocalJournalCoverTransition provides coverTransition) {
-                JournalMergeDestinationPicker(state, onQueryChange, onChoose, showSource = true, listState = pickerScroll)
+                JournalMergeDestinationPicker(
+                    state,
+                    onQueryChange,
+                    onChoose,
+                    showSource = true,
+                    listState = pickerScroll,
+                )
             }
         } else {
             CompositionLocalProvider(LocalJournalCoverTransition provides coverTransition) {

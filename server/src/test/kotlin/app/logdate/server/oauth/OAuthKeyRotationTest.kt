@@ -54,13 +54,15 @@ class OAuthKeyRotationTest {
         advance(POLICY.maxKeyAge)
         keys.rotateIfDue()
         advance(POLICY.stagePeriod)
-        val issuedBeforePromotion = tokens.issueAccessToken("did:plc:alice123", "https://viewer.example.com/client.json", "atproto", "jkt")
+        val issuedBeforePromotion =
+            tokens.issueAccessToken("did:plc:alice123", "https://viewer.example.com/client.json", "atproto", "jkt")
 
         assertEquals(OAuthKeyRotationStep.PROMOTED, keys.rotateIfDue())
 
         assertNotEquals(original, keys.currentJwk())
         assertNotNull(tokens.validateAccessToken(issuedBeforePromotion.token))
-        val issuedAfterPromotion = tokens.issueAccessToken("did:plc:alice123", "https://viewer.example.com/client.json", "atproto", "jkt")
+        val issuedAfterPromotion =
+            tokens.issueAccessToken("did:plc:alice123", "https://viewer.example.com/client.json", "atproto", "jkt")
         assertNotNull(tokens.validateAccessToken(issuedAfterPromotion.token))
 
         advance(POLICY.retireAfterPromotion)
@@ -68,7 +70,8 @@ class OAuthKeyRotationTest {
 
         assertNull(keys.verificationKey(original.kid))
         assertEquals(listOf(keys.currentJwk()), keys.jwks().keys)
-        val issuedAfterRetirement = tokens.issueAccessToken("did:plc:alice123", "https://viewer.example.com/client.json", "atproto", "jkt")
+        val issuedAfterRetirement =
+            tokens.issueAccessToken("did:plc:alice123", "https://viewer.example.com/client.json", "atproto", "jkt")
         assertNotNull(tokens.validateAccessToken(issuedAfterRetirement.token))
     }
 
@@ -121,7 +124,8 @@ class OAuthKeyRotationTest {
 
     private companion object {
         const val TEST_KEK = "oauth-key-rotation-test-key-encryption-key"
-        val POLICY = OAuthKeyRotationPolicy(maxKeyAge = 30.days, stagePeriod = 1.hours, retireAfterPromotion = 65.minutes)
+        val POLICY =
+            OAuthKeyRotationPolicy(maxKeyAge = 30.days, stagePeriod = 1.hours, retireAfterPromotion = 65.minutes)
         val REFRESH_INTERVAL = 1.minutes
     }
 }

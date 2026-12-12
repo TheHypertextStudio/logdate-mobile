@@ -44,21 +44,25 @@ class WatchCloudAccountRepository(
 
     override fun isCurrentOrigin(origin: String): Boolean = config.getCurrentBackendUrl() == origin
 
-    override suspend fun refreshSession(refreshToken: String): Result<RefreshedSession> = api.refreshSession(refreshToken)
+    override suspend fun refreshSession(refreshToken: String): Result<RefreshedSession> =
+        api.refreshSession(refreshToken)
 
-    override suspend fun refreshAccessToken(refreshToken: String): Result<String> = refreshSession(refreshToken).map { it.accessToken }
+    override suspend fun refreshAccessToken(refreshToken: String): Result<String> =
+        refreshSession(refreshToken).map { it.accessToken }
 
     override suspend fun getCurrentAccount(): CloudAccount? = current(accounts.read(), config.getCurrentBackendUrl())
 
     override fun observeCurrentAccount(): Flow<CloudAccount?> =
-        combine(accounts.observe(), sessions.getSessionFlow(), config.backendUrl) { reported, _, origin -> current(reported, origin) }
-            .distinctUntilChanged()
+        combine(accounts.observe(), sessions.getSessionFlow(), config.backendUrl) { reported, _, origin ->
+            current(reported, origin)
+        }.distinctUntilChanged()
 
     private fun current(
         reported: ServerReportedAccount?,
         origin: String,
     ): CloudAccount? {
-        val bound = sessions.getOriginBoundSession()?.takeIf { it.origin.trimEnd('/') == origin.trimEnd('/') } ?: return null
+        val bound =
+            sessions.getOriginBoundSession()?.takeIf { it.origin.trimEnd('/') == origin.trimEnd('/') } ?: return null
         if (reported == null || !reported.describes(bound.origin, bound.session.accountId)) return null
         return reported.toCloudAccount() ?: run {
             Napier.e("The account the server described has an ID that isn't a UUID; this watch has no current account")

@@ -60,7 +60,8 @@ class RoomSpaceSwapStore(
         sealedRkey: String,
     ): SpaceRecordState? = dao.bySealedRkey(scope.ownerId, scope.serverOrigin, sealedRkey)?.toState()
 
-    override suspend fun all(scope: UploadScope): List<SpaceRecordState> = dao.all(scope.ownerId, scope.serverOrigin).map { it.toState() }
+    override suspend fun all(scope: UploadScope): List<SpaceRecordState> =
+        dao.all(scope.ownerId, scope.serverOrigin).map { it.toState() }
 
     override suspend fun put(
         scope: UploadScope,

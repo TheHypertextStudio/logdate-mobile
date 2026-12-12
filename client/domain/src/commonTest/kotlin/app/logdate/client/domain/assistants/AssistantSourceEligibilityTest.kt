@@ -26,13 +26,16 @@ class AssistantSourceEligibilityTest {
 
     @Test
     fun `all memberships must be approved including future journals`() {
-        assertFalse(eligibility.allows(fixture.grant, source.copy(journalIds = setOf(fixture.journalId, fixture.otherId))))
+        assertFalse(
+            eligibility.allows(fixture.grant, source.copy(journalIds = setOf(fixture.journalId, fixture.otherId))),
+        )
         assertFalse(eligibility.allows(fixture.grant, source.copy(journalIds = setOf(fixture.otherId))))
     }
 
     @Test
     fun `explicit exclusions shared sources and original media are denied`() {
-        val excluded = fixture.grant.copy(contentScope = fixture.grant.contentScope.copy(excludedEntryIds = setOf(source.id)))
+        val excluded =
+            fixture.grant.copy(contentScope = fixture.grant.contentScope.copy(excludedEntryIds = setOf(source.id)))
         assertFalse(eligibility.allows(excluded, source))
         assertFalse(eligibility.allows(fixture.grant, source.copy(shared = true)))
         assertFalse(eligibility.allows(fixture.grant, source.copy(kind = AssistantSourceKind.ORIGINAL_MEDIA)))
@@ -46,7 +49,11 @@ class AssistantSourceEligibilityTest {
         assertFalse(eligibility.allows(fixture.grant, unfiled))
         assertTrue(eligibility.allows(permitted, unfiled))
         assertFalse(
-            eligibility.allows(permitted.copy(contentScope = permitted.contentScope.copy(excludedEntryIds = setOf(source.id))), unfiled),
+            eligibility
+                .allows(
+                    permitted.copy(contentScope = permitted.contentScope.copy(excludedEntryIds = setOf(source.id))),
+                    unfiled,
+                ),
         )
     }
 
@@ -73,10 +80,16 @@ class AssistantSourceEligibilityTest {
 
     @Test
     fun `a journal is visible only when its entries are shared`() {
-        val journal = source.copy(id = fixture.journalId, kind = AssistantSourceKind.JOURNAL, journalIds = setOf(fixture.journalId))
+        val journal =
+            source
+                .copy(id = fixture.journalId, kind = AssistantSourceKind.JOURNAL, journalIds = setOf(fixture.journalId))
         assertTrue(eligibility.allows(fixture.grant, journal))
-        assertFalse(eligibility.allows(fixture.grant, journal.copy(id = fixture.otherId, journalIds = setOf(fixture.otherId))))
-        assertFalse(eligibility.allows(fixture.grant.copy(capabilities = setOf(AssistantCapability.READ_PLACES)), journal))
+        assertFalse(
+            eligibility.allows(fixture.grant, journal.copy(id = fixture.otherId, journalIds = setOf(fixture.otherId))),
+        )
+        assertFalse(
+            eligibility.allows(fixture.grant.copy(capabilities = setOf(AssistantCapability.READ_PLACES)), journal),
+        )
     }
 
     @Test
@@ -84,6 +97,9 @@ class AssistantSourceEligibilityTest {
         val scope = fixture.grant.contentScope
         assertTrue(eligibility.allows(setOf(AssistantCapability.READ_MEMORIES), scope, source))
         assertFalse(eligibility.allows(setOf(AssistantCapability.START_CAPTURE), scope, source))
-        assertFalse(eligibility.allows(AssistantCapability.entries.toSet(), scope, source.copy(kind = AssistantSourceKind.UNSUPPORTED)))
+        assertFalse(
+            eligibility
+                .allows(AssistantCapability.entries.toSet(), scope, source.copy(kind = AssistantSourceKind.UNSUPPORTED)),
+        )
     }
 }

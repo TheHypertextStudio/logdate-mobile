@@ -10,7 +10,8 @@ class InMemoryRepoEventStoreTest {
     fun `events are numbered from one without gaps`() = RepoEventStoreContract.numbersEventsFromOneWithoutGaps(store())
 
     @Test
-    fun `the frame is built for the number the store assigned`() = RepoEventStoreContract.storesTheFrameBuiltForTheAssignedNumber(store())
+    fun `the frame is built for the number the store assigned`() =
+        RepoEventStoreContract.storesTheFrameBuiltForTheAssignedNumber(store())
 
     @Test
     fun `reading returns events after a number up to a limit`() =
@@ -27,10 +28,12 @@ class InMemoryRepoEventStoreTest {
     fun `a repository with any event is known`() = RepoEventStoreContract.knowsWhichRepositoriesHaveEvents(store())
 
     @Test
-    fun `deleting old events never reuses a number`() = RepoEventStoreContract.deletingOldEventsNeverReusesANumber(store())
+    fun `deleting old events never reuses a number`() =
+        RepoEventStoreContract.deletingOldEventsNeverReusesANumber(store())
 
     @Test
-    fun `deleting every event keeps the latest number`() = RepoEventStoreContract.deletingEverythingKeepsTheLatestNumber(store())
+    fun `deleting every event keeps the latest number`() =
+        RepoEventStoreContract.deletingEverythingKeepsTheLatestNumber(store())
 
     @Test
     fun `a repository stays known after all its events are deleted`() =

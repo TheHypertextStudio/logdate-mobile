@@ -64,7 +64,9 @@ class MomentEnvelopeBodyTest {
 
     @Test fun mismatchedIdentityVersionAndKindAreRefused() {
         val envelope = MomentEnvelopeBody.envelope(moment, RecordOrigin.WATCH)
-        assertFailsWith<IllegalArgumentException> { MomentEnvelopeBody.decode(envelope.copy(id = Uuid.random().toString())) }
+        assertFailsWith<IllegalArgumentException> {
+            MomentEnvelopeBody.decode(envelope.copy(id = Uuid.random().toString()))
+        }
         assertFailsWith<IllegalArgumentException> { MomentEnvelopeBody.decode(envelope.copy(contentVersion = 1235)) }
         assertFailsWith<IllegalArgumentException> { MomentEnvelopeBody.decode(envelope.copy(kind = RecordKind.NOTE)) }
         assertFailsWith<IllegalArgumentException> { MomentEnvelopeBody.decode(envelope.copy(syncVersion = -1)) }

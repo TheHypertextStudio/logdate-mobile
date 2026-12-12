@@ -43,7 +43,13 @@ class ObjectUploadMaintenanceTest {
             val owner = IdentityWriteExpectation(Uuid.random(), 0)
             val tickets =
                 (0..250).map {
-                    ObjectUpload("ticket-${it.toString().padStart(3, '0')}", owner, null, "synthetic/$it", ObjectUploadKind.BACKUP)
+                    ObjectUpload(
+                        "ticket-${it.toString().padStart(3, '0')}",
+                        owner,
+                        null,
+                        "synthetic/$it",
+                        ObjectUploadKind.BACKUP,
+                    )
                 }
             val seen = ConcurrentLinkedQueue<String>()
             val finished = CompletableDeferred<Unit>()

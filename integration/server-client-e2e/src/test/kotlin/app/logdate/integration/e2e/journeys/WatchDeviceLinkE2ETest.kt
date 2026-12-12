@@ -53,7 +53,8 @@ class WatchDeviceLinkE2ETest {
             withServerClientHarness {
                 val config = DefaultLogDateConfigRepository(initialBackendUrl = baseUrl.removeSuffix("/api/v1"))
                 val links = DeviceLinkApiClient(httpClient, config)
-                val phone = apiClient.createAccountWithSyntheticPasskey("watch_owner_${Random.nextInt(100000, 999999)}").data
+                val phone =
+                    apiClient.createAccountWithSyntheticPasskey("watch_owner_${Random.nextInt(100000, 999999)}").data
                 val phoneToken = phone.tokens.accessToken
 
                 val code = links.mintLinkCode(phoneToken).getOrThrow()
@@ -68,7 +69,8 @@ class WatchDeviceLinkE2ETest {
                 assertEquals(listOf("Pixel Watch 3"), links.listDevices(phoneToken).getOrThrow().map { it.deviceName })
                 val watchView = links.listDevices(watch.tokens.accessToken).getOrThrow()
                 assertTrue(watchView.single().current)
-                val minting = assertIs<DeviceLinkApiException>(links.mintLinkCode(watch.tokens.accessToken).exceptionOrNull())
+                val minting =
+                    assertIs<DeviceLinkApiException>(links.mintLinkCode(watch.tokens.accessToken).exceptionOrNull())
                 assertEquals(403, minting.status)
 
                 links.revoke(watch.sessionId, phoneToken).getOrThrow()
@@ -84,7 +86,8 @@ class WatchDeviceLinkE2ETest {
                 assertEquals(HttpStatusCode.Unauthorized, refresh.status)
                 val refreshError = refresh.json().getValue("error").jsonObject
                 assertEquals(DeviceLinkErrorCodes.DEVICE_SESSION_REVOKED, refreshError.string("code"))
-                val unlink = assertIs<DeviceLinkApiException>(links.unlinkSelf(watch.tokens.accessToken).exceptionOrNull())
+                val unlink =
+                    assertIs<DeviceLinkApiException>(links.unlinkSelf(watch.tokens.accessToken).exceptionOrNull())
                 assertEquals(DeviceLinkErrorCodes.DEVICE_SESSION_REVOKED, unlink.code)
 
                 assertEquals(HttpStatusCode.OK, getCapture(phoneToken, CAPTURED_BEFORE_LINK).status)
@@ -98,12 +101,17 @@ class WatchDeviceLinkE2ETest {
             withServerClientHarness {
                 val origin = baseUrl.removeSuffix("/api/v1")
                 val links = DeviceLinkApiClient(httpClient, DefaultLogDateConfigRepository(initialBackendUrl = origin))
-                val phone = apiClient.createAccountWithSyntheticPasskey("linked_owner_${Random.nextInt(100000, 999999)}").data
+                val phone =
+                    apiClient.createAccountWithSyntheticPasskey("linked_owner_${Random.nextInt(100000, 999999)}").data
                 val sessions =
                     PhoneSessions(
                         OriginBoundSession(
                             origin,
-                            UserSession(phone.tokens.accessToken, phone.tokens.refreshToken, phone.account.id.toString()),
+                            UserSession(
+                                phone.tokens.accessToken,
+                                phone.tokens.refreshToken,
+                                phone.account.id.toString(),
+                            ),
                         ),
                     )
                 val repository =
@@ -115,7 +123,10 @@ class WatchDeviceLinkE2ETest {
                 assertEquals(LinkedDevicesLoad.Loaded(emptyList()), repository.load())
 
                 val before = System.currentTimeMillis()
-                val watch = links.redeem(links.mintLinkCode(phone.tokens.accessToken).getOrThrow().code, "Pixel Watch 3").getOrThrow()
+                val watch =
+                    links
+                        .redeem(links.mintLinkCode(phone.tokens.accessToken).getOrThrow().code, "Pixel Watch 3")
+                        .getOrThrow()
 
                 val linked = assertIs<LinkedDevicesLoad.Loaded>(repository.load()).devices.single()
                 assertEquals(watch.sessionId, linked.id)
@@ -127,7 +138,10 @@ class WatchDeviceLinkE2ETest {
                 assertEquals(LinkedDeviceRemoval.Removed(), repository.remove(linked))
                 assertEquals(LinkedDevicesLoad.Loaded(emptyList()), repository.load())
                 assertEquals(LinkedDeviceRemoval.Removed(), repository.remove(linked))
-                assertEquals(HttpStatusCode.Unauthorized, putCapture(watch.tokens.accessToken, CAPTURED_AFTER_REMOVAL).status)
+                assertEquals(
+                    HttpStatusCode.Unauthorized,
+                    putCapture(watch.tokens.accessToken, CAPTURED_AFTER_REMOVAL).status,
+                )
             }
         }
 
@@ -149,7 +163,8 @@ class WatchDeviceLinkE2ETest {
     private suspend fun ServerClientE2EHarness.getCapture(
         accessToken: String,
         id: String,
-    ): HttpResponse = httpClient.get("$baseUrl/contents/$id") { header(HttpHeaders.Authorization, "Bearer $accessToken") }
+    ): HttpResponse =
+        httpClient.get("$baseUrl/contents/$id") { header(HttpHeaders.Authorization, "Bearer $accessToken") }
 
     private suspend fun HttpResponse.json(): JsonObject = Json.parseToJsonElement(bodyAsText()).jsonObject
 

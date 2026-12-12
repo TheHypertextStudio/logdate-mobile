@@ -146,7 +146,8 @@ private fun V2RestoreBundle.decodeAndMapJournals(): List<Journal> =
         }
 
 private fun V2RestoreBundle.decodeAndMapNotes(): Pair<List<ExportNote>, List<ExportJournalNoteRelation>> {
-    val notes = notesJson?.let { ArchiveJson.document.decodeFromString(ArchiveNoteFile.serializer(), it).notes }.orEmpty()
+    val notes =
+        notesJson?.let { ArchiveJson.document.decodeFromString(ArchiveNoteFile.serializer(), it).notes }.orEmpty()
     val exportNotes =
         notes.map { note ->
             ExportNote(
@@ -173,12 +174,14 @@ private fun V2RestoreBundle.decodeAndMapNotes(): Pair<List<ExportNote>, List<Exp
                 locationDetails = note.locationDetails,
             )
         }
-    val relations = notes.flatMap { note -> note.journalIds.map { ExportJournalNoteRelation(it, note.id, note.createdAt) } }
+    val relations =
+        notes.flatMap { note -> note.journalIds.map { ExportJournalNoteRelation(it, note.id, note.createdAt) } }
     return exportNotes to relations
 }
 
 private fun V2RestoreBundle.decodeAndMapDrafts(): List<ExportDraft> {
-    val drafts = draftsJson?.let { ArchiveJson.document.decodeFromString(ArchiveDraftFile.serializer(), it).drafts }.orEmpty()
+    val drafts =
+        draftsJson?.let { ArchiveJson.document.decodeFromString(ArchiveDraftFile.serializer(), it).drafts }.orEmpty()
     return drafts.map { draft ->
         ExportDraft(
             id = draft.id,
@@ -192,7 +195,8 @@ private fun V2RestoreBundle.decodeAndMapDrafts(): List<ExportDraft> {
 }
 
 private fun V2RestoreBundle.decodeAndMapPlaces(): List<ExportPlace> {
-    val places = placesJson?.let { ArchiveJson.document.decodeFromString(ArchivePlaceFile.serializer(), it).places }.orEmpty()
+    val places =
+        placesJson?.let { ArchiveJson.document.decodeFromString(ArchivePlaceFile.serializer(), it).places }.orEmpty()
     return places.map { ExportPlace(it.id, it.name, it.latitude, it.longitude, it.radiusMeters, it.description) }
 }
 
@@ -208,7 +212,9 @@ private fun V2RestoreBundle.decodeAndMapMediaManifest(): ExportMediaManifest? =
     mediaInventoryJson
         ?.let { ArchiveJson.document.decodeFromString(ArchiveMediaFile.serializer(), it) }
         ?.let { inventory ->
-            ExportMediaManifest(inventory.files.map { ExportMediaFile(exportPath = it.path.value, sourceUri = it.path.value) })
+            ExportMediaManifest(
+                inventory.files.map { ExportMediaFile(exportPath = it.path.value, sourceUri = it.path.value) },
+            )
         }
 
 private fun V2RestoreBundle.decodeAndMapProfile(): LogDateProfile? =
@@ -247,9 +253,13 @@ private fun buildLegacyRestoreBundle(
             ArchiveJson.document.encodeToString(LegacyJournalsPayload.serializer(), LegacyJournalsPayload(journals)),
         notesJson = ArchiveJson.document.encodeToString(LegacyNotesPayload.serializer(), LegacyNotesPayload(notes)),
         journalNotesJson =
-            ArchiveJson.document.encodeToString(LegacyJournalNotesPayload.serializer(), LegacyJournalNotesPayload(journalNoteRelations)),
+            ArchiveJson.document
+                .encodeToString(LegacyJournalNotesPayload.serializer(), LegacyJournalNotesPayload(journalNoteRelations)),
         draftsJson = ArchiveJson.document.encodeToString(LegacyDraftsPayload.serializer(), LegacyDraftsPayload(drafts)),
-        profileJson = profile?.let { ArchiveJson.document.encodeToString(ProfilePayload.serializer(), ProfilePayload(it)) },
+        profileJson =
+            profile?.let {
+                ArchiveJson.document.encodeToString(ProfilePayload.serializer(), ProfilePayload(it))
+            },
         placesJson =
             places
                 .takeIf { it.isNotEmpty() }
@@ -257,11 +267,17 @@ private fun buildLegacyRestoreBundle(
         locationHistoryJson =
             locationHistory
                 .takeIf { it.isNotEmpty() }
-                ?.let { ArchiveJson.document.encodeToString(LocationHistoryPayload.serializer(), LocationHistoryPayload(it)) },
-        mediaManifestJson = mediaManifest?.let { ArchiveJson.document.encodeToString(ExportMediaManifest.serializer(), it) },
+                ?.let {
+                    ArchiveJson.document.encodeToString(LocationHistoryPayload.serializer(), LocationHistoryPayload(it))
+                },
+        mediaManifestJson =
+            mediaManifest?.let {
+                ArchiveJson.document.encodeToString(ExportMediaManifest.serializer(), it)
+            },
     )
 
-private fun ArchiveLocation.toExportLocation() = ExportLocation(latitude, longitude, placeName, altitudeMeters, accuracyMeters?.toFloat())
+private fun ArchiveLocation.toExportLocation() =
+    ExportLocation(latitude, longitude, placeName, altitudeMeters, accuracyMeters?.toFloat())
 
 private fun ArchiveDraftBlock.toHandwritingBlock(id: Uuid) =
     app.logdate.shared.model.SerializableHandwritingBlock(
@@ -305,7 +321,8 @@ private fun toSerializableBlock(
                 location?.altitudeMeters,
                 mediaPath,
                 block.caption.orEmpty(),
-                PhotoPresentation.entries.firstOrNull { it.name == block.photoPresentation } ?: PhotoPresentation.EdgeToEdge,
+                PhotoPresentation.entries.firstOrNull { it.name == block.photoPresentation }
+                    ?: PhotoPresentation.EdgeToEdge,
             )
         }
 
@@ -319,7 +336,9 @@ private fun toSerializableBlock(
                 mediaPath,
                 thumbnailUri = block.thumbnail?.toRestoreReference(draftId, block.id, RecoveryMediaRole.THUMBNAIL),
                 caption = block.caption.orEmpty(),
-                presentation = PhotoPresentation.entries.firstOrNull { it.name == block.photoPresentation } ?: PhotoPresentation.EdgeToEdge,
+                presentation =
+                    PhotoPresentation.entries.firstOrNull { it.name == block.photoPresentation }
+                        ?: PhotoPresentation.EdgeToEdge,
             )
         }
 
@@ -337,7 +356,14 @@ private fun toSerializableBlock(
         }
 
         ArchiveBlockType.CAMERA -> {
-            SerializableCameraBlock(id, block.timestamp, location?.latitude, location?.longitude, location?.altitudeMeters, mediaPath)
+            SerializableCameraBlock(
+                id,
+                block.timestamp,
+                location?.latitude,
+                location?.longitude,
+                location?.altitudeMeters,
+                mediaPath,
+            )
         }
     }
 }
@@ -398,4 +424,6 @@ private fun ArchiveMediaRef.toRestoreReference(
     entityId: String,
     blockId: String? = null,
     role: RecoveryMediaRole = RecoveryMediaRole.ORIGINAL,
-): String = path?.value?.takeIf { status == ArchiveMediaStatus.INCLUDED } ?: unavailableArchiveReference(entityId, blockId, role)
+): String =
+    path?.value?.takeIf { status == ArchiveMediaStatus.INCLUDED }
+        ?: unavailableArchiveReference(entityId, blockId, role)

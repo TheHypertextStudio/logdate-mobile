@@ -88,7 +88,11 @@ class GooglePhoneMediaSender(
                 closeReason: Int,
                 appSpecificErrorCode: Int,
             ) {
-                if (closed == channel) finished.completeExceptionally(IOException("Phone media channel closed before completion"))
+                if (closed ==
+                    channel
+                ) {
+                    finished.completeExceptionally(IOException("Phone media channel closed before completion"))
+                }
             }
         }
 }

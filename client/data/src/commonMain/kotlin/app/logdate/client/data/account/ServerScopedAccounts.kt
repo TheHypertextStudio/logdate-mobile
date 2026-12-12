@@ -75,7 +75,12 @@ class DefaultServerScopedAccounts(
         val config = PinnedLogDateConfigRepository(origin, descriptor)
         val sessionStorage =
             vault.openSessionStorage(config.getCurrentBackendUrl(), scope)
-                ?: OriginPinnedSessionStorage(vault, config.getCurrentBackendUrl(), vault.read(config.getCurrentBackendUrl()), scope)
+                ?: OriginPinnedSessionStorage(
+                    vault,
+                    config.getCurrentBackendUrl(),
+                    vault.read(config.getCurrentBackendUrl()),
+                    scope,
+                )
         val repository =
             DefaultPasskeyAccountRepository(
                 apiClient = PasskeyApiClient(httpClient, config),
@@ -90,7 +95,8 @@ class DefaultServerScopedAccounts(
                 deviceName = deviceName,
                 createsRestoreKey = false,
                 adoptCanonicalOwner = { owner ->
-                    adoptCanonicalOwner?.invoke(owner, origin) ?: canonicalOwnerProvider.adoptRemoteOwnerIfUninitialized(owner)
+                    adoptCanonicalOwner?.invoke(owner, origin)
+                        ?: canonicalOwnerProvider.adoptRemoteOwnerIfUninitialized(owner)
                 },
             )
         return object : ServerScopedAccount {

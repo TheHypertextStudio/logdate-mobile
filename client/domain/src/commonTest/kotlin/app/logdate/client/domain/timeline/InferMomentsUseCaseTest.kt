@@ -149,13 +149,24 @@ class InferMomentsUseCaseTest {
                     location =
                         NoteLocation(
                             coordinates = NoteCoordinates(latitude = 30.2672, longitude = -97.7431),
-                            place = NotePlace(id = placeId, name = "Blue Bottle Coffee", latitude = 30.2672, longitude = -97.7431),
+                            place =
+                                NotePlace(
+                                    id = placeId,
+                                    name = "Blue Bottle Coffee",
+                                    latitude = 30.2672,
+                                    longitude = -97.7431,
+                                ),
                         ),
                 )
 
             val places =
                 listOf(
-                    TimelinePlaceVisit(id = placeId.toString(), name = "Blue Bottle Coffee", latitude = 30.2672, longitude = -97.7431),
+                    TimelinePlaceVisit(
+                        id = placeId.toString(),
+                        name = "Blue Bottle Coffee",
+                        latitude = 30.2672,
+                        longitude = -97.7431,
+                    ),
                 )
 
             val useCase = InferMomentsUseCase(FailingMomentExtractor(), FakeAudioTagRepository())
@@ -424,7 +435,8 @@ private class NoOpChatClient : GenerativeAIChatClient {
     override val providerId: String = "noop"
     override val defaultModel: String? = "noop"
 
-    override suspend fun submit(request: GenerativeAIRequest): AIResult<GenerativeAIResponse> = AIResult.Error(AIError.InvalidResponse)
+    override suspend fun submit(request: GenerativeAIRequest): AIResult<GenerativeAIResponse> =
+        AIResult.Error(AIError.InvalidResponse)
 }
 
 private class OfflineNetworkMonitor : NetworkAvailabilityMonitor {

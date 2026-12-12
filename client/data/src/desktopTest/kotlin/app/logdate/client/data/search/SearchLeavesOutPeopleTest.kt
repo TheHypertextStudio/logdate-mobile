@@ -85,7 +85,8 @@ class SearchLeavesOutPeopleTest {
     ) : FeatureFlagStore {
         val peopleEnabled = MutableStateFlow(enabled)
 
-        override fun observe(flag: FeatureFlag): Flow<Boolean> = if (flag == FeatureFlag.PEOPLE) peopleEnabled else MutableStateFlow(false)
+        override fun observe(flag: FeatureFlag): Flow<Boolean> =
+            if (flag == FeatureFlag.PEOPLE) peopleEnabled else MutableStateFlow(false)
 
         override suspend fun setEnabled(
             flag: FeatureFlag,

@@ -81,12 +81,20 @@ class PostgreSQLRepoBlockStoreTest {
                 )
 
             runBlocking {
-                assertTrue(withRepoOrigin(repo) { store.compareAndSwapHead(firstHead, expectedRevision = null) }.getOrThrow())
-                assertFalse(withRepoOrigin(repo) { store.compareAndSwapHead(secondHead, expectedRevision = null) }.getOrThrow())
-                assertFalse(withRepoOrigin(repo) { store.compareAndSwapHead(secondHead, expectedRevision = 0L) }.getOrThrow())
+                assertTrue(
+                    withRepoOrigin(repo) { store.compareAndSwapHead(firstHead, expectedRevision = null) }.getOrThrow(),
+                )
+                assertFalse(
+                    withRepoOrigin(repo) { store.compareAndSwapHead(secondHead, expectedRevision = null) }.getOrThrow(),
+                )
+                assertFalse(
+                    withRepoOrigin(repo) { store.compareAndSwapHead(secondHead, expectedRevision = 0L) }.getOrThrow(),
+                )
                 assertEquals(firstHead, store.readHead(repo).getOrThrow())
 
-                assertTrue(withRepoOrigin(repo) { store.compareAndSwapHead(secondHead, expectedRevision = 1L) }.getOrThrow())
+                assertTrue(
+                    withRepoOrigin(repo) { store.compareAndSwapHead(secondHead, expectedRevision = 1L) }.getOrThrow(),
+                )
                 assertEquals(secondHead, store.readHead(repo).getOrThrow())
             }
         }
@@ -203,7 +211,8 @@ class PostgreSQLRepoBlockStoreTest {
                         )
                 }.getOrThrow()
                 withRepoOrigin(repo) { store.writeHead(RepoHead(repo, sharedBlockCid, repoCommitCid, 1L)) }.getOrThrow()
-                withRepoOrigin(otherRepo) { store.writeHead(RepoHead(otherRepo, sharedBlockCid, otherCommitCid, 1L)) }.getOrThrow()
+                withRepoOrigin(otherRepo) { store.writeHead(RepoHead(otherRepo, sharedBlockCid, otherCommitCid, 1L)) }
+                    .getOrThrow()
 
                 withRepoOrigin(repo) { store.clearRepo(repo) }.getOrThrow()
 
@@ -211,7 +220,10 @@ class PostgreSQLRepoBlockStoreTest {
                 assertTrue(store.listBlocks(repo).getOrThrow().isEmpty())
                 assertTrue(store.listCommits(repo).getOrThrow().isEmpty())
                 assertNotNull(store.readBlock(sharedBlockCid).getOrThrow())
-                assertEquals(RepoHead(otherRepo, sharedBlockCid, otherCommitCid, 1L), store.readHead(otherRepo).getOrThrow())
+                assertEquals(
+                    RepoHead(otherRepo, sharedBlockCid, otherCommitCid, 1L),
+                    store.readHead(otherRepo).getOrThrow(),
+                )
                 assertEquals(1, store.listBlocks(otherRepo).getOrThrow().size)
                 assertEquals(1, store.listCommits(otherRepo).getOrThrow().size)
             }

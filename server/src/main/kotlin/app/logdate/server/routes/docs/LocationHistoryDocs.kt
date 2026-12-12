@@ -58,22 +58,45 @@ internal object LocationHistoryDocs {
             )
         }
         response {
-            ok("The accepted records with their account-scoped server versions.", LocationHistoryBatchResponse(listOf(deletedRecord)))
+            ok(
+                "The accepted records with their account-scoped server versions.",
+                LocationHistoryBatchResponse(listOf(deletedRecord)),
+            )
             syncError(
                 HttpStatusCode.Unauthorized,
-                ErrorCase("UNAUTHORIZED", "Sign in with a valid access token.", "Missing or invalid Authorization header"),
-                ErrorCase("ACCOUNT_UNAVAILABLE", "The account cannot accept this upload.", "This account is unavailable."),
+                ErrorCase(
+                    "UNAUTHORIZED",
+                    "Sign in with a valid access token.",
+                    "Missing or invalid Authorization header",
+                ),
+                ErrorCase(
+                    "ACCOUNT_UNAVAILABLE",
+                    "The account cannot accept this upload.",
+                    "This account is unavailable.",
+                ),
             )
             syncStorageModeMismatch()
             syncMigrationHold()
             syncError(
                 HttpStatusCode.BadRequest,
-                ErrorCase("VALIDATION_ERROR", "The JSON or record fields are invalid.", "Invalid location history batch"),
+                ErrorCase(
+                    "VALIDATION_ERROR",
+                    "The JSON or record fields are invalid.",
+                    "Invalid location history batch",
+                ),
             )
             syncError(
                 HttpStatusCode.Conflict,
-                ErrorCase("IDENTITY_WRITE_HELD", "Account changes have paused writes.", "Sync is paused while your account changes."),
-                ErrorCase("IDENTITY_CHANGED", "Read the account again before syncing.", "Refresh your account before syncing."),
+                ErrorCase(
+                    "IDENTITY_WRITE_HELD",
+                    "Account changes have paused writes.",
+                    "Sync is paused while your account changes.",
+                ),
+                ErrorCase(
+                    "IDENTITY_CHANGED",
+                    "Read the account again before syncing.",
+                    "Refresh your account before syncing.",
+                ),
                 ErrorCase(
                     "VERSION_CONFLICT",
                     "Download current versions and reconcile the batch before retrying.",
@@ -82,7 +105,11 @@ internal object LocationHistoryDocs {
             )
             syncError(
                 HttpStatusCode.PayloadTooLarge,
-                ErrorCase("VALIDATION_ERROR", "The request exceeds 7,000,000 bytes. Send a smaller batch.", "Batch is too large"),
+                ErrorCase(
+                    "VALIDATION_ERROR",
+                    "The request exceeds 7,000,000 bytes. Send a smaller batch.",
+                    "Batch is too large",
+                ),
             )
         }
     }
@@ -117,7 +144,10 @@ internal object LocationHistoryDocs {
             }
         }
         response {
-            ok("One page of ciphertext and tombstones.", LocationHistoryChangesResponse(listOf(deletedRecord), 8, false))
+            ok(
+                "One page of ciphertext and tombstones.",
+                LocationHistoryChangesResponse(listOf(deletedRecord), 8, false),
+            )
             syncUnauthorized()
             syncStorageModeMismatch()
             syncError(

@@ -55,7 +55,8 @@ class AudioCaptionPersistenceTest {
             )
             assertEquals(
                 "At the station",
-                (repository.getNotesBefore(Instant.parse("2026-01-03T00:00:00Z"), 1).single() as JournalNote.Audio).caption,
+                (repository.getNotesBefore(Instant.parse("2026-01-03T00:00:00Z"), 1).single() as JournalNote.Audio)
+                    .caption,
             )
         }
 

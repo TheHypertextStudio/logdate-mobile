@@ -109,7 +109,10 @@ class LockableContentTest {
                         OutlinedTextField(
                             "Private draft",
                             {},
-                            modifier = Modifier.focusRequester(requester).onFocusChanged { editorFocused = it.isFocused },
+                            modifier =
+                                Modifier.focusRequester(requester).onFocusChanged {
+                                    editorFocused = it.isFocused
+                                },
                         )
                     }
                 }

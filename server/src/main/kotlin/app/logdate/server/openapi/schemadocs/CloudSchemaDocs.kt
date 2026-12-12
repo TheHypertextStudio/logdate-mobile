@@ -11,11 +11,17 @@ internal object CloudSchemaDocs {
             "MessageErrorResponse" to
                 SchemaDoc(
                     "The bare error envelope used by the Quota and Transcription endpoints.",
-                    mapOf("error" to "A short sentence saying what went wrong. Match on the HTTP status, not on this text."),
+                    mapOf(
+                        "error" to
+                            "A short sentence saying what went wrong. Match on the HTTP status, not on this text.",
+                    ),
                 ),
             // ---- Server -----------------------------------------------------------------------------
             "ServerInfoResponse" to
-                SchemaDoc("What this deployment is and can do.", mapOf("success" to SUCCESS_FLAG, "data" to "The description.")),
+                SchemaDoc(
+                    "What this deployment is and can do.",
+                    mapOf("success" to SUCCESS_FLAG, "data" to "The description."),
+                ),
             "ServerDescriptor" to
                 SchemaDoc(
                     "Everything a client needs to know about a deployment before making any other call.",
@@ -29,7 +35,8 @@ internal object CloudSchemaDocs {
                             "Domain under which AT Protocol handles are issued (`alice.<handleDomain>`), or `null` if identities are off.",
                         "passkey" to "The WebAuthn relying party to use for passkeys, or `null` if passkeys are off.",
                         "capabilities" to "Features switched on for this deployment. Hide anything not listed.",
-                        "protocolFeatures" to "Additive behaviors newer servers have; older clients can ignore unknown ones.",
+                        "protocolFeatures" to
+                            "Additive behaviors newer servers have; older clients can ignore unknown ones.",
                         "privacyPolicyUrl" to "Where the privacy policy lives, or `null`.",
                         "termsOfServiceUrl" to "Where the terms of service live, or `null`.",
                     ),
@@ -68,7 +75,10 @@ internal object CloudSchemaDocs {
                 ),
             // ---- Plans ---------------------------------------------------------------------------------
             "PlanCatalogResponse" to
-                SchemaDoc("The plans on offer.", mapOf("success" to SUCCESS_FLAG, "data" to "Plans, cheapest first. May be empty.")),
+                SchemaDoc(
+                    "The plans on offer.",
+                    mapOf("success" to SUCCESS_FLAG, "data" to "Plans, cheapest first. May be empty."),
+                ),
             "PlanOption" to
                 SchemaDoc(
                     "A plan a person could subscribe to.",
@@ -81,9 +91,11 @@ internal object CloudSchemaDocs {
                         "features" to "Feature flags by name, `true` when the plan includes the feature.",
                         "playProductId" to "Google Play subscription product ID, or `null` if not sold there.",
                         "stripePriceId" to "Always `null`. Prices are in `prices`.",
-                        "prices" to "What the plan costs for each interval it can bill at. Empty when the payment provider gave none.",
+                        "prices" to
+                            "What the plan costs for each interval it can bill at. Empty when the payment provider gave none.",
                         "extraStorage" to "Storage sold past `storageBytesLimit`, or `null` when the plan stops there.",
-                        "onSale" to "Whether the server will sell this plan right now. Offer a purchase only when it is `true`.",
+                        "onSale" to
+                            "Whether the server will sell this plan right now. Offer a purchase only when it is `true`.",
                     ),
                 ),
             "PlanPrice" to
@@ -105,7 +117,8 @@ internal object CloudSchemaDocs {
                     "Storage a plan sells past what it includes, one step at a time, charged each month only while it is used.",
                     mapOf(
                         "stepBytes" to "The size of one step, in bytes.",
-                        "monthlyPrice" to "The monthly charge for one step, or `null` when the payment provider gave none.",
+                        "monthlyPrice" to
+                            "The monthly charge for one step, or `null` when the payment provider gave none.",
                     ),
                 ),
             // ---- Billing -----------------------------------------------------------------------------
@@ -115,16 +128,19 @@ internal object CloudSchemaDocs {
                     mapOf(
                         "planId" to "The plan the account is on, or `null` when it has none.",
                         "status" to "Whether payments are current.",
-                        "includedWithBeta" to "The account has its current plan at no charge because it joined during the beta.",
+                        "includedWithBeta" to
+                            "The account has its current plan at no charge because it joined during the beta.",
                         "betaMember" to "The account joined during the beta, so LogDate Cloud never costs it anything.",
                         "freePlanId" to
                             "The plan the account has at no charge whenever it pays for nothing, or `null`. It cannot be bought.",
                         "interval" to "How often the plan bills, or `null` when nothing is billed.",
                         "renewsAtEpochSeconds" to
                             "When the plan next renews, in seconds since the epoch. `null` when nothing is billed or the plan is ending.",
-                        "endsAtEpochSeconds" to "When a cancelled plan stops, in seconds since the epoch. `null` unless it was cancelled.",
+                        "endsAtEpochSeconds" to
+                            "When a cancelled plan stops, in seconds since the epoch. `null` unless it was cancelled.",
                         "storageUsedBytes" to "Bytes the account stores now.",
-                        "storageIncludedBytes" to "Bytes the plan includes, `null` for no limit, `0` when there is no plan.",
+                        "storageIncludedBytes" to
+                            "Bytes the plan includes, `null` for no limit, `0` when there is no plan.",
                         "extraStorageSteps" to "Whole steps of extra storage in use past `storageIncludedBytes`.",
                         "purchasesAvailable" to
                             "The server can start, change and cancel a plan right now. When `false`, show no purchase action.",
@@ -148,7 +164,10 @@ internal object CloudSchemaDocs {
             "AssetLinkStatement" to
                 SchemaDoc(
                     "One Android Digital Asset Links statement.",
-                    mapOf("relation" to "What the app is allowed to do for this host.", "target" to "The app the statement is about."),
+                    mapOf(
+                        "relation" to "What the app is allowed to do for this host.",
+                        "target" to "The app the statement is about.",
+                    ),
                 ),
             "AssetLinkTarget" to
                 SchemaDoc(
@@ -156,7 +175,8 @@ internal object CloudSchemaDocs {
                     mapOf(
                         "namespace" to "Always `android_app`.",
                         "package_name" to "The app's package name.",
-                        "sha256_cert_fingerprints" to "SHA-256 fingerprints of the signing certificates, colon-separated hex.",
+                        "sha256_cert_fingerprints" to
+                            "SHA-256 fingerprints of the signing certificates, colon-separated hex.",
                     ),
                 ),
             // ---- Quota -----------------------------------------------------------------------------------
@@ -177,7 +197,11 @@ internal object CloudSchemaDocs {
             "QuotaCategoryUsage" to
                 SchemaDoc(
                     "Usage for one category of stored object. Not populated yet.",
-                    mapOf("category" to "The category.", "sizeBytes" to "Bytes in use.", "objectCount" to "How many objects."),
+                    mapOf(
+                        "category" to "The category.",
+                        "sizeBytes" to "Bytes in use.",
+                        "objectCount" to "How many objects.",
+                    ),
                 ),
             "QuotaContentType" to
                 SchemaDoc(
@@ -208,8 +232,10 @@ internal object CloudSchemaDocs {
                     "What kind of transcription session to open.",
                     enumValues =
                         mapOf(
-                            "REALTIME" to "Live captions while recording; needs the `cloud_transcription_realtime` feature.",
-                            "REFINEMENT" to "A slower, more accurate pass over a finished recording; needs `cloud_transcript_refinement`.",
+                            "REALTIME" to
+                                "Live captions while recording; needs the `cloud_transcription_realtime` feature.",
+                            "REFINEMENT" to
+                                "A slower, more accurate pass over a finished recording; needs `cloud_transcript_refinement`.",
                         ),
                 ),
             "CloudTranscriptionSessionResponse" to

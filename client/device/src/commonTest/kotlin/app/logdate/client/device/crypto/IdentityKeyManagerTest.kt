@@ -32,7 +32,11 @@ class IdentityKeyManagerTest {
             backgroundScope.launch { manager.observeIdentityChanges().collect { changes++ } }
             runCurrent()
             val initial = changes
-            manager.installLinkedIdentityKey(ByteArray(32) { 1 }, IdentityKeyFingerprint.of(ByteArray(32) { 1 }, cryptoManager))
+            manager
+                .installLinkedIdentityKey(
+                    ByteArray(32) { 1 },
+                    IdentityKeyFingerprint.of(ByteArray(32) { 1 }, cryptoManager),
+                )
             runCurrent()
             assertTrue(changes > initial)
             val installed = changes
@@ -190,7 +194,9 @@ class IdentityKeyManagerTest {
     @Test
     fun `a linked key of the wrong length is refused`() =
         runTest {
-            assertFailsWith<IllegalArgumentException> { linkedManager().installLinkedIdentityKey(ByteArray(16), "unused") }
+            assertFailsWith<IllegalArgumentException> {
+                linkedManager().installLinkedIdentityKey(ByteArray(16), "unused")
+            }
         }
 
     @Test
@@ -210,7 +216,8 @@ class IdentityKeyManagerTest {
         runTest {
             val staleBackup = InMemoryIdentityKeyBackupStore()
             staleBackup.writePhrase((1..12).joinToString(" ") { "stale-$it" })
-            val linked = IdentityKeyManager(InMemorySecureStorage(), cryptoManager, staleBackup, IdentityMintPolicy.NEVER)
+            val linked =
+                IdentityKeyManager(InMemorySecureStorage(), cryptoManager, staleBackup, IdentityMintPolicy.NEVER)
             val key = ByteArray(32) { 0x31 }
 
             linked.installLinkedIdentityKey(key, IdentityKeyFingerprint.of(key, cryptoManager))
@@ -218,7 +225,8 @@ class IdentityKeyManagerTest {
             assertEquals(null, staleBackup.readPhrase())
         }
 
-    private fun linkedManager() = IdentityKeyManager(InMemorySecureStorage(), cryptoManager, mintPolicy = IdentityMintPolicy.NEVER)
+    private fun linkedManager() =
+        IdentityKeyManager(InMemorySecureStorage(), cryptoManager, mintPolicy = IdentityMintPolicy.NEVER)
 
     @Test
     fun `no identity key initially`() =

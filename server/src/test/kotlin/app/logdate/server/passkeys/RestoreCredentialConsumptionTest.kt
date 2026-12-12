@@ -63,7 +63,9 @@ class RestoreCredentialConsumptionTest {
                 }
             val fixture = registered(repository)
             val challenge = fixture.service.generateAuthOptions().challenge
-            assertFalse(fixture.service.verifyAuthentication(challenge, fixture.authenticator.assertion(challenge)).success)
+            assertFalse(
+                fixture.service.verifyAuthentication(challenge, fixture.authenticator.assertion(challenge)).success,
+            )
         }
 
     @Test
@@ -89,7 +91,12 @@ class RestoreCredentialConsumptionTest {
             val fixture = registered(repository)
             val first = fixture.service.generateAuthOptions().challenge
             assertTrue(fixture.service.verifyAuthentication(first, fixture.authenticator.assertion(first)).success)
-            val restarted = RestoreCredentialService(repository, origins = setOf("https://logdate.app"), strictVerificationEnabled = true)
+            val restarted =
+                RestoreCredentialService(
+                    repository,
+                    origins = setOf("https://logdate.app"),
+                    strictVerificationEnabled = true,
+                )
             val retry = restarted.generateAuthOptions().challenge
             assertTrue(restarted.verifyAuthentication(retry, fixture.authenticator.assertion(retry)).success)
             assertFalse(restarted.verifyAuthentication(retry, fixture.authenticator.assertion(retry)).success)
@@ -103,9 +110,13 @@ class RestoreCredentialConsumptionTest {
             val old = assertNotNull(repository.findByCredentialId(fixture.credentialId))
             val other = PassiveRestoreAuthenticator(42)
             val options = fixture.service.generateRegistrationOptions(old.userId, "fixture", "Fixture")
-            assertTrue(fixture.service.verifyRegistration(old.userId, options.challenge, other.registration(options)).success)
+            assertTrue(
+                fixture.service.verifyRegistration(old.userId, options.challenge, other.registration(options)).success,
+            )
             val challenge = fixture.service.generateAuthOptions().challenge
-            assertTrue(fixture.service.verifyAuthentication(challenge, fixture.authenticator.assertion(challenge)).success)
+            assertTrue(
+                fixture.service.verifyAuthentication(challenge, fixture.authenticator.assertion(challenge)).success,
+            )
             assertEquals(2, repository.getCredentialIdsForUser(old.userId).size)
         }
 
@@ -117,14 +128,21 @@ class RestoreCredentialConsumptionTest {
             val old = assertNotNull(repository.findByCredentialId(fixture.credentialId))
             val duplicate = fixture.service.generateRegistrationOptions(old.userId, "fixture", "Fixture")
             assertFalse(
-                fixture.service.verifyRegistration(old.userId, duplicate.challenge, fixture.authenticator.registration(duplicate)).success,
+                fixture.service
+                    .verifyRegistration(old.userId, duplicate.challenge, fixture.authenticator.registration(duplicate))
+                    .success,
             )
             assertNotNull(repository.findByCredentialId(old.credentialId))
             Unit
         }
 
     private suspend fun registered(repository: RestoreCredentialRepository): Fixture {
-        val service = RestoreCredentialService(repository, origins = setOf("https://logdate.app"), strictVerificationEnabled = true)
+        val service =
+            RestoreCredentialService(
+                repository,
+                origins = setOf("https://logdate.app"),
+                strictVerificationEnabled = true,
+            )
         val authenticator = PassiveRestoreAuthenticator()
         val owner = Uuid.random()
         val options = service.generateRegistrationOptions(owner, "fixture", "Fixture")

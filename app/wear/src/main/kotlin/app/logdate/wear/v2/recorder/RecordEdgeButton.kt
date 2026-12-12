@@ -31,7 +31,11 @@ import app.logdate.wear.v2.today.TodayTags
 internal fun RecordEdgeButton(recorder: TodayRecorder) {
     val model = recorder.state.recordButton()
     val onClick = recordButtonClick(model.action, recorder)
-    val morph by animateFloatAsState(targetValue = model.morph, animationSpec = LogDateMotion.quick(), label = "recordMorph")
+    val morph by animateFloatAsState(
+        targetValue = model.morph,
+        animationSpec = LogDateMotion.quick(),
+        label = "recordMorph",
+    )
     EdgeButton(
         onClick = onClick,
         modifier =

@@ -45,7 +45,8 @@ class LocalDraftMutationIntentTest {
             val original = custodyDraft("Unclaimed source before scope switch")
             f.seedAnonymous(original)
             val replacement = original.copy(blocks = listOf(custodyBlock("Committed under server A")))
-            f.storage.afterWrite = { key -> if (key.startsWith("editor_drafts_scope_")) f.config.updateBackendUrl(SERVER_B) }
+            f.storage.afterWrite =
+                { key -> if (key.startsWith("editor_drafts_scope_")) f.config.updateBackendUrl(SERVER_B) }
             assertTrue(f.repository().persistDraftMutation(original.id, replacement, mutationScope()))
             f.storage.afterWrite = {}
             assertEquals(
@@ -76,7 +77,9 @@ class LocalDraftMutationIntentTest {
             f.seedAnonymous(original)
             val replacement = original.copy(blocks = listOf(custodyBlock("Durable replacement")))
             f.metadata.failNextEnqueue = true
-            assertFailsWith<IllegalStateException> { f.repository().persistDraftMutation(original.id, replacement, mutationScope()) }
+            assertFailsWith<IllegalStateException> {
+                f.repository().persistDraftMutation(original.id, replacement, mutationScope())
+            }
             assertTrue(
                 f.storage
                     .getStringOrThrow(scopeKey())
@@ -103,7 +106,9 @@ class LocalDraftMutationIntentTest {
             val draft = custodyDraft(secret)
             f.seedAnonymous(draft)
             f.metadata.failNextEnqueue = true
-            assertFailsWith<IllegalStateException> { f.repository().persistDraftMutation(draft.id, null, mutationScope()) }
+            assertFailsWith<IllegalStateException> {
+                f.repository().persistDraftMutation(draft.id, null, mutationScope())
+            }
             assertTrue(f.repository().hasUnclaimedDraft(draft.id))
             assertTrue(f.repository().getAllDrafts().isEmpty())
             assertFalse(f.repository().hasUnclaimedDraft(draft.id))

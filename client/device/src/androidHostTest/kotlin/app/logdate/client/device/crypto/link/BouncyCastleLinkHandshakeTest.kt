@@ -30,7 +30,10 @@ class BouncyCastleLinkHandshakeTest {
                 length = 42,
             )
 
-        assertEquals("3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865", okm.toHex())
+        assertEquals(
+            "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865",
+            okm.toHex(),
+        )
     }
 
     @Test
@@ -115,13 +118,17 @@ class BouncyCastleLinkHandshakeTest {
 
     @Test
     fun `an all zero peer key is rejected`() {
-        assertFailsWith<LinkHandshakeException> { handshake.deriveKeys(ALICE_PRIVATE.hex(), ByteArray(32), TRANSCRIPT_HASH.hex()) }
+        assertFailsWith<LinkHandshakeException> {
+            handshake.deriveKeys(ALICE_PRIVATE.hex(), ByteArray(32), TRANSCRIPT_HASH.hex())
+        }
     }
 
     @Test
     fun `keys of the wrong length are rejected`() {
         assertFailsWith<LinkHandshakeException> { handshake.x25519(ByteArray(31), BOB_PUBLIC.hex()) }
-        assertFailsWith<LinkHandshakeException> { handshake.deriveKeys(ALICE_PRIVATE.hex(), BOB_PUBLIC.hex(), ByteArray(31)) }
+        assertFailsWith<LinkHandshakeException> {
+            handshake.deriveKeys(ALICE_PRIVATE.hex(), BOB_PUBLIC.hex(), ByteArray(31))
+        }
         assertFailsWith<LinkHandshakeException> { handshake.seal(ByteArray(16), PLAINTEXT, TRANSCRIPT_HASH.hex()) }
     }
 
@@ -150,7 +157,8 @@ class BouncyCastleLinkHandshakeTest {
             handshake.open(BUNDLE_KEY.hex(), SealedBytes(sealed.iv, ByteArray(0)), TRANSCRIPT_HASH.hex())
         }
         assertFailsWith<LinkHandshakeException> {
-            handshake.open(BUNDLE_KEY.hex(), SealedBytes(sealed.iv, sealed.ciphertext.copyOf(15)), TRANSCRIPT_HASH.hex())
+            handshake
+                .open(BUNDLE_KEY.hex(), SealedBytes(sealed.iv, sealed.ciphertext.copyOf(15)), TRANSCRIPT_HASH.hex())
         }
     }
 
@@ -159,7 +167,8 @@ class BouncyCastleLinkHandshakeTest {
         val sealed = handshake.seal(BUNDLE_KEY.hex(), PLAINTEXT, TRANSCRIPT_HASH.hex())
 
         assertFailsWith<LinkHandshakeException> {
-            handshake.open(BUNDLE_KEY.hex(), SealedBytes(sealed.iv.copyOf(11), sealed.ciphertext), TRANSCRIPT_HASH.hex())
+            handshake
+                .open(BUNDLE_KEY.hex(), SealedBytes(sealed.iv.copyOf(11), sealed.ciphertext), TRANSCRIPT_HASH.hex())
         }
     }
 

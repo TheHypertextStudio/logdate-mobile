@@ -35,7 +35,13 @@ class DeviceEnrollmentRoutesTest {
             application {
                 install(ContentNegotiation) { json() }
                 routing {
-                    route("/api/v1") { deviceEnrollmentRoutes(tokens, InMemoryDeviceEnrollmentRepository(), InMemoryAccountRepository()) }
+                    route("/api/v1") {
+                        deviceEnrollmentRoutes(
+                            tokens,
+                            InMemoryDeviceEnrollmentRepository(),
+                            InMemoryAccountRepository(),
+                        )
+                    }
                 }
             }
             val accountToken = "Bearer ${tokens.generateAccessToken(UUID.randomUUID().toString())}"
@@ -99,7 +105,13 @@ class DeviceEnrollmentRoutesTest {
             application {
                 install(ContentNegotiation) { json() }
                 routing {
-                    route("/api/v1") { deviceEnrollmentRoutes(tokens, InMemoryDeviceEnrollmentRepository(), InMemoryAccountRepository()) }
+                    route("/api/v1") {
+                        deviceEnrollmentRoutes(
+                            tokens,
+                            InMemoryDeviceEnrollmentRepository(),
+                            InMemoryAccountRepository(),
+                        )
+                    }
                 }
             }
             val account = UUID.randomUUID()
@@ -114,7 +126,9 @@ class DeviceEnrollmentRoutesTest {
                 client.post("/api/v1/device-enrollments") {
                     header(HttpHeaders.Authorization, "Bearer ${tokens.generateAccessToken(account.toString())}")
                     contentType(ContentType.Application.Json)
-                    setBody("""{"deviceName":"My Mac","publicKey":"$publicKey","claimSecret":"$secret","confirmationCode":"123456"}""")
+                    setBody(
+                        """{"deviceName":"My Mac","publicKey":"$publicKey","claimSecret":"$secret","confirmationCode":"123456"}""",
+                    )
                 }
             assertEquals(HttpStatusCode.Created, created.status)
             val id =
@@ -127,7 +141,9 @@ class DeviceEnrollmentRoutesTest {
                 client.post("/api/v1/device-enrollments") {
                     header(HttpHeaders.Authorization, "Bearer ${tokens.generateAccessToken(account.toString())}")
                     contentType(ContentType.Application.Json)
-                    setBody("""{"deviceName":"My Mac","publicKey":"$publicKey","claimSecret":"$secret","confirmationCode":"123456"}""")
+                    setBody(
+                        """{"deviceName":"My Mac","publicKey":"$publicKey","claimSecret":"$secret","confirmationCode":"123456"}""",
+                    )
                 }
             assertEquals(HttpStatusCode.Created, retried.status)
             assertEquals(
@@ -142,7 +158,9 @@ class DeviceEnrollmentRoutesTest {
                 client.post("/api/v1/device-enrollments") {
                     header(HttpHeaders.Authorization, "Bearer ${tokens.generateAccessToken(account.toString())}")
                     contentType(ContentType.Application.Json)
-                    setBody("""{"deviceName":"Another Mac","publicKey":"$publicKey","claimSecret":"$secret","confirmationCode":"123456"}""")
+                    setBody(
+                        """{"deviceName":"Another Mac","publicKey":"$publicKey","claimSecret":"$secret","confirmationCode":"123456"}""",
+                    )
                 }
             assertEquals(HttpStatusCode.Conflict, differentRequest.status)
             assertEquals(
@@ -153,7 +171,10 @@ class DeviceEnrollmentRoutesTest {
                     .getValue("status")
                     .jsonPrimitive.content,
             )
-            assertEquals(HttpStatusCode.NotFound, client.post(claimPath) { header("X-LogDate-Claim-Secret", publicKey) }.status)
+            assertEquals(
+                HttpStatusCode.NotFound,
+                client.post(claimPath) { header("X-LogDate-Claim-Secret", publicKey) }.status,
+            )
 
             val approved =
                 client.post("/api/v1/device-enrollments/$id/approve") {

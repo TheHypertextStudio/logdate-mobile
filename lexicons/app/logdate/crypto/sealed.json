@@ -9,12 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "version",
-          "keyId",
-          "nonce",
-          "ciphertext"
-        ],
+        "required": ["version", "keyId", "nonce", "ciphertext"],
         "properties": {
           "version": {
             "type": "integer",
@@ -41,11 +36,7 @@
     "payload": {
       "type": "object",
       "description": "What a sealed record contains once decrypted.",
-      "required": [
-        "collection",
-        "rkey",
-        "record"
-      ],
+      "required": ["collection", "rkey", "record"],
       "properties": {
         "collection": {
           "type": "string",

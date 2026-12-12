@@ -13,7 +13,10 @@ class ReceiptsTest {
     private val response =
         ReceiptsResponse(
             cloud = CloudPresence.SIGNED_IN,
-            receipts = listOf(Receipt(RecordKind.NOTE, ID, contentVersion = 5, state = ReceiptState.BACKED_UP, serverVersion = 9)),
+            receipts =
+                listOf(
+                    Receipt(RecordKind.NOTE, ID, contentVersion = 5, state = ReceiptState.BACKED_UP, serverVersion = 9),
+                ),
         )
 
     @Test
@@ -26,7 +29,10 @@ class ReceiptsTest {
         val request = ReceiptsRequest(items = listOf(ReceiptQuery(RecordKind.MOMENT, ID, contentVersion = 7)))
         val bytes = WearJson.encodeToBytes(ReceiptsRequest.serializer(), request)
 
-        assertEquals(Decoded.Supported(request), WearJson.decode(bytes, WearProtocol.RECEIPTS_SCHEMA, ReceiptsRequest.serializer()))
+        assertEquals(
+            Decoded.Supported(request),
+            WearJson.decode(bytes, WearProtocol.RECEIPTS_SCHEMA, ReceiptsRequest.serializer()),
+        )
     }
 
     @Test
@@ -42,14 +48,18 @@ class ReceiptsTest {
     fun `an unknown receipt state in this schema is malformed`() {
         val unknown = GOLDEN.replace("BACKED_UP", "ARCHIVED")
 
-        assertIs<Decoded.Malformed>(WearJson.decode(unknown, WearProtocol.RECEIPTS_SCHEMA, ReceiptsResponse.serializer()))
+        assertIs<Decoded.Malformed>(
+            WearJson.decode(unknown, WearProtocol.RECEIPTS_SCHEMA, ReceiptsResponse.serializer()),
+        )
     }
 
     @Test
     fun `a newer receipts schema is unsupported`() {
         val newer = GOLDEN.replace("\"schema\":1", "\"schema\":2")
 
-        assertIs<Decoded.Unsupported>(WearJson.decode(newer, WearProtocol.RECEIPTS_SCHEMA, ReceiptsResponse.serializer()))
+        assertIs<Decoded.Unsupported>(
+            WearJson.decode(newer, WearProtocol.RECEIPTS_SCHEMA, ReceiptsResponse.serializer()),
+        )
     }
 
     private companion object {

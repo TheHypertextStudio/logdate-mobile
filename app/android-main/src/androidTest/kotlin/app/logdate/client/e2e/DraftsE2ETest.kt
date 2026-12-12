@@ -234,7 +234,10 @@ class DraftsE2ETest {
         composeRule.waitUntil(timeoutMillis = 5_000) {
             activity.isFinishing
         }
-        assertTrue("Discard must delete the durable draft before navigation", fakeDraftRepository.currentDrafts.isEmpty())
+        assertTrue(
+            "Discard must delete the durable draft before navigation",
+            fakeDraftRepository.currentDrafts.isEmpty(),
+        )
         assertTrue("Discard must navigate out of the editor", activity.isFinishing)
     }
 

@@ -39,7 +39,10 @@ class IdentityAdoptionDeviceDecisionsPostgresTest {
             assertEquals(device, started.deviceKey)
             val saved = assertNotNull(repository.get(started.decisionId, operation, clock.now()))
             assertEquals(device, saved.deviceKey)
-            assertEquals(saved, PostgreSQLIdentityAdoptionDecisions(source).get(started.decisionId, operation, clock.now()))
+            assertEquals(
+                saved,
+                PostgreSQLIdentityAdoptionDecisions(source).get(started.decisionId, operation, clock.now()),
+            )
         }
 
     @Test
@@ -65,7 +68,9 @@ class IdentityAdoptionDeviceDecisionsPostgresTest {
             val another = EcKeySupport.generateKeyPair(EcCurve.P256)
             val wrong = sign(started.decisionId, proof.challenge, another)
             assertNull(service.authorize(operation, started.decisionId, proof, wrong))
-            assertNotNull(service.authorize(operation, started.decisionId, proof, sign(started.decisionId, proof.challenge)))
+            assertNotNull(
+                service.authorize(operation, started.decisionId, proof, sign(started.decisionId, proof.challenge)),
+            )
         }
 
     @Test
@@ -75,7 +80,9 @@ class IdentityAdoptionDeviceDecisionsPostgresTest {
             val challenge = "a".repeat(43)
             val saved = assertNotNull(repository.create(id, operation, challenge, clock.now(), device))
             assertEquals(saved, repository.create(id, operation, challenge, clock.now() + 3.seconds, device))
-            assertNull(repository.create(id, operation, challenge, clock.now(), device.copy(origin = "https://other.example")))
+            assertNull(
+                repository.create(id, operation, challenge, clock.now(), device.copy(origin = "https://other.example")),
+            )
             val another = key(EcKeySupport.generateKeyPair(EcCurve.P256))
             assertNull(repository.create(id, operation, challenge, clock.now(), another))
             assertEquals(device, assertNotNull(repository.get(id, operation, clock.now())).deviceKey)
@@ -135,7 +142,9 @@ class IdentityAdoptionDeviceDecisionsPostgresTest {
             val other = PasskeyTestAuthenticator().also { it.registerWith(web, foreign.id, "foreign") }
             val started = assertNotNull(service.begin(operation, device))
             val proof = PasskeyStepUpProof(started.options.challenge, other.assert(started.options.challenge))
-            assertNull(service.authorize(operation, started.decisionId, proof, sign(started.decisionId, proof.challenge)))
+            assertNull(
+                service.authorize(operation, started.decisionId, proof, sign(started.decisionId, proof.challenge)),
+            )
             assertNull(assertNotNull(repository.get(started.decisionId, operation, clock.now())).authorizedAt)
         }
 
@@ -155,7 +164,8 @@ class IdentityAdoptionDeviceDecisionsPostgresTest {
                     check(it.executeUpdate() == 1)
                 }
             }
-            val binding = IdentityAdoptionBinding(owner.id, requireNotNull(owner.did), "did:web:target.example", "device-a", 0)
+            val binding =
+                IdentityAdoptionBinding(owner.id, requireNotNull(owner.did), "did:web:target.example", "device-a", 0)
             val operation =
                 (
                     PostgreSQLIdentityAdoptionRepository(
@@ -185,7 +195,10 @@ class IdentityAdoptionDeviceDecisionsPostgresTest {
                 strictVerificationEnabled = true,
                 challengeRepository = PostgreSQLPasskeyChallengeRepository(),
             )
-        val passkey = PasskeyTestAuthenticator().also { runBlocking { it.registerWith(web, operation.binding.accountId, "synthetic") } }
+        val passkey =
+            PasskeyTestAuthenticator().also {
+                runBlocking { it.registerWith(web, operation.binding.accountId, "synthetic") }
+            }
         val service = IdentityAdoptionProofs(repository, IdentityAdoptionPasskeys(web), clock)
         val pair = EcKeySupport.generateKeyPair(EcCurve.P256)
         val device = key(pair)
@@ -196,7 +209,10 @@ class IdentityAdoptionDeviceDecisionsPostgresTest {
             signingKey: KeyPair = pair,
         ): String {
             val bytes = assertNotNull(IdentityAdoptionDeviceProof.message(operation, id, challenge, device))
-            return Base64.getUrlEncoder().withoutPadding().encodeToString(EcKeySupport.signSha256(signingKey.private, EcCurve.P256, bytes))
+            return Base64
+                .getUrlEncoder()
+                .withoutPadding()
+                .encodeToString(EcKeySupport.signSha256(signingKey.private, EcCurve.P256, bytes))
         }
     }
 
@@ -210,7 +226,10 @@ class IdentityAdoptionDeviceDecisionsPostgresTest {
                         it
                 }
             val bytes = byteArrayOf(4) + fixed(point.w.affineX) + fixed(point.w.affineY)
-            return IdentityAdoptionDeviceKey("https://cloud.example", Base64.getUrlEncoder().withoutPadding().encodeToString(bytes))
+            return IdentityAdoptionDeviceKey(
+                "https://cloud.example",
+                Base64.getUrlEncoder().withoutPadding().encodeToString(bytes),
+            )
         }
     }
 }

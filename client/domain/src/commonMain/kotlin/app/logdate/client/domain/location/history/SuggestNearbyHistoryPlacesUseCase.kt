@@ -37,7 +37,8 @@ class SuggestNearbyHistoryPlacesUseCase(
         currentCoroutineContext().ensureActive()
         return suggestions
             .filter {
-                it.name.isNotBlank() && !it.externalId.isNullOrBlank() && it.latitude in -90.0..90.0 && it.longitude in -180.0..180.0
+                it.name.isNotBlank() && !it.externalId.isNullOrBlank() && it.latitude in -90.0..90.0 &&
+                    it.longitude in -180.0..180.0
             }.distinctBy { it.externalId }
             .map { suggestion -> toCandidate(suggestion, existingPlaces) }
     }

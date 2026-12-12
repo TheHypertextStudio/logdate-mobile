@@ -85,7 +85,11 @@ internal class AssociationUploader(
             }
             val key = AssociationPendingKey.fromPendingId(pending.entityId)
             if (key == null) {
-                errors.add(retryCoordinator.recordUnparsableOutboxEntry(EntityType.ASSOCIATION, pending, "association key"))
+                errors
+                    .add(
+                        retryCoordinator
+                            .recordUnparsableOutboxEntry(EntityType.ASSOCIATION, pending, "association key"),
+                    )
                 return@forEach
             }
             val destination = journalRepository?.resolveJournalId(key.journalId) ?: key.journalId

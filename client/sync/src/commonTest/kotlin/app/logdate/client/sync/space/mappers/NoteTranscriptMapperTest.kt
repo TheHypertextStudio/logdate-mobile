@@ -128,9 +128,21 @@ class NoteTranscriptMapperTest {
                 Triple(TranscriptionStatus.PENDING, TranscriptDocument(), "pending"),
                 Triple(TranscriptionStatus.IN_PROGRESS, TranscriptDocument(), "inProgress"),
                 Triple(TranscriptionStatus.IN_PROGRESS, TranscriptDocument(segments = firstSegment), "inProgress"),
-                Triple(TranscriptionStatus.IN_PROGRESS, TranscriptDocument(status = TranscriptDocumentStatus.REFINING), "refining"),
-                Triple(TranscriptionStatus.COMPLETED, TranscriptDocument(status = TranscriptDocumentStatus.FINAL), "complete"),
-                Triple(TranscriptionStatus.FAILED, TranscriptDocument(status = TranscriptDocumentStatus.FAILED), "failed"),
+                Triple(
+                    TranscriptionStatus.IN_PROGRESS,
+                    TranscriptDocument(status = TranscriptDocumentStatus.REFINING),
+                    "refining",
+                ),
+                Triple(
+                    TranscriptionStatus.COMPLETED,
+                    TranscriptDocument(status = TranscriptDocumentStatus.FINAL),
+                    "complete",
+                ),
+                Triple(
+                    TranscriptionStatus.FAILED,
+                    TranscriptDocument(status = TranscriptDocumentStatus.FAILED),
+                    "failed",
+                ),
             )
 
         rows.forEach { (job, document, status) ->
@@ -175,7 +187,10 @@ class NoteTranscriptMapperTest {
         )
         assertEquals("2026-10-12T07:41:09.512Z", record["createdAt"]?.jsonPrimitive?.content)
         assertEquals("2026-10-13T21:02:00.000000001Z", record["updatedAt"]?.jsonPrimitive?.content)
-        assertEquals(fullDocument, mapper.fromRecord(mapper.rkeyOf(NoteTranscript(noteId, fullDocument)), record).document)
+        assertEquals(
+            fullDocument,
+            mapper.fromRecord(mapper.rkeyOf(NoteTranscript(noteId, fullDocument)), record).document,
+        )
     }
 
     @Test
@@ -244,7 +259,8 @@ class NoteTranscriptMapperTest {
     @Test
     fun `a confidence outside 0 to 1 is kept between 0 and 1000`() {
         mapOf(-0.1f to 0f, 1.01f to 1f).forEach { (confidence, stored) ->
-            val document = TranscriptDocument(segments = listOf(TranscriptSegment("a", "b", 0, 1, confidence = confidence)))
+            val document =
+                TranscriptDocument(segments = listOf(TranscriptSegment("a", "b", 0, 1, confidence = confidence)))
 
             assertEquals(stored, roundTrip(document).segments.single().confidence)
         }
@@ -253,10 +269,14 @@ class NoteTranscriptMapperTest {
     @Test
     fun `a confidence that isn't a number is refused without quoting the words`() {
         val words = listOf(TranscriptWord("secretword", "secretword", 5, 9, confidence = Float.NaN))
-        val document = TranscriptDocument(segments = listOf(TranscriptSegment("a", "private text", 0, 10, words = words)))
+        val document =
+            TranscriptDocument(segments = listOf(TranscriptSegment("a", "private text", 0, 10, words = words)))
 
         val failure = assertFailsWith<SpaceRecordMappingException> { mapper.toRecord(NoteTranscript(noteId, document)) }
-        val infinite = TranscriptDocument(segments = listOf(TranscriptSegment("a", "b", 0, 1, confidence = Float.POSITIVE_INFINITY)))
+        val infinite =
+            TranscriptDocument(
+                segments = listOf(TranscriptSegment("a", "b", 0, 1, confidence = Float.POSITIVE_INFINITY)),
+            )
 
         assertFalse("secretword" in failure.message.orEmpty())
         assertFailsWith<SpaceRecordMappingException> { mapper.toRecord(NoteTranscript(noteId, infinite)) }
@@ -264,7 +284,8 @@ class NoteTranscriptMapperTest {
 
     @Test
     fun `a speaker's color isn't stored`() {
-        val document = TranscriptDocument(speakers = listOf(TranscriptSpeaker("s1", "Speaker 1", colorToken = "tertiary")))
+        val document =
+            TranscriptDocument(speakers = listOf(TranscriptSpeaker("s1", "Speaker 1", colorToken = "tertiary")))
 
         assertNull(roundTrip(document).speakers.single().colorToken)
     }
@@ -326,9 +347,11 @@ class NoteTranscriptMapperTest {
                 "$noteId" to minimalRecord(),
                 "$noteId:$noteId" to JsonObject(minimalRecord() + ("status" to JsonPrimitive("paused"))),
                 "$noteId:$noteId" to JsonObject(minimalRecord() + ("blockId" to JsonPrimitive("b4"))),
-                "$noteId:$noteId" to JsonObject(minimalRecord() + ("revision" to JsonPrimitive(Int.MAX_VALUE.toLong() + 1))),
+                "$noteId:$noteId" to
+                    JsonObject(minimalRecord() + ("revision" to JsonPrimitive(Int.MAX_VALUE.toLong() + 1))),
                 "$otherNote:$otherNote" to minimalRecord(),
-                "$noteId:$noteId" to JsonObject(minimalRecord() + ("\$type" to JsonPrimitive("app.logdate.journal.entry"))),
+                "$noteId:$noteId" to
+                    JsonObject(minimalRecord() + ("\$type" to JsonPrimitive("app.logdate.journal.entry"))),
                 "$noteId:$noteId" to
                     JsonObject(
                         minimalRecord() +
@@ -362,7 +385,10 @@ class NoteTranscriptMapperTest {
         assertValidRecord(mapper.collection, record)
         val tooLong =
             mapper.toRecord(
-                NoteTranscript(noteId, TranscriptDocument(segments = listOf(TranscriptSegment("$longId!", "text", 0, 1)))),
+                NoteTranscript(
+                    noteId,
+                    TranscriptDocument(segments = listOf(TranscriptSegment("$longId!", "text", 0, 1))),
+                ),
             )
         assertEquals(listOf("segments[0].id: longer than 128 bytes"), lexiconIssues(mapper.collection, tooLong))
     }

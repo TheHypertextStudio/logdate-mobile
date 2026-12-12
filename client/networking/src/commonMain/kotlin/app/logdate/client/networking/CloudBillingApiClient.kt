@@ -95,7 +95,8 @@ class CloudBillingApiClient(
     override suspend fun startCheckout(
         accessToken: String,
         selection: CloudPlanSelection,
-    ): Result<BillingPage> = call { base -> httpClient.post("$base/billing/checkout") { bearer(accessToken).plan(selection) } }
+    ): Result<BillingPage> =
+        call { base -> httpClient.post("$base/billing/checkout") { bearer(accessToken).plan(selection) } }
 
     override suspend fun changePlan(
         accessToken: String,
@@ -147,7 +148,13 @@ class CloudBillingApiClient(
         val code =
             error?.code
                 // A server from before billing has no such route at all.
-                ?: if (status == HttpStatusCode.NotFound) CloudBillingException.UNAVAILABLE else CloudBillingException.UNKNOWN
+                ?: if (status ==
+                    HttpStatusCode.NotFound
+                ) {
+                    CloudBillingException.UNAVAILABLE
+                } else {
+                    CloudBillingException.UNKNOWN
+                }
         return CloudBillingException(code = code, status = status.value, details = error?.details.orEmpty())
     }
 }

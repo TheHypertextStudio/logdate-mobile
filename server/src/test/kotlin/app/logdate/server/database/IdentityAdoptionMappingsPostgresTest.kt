@@ -88,9 +88,11 @@ class IdentityAdoptionMappingsPostgresTest {
 
     @Test fun aChangedOrMissingSourceCannotBeClaimedByAPreviousDigest() =
         fixture {
-            val failure = assertFailsWith<IdentityAdoptionStagingException> { put(request.copy(sourceDigest = "0".repeat(64))) }
+            val failure =
+                assertFailsWith<IdentityAdoptionStagingException> { put(request.copy(sourceDigest = "0".repeat(64))) }
             assertEquals(IdentityAdoptionStagingFailure.SOURCE_CHANGED, failure.reason)
-            val missing = request.copy(source = request.source.copy(key = listOf(space, current.binding.sourceDid, "missing")))
+            val missing =
+                request.copy(source = request.source.copy(key = listOf(space, current.binding.sourceDid, "missing")))
             assertFailsWith<IdentityAdoptionStagingException> { put(missing) }
             assertEquals(0L, auth.countConsumed() - baselineConsumed)
             assertEquals(0L, count())
@@ -102,7 +104,8 @@ class IdentityAdoptionMappingsPostgresTest {
                 IdentityAdoptionTargetReference("missing", request.targets.single().digest),
                 request.targets.single().copy(digest = "0".repeat(64)),
             )) {
-                val failure = assertFailsWith<IdentityAdoptionStagingException> { put(request.copy(targets = listOf(target))) }
+                val failure =
+                    assertFailsWith<IdentityAdoptionStagingException> { put(request.copy(targets = listOf(target))) }
                 assertEquals(IdentityAdoptionStagingFailure.CONFLICT, failure.reason)
             }
             assertEquals(0L, count())
@@ -133,7 +136,10 @@ class IdentityAdoptionMappingsPostgresTest {
                 ),
             )
             current = owner.copy(revision = owner.revision + 1)
-            assertNull(auth.actions.issue(current, IdentityAdoptionAction.READ_STAGED, readDigest(request.source), auth.clock.now()))
+            assertNull(
+                auth.actions
+                    .issue(current, IdentityAdoptionAction.READ_STAGED, readDigest(request.source), auth.clock.now()),
+            )
             current = owner
             assertEquals(value, read())
         }
@@ -153,7 +159,10 @@ class IdentityAdoptionMappingsPostgresTest {
                         auth.clock.now(),
                     ) as IdentityAdoptionOutcome.Accepted
                 ).value
-            val ticket = assertNotNull(auth.actions.issue(current, IdentityAdoptionAction.STAGE_RECORDS, reuseDigest(), auth.clock.now()))
+            val ticket =
+                assertNotNull(
+                    auth.actions.issue(current, IdentityAdoptionAction.STAGE_RECORDS, reuseDigest(), auth.clock.now()),
+                )
             assertNotNull(
                 PostgreSQLIdentityAdoptionStaging(auth.source).reuse(
                     current,
@@ -174,7 +183,10 @@ class IdentityAdoptionMappingsPostgresTest {
     @Test fun sameSourceEvidenceCannotBeReboundToANewDispositionInTheSameGeneration() =
         fixture {
             assertNotNull(put())
-            val failure = assertFailsWith<IdentityAdoptionStagingException> { put(request.copy(media = listOf("not-verified-media"))) }
+            val failure =
+                assertFailsWith<IdentityAdoptionStagingException> {
+                    put(request.copy(media = listOf("not-verified-media")))
+                }
             assertEquals(IdentityAdoptionStagingFailure.CONFLICT, failure.reason)
             assertEquals(1L, count())
         }
@@ -191,7 +203,16 @@ class IdentityAdoptionMappingsPostgresTest {
                     ),
                 )
             val changed = request.copy(sourceDigest = "0".repeat(64))
-            val result = store.put(current, ticket, auth.actionSignature(ticket, current), changed, Long.MAX_VALUE, auth.clock.now())
+            val result =
+                store
+                    .put(
+                        current,
+                        ticket,
+                        auth.actionSignature(ticket, current),
+                        changed,
+                        Long.MAX_VALUE,
+                        auth.clock.now(),
+                    )
             assertNull(result)
             assertEquals(baselineConsumed, auth.countConsumed())
             assertEquals(0L, count())
@@ -250,7 +271,10 @@ class IdentityAdoptionMappingsPostgresTest {
             }
             assertEquals(0L, count())
             val targetBytes = recordCid(sealed("target")).second.size
-            assertEquals(before - original.storageBytes - targetBytes, spaces.storedBytes(current.binding.accountId.toJavaUUID()))
+            assertEquals(
+                before - original.storageBytes - targetBytes,
+                spaces.storedBytes(current.binding.accountId.toJavaUUID()),
+            )
         }
 
     private fun fixture(block: suspend Setup.() -> Unit) =
@@ -279,11 +303,16 @@ class IdentityAdoptionMappingsPostgresTest {
                 )
             authorize()
             val sourceDigest = stagingHash(recordCid(original.record).second)
-            val stage = IdentityAdoptionStagingRequest("note", original.seq, sourceDigest, sealed("target"), emptyList())
+            val stage =
+                IdentityAdoptionStagingRequest("note", original.seq, sourceDigest, sealed("target"), emptyList())
             val digest = prepareIdentityAdoptionRecord(stage).bodyDigest
-            val ticket = assertNotNull(actions.issue(operation, IdentityAdoptionAction.STAGE_RECORDS, digest, clock.now()))
+            val ticket =
+                assertNotNull(actions.issue(operation, IdentityAdoptionAction.STAGE_RECORDS, digest, clock.now()))
             val records = PostgreSQLIdentityAdoptionStaging(source)
-            val prepared = assertNotNull(records.put(operation, ticket, actionSignature(ticket), stage, Long.MAX_VALUE, clock.now()))
+            val prepared =
+                assertNotNull(
+                    records.put(operation, ticket, actionSignature(ticket), stage, Long.MAX_VALUE, clock.now()),
+                )
             val setup = Setup(this, spaces, space, countConsumed())
             setup.request =
                 setup.mapping(
@@ -328,7 +357,10 @@ class IdentityAdoptionMappingsPostgresTest {
                     emptyList(),
                 )
             val digest = prepareIdentityAdoptionRecord(stage).bodyDigest
-            val ticket = assertNotNull(auth.actions.issue(current, IdentityAdoptionAction.STAGE_RECORDS, digest, auth.clock.now()))
+            val ticket =
+                assertNotNull(
+                    auth.actions.issue(current, IdentityAdoptionAction.STAGE_RECORDS, digest, auth.clock.now()),
+                )
             val signature = auth.actionSignature(ticket, current)
             val records = PostgreSQLIdentityAdoptionStaging(auth.source)
             val staged = assertNotNull(records.put(current, ticket, signature, stage, Long.MAX_VALUE, auth.clock.now()))
@@ -346,7 +378,10 @@ class IdentityAdoptionMappingsPostgresTest {
             disposition: IdentityAdoptionDisposition,
             targets: List<IdentityAdoptionTargetReference>,
         ): IdentityAdoptionMappingRequest {
-            val page = assertNotNull(PostgreSQLIdentityAdoptionSourceInventory(auth.source).page(current, kind, now = auth.clock.now()))
+            val page =
+                assertNotNull(
+                    PostgreSQLIdentityAdoptionSourceInventory(auth.source).page(current, kind, now = auth.clock.now()),
+                )
             val item = page.items.single { it.key == key }
             return IdentityAdoptionMappingRequest(
                 IdentityAdoptionSourceReference(kind, key),
@@ -375,7 +410,8 @@ class IdentityAdoptionMappingsPostgresTest {
 
         suspend fun read(): IdentityAdoptionSourceMapping? {
             val digest = readDigest(request.source)
-            val ticket = assertNotNull(auth.actions.issue(current, IdentityAdoptionAction.READ_STAGED, digest, auth.clock.now()))
+            val ticket =
+                assertNotNull(auth.actions.issue(current, IdentityAdoptionAction.READ_STAGED, digest, auth.clock.now()))
             return store.read(current, ticket, auth.actionSignature(ticket, current), request.source, auth.clock.now())
         }
 

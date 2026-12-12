@@ -98,7 +98,11 @@ class IdentityAdoptionCurrentReceiptRoutesPostgresTest {
                 application {
                     install(ContentNegotiation) { json() }
                     if (scenario == Scenario.DISABLED_RUNTIME) {
-                        installServerKoin(true, adoptionRuntimeFactory = { _, _, _ -> null }, blueskyRuntimeFactory = { null })
+                        installServerKoin(
+                            true,
+                            adoptionRuntimeFactory = { _, _, _ -> null },
+                            blueskyRuntimeFactory = { null },
+                        )
                         getKoin().loadModules(
                             listOf(
                                 module {
@@ -122,7 +126,8 @@ class IdentityAdoptionCurrentReceiptRoutesPostgresTest {
                         }
                     }
                 }
-                val response = client.get("/api/v1/account/identity-adoption/current") { if (token != null) bearerAuth(token) }
+                val response =
+                    client.get("/api/v1/account/identity-adoption/current") { if (token != null) bearerAuth(token) }
                 if (scenario == Scenario.DISABLED_RUNTIME) {
                     assertEquals(HttpStatusCode.NotFound, client.post("/api/v1/account/identity-adoption/begin").status)
                 }

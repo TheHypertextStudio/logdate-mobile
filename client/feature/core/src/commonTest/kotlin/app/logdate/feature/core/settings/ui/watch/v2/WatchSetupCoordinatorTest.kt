@@ -21,7 +21,10 @@ class WatchSetupCoordinatorTest {
     fun `installed app is ready without prompting or opening Play`() =
         runTest {
             val manager = Manager(WatchConnectionState.Connected("Watch"))
-            assertEquals(listOf(WatchSetupState.Ready), DefaultWatchSetupCoordinator(manager) { true }.addToWatch().toList())
+            assertEquals(
+                listOf(WatchSetupState.Ready),
+                DefaultWatchSetupCoordinator(manager) { true }.addToWatch().toList(),
+            )
             assertEquals(0, manager.installCalls)
             assertEquals(0, manager.associationCalls)
         }
@@ -169,7 +172,12 @@ class WatchSetupCoordinatorTest {
         runTest {
             val manager = Manager(WatchConnectionState.AppUnknown("Watch", "watch-node"))
             val states = mutableListOf<WatchSetupState>()
-            val job = launch { DefaultWatchSetupCoordinator(manager) { true }.addAfterMissingConfirmation("watch-node").toList(states) }
+            val job =
+                launch {
+                    DefaultWatchSetupCoordinator(manager) { true }
+                        .addAfterMissingConfirmation("watch-node")
+                        .toList(states)
+                }
             runCurrent()
             assertEquals(listOf(WatchSetupState.OpeningPlayOnWatch, WatchSetupState.WaitingForInstall), states)
             manager.state.value = WatchConnectionState.Connected("Other", "other")

@@ -65,7 +65,10 @@ class WearVoiceMemoriesViewModel(
             }.combine(requested) { window, wanted ->
                 val notes = window.notes.sortedByDescending { it.creationTimestamp }
                 VoiceMemoriesUiState(
-                    memories = notes.take(window.limit).map { VoiceMemoryItem(it.uid, it.creationTimestamp, it.durationMs) },
+                    memories =
+                        notes.take(window.limit).map {
+                            VoiceMemoryItem(it.uid, it.creationTimestamp, it.durationMs)
+                        },
                     isLoaded = true,
                     hasMore = notes.size > window.limit,
                     isLoadingMore = wanted > window.limit,

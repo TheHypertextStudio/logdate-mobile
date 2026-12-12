@@ -83,7 +83,9 @@ class IdentityAdoptionRepositoryPostgresTest {
                 repository.transition(owner.id, operation.id, operation.revision, IdentityAdoptionPhase.CANCELED, now),
             )
             assertEquals(replacement, repository.get(owner.id, replacement.id))
-            assertFalse(PostgreSQLBlueskyAccountEnrollmentRepository(source).create(external("late"), passkey("late-key")))
+            assertFalse(
+                PostgreSQLBlueskyAccountEnrollmentRepository(source).create(external("late"), passkey("late-key")),
+            )
             assertNull(PostgreSQLPasskeyRepository().getPasskeyByCredentialId("late-key"))
         }
 
@@ -97,11 +99,17 @@ class IdentityAdoptionRepositoryPostgresTest {
                         .map { target ->
                             async(
                                 Dispatchers.IO,
-                            ) { PostgreSQLIdentityAdoptionRepository(source).begin(binding(owner).copy(targetDid = target), now) }
+                            ) {
+                                PostgreSQLIdentityAdoptionRepository(source)
+                                    .begin(binding(owner).copy(targetDid = target), now)
+                            }
                         }.awaitAll()
                 }
             assertEquals(1, results.count { it is IdentityAdoptionOutcome.Accepted<*> })
-            assertEquals(1, results.count { it == IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.ACTIVE_OPERATION) })
+            assertEquals(
+                1,
+                results.count { it == IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.ACTIVE_OPERATION) },
+            )
         }
 
     @Test
@@ -263,14 +271,18 @@ class IdentityAdoptionRepositoryPostgresTest {
             val operation = repository.listByAccountId(owner.id).single()
             assertEquals(false, operation.publicationAttempted)
             assertTrue(repository.markPublicationAttempted(operation.id))
-            assertEquals(true, PostgreSQLHostedPlcOperationRepository().listByAccountId(owner.id).single().publicationAttempted)
+            assertEquals(
+                true,
+                PostgreSQLHostedPlcOperationRepository().listByAccountId(owner.id).single().publicationAttempted,
+            )
             val failure =
                 assertFailsWith<java.sql.SQLException> {
                     source.blueskyTransaction {
-                        prepareStatement("UPDATE hosted_plc_operations SET publication_attempted = FALSE WHERE id = ?").use {
-                            it.setObject(1, operation.id.toJavaUUID())
-                            it.executeUpdate()
-                        }
+                        prepareStatement("UPDATE hosted_plc_operations SET publication_attempted = FALSE WHERE id = ?")
+                            .use {
+                                it.setObject(1, operation.id.toJavaUUID())
+                                it.executeUpdate()
+                            }
                     }
                 }
             assertEquals("23514", failure.sqlState)
@@ -296,7 +308,9 @@ class IdentityAdoptionRepositoryPostgresTest {
                     assertEquals(1, it.executeUpdate())
                 }
             }
-            assertIs<IdentityAdoptionOutcome.Accepted<*>>(PostgreSQLIdentityAdoptionRepository(source).begin(binding(owner), now))
+            assertIs<IdentityAdoptionOutcome.Accepted<*>>(
+                PostgreSQLIdentityAdoptionRepository(source).begin(binding(owner), now),
+            )
         }
 
     @Test
@@ -304,11 +318,13 @@ class IdentityAdoptionRepositoryPostgresTest {
         withBlueskyOAuthDatabase { source ->
             val owner = hosted(source)
             val repository = PostgreSQLIdentityAdoptionRepository(source)
-            val prepared = assertNotNull((repository.begin(binding(owner), now) as? IdentityAdoptionOutcome.Accepted)?.value)
+            val prepared =
+                assertNotNull((repository.begin(binding(owner), now) as? IdentityAdoptionOutcome.Accepted)?.value)
             val held =
                 assertNotNull(
                     (
-                        repository.transition(owner.id, prepared.id, prepared.revision, IdentityAdoptionPhase.FENCED, now)
+                        repository
+                            .transition(owner.id, prepared.id, prepared.revision, IdentityAdoptionPhase.FENCED, now)
                             as? IdentityAdoptionOutcome.Accepted
                     )?.value,
                 )
@@ -316,7 +332,14 @@ class IdentityAdoptionRepositoryPostgresTest {
             assertEquals(now + 120.seconds, held.leaseExpiresAt)
             assertEquals(
                 IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.STALE_REVISION),
-                repository.transition(owner.id, prepared.id, prepared.revision, IdentityAdoptionPhase.FENCED, now + 60.seconds),
+                repository
+                    .transition(
+                        owner.id,
+                        prepared.id,
+                        prepared.revision,
+                        IdentityAdoptionPhase.FENCED,
+                        now + 60.seconds,
+                    ),
             )
             val renewed =
                 assertNotNull(
@@ -336,7 +359,14 @@ class IdentityAdoptionRepositoryPostgresTest {
             assertEquals(owner, PostgreSQLAccountRepository().findById(owner.id))
             assertEquals(
                 IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.INVALID_TRANSITION),
-                repository.transition(owner.id, renewed.id, renewed.revision, IdentityAdoptionPhase.COMMITTED, now + 61.seconds),
+                repository
+                    .transition(
+                        owner.id,
+                        renewed.id,
+                        renewed.revision,
+                        IdentityAdoptionPhase.COMMITTED,
+                        now + 61.seconds,
+                    ),
             )
         }
 
@@ -345,7 +375,8 @@ class IdentityAdoptionRepositoryPostgresTest {
         withBlueskyOAuthDatabase { source ->
             val owner = hosted(source)
             val repository = PostgreSQLIdentityAdoptionRepository(source)
-            val prepared = assertNotNull((repository.begin(binding(owner), now) as? IdentityAdoptionOutcome.Accepted)?.value)
+            val prepared =
+                assertNotNull((repository.begin(binding(owner), now) as? IdentityAdoptionOutcome.Accepted)?.value)
             source.blueskyTransaction {
                 prepareStatement("UPDATE identity_adoption_operations SET phase = 'VERIFIED' WHERE id = ?").use {
                     it.setString(1, prepared.id)
@@ -354,13 +385,23 @@ class IdentityAdoptionRepositoryPostgresTest {
             }
             assertEquals(
                 IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.LEASE_EXPIRED),
-                repository.transition(owner.id, prepared.id, prepared.revision, IdentityAdoptionPhase.FENCED, now + 120.seconds),
+                repository
+                    .transition(
+                        owner.id,
+                        prepared.id,
+                        prepared.revision,
+                        IdentityAdoptionPhase.FENCED,
+                        now + 120.seconds,
+                    ),
             )
             val expired = assertNotNull(repository.get(owner.id, prepared.id))
             assertEquals(IdentityAdoptionPhase.PREPARING, expired.phase)
             assertEquals(2L, expired.revision)
             assertEquals(owner, PostgreSQLAccountRepository().findById(owner.id))
-            assertFalse(PostgreSQLBlueskyAccountEnrollmentRepository(source).create(external("expired"), passkey("expired-key")))
+            assertFalse(
+                PostgreSQLBlueskyAccountEnrollmentRepository(source)
+                    .create(external("expired"), passkey("expired-key")),
+            )
         }
 
     @Test
@@ -368,7 +409,8 @@ class IdentityAdoptionRepositoryPostgresTest {
         withBlueskyOAuthDatabase { source ->
             val owner = hosted(source)
             val repository = PostgreSQLIdentityAdoptionRepository(source)
-            val prepared = assertNotNull((repository.begin(binding(owner), now) as? IdentityAdoptionOutcome.Accepted)?.value)
+            val prepared =
+                assertNotNull((repository.begin(binding(owner), now) as? IdentityAdoptionOutcome.Accepted)?.value)
             source.blueskyTransaction {
                 prepareStatement(
                     "UPDATE accounts SET identity_epoch = 1, identity_kind = 'external', " +
@@ -397,7 +439,10 @@ class IdentityAdoptionRepositoryPostgresTest {
             assertTrue(history.markPublicationAttempted(operation.id))
             assertTrue(PostgreSQLAccountRepository().deleteAccount(owner.id))
             assertTrue(history.listByAccountId(owner.id).isEmpty())
-            assertEquals(true, PostgreSQLHostedPlcOperationRepository().hasPublicationAttempt(requireNotNull(owner.did)))
+            assertEquals(
+                true,
+                PostgreSQLHostedPlcOperationRepository().hasPublicationAttempt(requireNotNull(owner.did)),
+            )
             for (sql in listOf(
                 "DELETE FROM identity_publication_attempts WHERE did = ?",
                 "UPDATE identity_publication_attempts SET attempted_at = CURRENT_TIMESTAMP WHERE did = ?",
@@ -445,7 +490,8 @@ class IdentityAdoptionRepositoryPostgresTest {
         return assertNotNull(PostgreSQLAccountRepository().findById(account.id))
     }
 
-    private fun binding(account: Account) = IdentityAdoptionBinding(account.id, requireNotNull(account.did), TARGET_DID, "device-a", 0)
+    private fun binding(account: Account) =
+        IdentityAdoptionBinding(account.id, requireNotNull(account.did), TARGET_DID, "device-a", 0)
 
     private fun external(name: String) =
         Account(

@@ -15,7 +15,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class BackgroundMarkerTest {
-    private val featureFlags = mockk<FeatureFlagStore> { coEvery { isEnabled(FeatureFlag.WATCH_EXPERIENCE_V2) } returns true }
+    private val featureFlags =
+        mockk<FeatureFlagStore> { coEvery { isEnabled(FeatureFlag.WATCH_EXPERIENCE_V2) } returns true }
     private val marks = FakeMarkedMomentDao()
     private val haptics = RecordedHaptics()
     private val marker =

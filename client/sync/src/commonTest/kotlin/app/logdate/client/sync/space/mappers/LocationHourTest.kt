@@ -15,8 +15,14 @@ class LocationHourTest {
     /** A record lists a deleted id without the time of the sample, so a hour read from records has none for its deleted entries. */
     private fun LocationHour.forgettingDeletedTimes() =
         copy(
-            samples = samples.map { if (it.deleted) it.copy(at = hourStart) else it }.sortedWith(LocationHour.sampleOrder),
-            transitions = transitions.map { if (it.deleted) it.copy(at = hourStart) else it }.sortedWith(LocationHour.transitionOrder),
+            samples =
+                samples
+                    .map { if (it.deleted) it.copy(at = hourStart) else it }
+                    .sortedWith(LocationHour.sampleOrder),
+            transitions =
+                transitions
+                    .map { if (it.deleted) it.copy(at = hourStart) else it }
+                    .sortedWith(LocationHour.transitionOrder),
         )
 
     @Test
@@ -48,7 +54,9 @@ class LocationHourTest {
         assertFailsWith<SpaceRecordMappingException> {
             LocationHour(TEST_DEVICE, TEST_HOUR, listOf(HourSample("b", TEST_HOUR), HourSample("a", TEST_HOUR)))
         }
-        assertFailsWith<SpaceRecordMappingException> { LocationHour(TEST_DEVICE, Instant.parse("2026-10-19T14:30:00Z")) }
+        assertFailsWith<SpaceRecordMappingException> {
+            LocationHour(TEST_DEVICE, Instant.parse("2026-10-19T14:30:00Z"))
+        }
     }
 
     @Test
@@ -144,7 +152,8 @@ class LocationHourTest {
                 .observations
                 .single()
                 .id
-        val deletedLater = hour.copy(samples = hour.samples.map { if (it.id == inSecondPart) it.copy(observation = null) else it })
+        val deletedLater =
+            hour.copy(samples = hour.samples.map { if (it.id == inSecondPart) it.copy(observation = null) else it })
 
         val joined = LocationHour.of(listOf(hour.parts()[0], deletedLater.parts()[1]))
 

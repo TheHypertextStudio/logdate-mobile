@@ -56,7 +56,8 @@ class DiagnosticReportGatewayTest {
                 )
             try {
                 val gateway = DiagnosticReportGateway(client, config, sessions, accounts)
-                val result = gateway.send(UploadScope("test-account-id", origin), SyncDiagnosticReport(Uuid.random().toString()))
+                val result =
+                    gateway.send(UploadScope("test-account-id", origin), SyncDiagnosticReport(Uuid.random().toString()))
                 assertEquals(DiagnosticDelivery.ACCEPTED, result)
                 assertEquals(1, refreshes)
                 assertEquals(2, ids.distinct().size)
@@ -74,7 +75,8 @@ class DiagnosticReportGatewayTest {
             var requests = 0
             val accounts =
                 object : CloudAccountRepository by FakeCloudAccountRepository(), CloudRequestLocationProvider {
-                    override fun captureLocation() = CloudRequestLocation("https://b.invalid", "https://b.invalid/api/v1")
+                    override fun captureLocation() =
+                        CloudRequestLocation("https://b.invalid", "https://b.invalid/api/v1")
 
                     override fun isCurrentOrigin(origin: String) = origin == config.getCurrentBackendUrl()
                 }

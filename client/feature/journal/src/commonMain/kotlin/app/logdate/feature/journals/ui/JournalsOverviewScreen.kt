@@ -173,7 +173,12 @@ private fun SuggestionCard(
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
             Text(
-                text = pluralStringResource(Res.plurals.journal_suggestion_reason, suggestion.noteCount, suggestion.noteCount),
+                text =
+                    pluralStringResource(
+                        Res.plurals.journal_suggestion_reason,
+                        suggestion.noteCount,
+                        suggestion.noteCount,
+                    ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f),
             )

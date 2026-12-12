@@ -158,7 +158,8 @@ internal class SpaceDevice(
     private val file = Files.createTempFile("personal-space-device", ".db")
     val database = getRoomDatabase(Room.databaseBuilder<LogDateDatabase>(file.toString()))
     private val config = DefaultLogDateConfigRepository(initialBackendUrl = account.origin)
-    private val ownerProvider = mockk<CanonicalOwnerProvider> { coEvery { getCanonicalOwnerId() } returns account.owner }
+    private val ownerProvider =
+        mockk<CanonicalOwnerProvider> { coEvery { getCanonicalOwnerId() } returns account.owner }
     val metadata = DatabaseSyncMetadataService(database.syncMetadataDao(), config, ownerProvider)
     private val transactions = RoomSyncTransactionManager(database)
     val inbox =
@@ -242,7 +243,11 @@ internal class SpaceDevice(
                         val request = chain.request()
                         if ("/xrpc/" in request.url.encodedPath) spaceRequests++
                         val wait = refuseWithRetryAfter
-                        if (wait == null || "/xrpc/" !in request.url.encodedPath) return@Interceptor chain.proceed(request)
+                        if (wait == null ||
+                            "/xrpc/" !in request.url.encodedPath
+                        ) {
+                            return@Interceptor chain.proceed(request)
+                        }
                         Response
                             .Builder()
                             .request(request)
@@ -310,7 +315,10 @@ internal class SpaceDevice(
             noteConflictResolver = noteResolver,
             conflictStore = conflicts,
             deadLetterStore = mockk(relaxed = true),
-            retryScheduleStore = mockk<SyncRetryScheduleStore>(relaxed = true) { coEvery { nextAttemptAt(any(), any()) } returns null },
+            retryScheduleStore =
+                mockk<SyncRetryScheduleStore>(relaxed = true) {
+                    coEvery { nextAttemptAt(any(), any()) } returns null
+                },
             syncMetadataService = metadata,
             transactionManager = transactions,
             dataUsagePolicy = UnrestrictedData,

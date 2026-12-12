@@ -112,9 +112,22 @@ fun ImmersiveEditorLayout(
         val secondaryPaneAvailable = bookLayout != null || containerWidth >= 1000.dp
         val focusPaneWidth =
             bookLayout?.leftPane?.width
-                ?: if (secondaryPaneAvailable && focus is EditorFocus.Recording) minOf(containerWidth, 1200.dp) / 1.7f else containerWidth
+                ?: if (secondaryPaneAvailable &&
+                    focus is EditorFocus.Recording
+                ) {
+                    minOf(containerWidth, 1200.dp) / 1.7f
+                } else {
+                    containerWidth
+                }
         val presentation =
-            editorFocusPresentation(focus, focusPaneWidth, secondaryPaneAvailable, keyboardVisible, hasJournalSelection, entryLocked)
+            editorFocusPresentation(
+                focus,
+                focusPaneWidth,
+                secondaryPaneAvailable,
+                keyboardVisible,
+                hasJournalSelection,
+                entryLocked,
+            )
         val contextControlsVisible = presentation.showJournalContext
         val hasSeparatingHinge = foldableLayoutInfo.hinge?.isSeparating == true
         val maxEditorWidth =
@@ -154,7 +167,8 @@ fun ImmersiveEditorLayout(
                             if (isImmersiveBlockActive) {
                                 Modifier
                             } else {
-                                Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                                Modifier
+                                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                             },
                         ).padding(top = topOffset)
                         .consumeWindowInsets(PaddingValues(top = topOffset))
@@ -204,9 +218,20 @@ fun ImmersiveEditorLayout(
                                         modifier =
                                             (
                                                 if (bookLayout != null) {
-                                                    Modifier.width((bookLayout.leftPane.width - horizontalPadding).coerceAtLeast(0.dp))
+                                                    Modifier
+                                                        .width(
+                                                            (bookLayout.leftPane.width - horizontalPadding)
+                                                                .coerceAtLeast(0.dp),
+                                                        )
                                                 } else if (presentation.showSecondaryContext) {
-                                                    Modifier.width((minOf(containerWidth, maxEditorWidth) - horizontalPadding * 2) / 1.7f)
+                                                    Modifier
+                                                        .width(
+                                                            (
+                                                                minOf(containerWidth, maxEditorWidth) -
+                                                                    horizontalPadding * 2
+                                                            ) /
+                                                                1.7f,
+                                                        )
                                                 } else {
                                                     Modifier.fillMaxWidth()
                                                 }
@@ -243,7 +268,9 @@ fun ImmersiveEditorLayout(
                     Modifier
                         .fillMaxWidth()
                         .align(Alignment.TopStart)
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+                        .windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                        ),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 topBarContent()

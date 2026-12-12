@@ -32,7 +32,8 @@ class EmailVerificationOutcomeMappingTest {
     fun `conflict completion carries the human message onto the outcome`() {
         val outcome =
             mapCompletionToOutcome(
-                EmailVerificationCompletion.Conflict(message = "This email is already attached to another LogDate account."),
+                EmailVerificationCompletion
+                    .Conflict(message = "This email is already attached to another LogDate account."),
             )
 
         val conflict = assertIs<EmailVerificationOutcome.Conflict>(outcome)

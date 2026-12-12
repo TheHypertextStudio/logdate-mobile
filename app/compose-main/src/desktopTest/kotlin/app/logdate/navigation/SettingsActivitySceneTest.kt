@@ -99,7 +99,12 @@ class SettingsActivitySceneTest {
                         backStack = listOf(HomeRoute, SettingsRoute()),
                         onBack = {},
                         sceneStrategies =
-                            listOf(SettingsActivitySceneStrategy<NavKey>(supportsDualPane = { false }, foldableSplitLayout = { book })),
+                            listOf(
+                                SettingsActivitySceneStrategy<NavKey>(
+                                    supportsDualPane = { false },
+                                    foldableSplitLayout = { book },
+                                ),
+                            ),
                         entryProvider =
                             entryProvider {
                                 taggedEntry<HomeRoute> { Box(Modifier.testTag("home")) }
@@ -107,7 +112,9 @@ class SettingsActivitySceneTest {
                                     ActivityPresentation.SettingsRoot.asMetadata() +
                                         (
                                             SETTINGS_CATEGORIES_METADATA_KEY to
-                                                SettingsActivityCategories { Box(Modifier.fillMaxSize().testTag("categories")) }
+                                                SettingsActivityCategories {
+                                                    Box(Modifier.fillMaxSize().testTag("categories"))
+                                                }
                                         ),
                                 ) {
                                     Box(Modifier.fillMaxSize().testTag("overview"))
@@ -142,7 +149,16 @@ class SettingsActivitySceneTest {
         width: Int,
         directLink: Boolean,
     ) = runDesktopComposeUiTest(width = width, height = 800) {
-        val stack = if (directLink) listOf(AccountSettingsRoute) else listOf(HomeRoute, SettingsRoute(), AccountSettingsRoute)
+        val stack =
+            if (directLink) {
+                listOf(AccountSettingsRoute)
+            } else {
+                listOf(
+                    HomeRoute,
+                    SettingsRoute(),
+                    AccountSettingsRoute,
+                )
+            }
         setContent {
             LogDateTheme {
                 NavDisplay(

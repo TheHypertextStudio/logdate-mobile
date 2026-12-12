@@ -30,7 +30,10 @@ class EditorFocusPresentationTest {
     fun `recording owner takes precedence over another selected block`() {
         val text = TextBlockUiState()
         val audio = AudioBlockUiState(captureState = AudioCaptureState.Recording())
-        assertEquals(EditorFocus.Recording(audio.id), EditorState(blocks = listOf(text, audio), expandedBlockId = text.id).editorFocus())
+        assertEquals(
+            EditorFocus.Recording(audio.id),
+            EditorState(blocks = listOf(text, audio), expandedBlockId = text.id).editorFocus(),
+        )
     }
 
     @Test
@@ -45,7 +48,10 @@ class EditorFocusPresentationTest {
         val audio = AudioBlockUiState(captureState = AudioCaptureState.Stopping())
         assertEquals(EditorFocus.Recording(audio.id), EditorState(blocks = listOf(audio)).editorFocus())
         val ready = audio.copy(captureState = AudioCaptureState.Ready("file:///memory.m4a", 5000))
-        assertEquals(EditorFocus.Editing(audio.id), EditorState(blocks = listOf(ready), expandedBlockId = audio.id).editorFocus())
+        assertEquals(
+            EditorFocus.Editing(audio.id),
+            EditorState(blocks = listOf(ready), expandedBlockId = audio.id).editorFocus(),
+        )
     }
 
     @Test

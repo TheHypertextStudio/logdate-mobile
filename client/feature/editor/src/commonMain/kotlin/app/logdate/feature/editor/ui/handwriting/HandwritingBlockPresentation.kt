@@ -91,7 +91,8 @@ internal fun rememberHandwritingBlockPresentations(
                                 context = state.blocks.filter { it.id != block.id },
                                 onEditHistory = { edit -> onHistoryChanged(edit(history)) },
                                 focusProgress = focusProgress,
-                                contextAvailable = contextAvailable && rememberFoldableLayoutInfo().hinge?.isSeparating != true,
+                                contextAvailable =
+                                    contextAvailable && rememberFoldableLayoutInfo().hinge?.isSeparating != true,
                                 editable = !state.isReadOnly(block.id) && !state.isEditingLocked,
                                 paperColor = lerp(inlinePaper, focusedPaper, focusProgress),
                                 adaptInkToPaper = adaptToTheme,

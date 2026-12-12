@@ -17,4 +17,5 @@ internal val LocalEditorTextInputSession = compositionLocalOf<EditorTextInputSes
 internal fun editorTextInputSession(
     viewModel: EntryEditorViewModel,
     renderedRevision: Long,
-): EditorTextInputSession = EditorTextInputSession(renderedRevision, viewModel.textInputRuntimeId, viewModel::commitTextInput)
+): EditorTextInputSession =
+    EditorTextInputSession(renderedRevision, viewModel.textInputRuntimeId, viewModel::commitTextInput)

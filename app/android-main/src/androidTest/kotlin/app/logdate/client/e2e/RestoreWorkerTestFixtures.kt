@@ -47,7 +47,8 @@ internal fun installRestoreWorkerTestBindings(
                 mockk {
                     every { backendUrl } returns MutableStateFlow(restoreWorkerTestScope.serverOrigin)
                     every { apiVersion } returns MutableStateFlow("v1")
-                    every { serverDescriptor } returns MutableStateFlow<app.logdate.shared.model.ServerDescriptor?>(null)
+                    every { serverDescriptor } returns
+                        MutableStateFlow<app.logdate.shared.model.ServerDescriptor?>(null)
                     every { getCurrentBackendUrl() } returns restoreWorkerTestScope.serverOrigin
                 }
             }

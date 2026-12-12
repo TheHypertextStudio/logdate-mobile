@@ -94,7 +94,9 @@ fun StepPrimaryButton(
     ) {
         Box(contentAlignment = Alignment.Center) {
             // A step that changes what its button does fades the words across instead of swapping them.
-            ContentSwap(targetState = text, contentAlignment = Alignment.Center, label = "StepPrimaryButtonLabel") { label ->
+            ContentSwap(targetState = text, contentAlignment = Alignment.Center, label = "StepPrimaryButtonLabel") {
+                label,
+                ->
                 Text(
                     text = label,
                     style = ButtonDefaults.textStyleFor(height),
@@ -138,7 +140,9 @@ fun StepSecondaryButton(
                 ButtonDefaults.textButtonColors()
             },
     ) {
-        ContentSwap(targetState = text, contentAlignment = Alignment.Center, label = "StepSecondaryButtonLabel") { label ->
+        ContentSwap(targetState = text, contentAlignment = Alignment.Center, label = "StepSecondaryButtonLabel") {
+            label,
+            ->
             Text(
                 text = label,
                 style = if (quiet) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,

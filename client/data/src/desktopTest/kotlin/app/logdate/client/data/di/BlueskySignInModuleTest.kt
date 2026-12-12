@@ -84,7 +84,8 @@ class BlueskySignInModuleTest {
             val delegateManager = DefaultPasskeyAccountRepositoryTest.FakePasskeyManager()
             val manager =
                 object : PasskeyManager by delegateManager {
-                    override suspend fun getCapabilities() = delegateManager.getCapabilities().copy(isSupported = passkeySupported)
+                    override suspend fun getCapabilities() =
+                        delegateManager.getCapabilities().copy(isSupported = passkeySupported)
                 }
             val passkeys =
                 DefaultPasskeyAccountRepository(
@@ -153,7 +154,11 @@ class BlueskySignInModuleTest {
                 flags.value = true
                 assertTrue(flow.isAvailable())
                 assertEquals("https://bsky.example/authorize", flow.start("alice.test").getOrThrow())
-                assertTrue(app.koin.get<BlueskySignInRepository>().resume("${BlueskyBrowserReturn.URL}?attempt=${"a".repeat(43)}"))
+                assertTrue(
+                    app.koin
+                        .get<BlueskySignInRepository>()
+                        .resume("${BlueskyBrowserReturn.URL}?attempt=${"a".repeat(43)}"),
+                )
                 assertIs<BlueskySignInState.AccountDetails>(flow.state.value)
                 assertEquals(2, requests)
                 passkeySupported = false

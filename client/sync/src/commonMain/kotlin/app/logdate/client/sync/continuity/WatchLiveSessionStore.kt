@@ -48,7 +48,8 @@ class WatchLiveSessionStore(
             mutableSession.value = null
             return null
         }
-        return value.copy(elapsedMs = value.state.elapsedMs + if (value.state.phase == RecordingPhase.RECORDING) age else 0)
+        return value
+            .copy(elapsedMs = value.state.elapsedMs + if (value.state.phase == RecordingPhase.RECORDING) age else 0)
     }
 
     fun clear() {

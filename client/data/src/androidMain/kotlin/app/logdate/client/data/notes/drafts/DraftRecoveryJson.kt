@@ -26,7 +26,9 @@ internal fun patchDraftRecoveryJson(
         return JsonObject(fields)
     }
     if (raw is JsonArray && expected is JsonArray && replacement is JsonArray) {
-        require(raw.size == expected.size && expected.size == replacement.size) { "Recovery cannot change draft record order" }
+        require(raw.size == expected.size && expected.size == replacement.size) {
+            "Recovery cannot change draft record order"
+        }
         return JsonArray(
             expected.indices.map { index ->
                 val before = expected[index]

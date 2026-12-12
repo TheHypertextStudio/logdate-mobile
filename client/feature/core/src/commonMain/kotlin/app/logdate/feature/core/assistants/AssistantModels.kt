@@ -60,7 +60,11 @@ data class AssistantAccessSelection(
     ): AssistantAccessSelection =
         when {
             capability == AssistantCapability.READ_MEMORIES && enabled -> {
-                copy(capabilities = capabilities + capability, journalIds = availableJournalIds.toSet(), includeUnfiled = true)
+                copy(
+                    capabilities = capabilities + capability,
+                    journalIds = availableJournalIds.toSet(),
+                    includeUnfiled = true,
+                )
             }
 
             capability == AssistantCapability.READ_MEMORIES -> {
@@ -82,7 +86,11 @@ data class AssistantAccessSelection(
         includeUnfiled: Boolean,
     ): AssistantAccessSelection =
         if (journalIds.isEmpty() && !includeUnfiled) {
-            copy(capabilities = capabilities - AssistantCapability.READ_MEMORIES, journalIds = emptySet(), includeUnfiled = false)
+            copy(
+                capabilities = capabilities - AssistantCapability.READ_MEMORIES,
+                journalIds = emptySet(),
+                includeUnfiled = false,
+            )
         } else {
             copy(journalIds = journalIds.toSet(), includeUnfiled = includeUnfiled)
         }

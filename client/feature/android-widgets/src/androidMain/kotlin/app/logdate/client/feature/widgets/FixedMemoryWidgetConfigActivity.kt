@@ -191,7 +191,10 @@ private fun FixedMemorySetup(
                                     shape = RoundedCornerShape(28.dp),
                                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                                 ) {
-                                    Text(stringResource(R.string.widget_config_fixed_memory_empty), modifier = Modifier.padding(16.dp))
+                                    Text(
+                                        stringResource(R.string.widget_config_fixed_memory_empty),
+                                        modifier = Modifier.padding(16.dp),
+                                    )
                                 }
                             }
                         }
@@ -205,7 +208,9 @@ private fun FixedMemorySetup(
                                         TextField(
                                             value = state.query,
                                             onValueChange = onSearch,
-                                            placeholder = { Text(stringResource(R.string.widget_config_fixed_memory_search)) },
+                                            placeholder = {
+                                                Text(stringResource(R.string.widget_config_fixed_memory_search))
+                                            },
                                             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                                             singleLine = true,
                                             shape = RoundedCornerShape(28.dp),
@@ -241,7 +246,9 @@ private fun FixedMemorySetup(
                                         val thumbnail by produceState<ImageBitmap?>(null, content.imageUri) {
                                             value =
                                                 content.imageUri?.let { uri ->
-                                                    withContext(Dispatchers.IO) { loadScaledThumbnail(context, uri)?.asImageBitmap() }
+                                                    withContext(Dispatchers.IO) {
+                                                        loadScaledThumbnail(context, uri)?.asImageBitmap()
+                                                    }
                                                 }
                                         }
                                         WidgetSetupChoice(
@@ -263,7 +270,10 @@ private fun FixedMemorySetup(
                                                             bitmap = loadedThumbnail,
                                                             contentDescription = null,
                                                             contentScale = ContentScale.Crop,
-                                                            modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)),
+                                                            modifier =
+                                                                Modifier
+                                                                    .size(52.dp)
+                                                                    .clip(RoundedCornerShape(14.dp)),
                                                         )
                                                     } else {
                                                         val icon =
@@ -280,13 +290,19 @@ private fun FixedMemorySetup(
                                                     }
                                                 }
                                                 Column(Modifier.weight(1f)) {
-                                                    Text(content.summary.ifBlank { rowTranscript ?: content.dateIso }, maxLines = 2)
+                                                    Text(
+                                                        content.summary.ifBlank { rowTranscript ?: content.dateIso },
+                                                        maxLines = 2,
+                                                    )
                                                     Text(
                                                         LocalDate.parse(content.dateIso).formatForDisplay(context),
                                                         style = MaterialTheme.typography.bodySmall,
                                                     )
                                                 }
-                                                Presence(visible = selected?.note?.uid == note.uid, axis = PresenceAxis.Horizontal) {
+                                                Presence(
+                                                    visible = selected?.note?.uid == note.uid,
+                                                    axis = PresenceAxis.Horizontal,
+                                                ) {
                                                     Icon(Icons.Rounded.CheckCircle, contentDescription = null)
                                                 }
                                             }

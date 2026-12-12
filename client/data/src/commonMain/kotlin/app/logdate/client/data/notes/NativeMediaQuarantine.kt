@@ -42,13 +42,19 @@ class NativeMediaQuarantine(
                     journal.coverImageUri?.let { replacement(journal.id, it, quarantine) }
                 }
             transactions.withTransaction {
-                images.forEach { (uid, previous, next) -> database.imageNoteDao().updateContentUriIfUnchanged(uid, previous, next) }
+                images.forEach { (uid, previous, next) ->
+                    database.imageNoteDao().updateContentUriIfUnchanged(uid, previous, next)
+                }
                 audio.forEach { (uid, previous, next) ->
                     database.audioNoteDao().updateContentUriIfUnchanged(uid, previous, next)
                     transcriptions.rebindMediaReference(uid, previous, next)
                 }
-                videos.forEach { (uid, previous, next) -> database.videoNoteDao().updateContentUriIfUnchanged(uid, previous, next) }
-                covers.forEach { (id, previous, next) -> database.journalDao().updateCoverImageUriIfUnchanged(id, previous, next) }
+                videos.forEach { (uid, previous, next) ->
+                    database.videoNoteDao().updateContentUriIfUnchanged(uid, previous, next)
+                }
+                covers.forEach { (id, previous, next) ->
+                    database.journalDao().updateCoverImageUriIfUnchanged(id, previous, next)
+                }
                 check(isCurrent()) { "Native media delivery changed" }
             }
             drafts.run(isCurrent, quarantine)
@@ -110,11 +116,26 @@ internal suspend fun quarantineNativeDraft(
     val blocks =
         draft.blocks.map { block ->
             when (block) {
-                is SerializableImageBlock -> block.copy(uri = repair(block.uri))
-                is SerializableVideoBlock -> block.copy(uri = repair(block.uri), thumbnailUri = repair(block.thumbnailUri))
-                is SerializableAudioBlock -> block.copy(uri = repair(block.uri))
-                is SerializableCameraBlock -> block.copy(uri = repair(block.uri))
-                else -> block
+                is SerializableImageBlock -> {
+                    block.copy(uri = repair(block.uri))
+                }
+
+                is SerializableVideoBlock -> {
+                    block
+                        .copy(uri = repair(block.uri), thumbnailUri = repair(block.thumbnailUri))
+                }
+
+                is SerializableAudioBlock -> {
+                    block.copy(uri = repair(block.uri))
+                }
+
+                is SerializableCameraBlock -> {
+                    block.copy(uri = repair(block.uri))
+                }
+
+                else -> {
+                    block
+                }
             }
         }
     return draft.copy(blocks = blocks)

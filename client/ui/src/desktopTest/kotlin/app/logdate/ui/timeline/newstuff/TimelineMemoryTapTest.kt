@@ -41,9 +41,29 @@ class TimelineMemoryTapTest {
             val at = Instant.fromEpochMilliseconds(0)
             val moment =
                 when (kind) {
-                    "video" -> MomentUiState("video", "", media = listOf(MomentMediaUiState("file:///video.mp4", true, id)))
-                    "audio" -> MomentUiState("audio", "", audio = MomentAudioUiState("file:///voice.m4a", 4000, "Retained recording", id))
-                    else -> MomentUiState("ink", "", handwriting = listOf(HandwritingNoteUiState(id, HandwritingDocument(), at)))
+                    "video" -> {
+                        MomentUiState(
+                            "video",
+                            "",
+                            media = listOf(MomentMediaUiState("file:///video.mp4", true, id)),
+                        )
+                    }
+
+                    "audio" -> {
+                        MomentUiState(
+                            "audio",
+                            "",
+                            audio = MomentAudioUiState("file:///voice.m4a", 4000, "Retained recording", id),
+                        )
+                    }
+
+                    else -> {
+                        MomentUiState(
+                            "ink",
+                            "",
+                            handwriting = listOf(HandwritingNoteUiState(id, HandwritingDocument(), at)),
+                        )
+                    }
                 }
             val day = mutableStateOf(TimelineDayUiState(summary = "", moments = listOf(moment)))
             val shown = mutableStateOf(true)
@@ -89,7 +109,9 @@ class TimelineMemoryTapTest {
             var plays = 0
             var opens = 0
             setContent {
-                CompositionLocalProvider(LocalAudioPlaybackState provides AudioPlaybackState(play = { _, _, _ -> plays++ })) {
+                CompositionLocalProvider(
+                    LocalAudioPlaybackState provides AudioPlaybackState(play = { _, _, _ -> plays++ }),
+                ) {
                     LogDateTheme(dynamicColor = false) {
                         TimelineDayListItem(
                             TimelineDayUiState(

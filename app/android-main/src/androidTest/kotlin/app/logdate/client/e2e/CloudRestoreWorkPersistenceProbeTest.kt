@@ -78,7 +78,11 @@ class CloudRestoreWorkPersistenceProbeTest {
         CloudRestoreScheduler(context, sessions).enqueueRestore()
         val request = awaitSinglePending(workManager, expectedName)
         assertEquals(WorkInfo.State.ENQUEUED, request.state, "Offline work must remain queued")
-        assertEquals(NetworkType.CONNECTED, request.constraints.requiredNetworkType, "Metered networks must remain eligible")
+        assertEquals(
+            NetworkType.CONNECTED,
+            request.constraints.requiredNetworkType,
+            "Metered networks must remain eligible",
+        )
         assertTrue(request.constraints.requiresStorageNotLow(), "Cloud archive download must wait for usable storage")
         workNameFile.writeText(expectedName)
         workIdFile.writeText(request.id.toString())
@@ -91,8 +95,12 @@ class CloudRestoreWorkPersistenceProbeTest {
         val expectedName = assertNotNull(workNameFile.takeIf(File::isFile)?.readText())
         val expectedWorkId = assertNotNull(workIdFile.takeIf(File::isFile)?.readText())
         val expectedDelivery = assertNotNull(deliveryIdFile.takeIf(File::isFile)?.readText())
-        assertTrue(sessions.hasValidSession(), "The synthetic session must load from secure storage after process death")
-        val session = assertNotNull(sessions.getOriginBoundSession(), "The synthetic session must survive process death")
+        assertTrue(
+            sessions.hasValidSession(),
+            "The synthetic session must load from secure storage after process death",
+        )
+        val session =
+            assertNotNull(sessions.getOriginBoundSession(), "The synthetic session must survive process death")
         val delivery = assertNotNull(PostRestoreDetector(context).pendingContentRecoveryId())
         assertEquals(expectedDelivery, delivery, "Process death must not dismiss unresolved native recovery")
         assertEquals(expectedName, CloudRestoreScheduler.workName(session, delivery))

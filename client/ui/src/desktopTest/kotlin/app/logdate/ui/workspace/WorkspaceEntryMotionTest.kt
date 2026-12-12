@@ -38,7 +38,8 @@ class WorkspaceEntryMotionTest {
     fun `rail create action shares its container with the entry destination`() = verifyCreateMotion(Size(800f, 780f))
 
     @Test
-    fun `sidebar create action shares its container with the entry destination`() = verifyCreateMotion(Size(1440f, 900f))
+    fun `sidebar create action shares its container with the entry destination`() =
+        verifyCreateMotion(Size(1440f, 900f))
 
     private fun verifyCreateMotion(size: Size) =
         runSkikoComposeUiTest(size = size) {
@@ -52,21 +53,29 @@ class WorkspaceEntryMotionTest {
                     SharedTransitionLayout {
                         active = isTransitionActive
                         val shared = this
-                        CompositionLocalProvider(LocalSharedTransitionScope provides this, LocalEntryCreationLauncher provides launcher) {
+                        CompositionLocalProvider(
+                            LocalSharedTransitionScope provides this,
+                            LocalEntryCreationLauncher provides launcher,
+                        ) {
                             AnimatedContent(editor) { destination ->
                                 CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
                                     if (destination) {
                                         with(shared) {
                                             Surface(
                                                 Modifier.fillMaxSize().sharedBounds(
-                                                    rememberSharedContentState(entryCreationKey(launchId ?: "missing-source")),
+                                                    rememberSharedContentState(
+                                                        entryCreationKey(launchId ?: "missing-source"),
+                                                    ),
                                                     this@AnimatedContent,
                                                 ),
                                             ) { Box(Modifier.fillMaxSize()) }
                                         }
                                     } else {
                                         WorkspaceScaffold(
-                                            destinations = listOf(WorkspaceDestination("home", "Timeline", Icons.Default.Home)),
+                                            destinations =
+                                                listOf(
+                                                    WorkspaceDestination("home", "Timeline", Icons.Default.Home),
+                                                ),
                                             selectedKey = "home",
                                             onSelect = {},
                                             onCreate = {

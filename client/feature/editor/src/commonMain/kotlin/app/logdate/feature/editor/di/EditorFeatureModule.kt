@@ -41,7 +41,9 @@ val editorFeatureModule: Module =
         }
         factoryOf(::ContentLoader)
 
-        factory<PendingAudioRecoverer> { DefaultPendingAudioRecoverer(durationResolver = get(), recordingManager = get()) }
+        factory<PendingAudioRecoverer> {
+            DefaultPendingAudioRecoverer(durationResolver = get(), recordingManager = get())
+        }
 
         viewModel {
             CameraViewModel(

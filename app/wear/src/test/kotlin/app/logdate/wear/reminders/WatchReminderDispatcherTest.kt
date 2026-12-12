@@ -139,7 +139,10 @@ class WatchReminderDispatcherTest {
         runTest {
             clock.now = berlin(10, 20, 30)
 
-            assertFalse(dispatcher(FakeReminderPreferences(enabled = false)).onEveningCheck(phoneReachable = false, momentsToday = 0))
+            assertFalse(
+                dispatcher(FakeReminderPreferences(enabled = false))
+                    .onEveningCheck(phoneReachable = false, momentsToday = 0),
+            )
         }
 
     @Test
@@ -165,5 +168,10 @@ class WatchReminderDispatcherTest {
         }
 
     private fun dispatcher(preferences: WatchReminderPreferences) =
-        WatchReminderDispatcher(preferences = preferences, notifier = notifier, clock = clock, timeZone = { REMINDER_ZONE })
+        WatchReminderDispatcher(
+            preferences = preferences,
+            notifier = notifier,
+            clock = clock,
+            timeZone = { REMINDER_ZONE },
+        )
 }

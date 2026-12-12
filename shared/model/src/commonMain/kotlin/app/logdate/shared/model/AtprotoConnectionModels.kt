@@ -73,7 +73,8 @@ data class AtprotoDisconnectReceipt(
     val completedAt: String,
     val remoteConfirmed: Boolean,
 ) {
-    override fun toString(): String = "AtprotoDisconnectReceipt(revision=$disconnectedRevision, remoteConfirmed=$remoteConfirmed)"
+    override fun toString(): String =
+        "AtprotoDisconnectReceipt(revision=$disconnectedRevision, remoteConfirmed=$remoteConfirmed)"
 }
 
 @Serializable

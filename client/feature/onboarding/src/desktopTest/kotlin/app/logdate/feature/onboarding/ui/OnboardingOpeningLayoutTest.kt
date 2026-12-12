@@ -62,11 +62,23 @@ class OnboardingOpeningLayoutTest {
     fun `the title and the main action stay put from the opening to the timeline to the next step`() {
         val opening =
             actions("opening-hero-phone", ONBOARDING_START_GET_STARTED_TAG, ONBOARDING_START_FROM_BACKUP_TAG) {
-                OnboardingOpeningScreen(overview = false, onContinue = {}, onBack = {}, onSignIn = {}, animateScene = false)
+                OnboardingOpeningScreen(
+                    overview = false,
+                    onContinue = {},
+                    onBack = {},
+                    onSignIn = {},
+                    animateScene = false,
+                )
             }
         val timeline =
             actions("opening-overview-phone", ONBOARDING_OVERVIEW_CONTINUE_TAG, "onboarding_overview_back") {
-                OnboardingOpeningScreen(overview = true, onContinue = {}, onBack = {}, onSignIn = {}, animateScene = false)
+                OnboardingOpeningScreen(
+                    overview = true,
+                    onContinue = {},
+                    onBack = {},
+                    onSignIn = {},
+                    animateScene = false,
+                )
             }
         val cloud =
             actions("cloud-welcome-phone", CLOUD_ACCOUNT_WELCOME_CREATE_TAG, CLOUD_ACCOUNT_WELCOME_SIGN_IN_TAG) {
@@ -106,10 +118,21 @@ class OnboardingOpeningLayoutTest {
 
         assertEquals(opening.primary, signIn, "the main action moved between the opening and signing in")
         assertEquals(opening.primary, timeline.primary, "the main action moved between the opening and the timeline")
-        assertEquals(opening.secondary.top, timeline.secondary.top, "the second action moved between the opening and the timeline")
+        assertEquals(
+            opening.secondary.top,
+            timeline.secondary.top,
+            "the second action moved between the opening and the timeline",
+        )
         assertEquals(opening.primary, cloud.primary, "the main action moved between the opening and a later step")
-        assertEquals(opening.secondary.bottom, cloud.secondary.bottom, "the second action moved between the opening and a later step")
-        assertTrue(PHONE_HEIGHT.dp - opening.secondary.bottom in 12.dp..24.dp, "actions end ${opening.secondary.bottom} down the screen")
+        assertEquals(
+            opening.secondary.bottom,
+            cloud.secondary.bottom,
+            "the second action moved between the opening and a later step",
+        )
+        assertTrue(
+            PHONE_HEIGHT.dp - opening.secondary.bottom in 12.dp..24.dp,
+            "actions end ${opening.secondary.bottom} down the screen",
+        )
     }
 
     @Test
@@ -118,7 +141,13 @@ class OnboardingOpeningLayoutTest {
             runDesktopComposeUiTest(width = size.first, height = size.second) {
                 setContent {
                     LogDateTheme(dynamicColor = false, darkTheme = false) {
-                        OnboardingOpeningScreen(overview = false, onContinue = {}, onBack = {}, onSignIn = {}, animateScene = false)
+                        OnboardingOpeningScreen(
+                            overview = false,
+                            onContinue = {},
+                            onBack = {},
+                            onSignIn = {},
+                            animateScene = false,
+                        )
                     }
                 }
                 save("opening-$name", onRoot().captureToImage().toPixelMap())
@@ -138,7 +167,10 @@ class OnboardingOpeningLayoutTest {
                 val right = pieces.values.maxOf { it.right }
                 val top = pieces.values.minOf { it.top }
                 val bottom = pieces.values.maxOf { it.bottom }
-                assertTrue(left <= 8f && right >= size.first - 8f, "the table stops short of the sides on $name: $left to $right")
+                assertTrue(
+                    left <= 8f && right >= size.first - 8f,
+                    "the table stops short of the sides on $name: $left to $right",
+                )
                 assertTrue(top <= 8f, "the table stops short of the top on $name: $top")
                 assertTrue(bottom >= primary.top - 64f, "the table stops well above the actions on $name: $bottom")
             }
@@ -150,7 +182,13 @@ class OnboardingOpeningLayoutTest {
             runDesktopComposeUiTest(width = size.first, height = size.second) {
                 setContent {
                     LogDateTheme(dynamicColor = false, darkTheme = false) {
-                        OnboardingOpeningScreen(overview = true, onContinue = {}, onBack = {}, onSignIn = {}, animateScene = false)
+                        OnboardingOpeningScreen(
+                            overview = true,
+                            onContinue = {},
+                            onBack = {},
+                            onSignIn = {},
+                            animateScene = false,
+                        )
                     }
                 }
                 save("opening-$name-overview", onRoot().captureToImage().toPixelMap())
@@ -159,7 +197,9 @@ class OnboardingOpeningLayoutTest {
                 val entries = listOf("print-cafe", "note-coffee", "voice-short").map { pieces.getValue(it) }
 
                 entries.forEachIndexed { index, one ->
-                    entries.drop(index + 1).forEach { other -> assertTrue(!one.overlaps(other), "today's entries overlap on $name") }
+                    entries.drop(index + 1).forEach { other ->
+                        assertTrue(!one.overlaps(other), "today's entries overlap on $name")
+                    }
                     assertTrue(!one.overlaps(date), "today's date lies over an entry on $name")
                 }
                 assertTrue(
@@ -182,7 +222,13 @@ class OnboardingOpeningLayoutTest {
         runDesktopComposeUiTest(width = PHONE_WIDTH, height = PHONE_HEIGHT) {
             setContent {
                 LogDateTheme(dynamicColor = false, darkTheme = false) {
-                    OnboardingOpeningScreen(overview = false, onContinue = {}, onBack = {}, onSignIn = {}, animateScene = false)
+                    OnboardingOpeningScreen(
+                        overview = false,
+                        onContinue = {},
+                        onBack = {},
+                        onSignIn = {},
+                        animateScene = false,
+                    )
                 }
             }
             val rest = boundsOf(openingPieceTag("print-cafe"))
@@ -212,7 +258,10 @@ class OnboardingOpeningLayoutTest {
             mainClock.advanceTimeBy(4_000)
             save("scene-piece-dropped-on-buttons", onRoot().captureToImage().toPixelMap())
             val dropped = boundsOf(openingPieceTag("print-cafe"))
-            assertTrue(!dropped.overlaps(primary), "the photo was left lying on the main action: $dropped over $primary")
+            assertTrue(
+                !dropped.overlaps(primary),
+                "the photo was left lying on the main action: $dropped over $primary",
+            )
             assertTrue(dropped.width * dropped.height > 0f, "the photo left the screen")
         }
 
@@ -258,7 +307,13 @@ class OnboardingOpeningLayoutTest {
             mainClock.autoAdvance = false
             setContent {
                 LogDateTheme(dynamicColor = false, darkTheme = false) {
-                    OnboardingOpeningScreen(overview = false, onContinue = {}, onBack = {}, onSignIn = {}, animateScene = false)
+                    OnboardingOpeningScreen(
+                        overview = false,
+                        onContinue = {},
+                        onBack = {},
+                        onSignIn = {},
+                        animateScene = false,
+                    )
                 }
             }
             val pieces = piecesOnScreen()
@@ -288,9 +343,15 @@ class OnboardingOpeningLayoutTest {
 
             // A screen reader finds what is under a finger by the node in front. The scene is in
             // front of everything, so its description sits on one piece and not across the screen.
-            val described = onNode(hasContentDescription("An example of a few days", substring = true)).fetchSemanticsNode().boundsInRoot
+            val described =
+                onNode(hasContentDescription("An example of a few days", substring = true))
+                    .fetchSemanticsNode()
+                    .boundsInRoot
             assertTrue(described.width < PHONE_WIDTH / 2f, "the scene's description covers $described")
-            assertTrue(!described.overlaps(boundsOf(ONBOARDING_START_GET_STARTED_TAG)), "the scene's description lies over the main action")
+            assertTrue(
+                !described.overlaps(boundsOf(ONBOARDING_START_GET_STARTED_TAG)),
+                "the scene's description lies over the main action",
+            )
         }
 
     @Test
@@ -334,7 +395,9 @@ class OnboardingOpeningLayoutTest {
             val tidied = piecesOnScreen()
             val entries = listOf("print-cafe", "note-coffee", "voice-short").map { tidied.getValue(it) }
             entries.forEachIndexed { index, one ->
-                entries.drop(index + 1).forEach { other -> assertTrue(!one.overlaps(other), "today's entries overlap on the page") }
+                entries.drop(index + 1).forEach { other ->
+                    assertTrue(!one.overlaps(other), "today's entries overlap on the page")
+                }
             }
             assertTrue(OpeningCatalog.HEART !in tidied, "a piece in the page's way is still on the screen")
             assertTrue("print-cake" in tidied, "tidying cleared a piece that was not in the way")
@@ -370,7 +433,9 @@ class OnboardingOpeningLayoutTest {
                     val pieces = piecesOnScreen()
                     val title = boundsOf(STEP_TITLE_TAG)
                     assertTrue(pieces.size >= 2, "only ${pieces.size} pieces on $name")
-                    pieces.forEach { (id, piece) -> assertTrue(!piece.overlaps(title), "$id lies over the title on $name") }
+                    pieces.forEach { (id, piece) ->
+                        assertTrue(!piece.overlaps(title), "$id lies over the title on $name")
+                    }
                 }
             }
         }
@@ -380,7 +445,11 @@ class OnboardingOpeningLayoutTest {
     private fun ComposeUiTest.piecesOnScreen(): Map<String, Rect> =
         OpeningCatalog.all
             .mapNotNull { piece ->
-                val shown = onAllNodesWithTag(openingPieceTag(piece.id)).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+                val shown =
+                    onAllNodesWithTag(openingPieceTag(piece.id))
+                        .fetchSemanticsNodes()
+                        .firstOrNull()
+                        ?.boundsInRoot
                 if (shown == null || shown.width <= 0f || shown.height <= 0f) null else piece.id to shown
             }.toMap()
 

@@ -85,7 +85,8 @@ internal class SeedableEventRepository(
 
     override fun observeEventsForNote(noteId: Uuid): Flow<List<Event>> = flowOf(emptyList())
 
-    override fun observeNotesForEvent(eventId: Uuid): Flow<List<Uuid>> = flowOf(notesByEventFlow.value[eventId].orEmpty())
+    override fun observeNotesForEvent(eventId: Uuid): Flow<List<Uuid>> =
+        flowOf(notesByEventFlow.value[eventId].orEmpty())
 
     override suspend fun linkNoteToEvent(
         eventId: Uuid,

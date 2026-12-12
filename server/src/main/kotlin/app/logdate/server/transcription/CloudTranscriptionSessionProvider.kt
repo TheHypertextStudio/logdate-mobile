@@ -104,7 +104,10 @@ class OpenAiRealtimeTranscriptionSessionProvider(
                 }
             }.getOrElse { error ->
                 Napier.w("Failed to create OpenAI realtime transcription session", error)
-                throw CloudTranscriptionSessionUnavailableException("Realtime transcription provider unavailable", error)
+                throw CloudTranscriptionSessionUnavailableException(
+                    "Realtime transcription provider unavailable",
+                    error,
+                )
             }
 
         val responseBody = response.bodyAsText()
@@ -119,11 +122,15 @@ class OpenAiRealtimeTranscriptionSessionProvider(
             runCatching { json.decodeFromString<OpenAiTranscriptionSessionCreated>(responseBody) }
                 .getOrElse { error ->
                     Napier.w("OpenAI realtime transcription session response could not be decoded", error)
-                    throw CloudTranscriptionSessionUnavailableException("Realtime transcription provider returned invalid setup")
+                    throw CloudTranscriptionSessionUnavailableException(
+                        "Realtime transcription provider returned invalid setup",
+                    )
                 }
         val clientSecret =
             created.clientSecret
-                ?: throw CloudTranscriptionSessionUnavailableException("Realtime transcription provider returned no client secret")
+                ?: throw CloudTranscriptionSessionUnavailableException(
+                    "Realtime transcription provider returned no client secret",
+                )
 
         return CloudTranscriptionSessionLease(
             sessionId = sessionId,

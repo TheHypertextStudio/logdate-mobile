@@ -38,7 +38,8 @@ class WatchMomentProtocolTest {
     ) {
         states.accept(
             node,
-            Decoded.Supported(StateDocument(role = PeerRole.PHONE, writtenAt = 1, phone = PhoneState(features = features))),
+            Decoded
+                .Supported(StateDocument(role = PeerRole.PHONE, writtenAt = 1, phone = PhoneState(features = features))),
             PeerRole.PHONE,
         )
     }

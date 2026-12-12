@@ -73,7 +73,8 @@ class GoogleWatchMessageSenderTest {
     @Test
     fun `a watch lookup that fails is reported as not sent`() =
         runTest {
-            every { capabilityClient.getCapability(any(), any()) } returns Tasks.forException(IllegalStateException("API_UNAVAILABLE"))
+            every { capabilityClient.getCapability(any(), any()) } returns
+                Tasks.forException(IllegalStateException("API_UNAVAILABLE"))
 
             assertFalse(sender.send(PATH, ByteArray(0)))
         }

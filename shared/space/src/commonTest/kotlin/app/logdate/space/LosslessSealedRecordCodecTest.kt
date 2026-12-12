@@ -67,7 +67,10 @@ class LosslessSealedRecordCodecTest {
             val extra =
                 buildJsonObject {
                     put("binary", LexiconData.json.encodeToJsonElement(Bytes.serializer(), Bytes(bytes)))
-                    put("link", LexiconData.json.encodeToJsonElement(CidLink.serializer(), CidLink(Cid.rawSha256(bytes))))
+                    put(
+                        "link",
+                        LexiconData.json.encodeToJsonElement(CidLink.serializer(), CidLink(Cid.rawSha256(bytes))),
+                    )
                     put("minimum", Long.MIN_VALUE)
                     put("maximum", Long.MAX_VALUE)
                 }
@@ -172,7 +175,8 @@ class LosslessSealedRecordCodecTest {
             assertFailsWith<SealedRecordException> {
                 LosslessSealedRecordCodec.seal(keys, source, source.authority, tooDeep)
             }
-            val oversized = LosslessSealedPayload(JsonObject(value + ("record" to JsonPrimitive("x".repeat(4_000_000)))))
+            val oversized =
+                LosslessSealedPayload(JsonObject(value + ("record" to JsonPrimitive("x".repeat(4_000_000)))))
             assertFailsWith<SealedRecordException> {
                 LosslessSealedRecordCodec.seal(keys, source, source.authority, oversized)
             }

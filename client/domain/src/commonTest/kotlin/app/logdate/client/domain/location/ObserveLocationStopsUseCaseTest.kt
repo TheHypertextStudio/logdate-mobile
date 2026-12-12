@@ -67,7 +67,8 @@ class ObserveLocationStopsUseCaseTest {
         runTest {
             val cutoff = Instant.parse("2026-10-12T12:00:00Z")
             val oldStay = listOf(0, 5, 10).map { minute -> historyItem(cutoff - 3.days + minute.minutes, 40.0, -120.0) }
-            val straddling = listOf(-20, -10, 5, 15).map { minute -> historyItem(cutoff + minute.minutes, 37.0, -122.0) }
+            val straddling =
+                listOf(-20, -10, 5, 15).map { minute -> historyItem(cutoff + minute.minutes, 37.0, -122.0) }
             val repository = FakeLocationHistoryRepository(oldStay + straddling)
 
             val stops = ObserveLocationStopsUseCase(ObserveLocationHistoryUseCase(repository)).since(cutoff).first()
@@ -130,12 +131,16 @@ class ObserveLocationStopsUseCaseTest {
             val baseTime = Instant.fromEpochMilliseconds(1_000)
             val repository =
                 FakeLocationHistoryRepository(
-                    listOf(0, 5, 10).map { historyItem(timestamp = baseTime + it.minutes, latitude = 37.7749, longitude = -122.4194) } +
+                    listOf(0, 5, 10).map {
+                        historyItem(timestamp = baseTime + it.minutes, latitude = 37.7749, longitude = -122.4194)
+                    } +
                         listOf(
                             20,
                             25,
                             30,
-                        ).map { historyItem(timestamp = baseTime + it.minutes, latitude = 37.8044, longitude = -122.2711) },
+                        ).map {
+                            historyItem(timestamp = baseTime + it.minutes, latitude = 37.8044, longitude = -122.2711)
+                        },
                 )
 
             val useCase = ObserveLocationStopsUseCase(ObserveLocationHistoryUseCase(repository))
@@ -153,10 +158,14 @@ class ObserveLocationStopsUseCaseTest {
             val baseTime = Instant.fromEpochMilliseconds(1_000)
             val drive =
                 (0..90).map {
-                    historyItem(timestamp = baseTime + (it * 10).seconds, latitude = 37.7749 + it * 0.0009, longitude = -122.4194)
-                        .copy(accuracyMeters = 8f, speedMetersPerSecond = 10f, activityType = "IN_VEHICLE")
+                    historyItem(
+                        timestamp = baseTime + (it * 10).seconds,
+                        latitude = 37.7749 + it * 0.0009,
+                        longitude = -122.4194,
+                    ).copy(accuracyMeters = 8f, speedMetersPerSecond = 10f, activityType = "IN_VEHICLE")
                 }
-            val useCase = ObserveLocationStopsUseCase(ObserveLocationHistoryUseCase(FakeLocationHistoryRepository(drive)))
+            val useCase =
+                ObserveLocationStopsUseCase(ObserveLocationHistoryUseCase(FakeLocationHistoryRepository(drive)))
 
             assertTrue(useCase().first().isEmpty())
         }
@@ -168,10 +177,14 @@ class ObserveLocationStopsUseCaseTest {
             val offsets = listOf(0.0, 0.0006, -0.0004, 0.0035, 0.0002, -0.0007, 0.0001, 0.0005, -0.0003, 0.0)
             val stay =
                 offsets.mapIndexed { index, offset ->
-                    historyItem(timestamp = baseTime + (index * 3).minutes, latitude = 37.7749 + offset, longitude = -122.4194)
-                        .copy(accuracyMeters = if (index == 3) 30f else 60f)
+                    historyItem(
+                        timestamp = baseTime + (index * 3).minutes,
+                        latitude = 37.7749 + offset,
+                        longitude = -122.4194,
+                    ).copy(accuracyMeters = if (index == 3) 30f else 60f)
                 }
-            val useCase = ObserveLocationStopsUseCase(ObserveLocationHistoryUseCase(FakeLocationHistoryRepository(stay)))
+            val useCase =
+                ObserveLocationStopsUseCase(ObserveLocationHistoryUseCase(FakeLocationHistoryRepository(stay)))
 
             val result = useCase().first()
 
@@ -189,7 +202,8 @@ class ObserveLocationStopsUseCaseTest {
                     historyItem(timestamp = baseTime + (it * 3).minutes, latitude = 37.7749, longitude = -122.4194)
                         .copy(userId = if (it % 2 == 0) "default_user" else "user")
                 }
-            val useCase = ObserveLocationStopsUseCase(ObserveLocationHistoryUseCase(FakeLocationHistoryRepository(history)))
+            val useCase =
+                ObserveLocationStopsUseCase(ObserveLocationHistoryUseCase(FakeLocationHistoryRepository(history)))
 
             val result = useCase().first()
 
@@ -266,7 +280,8 @@ class ObserveLocationStopsUseCaseTest {
         override fun observeLocationHistoryBetween(
             startTime: Instant,
             endTime: Instant,
-        ): Flow<List<LocationHistoryItem>> = state.map { items -> items.filter { it.timestamp >= startTime && it.timestamp < endTime } }
+        ): Flow<List<LocationHistoryItem>> =
+            state.map { items -> items.filter { it.timestamp >= startTime && it.timestamp < endTime } }
 
         override suspend fun getRecentLocationHistory(limit: Int): List<LocationHistoryItem> = state.value.take(limit)
 
@@ -277,7 +292,8 @@ class ObserveLocationStopsUseCaseTest {
 
         override suspend fun getLastLocation(): LocationHistoryItem? = state.value.maxByOrNull { it.timestamp }
 
-        override fun observeLastLocation(): Flow<LocationHistoryItem?> = flowOf(state.value.maxByOrNull { it.timestamp })
+        override fun observeLastLocation(): Flow<LocationHistoryItem?> =
+            flowOf(state.value.maxByOrNull { it.timestamp })
 
         override suspend fun logLocation(
             location: Location,

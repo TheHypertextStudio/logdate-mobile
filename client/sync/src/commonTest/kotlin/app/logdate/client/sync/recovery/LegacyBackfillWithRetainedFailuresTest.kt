@@ -44,7 +44,11 @@ class LegacyBackfillWithRetainedFailuresTest {
                 val crypto = TestCryptoManager()
                 val identity = IdentityKeyManager(InMemorySecureStorage(), crypto)
                 identity.recoverIdentity((1..12).map { "$seed-$it" })
-                return SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto)
+                return SyncPayloadCipher(
+                    ContentEncryptionService(identity, KeyDerivation(crypto), crypto),
+                    identity,
+                    crypto,
+                )
             }
             val current = cipher("current")
             val cloudNote = Uuid.random()
@@ -122,9 +126,20 @@ class LegacyBackfillWithRetainedFailuresTest {
                 api.getJournalChangesResponse = Result.success(journalPage)
             }
             val result = manager.downloadRemoteChanges()
-            if (!initiallyOffline) assertFalse(result.success, "Retained format failures must not be reported as finished")
-            assertEquals(listOf(localNote.uid.toString()), metadata.getPendingUploads(EntityType.NOTE).map { it.entityId })
-            assertEquals(listOf(localJournal.id.toString()), metadata.getPendingUploads(EntityType.JOURNAL).map { it.entityId })
+            if (!initiallyOffline) {
+                assertFalse(
+                    result.success,
+                    "Retained format failures must not be reported as finished",
+                )
+            }
+            assertEquals(
+                listOf(localNote.uid.toString()),
+                metadata.getPendingUploads(EntityType.NOTE).map { it.entityId },
+            )
+            assertEquals(
+                listOf(localJournal.id.toString()),
+                metadata.getPendingUploads(EntityType.JOURNAL).map { it.entityId },
+            )
             assertEquals(PendingOperation.CREATE, metadata.getPendingUploads(EntityType.NOTE).single().operation)
             assertEquals(localNote, notes.getNoteById(localNote.uid))
             assertEquals(localJournal, journals.getJournalById(localJournal.id))

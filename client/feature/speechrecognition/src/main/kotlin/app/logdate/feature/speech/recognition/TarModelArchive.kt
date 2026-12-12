@@ -15,7 +15,11 @@ internal fun extractModelArchive(
     stagingDirectory: File,
 ) {
     deleteModelDirectory(stagingDirectory.path)
-    if (!stagingDirectory.mkdirs() && !stagingDirectory.isDirectory) throw IOException("Cannot create model staging directory")
+    if (!stagingDirectory.mkdirs() &&
+        !stagingDirectory.isDirectory
+    ) {
+        throw IOException("Cannot create model staging directory")
+    }
     val input = BufferedInputStream(archive.inputStream())
     val compressed =
         try {
@@ -74,7 +78,11 @@ internal fun modelArchiveUnpackedBytes(archive: File): Long {
         while (true) {
             val entry = nextModelEntry(tar) ?: break
             if (entry.isFile) {
-                if (entry.size < 0 || Long.MAX_VALUE - total < entry.size) throw InvalidModelArchiveException("Invalid model entry size")
+                if (entry.size < 0 ||
+                    Long.MAX_VALUE - total < entry.size
+                ) {
+                    throw InvalidModelArchiveException("Invalid model entry size")
+                }
                 total += entry.size
             }
         }

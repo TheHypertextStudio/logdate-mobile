@@ -192,7 +192,10 @@ class ArchiveZipReaderTest {
                 handle.observe = true
                 assertFails { zip.source("manifest.json").buffer().use { it.readByteArray() } }
                 assertTrue(handle.maximumEnd > offsets.local)
-                assertTrue(handle.maximumEnd <= offsets.central - 1, "Inflater must not fetch the excluded final compressed byte")
+                assertTrue(
+                    handle.maximumEnd <= offsets.central - 1,
+                    "Inflater must not fetch the excluded final compressed byte",
+                )
             }
         }
     }

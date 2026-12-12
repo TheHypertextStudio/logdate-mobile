@@ -53,7 +53,10 @@ class AccountBoundPdsRepoServiceTest {
                 Result.failure(refusal)
             }
             withAccountWriteOrigin(owner, 7) {
-                assertSame(refusal, service.createRecord(CreateRecordRequest(repo, collection, value)).exceptionOrNull())
+                assertSame(
+                    refusal,
+                    service.createRecord(CreateRecordRequest(repo, collection, value)).exceptionOrNull(),
+                )
                 assertSame(refusal, service.putRecord(PutRecordRequest(repo, collection, key, value)).exceptionOrNull())
                 assertSame(refusal, service.deleteRecord(DeleteRecordRequest(repo, collection, key)).exceptionOrNull())
             }
@@ -65,7 +68,9 @@ class AccountBoundPdsRepoServiceTest {
     fun noOriginCannotInferAuthorityFromTheRequestedDid() =
         runBlocking {
             coEvery { delegate.deleteRecord(any()) } returns Result.success(true)
-            assertIs<IdentityWriteRefusedException>(service.deleteRecord(DeleteRecordRequest(repo, collection, key)).exceptionOrNull())
+            assertIs<IdentityWriteRefusedException>(
+                service.deleteRecord(DeleteRecordRequest(repo, collection, key)).exceptionOrNull(),
+            )
             coVerify(exactly = 0) { delegate.deleteRecord(any()) }
         }
 
@@ -86,7 +91,9 @@ class AccountBoundPdsRepoServiceTest {
         runBlocking {
             coEvery { delegate.deleteRecord(any()) } returns Result.failure(CancellationException("cancelled"))
             withAccountWriteOrigin(owner) {
-                assertFailsWith<CancellationException> { service.deleteRecord(DeleteRecordRequest(repo, collection, key)) }
+                assertFailsWith<CancellationException> {
+                    service.deleteRecord(DeleteRecordRequest(repo, collection, key))
+                }
             }
             assertEquals(1, transaction.rolledBack)
         }

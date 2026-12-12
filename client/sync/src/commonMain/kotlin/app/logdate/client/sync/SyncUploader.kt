@@ -105,7 +105,13 @@ internal class SyncUploader(
             profile,
         )
     private val collisions =
-        CreateCollisionSettler(createCollisionPolicy, retryCoordinator, syncMetadataService, recordProgress, transactionManager)
+        CreateCollisionSettler(
+            createCollisionPolicy,
+            retryCoordinator,
+            syncMetadataService,
+            recordProgress,
+            transactionManager,
+        )
     private val noteMediaUpload =
         NoteMediaUpload(dataUsagePolicy, tokenRefresher, mediaTransfer, retryCoordinator, setMediaDeferredForNetwork)
 
@@ -166,8 +172,12 @@ internal class SyncUploader(
             notes,
             profile.uploadsUpdates,
             // A file uploaded to the per-kind endpoint before the switch is uploaded again, into the space.
-            begin = { pending, note, errors -> noteMediaUpload.prepare(pending, note, errors) { SpaceMediaReference.parse(it) != null } },
-            afterDelete = { pending -> Uuid.parseOrNull(pending.entityId)?.let { mediaSyncRefStore.deleteScoped(it, pending.scope) } },
+            begin = { pending, note, errors ->
+                noteMediaUpload.prepare(pending, note, errors) { SpaceMediaReference.parse(it) != null }
+            },
+            afterDelete = { pending ->
+                Uuid.parseOrNull(pending.entityId)?.let { mediaSyncRefStore.deleteScoped(it, pending.scope) }
+            },
         )
     }
 
@@ -195,7 +205,8 @@ internal class SyncUploader(
         val id = Uuid.parseOrNull(pending.entityId) ?: return RunEligibility.UNDELIVERABLE
         val note = journalNotesRepository.getNoteById(id) ?: return RunEligibility.UNDELIVERABLE
         val throughSpace = space?.activeKind(EntityType.NOTE) != null
-        val eligible = noteMediaUpload.isEligible(pending, note) { !throughSpace || SpaceMediaReference.parse(it) != null }
+        val eligible =
+            noteMediaUpload.isEligible(pending, note) { !throughSpace || SpaceMediaReference.parse(it) != null }
         return if (eligible) RunEligibility.TRANSFERABLE else RunEligibility.HELD
     }
 
@@ -209,7 +220,8 @@ internal class SyncUploader(
             val spaceKind = space?.activeKind(EntityType.NOTE)
             if (spaceKind != null) return uploadNotesToSpace(space, spaceKind)
 
-            val pendingUploads = syncMetadataService.getPendingUploads(EntityType.NOTE).dueNow(EntityType.NOTE, retryCoordinator)
+            val pendingUploads =
+                syncMetadataService.getPendingUploads(EntityType.NOTE).dueNow(EntityType.NOTE, retryCoordinator)
             if (pendingUploads.isEmpty()) {
                 return SyncResult(success = true, uploadedItems = 0)
             }
@@ -292,7 +304,8 @@ internal class SyncUploader(
                                     result = created,
                                     errors = errors,
                                     onCreated = { upload ->
-                                        syncableRepository?.updateSyncMetadata(note, upload.serverVersion, upload.syncedAt)
+                                        syncableRepository
+                                            ?.updateSyncMetadata(note, upload.serverVersion, upload.syncedAt)
                                     },
                                     onDeleted = {
                                         if (syncableRepository !=
@@ -313,7 +326,9 @@ internal class SyncUploader(
                                 if (collisions.isKnownCapture(EntityType.NOTE, pending.entityId)) {
                                     tokenRefresher
                                         .withFreshToken(
-                                            { token -> cloudContentDataSource.createNoteIfAbsent(token, uploadReadyNote) },
+                                            { token ->
+                                                cloudContentDataSource.createNoteIfAbsent(token, uploadReadyNote)
+                                            },
                                             "createWatchCaptureIfAbsent(${note.uid})",
                                             expectedScope = pending.scope,
                                         ).asUploadResult()
@@ -342,9 +357,11 @@ internal class SyncUploader(
                             uploadedCount++
                             recordProgress(1)
                             // Persist the confirmed repair base before note metadata, so restart cannot replay an older base.
-                            syncMetadataService.advancePendingVersionAfterUpload(EntityType.NOTE, pending, upload.serverVersion)
+                            syncMetadataService
+                                .advancePendingVersionAfterUpload(EntityType.NOTE, pending, upload.serverVersion)
                             syncableRepository?.updateSyncMetadata(note, upload.serverVersion, upload.syncedAt)
-                            retryCoordinator.markUploadSettled(EntityType.NOTE, pending, upload.syncedAt, upload.serverVersion)
+                            retryCoordinator
+                                .markUploadSettled(EntityType.NOTE, pending, upload.syncedAt, upload.serverVersion)
                             Napier.d("Uploaded content")
                         } else {
                             val error = result.exceptionOrNull() ?: Exception("Unknown upload error")
@@ -422,7 +439,13 @@ internal class SyncUploader(
     suspend fun uploadAssociations(): SyncResult =
         uploadPass("Upload associations") {
             val spaceKind = space?.activeKind(EntityType.ASSOCIATION)
-            if (spaceKind != null) space.uploadKind(spaceKind, profile.uploadsUpdates) else associationUploader.uploadPending()
+            if (spaceKind !=
+                null
+            ) {
+                space.uploadKind(spaceKind, profile.uploadsUpdates)
+            } else {
+                associationUploader.uploadPending()
+            }
         }
 
     /** Drafts in the personal space: their media is uploaded first, as space blobs, before the draft is written. */

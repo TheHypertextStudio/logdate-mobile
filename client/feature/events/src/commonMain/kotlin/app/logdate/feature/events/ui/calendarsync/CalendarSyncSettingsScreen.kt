@@ -223,7 +223,9 @@ fun CalendarSyncSettingsContent(
                                         title = stringResource(Res.string.calendar_sync_settings_calendars_row_title),
                                         description =
                                             if (uiState.selectedCalendarCount == 0) {
-                                                stringResource(Res.string.calendar_sync_settings_calendars_row_subtitle_none)
+                                                stringResource(
+                                                    Res.string.calendar_sync_settings_calendars_row_subtitle_none,
+                                                )
                                             } else {
                                                 stringResource(
                                                     Res.string.calendar_sync_settings_calendars_row_subtitle_some,
@@ -236,7 +238,10 @@ fun CalendarSyncSettingsContent(
                                     )
                                     SettingsNavigationItem(
                                         title = stringResource(Res.string.calendar_sync_settings_activity_row_title),
-                                        description = stringResource(Res.string.calendar_sync_settings_activity_row_subtitle),
+                                        description =
+                                            stringResource(
+                                                Res.string.calendar_sync_settings_activity_row_subtitle,
+                                            ),
                                         icon = { Icon(Icons.Default.History, contentDescription = null) },
                                         onClick = onNavigateToActivity,
                                     )

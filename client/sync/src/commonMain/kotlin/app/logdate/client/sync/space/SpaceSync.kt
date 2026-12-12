@@ -79,10 +79,19 @@ internal class SpaceSync(
     private val rateLimit = SpaceRateLimit()
 
     private val uploader =
-        SpaceUploader(dependencies.swapStore, syncMetadataService, retryCoordinator, dependencies.validator, rateLimit, recordProgress)
+        SpaceUploader(
+            dependencies.swapStore,
+            syncMetadataService,
+            retryCoordinator,
+            dependencies.validator,
+            rateLimit,
+            recordProgress,
+        )
 
     private val downloader =
-        downloadInbox?.let { SpaceDownloader(dependencies.registry, dependencies.swapStore, it, dependencies.validator, rateLimit) }
+        downloadInbox?.let {
+            SpaceDownloader(dependencies.registry, dependencies.swapStore, it, dependencies.validator, rateLimit)
+        }
 
     /** The pull of the current download pass, shared by every kind that reads in it. */
     private var passPull: Result<Unit>? = null
@@ -114,7 +123,15 @@ internal class SpaceSync(
         afterDelete: suspend (PendingUpload) -> Unit = {},
     ): SyncResult {
         val access = access().getOrElse { return unavailable(it, "upload") }
-        return uploader.upload(kind, access, SpaceClient(tokenRefresher, dependencies.homes, access), uploadsUpdates, begin, afterDelete)
+        return uploader
+            .upload(
+                kind,
+                access,
+                SpaceClient(tokenRefresher, dependencies.homes, access),
+                uploadsUpdates,
+                begin,
+                afterDelete,
+            )
     }
 
     /**
@@ -148,15 +165,24 @@ internal class SpaceSync(
      * so the token is refreshed.
      */
     suspend fun <T : Any> read(kind: SpaceKind<T>): Result<SpaceStagedRecords<T>> {
-        val inbox = downloadInbox ?: return Result.failure(SpaceUnavailableException("The personal space needs the download inbox"))
-        val pull = downloader ?: return Result.failure(SpaceUnavailableException("The personal space needs the download inbox"))
+        val inbox =
+            downloadInbox
+                ?: return Result.failure(SpaceUnavailableException("The personal space needs the download inbox"))
+        val pull =
+            downloader
+                ?: return Result.failure(SpaceUnavailableException("The personal space needs the download inbox"))
         val access = access().getOrElse { return Result.failure(it) }
         val selected = inbox.currentScope()
-        if (selected != DownloadScope(access.scope.ownerId, access.scope.serverOrigin)) return Result.failure(SpaceScopeChangedException())
+        if (selected !=
+            DownloadScope(access.scope.ownerId, access.scope.serverOrigin)
+        ) {
+            return Result.failure(SpaceScopeChangedException())
+        }
         val pulled =
-            passPull?.takeIf { inPass } ?: pull.pull(access, SpaceClient(tokenRefresher, dependencies.homes, access)).also {
-                if (inPass && !it.isSessionRefusal()) passPull = it
-            }
+            passPull?.takeIf { inPass }
+                ?: pull.pull(access, SpaceClient(tokenRefresher, dependencies.homes, access)).also {
+                    if (inPass && !it.isSessionRefusal()) passPull = it
+                }
         val staged = SpaceStagedRecords(kind, inbox, dependencies.swapStore, access, selected)
         val failure = pulled.exceptionOrNull() ?: return Result.success(staged)
         if (pulled.isSessionRefusal() || !staged.hasPending()) return Result.failure(failure)
@@ -171,7 +197,8 @@ internal class SpaceSync(
         return try {
             val did =
                 dependencies.accountDid()
-                    ?: return Result.failure(SpaceUnavailableException("This account has no DID, so it has no personal space"))
+                    ?: return Result
+                        .failure(SpaceUnavailableException("This account has no DID, so it has no personal space"))
             val keys = SealingKeys.personal(dependencies.identityKey(scope.ownerId))
             if (tokenRefresher.currentUploadScope() != scope) throw SpaceScopeChangedException()
             Result.success(SpaceAccess(scope, SpaceRef.personal(did), did, keys, requestScope))
@@ -188,7 +215,10 @@ internal class SpaceSync(
     ): SyncResult =
         SyncResult(
             success = false,
-            errors = listOf(SyncError(error.spaceErrorType(), "Personal space $operation failed: ${error.message}", error)),
+            errors =
+                listOf(
+                    SyncError(error.spaceErrorType(), "Personal space $operation failed: ${error.message}", error),
+                ),
         )
 }
 

@@ -99,7 +99,8 @@ class AtprotoConnectionCleanupTest {
     ) {
         val clock = TestClock()
         val did = AtprotoDid.require("did:plc:" + "a".repeat(24))
-        val tokens = PostgreSQLBlueskyOAuthSessionStore(source, AtRestKeyCipher("synthetic-unclaimed-cleanup-key"), clock)
+        val tokens =
+            PostgreSQLBlueskyOAuthSessionStore(source, AtRestKeyCipher("synthetic-unclaimed-cleanup-key"), clock)
         val connections = PostgreSQLAtprotoConnectionRepository(source, clock)
         val provider = Provider()
         val cleanup = PostgreSQLAtprotoConnectionCleanup(source, provider.lock, clock, provider)
@@ -151,7 +152,12 @@ class AtprotoConnectionCleanupTest {
                 if (!beforeRevoke()) return@withLock OAuthConditionalRevocation.SKIPPED
                 revocations++
                 removeLocal()
-                if (remoteFailure) throw OAuthRevocationException(did, IllegalStateException("synthetic remote failure"))
+                if (remoteFailure) {
+                    throw OAuthRevocationException(
+                        did,
+                        IllegalStateException("synthetic remote failure"),
+                    )
+                }
                 OAuthConditionalRevocation.CONFIRMED
             }
     }

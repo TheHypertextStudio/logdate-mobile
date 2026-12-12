@@ -90,7 +90,14 @@ class PeerDeliveryLedgerTest {
     @Test
     fun `a wait records its reason and when it is due`() =
         runTest {
-            val waiting = ledger.moveTo(track("a", version = 1), DeliveryState.NEW, HoldReason.PHONE_UNREACHABLE, nextAttemptAt = 2_000)
+            val waiting =
+                ledger
+                    .moveTo(
+                        track("a", version = 1),
+                        DeliveryState.NEW,
+                        HoldReason.PHONE_UNREACHABLE,
+                        nextAttemptAt = 2_000,
+                    )
 
             assertEquals(HoldReason.PHONE_UNREACHABLE, get("a")?.holdReason)
             assertEquals(2_000, get("a")?.nextAttemptAt)
@@ -147,10 +154,16 @@ class PeerDeliveryLedgerTest {
     fun `ledger updates preserve the version already attempted in the cloud`() =
         runTest {
             track("a", 5)
-            val row = checkNotNull(dao.get(PeerScopes.PHONE, DeliveryDirection.TO_PHONE.name, EntityType.NOTE.name, "a"))
+            val row =
+                checkNotNull(dao.get(PeerScopes.PHONE, DeliveryDirection.TO_PHONE.name, EntityType.NOTE.name, "a"))
             dao.upsert(row.copy(lastCloudAttemptVersion = 5))
             ledger.moveTo(checkNotNull(get("a")), DeliveryState.CLOUD_PENDING)
-            assertEquals(5, dao.get(PeerScopes.PHONE, DeliveryDirection.TO_PHONE.name, EntityType.NOTE.name, "a")?.lastCloudAttemptVersion)
+            assertEquals(
+                5,
+                dao
+                    .get(PeerScopes.PHONE, DeliveryDirection.TO_PHONE.name, EntityType.NOTE.name, "a")
+                    ?.lastCloudAttemptVersion,
+            )
         }
 
     @Test
@@ -173,7 +186,10 @@ class PeerDeliveryLedgerTest {
             val concurrent = PeerDeliveryLedger(suspendedDao)
             val entry = concurrent.track(PeerScopes.PHONE, DeliveryDirection.TO_PHONE, EntityType.NOTE, "a", 5)
             List(20) { async { concurrent.recordAttempt(entry, nextAttemptAt = null) } }.awaitAll()
-            assertEquals(20, concurrent.get(PeerScopes.PHONE, DeliveryDirection.TO_PHONE, EntityType.NOTE, "a")?.attempts)
+            assertEquals(
+                20,
+                concurrent.get(PeerScopes.PHONE, DeliveryDirection.TO_PHONE, EntityType.NOTE, "a")?.attempts,
+            )
         }
 
     @Test

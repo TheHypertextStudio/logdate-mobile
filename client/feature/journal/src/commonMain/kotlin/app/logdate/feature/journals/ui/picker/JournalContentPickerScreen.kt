@@ -331,7 +331,9 @@ private fun PickerItemTile(
                         }
                     }
                     // A loaded preview takes over from the stored media, which takes over from the placeholder.
-                    Presence(value = shownItem.mediaRef.takeIf { previewMedia == null }, axis = PresenceAxis.None) { mediaRef ->
+                    Presence(value = shownItem.mediaRef.takeIf { previewMedia == null }, axis = PresenceAxis.None) {
+                        mediaRef,
+                        ->
                         AsyncImage(
                             model = mediaRef,
                             contentDescription = null,
@@ -475,7 +477,12 @@ private fun SelectionReview(
                                         modifier = Modifier.padding(start = Spacing.sm),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        Text(itemTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                        Text(
+                                            itemTitle,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
+                                        )
                                         IconButton(onClick = { onRemoveSelection(item.id) }) {
                                             Icon(
                                                 Icons.Rounded.Close,
@@ -493,7 +500,11 @@ private fun SelectionReview(
                     }
                     Presence(value = addError) { shownError ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(shownError), Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
+                            Text(
+                                stringResource(shownError),
+                                Modifier.weight(1f),
+                                color = MaterialTheme.colorScheme.error,
+                            )
                             TextButton(onClick = onAddSelected) { Text(stringResource(UiRes.string.common_retry)) }
                         }
                     }

@@ -232,9 +232,18 @@ private enum class Takes { Photos, Showy, Small }
 
 private fun Takes.suits(piece: OpeningPiece): Boolean =
     when (this) {
-        Takes.Photos -> piece.content is PrintContent
-        Takes.Showy -> piece.content is PrintContent || (piece.content is NoteContent && piece.height > ONE_LINE_TALLEST)
-        Takes.Small -> piece.content !is PrintContent
+        Takes.Photos -> {
+            piece.content is PrintContent
+        }
+
+        Takes.Showy -> {
+            piece.content is PrintContent ||
+                (piece.content is NoteContent && piece.height > ONE_LINE_TALLEST)
+        }
+
+        Takes.Small -> {
+            piece.content !is PrintContent
+        }
     }
 
 /**
@@ -270,7 +279,12 @@ private fun placesFor(
                     -11f,
                     depth = 0.6f,
                 ),
-                Place(pileCentre + Offset(pile.width / 2f + 38f, pile.height / 2f - 70f) * pileScale, 0.8f * pileScale, 10f, depth = 0.6f),
+                Place(
+                    pileCentre + Offset(pile.width / 2f + 38f, pile.height / 2f - 70f) * pileScale,
+                    0.8f * pileScale,
+                    10f,
+                    depth = 0.6f,
+                ),
             )
         } else {
             emptyList()
@@ -280,7 +294,18 @@ private fun placesFor(
     val start = room.start?.let { side(it, Hang.Start, ::nextTurn) }.orEmpty()
     val end = room.end?.let { side(it, Hang.End, ::nextTurn) }.orEmpty()
     // The two sides fill in step with each other, so a short supply of pieces is shared between them.
-    val sides = List(max(start.size, end.size) * 2) { index -> (if (index % 2 == 0) start else end).getOrNull(index / 2) }.filterNotNull()
+    val sides =
+        List(max(start.size, end.size) * 2) { index ->
+            (
+                if (index % 2 ==
+                    0
+                ) {
+                    start
+                } else {
+                    end
+                }
+            ).getOrNull(index / 2)
+        }.filterNotNull()
     val edges = top + sides + bottom
     return listOf(heart) + edges.filter { it.takes != Takes.Small } + tucks + edges.filter { it.takes == Takes.Small }
 }
@@ -342,7 +367,13 @@ private fun side(
             // bottom, so the two sides do not mirror each other.
             val gap = if (hang == Hang.Start) index + 1 else count - 1 - index
             val y = region.top + region.height * gap / count
-            Place(Offset(region.center.x + inward * region.width * 0.27f, y), scale * 0.72f, turn(), depth = 0.85f, takes = Takes.Small)
+            Place(
+                Offset(region.center.x + inward * region.width * 0.27f, y),
+                scale * 0.72f,
+                turn(),
+                depth = 0.85f,
+                takes = Takes.Small,
+            )
         }
     return outer + small
 }
@@ -407,7 +438,11 @@ private fun Place.fit(
         Hang.Start, Hang.End -> {
             val fitted = min(scale, region.width / (piece.width * (1f - OVERHANG)))
             val reach = piece.width * fitted * (0.5f - OVERHANG)
-            PiecePose(Offset(if (hang == Hang.Start) region.left + reach else region.right - reach, centre.y), rotation, fitted)
+            PiecePose(
+                Offset(if (hang == Hang.Start) region.left + reach else region.right - reach, centre.y),
+                rotation,
+                fitted,
+            )
         }
 
         Hang.None -> {

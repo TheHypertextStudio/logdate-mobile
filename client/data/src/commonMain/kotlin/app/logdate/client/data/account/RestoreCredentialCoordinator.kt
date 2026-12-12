@@ -39,11 +39,17 @@ internal class RestoreCredentialCoordinator(
 
     private suspend fun registerRestoreKey(): Result<Unit> {
         val binding = sessionStorage.getOriginBoundSession()
-        if (binding == null && sessionStorage.supportsGuardedAuthentication) return Result.failure(Exception("No active session"))
-        val expected = binding?.session ?: sessionStorage.getSession() ?: return Result.failure(Exception("No active session"))
+        if (binding == null &&
+            sessionStorage.supportsGuardedAuthentication
+        ) {
+            return Result.failure(Exception("No active session"))
+        }
+        val expected =
+            binding?.session ?: sessionStorage.getSession() ?: return Result.failure(Exception("No active session"))
         val origin = binding?.origin ?: configRepository.getCurrentBackendUrl()
         val apiBase = configRepository.getCurrentApiBaseUrl()
-        val api = renewal?.apiFor(PinnedLogDateConfigRepository(origin, null, configRepository.apiVersion.value)) ?: apiClient
+        val api =
+            renewal?.apiFor(PinnedLogDateConfigRepository(origin, null, configRepository.apiVersion.value)) ?: apiClient
         val isCurrent = {
             val current = sessionStorage.getSession()
             configRepository.getCurrentBackendUrl() == origin &&
@@ -123,12 +129,14 @@ internal class RestoreCredentialCoordinator(
         }
 
         return try {
-            val pendingRenewal = renewal ?: return Result.failure(IllegalStateException("Native restore is unavailable"))
+            val pendingRenewal =
+                renewal ?: return Result.failure(IllegalStateException("Native restore is unavailable"))
             val guard =
                 sessionStorage.captureInstallationGuard()
                     ?: return Result.failure(IllegalStateException("Account recovery is not ready"))
             val initialSession = sessionStorage.getSession()
-            val pinned = PinnedLogDateConfigRepository(guard.origin, serverDescriptor, configRepository.apiVersion.value)
+            val pinned =
+                PinnedLogDateConfigRepository(guard.origin, serverDescriptor, configRepository.apiVersion.value)
             val isCurrent = {
                 configRepository.getCurrentBackendUrl() == guard.origin &&
                     configRepository.getCurrentServerDescriptor() == serverDescriptor &&

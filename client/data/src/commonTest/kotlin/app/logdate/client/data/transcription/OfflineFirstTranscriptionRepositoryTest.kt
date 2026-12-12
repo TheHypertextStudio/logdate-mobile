@@ -39,7 +39,8 @@ class OfflineFirstTranscriptionRepositoryTest {
             val uri = "https://example.test/original.m4a"
             val notes = FakeAudioNoteDao().apply { addNote(audioNote(id).copy(contentUri = uri)) }
             val rows = FakeTranscriptionDao()
-            val repository = OfflineFirstTranscriptionRepository(rows, notes, FakeTranscriptionManager(true), now = { now })
+            val repository =
+                OfflineFirstTranscriptionRepository(rows, notes, FakeTranscriptionManager(true), now = { now })
             repository.updateTranscription(id, null, WorkStatus.IN_PROGRESS)
             assertEquals(null, repository.beginTranscription(id, uri))
             assertEquals(TranscriptionStatus.PENDING, rows.getTranscriptionByNoteId(id)?.status)
@@ -74,7 +75,8 @@ class OfflineFirstTranscriptionRepositoryTest {
             val id = Uuid.random()
             val notes = FakeAudioNoteDao().apply { addNote(audioNote(id)) }
             val manager = FakeTranscriptionManager(false)
-            val repository = OfflineFirstTranscriptionRepository(FakeTranscriptionDao(), notes, manager, now = { clock })
+            val repository =
+                OfflineFirstTranscriptionRepository(FakeTranscriptionDao(), notes, manager, now = { clock })
             repository.startAutomaticTranscriptions(backgroundScope)
             runCurrent()
             assertEquals(1, manager.enqueueCount)
@@ -118,7 +120,10 @@ class OfflineFirstTranscriptionRepositoryTest {
     fun `visible remote audio waits for the original instead of downloading it for recognition`() =
         runTest {
             val id = Uuid.random()
-            val notes = FakeAudioNoteDao().apply { addNote(audioNote(id).copy(contentUri = "https://example.test/original.m4a")) }
+            val notes =
+                FakeAudioNoteDao().apply {
+                    addNote(audioNote(id).copy(contentUri = "https://example.test/original.m4a"))
+                }
             val rows = FakeTranscriptionDao()
             val manager = FakeTranscriptionManager(true)
             val repository = OfflineFirstTranscriptionRepository(rows, notes, manager, now = { now })
@@ -133,7 +138,8 @@ class OfflineFirstTranscriptionRepositoryTest {
             val id = Uuid.random()
             val notes = FakeAudioNoteDao().apply { addNote(audioNote(id)) }
             val rows = FakeTranscriptionDao()
-            val repository = OfflineFirstTranscriptionRepository(rows, notes, FakeTranscriptionManager(true), now = { now })
+            val repository =
+                OfflineFirstTranscriptionRepository(rows, notes, FakeTranscriptionManager(true), now = { now })
             repository.updateTranscription(id, "Accepted partial words", WorkStatus.IN_PROGRESS)
             val work = repository.beginTranscription(id, audioNote(id).contentUri)!!
             val previous = rows.getTranscriptionByNoteId(id)!!
@@ -147,10 +153,12 @@ class OfflineFirstTranscriptionRepositoryTest {
             val id = Uuid.random()
             val notes = FakeAudioNoteDao().apply { addNote(audioNote(id)) }
             val rows = FakeTranscriptionDao()
-            val repository = OfflineFirstTranscriptionRepository(rows, notes, FakeTranscriptionManager(true), now = { now })
+            val repository =
+                OfflineFirstTranscriptionRepository(rows, notes, FakeTranscriptionManager(true), now = { now })
             repository.requestTranscription(id)
             val work = repository.beginTranscription(id, audioNote(id).contentUri)!!
-            repository.acceptSyncedTranscript(id, TranscriptDocument.fromPlainText("New accepted words").copy(revision = 8))
+            repository
+                .acceptSyncedTranscript(id, TranscriptDocument.fromPlainText("New accepted words").copy(revision = 8))
             val newer = rows.getTranscriptionByNoteId(id)
             assertTrue(repository.deferTranscription(work))
             assertEquals(newer, rows.getTranscriptionByNoteId(id))
@@ -264,7 +272,12 @@ class OfflineFirstTranscriptionRepositoryTest {
             val note = audioNote(id)
             val notes = FakeAudioNoteDao()
             val repository =
-                OfflineFirstTranscriptionRepository(FakeTranscriptionDao(), notes, FakeTranscriptionManager(true), now = { now })
+                OfflineFirstTranscriptionRepository(
+                    FakeTranscriptionDao(),
+                    notes,
+                    FakeTranscriptionManager(true),
+                    now = { now },
+                )
             val recording = repository.captureRecordingTranscript(id, note.contentUri)
             notes.addNote(note)
             val refined =
@@ -301,7 +314,12 @@ class OfflineFirstTranscriptionRepositoryTest {
             val note = audioNote(id)
             val notes = FakeAudioNoteDao().apply { addNote(note) }
             val repository =
-                OfflineFirstTranscriptionRepository(FakeTranscriptionDao(), notes, FakeTranscriptionManager(true), now = { now })
+                OfflineFirstTranscriptionRepository(
+                    FakeTranscriptionDao(),
+                    notes,
+                    FakeTranscriptionManager(true),
+                    now = { now },
+                )
             val work = repository.captureRecordingTranscript(id, note.contentUri)
             notes.updateContentUri(id, "replacement.m4a")
             assertEquals(
@@ -384,7 +402,12 @@ class OfflineFirstTranscriptionRepositoryTest {
             val id = Uuid.random()
             val notes = FakeAudioNoteDao().apply { addNote(audioNote(id)) }
             val repository =
-                OfflineFirstTranscriptionRepository(FakeTranscriptionDao(), notes, FakeTranscriptionManager(true), now = { now })
+                OfflineFirstTranscriptionRepository(
+                    FakeTranscriptionDao(),
+                    notes,
+                    FakeTranscriptionManager(true),
+                    now = { now },
+                )
             repository.requestTranscription(id)
             val work = repository.beginTranscription(id, audioNote(id).contentUri)!!
             val incoming = TranscriptDocument.fromPlainText("New accepted transcript").copy(revision = 8)
@@ -405,7 +428,12 @@ class OfflineFirstTranscriptionRepositoryTest {
             val id = Uuid.random()
             val notes = FakeAudioNoteDao().apply { addNote(audioNote(id)) }
             val repository =
-                OfflineFirstTranscriptionRepository(FakeTranscriptionDao(), notes, FakeTranscriptionManager(true), now = { now })
+                OfflineFirstTranscriptionRepository(
+                    FakeTranscriptionDao(),
+                    notes,
+                    FakeTranscriptionManager(true),
+                    now = { now },
+                )
             repository.requestTranscription(id)
             val work = repository.beginTranscription(id, audioNote(id).contentUri)!!
             notes.updateContentUri(id, "replacement.m4a")
@@ -435,7 +463,14 @@ class OfflineFirstTranscriptionRepositoryTest {
             val notes = FakeAudioNoteDao().apply { addNote(audioNote(id)) }
             val manager = FakeTranscriptionManager(true)
             val repository = OfflineFirstTranscriptionRepository(FakeTranscriptionDao(), notes, manager, now = { now })
-            assertTrue(repository.updateTranscription(id, "", app.logdate.client.repository.transcription.TranscriptionStatus.COMPLETED))
+            assertTrue(
+                repository
+                    .updateTranscription(
+                        id,
+                        "",
+                        app.logdate.client.repository.transcription.TranscriptionStatus.COMPLETED,
+                    ),
+            )
             assertTrue(repository.getTranscription(id)?.transcriptDocument?.isFinal == true)
             assertTrue(repository.requestTranscription(id))
             assertEquals(0, manager.enqueueCount)
@@ -588,7 +623,13 @@ class OfflineFirstTranscriptionRepositoryTest {
     fun `observing empty transcription id set returns empty without querying dao`() =
         runTest {
             val rows = FakeTranscriptionDao()
-            val repository = OfflineFirstTranscriptionRepository(rows, FakeAudioNoteDao(), FakeTranscriptionManager(true), now = { now })
+            val repository =
+                OfflineFirstTranscriptionRepository(
+                    rows,
+                    FakeAudioNoteDao(),
+                    FakeTranscriptionManager(true),
+                    now = { now },
+                )
 
             val observed = repository.observeTranscriptions(emptySet()).first()
 
@@ -604,10 +645,20 @@ class OfflineFirstTranscriptionRepositoryTest {
             val otherId = Uuid.random()
             val rows =
                 FakeTranscriptionDao().apply {
-                    insertTranscription(transcription(targetId, TranscriptionStatus.COMPLETED, now).copy(text = "Target words"))
-                    insertTranscription(transcription(otherId, TranscriptionStatus.COMPLETED, now).copy(text = "Other words"))
+                    insertTranscription(
+                        transcription(targetId, TranscriptionStatus.COMPLETED, now).copy(text = "Target words"),
+                    )
+                    insertTranscription(
+                        transcription(otherId, TranscriptionStatus.COMPLETED, now).copy(text = "Other words"),
+                    )
                 }
-            val repository = OfflineFirstTranscriptionRepository(rows, FakeAudioNoteDao(), FakeTranscriptionManager(true), now = { now })
+            val repository =
+                OfflineFirstTranscriptionRepository(
+                    rows,
+                    FakeAudioNoteDao(),
+                    FakeTranscriptionManager(true),
+                    now = { now },
+                )
 
             val observed = repository.observeTranscriptions(setOf(targetId)).first()
 
@@ -699,7 +750,8 @@ internal class FakeTranscriptionDao(
         return updateRowCount
     }
 
-    override suspend fun getTranscriptionById(id: Uuid): TranscriptionEntity? = values.values.firstOrNull { it.id == id }
+    override suspend fun getTranscriptionById(id: Uuid): TranscriptionEntity? =
+        values.values.firstOrNull { it.id == id }
 
     override suspend fun getTranscriptionByNoteId(noteId: Uuid): TranscriptionEntity? = values[noteId]
 
@@ -725,7 +777,9 @@ internal class FakeTranscriptionDao(
         values.values.filter { it.status == status }
 
     override suspend fun getActiveTranscriptions(): List<TranscriptionEntity> =
-        values.values.filter { it.status == TranscriptionStatus.PENDING || it.status == TranscriptionStatus.IN_PROGRESS }
+        values.values.filter {
+            it.status == TranscriptionStatus.PENDING || it.status == TranscriptionStatus.IN_PROGRESS
+        }
 
     override suspend fun updateTranscriptionStatus(
         id: Uuid,

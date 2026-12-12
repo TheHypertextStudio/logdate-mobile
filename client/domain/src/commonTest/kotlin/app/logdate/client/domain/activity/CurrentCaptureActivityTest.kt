@@ -58,7 +58,10 @@ class CurrentCaptureActivityTest {
         runTest {
             val outcomes = listOf(actedOn(trip, at = now - 2.minutes))
 
-            assertEquals(CaptureActivity.IN_VEHICLE, source(AgreedActivity(lastEnded = trip), outcomes = outcomes).now())
+            assertEquals(
+                CaptureActivity.IN_VEHICLE,
+                source(AgreedActivity(lastEnded = trip), outcomes = outcomes).now(),
+            )
         }
 
     @Test
@@ -66,7 +69,15 @@ class CurrentCaptureActivityTest {
         runTest {
             val old = listOf(actedOn(walk, at = now - 31.minutes))
             val dismissed =
-                listOf(SuggestionOutcome(SuggestionKind.AFTER_ACTIVITY, walk.kind, walk.startedAt, SuggestionResult.DISMISSED, now))
+                listOf(
+                    SuggestionOutcome(
+                        SuggestionKind.AFTER_ACTIVITY,
+                        walk.kind,
+                        walk.startedAt,
+                        SuggestionResult.DISMISSED,
+                        now,
+                    ),
+                )
             val morning =
                 listOf(
                     actedOn(

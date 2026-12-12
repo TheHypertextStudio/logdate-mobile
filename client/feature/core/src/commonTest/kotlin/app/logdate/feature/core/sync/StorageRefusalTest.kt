@@ -38,7 +38,13 @@ class StorageRefusalTest {
 
     @Test
     fun `Plus with a failing payment is refused until the payment is fixed`() {
-        val pastDue = entitlement("cloud_plus", status = EntitlementStatusWire.PAST_DUE, storage = 250 * gib, extraStep = 50 * gib)
+        val pastDue =
+            entitlement(
+                "cloud_plus",
+                status = EntitlementStatusWire.PAST_DUE,
+                storage = 250 * gib,
+                extraStep = 50 * gib,
+            )
 
         assertEquals(StorageRefusal.PaymentDue, StorageRefusal.of(pastDue))
     }

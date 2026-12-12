@@ -69,8 +69,9 @@ class RecoveryKeySafeguardsTest {
             val outcomes =
                 instances
                     .zip(keys)
-                    .map { (instance, key) -> async { runCatching { instance.registerPlcRecoveryKey(account, key.didKey) } } }
-                    .awaitAll()
+                    .map { (instance, key) ->
+                        async { runCatching { instance.registerPlcRecoveryKey(account, key.didKey) } }
+                    }.awaitAll()
 
             assertTrue(gate.isCompleted)
             assertEquals(1, outcomes.count { it.isSuccess })
@@ -92,7 +93,12 @@ class RecoveryKeySafeguardsTest {
                     .map { recovery ->
                         async {
                             runCatching {
-                                world.identity.completeRecovery(account, recovery.preparedKey, key.sign(recovery.signingPayloadBase64Url))
+                                world.identity
+                                    .completeRecovery(
+                                        account,
+                                        recovery.preparedKey,
+                                        key.sign(recovery.signingPayloadBase64Url),
+                                    )
                             }
                         }
                     }.awaitAll()
@@ -145,7 +151,9 @@ class RecoveryKeySafeguardsTest {
             val signature = key.sign(prepared.signingPayloadBase64Url)
             world.signingKeyRepository.failNextActivation = true
 
-            assertFailsWith<IllegalStateException> { world.identity.completeRecovery(account, prepared.preparedKey, signature) }
+            assertFailsWith<IllegalStateException> {
+                world.identity.completeRecovery(account, prepared.preparedKey, signature)
+            }
             assertEquals(3, world.operations(account).size)
             val recovered = world.identity.completeRecovery(account, prepared.preparedKey, signature)
 
@@ -199,7 +207,8 @@ class RecoveryKeySafeguardsTest {
 
             val refused =
                 assertFailsWith<IdentityLifecycleConflictException> {
-                    world.identity.completeRecovery(account, prepared.preparedKey, key.sign(prepared.signingPayloadBase64Url))
+                    world.identity
+                        .completeRecovery(account, prepared.preparedKey, key.sign(prepared.signingPayloadBase64Url))
                 }
 
             assertEquals(PlcIdentityService.IDENTITY_CHANGED, refused.code)
@@ -272,7 +281,8 @@ class RecoveryKeySafeguardsTest {
             val replacedKey = world.newRecoveryKey()
             world.identity.replacePlcRecoveryKey(account, replacedKey.didKey)
             val prepared = world.identity.prepareRecovery(account)
-            world.identity.completeRecovery(account, prepared.preparedKey, replacedKey.sign(prepared.signingPayloadBase64Url))
+            world.identity
+                .completeRecovery(account, prepared.preparedKey, replacedKey.sign(prepared.signingPayloadBase64Url))
 
             assertEquals(5, world.operations(account).size)
             assertEquals(0, directory.submits)
@@ -286,7 +296,14 @@ class RecoveryKeySafeguardsTest {
         val didKey = didKeyFor(pair.publicKeyMultibase)
 
         fun sign(payloadBase64Url: String): String =
-            encode(EcKeySupport.signSha256(EcKeySupport.decodePrivateKey(pair.privateKeyPkcs8), EcCurve.P256, decode(payloadBase64Url)))
+            encode(
+                EcKeySupport
+                    .signSha256(
+                        EcKeySupport.decodePrivateKey(pair.privateKeyPkcs8),
+                        EcCurve.P256,
+                        decode(payloadBase64Url),
+                    ),
+            )
 
         /** The same signature with `s` replaced by `n - s`: it still verifies, but the directory refuses it. */
         fun highS(signature: String): String {
@@ -343,11 +360,17 @@ class RecoveryKeySafeguardsTest {
         suspend fun newAccount(): Account =
             identity.ensureIdentity(
                 accountRepository.save(
-                    Account(id = Uuid.random(), username = "alice", displayName = "Alice", createdAt = Clock.System.now()),
+                    Account(
+                        id = Uuid.random(),
+                        username = "alice",
+                        displayName = "Alice",
+                        createdAt = Clock.System.now(),
+                    ),
                 ),
             )
 
-        suspend fun registeredAccount(key: RecoveryKey): Account = identity.registerPlcRecoveryKey(newAccount(), key.didKey).account
+        suspend fun registeredAccount(key: RecoveryKey): Account =
+            identity.registerPlcRecoveryKey(newAccount(), key.didKey).account
 
         /** Holds every non-genesis append until [arrivals] of them are waiting, so they all read the same head first. */
         fun holdAppendsUntil(arrivals: Int): CompletableDeferred<Unit> =

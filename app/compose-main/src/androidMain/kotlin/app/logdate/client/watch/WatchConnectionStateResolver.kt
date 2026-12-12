@@ -120,7 +120,8 @@ private fun resolveAssociatedWatchConnectionState(
     val installedNodes = installedConnectedNodes(boundTransport)
     val connectedWatch = boundTransport.connectedNodes.firstOrNull()
     val watchName =
-        installedNodes.firstOrNull()?.displayName ?: connectedWatch?.displayName ?: association.displayName ?: FALLBACK_WATCH_NAME
+        installedNodes.firstOrNull()?.displayName ?: connectedWatch?.displayName ?: association.displayName
+            ?: FALLBACK_WATCH_NAME
 
     if (connectedWatch == null) return WatchConnectionState.OutOfRange(watchName, association.nodeId)
     if (installedNodes.isEmpty()) {

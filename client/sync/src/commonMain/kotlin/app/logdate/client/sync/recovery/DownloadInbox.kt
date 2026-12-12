@@ -162,7 +162,10 @@ class DownloadInbox(
                 }
                 val previous = dao.checkpoint(selected.owner, selected.origin, checkpoint)?.cursor ?: 0
                 cursorAdvanced = cursor > previous
-                dao.checkpoint(DownloadCheckpointEntity(selected.owner, selected.origin, checkpoint, maxOf(cursor, previous)))
+                dao
+                    .checkpoint(
+                        DownloadCheckpointEntity(selected.owner, selected.origin, checkpoint, maxOf(cursor, previous)),
+                    )
             }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             recordDiagnostic(SyncDiagnosticEvent(DiagnosticPhase.PERSIST, DiagnosticOutcome.INTERRUPTED), source)

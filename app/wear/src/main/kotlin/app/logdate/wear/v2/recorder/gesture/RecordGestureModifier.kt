@@ -67,7 +67,8 @@ private data class RecordGestureElement(
     val enabled: Boolean,
     val lockDistance: Dp,
 ) : ModifierNodeElement<RecordGestureNode>() {
-    override fun create(): RecordGestureNode = RecordGestureNode(armed, listener, description, startLabel, onClick, enabled, lockDistance)
+    override fun create(): RecordGestureNode =
+        RecordGestureNode(armed, listener, description, startLabel, onClick, enabled, lockDistance)
 
     override fun update(node: RecordGestureNode) {
         node.update(armed, listener, description, startLabel, onClick, enabled, lockDistance)
@@ -100,7 +101,8 @@ private class RecordGestureNode(
         lockDistance: Dp,
     ) {
         val semanticsChanged =
-            armed != this.armed || description != this.description || startLabel != this.startLabel || enabled != this.enabled
+            armed != this.armed || description != this.description || startLabel != this.startLabel ||
+                enabled != this.enabled
         this.armed = armed
         this.listener = listener
         this.description = description
@@ -148,7 +150,8 @@ private class RecordGestureNode(
             down.consume()
             val tracker = GestureTracker(RecordGestureMachine(lockDistance.toPx()), listener)
             tracker.send(RecordGestureEvent.Down(down.position.y))
-            val beforeTimeout = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { awaitDecision(down.id, down.position) }
+            val beforeTimeout =
+                withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) { awaitDecision(down.id, down.position) }
             tracker.send(beforeTimeout ?: RecordGestureEvent.Timeout)
             if (tracker.phase !is RecordGesturePhase.Holding) return@awaitEachGesture
             followAfterTimeout(down.id, tracker)

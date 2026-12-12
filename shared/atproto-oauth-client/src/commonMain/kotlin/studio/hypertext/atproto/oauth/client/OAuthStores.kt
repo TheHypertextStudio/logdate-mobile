@@ -41,7 +41,8 @@ public data class OAuthAuthorizationState(
     val createdAt: Instant,
     val requestedScope: String? = null,
 ) {
-    override fun toString(): String = "OAuthAuthorizationState(issuer=$issuer, expectedDid=$expectedDid, createdAt=$createdAt)"
+    override fun toString(): String =
+        "OAuthAuthorizationState(issuer=$issuer, expectedDid=$expectedDid, createdAt=$createdAt)"
 }
 
 internal fun scopesAreSubset(
@@ -79,7 +80,8 @@ public data class OAuthStoredSession(
     val dpopKey: JsonWebKey,
     val clientKeyId: String,
 ) {
-    override fun toString(): String = "OAuthStoredSession(did=$did, issuer=$issuer, pdsUrl=$pdsUrl, scope=$scope, expiresAt=$expiresAt)"
+    override fun toString(): String =
+        "OAuthStoredSession(did=$did, issuer=$issuer, pdsUrl=$pdsUrl, scope=$scope, expiresAt=$expiresAt)"
 }
 
 /**

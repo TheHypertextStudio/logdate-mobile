@@ -117,7 +117,8 @@ internal fun JournalMergeReviewLayout(
                     val visualHeight =
                         (availableHeight.roundToPx() - 72.dp.roundToPx() - decisionPlaceable.height - gap)
                             .coerceIn(240.dp.roundToPx(), 560.dp.roundToPx())
-                    val books = measurables[0].measure(constraints.copy(minHeight = visualHeight, maxHeight = visualHeight))
+                    val books =
+                        measurables[0].measure(constraints.copy(minHeight = visualHeight, maxHeight = visualHeight))
                     layout(constraints.maxWidth, books.height + gap + decisionPlaceable.height) {
                         books.placeRelative(0, 0)
                         decisionPlaceable.placeRelative(0, books.height + gap)

@@ -30,9 +30,17 @@ internal class PostgreSQLIdentityAdoptionDecisions(
         now: Instant,
         deviceKey: IdentityAdoptionDeviceKey?,
     ): IdentityAdoptionDecision? {
-        if (deviceKey != null && IdentityAdoptionDeviceProof.message(operation, id, challenge, deviceKey) == null) return null
+        if (deviceKey != null &&
+            IdentityAdoptionDeviceProof.message(operation, id, challenge, deviceKey) == null
+        ) {
+            return null
+        }
         return source.blueskyTransaction {
-            if (challenge.isBlank() || challenge.length > 512 || !current(operation, now)) return@blueskyTransaction null
+            if (challenge.isBlank() || challenge.length > 512 ||
+                !current(operation, now)
+            ) {
+                return@blueskyTransaction null
+            }
             prepareStatement(
                 "INSERT INTO identity_adoption_decisions(id, operation_id, account_id, operation_revision, " +
                     "binding_hash, challenge_hash, created_at, expires_at, device_origin, device_public_key) " +
@@ -77,7 +85,9 @@ internal class PostgreSQLIdentityAdoptionDecisions(
             val record = decision(id, operation, now) ?: return@blueskyTransaction false
             if (!record.matchesChallenge(challenge) || record.consumedAt != null) return@blueskyTransaction false
             if (record.authorizedAt != null) return@blueskyTransaction true
-            prepareStatement("UPDATE identity_adoption_decisions SET authorized_at = ? WHERE id = ? AND authorized_at IS NULL").use {
+            prepareStatement(
+                "UPDATE identity_adoption_decisions SET authorized_at = ? WHERE id = ? AND authorized_at IS NULL",
+            ).use {
                 it.setTimestamp(1, now.timestamp())
                 it.setObject(2, id.toJavaUUID())
                 it.executeUpdate() == 1
@@ -110,7 +120,9 @@ internal class PostgreSQLIdentityAdoptionDecisions(
                     }
                 }
             if (used) return@blueskyTransaction null
-            prepareStatement("UPDATE identity_adoption_decisions SET consumed_at = ? WHERE id = ? AND consumed_at IS NULL").use {
+            prepareStatement(
+                "UPDATE identity_adoption_decisions SET consumed_at = ? WHERE id = ? AND consumed_at IS NULL",
+            ).use {
                 it.setTimestamp(1, now.timestamp())
                 it.setObject(2, id.toJavaUUID())
                 check(it.executeUpdate() == 1)
@@ -125,7 +137,11 @@ internal class PostgreSQLIdentityAdoptionDecisions(
         if (operation.phase != IdentityAdoptionPhase.PREPARING || operation.revision <= 0) return false
         val binding = operation.binding
         val expectation = IdentityWriteExpectation(binding.accountId, binding.sourceEpoch)
-        if (PostgreSQLAccountIdentityFence(this).lockAndCheck(expectation, now) != IdentityFenceOutcome.ALLOWED) return false
+        if (PostgreSQLAccountIdentityFence(this).lockAndCheck(expectation, now) !=
+            IdentityFenceOutcome.ALLOWED
+        ) {
+            return false
+        }
         if (!identityAdoptionEligible(binding)) return false
         return prepareStatement(
             "SELECT o.source_did, o.target_did, o.device_id, o.source_epoch, o.revision, o.phase " +
@@ -185,6 +201,9 @@ internal class PostgreSQLIdentityAdoptionDecisions(
             expiresAt = getTimestamp("expires_at").connectionInstant(),
             authorizedAt = getTimestamp("authorized_at")?.connectionInstant(),
             consumedAt = getTimestamp("consumed_at")?.connectionInstant(),
-            deviceKey = getString("device_origin")?.let { IdentityAdoptionDeviceKey(it, getString("device_public_key")) },
+            deviceKey =
+                getString("device_origin")?.let {
+                    IdentityAdoptionDeviceKey(it, getString("device_public_key"))
+                },
         )
 }

@@ -24,8 +24,17 @@ class DraftCustodyOwnerAdoptionTest {
             val f = DraftAdoptionFixture()
             val draft = f.prepare()
             assertEquals(listOf(draft), f.repository().getAllDraftsForSync())
-            assertTrue(f.metadata.pending.any { it.entityId == draft.id.toString() && it.scope == UploadScope(f.remoteOwner, ORIGIN) })
-            assertTrue(ArchiveDraftStorageState.decode(Json, f.storage.getStringOrThrow("editor_drafts_anonymous")).drafts.isEmpty())
+            assertTrue(
+                f.metadata.pending.any {
+                    it.entityId == draft.id.toString() && it.scope == UploadScope(f.remoteOwner, ORIGIN)
+                },
+            )
+            assertTrue(
+                ArchiveDraftStorageState
+                    .decode(Json, f.storage.getStringOrThrow("editor_drafts_anonymous"))
+                    .drafts
+                    .isEmpty(),
+            )
         }
 
     @Test
@@ -63,7 +72,9 @@ class DraftCustodyOwnerAdoptionTest {
                 )
             assertTrue(f.repository().getAllDraftsForSync().isEmpty())
             assertEquals(listOf(draft), f.repository().getAllDrafts())
-            assertTrue(f.metadata.pending.any { it.entityId == draft.id.toString() && it.operation == PendingOperation.DELETE })
+            assertTrue(
+                f.metadata.pending.any { it.entityId == draft.id.toString() && it.operation == PendingOperation.DELETE },
+            )
         }
 
     private companion object {
@@ -83,7 +94,8 @@ private class DraftAdoptionFixture {
         val draft = custodyDraft("Created offline before first sign in")
         storage.putStringOrThrow("editor_drafts_anonymous", Json.encodeToString(listOf(draft)))
         if (queued) {
-            metadata.pending += PendingUpload(draft.id.toString(), PendingOperation.UPDATE, scope = UploadScope(oldOwner, ORIGIN))
+            metadata.pending +=
+                PendingUpload(draft.id.toString(), PendingOperation.UPDATE, scope = UploadScope(oldOwner, ORIGIN))
         }
         val adoption = HistoryOwnerAdoption(storage, owner, config, { "synthetic-device" }, { _, _, _, _ -> })
         check(adoption.adopt(remoteOwner))

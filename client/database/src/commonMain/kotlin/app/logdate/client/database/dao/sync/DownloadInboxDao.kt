@@ -9,7 +9,9 @@ import app.logdate.client.database.entities.sync.DownloadInboxEntity
 
 @Dao
 interface DownloadInboxDao {
-    @Query("SELECT * FROM sync_download_inbox WHERE ownerId = :owner AND serverOrigin = :origin AND entityType = :type AND entityId = :id")
+    @Query(
+        "SELECT * FROM sync_download_inbox WHERE ownerId = :owner AND serverOrigin = :origin AND entityType = :type AND entityId = :id",
+    )
     suspend fun get(
         owner: String,
         origin: String,
@@ -122,7 +124,9 @@ interface DownloadInboxDao {
         includeDeletions: Boolean = false,
     ): Int
 
-    @Query("SELECT * FROM sync_download_checkpoints WHERE ownerId = :owner AND serverOrigin = :origin AND entityType = :type")
+    @Query(
+        "SELECT * FROM sync_download_checkpoints WHERE ownerId = :owner AND serverOrigin = :origin AND entityType = :type",
+    )
     suspend fun checkpoint(
         owner: String,
         origin: String,

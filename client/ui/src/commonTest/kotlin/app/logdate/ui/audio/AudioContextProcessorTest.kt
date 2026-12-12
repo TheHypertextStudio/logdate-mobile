@@ -41,7 +41,8 @@ class AudioContextProcessorTest {
                             error("Cache temporarily unavailable")
                         }
                     }
-                val processor = AudioContextProcessor(FailingExtractor(), storage, coroutineContext = Dispatchers.Unconfined)
+                val processor =
+                    AudioContextProcessor(FailingExtractor(), storage, coroutineContext = Dispatchers.Unconfined)
                 val contexts = processor.processProgressively(uri, 1000, Clock.System.now(), null, null).toList()
                 assertEquals(samples, contexts.single().amplitudes)
             }
@@ -53,7 +54,8 @@ class AudioContextProcessorTest {
             val uri = "fake://existing"
             val cached = listOf(.1f, .5f)
             val storage = InMemoryWaveformStorage().apply { save(uri, cached) }
-            val processor = AudioContextProcessor(FailingExtractor(), storage, coroutineContext = Dispatchers.Unconfined)
+            val processor =
+                AudioContextProcessor(FailingExtractor(), storage, coroutineContext = Dispatchers.Unconfined)
             val contexts = processor.processProgressively(uri, 1000, Clock.System.now(), null, null).toList()
             assertEquals(cached, contexts.single().amplitudes)
             assertEquals(cached, storage.load(waveformStorageKey(uri, 1000)))
@@ -63,7 +65,12 @@ class AudioContextProcessorTest {
     @Test
     fun `passive waveform presentation never downloads remote audio`() =
         runTest {
-            val processor = AudioContextProcessor(FailingExtractor(), InMemoryWaveformStorage(), coroutineContext = Dispatchers.Unconfined)
+            val processor =
+                AudioContextProcessor(
+                    FailingExtractor(),
+                    InMemoryWaveformStorage(),
+                    coroutineContext = Dispatchers.Unconfined,
+                )
             val uri = "https://example.test/original.m4a"
             val contexts = processor.processProgressively(uri, 1000, Clock.System.now(), null, null).toList()
             assertTrue(contexts.single().amplitudes.isEmpty())
@@ -84,9 +91,11 @@ class AudioContextProcessorTest {
                         return listOf(calls / 10f)
                     }
                 }
-            val processor = AudioContextProcessor(extractor, InMemoryWaveformStorage(), coroutineContext = Dispatchers.Unconfined)
+            val processor =
+                AudioContextProcessor(extractor, InMemoryWaveformStorage(), coroutineContext = Dispatchers.Unconfined)
             processor.processProgressively("fake://replaced", 1000, Clock.System.now(), null, null).toList()
-            val replacement = processor.processProgressively("fake://replaced", 2000, Clock.System.now(), null, null).toList()
+            val replacement =
+                processor.processProgressively("fake://replaced", 2000, Clock.System.now(), null, null).toList()
             assertEquals(2, calls)
             assertEquals(listOf(.2f), replacement.last().amplitudes)
         }
@@ -105,7 +114,8 @@ class AudioContextProcessorTest {
                     storage,
                     coroutineContext = Dispatchers.Unconfined,
                 )
-            val contexts = processor.processProgressively("fake://damaged", 1000, Clock.System.now(), null, null).toList()
+            val contexts =
+                processor.processProgressively("fake://damaged", 1000, Clock.System.now(), null, null).toList()
             assertEquals(samples, contexts.last().amplitudes)
         }
 

@@ -97,7 +97,9 @@ private fun EmptyDay(feeling: Feeling?) {
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
         )
-        Presence(value = feeling, axis = PresenceAxis.Vertical) { shown -> FeelingChip(shown, Modifier.padding(top = CHIP_GAP)) }
+        Presence(value = feeling, axis = PresenceAxis.Vertical) { shown ->
+            FeelingChip(shown, Modifier.padding(top = CHIP_GAP))
+        }
     }
 }
 
@@ -136,7 +138,9 @@ private fun CountedDay(
                     content = scheme.onTertiaryContainer,
                 )
             }
-            Presence(value = summary.voiceDuration.takeIf { it > Duration.ZERO }, axis = PresenceAxis.Horizontal) { voice ->
+            Presence(value = summary.voiceDuration.takeIf { it > Duration.ZERO }, axis = PresenceAxis.Horizontal) {
+                voice,
+                ->
                 val time = formatClockDuration(voice)
                 StatChip(
                     icon = LogDateGlyph.RECORD.vector(),
@@ -157,7 +161,11 @@ private fun FeelingChip(
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
-        modifier = modifier.clip(CircleShape).background(scheme.primaryContainer).padding(CHIP_PADDING_HORIZONTAL, CHIP_PADDING_VERTICAL),
+        modifier =
+            modifier
+                .clip(CircleShape)
+                .background(scheme.primaryContainer)
+                .padding(CHIP_PADDING_HORIZONTAL, CHIP_PADDING_VERTICAL),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -177,11 +185,20 @@ private fun StatChip(
     content: Color,
 ) {
     Row(
-        modifier = Modifier.clip(CircleShape).background(container).padding(CHIP_PADDING_HORIZONTAL, CHIP_PADDING_VERTICAL),
+        modifier =
+            Modifier
+                .clip(CircleShape)
+                .background(container)
+                .padding(CHIP_PADDING_HORIZONTAL, CHIP_PADDING_VERTICAL),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ICON_GAP),
     ) {
-        Icon(imageVector = icon, contentDescription = description, modifier = Modifier.size(CHIP_ICON_SIZE), tint = content)
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            modifier = Modifier.size(CHIP_ICON_SIZE),
+            tint = content,
+        )
         Text(text = text, style = MaterialTheme.typography.labelMedium, color = content)
     }
 }

@@ -50,12 +50,19 @@ class OAuthXrpcAccessTest {
             assertEquals(HttpStatusCode.Forbidden, fixture.oauthGet(profile, GENERIC).status)
             assertTrue(
                 runBlocking {
-                    fixture.env.accountRepository.recordPublicIdentity(fixture.account.id, requireNotNull(fixture.account.did))
+                    fixture.env.accountRepository
+                        .recordPublicIdentity(fixture.account.id, requireNotNull(fixture.account.did))
                 },
             )
             assertEquals(HttpStatusCode.Forbidden, fixture.oauthGet(profile, ATPROTO).status)
-            assertEquals(HttpStatusCode.Forbidden, fixture.oauthGet("$path&lxm=com.atproto.server.deleteAccount", GENERIC).status)
-            assertEquals(HttpStatusCode.Forbidden, fixture.oauthGet("$path&lxm=chat.bsky.convo.sendMessage", GENERIC).status)
+            assertEquals(
+                HttpStatusCode.Forbidden,
+                fixture.oauthGet("$path&lxm=com.atproto.server.deleteAccount", GENERIC).status,
+            )
+            assertEquals(
+                HttpStatusCode.Forbidden,
+                fixture.oauthGet("$path&lxm=chat.bsky.convo.sendMessage", GENERIC).status,
+            )
             assertEquals(HttpStatusCode.BadRequest, fixture.oauthGet("$profile&exp=not-a-number", GENERIC).status)
 
             val issued = fixture.oauthGet(profile, GENERIC)
@@ -79,7 +86,10 @@ class OAuthXrpcAccessTest {
 
             val other =
                 runBlocking {
-                    check(fixture.env.accountRepository.recordPublicIdentity(fixture.account.id, requireNotNull(fixture.account.did)))
+                    check(
+                        fixture.env.accountRepository
+                            .recordPublicIdentity(fixture.account.id, requireNotNull(fixture.account.did)),
+                    )
                     val saved =
                         fixture.env.accountRepository.save(
                             Account(
@@ -97,13 +107,19 @@ class OAuthXrpcAccessTest {
             assertEquals(HttpStatusCode.Forbidden, fixture.oauthGet(get, ATPROTO).status)
             assertEquals(empty, Json.parseToJsonElement(fixture.oauthGet(get, GENERIC).bodyAsText()))
             assertEquals(HttpStatusCode.NoContent, fixture.oauthPost(put, GENERIC, preferences).status)
-            assertEquals(Json.parseToJsonElement(preferences), Json.parseToJsonElement(fixture.oauthGet(get, GENERIC).bodyAsText()))
+            assertEquals(
+                Json.parseToJsonElement(preferences),
+                Json.parseToJsonElement(fixture.oauthGet(get, GENERIC).bodyAsText()),
+            )
             assertEquals(HttpStatusCode.BadRequest, fixture.oauthPost(put, GENERIC, """{"preferences":[{}]}""").status)
             val details = """{"preferences":[{"${'$'}type":"app.bsky.actor.defs#personalDetailsPref"}]}"""
             assertEquals(HttpStatusCode.BadRequest, fixture.oauthPost(put, GENERIC, details).status)
             val oversized = """{"preferences":["${"x".repeat(256 * 1024)}"]}"""
             assertEquals(HttpStatusCode.PayloadTooLarge, fixture.oauthPost(put, GENERIC, oversized).status)
-            assertEquals(Json.parseToJsonElement(preferences), Json.parseToJsonElement(fixture.oauthGet(get, GENERIC).bodyAsText()))
+            assertEquals(
+                Json.parseToJsonElement(preferences),
+                Json.parseToJsonElement(fixture.oauthGet(get, GENERIC).bodyAsText()),
+            )
             val otherToken = fixture.env.tokenService.generateAccessToken(other.id.toString())
             val otherPreferences = client.get(get) { header(HttpHeaders.Authorization, "Bearer $otherToken") }
             assertEquals(empty, Json.parseToJsonElement(otherPreferences.bodyAsText()))
@@ -146,7 +162,10 @@ class OAuthXrpcAccessTest {
             assertEquals(HttpStatusCode.Unauthorized, stale.status)
             assertEquals("DPoP error=\"use_dpop_nonce\"", stale.headers[HttpHeaders.WWWAuthenticate])
             assertEquals(fixture.env.oauthNonceService.currentNonce(), stale.headers["DPoP-Nonce"])
-            assertEquals(HttpStatusCode.OK, fixture.oauthGet(path, ATPROTO, nonce = stale.headers["DPoP-Nonce"]!!).status)
+            assertEquals(
+                HttpStatusCode.OK,
+                fixture.oauthGet(path, ATPROTO, nonce = stale.headers["DPoP-Nonce"]!!).status,
+            )
 
             val missing = fixture.oauthGet(path, ATPROTO, includeProof = false)
             assertEquals(HttpStatusCode.Unauthorized, missing.status)
@@ -162,7 +181,8 @@ class OAuthXrpcAccessTest {
             val fixture = setUp()
 
             val ownerList = fixture.bearerGet("/xrpc/com.atproto.repo.listRecords?repo=$HANDLE&collection=$CONTENT")
-            val appList = fixture.oauthGet("/xrpc/com.atproto.repo.listRecords?repo=$HANDLE&collection=$CONTENT", GENERIC)
+            val appList =
+                fixture.oauthGet("/xrpc/com.atproto.repo.listRecords?repo=$HANDLE&collection=$CONTENT", GENERIC)
 
             assertEquals(1, ownerList.records())
             assertEquals(HttpStatusCode.OK, appList.status)
@@ -197,7 +217,9 @@ class OAuthXrpcAccessTest {
             assertEquals(HttpStatusCode.Forbidden, delete.status)
             assertEquals(
                 HttpStatusCode.OK,
-                fixture.bearerGet("/xrpc/com.atproto.repo.getRecord?repo=$HANDLE&collection=$CONTENT&rkey=entry-1").status,
+                fixture
+                    .bearerGet("/xrpc/com.atproto.repo.getRecord?repo=$HANDLE&collection=$CONTENT&rkey=entry-1")
+                    .status,
             )
         }
 
@@ -212,7 +234,8 @@ class OAuthXrpcAccessTest {
                     ATPROTO,
                     """{"repo":"$HANDLE","collection":"com.example.note","record":{"text":"hi"}}""",
                 )
-            val upload = fixture.oauthPost("/xrpc/com.atproto.repo.uploadBlob", ATPROTO, "hello", ContentType.Text.Plain)
+            val upload =
+                fixture.oauthPost("/xrpc/com.atproto.repo.uploadBlob", ATPROTO, "hello", ContentType.Text.Plain)
 
             assertEquals(HttpStatusCode.Forbidden, create.status)
             assertTrue("InsufficientScope" in create.bodyAsText(), create.bodyAsText())
@@ -224,7 +247,8 @@ class OAuthXrpcAccessTest {
         testApplication {
             val fixture = setUp()
 
-            val upload = fixture.oauthPost("/xrpc/com.atproto.repo.uploadBlob", GENERIC, "hello", ContentType.Text.Plain)
+            val upload =
+                fixture.oauthPost("/xrpc/com.atproto.repo.uploadBlob", GENERIC, "hello", ContentType.Text.Plain)
             val ownerUpload = fixture.bearerPost("/xrpc/com.atproto.repo.uploadBlob", "hello", ContentType.Text.Plain)
 
             assertEquals(HttpStatusCode.Forbidden, upload.status, upload.bodyAsText())
@@ -236,7 +260,8 @@ class OAuthXrpcAccessTest {
         testApplication {
             val fixture = setUp()
 
-            val read = fixture.oauthGet("/xrpc/com.atproto.repo.listRecords?repo=$HANDLE&collection=com.example.note", ATPROTO)
+            val read =
+                fixture.oauthGet("/xrpc/com.atproto.repo.listRecords?repo=$HANDLE&collection=com.example.note", ATPROTO)
 
             assertEquals(HttpStatusCode.Forbidden, read.status)
             assertTrue("InsufficientScope" in read.bodyAsText(), read.bodyAsText())
@@ -268,7 +293,8 @@ class OAuthXrpcAccessTest {
             val fixture = setUp()
             runBlocking { fixture.env.accountRepository.deactivateAccount(fixture.account.id) }
 
-            val upload = fixture.oauthPost("/xrpc/com.atproto.repo.uploadBlob", GENERIC, "hello", ContentType.Text.Plain)
+            val upload =
+                fixture.oauthPost("/xrpc/com.atproto.repo.uploadBlob", GENERIC, "hello", ContentType.Text.Plain)
 
             assertEquals(HttpStatusCode.Unauthorized, upload.status)
         }
@@ -295,7 +321,8 @@ class OAuthXrpcAccessTest {
     ) {
         private val dpopKey = generateP256KeyPair()
 
-        suspend fun bearerGet(path: String): HttpResponse = test.client.get(path) { header(HttpHeaders.Authorization, "Bearer $bearer") }
+        suspend fun bearerGet(path: String): HttpResponse =
+            test.client.get(path) { header(HttpHeaders.Authorization, "Bearer $bearer") }
 
         suspend fun bearerPost(
             path: String,

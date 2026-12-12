@@ -46,7 +46,13 @@ internal fun editorFocus(
         }?.let { return EditorFocus.Recording(it.id) }
     val selected = blocks.firstOrNull { it.id == selectedId } ?: return EditorFocus.Entry
     if (selected is HandwritingBlockUiState) return EditorFocus.Drawing(selected.id)
-    return if (selected is CameraBlockUiState && selected.uri == null) EditorFocus.Camera(selected.id) else EditorFocus.Editing(selected.id)
+    return if (selected is CameraBlockUiState &&
+        selected.uri == null
+    ) {
+        EditorFocus.Camera(selected.id)
+    } else {
+        EditorFocus.Editing(selected.id)
+    }
 }
 
 /**

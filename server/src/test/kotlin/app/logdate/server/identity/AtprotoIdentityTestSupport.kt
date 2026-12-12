@@ -32,7 +32,8 @@ internal object AtprotoIdentityTestSupport {
 
         override suspend fun getAllAccounts(): List<Account> = error("Handle resolution must not load every account")
 
-        override suspend fun findAccountsMissingIdentity(): List<Account> = error("Handle resolution must not scan accounts")
+        override suspend fun findAccountsMissingIdentity(): List<Account> =
+            error("Handle resolution must not scan accounts")
     }
 
     fun decodeBase64Url(value: String): ByteArray {

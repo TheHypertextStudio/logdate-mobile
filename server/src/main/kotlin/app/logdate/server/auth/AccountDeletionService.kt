@@ -66,8 +66,22 @@ class AccountDeletionService(
         did?.let { oauthGrantRevoker?.revokeAllForSubject(it) }
         // PostgreSQL's BEFORE DELETE trigger captures all references, including soft deletes.
         // Non-database development runs have no durable queue and must enumerate successfully.
-        val mediaPaths = if (blobCleanup == null) mediaBlobRepository.listMedia(owner).mapNotNull { it.storagePath } else emptyList()
-        val backupPaths = if (blobCleanup == null) backupRepository.listBackups(owner).map { it.storagePath } else emptyList()
+        val mediaPaths =
+            if (blobCleanup ==
+                null
+            ) {
+                mediaBlobRepository.listMedia(owner).mapNotNull { it.storagePath }
+            } else {
+                emptyList()
+            }
+        val backupPaths =
+            if (blobCleanup ==
+                null
+            ) {
+                backupRepository.listBackups(owner).map { it.storagePath }
+            } else {
+                emptyList()
+            }
         val deleted = accountRepository.deleteAccount(accountId)
         if (deleted && did != null) announceRemoval(did)
         var mediaDeleted = 0

@@ -49,13 +49,15 @@ class ScreenshotCoverageTest {
 
         assertEquals(
             listOf(
-                ScreenshotCoverage.Requirement.AndroidPreview("privacy", "flows/flow20/Flow20_01_Privacy.kt", "S01_Privacy"),
+                ScreenshotCoverage.Requirement
+                    .AndroidPreview("privacy", "flows/flow20/Flow20_01_Privacy.kt", "S01_Privacy"),
                 ScreenshotCoverage.Requirement.DesktopScene("privacy", "privacy-settings"),
                 ScreenshotCoverage.Requirement.SystemCapture(
                     "tiles",
                     "docs/screenshots/android-os-integration/tiles/shade--phone-api37.png",
                 ),
-                ScreenshotCoverage.Requirement.GlanceReference("widget", "client/feature/android-widgets/src/test/reference/new-entry.png"),
+                ScreenshotCoverage.Requirement
+                    .GlanceReference("widget", "client/feature/android-widgets/src/test/reference/new-entry.png"),
             ),
             requirements,
         )
@@ -64,11 +66,16 @@ class ScreenshotCoverageTest {
     @Test fun rejectsMalformedRegistryLines() {
         assertFailsWith<IllegalArgumentException> { ScreenshotCoverage.parseRegistry(listOf("privacy|android")) }
         assertFailsWith<IllegalArgumentException> { ScreenshotCoverage.parseRegistry(listOf("privacy|tablet|x")) }
-        assertFailsWith<IllegalArgumentException> { ScreenshotCoverage.parseRegistry(listOf("privacy|android|NoFunction.kt")) }
+        assertFailsWith<IllegalArgumentException> {
+            ScreenshotCoverage.parseRegistry(listOf("privacy|android|NoFunction.kt"))
+        }
     }
 
     @Test fun readsPreviewNamesForOneMatrixAnnotation() {
-        assertEquals(listOf("Phone", "RTL"), ScreenshotCoverage.previewNames(matrixSource, "OsIntegrationPreviewMatrix"))
+        assertEquals(
+            listOf("Phone", "RTL"),
+            ScreenshotCoverage.previewNames(matrixSource, "OsIntegrationPreviewMatrix"),
+        )
         assertEquals(listOf("Bubble"), ScreenshotCoverage.previewNames(matrixSource, "BubbleWindowPreview"))
     }
 
@@ -165,7 +172,9 @@ class ScreenshotCoverageTest {
         writeAndroidPreview(annotations = "@OsIntegrationPreviewMatrix")
         writeReference("S01_Privacy_Phone_abc_0.png")
         writeReference("S00_Removed_Phone_abc_0.png")
-        roots.androidReferences.resolve("app/logdate/screenshots/flows/flow20/DeletedScreenshotsKt/S01_Gone_Phone_abc_0.png").writePng()
+        roots.androidReferences
+            .resolve("app/logdate/screenshots/flows/flow20/DeletedScreenshotsKt/S01_Gone_Phone_abc_0.png")
+            .writePng()
 
         val stale = ScreenshotCoverage.staleAndroidReferences(roots)
 
@@ -181,7 +190,9 @@ class ScreenshotCoverageTest {
     @Test fun findsOsIntegrationPreviewsMissingFromTheRegistry() {
         writeAndroidPreview(annotations = "@PreviewTest\n@OsIntegrationPreviewMatrix")
 
-        val unregistered = ScreenshotCoverage.unregisteredOsIntegrationPreviews(emptyList(), roots, "app/logdate/screenshots/flows/flow20")
+        val unregistered =
+            ScreenshotCoverage
+                .unregisteredOsIntegrationPreviews(emptyList(), roots, "app/logdate/screenshots/flows/flow20")
 
         assertEquals(listOf("app/logdate/screenshots/flows/flow20/Flow20_01_Privacy.kt#S01_Privacy"), unregistered)
     }

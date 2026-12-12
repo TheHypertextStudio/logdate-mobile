@@ -82,7 +82,9 @@ val phoneContinuityModule =
                             )
                             val status =
                                 withTimeoutOrNull(4_000) {
-                                    playback.playbackStatus.first { it.metadata?.noteId == id && (it.isPlaying || it.errorMessage != null) }
+                                    playback.playbackStatus.first {
+                                        it.metadata?.noteId == id && (it.isPlaying || it.errorMessage != null)
+                                    }
                                 }
                             if (status?.isPlaying == true) {
                                 null

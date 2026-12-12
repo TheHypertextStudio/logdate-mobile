@@ -123,7 +123,10 @@ class ProductionConfigValidatorTest {
                             readEnv = productionEnv(secret.envVar to value),
                         )
                     }
-                assertTrue(failure.message!!.contains("${secret.envVar} ") && failure.message!!.contains(expected), value)
+                assertTrue(
+                    failure.message!!.contains("${secret.envVar} ") && failure.message!!.contains(expected),
+                    value,
+                )
             }
         }
     }
@@ -151,14 +154,20 @@ class ProductionConfigValidatorTest {
                     readEnv = productionEnv(AtprotoSessionSecret.envVar to VALID_SIGNING_KEY_KEK),
                 )
             }
-        assertTrue(failure.message!!.contains("${AtprotoSessionSecret.envVar} must differ from ${AtprotoSigningKeyKek.envVar}"))
+        assertTrue(
+            failure.message!!
+                .contains("${AtprotoSessionSecret.envVar} must differ from ${AtprotoSigningKeyKek.envVar}"),
+        )
     }
 
     @Test
     fun `production accepts a separate decrypt-only signing-key KEK`() {
         ProductionConfigValidator.validate(
             profile = RuntimeProfile.PRODUCTION,
-            readEnv = productionEnv(AtprotoSigningKeyKekDecryptOnly.ENV_VAR to "PrEvIoUsKeK0123456789abcdefghijklmnop+/="),
+            readEnv =
+                productionEnv(
+                    AtprotoSigningKeyKekDecryptOnly.ENV_VAR to "PrEvIoUsKeK0123456789abcdefghijklmnop+/=",
+                ),
         )
     }
 
@@ -304,7 +313,8 @@ class ProductionConfigValidatorTest {
     @Test
     fun `production accepts each explicit TRUSTED_PROXY_HOPS and needs none without forwarded headers`() {
         listOf("0", "1").forEach { value ->
-            ProductionConfigValidator.validate(profile = RuntimeProfile.PRODUCTION, readEnv = productionEnv("TRUSTED_PROXY_HOPS" to value))
+            ProductionConfigValidator
+                .validate(profile = RuntimeProfile.PRODUCTION, readEnv = productionEnv("TRUSTED_PROXY_HOPS" to value))
         }
         val direct = VALID_PRODUCTION_ENV - "TRUSTED_PROXY_HOPS" + ("TRUST_FORWARDED_HEADERS" to "false")
         ProductionConfigValidator.validate(profile = RuntimeProfile.PRODUCTION, readEnv = { direct[it] })
@@ -466,12 +476,20 @@ class ProductionConfigValidatorTest {
                 ),
                 ValidationCase(
                     name = "first-party expectation has self-hosted descriptor",
-                    overrides = mapOf("LOGDATE_EXPECT_FIRST_PARTY" to "true", "LOGDATE_DEPLOYMENT_KIND" to "self_hosted"),
+                    overrides =
+                        mapOf(
+                            "LOGDATE_EXPECT_FIRST_PARTY" to "true",
+                            "LOGDATE_DEPLOYMENT_KIND" to "self_hosted",
+                        ),
                     expectedMessage = "LOGDATE_DEPLOYMENT_KIND must be first_party",
                 ),
                 ValidationCase(
                     name = "first-party expectation rejects hyphenated descriptor alias",
-                    overrides = mapOf("LOGDATE_EXPECT_FIRST_PARTY" to "true", "LOGDATE_DEPLOYMENT_KIND" to "first-party"),
+                    overrides =
+                        mapOf(
+                            "LOGDATE_EXPECT_FIRST_PARTY" to "true",
+                            "LOGDATE_DEPLOYMENT_KIND" to "first-party",
+                        ),
                     expectedMessage = "LOGDATE_DEPLOYMENT_KIND must be first_party",
                 ),
                 ValidationCase(
@@ -588,7 +606,11 @@ class ProductionConfigValidatorTest {
                 ),
                 ValidationCase(
                     name = "first-party certificate fingerprint is absent",
-                    overrides = mapOf("LOGDATE_EXPECT_FIRST_PARTY" to "true", "LOGDATE_DEPLOYMENT_KIND" to "first_party"),
+                    overrides =
+                        mapOf(
+                            "LOGDATE_EXPECT_FIRST_PARTY" to "true",
+                            "LOGDATE_DEPLOYMENT_KIND" to "first_party",
+                        ),
                     removed = setOf("ANDROID_CERT_FINGERPRINTS"),
                     expectedMessage = "ANDROID_CERT_FINGERPRINTS must include colon-hex SHA-256 fingerprints",
                 ),

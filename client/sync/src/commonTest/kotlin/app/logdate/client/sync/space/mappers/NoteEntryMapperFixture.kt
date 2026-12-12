@@ -21,7 +21,8 @@ import kotlin.uuid.Uuid
 abstract class NoteEntryMapperFixture {
     protected val created = Instant.parse("2026-10-12T07:41:09.512Z")
     protected val updated = Instant.parse("2026-10-13T21:02:00.000000001Z")
-    protected val home = NotePlace(Uuid.parse("0b8f3c1e-6a2d-4e9f-8c7b-1d2e3f4a5b6c"), "Casa da Avó 🏡", 38.7223, -9.1393)
+    protected val home =
+        NotePlace(Uuid.parse("0b8f3c1e-6a2d-4e9f-8c7b-1d2e3f4a5b6c"), "Casa da Avó 🏡", 38.7223, -9.1393)
     protected val mapper = NoteEntryMapper()
     protected val textId = Uuid.random()
     protected val imageId = Uuid.random()
@@ -33,7 +34,13 @@ abstract class NoteEntryMapperFixture {
 
     protected val fullLocation =
         NoteLocation(
-            coordinates = NoteCoordinates(latitude = -33.868820, longitude = 151.209295, altitude = -12.5, accuracy = 4.75f),
+            coordinates =
+                NoteCoordinates(
+                    latitude = -33.868820,
+                    longitude = 151.209295,
+                    altitude = -12.5,
+                    accuracy = 4.75f,
+                ),
             place = home,
         )
 
@@ -150,17 +157,22 @@ abstract class NoteEntryMapperFixture {
             is JournalNote.Audio -> copy(mediaRef = mediaRef)
         }
 
-    protected fun JournalNote.withoutTranscript(): JournalNote = if (this is JournalNote.Audio) copy(transcript = null) else this
+    protected fun JournalNote.withoutTranscript(): JournalNote =
+        if (this is JournalNote.Audio) copy(transcript = null) else this
 
-    protected fun JournalNote.withTranscript(): JournalNote = (this as JournalNote.Audio).copy(transcript = TranscriptDocument())
+    protected fun JournalNote.withTranscript(): JournalNote =
+        (this as JournalNote.Audio).copy(transcript = TranscriptDocument())
 
-    protected fun JsonObject.withBlock(change: (JsonObject) -> Map<String, kotlinx.serialization.json.JsonElement>): JsonObject {
+    protected fun JsonObject.withBlock(
+        change: (JsonObject) -> Map<String, kotlinx.serialization.json.JsonElement>,
+    ): JsonObject {
         val block = getValue("blocks").jsonArray[0].jsonObject
         return JsonObject(this + ("blocks" to JsonArray(listOf(JsonObject(change(block))))))
     }
 
-    protected fun JsonObject.withLocation(change: (JsonObject) -> Map<String, kotlinx.serialization.json.JsonElement>): JsonObject =
-        JsonObject(this + ("location" to JsonObject(change(getValue("location").jsonObject))))
+    protected fun JsonObject.withLocation(
+        change: (JsonObject) -> Map<String, kotlinx.serialization.json.JsonElement>,
+    ): JsonObject = JsonObject(this + ("location" to JsonObject(change(getValue("location").jsonObject))))
 
     protected fun ref(
         collection: String,

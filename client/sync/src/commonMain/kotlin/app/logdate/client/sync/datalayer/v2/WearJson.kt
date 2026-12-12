@@ -79,7 +79,8 @@ object WearJson {
             if (schemaElement == null) {
                 DEFAULT_SCHEMA
             } else {
-                (schemaElement as? JsonPrimitive)?.intOrNull ?: return Decoded.Malformed("$name has a schema that is not a number")
+                (schemaElement as? JsonPrimitive)?.intOrNull
+                    ?: return Decoded.Malformed("$name has a schema that is not a number")
             }
         if (schema > supportedSchema) {
             return Decoded.Unsupported(schema, "$name schema $schema is newer than $supportedSchema")

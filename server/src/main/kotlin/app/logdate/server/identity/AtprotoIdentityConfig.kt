@@ -54,7 +54,9 @@ data class AtprotoIdentityConfig(
     companion object {
         fun fromEnvironment(
             handleDomain: String? = System.getenv("ATPROTO_HANDLE_DOMAIN"),
-            pdsServiceEndpoint: String? = System.getenv("ATPROTO_PDS_SERVICE_URL") ?: System.getenv("ATPROTO_PDS_SERVICE_ENDPOINT"),
+            pdsServiceEndpoint: String? =
+                System.getenv("ATPROTO_PDS_SERVICE_URL")
+                    ?: System.getenv("ATPROTO_PDS_SERVICE_ENDPOINT"),
             hostedAccountDidMethod: String? = System.getenv("ATPROTO_HOSTED_DID_METHOD"),
             publishHostedPlcOperations: String? = System.getenv("ATPROTO_PLC_PUBLISH_ENABLED"),
             plcDirectoryUrl: String? = System.getenv("ATPROTO_PLC_DIRECTORY_URL"),
@@ -82,7 +84,9 @@ data class AtprotoIdentityConfig(
                     .ifBlank { PUBLIC_PLC_DIRECTORY_URL }
                     .removeSuffix("/")
             val legacyPublishing = publishHostedPlcOperations?.trim()?.equals("true", ignoreCase = true) == true
-            require(!legacyPublishing || (!RuntimeProfile.fromEnvironment().isProduction && isLoopbackPlcFixture(directory))) {
+            require(
+                !legacyPublishing || (!RuntimeProfile.fromEnvironment().isProduction && isLoopbackPlcFixture(directory)),
+            ) {
                 "Automatic PLC publication is allowed only with a loopback fixture outside production"
             }
             return AtprotoIdentityConfig(

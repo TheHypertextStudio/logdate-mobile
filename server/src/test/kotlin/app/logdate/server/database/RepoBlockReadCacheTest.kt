@@ -46,7 +46,10 @@ class RepoBlockReadCacheTest {
             cache.remember(first, cache.generation())
             cache.remember(second, cache.generation())
             for (stored in listOf(first, second)) {
-                val actual = cache.read(stored.cid) { error("A persisted block should already be cached") }.getOrThrow()!!
+                val actual =
+                    cache
+                        .read(stored.cid) { error("A persisted block should already be cached") }
+                        .getOrThrow()!!
                 assertContentEquals(stored.bytes, actual.bytes)
             }
         }

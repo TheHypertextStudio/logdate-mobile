@@ -12,7 +12,8 @@ class PendingTimelineMomentsTest {
     private val morning = Instant.parse("2026-05-04T09:00:00Z")
     private val noon = Instant.parse("2026-05-04T12:00:00Z")
     private val evening = Instant.parse("2026-05-04T18:00:00Z")
-    private val mark = MarkedMoment(Uuid.random(), noon, "UTC", null, null, MarkState.OPEN, "", emptySet(), "watch", noon, 0)
+    private val mark =
+        MarkedMoment(Uuid.random(), noon, "UTC", null, null, MarkState.OPEN, "", emptySet(), "watch", noon, 0)
 
     @Test
     fun `pending anchor occupies its actual place between ordinary moments`() {
@@ -44,7 +45,10 @@ class PendingTimelineMomentsTest {
     @Test
     fun `flag-off empty mark source leaves ordinary presentation untouched`() {
         val original =
-            listOf(MomentUiState("later", "Later", capturedAt = evening), MomentUiState("earlier", "Earlier", capturedAt = morning))
+            listOf(
+                MomentUiState("later", "Later", capturedAt = evening),
+                MomentUiState("earlier", "Earlier", capturedAt = morning),
+            )
         assertEquals(original, integratePendingMoments(original, emptyList()))
     }
 

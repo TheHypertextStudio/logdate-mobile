@@ -34,7 +34,8 @@ val devicesModule: Module =
                 sessions = get(),
                 linkingAvailable = {
                     flags.isEnabled(FeatureFlag.WATCH_EXPERIENCE_V2) &&
-                        config.getCurrentServerDescriptor()?.hasProtocolFeature(ServerProtocolFeature.DEVICE_LINKING_V1) == true
+                        config.getCurrentServerDescriptor()?.hasProtocolFeature(ServerProtocolFeature.DEVICE_LINKING_V1) ==
+                        true
                 },
                 clientsFor = { bound -> pinnedLinkedDeviceClients(get(), config, bound) },
                 watchRemoval = getOrNull<WatchRemovalAccess>(),

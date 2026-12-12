@@ -122,8 +122,10 @@ val MIGRATION_5_6 =
             )
 
             // Create indices to improve query performance
-            connection.execSQL("CREATE INDEX index_journal_content_links_journal_id ON journal_content_links(journal_id)")
-            connection.execSQL("CREATE INDEX index_journal_content_links_content_id ON journal_content_links(content_id)")
+            connection
+                .execSQL("CREATE INDEX index_journal_content_links_journal_id ON journal_content_links(journal_id)")
+            connection
+                .execSQL("CREATE INDEX index_journal_content_links_content_id ON journal_content_links(content_id)")
         }
     }
 
@@ -466,9 +468,11 @@ val MIGRATION_8_9 =
 
             // Check if journal_content_links table exists
             var tableExists = false
-            connection.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='journal_content_links'").use { statement ->
-                tableExists = statement.step()
-            }
+            connection
+                .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='journal_content_links'")
+                .use { statement ->
+                    tableExists = statement.step()
+                }
 
             // Update the journal_content_links table if it exists
             if (tableExists) {
@@ -513,8 +517,10 @@ val MIGRATION_8_9 =
                 connection.execSQL("ALTER TABLE journal_content_links_new RENAME TO journal_content_links")
 
                 // Recreate indices
-                connection.execSQL("CREATE INDEX index_journal_content_links_journal_id ON journal_content_links(journal_id)")
-                connection.execSQL("CREATE INDEX index_journal_content_links_content_id ON journal_content_links(content_id)")
+                connection
+                    .execSQL("CREATE INDEX index_journal_content_links_journal_id ON journal_content_links(journal_id)")
+                connection
+                    .execSQL("CREATE INDEX index_journal_content_links_content_id ON journal_content_links(content_id)")
             }
 
             // Replace all the migrated main tables
@@ -709,9 +715,11 @@ val MIGRATION_9_10 =
 
             // Check if journal_content_links table exists
             var tableExists = false
-            connection.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='journal_content_links'").use { statement ->
-                tableExists = statement.step()
-            }
+            connection
+                .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='journal_content_links'")
+                .use { statement ->
+                    tableExists = statement.step()
+                }
 
             // Update the journal_content_links table if it exists
             if (tableExists) {
@@ -756,8 +764,10 @@ val MIGRATION_9_10 =
                 connection.execSQL("ALTER TABLE journal_content_links_new RENAME TO journal_content_links")
 
                 // Recreate indices
-                connection.execSQL("CREATE INDEX index_journal_content_links_journal_id ON journal_content_links(journal_id)")
-                connection.execSQL("CREATE INDEX index_journal_content_links_content_id ON journal_content_links(content_id)")
+                connection
+                    .execSQL("CREATE INDEX index_journal_content_links_journal_id ON journal_content_links(journal_id)")
+                connection
+                    .execSQL("CREATE INDEX index_journal_content_links_content_id ON journal_content_links(content_id)")
             }
 
             // Replace all the migrated main tables

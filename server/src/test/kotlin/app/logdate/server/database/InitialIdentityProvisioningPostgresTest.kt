@@ -57,7 +57,10 @@ class InitialIdentityProvisioningPostgresTest {
                     }
                 assertEquals(1, keys.map { it.id }.distinct().size)
                 assertEquals(1, activeKeys())
-                assertEquals(keys.first().id, assertNotNull(PostgreSQLSigningKeyRepository().findActiveByAccountId(owner.id)).id)
+                assertEquals(
+                    keys.first().id,
+                    assertNotNull(PostgreSQLSigningKeyRepository().findActiveByAccountId(owner.id)).id,
+                )
                 assertEquals(keys.first().id, keyService().ensureActiveKey(owner.id).id)
             }
         }
@@ -98,7 +101,11 @@ class InitialIdentityProvisioningPostgresTest {
                     PostgreSQLAccountRepository(),
                     keys,
                     config,
-                    PlcIdentityService(keys, config, hostedPlcOperationRepository = PostgreSQLHostedPlcOperationRepository()),
+                    PlcIdentityService(
+                        keys,
+                        config,
+                        hostedPlcOperationRepository = PostgreSQLHostedPlcOperationRepository(),
+                    ),
                 )
             val resumed = service.ensureIdentity(owner)
             assertEquals(original.did, resumed.did)
@@ -111,7 +118,8 @@ class InitialIdentityProvisioningPostgresTest {
         withFixture {
             val original = plc().provisionHostedDid(owner.id, "original.logdate.test")
             val id = Uuid.random()
-            val claimant = Account(id, id.toHexString(), "Another owner", did = original.did, createdAt = Clock.System.now())
+            val claimant =
+                Account(id, id.toHexString(), "Another owner", did = original.did, createdAt = Clock.System.now())
             assertEquals(false, PostgreSQLAccountRepository().create(claimant))
             assertEquals(1, PostgreSQLHostedPlcOperationRepository().listByDid(original.did).size)
         }
@@ -140,7 +148,11 @@ class InitialIdentityProvisioningPostgresTest {
                         accounts,
                         keys,
                         config,
-                        PlcIdentityService(keys, config, hostedPlcOperationRepository = PostgreSQLHostedPlcOperationRepository()),
+                        PlcIdentityService(
+                            keys,
+                            config,
+                            hostedPlcOperationRepository = PostgreSQLHostedPlcOperationRepository(),
+                        ),
                     )
                 }
                 val identities =
@@ -153,7 +165,10 @@ class InitialIdentityProvisioningPostgresTest {
                 val stored = assertNotNull(PostgreSQLAccountRepository().findById(owner.id))
                 assertEquals(1, identities.map { it.did }.distinct().size)
                 assertTrue(
-                    identities.all { it.did == stored.did && it.handle == stored.handle && it.signingKeyPublic == stored.signingKeyPublic },
+                    identities.all {
+                        it.did == stored.did && it.handle == stored.handle &&
+                            it.signingKeyPublic == stored.signingKeyPublic
+                    },
                 )
                 val history = PostgreSQLHostedPlcOperationRepository().listByAccountId(owner.id)
                 assertEquals(1, history.size)
@@ -166,15 +181,21 @@ class InitialIdentityProvisioningPostgresTest {
         withFixture {
             val original = plc().provisionHostedDid(owner.id, "original.logdate.test")
             removeKeys()
-            assertFailsWith<IdentityLifecycleConflictException> { plc().provisionHostedDid(owner.id, "changed.logdate.test") }
+            assertFailsWith<IdentityLifecycleConflictException> {
+                plc().provisionHostedDid(owner.id, "changed.logdate.test")
+            }
             assertEquals(0, activeKeys())
-            assertEquals(listOf(original.did), PostgreSQLHostedPlcOperationRepository().listByAccountId(owner.id).map { it.did })
+            assertEquals(
+                listOf(original.did),
+                PostgreSQLHostedPlcOperationRepository().listByAccountId(owner.id).map { it.did },
+            )
         }
 
     @Test fun assignedAuthorityCannotGetAnUnrelatedReplacementForAMissingKey() =
         withFixture {
             val keys = keyService()
-            val stored = AtprotoIdentityService(PostgreSQLAccountRepository(), keys, config, plc()).ensureIdentity(owner)
+            val stored =
+                AtprotoIdentityService(PostgreSQLAccountRepository(), keys, config, plc()).ensureIdentity(owner)
             removeKeys()
             assertFailsWith<IdentityLifecycleConflictException> { keyService().ensureActiveKey(owner.id) }
             assertEquals(0, activeKeys())
@@ -189,7 +210,12 @@ class InitialIdentityProvisioningPostgresTest {
 
         fun keyService() = SigningKeyService(PostgreSQLSigningKeyRepository(), KEK)
 
-        fun plc() = PlcIdentityService(keyService(), config, hostedPlcOperationRepository = PostgreSQLHostedPlcOperationRepository())
+        fun plc() =
+            PlcIdentityService(
+                keyService(),
+                config,
+                hostedPlcOperationRepository = PostgreSQLHostedPlcOperationRepository(),
+            )
 
         suspend fun removeKeys() =
             source.blueskyTransaction {

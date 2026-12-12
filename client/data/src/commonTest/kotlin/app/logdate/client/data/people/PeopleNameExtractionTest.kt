@@ -110,7 +110,10 @@ class PeopleNameExtractionTest {
 
     @Test
     fun `holidays nationalities and network names are not treated as names`() {
-        assertEquals(emptyList(), namesIn("we spent Christmas and Thanksgiving eating Italian and Thai food on bad Wi-Fi"))
+        assertEquals(
+            emptyList(),
+            namesIn("we spent Christmas and Thanksgiving eating Italian and Thai food on bad Wi-Fi"),
+        )
     }
 
     @Test
@@ -135,7 +138,8 @@ class PeopleNameExtractionTest {
     fun `the first word of a sentence counts when the journal has it inside a sentence elsewhere`() {
         val elsewhere = wordsCapitalizedInsideSentence(tokenizeWords("Saw Sarah Chen at lunch."))
 
-        val names = findPotentialPersonMentions(tokenizeWords("Sarah Chen texted me."), elsewhere).map(NameMention::name)
+        val names =
+            findPotentialPersonMentions(tokenizeWords("Sarah Chen texted me."), elsewhere).map(NameMention::name)
 
         assertEquals(listOf("Sarah Chen"), names)
     }
@@ -196,5 +200,6 @@ class PeopleNameExtractionTest {
         assertTrue(words.all { it == "alpha" || it == "Sarah" || it == "omega" })
     }
 
-    private fun namesIn(text: String): List<String> = findPotentialPersonMentions(tokenizeWords(text)).map(NameMention::name)
+    private fun namesIn(text: String): List<String> =
+        findPotentialPersonMentions(tokenizeWords(text)).map(NameMention::name)
 }

@@ -43,7 +43,9 @@ public object RepoEventFrames {
      */
     public fun decode(frame: ByteArray): RepoStreamMessage {
         val values = DagCborCodec.decodeSequence(frame)
-        require(values.size == FRAME_VALUE_COUNT) { "A stream frame holds a header and a body, found ${values.size} values" }
+        require(values.size == FRAME_VALUE_COUNT) {
+            "A stream frame holds a header and a body, found ${values.size} values"
+        }
         val header = values[0].jsonObject
         val body = values[1].jsonObject
         val operation = header.getValue("op").jsonPrimitive.longOrNull
@@ -55,12 +57,32 @@ public object RepoEventFrames {
         }
         require(operation == MESSAGE_OP) { "Unknown stream frame op $operation" }
         return when (val type = header.getValue("t").jsonPrimitive.content) {
-            COMMIT_TYPE -> decodeCommit(body)
-            SYNC_TYPE -> decodeSync(body)
-            IDENTITY_TYPE -> decodeIdentity(body)
-            ACCOUNT_TYPE -> decodeAccount(body)
-            INFO_TYPE -> RepoInfoMessage(name = body.getValue("name").jsonPrimitive.content, message = body.optionalString("message"))
-            else -> throw IllegalArgumentException("Unknown stream message type $type")
+            COMMIT_TYPE -> {
+                decodeCommit(body)
+            }
+
+            SYNC_TYPE -> {
+                decodeSync(body)
+            }
+
+            IDENTITY_TYPE -> {
+                decodeIdentity(body)
+            }
+
+            ACCOUNT_TYPE -> {
+                decodeAccount(body)
+            }
+
+            INFO_TYPE -> {
+                RepoInfoMessage(
+                    name = body.getValue("name").jsonPrimitive.content,
+                    message = body.optionalString("message"),
+                )
+            }
+
+            else -> {
+                throw IllegalArgumentException("Unknown stream message type $type")
+            }
         }
     }
 
@@ -159,7 +181,10 @@ public object RepoEventFrames {
                     ?.let(Tid::require),
             blocks = body.bytes("blocks"),
             ops = body.getValue("ops").jsonArray.map { decodeOperation(it.jsonObject) },
-            prevData = body["prevData"]?.takeUnless { it is JsonNull }?.let { requireNotNull(DagCborCodec.linkOrNull(it)) },
+            prevData =
+                body["prevData"]?.takeUnless { it is JsonNull }?.let {
+                    requireNotNull(DagCborCodec.linkOrNull(it))
+                },
         )
 
     private fun decodeOperation(body: JsonObject): RepoOperation {
@@ -168,7 +193,10 @@ public object RepoEventFrames {
         val parts = path.split('/', limit = 2)
         require(parts.size == 2) { "Operation path must be collection/recordKey, got $path" }
         return RepoOperation(
-            action = requireNotNull(RepoOperationAction.fromWireName(actionName)) { "Unknown operation action $actionName" },
+            action =
+                requireNotNull(RepoOperationAction.fromWireName(actionName)) {
+                    "Unknown operation action $actionName"
+                },
             collection = Nsid.require(parts[0]),
             recordKey = RecordKey.require(parts[1]),
             cid = body["cid"]?.takeUnless { it is JsonNull }?.let { requireNotNull(DagCborCodec.linkOrNull(it)) },
@@ -198,7 +226,10 @@ public object RepoEventFrames {
             seq = body.getValue("seq").jsonPrimitive.long(),
             time = body.time(),
             did = AtprotoDid.require(body.getValue("did").jsonPrimitive.content),
-            active = requireNotNull(body.getValue("active").jsonPrimitive.booleanOrNull) { "An account event's active must be a boolean" },
+            active =
+                requireNotNull(body.getValue("active").jsonPrimitive.booleanOrNull) {
+                    "An account event's active must be a boolean"
+                },
             status = body.optionalString("status"),
         )
 
@@ -206,9 +237,11 @@ public object RepoEventFrames {
 
     private fun JsonObject.time(): Instant = Instant.parse(getValue("time").jsonPrimitive.content)
 
-    private fun JsonObject.optionalString(name: String): String? = this[name]?.takeUnless { it is JsonNull }?.jsonPrimitive?.contentOrNull
+    private fun JsonObject.optionalString(name: String): String? =
+        this[name]?.takeUnless { it is JsonNull }?.jsonPrimitive?.contentOrNull
 
-    private fun JsonObject.link(name: String): Cid = requireNotNull(DagCborCodec.linkOrNull(getValue(name))) { "$name must be a CID link" }
+    private fun JsonObject.link(name: String): Cid =
+        requireNotNull(DagCborCodec.linkOrNull(getValue(name))) { "$name must be a CID link" }
 
     private fun JsonObject.bytes(name: String): ByteArray =
         requireNotNull(DagCborCodec.bytesOrNull(getValue(name))) { "$name must be bytes" }

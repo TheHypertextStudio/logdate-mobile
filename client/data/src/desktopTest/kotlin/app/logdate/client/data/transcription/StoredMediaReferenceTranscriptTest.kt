@@ -29,7 +29,9 @@ import kotlin.uuid.Uuid
 @OptIn(ExperimentalCoroutinesApi::class)
 class StoredMediaReferenceTranscriptTest {
     private val references =
-        StoredMediaReferences { reference -> reference.replace("file:///install/audio_notes/", "logdate-media://recordings/") }
+        StoredMediaReferences { reference ->
+            reference.replace("file:///install/audio_notes/", "logdate-media://recordings/")
+        }
 
     @Test
     fun `migrating an audio note keeps its transcript bound to the file`() =

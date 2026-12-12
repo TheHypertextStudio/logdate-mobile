@@ -28,7 +28,8 @@ class MarkComplicationService : SuspendingComplicationDataSourceService() {
         markComplicationData(this, type, MarkMomentReceiver.pendingIntent(this))
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData =
-        markComplicationData(this, request.complicationType, MarkMomentReceiver.pendingIntent(this)) ?: NoDataComplicationData()
+        markComplicationData(this, request.complicationType, MarkMomentReceiver.pendingIntent(this))
+            ?: NoDataComplicationData()
 }
 
 /** The Mark glyph for a slot of [type], firing [tapAction]; null for a type this complication does not fill. */
@@ -52,15 +53,19 @@ internal fun markComplicationData(
 
         ComplicationType.MONOCHROMATIC_IMAGE -> {
             MonochromaticImageComplicationData
-                .Builder(monochromaticImage = MonochromaticImage.Builder(glyph).build(), contentDescription = description)
-                .setTapAction(tapAction)
+                .Builder(
+                    monochromaticImage = MonochromaticImage.Builder(glyph).build(),
+                    contentDescription = description,
+                ).setTapAction(tapAction)
                 .build()
         }
 
         ComplicationType.SMALL_IMAGE -> {
             SmallImageComplicationData
-                .Builder(smallImage = SmallImage.Builder(glyph, SmallImageType.ICON).build(), contentDescription = description)
-                .setTapAction(tapAction)
+                .Builder(
+                    smallImage = SmallImage.Builder(glyph, SmallImageType.ICON).build(),
+                    contentDescription = description,
+                ).setTapAction(tapAction)
                 .build()
         }
 

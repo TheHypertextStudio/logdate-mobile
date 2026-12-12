@@ -30,7 +30,8 @@ internal class JournalUploader(
     suspend fun uploadPending(): SyncResult {
         var uploadedCount = 0
         val errors = mutableListOf<SyncError>()
-        val pendingUploads = syncMetadataService.getPendingUploads(EntityType.JOURNAL).dueNow(EntityType.JOURNAL, retryCoordinator)
+        val pendingUploads =
+            syncMetadataService.getPendingUploads(EntityType.JOURNAL).dueNow(EntityType.JOURNAL, retryCoordinator)
         if (pendingUploads.isEmpty()) return SyncResult(success = true, uploadedItems = 0)
         for (pending in pendingUploads) {
             val journalId = runCatching { Uuid.parse(pending.entityId) }.getOrNull()
@@ -98,7 +99,11 @@ internal class JournalUploader(
         errors: MutableList<SyncError>,
     ): Int {
         if (!retryCoordinator.beginAttempt(EntityType.JOURNAL, pending, errors)) return 0
-        if (pending.operation == PendingOperation.CREATE && profile.createsConditionally) return createIfAbsent(pending, journal, errors)
+        if (pending.operation == PendingOperation.CREATE &&
+            profile.createsConditionally
+        ) {
+            return createIfAbsent(pending, journal, errors)
+        }
         val result = send(pending, journal)
         if (result.isSuccess) {
             val upload = result.getOrThrow()
@@ -128,7 +133,9 @@ internal class JournalUploader(
             pending = pending,
             result = created,
             errors = errors,
-            onCreated = { upload -> syncableRepository?.updateSyncMetadata(journal.id, upload.serverVersion, upload.syncedAt) },
+            onCreated = { upload ->
+                syncableRepository?.updateSyncMetadata(journal.id, upload.serverVersion, upload.syncedAt)
+            },
             onDeleted = {
                 if (syncableRepository != null) {
                     syncableRepository.deleteFromSync(journal.id)

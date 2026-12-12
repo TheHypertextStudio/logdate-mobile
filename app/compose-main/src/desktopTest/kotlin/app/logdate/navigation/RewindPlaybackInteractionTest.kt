@@ -146,7 +146,13 @@ class RewindPlaybackInteractionTest {
             mainClock.autoAdvance = false
             setContent {
                 LogDateTheme {
-                    RewindStoryView(panels, onExit = {}, onSharePanel = {}, onShareRewindStats = {}, onDeleteRewind = {}) {
+                    RewindStoryView(
+                        panels,
+                        onExit = {},
+                        onSharePanel = {},
+                        onShareRewindStats = {},
+                        onDeleteRewind = {},
+                    ) {
                         Text((it as SubtitledRewindPanelUiState).title)
                     }
                 }

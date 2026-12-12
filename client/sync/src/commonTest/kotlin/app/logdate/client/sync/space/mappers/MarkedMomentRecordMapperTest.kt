@@ -32,7 +32,11 @@ class MarkedMomentRecordMapperTest {
             heartRateBpm = 92,
             state = MarkState.FILLED,
             caption = "Saw the heron again",
-            resolvedNoteIds = setOf(Uuid.parse("00000000-0000-4000-8000-000000000002"), Uuid.parse("00000000-0000-4000-8000-000000000001")),
+            resolvedNoteIds =
+                setOf(
+                    Uuid.parse("00000000-0000-4000-8000-000000000002"),
+                    Uuid.parse("00000000-0000-4000-8000-000000000001"),
+                ),
             originDeviceId = "watch-7f3a",
             lastUpdated = Instant.parse("2026-10-19T18:00:00Z"),
             syncVersion = 0,
@@ -177,7 +181,9 @@ class MarkedMomentRecordMapperTest {
         val rkey = mapper.rkeyOf(full)
 
         assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord("not-a-uuid", record) }
-        assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord(rkey, record.with("\$type", "app.logdate.journal.entry")) }
+        assertFailsWith<SpaceRecordMappingException> {
+            mapper.fromRecord(rkey, record.with("\$type", "app.logdate.journal.entry"))
+        }
         assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord(rkey, record.with("state", "snoozed")) }
         assertFailsWith<SpaceRecordMappingException> {
             mapper.fromRecord(
@@ -223,7 +229,9 @@ class MarkedMomentRecordMapperTest {
     fun `an activity or state a newer app names is refused so it is not lost on the next write`() {
         val record = mapper.toRecord(full)
 
-        assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord(mapper.rkeyOf(full), record.with("capturedDuring", "cycling")) }
+        assertFailsWith<SpaceRecordMappingException> {
+            mapper.fromRecord(mapper.rkeyOf(full), record.with("capturedDuring", "cycling"))
+        }
     }
 
     @Test

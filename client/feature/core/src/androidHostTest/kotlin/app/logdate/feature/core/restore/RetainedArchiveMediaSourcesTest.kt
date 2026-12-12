@@ -17,7 +17,8 @@ class RetainedArchiveMediaSourcesTest {
     fun `a repeated archive path cannot prove an older original is the expected attachment`() = checkSource(null, false)
 
     @Test
-    fun `another archive can repair a missing original when the bytes match its saved checksum`() = checkSource(hash(byteArrayOf(1)), true)
+    fun `another archive can repair a missing original when the bytes match its saved checksum`() =
+        checkSource(hash(byteArrayOf(1)), true)
 
     @Test
     fun `a declared matching archive path with different bytes is rejected`() = checkSource(hash(byteArrayOf(2)), false)
@@ -50,7 +51,8 @@ class RetainedArchiveMediaSourcesTest {
                 )
             RetainedArchiveMediaSources(store, scope, current) { zip, prefix, _ ->
                 object : MediaImporter {
-                    override suspend fun importMedia(exportPath: String): String? = error("Indexing must not extract files")
+                    override suspend fun importMedia(exportPath: String): String? =
+                        error("Indexing must not extract files")
 
                     override fun containsMedia(exportPath: String) = zip.getEntry(prefix + exportPath) != null
                 }

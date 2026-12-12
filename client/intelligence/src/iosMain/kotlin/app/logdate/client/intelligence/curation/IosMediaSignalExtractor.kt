@@ -72,11 +72,14 @@ class IosMediaSignalExtractor : MediaSignalExtractor {
         }
     }
 
-    private fun cachedWidth(item: IndexedMedia): Int? = (item as? IndexedMedia.Image)?.widthPx ?: (item as? IndexedMedia.Video)?.widthPx
+    private fun cachedWidth(item: IndexedMedia): Int? =
+        (item as? IndexedMedia.Image)?.widthPx ?: (item as? IndexedMedia.Video)?.widthPx
 
-    private fun cachedHeight(item: IndexedMedia): Int? = (item as? IndexedMedia.Image)?.heightPx ?: (item as? IndexedMedia.Video)?.heightPx
+    private fun cachedHeight(item: IndexedMedia): Int? =
+        (item as? IndexedMedia.Image)?.heightPx ?: (item as? IndexedMedia.Video)?.heightPx
 
-    private fun cachedMime(item: IndexedMedia): String? = (item as? IndexedMedia.Image)?.mimeType ?: (item as? IndexedMedia.Video)?.mimeType
+    private fun cachedMime(item: IndexedMedia): String? =
+        (item as? IndexedMedia.Image)?.mimeType ?: (item as? IndexedMedia.Video)?.mimeType
 }
 
 @OptIn(ExperimentalForeignApi::class)

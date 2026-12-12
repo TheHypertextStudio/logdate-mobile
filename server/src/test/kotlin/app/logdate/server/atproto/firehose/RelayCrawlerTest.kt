@@ -79,10 +79,17 @@ class RelayCrawlerTest {
         runBlocking<Unit> {
             val relay =
                 Relay(
-                    statusFor = { host -> if (host == "refusing.example.com") HttpStatusCode.Forbidden else HttpStatusCode.OK },
+                    statusFor = { host ->
+                        if (host == "refusing.example.com") HttpStatusCode.Forbidden else HttpStatusCode.OK
+                    },
                     failFor = setOf("down.example.com"),
                 )
-            val crawler = RelayCrawler(relay.client, listOf("good.example.com", "refusing.example.com", "down.example.com"), "logdate.app")
+            val crawler =
+                RelayCrawler(
+                    relay.client,
+                    listOf("good.example.com", "refusing.example.com", "down.example.com"),
+                    "logdate.app",
+                )
 
             val outcomes = crawler.requestCrawl()
 
@@ -121,7 +128,13 @@ class RelayCrawlerTest {
             val relay = Relay()
             val clock = MovableClock()
             val crawler =
-                RelayCrawler(relay.client, listOf("relay.example.com"), "logdate.app", minimumInterval = 10.minutes, clock = clock)
+                RelayCrawler(
+                    relay.client,
+                    listOf("relay.example.com"),
+                    "logdate.app",
+                    minimumInterval = 10.minutes,
+                    clock = clock,
+                )
 
             assertNotNull(crawler.requestIfDue())
             clock.now += 5.minutes
@@ -137,7 +150,14 @@ class RelayCrawlerTest {
         runBlocking<Unit> {
             val relay = Relay()
             val clock = MovableClock()
-            val crawler = RelayCrawler(relay.client, listOf("relay.example.com"), "logdate.app", minimumInterval = 1.hours, clock = clock)
+            val crawler =
+                RelayCrawler(
+                    relay.client,
+                    listOf("relay.example.com"),
+                    "logdate.app",
+                    minimumInterval = 1.hours,
+                    clock = clock,
+                )
 
             crawler.requestAtStartup()
             clock.now += 10.minutes
@@ -157,7 +177,16 @@ class RelayCrawlerTest {
                             attempts += 1
                             if (attempts < 3) throw IOException("not yet")
                         }
-                        respond("{}", if (request.url.host == "refusing.example.com") HttpStatusCode.Forbidden else HttpStatusCode.OK)
+                        respond(
+                            "{}",
+                            if (request.url.host ==
+                                "refusing.example.com"
+                            ) {
+                                HttpStatusCode.Forbidden
+                            } else {
+                                HttpStatusCode.OK
+                            },
+                        )
                     },
                 )
             val crawler = RelayCrawler(client, listOf("flaky.example.com", "refusing.example.com"), "logdate.app")

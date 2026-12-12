@@ -56,7 +56,9 @@ object PlaceRecordMapper : SpaceRecordMapper<MergedPlace> {
         val owner = "$collection/$rkey"
         val decoded = decodeRecord(Place.serializer(), collection, rkey, record)
         if (decoded.location.altitude != null || decoded.location.name != null) {
-            throw SpaceRecordMappingException("$owner: its center has an altitude or a label, which this device can't keep")
+            throw SpaceRecordMappingException(
+                "$owner: its center has an altitude or a label, which this device can't keep",
+            )
         }
         val savedAt = decoded.createdAt?.let { parseDatetime("$owner createdAt", it) }
         return MergedPlace(

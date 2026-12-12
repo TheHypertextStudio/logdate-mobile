@@ -15,9 +15,11 @@ class FakeMediaCaptionDao : MediaCaptionDao {
 
     override suspend fun getCaption(noteId: Uuid): MediaCaptionEntity? = captions[noteId]
 
-    override suspend fun getCaptions(noteIds: List<Uuid>): List<MediaCaptionEntity> = noteIds.mapNotNull { captions[it] }
+    override suspend fun getCaptions(noteIds: List<Uuid>): List<MediaCaptionEntity> =
+        noteIds.mapNotNull { captions[it] }
 
-    override fun observeCaption(noteId: Uuid): Flow<MediaCaptionEntity?> = captionsFlow.map { all -> all.find { it.noteId == noteId } }
+    override fun observeCaption(noteId: Uuid): Flow<MediaCaptionEntity?> =
+        captionsFlow.map { all -> all.find { it.noteId == noteId } }
 
     override fun observeCaptions(noteIds: List<Uuid>): Flow<List<MediaCaptionEntity>> =
         captionsFlow.map { all -> all.filter { it.noteId in noteIds } }

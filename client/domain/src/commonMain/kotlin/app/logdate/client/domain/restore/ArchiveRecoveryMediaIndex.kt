@@ -35,7 +35,9 @@ class ArchiveRecoveryMediaIndex(
 
         fun path(reference: String?): String? = reference?.let { if (media == null) it else media[it] }
         json.decodeFromString<NotesPayload>(bundle.notesJson).notes.forEach { note ->
-            path(note.mediaPath)?.let { paths[Triple(note.id, null, RecoveryMediaRole.ORIGINAL)] = note.type.lowercase() to it }
+            path(note.mediaPath)?.let {
+                paths[Triple(note.id, null, RecoveryMediaRole.ORIGINAL)] = note.type.lowercase() to it
+            }
         }
         json.decodeFromString<DraftsPayload>(bundle.draftsJson).drafts.forEach { draft ->
             if (draft.blocks.isEmpty()) {
@@ -57,7 +59,9 @@ class ArchiveRecoveryMediaIndex(
     fun path(asset: UnavailableMediaAsset): String? {
         val indexed = paths[Triple(asset.entityId, asset.blockId, asset.role)]
         if (indexed != null && (asset.kind == null || indexed.first == asset.kind)) return indexed.second
-        if (asset.role == RecoveryMediaRole.ORIGINAL && asset.blockId != null && (asset.kind == null || asset.kind == "camera")) {
+        if (asset.role == RecoveryMediaRole.ORIGINAL && asset.blockId != null &&
+            (asset.kind == null || asset.kind == "camera")
+        ) {
             return asset.sourceReference?.let { legacy[asset.entityId to it] }
         }
         return null

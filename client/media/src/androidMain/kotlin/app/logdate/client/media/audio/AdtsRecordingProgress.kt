@@ -25,7 +25,8 @@ internal class AdtsRecordingProgress(
             if (frame[0] != 0xff || frame[1] and 0xf6 != 0xf0 || frame[2] shr 6 != 1) {
                 throw IOException("Expected an AAC-LC ADTS frame")
             }
-            val rate = SAMPLE_RATES.getOrNull((frame[2] shr 2) and 15) ?: throw IOException("Unsupported AAC sample rate")
+            val rate =
+                SAMPLE_RATES.getOrNull((frame[2] shr 2) and 15) ?: throw IOException("Unsupported AAC sample rate")
             if (sampleRate != null && rate != sampleRate) throw IOException("The AAC sample rate changed")
             val size = ((frame[3] and 3) shl 11) or (frame[4] shl 3) or (frame[5] shr 5)
             val headerSize = if (frame[1] and 1 == 0) 9 else 7
@@ -41,6 +42,21 @@ internal class AdtsRecordingProgress(
     override fun close() = reader.close()
 
     private companion object {
-        val SAMPLE_RATES = intArrayOf(96_000, 88_200, 64_000, 48_000, 44_100, 32_000, 24_000, 22_050, 16_000, 12_000, 11_025, 8_000, 7_350)
+        val SAMPLE_RATES =
+            intArrayOf(
+                96_000,
+                88_200,
+                64_000,
+                48_000,
+                44_100,
+                32_000,
+                24_000,
+                22_050,
+                16_000,
+                12_000,
+                11_025,
+                8_000,
+                7_350,
+            )
     }
 }

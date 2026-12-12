@@ -33,7 +33,9 @@ class MediaFileResolver(
      * local file or the file is not here.
      */
     fun fileSize(reference: String): Long? =
-        filePath(reference)?.let { path -> SystemFileSystem.metadataOrNull(Path(path))?.takeIf { it.isRegularFile }?.size }
+        filePath(reference)?.let { path ->
+            SystemFileSystem.metadataOrNull(Path(path))?.takeIf { it.isRegularFile }?.size
+        }
 
     /** The absolute path of [ref] in this install. */
     fun filePath(ref: LocalMediaRef): String = "${directories.directory(ref.collection)}/${ref.path}"

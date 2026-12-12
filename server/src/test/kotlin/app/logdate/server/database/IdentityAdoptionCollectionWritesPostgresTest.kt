@@ -38,7 +38,9 @@ class IdentityAdoptionCollectionWritesPostgresTest {
     @Test fun heldMetadataUpsertPreservesVersionAndRows() =
         withFixture {
             hold()
-            assertFailsWith<IdentityWriteRefusedException> { metadata.upsert(id, canonical, LogDateCollectionKind.ENTRY, "entry") }
+            assertFailsWith<IdentityWriteRefusedException> {
+                metadata.upsert(id, canonical, LogDateCollectionKind.ENTRY, "entry")
+            }
             assertOriginal()
         }
 
@@ -156,7 +158,8 @@ class IdentityAdoptionCollectionWritesPostgresTest {
         withFixture {
             val other = Uuid.random().toJavaUUID()
             createTestAccount(other)
-            val candidates = listOf(pointer.copy(resourceId = "raced"), pointer.copy(resourceId = "raced", accountId = other))
+            val candidates =
+                listOf(pointer.copy(resourceId = "raced"), pointer.copy(resourceId = "raced", accountId = other))
             val results =
                 coroutineScope {
                     candidates
@@ -183,7 +186,9 @@ class IdentityAdoptionCollectionWritesPostgresTest {
                             it.executeQuery().close()
                         }
                     val writer =
-                        async(Dispatchers.IO) { runCatching { metadata.upsert(id, canonical, LogDateCollectionKind.ENTRY, "next") } }
+                        async(Dispatchers.IO) {
+                            runCatching { metadata.upsert(id, canonical, LogDateCollectionKind.ENTRY, "next") }
+                        }
                     try {
                         withTimeout(5_000) { while (waitingOnState() == 0) delay(20) }
                         val refusal =
@@ -247,7 +252,14 @@ class IdentityAdoptionCollectionWritesPostgresTest {
                     ),
                 ).value
             assertIs<IdentityAdoptionOutcome.Accepted<*>>(
-                adoption.transition(owner.id, operation.id, operation.revision, IdentityAdoptionPhase.FENCED, Clock.System.now()),
+                adoption
+                    .transition(
+                        owner.id,
+                        operation.id,
+                        operation.revision,
+                        IdentityAdoptionPhase.FENCED,
+                        Clock.System.now(),
+                    ),
             )
         }
 

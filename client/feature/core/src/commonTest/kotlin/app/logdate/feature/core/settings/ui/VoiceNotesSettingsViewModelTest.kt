@@ -40,7 +40,8 @@ class VoiceNotesSettingsViewModelTest {
         runTest {
             val service = FakeTranscriptionService(ModelDownloadStatus.Idle)
             val viewModel = VoiceNotesSettingsViewModel(service, NoopAudioTaggingService)
-            val collector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
+            val collector =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
             runCurrent()
             collector.cancel()
             advanceTimeBy(6_000)
@@ -88,11 +89,13 @@ class VoiceNotesSettingsViewModelTest {
 
         override fun getTranscriptionFlow() = MutableSharedFlow<TranscriptionResult>()
 
-        override suspend fun startLiveTranscription() = TranscriptionStartResult.Failed(TranscriptionFailure.NotSupported)
+        override suspend fun startLiveTranscription() =
+            TranscriptionStartResult.Failed(TranscriptionFailure.NotSupported)
 
         override suspend fun stopLiveTranscription() = TranscriptionResult.Error(TranscriptionFailure.NotSupported)
 
-        override suspend fun transcribeAudioFile(audioUri: String) = TranscriptionResult.Error(TranscriptionFailure.NotSupported)
+        override suspend fun transcribeAudioFile(audioUri: String) =
+            TranscriptionResult.Error(TranscriptionFailure.NotSupported)
 
         override suspend fun cancelTranscription() = Unit
 

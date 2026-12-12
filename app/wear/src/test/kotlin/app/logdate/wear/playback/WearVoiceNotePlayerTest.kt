@@ -26,7 +26,8 @@ class WearVoiceNotePlayerTest {
     private val resolver = FakeResolver()
     private val note = audioNote(durationMs = 40_000)
 
-    private fun TestScope.player() = WearVoiceNotePlayer(scope = backgroundScope, engine = engine, outputs = outputs, resolver = resolver)
+    private fun TestScope.player() =
+        WearVoiceNotePlayer(scope = backgroundScope, engine = engine, outputs = outputs, resolver = resolver)
 
     @Test
     fun `playing a note resolves it and starts the engine`() =

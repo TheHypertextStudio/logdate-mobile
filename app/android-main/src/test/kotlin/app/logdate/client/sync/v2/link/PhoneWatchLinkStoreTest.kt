@@ -62,7 +62,8 @@ class PhoneWatchLinkStoreTest {
             val second = cloud.copy(serverOrigin = "https://second.test")
             store.recordSuccess(target, first, ByteArray(32), 100, 100)
             store.markConfirmed(target.nodeId, 100, 100, expectedLinkId = store.get(target.nodeId)?.linkId)
-            val changed = assertNotNull(store.recordFailure(target, second, PhoneLinkFailure.WATCH_UNREACHABLE, 200, 200))
+            val changed =
+                assertNotNull(store.recordFailure(target, second, PhoneLinkFailure.WATCH_UNREACHABLE, 200, 200))
             assertNull(changed.confirmedAt)
             assertNull(changed.linkedAt)
             assertEquals(second.serverOrigin, changed.serverOrigin)
@@ -75,7 +76,8 @@ class PhoneWatchLinkStoreTest {
         runTest {
             store.recordSuccess(target, pair, ByteArray(32), 100, 100)
             store.markConfirmed(target.nodeId, 100, 100, expectedLinkId = store.get(target.nodeId)?.linkId)
-            val failure = assertNotNull(store.recordFailure(target, cloud, PhoneLinkFailure.WATCH_UNREACHABLE, 200, 200))
+            val failure =
+                assertNotNull(store.recordFailure(target, cloud, PhoneLinkFailure.WATCH_UNREACHABLE, 200, 200))
             assertNull(failure.confirmedAt)
             assertNull(failure.linkedAt)
             val linked = assertNotNull(store.recordSuccess(target, cloud, ByteArray(32), 300, 300))
@@ -97,7 +99,8 @@ class PhoneWatchLinkStoreTest {
         runTest {
             val failingKeys =
                 object : app.logdate.client.sync.peer.link.PairKeyVault by MemoryPairKeyVault() {
-                    override suspend fun get(peer: String): ByteArray? = throw java.io.IOException("Temporarily unavailable")
+                    override suspend fun get(peer: String): ByteArray? =
+                        throw java.io.IOException("Temporarily unavailable")
                 }
             val links = PhoneWatchLinkStore(MemoryKeyValueStorage(), failingKeys)
             links.recordSuccess(target, pair, ByteArray(32), 100, 100, linkId = "first")
@@ -128,14 +131,18 @@ class PhoneWatchLinkStoreTest {
             val pending = assertNotNull(links.get(target.nodeId))
             assertEquals(PhoneLinkFailure.KEYS_UNAVAILABLE, pending.failure)
             assertNull(pending.linkedAt)
-            assertEquals(PhoneLinkDecision.Exchange, PhoneLinkDecision.decide(pending, pair, null, pending.nextAttemptAt))
+            assertEquals(
+                PhoneLinkDecision.Exchange,
+                PhoneLinkDecision.decide(pending, pair, null, pending.nextAttemptAt),
+            )
         }
 
     @Test
     fun `a new plan starts its own retry wait`() =
         runTest {
             store.recordFailure(target, pair, PhoneLinkFailure.WATCH_UNREACHABLE, 100, 100)
-            val failure = assertNotNull(store.recordFailure(target, cloud, PhoneLinkFailure.WATCH_UNREACHABLE, 200, 200))
+            val failure =
+                assertNotNull(store.recordFailure(target, cloud, PhoneLinkFailure.WATCH_UNREACHABLE, 200, 200))
             assertEquals(1, failure.attempts)
             assertEquals(60_200L, failure.nextAttemptAt)
         }

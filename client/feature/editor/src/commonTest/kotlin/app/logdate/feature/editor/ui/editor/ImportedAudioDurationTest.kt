@@ -216,7 +216,10 @@ class ImportedAudioDurationTest {
             available = true
             viewModel.saveEntry(viewModel.editorState.value)
             advanceUntilIdle()
-            assertEquals(3_888L, assertIs<JournalNote.Audio>(journalNotesRepository.allNotesObserved.first().single()).durationMs)
+            assertEquals(
+                3_888L,
+                assertIs<JournalNote.Audio>(journalNotesRepository.allNotesObserved.first().single()).durationMs,
+            )
         }
 
     @Test
@@ -256,10 +259,14 @@ class ImportedAudioDurationTest {
             val viewModel = buildViewModel(AudioDurationResolver { error("Known duration must not be replaced") })
             viewModel.editorState.first()
             val block = viewModel.createNewBlock(BlockType.AUDIO) as AudioBlockUiState
-            viewModel.updateBlock(block.copy(captureState = AudioCaptureState.Ready("file:///retained/shared.wav", 7_500)))
+            viewModel
+                .updateBlock(block.copy(captureState = AudioCaptureState.Ready("file:///retained/shared.wav", 7_500)))
             advanceUntilIdle()
             viewModel.saveEntry(viewModel.editorState.value)
             advanceUntilIdle()
-            assertEquals(7_500L, assertIs<JournalNote.Audio>(journalNotesRepository.allNotesObserved.first().single()).durationMs)
+            assertEquals(
+                7_500L,
+                assertIs<JournalNote.Audio>(journalNotesRepository.allNotesObserved.first().single()).durationMs,
+            )
         }
 }

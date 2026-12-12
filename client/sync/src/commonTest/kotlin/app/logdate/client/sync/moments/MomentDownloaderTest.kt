@@ -284,7 +284,12 @@ class MomentDownloaderTest {
             val local = f.mark()
             val good = f.mark()
             f.repository.rows[local.id] = local
-            f.page = MomentChangesResponse(listOf(f.wire(local.copy(originDeviceId = "different-watch")), f.wire(good)), emptyList(), 7)
+            f.page =
+                MomentChangesResponse(
+                    listOf(f.wire(local.copy(originDeviceId = "different-watch")), f.wire(good)),
+                    emptyList(),
+                    7,
+                )
             val result = f.downloader().download()
             assertFalse(result.success)
             assertEquals(1, result.downloadedItems)
@@ -308,7 +313,10 @@ class MomentDownloaderTest {
             assertFalse(result.success)
             assertEquals(null, f.metadata.getLastSyncTime(EntityType.MOMENT))
             assertEquals("FAILED", f.db.get(f.scope.owner, f.scope.origin, "MOMENT", "broken-wire")!!.state)
-            assertEquals("private-malformed-wire", f.db.get(f.scope.owner, f.scope.origin, "MOMENT", "broken-wire")!!.payload)
+            assertEquals(
+                "private-malformed-wire",
+                f.db.get(f.scope.owner, f.scope.origin, "MOMENT", "broken-wire")!!.payload,
+            )
         }
 
     @Test fun `a backoff held unreadable record prevents later empty pages claiming successful application`() =

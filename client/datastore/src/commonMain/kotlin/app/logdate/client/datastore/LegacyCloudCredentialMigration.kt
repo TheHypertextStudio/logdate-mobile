@@ -5,7 +5,8 @@ import androidx.datastore.preferences.core.Preferences
 
 /** Removes obsolete credential duplicates; the canonical secure session is managed separately. */
 class LegacyCloudCredentialMigration : DataMigration<Preferences> {
-    override suspend fun shouldMigrate(currentData: Preferences): Boolean = currentData.asMap().keys.any { isCredential(it.name) }
+    override suspend fun shouldMigrate(currentData: Preferences): Boolean =
+        currentData.asMap().keys.any { isCredential(it.name) }
 
     override suspend fun migrate(currentData: Preferences): Preferences = withoutCredentials(currentData)
 

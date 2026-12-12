@@ -196,7 +196,8 @@ class UiFlowRecordingTest {
     }
 
     /** The Home creation action, which proves the workspace has loaded. */
-    private fun create(): UiObject2 = await("the Home creation action", 40_000, By.desc("Add a memory"), By.text("Create Entry"))
+    private fun create(): UiObject2 =
+        await("the Home creation action", 40_000, By.desc("Add a memory"), By.text("Create Entry"))
 
     private fun await(
         selector: BySelector,

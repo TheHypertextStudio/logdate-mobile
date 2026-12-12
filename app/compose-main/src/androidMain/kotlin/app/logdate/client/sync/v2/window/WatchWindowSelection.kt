@@ -37,10 +37,12 @@ internal fun selectWindow(
     encode: (JournalNote) -> JsonElement,
 ): SelectedWindow {
     val unsized = notes.map { WindowCandidate(it.uid, it.creationTimestamp, sizeBytes = 0) }
-    val qualifiedIds = qualifying.choose(unsized, extras, now, zone, dayStartHour, preferences).members.mapTo(HashSet()) { it.id }
+    val qualifiedIds =
+        qualifying.choose(unsized, extras, now, zone, dayStartHour, preferences).members.mapTo(HashSet()) { it.id }
     val qualified = notes.filter { it.uid in qualifiedIds }.associateBy { it.uid }
     val bodies = qualified.mapValues { (_, note) -> encode(note) }
-    val candidates = qualified.values.map { WindowCandidate(it.uid, it.creationTimestamp, bodies.getValue(it.uid).sizeBytes()) }
+    val candidates =
+        qualified.values.map { WindowCandidate(it.uid, it.creationTimestamp, bodies.getValue(it.uid).sizeBytes()) }
     return SelectedWindow(policy.choose(candidates, extras, now, zone, dayStartHour, preferences), qualified, bodies)
 }
 

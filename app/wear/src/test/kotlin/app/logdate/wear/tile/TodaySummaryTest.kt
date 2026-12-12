@@ -32,7 +32,8 @@ class TodaySummaryTest {
 
     @Test
     fun `every note counts as one of today's entries`() {
-        val summary = summarizeToday(listOf(text("Lunch by the water", minute = 0), text("#mood:good Feeling good", minute = 20)))
+        val summary =
+            summarizeToday(listOf(text("Lunch by the water", minute = 0), text("#mood:good Feeling good", minute = 20)))
 
         assertEquals(2, summary.entryCount)
     }

@@ -9,12 +9,7 @@
       "key": "tid",
       "record": {
         "type": "object",
-        "required": [
-          "publicKey",
-          "algorithm",
-          "signature",
-          "createdAt"
-        ],
+        "required": ["publicKey", "algorithm", "signature", "createdAt"],
         "properties": {
           "publicKey": {
             "type": "bytes",
@@ -23,9 +18,7 @@
           "algorithm": {
             "type": "string",
             "maxLength": 64,
-            "knownValues": [
-              "x25519"
-            ]
+            "knownValues": ["x25519"]
           },
           "signature": {
             "type": "bytes",

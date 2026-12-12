@@ -38,7 +38,10 @@ class BlueskyProviderPostgresTest {
                 assertNull(third.exchange(start.attemptId, verifier))
                 val grant = fixture.atmosphere.grantsFor(verified.did.toString()).single()
                 assertEquals("atproto", grant.scope)
-                assertTrue(fixture.atmosphere.requestLog.none { "/xrpc/" in it }, "sign-in never writes repository records")
+                assertTrue(
+                    fixture.atmosphere.requestLog.none { "/xrpc/" in it },
+                    "sign-in never writes repository records",
+                )
                 assertFalse(
                     fixture.config
                         .toClientMetadata()
@@ -46,7 +49,10 @@ class BlueskyProviderPostgresTest {
                         .keys
                         .any { it.isPrivate },
                 )
-                assertEquals(BlueskySignInFailureKind.EXPIRED, assertFailsWith<BlueskySignInFailure> { third.callback(callback) }.kind)
+                assertEquals(
+                    BlueskySignInFailureKind.EXPIRED,
+                    assertFailsWith<BlueskySignInFailure> { third.callback(callback) }.kind,
+                )
             }
         }
 
@@ -82,7 +88,10 @@ class BlueskyProviderPostgresTest {
             BlueskyProtocolHarness(source).use { fixture ->
                 val service = fixture.service()
                 val start = service.start(Handle.require(fixture.atmosphere.alice.handle), challenge)
-                val denied = fixture.atmosphere.deny(start.authorizationUrl).plus("error_description" to "secret-provider-marker")
+                val denied =
+                    fixture.atmosphere
+                        .deny(start.authorizationUrl)
+                        .plus("error_description" to "secret-provider-marker")
                 val error = assertFailsWith<BlueskySignInFailure> { service.callback(denied) }
                 assertEquals(BlueskySignInFailureKind.DECLINED, error.kind)
                 assertEquals(start.attemptId, error.verifiedAttemptId)
@@ -105,7 +114,8 @@ class BlueskyProviderPostgresTest {
             BlueskyProtocolHarness(source).use { fixture ->
                 val service = fixture.service()
                 val start = service.start(Handle.require(fixture.atmosphere.alice.handle), challenge)
-                val callback = fixture.atmosphere.approve(start.authorizationUrl).plus("iss" to "https://other.example.net")
+                val callback =
+                    fixture.atmosphere.approve(start.authorizationUrl).plus("iss" to "https://other.example.net")
                 assertEquals(
                     BlueskySignInFailureKind.UNAVAILABLE,
                     assertFailsWith<BlueskySignInFailure> { service.callback(callback) }.kind,
@@ -131,7 +141,10 @@ class BlueskyProviderPostgresTest {
                 val start = service.start(Handle.require(fixture.atmosphere.alice.handle), challenge)
                 val callback = fixture.atmosphere.approve(start.authorizationUrl)
                 fixture.atmosphere.clock.advance(6.minutes)
-                assertEquals(BlueskySignInFailureKind.EXPIRED, assertFailsWith<BlueskySignInFailure> { service.callback(callback) }.kind)
+                assertEquals(
+                    BlueskySignInFailureKind.EXPIRED,
+                    assertFailsWith<BlueskySignInFailure> { service.callback(callback) }.kind,
+                )
                 assertNull(fixture.sessions.get(AtprotoDid.require(fixture.atmosphere.alice.did)))
                 assertNull(service.exchange(start.attemptId, verifier))
             }

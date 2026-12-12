@@ -176,7 +176,11 @@ fun LocationSettingsContent(
                         .padding(vertical = Spacing.lg),
                 verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
             ) {
-                Presence(visible = settings?.backgroundTrackingEnabled == true && settings.captureMode == LocationCaptureMode.PASSIVE) {
+                Presence(
+                    visible =
+                        settings?.backgroundTrackingEnabled == true &&
+                            settings.captureMode == LocationCaptureMode.PASSIVE,
+                ) {
                     SettingsSection(
                         title = "",
                         modifier = Modifier.padding(horizontal = Spacing.lg),

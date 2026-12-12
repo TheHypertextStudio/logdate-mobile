@@ -133,7 +133,8 @@ class DeviceApprovalViewModel(
                 try {
                     val session = requireSession()
                     val envelope = envelopeCache.envelopeFor(approval.request.id) { seal(approval, session) }
-                    enrollmentApi.approve(approval.request.id, approval.request.confirmationCode, envelope, session.accessToken)
+                    enrollmentApi
+                        .approve(approval.request.id, approval.request.confirmationCode, envelope, session.accessToken)
                     finish(approval, connected = true)
                 } catch (cancellation: CancellationException) {
                     throw cancellation
@@ -169,7 +170,11 @@ class DeviceApprovalViewModel(
     private suspend fun lookUp(code: DeviceApprovalCode): PendingApproval {
         val session = requireSession()
         val account = access.account().getOrThrow()
-        if (!account.id.equals(session.accountId, ignoreCase = true)) throw ApprovalFailure(DeviceApprovalFailure.AccountMismatch)
+        if (!account.id.equals(session.accountId, ignoreCase = true)) {
+            throw ApprovalFailure(
+                DeviceApprovalFailure.AccountMismatch,
+            )
+        }
         val request =
             when (code) {
                 is DeviceApprovalCode.ExistingRequest -> {
@@ -186,7 +191,11 @@ class DeviceApprovalViewModel(
                     )
                 }
             }
-        if (request.status != PENDING_STATUS || request.expiresAt <= now()) throw ApprovalFailure(DeviceApprovalFailure.Expired)
+        if (request.status != PENDING_STATUS ||
+            request.expiresAt <= now()
+        ) {
+            throw ApprovalFailure(DeviceApprovalFailure.Expired)
+        }
         if (code is DeviceApprovalCode.ExistingRequest) {
             try {
                 code.code.verify(request, session.accountId)

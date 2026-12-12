@@ -10,6 +10,7 @@ internal fun remapHistorySelection(
 ): String? {
     if (selectedId == null) return null
     if (updated.any { it.id == selectedId }) return selectedId
-    val evidence = previous.firstOrNull { it.id == selectedId }?.evidenceIds?.firstOrNull() ?: savedEvidenceId ?: return null
+    val evidence =
+        previous.firstOrNull { it.id == selectedId }?.evidenceIds?.firstOrNull() ?: savedEvidenceId ?: return null
     return updated.singleOrNull { evidence in it.evidenceIds }?.id
 }

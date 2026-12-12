@@ -22,7 +22,11 @@ class SpaceMediaTest {
     private val location = SpaceLocation("https://cloud.test", TEST_SPACE)
 
     private fun space(home: FakeDataHome) =
-        SpaceMediaDataSource(SpaceDataHomes { _, token -> home.signedIn(token) }, AesGcmMediaPayloadCrypto(mediaKey), { location })
+        SpaceMediaDataSource(
+            SpaceDataHomes { _, token -> home.signedIn(token) },
+            AesGcmMediaPayloadCrypto(mediaKey),
+            { location },
+        )
 
     @Test
     fun `media is chunk-encrypted and streamed to the space and named by its content identifier`() =
@@ -40,7 +44,10 @@ class SpaceMediaTest {
             assertEquals("LDCE2", stored.copyOf(5).decodeToString())
             assertFalse(stored.contentEquals(photo))
             val reference = assertNotNull(SpaceMediaReference.parse(upload.downloadUrl))
-            assertEquals(SpaceMediaReference(upload.mediaId, contentId, "image/jpeg", stored.size.toLong(), photo.size.toLong()), reference)
+            assertEquals(
+                SpaceMediaReference(upload.mediaId, contentId, "image/jpeg", stored.size.toLong(), photo.size.toLong()),
+                reference,
+            )
         }
 
     @Test
@@ -50,9 +57,13 @@ class SpaceMediaTest {
             val photo = ByteArray(70_000) { (it % 13).toByte() }
             val contentId = Uuid.random()
             val source = space(home)
-            val upload = source.uploadMedia("test-access-token", contentId, mediaFileSource(photo, "photo.jpg", "image/jpeg")).getOrThrow()
+            val upload =
+                source
+                    .uploadMedia("test-access-token", contentId, mediaFileSource(photo, "photo.jpg", "image/jpeg"))
+                    .getOrThrow()
 
-            val file = source.downloadReferencedMedia("test-access-token", upload.downloadUrl, upload.mediaId).getOrThrow()
+            val file =
+                source.downloadReferencedMedia("test-access-token", upload.downloadUrl, upload.mediaId).getOrThrow()
 
             assertEquals(contentId, file.contentId)
             assertEquals("image/jpeg", file.mimeType)
@@ -64,14 +75,20 @@ class SpaceMediaTest {
         runTest {
             val home = FakeDataHome()
             val source = space(home)
-            val upload = source.uploadMedia("test-access-token", Uuid.random(), mediaFileSource(ByteArray(100) { 1 })).getOrThrow()
+            val upload =
+                source
+                    .uploadMedia("test-access-token", Uuid.random(), mediaFileSource(ByteArray(100) { 1 }))
+                    .getOrThrow()
             home.blobs[upload.mediaId] =
                 home.blobs
                     .getValue(upload.mediaId)
                     .copyOf()
                     .also { it[it.size - 1] = (it.last() + 1).toByte() }
 
-            val failure = source.downloadReferencedMedia("test-access-token", upload.downloadUrl, upload.mediaId).exceptionOrNull()
+            val failure =
+                source
+                    .downloadReferencedMedia("test-access-token", upload.downloadUrl, upload.mediaId)
+                    .exceptionOrNull()
 
             assertIs<MediaIntegrityException>(failure)
         }

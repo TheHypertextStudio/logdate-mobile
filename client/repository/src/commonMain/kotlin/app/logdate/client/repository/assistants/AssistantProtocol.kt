@@ -129,7 +129,10 @@ object AssistantProtocol {
             result.sources.size <= AssistantProtocolLimits.SEARCH_SOURCES &&
                 result.sources.all {
                     AssistantProtocolLimits.textFits(it.excerpt, AssistantProtocolLimits.EXCERPT_CODE_POINTS) &&
-                        (it.title == null || AssistantProtocolLimits.textFits(it.title, AssistantProtocolLimits.TITLE_CODE_POINTS)) &&
+                        (
+                            it.title == null ||
+                                AssistantProtocolLimits.textFits(it.title, AssistantProtocolLimits.TITLE_CODE_POINTS)
+                        ) &&
                         boundedLink(it.sourceUrl)
                 } &&
                 boundedCursor(result.nextCursor),

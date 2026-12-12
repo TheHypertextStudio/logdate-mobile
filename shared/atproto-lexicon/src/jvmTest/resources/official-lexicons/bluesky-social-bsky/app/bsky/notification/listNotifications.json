@@ -56,15 +56,7 @@
     },
     "notification": {
       "type": "object",
-      "required": [
-        "uri",
-        "cid",
-        "author",
-        "reason",
-        "record",
-        "isRead",
-        "indexedAt"
-      ],
+      "required": ["uri", "cid", "author", "reason", "record", "isRead", "indexedAt"],
       "properties": {
         "uri": { "type": "string", "format": "at-uri" },
         "cid": { "type": "string", "format": "cid" },

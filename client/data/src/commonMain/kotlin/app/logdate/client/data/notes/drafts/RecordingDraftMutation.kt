@@ -18,7 +18,13 @@ internal fun EntryDraft.checkpointRecording(
         updatedAt = now,
         pendingMedia =
             pendingMedia.map {
-                if (it.blockId == blockId) it.copy(filePath = path, recordingOwnerId = ownerId, checkpointAt = now) else it
+                if (it.blockId ==
+                    blockId
+                ) {
+                    it.copy(filePath = path, recordingOwnerId = ownerId, checkpointAt = now)
+                } else {
+                    it
+                }
             },
     )
 }
@@ -33,7 +39,8 @@ internal fun EntryDraft.completeRecording(
     val pending =
         pendingMedia.find { it.blockId == blockId }
             ?: return takeIf {
-                (recordingOwners[blockId.toString()] ?: quietSave?.takeIf { it.blockId == blockId.toString() }?.ownerId) == ownerId &&
+                (recordingOwners[blockId.toString()] ?: quietSave?.takeIf { it.blockId == blockId.toString() }?.ownerId) ==
+                    ownerId &&
                     notes.any { it is JournalNote.Audio && it.uid == blockId && it.mediaRef == path }
             }
     if (pending.recordingOwnerId != ownerId || pending.filePath != path || durationMs <= 0) return null
@@ -74,7 +81,10 @@ internal fun EntryDraft.mergeRecordingSnapshot(snapshot: EntryDraft): EntryDraft
             .filter { audio ->
                 snapshot.pendingMedia.any { pending ->
                     pending.blockId == audio.uid &&
-                        !(pending.filePath != null && pending.filePath != audio.mediaRef && pending.fallbackFilePath == audio.mediaRef)
+                        !(
+                            pending.filePath != null && pending.filePath != audio.mediaRef &&
+                                pending.fallbackFilePath == audio.mediaRef
+                        )
                 }
             }
     val completedIds = completed.map { it.uid }.toSet()

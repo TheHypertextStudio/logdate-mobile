@@ -78,7 +78,10 @@ class FullSyncScopeTest {
                 assertFalse(deferred.hasMorePending, "Policy deferral must not create a worker retry loop")
                 assertEquals(1, metadata.getPendingUploads(EntityType.NOTE).size)
                 assertFalse(api.wasMethodCalled("uploadMedia"))
-                assertNull(deferred.recoveredMediaScope, "An undrained original cannot acknowledge the policy-change wake")
+                assertNull(
+                    deferred.recoveredMediaScope,
+                    "An undrained original cannot acknowledge the policy-change wake",
+                )
 
                 mode.value = DataUsageMode.Unrestricted
                 val resumed = manager.fullSync()

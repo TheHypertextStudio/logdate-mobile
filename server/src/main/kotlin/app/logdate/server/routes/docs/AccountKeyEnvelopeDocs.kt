@@ -19,7 +19,11 @@ internal object AccountKeyEnvelopeDocs {
             "Retrieve an encrypted account key envelope",
             "Returns client-encrypted ciphertext for an active passkey belonging to the signed-in account. Unlock secrets and journal keys remain on the client.",
         )
-        request { pathParameter<String>("credentialId") { description = "The account's active base64url WebAuthn credential ID." } }
+        request {
+            pathParameter<String>("credentialId") {
+                description = "The account's active base64url WebAuthn credential ID."
+            }
+        }
         response {
             ok("Opaque LDKE1 ciphertext, encoded as canonical base64.", AccountKeyEnvelope("encrypted-ciphertext"))
             syncUnauthorized()
@@ -27,7 +31,10 @@ internal object AccountKeyEnvelopeDocs {
                 HttpStatusCode.NotFound,
                 ErrorCase("NOT_FOUND", "No envelope for this active account credential.", "Envelope unavailable"),
             )
-            syncError(HttpStatusCode.ServiceUnavailable, ErrorCase("UNAVAILABLE", "This feature is disabled.", "Secure unlock unavailable"))
+            syncError(
+                HttpStatusCode.ServiceUnavailable,
+                ErrorCase("UNAVAILABLE", "This feature is disabled.", "Secure unlock unavailable"),
+            )
             syncServerError()
         }
     }
@@ -39,7 +46,9 @@ internal object AccountKeyEnvelopeDocs {
             "Stores only a client-encrypted LDKE1 envelope. Identical retries succeed; different ciphertext cannot overwrite an existing envelope. The credential must be active and belong to the signed-in account.",
         )
         request {
-            pathParameter<String>("credentialId") { description = "The account's active base64url WebAuthn credential ID." }
+            pathParameter<String>("credentialId") {
+                description = "The account's active base64url WebAuthn credential ID."
+            }
             jsonBody(
                 AccountKeyEnvelope("encrypted-ciphertext"),
                 "Canonical base64 of the 97-byte client-encrypted envelope. Never send plaintext keys or a passkey unlock secret.",
@@ -48,16 +57,26 @@ internal object AccountKeyEnvelopeDocs {
         response {
             noContent("The envelope is stored, including identical retries.")
             syncUnauthorized()
-            syncError(HttpStatusCode.NotFound, ErrorCase("NOT_FOUND", "Credential unavailable for this account.", "Envelope unavailable"))
+            syncError(
+                HttpStatusCode.NotFound,
+                ErrorCase("NOT_FOUND", "Credential unavailable for this account.", "Envelope unavailable"),
+            )
             syncError(
                 HttpStatusCode.BadRequest,
                 ErrorCase("INVALID_ENVELOPE", "The envelope format is invalid.", "Invalid encrypted envelope"),
             )
             syncError(
                 HttpStatusCode.Conflict,
-                ErrorCase("ENVELOPE_EXISTS", "Different ciphertext already exists.", "An envelope already exists for this credential"),
+                ErrorCase(
+                    "ENVELOPE_EXISTS",
+                    "Different ciphertext already exists.",
+                    "An envelope already exists for this credential",
+                ),
             )
-            syncError(HttpStatusCode.ServiceUnavailable, ErrorCase("UNAVAILABLE", "This feature is disabled.", "Secure unlock unavailable"))
+            syncError(
+                HttpStatusCode.ServiceUnavailable,
+                ErrorCase("UNAVAILABLE", "This feature is disabled.", "Secure unlock unavailable"),
+            )
             syncServerError()
         }
     }

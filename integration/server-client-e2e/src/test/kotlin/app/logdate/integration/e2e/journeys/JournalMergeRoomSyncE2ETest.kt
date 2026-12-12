@@ -63,7 +63,8 @@ class JournalMergeRoomSyncE2ETest {
     fun `Room merge uploads destination before request and settles stable retry after a lost HTTP response`() =
         runTest {
             withServerClientHarness {
-                val account = apiClient.createAccountWithSyntheticPasskey("roommerge_${Uuid.random().toString().take(8)}").data
+                val account =
+                    apiClient.createAccountWithSyntheticPasskey("roommerge_${Uuid.random().toString().take(8)}").data
                 val token = account.tokens.accessToken
                 val owner = account.account.id.toString()
                 val origin = baseUrl.removeSuffix("/api/v1")
@@ -102,7 +103,8 @@ class JournalMergeRoomSyncE2ETest {
                 val database = getRoomDatabase(Room.databaseBuilder<LogDateDatabase>(file.toString()))
                 try {
                     val scope = JournalMergeScope(owner, origin)
-                    val ownerProvider = mockk<CanonicalOwnerProvider> { coEvery { getCanonicalOwnerId() } returns owner }
+                    val ownerProvider =
+                        mockk<CanonicalOwnerProvider> { coEvery { getCanonicalOwnerId() } returns owner }
                     val metadata = DatabaseSyncMetadataService(database.syncMetadataDao(), config, ownerProvider)
                     val transactions = RoomSyncTransactionManager(database)
                     val inbox =
@@ -127,9 +129,13 @@ class JournalMergeRoomSyncE2ETest {
                     journals.create(destination)
                     database.journalContentDao().addContentToJournal(JournalContentEntityLink(source.id, localOnly))
                     val preview = assertNotNull(journals.previewMerge(source.id, destination.id))
-                    val operation = assertIs<JournalMergeResult.Merged>(journals.merge(preview, Uuid.random())).operation
+                    val operation =
+                        assertIs<JournalMergeResult.Merged>(journals.merge(preview, Uuid.random())).operation
                     assertNull(database.journalDao().getJournalById(source.id))
-                    assertEquals(listOf(destination.id.toString()), metadata.getPendingUploads(EntityType.JOURNAL).map { it.entityId })
+                    assertEquals(
+                        listOf(destination.id.toString()),
+                        metadata.getPendingUploads(EntityType.JOURNAL).map { it.entityId },
+                    )
                     val requests = mutableListOf<JournalMergeRequest>()
                     val transport =
                         object : CloudApiClient by apiClient {
@@ -182,7 +188,10 @@ class JournalMergeRoomSyncE2ETest {
                             unreadableCloudRecordStore = InMemoryUnreadableCloudRecordStore(),
                             syncRouteStore = InMemorySyncRouteStore(),
                             cloudContentDataSource = mockk(relaxed = true),
-                            cloudJournalDataSource = DefaultCloudJournalDataSource(DurableCloudApiClient(transport, inbox)),
+                            cloudJournalDataSource =
+                                DefaultCloudJournalDataSource(
+                                    DurableCloudApiClient(transport, inbox),
+                                ),
                             cloudAssociationDataSource = mockk(relaxed = true),
                             cloudMediaDataSource = mockk(relaxed = true),
                             cloudDraftDataSource = mockk(relaxed = true),
@@ -235,7 +244,10 @@ class JournalMergeRoomSyncE2ETest {
                             .toSet(),
                     )
                     val remoteJournals = apiClient.getJournalChanges(token, 0L).getOrThrow()
-                    assertEquals(destination.title, remoteJournals.changes.single { it.id == destination.id.toString() }.title)
+                    assertEquals(
+                        destination.title,
+                        remoteJournals.changes.single { it.id == destination.id.toString() }.title,
+                    )
                     assertEquals(
                         destination.id.toString(),
                         remoteJournals.deletions.single { it.id == source.id.toString() }.mergedIntoJournalId,

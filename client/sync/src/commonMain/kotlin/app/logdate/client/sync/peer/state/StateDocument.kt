@@ -137,11 +137,14 @@ object StateDocumentCodec {
     fun encode(document: StateDocument): String {
         val text = WearJson.encode(StateDocument.serializer(), document)
         val size = text.encodeToByteArray().size
-        require(size <= WearProtocol.MAX_STATE_BYTES) { "A state document is $size bytes; the limit is ${WearProtocol.MAX_STATE_BYTES}" }
+        require(size <= WearProtocol.MAX_STATE_BYTES) {
+            "A state document is $size bytes; the limit is ${WearProtocol.MAX_STATE_BYTES}"
+        }
         return text
     }
 
-    fun decode(text: String): Decoded<StateDocument> = WearJson.decode(text, WearProtocol.STATE_SCHEMA, StateDocument.serializer())
+    fun decode(text: String): Decoded<StateDocument> =
+        WearJson.decode(text, WearProtocol.STATE_SCHEMA, StateDocument.serializer())
 
     fun toDataMap(document: StateDocument): Map<String, String> = mapOf(KEY to encode(document))
 

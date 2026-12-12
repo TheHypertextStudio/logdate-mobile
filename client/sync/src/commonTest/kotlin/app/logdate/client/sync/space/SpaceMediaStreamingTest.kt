@@ -27,7 +27,8 @@ class SpaceMediaStreamingTest {
     /** The raw-codec CID of the bytes "hello world", computed outside this codebase. */
     private val helloWorldCid = "bafkreifzjut3te2nhyekklss27nh3k72ysco7y32koao5eei66wof36n5e"
 
-    private fun space(home: FakeDataHome) = SpaceMediaDataSource(SpaceDataHomes { _, token -> home.signedIn(token) }, crypto, { location })
+    private fun space(home: FakeDataHome) =
+        SpaceMediaDataSource(SpaceDataHomes { _, token -> home.signedIn(token) }, crypto, { location })
 
     private suspend fun encrypt(plaintext: ByteArray): ByteArray =
         crypto
@@ -73,7 +74,9 @@ class SpaceMediaStreamingTest {
                     (MediaStreamDecryptor.MAX_WHOLE_PAYLOAD_BYTES + 1).toInt(),
                 ).also { "LDCE1".encodeToByteArray().copyInto(it) }
 
-            assertFailsWith<IllegalArgumentException> { crypto.streamDecryptor().decrypt(Buffer().apply { write(tooLarge) }, Buffer()) }
+            assertFailsWith<IllegalArgumentException> {
+                crypto.streamDecryptor().decrypt(Buffer().apply { write(tooLarge) }, Buffer())
+            }
         }
 
     @Test
@@ -111,7 +114,9 @@ class SpaceMediaStreamingTest {
             assertIs<MediaIntegrityException>(
                 space(home).downloadMediaToFile("test-access-token", shorter, helloWorldCid).exceptionOrNull(),
             )
-            assertIs<MediaIntegrityException>(space(home).downloadMediaToFile("test-access-token", longer, helloWorldCid).exceptionOrNull())
+            assertIs<MediaIntegrityException>(
+                space(home).downloadMediaToFile("test-access-token", longer, helloWorldCid).exceptionOrNull(),
+            )
         }
 
     @Test
@@ -125,7 +130,9 @@ class SpaceMediaStreamingTest {
             val cid = home.signedIn("test-access-token").uploadBlob(TEST_SPACE, sealed)
             val reference = SpaceMediaReference(cid, contentId, "image/png", sealed.size.toLong()).format()
 
-            assertIs<MediaDecryptionException>(source.downloadMediaToFile("test-access-token", reference, cid).exceptionOrNull())
+            assertIs<MediaDecryptionException>(
+                source.downloadMediaToFile("test-access-token", reference, cid).exceptionOrNull(),
+            )
         }
 
     /** Counts what is read, for [MeasuredSink] to compare with what it has received. */

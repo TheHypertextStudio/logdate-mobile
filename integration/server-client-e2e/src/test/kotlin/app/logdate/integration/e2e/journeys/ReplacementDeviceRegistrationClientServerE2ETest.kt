@@ -33,11 +33,19 @@ class ReplacementDeviceRegistrationClientServerE2ETest {
     fun `external installation replacement registers once and keeps the account journal and source device`() =
         runTest {
             withServerClientHarness {
-                val account = apiClient.createAccountWithSyntheticPasskey("replace_${Uuid.random().toString().take(8)}").data
+                val account =
+                    apiClient.createAccountWithSyntheticPasskey("replace_${Uuid.random().toString().take(8)}").data
                 val config = DefaultLogDateConfigRepository(initialBackendUrl = baseUrl.removeSuffix("/api/v1"))
                 val secrets = RegistrationTestSecrets()
                 val sessions = SecureSessionStorage(secrets, config, backgroundScope)
-                sessions.saveSession(UserSession(account.tokens.accessToken, account.tokens.refreshToken, account.account.id.toString()))
+                sessions
+                    .saveSession(
+                        UserSession(
+                            account.tokens.accessToken,
+                            account.tokens.refreshToken,
+                            account.account.id.toString(),
+                        ),
+                    )
                 val ownerSession = assertNotNull(sessions.getOriginBoundSession())
                 val devices = AccountDeviceApi(httpClient, sessions)
                 val sourceId = Uuid.random()
@@ -48,7 +56,14 @@ class ReplacementDeviceRegistrationClientServerE2ETest {
                 apiClient
                     .uploadJournal(
                         ownerSession.session.accessToken,
-                        JournalUploadRequest(journalId, "Retained account journal", "", 1L, 1L, deviceId = DeviceId(sourceId.toString())),
+                        JournalUploadRequest(
+                            journalId,
+                            "Retained account journal",
+                            "",
+                            1L,
+                            1L,
+                            deviceId = DeviceId(sourceId.toString()),
+                        ),
                     ).getOrThrow()
                 val journalBefore = apiClient.getJournalChanges(ownerSession.session.accessToken, 0L).getOrThrow()
 
@@ -62,7 +77,8 @@ class ReplacementDeviceRegistrationClientServerE2ETest {
                 val reopenedSessions = SecureSessionStorage(secrets, config, backgroundScope)
                 assertTrue(reopenedSessions.hasValidSession())
                 val reopenedApi = AccountDeviceApi(httpClient, reopenedSessions)
-                val reopened = registrationManager(provider, CloudDeviceRepository(reopenedApi, reopenedSessions, secrets))
+                val reopened =
+                    registrationManager(provider, CloudDeviceRepository(reopenedApi, reopenedSessions, secrets))
                 repeat(2) { assertTrue(reopened.registerWithCloud().getOrThrow()) }
                 val listed = reopenedApi.list(assertNotNull(reopenedSessions.getOriginBoundSession()))
                 assertRegistrationIds(listed, sourceId, replacementId)

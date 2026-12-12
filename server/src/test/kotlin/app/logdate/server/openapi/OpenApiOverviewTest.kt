@@ -32,16 +32,27 @@ class OpenApiOverviewTest {
 
     @Test
     fun `overview quotes the limits the server enforces`() {
-        listOf(SIGNUP_RATE_LIMIT, SIGNIN_RATE_LIMIT, MEDIA_UPLOAD_RATE_LIMIT, BACKUP_UPLOAD_RATE_LIMIT, CLOUD_TRANSCRIPTION_SESSION_LIMIT)
-            .map(ApiLimits::describe)
+        listOf(
+            SIGNUP_RATE_LIMIT,
+            SIGNIN_RATE_LIMIT,
+            MEDIA_UPLOAD_RATE_LIMIT,
+            BACKUP_UPLOAD_RATE_LIMIT,
+            CLOUD_TRANSCRIPTION_SESSION_LIMIT,
+        ).map(ApiLimits::describe)
             .forEach { limit -> assertTrue(limit in overview, "overview does not mention '$limit'") }
         assertTrue("{{" !in overview, "an overview placeholder was left unrendered")
     }
 
     @Test
     fun `overview explains the error codes a client must handle`() {
-        listOf("INVALID_TOKEN", "RATE_LIMIT_EXCEEDED", "QUOTA_EXCEEDED", "CONFLICT", "NOT_FOUND", "REFRESH_TOKEN_REVOKED")
-            .forEach { code -> assertTrue(code in overview, "overview does not explain $code") }
+        listOf(
+            "INVALID_TOKEN",
+            "RATE_LIMIT_EXCEEDED",
+            "QUOTA_EXCEEDED",
+            "CONFLICT",
+            "NOT_FOUND",
+            "REFRESH_TOKEN_REVOKED",
+        ).forEach { code -> assertTrue(code in overview, "overview does not explain $code") }
     }
 
     @Test

@@ -91,7 +91,9 @@ class NoteEntryMediaMapperTest : NoteEntryMapperFixture() {
 
     @Test
     fun `a note whose file hasn't been uploaded can't become a record`() {
-        val image = JournalNote.Image(creationTimestamp = created, lastUpdated = created, mediaRef = "logdate-media://library/new.jpg")
+        val image =
+            JournalNote
+                .Image(creationTimestamp = created, lastUpdated = created, mediaRef = "logdate-media://library/new.jpg")
 
         assertEquals(true, assertFailsWith<SpaceRecordMappingException> { mapper.toRecord(image) }.retryable)
         assertEquals(true, assertFailsWith<SpaceRecordMappingException> { mapper.blobCidsOf(image) }.retryable)
@@ -167,7 +169,10 @@ class NoteEntryMediaMapperTest : NoteEntryMapperFixture() {
         val note = fullNotes[1]
         val record = mapper.toRecord(note).withBlock { it + ("presentation" to JsonPrimitive("polaroid")) }
 
-        assertEquals(PhotoPresentation.EdgeToEdge, (mapper.fromRecord(mapper.rkeyOf(note), record) as JournalNote.Image).presentation)
+        assertEquals(
+            PhotoPresentation.EdgeToEdge,
+            (mapper.fromRecord(mapper.rkeyOf(note), record) as JournalNote.Image).presentation,
+        )
     }
 
     @Test

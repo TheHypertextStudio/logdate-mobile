@@ -72,7 +72,14 @@ class WidgetLifecycleInboxTest {
     @Test
     fun `pending settings and immutable source choices survive a new store instance`() =
         withInbox { directory ->
-            val event = event().copy(sourceValues = mapOf(2 to WidgetSettingValues(strings = mapOf("chosenNoteId" to "source entry"))))
+            val event =
+                event()
+                    .copy(
+                        sourceValues =
+                            mapOf(
+                                2 to WidgetSettingValues(strings = mapOf("chosenNoteId" to "source entry")),
+                            ),
+                    )
             WidgetLifecycleInbox(directory).append(event)
             assertEquals(event, WidgetLifecycleInbox(directory).pending().single().event)
             WidgetLifecycleInbox(directory).settingsApplied(event.id)
@@ -153,7 +160,8 @@ class WidgetLifecycleInboxTest {
             assertFalse(File(directory.parentFile, "escape.json").exists())
         }
 
-    private fun event() = WidgetLifecycleEvent(Uuid.random().toString(), "FixedMemory", "restore", ids = listOf(2), oldIds = listOf(1))
+    private fun event() =
+        WidgetLifecycleEvent(Uuid.random().toString(), "FixedMemory", "restore", ids = listOf(2), oldIds = listOf(1))
 
     private fun withInbox(test: (File) -> Unit) {
         val directory = Files.createTempDirectory("widget-inbox-").toFile()

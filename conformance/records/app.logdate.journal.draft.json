@@ -21,32 +21,311 @@
   "valid": [
     {
       "name": "minimal",
-      "record": {"$type":"app.logdate.journal.draft","blocks":[{"$type":"app.logdate.journal.draft#textBlock","id":"b1","createdAt":"2026-10-16T18:30:00.000Z","text":"Pancakes at the lake"}],"createdAt":"2026-10-16T18:30:00.000Z"},
+      "record": {
+        "$type": "app.logdate.journal.draft",
+        "blocks": [
+          {
+            "$type": "app.logdate.journal.draft#textBlock",
+            "id": "b1",
+            "createdAt": "2026-10-16T18:30:00.000Z",
+            "text": "Pancakes at the lake"
+          }
+        ],
+        "createdAt": "2026-10-16T18:30:00.000Z"
+      },
       "dagCbor": "a365247479706578196170702e6c6f67646174652e6a6f75726e616c2e647261667466626c6f636b7381a462696462623164746578747450616e63616b657320617420746865206c616b6565247479706578236170702e6c6f67646174652e6a6f75726e616c2e64726166742374657874426c6f636b696372656174656441747818323032362d31302d31365431383a33303a30302e3030305a696372656174656441747818323032362d31302d31365431383a33303a30302e3030305a",
       "cid": "bafyreidgasujdbs5ij3dlekair46xavro2ge66rhzhlzqgub3yhghqfvm4"
     },
     {
       "name": "every-field",
-      "record": {"$type":"app.logdate.journal.draft","blocks":[{"$type":"app.logdate.journal.draft#textBlock","id":"b1","createdAt":"2026-10-16T18:30:00.000Z","location":{"geo":{"latitude":"44.9778","longitude":"-93.2650"},"accuracyCentimeters":7,"place":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"placeDetails":{"name":"Lake house","geo":{"latitude":"44.9778","longitude":"-93.2650"}}},"text":"Pancakes at the lake"},{"$type":"app.logdate.journal.draft#handwritingBlock","id":"b1","createdAt":"2026-10-16T18:30:00.000Z","location":{"geo":{"latitude":"44.9778","longitude":"-93.2650"},"accuracyCentimeters":7,"place":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"placeDetails":{"name":"Lake house","geo":{"latitude":"44.9778","longitude":"-93.2650"}}},"document":"Pancakes at the lake"},{"$type":"app.logdate.journal.draft#imageBlock","id":"b1","createdAt":"2026-10-16T18:30:00.000Z","location":{"geo":{"latitude":"44.9778","longitude":"-93.2650"},"accuracyCentimeters":7,"place":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"placeDetails":{"name":"Lake house","geo":{"latitude":"44.9778","longitude":"-93.2650"}}},"media":{"blob":{"$type":"blob","ref":{"$link":"bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy"},"mimeType":"application/octet-stream","size":1024},"mimeType":"image/jpeg","size":7,"alt":"Four people around a table on a porch","aspectRatio":{"width":7,"height":7}},"caption":"Pancakes at the lake","presentation":"edgeToEdge"},{"$type":"app.logdate.journal.draft#videoBlock","id":"b1","createdAt":"2026-10-16T18:30:00.000Z","location":{"geo":{"latitude":"44.9778","longitude":"-93.2650"},"accuracyCentimeters":7,"place":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"placeDetails":{"name":"Lake house","geo":{"latitude":"44.9778","longitude":"-93.2650"}}},"media":{"blob":{"$type":"blob","ref":{"$link":"bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy"},"mimeType":"application/octet-stream","size":1024},"mimeType":"image/jpeg","size":7,"alt":"Four people around a table on a porch","aspectRatio":{"width":7,"height":7}},"thumbnail":{"blob":{"$type":"blob","ref":{"$link":"bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy"},"mimeType":"application/octet-stream","size":1024},"mimeType":"image/jpeg","size":7,"alt":"Four people around a table on a porch","aspectRatio":{"width":7,"height":7}},"caption":"Pancakes at the lake","presentation":"edgeToEdge"},{"$type":"app.logdate.journal.draft#audioBlock","id":"b1","createdAt":"2026-10-16T18:30:00.000Z","location":{"geo":{"latitude":"44.9778","longitude":"-93.2650"},"accuracyCentimeters":7,"place":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"placeDetails":{"name":"Lake house","geo":{"latitude":"44.9778","longitude":"-93.2650"}}},"media":{"blob":{"$type":"blob","ref":{"$link":"bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy"},"mimeType":"application/octet-stream","size":1024},"mimeType":"image/jpeg","size":7,"alt":"Four people around a table on a porch","aspectRatio":{"width":7,"height":7}},"durationMs":7,"transcriptText":"Pancakes at the lake"},{"$type":"app.logdate.journal.draft#cameraBlock","id":"b1","createdAt":"2026-10-16T18:30:00.000Z","location":{"geo":{"latitude":"44.9778","longitude":"-93.2650"},"accuracyCentimeters":7,"place":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"placeDetails":{"name":"Lake house","geo":{"latitude":"44.9778","longitude":"-93.2650"}}},"media":{"blob":{"$type":"blob","ref":{"$link":"bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy"},"mimeType":"application/octet-stream","size":1024},"mimeType":"image/jpeg","size":7,"alt":"Four people around a table on a porch","aspectRatio":{"width":7,"height":7}}}],"journals":[{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"}],"createdAt":"2026-10-16T18:30:00.000Z","updatedAt":"2026-10-16T18:30:00.000Z"},
+      "record": {
+        "$type": "app.logdate.journal.draft",
+        "blocks": [
+          {
+            "$type": "app.logdate.journal.draft#textBlock",
+            "id": "b1",
+            "createdAt": "2026-10-16T18:30:00.000Z",
+            "location": {
+              "geo": { "latitude": "44.9778", "longitude": "-93.2650" },
+              "accuracyCentimeters": 7,
+              "place": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+              "placeDetails": {
+                "name": "Lake house",
+                "geo": { "latitude": "44.9778", "longitude": "-93.2650" }
+              }
+            },
+            "text": "Pancakes at the lake"
+          },
+          {
+            "$type": "app.logdate.journal.draft#handwritingBlock",
+            "id": "b1",
+            "createdAt": "2026-10-16T18:30:00.000Z",
+            "location": {
+              "geo": { "latitude": "44.9778", "longitude": "-93.2650" },
+              "accuracyCentimeters": 7,
+              "place": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+              "placeDetails": {
+                "name": "Lake house",
+                "geo": { "latitude": "44.9778", "longitude": "-93.2650" }
+              }
+            },
+            "document": "Pancakes at the lake"
+          },
+          {
+            "$type": "app.logdate.journal.draft#imageBlock",
+            "id": "b1",
+            "createdAt": "2026-10-16T18:30:00.000Z",
+            "location": {
+              "geo": { "latitude": "44.9778", "longitude": "-93.2650" },
+              "accuracyCentimeters": 7,
+              "place": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+              "placeDetails": {
+                "name": "Lake house",
+                "geo": { "latitude": "44.9778", "longitude": "-93.2650" }
+              }
+            },
+            "media": {
+              "blob": {
+                "$type": "blob",
+                "ref": { "$link": "bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy" },
+                "mimeType": "application/octet-stream",
+                "size": 1024
+              },
+              "mimeType": "image/jpeg",
+              "size": 7,
+              "alt": "Four people around a table on a porch",
+              "aspectRatio": { "width": 7, "height": 7 }
+            },
+            "caption": "Pancakes at the lake",
+            "presentation": "edgeToEdge"
+          },
+          {
+            "$type": "app.logdate.journal.draft#videoBlock",
+            "id": "b1",
+            "createdAt": "2026-10-16T18:30:00.000Z",
+            "location": {
+              "geo": { "latitude": "44.9778", "longitude": "-93.2650" },
+              "accuracyCentimeters": 7,
+              "place": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+              "placeDetails": {
+                "name": "Lake house",
+                "geo": { "latitude": "44.9778", "longitude": "-93.2650" }
+              }
+            },
+            "media": {
+              "blob": {
+                "$type": "blob",
+                "ref": { "$link": "bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy" },
+                "mimeType": "application/octet-stream",
+                "size": 1024
+              },
+              "mimeType": "image/jpeg",
+              "size": 7,
+              "alt": "Four people around a table on a porch",
+              "aspectRatio": { "width": 7, "height": 7 }
+            },
+            "thumbnail": {
+              "blob": {
+                "$type": "blob",
+                "ref": { "$link": "bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy" },
+                "mimeType": "application/octet-stream",
+                "size": 1024
+              },
+              "mimeType": "image/jpeg",
+              "size": 7,
+              "alt": "Four people around a table on a porch",
+              "aspectRatio": { "width": 7, "height": 7 }
+            },
+            "caption": "Pancakes at the lake",
+            "presentation": "edgeToEdge"
+          },
+          {
+            "$type": "app.logdate.journal.draft#audioBlock",
+            "id": "b1",
+            "createdAt": "2026-10-16T18:30:00.000Z",
+            "location": {
+              "geo": { "latitude": "44.9778", "longitude": "-93.2650" },
+              "accuracyCentimeters": 7,
+              "place": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+              "placeDetails": {
+                "name": "Lake house",
+                "geo": { "latitude": "44.9778", "longitude": "-93.2650" }
+              }
+            },
+            "media": {
+              "blob": {
+                "$type": "blob",
+                "ref": { "$link": "bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy" },
+                "mimeType": "application/octet-stream",
+                "size": 1024
+              },
+              "mimeType": "image/jpeg",
+              "size": 7,
+              "alt": "Four people around a table on a porch",
+              "aspectRatio": { "width": 7, "height": 7 }
+            },
+            "durationMs": 7,
+            "transcriptText": "Pancakes at the lake"
+          },
+          {
+            "$type": "app.logdate.journal.draft#cameraBlock",
+            "id": "b1",
+            "createdAt": "2026-10-16T18:30:00.000Z",
+            "location": {
+              "geo": { "latitude": "44.9778", "longitude": "-93.2650" },
+              "accuracyCentimeters": 7,
+              "place": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+              "placeDetails": {
+                "name": "Lake house",
+                "geo": { "latitude": "44.9778", "longitude": "-93.2650" }
+              }
+            },
+            "media": {
+              "blob": {
+                "$type": "blob",
+                "ref": { "$link": "bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy" },
+                "mimeType": "application/octet-stream",
+                "size": 1024
+              },
+              "mimeType": "image/jpeg",
+              "size": 7,
+              "alt": "Four people around a table on a porch",
+              "aspectRatio": { "width": 7, "height": 7 }
+            }
+          }
+        ],
+        "journals": [{ "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" }],
+        "createdAt": "2026-10-16T18:30:00.000Z",
+        "updatedAt": "2026-10-16T18:30:00.000Z"
+      },
       "dagCbor": "a565247479706578196170702e6c6f67646174652e6a6f75726e616c2e647261667466626c6f636b7386a562696462623164746578747450616e63616b657320617420746865206c616b6565247479706578236170702e6c6f67646174652e6a6f75726e616c2e64726166742374657874426c6f636b686c6f636174696f6ea46367656fa2686c617469747564656734342e39373738696c6f6e676974756465682d39332e3236353065706c616365a264726b65796d336a7a6663696a706a327a32616a636f6c6c656374696f6e78196170702e6c6f67646174652e6a6f75726e616c2e656e7472796c706c61636544657461696c73a26367656fa2686c617469747564656734342e39373738696c6f6e676974756465682d39332e32363530646e616d656a4c616b6520686f75736573616363757261637943656e74696d657465727307696372656174656441747818323032362d31302d31365431383a33303a30302e3030305aa5626964626231652474797065782a6170702e6c6f67646174652e6a6f75726e616c2e64726166742368616e6477726974696e67426c6f636b68646f63756d656e747450616e63616b657320617420746865206c616b65686c6f636174696f6ea46367656fa2686c617469747564656734342e39373738696c6f6e676974756465682d39332e3236353065706c616365a264726b65796d336a7a6663696a706a327a32616a636f6c6c656374696f6e78196170702e6c6f67646174652e6a6f75726e616c2e656e7472796c706c61636544657461696c73a26367656fa2686c617469747564656734342e39373738696c6f6e676974756465682d39332e32363530646e616d656a4c616b6520686f75736573616363757261637943656e74696d657465727307696372656174656441747818323032362d31302d31365431383a33303a30302e3030305aa762696462623165247479706578246170702e6c6f67646174652e6a6f75726e616c2e647261667423696d616765426c6f636b656d65646961a563616c747825466f75722070656f706c652061726f756e642061207461626c65206f6e206120706f72636864626c6f62a463726566d82a582500015512202c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae6473697a6519040065247479706564626c6f62686d696d655479706578186170706c69636174696f6e2f6f637465742d73747265616d6473697a6507686d696d65547970656a696d6167652f6a7065676b617370656374526174696fa26577696474680766686569676874076763617074696f6e7450616e63616b657320617420746865206c616b65686c6f636174696f6ea46367656fa2686c617469747564656734342e39373738696c6f6e676974756465682d39332e3236353065706c616365a264726b65796d336a7a6663696a706a327a32616a636f6c6c656374696f6e78196170702e6c6f67646174652e6a6f75726e616c2e656e7472796c706c61636544657461696c73a26367656fa2686c617469747564656734342e39373738696c6f6e676974756465682d39332e32363530646e616d656a4c616b6520686f75736573616363757261637943656e74696d657465727307696372656174656441747818323032362d31302d31365431383a33303a30302e3030305a6c70726573656e746174696f6e6a65646765546f45646765a862696462623165247479706578246170702e6c6f67646174652e6a6f75726e616c2e647261667423766964656f426c6f636b656d65646961a563616c747825466f75722070656f706c652061726f756e642061207461626c65206f6e206120706f72636864626c6f62a463726566d82a582500015512202c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae6473697a6519040065247479706564626c6f62686d696d655479706578186170706c69636174696f6e2f6f637465742d73747265616d6473697a6507686d696d65547970656a696d6167652f6a7065676b617370656374526174696fa26577696474680766686569676874076763617074696f6e7450616e63616b657320617420746865206c616b65686c6f636174696f6ea46367656fa2686c617469747564656734342e39373738696c6f6e676974756465682d39332e3236353065706c616365a264726b65796d336a7a6663696a706a327a32616a636f6c6c656374696f6e78196170702e6c6f67646174652e6a6f75726e616c2e656e7472796c706c61636544657461696c73a26367656fa2686c617469747564656734342e39373738696c6f6e676974756465682d39332e32363530646e616d656a4c616b6520686f75736573616363757261637943656e74696d657465727307696372656174656441747818323032362d31302d31365431383a33303a30302e3030305a697468756d626e61696ca563616c747825466f75722070656f706c652061726f756e642061207461626c65206f6e206120706f72636864626c6f62a463726566d82a582500015512202c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae6473697a6519040065247479706564626c6f62686d696d655479706578186170706c69636174696f6e2f6f637465742d73747265616d6473697a6507686d696d65547970656a696d6167652f6a7065676b617370656374526174696fa26577696474680766686569676874076c70726573656e746174696f6e6a65646765546f45646765a762696462623165247479706578246170702e6c6f67646174652e6a6f75726e616c2e647261667423617564696f426c6f636b656d65646961a563616c747825466f75722070656f706c652061726f756e642061207461626c65206f6e206120706f72636864626c6f62a463726566d82a582500015512202c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae6473697a6519040065247479706564626c6f62686d696d655479706578186170706c69636174696f6e2f6f637465742d73747265616d6473697a6507686d696d65547970656a696d6167652f6a7065676b617370656374526174696fa2657769647468076668656967687407686c6f636174696f6ea46367656fa2686c617469747564656734342e39373738696c6f6e676974756465682d39332e3236353065706c616365a264726b65796d336a7a6663696a706a327a32616a636f6c6c656374696f6e78196170702e6c6f67646174652e6a6f75726e616c2e656e7472796c706c61636544657461696c73a26367656fa2686c617469747564656734342e39373738696c6f6e676974756465682d39332e32363530646e616d656a4c616b6520686f75736573616363757261637943656e74696d657465727307696372656174656441747818323032362d31302d31365431383a33303a30302e3030305a6a6475726174696f6e4d73076e7472616e736372697074546578747450616e63616b657320617420746865206c616b65a562696462623165247479706578256170702e6c6f67646174652e6a6f75726e616c2e64726166742363616d657261426c6f636b656d65646961a563616c747825466f75722070656f706c652061726f756e642061207461626c65206f6e206120706f72636864626c6f62a463726566d82a582500015512202c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae6473697a6519040065247479706564626c6f62686d696d655479706578186170706c69636174696f6e2f6f637465742d73747265616d6473697a6507686d696d65547970656a696d6167652f6a7065676b617370656374526174696fa2657769647468076668656967687407686c6f636174696f6ea46367656fa2686c617469747564656734342e39373738696c6f6e676974756465682d39332e3236353065706c616365a264726b65796d336a7a6663696a706a327a32616a636f6c6c656374696f6e78196170702e6c6f67646174652e6a6f75726e616c2e656e7472796c706c61636544657461696c73a26367656fa2686c617469747564656734342e39373738696c6f6e676974756465682d39332e32363530646e616d656a4c616b6520686f75736573616363757261637943656e74696d657465727307696372656174656441747818323032362d31302d31365431383a33303a30302e3030305a686a6f75726e616c7381a264726b65796d336a7a6663696a706a327a32616a636f6c6c656374696f6e78196170702e6c6f67646174652e6a6f75726e616c2e656e747279696372656174656441747818323032362d31302d31365431383a33303a30302e3030305a697570646174656441747818323032362d31302d31365431383a33303a30302e3030305a",
       "cid": "bafyreifknbh45gslgjy4ogzgdqd5las4i7ulissuknbc2wyijzlwomfjvu"
     },
     {
       "name": "unknown-field-from-a-newer-version",
-      "record": {"$type":"app.logdate.journal.draft","blocks":[{"$type":"app.logdate.journal.draft#textBlock","id":"b1","createdAt":"2026-10-16T18:30:00.000Z","text":"Pancakes at the lake"}],"createdAt":"2026-10-16T18:30:00.000Z","unknownFutureField":"ignored"},
+      "record": {
+        "$type": "app.logdate.journal.draft",
+        "blocks": [
+          {
+            "$type": "app.logdate.journal.draft#textBlock",
+            "id": "b1",
+            "createdAt": "2026-10-16T18:30:00.000Z",
+            "text": "Pancakes at the lake"
+          }
+        ],
+        "createdAt": "2026-10-16T18:30:00.000Z",
+        "unknownFutureField": "ignored"
+      },
       "dagCbor": "a465247479706578196170702e6c6f67646174652e6a6f75726e616c2e647261667466626c6f636b7381a462696462623164746578747450616e63616b657320617420746865206c616b6565247479706578236170702e6c6f67646174652e6a6f75726e616c2e64726166742374657874426c6f636b696372656174656441747818323032362d31302d31365431383a33303a30302e3030305a696372656174656441747818323032362d31302d31365431383a33303a30302e3030305a72756e6b6e6f776e4675747572654669656c646769676e6f726564",
       "cid": "bafyreibrmejyxdaytu6i2gqxtncw6ytca7f6k25anthp37ils756aic464",
       "modelRoundTrip": false
     },
     {
       "name": "example-journal-draft-handwriting",
-      "record": {"$type":"app.logdate.journal.draft","blocks":[{"$type":"app.logdate.journal.draft#handwritingBlock","id":"9f8e7d6c-5b4a-4398-8776-655443322110","document":"{\"version\":1,\"width\":720.0,\"height\":1700.0,\"strokes\":[{\"id\":\"11e3e90b-d60f-4d20-9c36-d4e48ef95845\",\"tool\":\"pen\",\"color\":\"#263044\",\"width\":3.5,\"points\":[{\"x\":12.25,\"y\":1400.5,\"pressure\":0.2},{\"x\":400.75,\"y\":1500.25,\"pressure\":0.9}]}]}","createdAt":"2026-10-12T07:41:09.512Z"}],"createdAt":"2026-10-12T07:41:09.512Z","updatedAt":"2026-10-12T07:41:09.512Z"},
+      "record": {
+        "$type": "app.logdate.journal.draft",
+        "blocks": [
+          {
+            "$type": "app.logdate.journal.draft#handwritingBlock",
+            "id": "9f8e7d6c-5b4a-4398-8776-655443322110",
+            "document": "{\"version\":1,\"width\":720.0,\"height\":1700.0,\"strokes\":[{\"id\":\"11e3e90b-d60f-4d20-9c36-d4e48ef95845\",\"tool\":\"pen\",\"color\":\"#263044\",\"width\":3.5,\"points\":[{\"x\":12.25,\"y\":1400.5,\"pressure\":0.2},{\"x\":400.75,\"y\":1500.25,\"pressure\":0.9}]}]}",
+            "createdAt": "2026-10-12T07:41:09.512Z"
+          }
+        ],
+        "createdAt": "2026-10-12T07:41:09.512Z",
+        "updatedAt": "2026-10-12T07:41:09.512Z"
+      },
       "dagCbor": "a465247479706578196170702e6c6f67646174652e6a6f75726e616c2e647261667466626c6f636b7381a4626964782439663865376436632d356234612d343339382d383737362d363535343433333232313130652474797065782a6170702e6c6f67646174652e6a6f75726e616c2e64726166742368616e6477726974696e67426c6f636b68646f63756d656e7478e97b2276657273696f6e223a312c227769647468223a3732302e302c22686569676874223a313730302e302c227374726f6b6573223a5b7b226964223a2231316533653930622d643630662d346432302d396333362d643465343865663935383435222c22746f6f6c223a2270656e222c22636f6c6f72223a2223323633303434222c227769647468223a332e352c22706f696e7473223a5b7b2278223a31322e32352c2279223a313430302e352c227072657373757265223a302e327d2c7b2278223a3430302e37352c2279223a313530302e32352c227072657373757265223a302e397d5d7d5d7d696372656174656441747818323032362d31302d31325430373a34313a30392e3531325a696372656174656441747818323032362d31302d31325430373a34313a30392e3531325a697570646174656441747818323032362d31302d31325430373a34313a30392e3531325a",
       "cid": "bafyreih5f5dc3mmsch2clzlvaa4767wqrlqhqkrbdrpbqglxz3gnvrfuhu"
     },
     {
       "name": "example-journal-draft",
-      "record": {"$type":"app.logdate.journal.draft","blocks":[{"$type":"app.logdate.journal.draft#textBlock","id":"1e2d3c4b-5a69-4788-97a6-b5c4d3e2f1a0","createdAt":"2026-10-18T19:02:11.000Z","location":{"geo":{"latitude":"41.8781","longitude":"-87.6298","altitude":"181.2"}},"text":"Started writing this on the train"},{"$type":"app.logdate.journal.draft#imageBlock","id":"2f3e4d5c-6b7a-4899-a8b7-c6d5e4f3a2b1","createdAt":"2026-10-18T19:03:40.000Z","media":{"blob":{"$type":"blob","ref":{"$link":"bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy"},"mimeType":"application/octet-stream","size":393216},"mimeType":"image/heic"},"caption":"The view from the bridge","presentation":"framed"},{"$type":"app.logdate.journal.draft#videoBlock","id":"3a4f5e6d-7c8b-49aa-b9c8-d7e6f5a4b3c2","createdAt":"2026-10-18T19:04:02.000Z","media":{"blob":{"$type":"blob","ref":{"$link":"bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy"},"mimeType":"application/octet-stream","size":5242880},"mimeType":"video/mp4"},"thumbnail":{"blob":{"$type":"blob","ref":{"$link":"bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy"},"mimeType":"application/octet-stream","size":65536},"mimeType":"image/jpeg"}},{"$type":"app.logdate.journal.draft#audioBlock","id":"4b5a6f7e-8d9c-4abb-8ad9-e8f7a6b5c4d3","createdAt":"2026-10-18T19:05:15.000Z","media":{"blob":{"$type":"blob","ref":{"$link":"bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy"},"mimeType":"application/octet-stream","size":131072},"mimeType":"audio/mp4"},"durationMs":15300,"transcriptText":"Note to self: call Grandma tomorrow."},{"$type":"app.logdate.journal.draft#cameraBlock","id":"5c6b7a8f-9e0d-4bcc-9bea-f9a8b7c6d5e4","createdAt":"2026-10-18T19:06:00.000Z"}],"journals":[{"collection":"app.logdate.journal.journal","rkey":"5f2e8c1a-9b3d-4a7e-8f6c-2d1b0a9e8c7d"},{"collection":"app.logdate.journal.journal","rkey":"6a3f9d2b-0c4e-4b8f-9a7d-3e2c1b0a9f8e"}],"createdAt":"2026-10-18T19:02:11.000Z","updatedAt":"2026-10-18T19:06:00.000Z"},
+      "record": {
+        "$type": "app.logdate.journal.draft",
+        "blocks": [
+          {
+            "$type": "app.logdate.journal.draft#textBlock",
+            "id": "1e2d3c4b-5a69-4788-97a6-b5c4d3e2f1a0",
+            "createdAt": "2026-10-18T19:02:11.000Z",
+            "location": {
+              "geo": { "latitude": "41.8781", "longitude": "-87.6298", "altitude": "181.2" }
+            },
+            "text": "Started writing this on the train"
+          },
+          {
+            "$type": "app.logdate.journal.draft#imageBlock",
+            "id": "2f3e4d5c-6b7a-4899-a8b7-c6d5e4f3a2b1",
+            "createdAt": "2026-10-18T19:03:40.000Z",
+            "media": {
+              "blob": {
+                "$type": "blob",
+                "ref": { "$link": "bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy" },
+                "mimeType": "application/octet-stream",
+                "size": 393216
+              },
+              "mimeType": "image/heic"
+            },
+            "caption": "The view from the bridge",
+            "presentation": "framed"
+          },
+          {
+            "$type": "app.logdate.journal.draft#videoBlock",
+            "id": "3a4f5e6d-7c8b-49aa-b9c8-d7e6f5a4b3c2",
+            "createdAt": "2026-10-18T19:04:02.000Z",
+            "media": {
+              "blob": {
+                "$type": "blob",
+                "ref": { "$link": "bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy" },
+                "mimeType": "application/octet-stream",
+                "size": 5242880
+              },
+              "mimeType": "video/mp4"
+            },
+            "thumbnail": {
+              "blob": {
+                "$type": "blob",
+                "ref": { "$link": "bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy" },
+                "mimeType": "application/octet-stream",
+                "size": 65536
+              },
+              "mimeType": "image/jpeg"
+            }
+          },
+          {
+            "$type": "app.logdate.journal.draft#audioBlock",
+            "id": "4b5a6f7e-8d9c-4abb-8ad9-e8f7a6b5c4d3",
+            "createdAt": "2026-10-18T19:05:15.000Z",
+            "media": {
+              "blob": {
+                "$type": "blob",
+                "ref": { "$link": "bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy" },
+                "mimeType": "application/octet-stream",
+                "size": 131072
+              },
+              "mimeType": "audio/mp4"
+            },
+            "durationMs": 15300,
+            "transcriptText": "Note to self: call Grandma tomorrow."
+          },
+          {
+            "$type": "app.logdate.journal.draft#cameraBlock",
+            "id": "5c6b7a8f-9e0d-4bcc-9bea-f9a8b7c6d5e4",
+            "createdAt": "2026-10-18T19:06:00.000Z"
+          }
+        ],
+        "journals": [
+          {
+            "collection": "app.logdate.journal.journal",
+            "rkey": "5f2e8c1a-9b3d-4a7e-8f6c-2d1b0a9e8c7d"
+          },
+          {
+            "collection": "app.logdate.journal.journal",
+            "rkey": "6a3f9d2b-0c4e-4b8f-9a7d-3e2c1b0a9f8e"
+          }
+        ],
+        "createdAt": "2026-10-18T19:02:11.000Z",
+        "updatedAt": "2026-10-18T19:06:00.000Z"
+      },
       "dagCbor": "a565247479706578196170702e6c6f67646174652e6a6f75726e616c2e647261667466626c6f636b7385a5626964782431653264336334622d356136392d343738382d393761362d62356334643365326631613064746578747821537461727465642077726974696e672074686973206f6e2074686520747261696e65247479706578236170702e6c6f67646174652e6a6f75726e616c2e64726166742374657874426c6f636b686c6f636174696f6ea16367656fa368616c746974756465653138312e32686c617469747564656734312e38373831696c6f6e676974756465682d38372e36323938696372656174656441747818323032362d31302d31385431393a30323a31312e3030305aa6626964782432663365346435632d366237612d343839392d613862372d63366435653466336132623165247479706578246170702e6c6f67646174652e6a6f75726e616c2e647261667423696d616765426c6f636b656d65646961a264626c6f62a463726566d82a582500015512202c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae6473697a651a0006000065247479706564626c6f62686d696d655479706578186170706c69636174696f6e2f6f637465742d73747265616d686d696d65547970656a696d6167652f686569636763617074696f6e781854686520766965772066726f6d2074686520627269646765696372656174656441747818323032362d31302d31385431393a30333a34302e3030305a6c70726573656e746174696f6e666672616d6564a5626964782433613466356536642d376338622d343961612d623963382d64376536663561346233633265247479706578246170702e6c6f67646174652e6a6f75726e616c2e647261667423766964656f426c6f636b656d65646961a264626c6f62a463726566d82a582500015512202c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae6473697a651a0050000065247479706564626c6f62686d696d655479706578186170706c69636174696f6e2f6f637465742d73747265616d686d696d655479706569766964656f2f6d7034696372656174656441747818323032362d31302d31385431393a30343a30322e3030305a697468756d626e61696ca264626c6f62a463726566d82a582500015512202c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae6473697a651a0001000065247479706564626c6f62686d696d655479706578186170706c69636174696f6e2f6f637465742d73747265616d686d696d65547970656a696d6167652f6a706567a6626964782434623561366637652d386439632d346162622d386164392d65386637613662356334643365247479706578246170702e6c6f67646174652e6a6f75726e616c2e647261667423617564696f426c6f636b656d65646961a264626c6f62a463726566d82a582500015512202c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae6473697a651a0002000065247479706564626c6f62686d696d655479706578186170706c69636174696f6e2f6f637465742d73747265616d686d696d655479706569617564696f2f6d7034696372656174656441747818323032362d31302d31385431393a30353a31352e3030305a6a6475726174696f6e4d73193bc46e7472616e7363726970745465787478244e6f746520746f2073656c663a2063616c6c204772616e646d6120746f6d6f72726f772ea3626964782435633662376138662d396530642d346263632d396265612d66396138623763366435653465247479706578256170702e6c6f67646174652e6a6f75726e616c2e64726166742363616d657261426c6f636b696372656174656441747818323032362d31302d31385431393a30363a30302e3030305a686a6f75726e616c7382a264726b6579782435663265386331612d396233642d346137652d386636632d3264316230613965386337646a636f6c6c656374696f6e781b6170702e6c6f67646174652e6a6f75726e616c2e6a6f75726e616ca264726b6579782436613366396432622d306334652d346238662d396137642d3365326331623061396638656a636f6c6c656374696f6e781b6170702e6c6f67646174652e6a6f75726e616c2e6a6f75726e616c696372656174656441747818323032362d31302d31385431393a30323a31312e3030305a697570646174656441747818323032362d31302d31385431393a30363a30302e3030305a",
       "cid": "bafyreielp7nbkojklidsb4xe3acnml2eybkpeeyvqaqddsdxlzozpaqqbq"
     }
@@ -54,78 +333,324 @@
   "invalid": [
     {
       "name": "wrong-record-type",
-      "record": {"$type":"app.logdate.not.this","blocks":[{"$type":"app.logdate.journal.draft#textBlock","id":"b1","createdAt":"2026-10-16T18:30:00.000Z","text":"Pancakes at the lake"}],"createdAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"wrong-record-type","path":"/$type"}
+      "record": {
+        "$type": "app.logdate.not.this",
+        "blocks": [
+          {
+            "$type": "app.logdate.journal.draft#textBlock",
+            "id": "b1",
+            "createdAt": "2026-10-16T18:30:00.000Z",
+            "text": "Pancakes at the lake"
+          }
+        ],
+        "createdAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "wrong-record-type", "path": "/$type" }
     },
     {
       "name": "missing-blocks",
-      "record": {"$type":"app.logdate.journal.draft","createdAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"missing-required","path":"/blocks"}
+      "record": { "$type": "app.logdate.journal.draft", "createdAt": "2026-10-16T18:30:00.000Z" },
+      "failure": { "kind": "missing-required", "path": "/blocks" }
     },
     {
       "name": "wrong-type-blocks",
-      "record": {"$type":"app.logdate.journal.draft","blocks":"not the right type","createdAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"wrong-type","path":"/blocks"}
+      "record": {
+        "$type": "app.logdate.journal.draft",
+        "blocks": "not the right type",
+        "createdAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "wrong-type", "path": "/blocks" }
     },
     {
       "name": "union-member-missing-type-blocks-0",
-      "record": {"$type":"app.logdate.journal.draft","blocks":[{}],"createdAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"union-member-missing-type","path":"/blocks/0"}
+      "record": {
+        "$type": "app.logdate.journal.draft",
+        "blocks": [{}],
+        "createdAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "union-member-missing-type", "path": "/blocks/0" }
     },
     {
       "name": "missing-blocks-0-id",
-      "record": {"$type":"app.logdate.journal.draft","blocks":[{"$type":"app.logdate.journal.draft#textBlock","createdAt":"2026-10-16T18:30:00.000Z","text":"Pancakes at the lake"}],"createdAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"missing-required","path":"/blocks/0/id"}
+      "record": {
+        "$type": "app.logdate.journal.draft",
+        "blocks": [
+          {
+            "$type": "app.logdate.journal.draft#textBlock",
+            "createdAt": "2026-10-16T18:30:00.000Z",
+            "text": "Pancakes at the lake"
+          }
+        ],
+        "createdAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "missing-required", "path": "/blocks/0/id" }
     },
     {
       "name": "wrong-type-blocks-0-id",
-      "record": {"$type":"app.logdate.journal.draft","blocks":[{"$type":"app.logdate.journal.draft#textBlock","id":42,"createdAt":"2026-10-16T18:30:00.000Z","text":"Pancakes at the lake"}],"createdAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"wrong-type","path":"/blocks/0/id"}
+      "record": {
+        "$type": "app.logdate.journal.draft",
+        "blocks": [
+          {
+            "$type": "app.logdate.journal.draft#textBlock",
+            "id": 42,
+            "createdAt": "2026-10-16T18:30:00.000Z",
+            "text": "Pancakes at the lake"
+          }
+        ],
+        "createdAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "wrong-type", "path": "/blocks/0/id" }
     },
     {
       "name": "too-long-blocks-0-id",
-      "record": {"$type":"app.logdate.journal.draft","blocks":[{"$type":"app.logdate.journal.draft#textBlock","id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","createdAt":"2026-10-16T18:30:00.000Z","text":"Pancakes at the lake"}],"createdAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"too-long","path":"/blocks/0/id"}
+      "record": {
+        "$type": "app.logdate.journal.draft",
+        "blocks": [
+          {
+            "$type": "app.logdate.journal.draft#textBlock",
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "createdAt": "2026-10-16T18:30:00.000Z",
+            "text": "Pancakes at the lake"
+          }
+        ],
+        "createdAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "too-long", "path": "/blocks/0/id" }
     },
     {
       "name": "invalid-format-blocks-0-createdAt",
-      "record": {"$type":"app.logdate.journal.draft","blocks":[{"$type":"app.logdate.journal.draft#textBlock","id":"b1","createdAt":"yesterday afternoon","text":"Pancakes at the lake"}],"createdAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"invalid-format","path":"/blocks/0/createdAt"}
+      "record": {
+        "$type": "app.logdate.journal.draft",
+        "blocks": [
+          {
+            "$type": "app.logdate.journal.draft#textBlock",
+            "id": "b1",
+            "createdAt": "yesterday afternoon",
+            "text": "Pancakes at the lake"
+          }
+        ],
+        "createdAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "invalid-format", "path": "/blocks/0/createdAt" }
     },
     {
       "name": "wrong-type-blocks-0-location",
-      "record": {"$type":"app.logdate.journal.draft","blocks":[{"$type":"app.logdate.journal.draft#textBlock","id":"b1","createdAt":"2026-10-16T18:30:00.000Z","text":"Pancakes at the lake","location":"not the right type"}],"createdAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"wrong-type","path":"/blocks/0/location"}
+      "record": {
+        "$type": "app.logdate.journal.draft",
+        "blocks": [
+          {
+            "$type": "app.logdate.journal.draft#textBlock",
+            "id": "b1",
+            "createdAt": "2026-10-16T18:30:00.000Z",
+            "text": "Pancakes at the lake",
+            "location": "not the right type"
+          }
+        ],
+        "createdAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "wrong-type", "path": "/blocks/0/location" }
     },
     {
       "name": "wrong-type-blocks-0-location-accuracyCentimeters",
-      "record": {"$type":"app.logdate.journal.draft","blocks":[{"$type":"app.logdate.journal.draft#textBlock","id":"b1","createdAt":"2026-10-16T18:30:00.000Z","text":"Pancakes at the lake","location":{"accuracyCentimeters":"seven"}}],"createdAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"wrong-type","path":"/blocks/0/location/accuracyCentimeters"}
+      "record": {
+        "$type": "app.logdate.journal.draft",
+        "blocks": [
+          {
+            "$type": "app.logdate.journal.draft#textBlock",
+            "id": "b1",
+            "createdAt": "2026-10-16T18:30:00.000Z",
+            "text": "Pancakes at the lake",
+            "location": { "accuracyCentimeters": "seven" }
+          }
+        ],
+        "createdAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "wrong-type", "path": "/blocks/0/location/accuracyCentimeters" }
     },
     {
       "name": "below-minimum-blocks-0-location-accuracyCentimeters",
-      "record": {"$type":"app.logdate.journal.draft","blocks":[{"$type":"app.logdate.journal.draft#textBlock","id":"b1","createdAt":"2026-10-16T18:30:00.000Z","text":"Pancakes at the lake","location":{"accuracyCentimeters":-1}}],"createdAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"out-of-range","path":"/blocks/0/location/accuracyCentimeters"}
+      "record": {
+        "$type": "app.logdate.journal.draft",
+        "blocks": [
+          {
+            "$type": "app.logdate.journal.draft#textBlock",
+            "id": "b1",
+            "createdAt": "2026-10-16T18:30:00.000Z",
+            "text": "Pancakes at the lake",
+            "location": { "accuracyCentimeters": -1 }
+          }
+        ],
+        "createdAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "out-of-range", "path": "/blocks/0/location/accuracyCentimeters" }
     },
     {
       "name": "too-long-journals",
-      "record": {"$type":"app.logdate.journal.draft","blocks":[{"$type":"app.logdate.journal.draft#textBlock","id":"b1","createdAt":"2026-10-16T18:30:00.000Z","text":"Pancakes at the lake"}],"createdAt":"2026-10-16T18:30:00.000Z","journals":[{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"}]},
-      "failure": {"kind":"too-long","path":"/journals"}
+      "record": {
+        "$type": "app.logdate.journal.draft",
+        "blocks": [
+          {
+            "$type": "app.logdate.journal.draft#textBlock",
+            "id": "b1",
+            "createdAt": "2026-10-16T18:30:00.000Z",
+            "text": "Pancakes at the lake"
+          }
+        ],
+        "createdAt": "2026-10-16T18:30:00.000Z",
+        "journals": [
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+          { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" }
+        ]
+      },
+      "failure": { "kind": "too-long", "path": "/journals" }
     },
     {
       "name": "invalid-format-journals-0-collection",
-      "record": {"$type":"app.logdate.journal.draft","blocks":[{"$type":"app.logdate.journal.draft#textBlock","id":"b1","createdAt":"2026-10-16T18:30:00.000Z","text":"Pancakes at the lake"}],"createdAt":"2026-10-16T18:30:00.000Z","journals":[{"collection":"not an nsid","rkey":"3jzfcijpj2z2a"}]},
-      "failure": {"kind":"invalid-format","path":"/journals/0/collection"}
+      "record": {
+        "$type": "app.logdate.journal.draft",
+        "blocks": [
+          {
+            "$type": "app.logdate.journal.draft#textBlock",
+            "id": "b1",
+            "createdAt": "2026-10-16T18:30:00.000Z",
+            "text": "Pancakes at the lake"
+          }
+        ],
+        "createdAt": "2026-10-16T18:30:00.000Z",
+        "journals": [{ "collection": "not an nsid", "rkey": "3jzfcijpj2z2a" }]
+      },
+      "failure": { "kind": "invalid-format", "path": "/journals/0/collection" }
     },
     {
       "name": "invalid-format-journals-0-rkey",
-      "record": {"$type":"app.logdate.journal.draft","blocks":[{"$type":"app.logdate.journal.draft#textBlock","id":"b1","createdAt":"2026-10-16T18:30:00.000Z","text":"Pancakes at the lake"}],"createdAt":"2026-10-16T18:30:00.000Z","journals":[{"collection":"app.logdate.journal.entry","rkey":"a/b"}]},
-      "failure": {"kind":"invalid-format","path":"/journals/0/rkey"}
+      "record": {
+        "$type": "app.logdate.journal.draft",
+        "blocks": [
+          {
+            "$type": "app.logdate.journal.draft#textBlock",
+            "id": "b1",
+            "createdAt": "2026-10-16T18:30:00.000Z",
+            "text": "Pancakes at the lake"
+          }
+        ],
+        "createdAt": "2026-10-16T18:30:00.000Z",
+        "journals": [{ "collection": "app.logdate.journal.entry", "rkey": "a/b" }]
+      },
+      "failure": { "kind": "invalid-format", "path": "/journals/0/rkey" }
     },
     {
       "name": "missing-createdAt",
-      "record": {"$type":"app.logdate.journal.draft","blocks":[{"$type":"app.logdate.journal.draft#textBlock","id":"b1","createdAt":"2026-10-16T18:30:00.000Z","text":"Pancakes at the lake"}]},
-      "failure": {"kind":"missing-required","path":"/createdAt"}
+      "record": {
+        "$type": "app.logdate.journal.draft",
+        "blocks": [
+          {
+            "$type": "app.logdate.journal.draft#textBlock",
+            "id": "b1",
+            "createdAt": "2026-10-16T18:30:00.000Z",
+            "text": "Pancakes at the lake"
+          }
+        ]
+      },
+      "failure": { "kind": "missing-required", "path": "/createdAt" }
     }
   ]
 }

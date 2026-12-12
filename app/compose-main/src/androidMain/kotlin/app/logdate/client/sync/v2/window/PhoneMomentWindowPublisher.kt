@@ -70,13 +70,27 @@ class PhoneMomentWindowPublisher(
         val requestedDeletions =
             previous.momentDeletions.mapValues { Instant.fromEpochMilliseconds(it.value.deletedAt) } +
                 deletions.mapKeys { it.key.toString() }
-        publishDeletions(peer, now, interrupted, requestedDeletions, deletionProofs, published, tombstones, counts, current)
+        publishDeletions(
+            peer,
+            now,
+            interrupted,
+            requestedDeletions,
+            deletionProofs,
+            published,
+            tombstones,
+            counts,
+            current,
+        )
         publishMembers(peer, chosen.members, all, interrupted, published, tombstones, counts, current)
         val desired = chosen.members.mapTo(mutableSetOf()) { it.id.toString() }
         evictMembers(peer, now, desired, deletedIds, published, tombstones, counts, current)
         clearOldTombstones(peer, now, desired, deletedIds, tombstones, counts, current)
         current()
-        manifest.write(peer, previous.copy(moments = published, momentTombstones = tombstones, momentDeletions = deletionProofs))
+        manifest
+            .write(
+                peer,
+                previous.copy(moments = published, momentTombstones = tombstones, momentDeletions = deletionProofs),
+            )
         current()
         return MomentWindowPublished(
             chosen.members.mapNotNull { member ->
@@ -144,7 +158,12 @@ class PhoneMomentWindowPublisher(
             val hash = digest(bytes)
             val existing = published[mark.id.toString()]
             val wanted =
-                PublishedItem(mark.lastUpdated.toEpochMilliseconds(), member.reasons, bodySha256 = hash, syncVersion = mark.syncVersion)
+                PublishedItem(
+                    mark.lastUpdated.toEpochMilliseconds(),
+                    member.reasons,
+                    bodySha256 = hash,
+                    syncVersion = mark.syncVersion,
+                )
             if (!interrupted &&
                 existing?.contentVersion == wanted.contentVersion &&
                 existing.reasons == wanted.reasons &&
@@ -262,7 +281,8 @@ class PhoneMomentWindowPublisher(
     private fun bodyBytes(mark: MarkedMoment) =
         checkNotNull(MomentEnvelopeBody.envelope(mark, RecordOrigin.PHONE).body).toString().encodeToByteArray()
 
-    private fun digest(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    private fun digest(bytes: ByteArray) =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     private companion object {
         const val TOMBSTONE_KEEP_MS = 7L * 24 * 60 * 60 * 1000

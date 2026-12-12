@@ -82,7 +82,9 @@ class PeopleDirectoryContentTest {
     fun `a failed look for names says the list may be out of date and can be dismissed`() =
         runDesktopComposeUiTest(width = WINDOW_WIDTH, height = WINDOW_HEIGHT) {
             var dismissed = 0
-            setContent { Directory(listOf(ava), notice = PeopleNotice.RefreshFailed, onDismissNotice = { dismissed++ }) }
+            setContent {
+                Directory(listOf(ava), notice = PeopleNotice.RefreshFailed, onDismissNotice = { dismissed++ })
+            }
 
             onNodeWithText("Couldn't look for names in your entries. This list may be out of date.").assertIsDisplayed()
             onNodeWithText("Ava").assertIsDisplayed()

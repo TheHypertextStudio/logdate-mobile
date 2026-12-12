@@ -132,7 +132,8 @@ private fun DrawScope.drawCampfire(
 
     val shapes = mutableListOf<StickerShape>()
     shapes += logShape(grid, degrees = 14f, fill = if (charred) CharredLogColor else LogColor, outline = outline)
-    shapes += logShape(grid, degrees = -14f, fill = if (charred) CharredLogShadeColor else LogShadeColor, outline = outline)
+    shapes +=
+        logShape(grid, degrees = -14f, fill = if (charred) CharredLogShadeColor else LogShadeColor, outline = outline)
 
     when (phase) {
         CampfirePhase.BURNING -> {
@@ -140,7 +141,8 @@ private fun DrawScope.drawCampfire(
             val sway = sin(angle) * 1.6f
             val stretch = 1f + 0.04f * sin(2f * angle + 1f)
             shapes += StickerShape(flamePath(grid, OuterFlame, scale, sway, stretch), OuterFlameColor, outline)
-            shapes += StickerShape(flamePath(grid, InnerFlame, scale, sway * 0.6f, stretch), InnerFlameColor, outline * 0.8f)
+            shapes +=
+                StickerShape(flamePath(grid, InnerFlame, scale, sway * 0.6f, stretch), InnerFlameColor, outline * 0.8f)
         }
 
         CampfirePhase.EMBERS -> {
@@ -298,7 +300,14 @@ private fun DrawScope.drawSmoke(
     val path =
         Path().apply {
             moveTo(grid.x(32f), grid.y(41f))
-            cubicTo(grid.x(28f + drift), grid.y(35f), grid.x(36f + drift), grid.y(31f), grid.x(32f + drift), grid.y(25f))
+            cubicTo(
+                grid.x(28f + drift),
+                grid.y(35f),
+                grid.x(36f + drift),
+                grid.y(31f),
+                grid.x(32f + drift),
+                grid.y(25f),
+            )
             cubicTo(grid.x(28f - drift), grid.y(19f), grid.x(34f - drift), grid.y(15f), grid.x(32f), grid.y(11f))
         }
     val width = SMOKE_WIDTH * grid.scale
@@ -316,7 +325,12 @@ private fun DrawScope.drawRisingSpark(
     val center = grid.point(36f + sin(rise * 6f) * 2f, 36f - rise * 18f)
     val radius = 2.2f * grid.scale
     drawCircle(OuterFlameColor.copy(alpha = alpha), radius = radius, center = center)
-    drawCircle(OutlineColor.copy(alpha = alpha), radius = radius, center = center, style = Stroke(width = outline * 0.7f))
+    drawCircle(
+        OutlineColor.copy(alpha = alpha),
+        radius = radius,
+        center = center,
+        style = Stroke(width = outline * 0.7f),
+    )
 }
 
 private data class Ember(

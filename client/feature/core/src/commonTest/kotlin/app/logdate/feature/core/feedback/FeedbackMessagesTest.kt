@@ -19,7 +19,8 @@ class FeedbackMessagesTest {
 
     @Test
     fun `general feedback goes to support with app and system details`() {
-        val message = FeedbackMessages.compose(FeedbackTopic.GENERAL, android, "Google Pixel 9", false, "What happened?")
+        val message =
+            FeedbackMessages.compose(FeedbackTopic.GENERAL, android, "Google Pixel 9", false, "What happened?")
 
         assertEquals("support@logdate.app", message.recipient)
         assertEquals("LogDate feedback (Android 0.1.0)", message.subject)
@@ -51,7 +52,8 @@ class FeedbackMessagesTest {
 
     @Test
     fun `missing version details stay readable`() {
-        val details = FeedbackMessages.details(DiagnosticContext(platform = DiagnosticPlatform.DESKTOP), deviceName = "  ")
+        val details =
+            FeedbackMessages.details(DiagnosticContext(platform = DiagnosticPlatform.DESKTOP), deviceName = "  ")
 
         assertEquals("LogDate unknown version", details.appLine)
         assertEquals("Desktop", details.systemLine)

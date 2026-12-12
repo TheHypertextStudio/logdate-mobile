@@ -53,9 +53,11 @@ class WatchRemovalCachesTest {
                 val preferences =
                     mockk<SharedPreferences> {
                         every { edit() } returns editor
-                        every { getBoolean(any(), any()) } answers { values[firstArg<String>()] as? Boolean ?: secondArg() }
+                        every { getBoolean(any(), any()) } answers
+                            { values[firstArg<String>()] as? Boolean ?: secondArg() }
                         every { getLong(any(), any()) } answers { values[firstArg<String>()] as? Long ?: secondArg() }
-                        every { getString(any(), any()) } answers { values[firstArg<String>()] as? String ?: secondArg() }
+                        every { getString(any(), any()) } answers
+                            { values[firstArg<String>()] as? String ?: secondArg() }
                     }
                 every { editor.clear() } answers {
                     values.clear()

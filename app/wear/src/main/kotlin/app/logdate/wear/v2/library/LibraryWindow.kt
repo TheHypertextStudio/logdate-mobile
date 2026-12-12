@@ -17,10 +17,12 @@ object LibraryWindow {
     const val WINDOW_DAYS = 14
 
     /** The start of the oldest day Home lists. */
-    fun recentStart(today: TodayWindow): Instant = today.date.minus(RECENT_DAYS - 1, DateTimeUnit.DAY).atStartOfDayIn(today.timeZone)
+    fun recentStart(today: TodayWindow): Instant =
+        today.date.minus(RECENT_DAYS - 1, DateTimeUnit.DAY).atStartOfDayIn(today.timeZone)
 
     /** The start of the oldest day in the library. */
-    fun windowStart(today: TodayWindow): Instant = today.date.minus(WINDOW_DAYS - 1, DateTimeUnit.DAY).atStartOfDayIn(today.timeZone)
+    fun windowStart(today: TodayWindow): Instant =
+        today.date.minus(WINDOW_DAYS - 1, DateTimeUnit.DAY).atStartOfDayIn(today.timeZone)
 
     fun isLibraryMoment(note: JournalNote): Boolean =
         (note is JournalNote.Audio || note is JournalNote.Text) && !MoodNoteTag.isFeeling(note)

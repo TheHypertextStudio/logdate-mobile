@@ -97,7 +97,11 @@ abstract class StructuredAIExtractor<Input, Output>(
     ): AIResult<Output> =
         withContext(ioDispatcher) {
             val serializedInput = serializeInput(input)
-            if (serializedInput.length > MAX_AI_INPUT_CHARACTERS) return@withContext AIResult.Unavailable(AIUnavailableReason.InputTooLarge)
+            if (serializedInput.length >
+                MAX_AI_INPUT_CHARACTERS
+            ) {
+                return@withContext AIResult.Unavailable(AIUnavailableReason.InputTooLarge)
+            }
             val cacheRequest =
                 GenerativeAICacheRequest(
                     contentType = cacheContentType,

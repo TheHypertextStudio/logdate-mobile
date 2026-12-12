@@ -43,10 +43,15 @@ public object LexiconValidator {
     ): LexiconValidationResult {
         val issues = mutableListOf<LexiconValidationIssue>()
         if (document.lexicon != 1) {
-            issues += LexiconValidationIssue(path = document.id.toString(), message = "Only lexicon version 1 is supported")
+            issues +=
+                LexiconValidationIssue(path = document.id.toString(), message = "Only lexicon version 1 is supported")
         }
         if (document.definitions.isEmpty()) {
-            issues += LexiconValidationIssue(path = "${document.id}#defs", message = "Lexicon must define at least one definition")
+            issues +=
+                LexiconValidationIssue(
+                    path = "${document.id}#defs",
+                    message = "Lexicon must define at least one definition",
+                )
         }
 
         val checker = Checker(document, registry, issues)
@@ -97,8 +102,16 @@ public object LexiconValidator {
         ) {
             val name = space.name
             when {
-                name.isNullOrEmpty() -> report(path, "A space declaration needs a name")
-                name.length > MAX_SPACE_NAME_LENGTH -> report(path, "The name is longer than $MAX_SPACE_NAME_LENGTH characters")
+                name.isNullOrEmpty() -> {
+                    report(path, "A space declaration needs a name")
+                }
+
+                name.length > MAX_SPACE_NAME_LENGTH -> {
+                    report(
+                        path,
+                        "The name is longer than $MAX_SPACE_NAME_LENGTH characters",
+                    )
+                }
             }
             checkLanguages(path, "name:lang", space.nameLang)
             val keyRule = space.keyRule
@@ -127,7 +140,11 @@ public object LexiconValidator {
             val group = owner.id.toString().substringBeforeLast('.')
             permissions.forEachIndexed { index, permission ->
                 val at = "$path.permissions[$index]"
-                if (permission.type != PERMISSION) return@forEachIndexed report(at, "Every entry needs \"type\": \"permission\"")
+                if (permission.type !=
+                    PERMISSION
+                ) {
+                    return@forEachIndexed report(at, "Every entry needs \"type\": \"permission\"")
+                }
                 val resource = permission.resource
                 val shapes = PARAMETER_SHAPES[resource]
                 val wellFormed = shapes?.let { checkShapes(at, resource, permission, it) }.orEmpty()
@@ -205,7 +222,8 @@ public object LexiconValidator {
                 }
             }
 
-        private fun JsonElement.asBoolean(): Boolean? = (this as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull
+        private fun JsonElement.asBoolean(): Boolean? =
+            (this as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull
 
         private fun checkRepoPermission(
             path: String,
@@ -214,7 +232,11 @@ public object LexiconValidator {
             wellFormed: Set<String>,
         ) {
             if (!permission.has("collection")) report(path, "A repo permission needs at least one collection")
-            if ("collection" in wellFormed) permission.values("collection").forEach { checkOwnNsid(path, it, "collection", group) }
+            if ("collection" in
+                wellFormed
+            ) {
+                permission.values("collection").forEach { checkOwnNsid(path, it, "collection", group) }
+            }
             if ("action" in wellFormed) checkAllowedValues(path, permission, "action", RECORD_ACTIONS)
         }
 
@@ -253,7 +275,11 @@ public object LexiconValidator {
             }
             val authority = permission.string("authority")
             val validAuthority = authority == "self" || authority == WILDCARD || Did.isValid(authority.orEmpty())
-            if ("authority" in wellFormed && !validAuthority) report(path, "authority '$authority' isn't self, * or a DID")
+            if ("authority" in wellFormed &&
+                !validAuthority
+            ) {
+                report(path, "authority '$authority' isn't self, * or a DID")
+            }
             val skey = permission.string("skey")
             if ("skey" in wellFormed && skey != WILDCARD && !RecordKey.isValid(skey.orEmpty())) {
                 report(path, "skey '$skey' isn't * or a valid space key")
@@ -276,9 +302,20 @@ public object LexiconValidator {
             group: String,
         ) {
             when {
-                nsid == WILDCARD -> report(path, "$parameter can't be * in a permission set")
-                !Nsid.isValid(nsid) -> report(path, "$parameter '$nsid' isn't a valid NSID")
-                !nsid.startsWith("$group.") -> report(path, "$parameter $nsid is outside this set's namespace, $group.*")
+                nsid == WILDCARD -> {
+                    report(path, "$parameter can't be * in a permission set")
+                }
+
+                !Nsid.isValid(nsid) -> {
+                    report(path, "$parameter '$nsid' isn't a valid NSID")
+                }
+
+                !nsid.startsWith("$group.") -> {
+                    report(
+                        path,
+                        "$parameter $nsid is outside this set's namespace, $group.*",
+                    )
+                }
             }
         }
 
@@ -442,7 +479,12 @@ public object LexiconValidator {
     private val PARAMETER_SHAPES =
         mapOf(
             "repo" to mapOf("collection" to ParameterShape.LIST, "action" to ParameterShape.LIST),
-            "rpc" to mapOf("lxm" to ParameterShape.LIST, "aud" to ParameterShape.STRING, "inheritAud" to ParameterShape.BOOLEAN),
+            "rpc" to
+                mapOf(
+                    "lxm" to ParameterShape.LIST,
+                    "aud" to ParameterShape.STRING,
+                    "inheritAud" to ParameterShape.BOOLEAN,
+                ),
             "space" to
                 mapOf(
                     "spaceType" to ParameterShape.STRING,

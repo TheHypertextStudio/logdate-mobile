@@ -198,9 +198,11 @@ class FirstRunViewModel(
 
 /** Answers that need no more waiting: a phone in reach, a missing app, Bluetooth off, or an iPhone. */
 private fun PhoneLink?.isFinal(): Boolean =
-    this is PhoneLink.Connected || this is PhoneLink.AppMissing || this == PhoneLink.BluetoothOff || this == PhoneLink.Unsupported
+    this is PhoneLink.Connected || this is PhoneLink.AppMissing || this == PhoneLink.BluetoothOff ||
+        this == PhoneLink.Unsupported
 
 private fun WatchLinkRecord?.isLinkedWith(nodeId: String): Boolean =
-    this != null && phoneNode == nodeId && peerLinkState().let { it == PeerLinkState.PAIRED || it == PeerLinkState.LINKED }
+    this != null && phoneNode == nodeId &&
+        peerLinkState().let { it == PeerLinkState.PAIRED || it == PeerLinkState.LINKED }
 
 private fun WatchLinkRecord?.isAccount(): Boolean = this != null && mode == LinkMode.CLOUD && !installing

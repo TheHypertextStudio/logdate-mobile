@@ -48,9 +48,11 @@ class ReminderDeliveryRuntimeTest {
     @Test fun delegatedWireRequestPostsOnceUsingNativeClaimsAndPreferences() =
         delegated(ReminderTrigger.CAMPFIRE_EMBERS, "Keep your campfire going")
 
-    @Test fun delegatedDraftRescueUsesTheSameNativeClaimAndBudget() = delegated(ReminderTrigger.DRAFT_RESCUE, "Finish your draft")
+    @Test fun delegatedDraftRescueUsesTheSameNativeClaimAndBudget() =
+        delegated(ReminderTrigger.DRAFT_RESCUE, "Finish your draft")
 
-    @Test fun delegatedMemoryRecallUsesTheSameNativeClaimAndBudget() = delegated(ReminderTrigger.MEMORY_RECALL, "Revisit a memory")
+    @Test fun delegatedMemoryRecallUsesTheSameNativeClaimAndBudget() =
+        delegated(ReminderTrigger.MEMORY_RECALL, "Revisit a memory")
 
     private fun delegated(
         trigger: ReminderTrigger,
@@ -76,14 +78,22 @@ class ReminderDeliveryRuntimeTest {
                     base.putString("$fixture:$key", value)
                 }
             }
-        val preferences = SharedPreferencesWatchReminderPreferences(context.getSharedPreferences(fixture, Context.MODE_PRIVATE))
+        val preferences =
+            SharedPreferencesWatchReminderPreferences(context.getSharedPreferences(fixture, Context.MODE_PRIVATE))
         val manager = context.getSystemService(NotificationManager::class.java)
-        val peer = PeerDeliveryContext(LinkWire.encodeKey(ByteArray(32) { 1 }), "fixture-phone", "fixture-watch", LinkMode.PAIR)
+        val peer =
+            PeerDeliveryContext(
+                LinkWire.encodeKey(ByteArray(32) { 1 }),
+                "fixture-phone",
+                "fixture-watch",
+                LinkMode.PAIR,
+            )
         val clock =
             object : Clock {
                 override fun now() = Instant.parse("2026-10-12T12:00:00Z")
             }
-        val claim = ReminderDayClaim(peer, LocalDate(2026, 10, 12), "00000000-0000-4000-8000-000000000001", PeerRole.PHONE)
+        val claim =
+            ReminderDayClaim(peer, LocalDate(2026, 10, 12), "00000000-0000-4000-8000-000000000001", PeerRole.PHONE)
 
         fun coordinator() =
             CoordinatedReminderClaims(
@@ -117,7 +127,12 @@ class ReminderDeliveryRuntimeTest {
 
         suspend fun status() =
             assertIs<Decoded.Supported<ReminderDeliveryResponse>>(
-                WearJson.decode(requireNotNull(responder().answer("fixture-phone", request)), 1, ReminderDeliveryResponse.serializer()),
+                WearJson
+                    .decode(
+                        requireNotNull(responder().answer("fixture-phone", request)),
+                        1,
+                        ReminderDeliveryResponse.serializer(),
+                    ),
             ).value.status
         try {
             preferences.setEnabled(true)
@@ -155,8 +170,10 @@ class ReminderDeliveryRuntimeTest {
     fun installedManifestRoutesDelegatedReminderToListener() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val intent =
-            Intent("com.google.android.gms.wearable.REQUEST_RECEIVED", Uri.parse("wear://peer/logdate/reminders/deliver"))
-                .setPackage(context.packageName)
+            Intent(
+                "com.google.android.gms.wearable.REQUEST_RECEIVED",
+                Uri.parse("wear://peer/logdate/reminders/deliver"),
+            ).setPackage(context.packageName)
         val services = context.packageManager.queryIntentServices(intent, 0)
         assertEquals(listOf("app.logdate.wear.sync.WearDataLayerListenerService"), services.map { it.serviceInfo.name })
     }
@@ -165,7 +182,8 @@ class ReminderDeliveryRuntimeTest {
     fun installedResponderRefusesUnlinkedPhone() =
         runBlocking {
             val peer = PeerDeliveryContext(LinkWire.encodeKey(ByteArray(32) { 1 }), "phone", "watch", LinkMode.PAIR)
-            val claim = ReminderDayClaim(peer, LocalDate(2026, 10, 12), "00000000-0000-4000-8000-000000000001", PeerRole.PHONE)
+            val claim =
+                ReminderDayClaim(peer, LocalDate(2026, 10, 12), "00000000-0000-4000-8000-000000000001", PeerRole.PHONE)
             val request =
                 WearJson.encodeToBytes(
                     ReminderDeliveryRequest.serializer(),

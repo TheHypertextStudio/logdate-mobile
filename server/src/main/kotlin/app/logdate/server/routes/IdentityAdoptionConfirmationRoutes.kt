@@ -57,7 +57,8 @@ private class IdentityAdoptionConfirmationContext(
 
     suspend fun begin(call: ApplicationCall) =
         withOperation(call) { account, operation, confirmation ->
-            val request = call.receiveAccountRequest<IdentityAdoptionConfirmationStartRequest>(metrics) ?: return@withOperation
+            val request =
+                call.receiveAccountRequest<IdentityAdoptionConfirmationStartRequest>(metrics) ?: return@withOperation
             if (!matches(call, account, operation, request.expected)) return@withOperation
             val key = request.deviceKey
             if (key.origin.length > 2048 || key.publicKey.length != 87) return@withOperation invalid(call)
@@ -81,12 +82,14 @@ private class IdentityAdoptionConfirmationContext(
 
     suspend fun confirm(call: ApplicationCall) =
         withOperation(call) { account, operation, confirmation ->
-            val request = call.receiveAccountRequest<IdentityAdoptionConfirmationRequest>(metrics) ?: return@withOperation
+            val request =
+                call.receiveAccountRequest<IdentityAdoptionConfirmationRequest>(metrics) ?: return@withOperation
             if (!matches(call, account, operation, request.expected)) return@withOperation
             val decision = request.decisionId.takeIf { it.length == 36 }?.let(Uuid::parseOrNull)
             if (decision == null || !request.bounded()) return@withOperation invalid(call)
             val proof = IdentityAdoptionPasskeyProof(request.challenge, request.credential)
-            confirmation.confirm(operation, decision, proof, request.deviceSignature) ?: return@withOperation invalid(call)
+            confirmation.confirm(operation, decision, proof, request.deviceSignature)
+                ?: return@withOperation invalid(call)
             call.respond(IdentityAdoptionStatus(operation, null).response())
         }
 
@@ -96,16 +99,34 @@ private class IdentityAdoptionConfirmationContext(
     ) {
         call.response.header(HttpHeaders.CacheControl, "no-store")
         if (!enabled || repository == null || service == null) {
-            return call.respondApiError(HttpStatusCode.NotFound, "FEATURE_DISABLED", "Identity changes are unavailable.", metrics)
+            return call
+                .respondApiError(
+                    HttpStatusCode.NotFound,
+                    "FEATURE_DISABLED",
+                    "Identity changes are unavailable.",
+                    metrics,
+                )
         }
         try {
             val account = resolveAuthenticatedAccount(call, accounts, tokens, metrics) ?: return
             if (account.moderation != null) {
-                return call.respondApiError(HttpStatusCode.Forbidden, "ACCOUNT_UNAVAILABLE", "This account is unavailable.", metrics)
+                return call
+                    .respondApiError(
+                        HttpStatusCode.Forbidden,
+                        "ACCOUNT_UNAVAILABLE",
+                        "This account is unavailable.",
+                        metrics,
+                    )
             }
             if (!limiter.allow("identity-adoption:confirmation:${account.id}", SIGNIN_RATE_LIMIT)) {
                 call.response.header(HttpHeaders.RetryAfter, SIGNIN_RATE_LIMIT.windowSeconds.toString())
-                return call.respondApiError(HttpStatusCode.TooManyRequests, "RATE_LIMIT_EXCEEDED", "Too many identity requests.", metrics)
+                return call
+                    .respondApiError(
+                        HttpStatusCode.TooManyRequests,
+                        "RATE_LIMIT_EXCEEDED",
+                        "Too many identity requests.",
+                        metrics,
+                    )
             }
             val raw = call.parameters["operationId"].orEmpty()
             val id = raw.takeIf { it.length == 36 }?.let(Uuid::parseOrNull) ?: return invalid(call)
@@ -163,7 +184,13 @@ private class IdentityAdoptionConfirmationContext(
     }
 
     private suspend fun invalid(call: ApplicationCall) {
-        call.respondApiError(HttpStatusCode.BadRequest, "VALIDATION_ERROR", "Identity confirmation is invalid.", metrics)
+        call
+            .respondApiError(
+                HttpStatusCode.BadRequest,
+                "VALIDATION_ERROR",
+                "Identity confirmation is invalid.",
+                metrics,
+            )
     }
 }
 

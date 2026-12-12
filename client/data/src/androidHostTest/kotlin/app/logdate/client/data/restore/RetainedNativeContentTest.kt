@@ -29,7 +29,9 @@ class RetainedNativeContentTest {
                 assertTrue(hasRetainedNativeContent(root, database, preferencesOf()), name)
                 retained.delete()
             }
-            assertTrue(hasRetainedNativeContent(root, database, preferencesOf(stringPreferencesKey("editor_drafts") to "[]")))
+            assertTrue(
+                hasRetainedNativeContent(root, database, preferencesOf(stringPreferencesKey("editor_drafts") to "[]")),
+            )
         } finally {
             root.deleteRecursively()
         }

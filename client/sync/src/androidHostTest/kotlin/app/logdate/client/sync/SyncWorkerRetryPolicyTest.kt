@@ -8,8 +8,10 @@ class SyncWorkerRetryPolicyTest {
     private val max = SyncWorkerRetryPolicy.MAX_ATTEMPTS
     private val done = SyncResult(success = true)
     private val morePending = SyncResult(success = true, hasMorePending = true)
-    private val transient = SyncResult(success = false, errors = listOf(SyncError(SyncErrorType.NETWORK_ERROR, "offline")))
-    private val auth = SyncResult(success = false, errors = listOf(SyncError(SyncErrorType.AUTHENTICATION_ERROR, "expired")))
+    private val transient =
+        SyncResult(success = false, errors = listOf(SyncError(SyncErrorType.NETWORK_ERROR, "offline")))
+    private val auth =
+        SyncResult(success = false, errors = listOf(SyncError(SyncErrorType.AUTHENTICATION_ERROR, "expired")))
 
     @Test
     fun `a finished run succeeds`() {

@@ -16,7 +16,10 @@ class EditorRecordingFocusTest {
 
     @Test
     fun `finalizing audio keeps the entry in recording focus`() {
-        assertTrue(EditorState(blocks = listOf(AudioBlockUiState(captureState = AudioCaptureState.Stopping()))).isRecordingAudio)
+        assertTrue(
+            EditorState(blocks = listOf(AudioBlockUiState(captureState = AudioCaptureState.Stopping())))
+                .isRecordingAudio,
+        )
     }
 
     @Test
@@ -26,7 +29,10 @@ class EditorRecordingFocusTest {
             AudioCaptureState.Failed(Res.string.editor_error_recording_not_finalized),
             AudioCaptureState.Ready("file:///recording.m4a", 5000),
         ).forEach { state ->
-            assertFalse(EditorState(blocks = listOf(AudioBlockUiState(captureState = state))).isRecordingAudio, state.toString())
+            assertFalse(
+                EditorState(blocks = listOf(AudioBlockUiState(captureState = state))).isRecordingAudio,
+                state.toString(),
+            )
         }
     }
 }

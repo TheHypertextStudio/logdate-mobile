@@ -115,7 +115,8 @@ class GooglePhoneWearTransportTest {
                 )
             every { dataClient.putDataItem(any()) } returns Tasks.forResult(mockk<DataItem>(relaxed = true))
 
-            transport.putDataItem(path = "/logdate/camera/capture-result", data = mapOf("isSaved" to "true"), urgent = true)
+            transport
+                .putDataItem(path = "/logdate/camera/capture-result", data = mapOf("isSaved" to "true"), urgent = true)
 
             verify(exactly = 1) { request.setUrgent() }
         }

@@ -71,7 +71,8 @@ class SearchViewModelDetailsTest {
     fun `details are cleared when the query is cleared`() =
         runTest(dispatcher) {
             val caption = SearchResult(Uuid.random(), "Kayak at the lake", created, SearchContentType.MEDIA_CAPTION)
-            val viewModel = viewModel(listOf(caption), FakeDetails(mapOf(caption.key to SearchResultDetail.Image("file:///a.jpg"))))
+            val viewModel =
+                viewModel(listOf(caption), FakeDetails(mapOf(caption.key to SearchResultDetail.Image("file:///a.jpg"))))
             observe(viewModel)
             viewModel.updateQuery("lake")
             advanceTimeBy(150)
@@ -88,7 +89,8 @@ class SearchViewModelDetailsTest {
     fun `results still show when describing them fails`() =
         runTest(dispatcher) {
             val note = SearchResult(Uuid.random(), "A lake day", created, SearchContentType.TEXT_NOTE)
-            val viewModel = viewModel(listOf(note), FakeDetails(emptyMap(), failure = IllegalStateException("lookup failed")))
+            val viewModel =
+                viewModel(listOf(note), FakeDetails(emptyMap(), failure = IllegalStateException("lookup failed")))
             observe(viewModel)
 
             viewModel.updateQuery("lake")
@@ -115,7 +117,8 @@ class SearchViewModelDetailsTest {
     fun `a preview that cannot be read leaves the result without one`() =
         runTest(dispatcher) {
             val journal = SearchResult(Uuid.random(), "Lake Days", created, SearchContentType.JOURNAL)
-            val viewModel = viewModel(listOf(journal), FakeDetails(emptyMap(), failure = IllegalStateException("unreadable")))
+            val viewModel =
+                viewModel(listOf(journal), FakeDetails(emptyMap(), failure = IllegalStateException("unreadable")))
 
             assertNull(viewModel.loadPreview(journal.key))
         }

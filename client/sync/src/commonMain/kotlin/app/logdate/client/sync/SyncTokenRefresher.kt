@@ -33,9 +33,11 @@ internal class SyncTokenRefresher(
     private val cloudAccountRepository: CloudAccountRepository,
     private val revocationListener: DeviceSessionRevocationListener = DeviceSessionRevocationListener.None,
 ) {
-    fun currentUploadScope(): UploadScope? = sessionStorage.getOriginBoundSession()?.let { UploadScope(it.session.accountId, it.origin) }
+    fun currentUploadScope(): UploadScope? =
+        sessionStorage.getOriginBoundSession()?.let { UploadScope(it.session.accountId, it.origin) }
 
-    fun currentRequestScope(): UploadScope? = if (cloudAccountRepository is CloudRequestLocationProvider) currentUploadScope() else null
+    fun currentRequestScope(): UploadScope? =
+        if (cloudAccountRepository is CloudRequestLocationProvider) currentUploadScope() else null
 
     suspend fun <T> withFreshToken(
         operation: suspend (accessToken: String) -> Result<T>,

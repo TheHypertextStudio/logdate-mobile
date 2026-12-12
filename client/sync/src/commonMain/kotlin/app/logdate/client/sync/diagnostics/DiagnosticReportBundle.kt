@@ -29,7 +29,9 @@ object DiagnosticReportBundles {
                 "summary.md" to summary,
                 "report.json" to encoded,
                 "events.jsonl" to
-                    exported.events.joinToString("\n", postfix = if (exported.events.isEmpty()) "" else "\n") { Json.encodeToString(it) },
+                    exported.events.joinToString("\n", postfix = if (exported.events.isEmpty()) "" else "\n") {
+                        Json.encodeToString(it)
+                    },
                 "schema.json" to "{\"schemaVersion\":1,\"bundleVersion\":1,\"timing\":\"relative-milliseconds\"}",
             ),
         )
@@ -98,7 +100,10 @@ object DiagnosticReportBundles {
             appendLine()
             appendLine("## Inferred causes")
             appendLine("Recorded reasons classify failures; they do not establish the underlying cause.")
-            if (unresolved.any { it.outcome == DiagnosticOutcome.STARTED || it.outcome == DiagnosticOutcome.INTERRUPTED }) {
+            if (unresolved.any {
+                    it.outcome == DiagnosticOutcome.STARTED || it.outcome == DiagnosticOutcome.INTERRUPTED
+                }
+            ) {
                 appendLine("An unfinished attempt may indicate interruption or missing retained events.")
             }
             appendLine()

@@ -89,7 +89,9 @@ class SettingsRowsTest {
             var navigations = 0
             var changes = 0
             setContent {
-                LogDateTheme { LinkedToggleSettingsItem("Linked", "Description", false, { changes++ }, { navigations++ }) }
+                LogDateTheme {
+                    LinkedToggleSettingsItem("Linked", "Description", false, { changes++ }, { navigations++ })
+                }
             }
             onNodeWithContentDescription("Linked").performClick()
             runOnIdle {

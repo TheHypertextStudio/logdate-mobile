@@ -215,7 +215,8 @@ public data class LexiconPermission(
     public fun string(name: String): String? = (parameters[name] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
     /** The value of parameter [name] when it's a boolean. */
-    public fun boolean(name: String): Boolean? = (parameters[name] as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull
+    public fun boolean(name: String): Boolean? =
+        (parameters[name] as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull
 
     /** Whether the entry sets parameter [name] at all. */
     public fun has(name: String): Boolean = name in parameters

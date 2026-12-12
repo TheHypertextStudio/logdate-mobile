@@ -23,7 +23,10 @@ class ReminderActivityTest {
                     clock = clock(evening),
                     signals =
                         windingDown.copy(
-                            activity = AgreedActivity(current = Activity(ActivityKind.IN_VEHICLE, evening - 20.minutes, null)),
+                            activity =
+                                AgreedActivity(
+                                    current = Activity(ActivityKind.IN_VEHICLE, evening - 20.minutes, null),
+                                ),
                         ),
                     expected = skip(SkipReason.ACTIVITY_UNDER_WAY),
                 ),
@@ -32,7 +35,10 @@ class ReminderActivityTest {
                     clock = clock(evening),
                     signals =
                         windingDown.copy(
-                            activity = AgreedActivity(current = Activity(ActivityKind.MOVING, evening - 5.minutes, null)),
+                            activity =
+                                AgreedActivity(
+                                    current = Activity(ActivityKind.MOVING, evening - 5.minutes, null),
+                                ),
                         ),
                     expected = skip(SkipReason.ACTIVITY_UNDER_WAY),
                 ),
@@ -50,7 +56,10 @@ class ReminderActivityTest {
                     clock = clock(evening, lastReminderAt = at(12, 0)),
                     signals =
                         windingDown.copy(
-                            activity = AgreedActivity(current = Activity(ActivityKind.MOVING, evening - 5.minutes, null)),
+                            activity =
+                                AgreedActivity(
+                                    current = Activity(ActivityKind.MOVING, evening - 5.minutes, null),
+                                ),
                         ),
                     expected = skip(SkipReason.ALREADY_REMINDED_TODAY),
                 ),
@@ -118,7 +127,10 @@ class ReminderActivityTest {
                     clock = clock(now),
                     signals =
                         quiet.copy(
-                            activity = AgreedActivity(lastEnded = Activity(ActivityKind.SLEEP, now - 8.hours, now - 5.minutes)),
+                            activity =
+                                AgreedActivity(
+                                    lastEnded = Activity(ActivityKind.SLEEP, now - 8.hours, now - 5.minutes),
+                                ),
                         ),
                     expected = skip(SkipReason.NOTHING_TO_REMIND),
                 ),
@@ -141,9 +153,21 @@ class ReminderActivityTest {
         val signals =
             quiet.copy(
                 newPlaceArrivedAt = now - 20.minutes,
-                activity = AgreedActivity(lastEnded = Activity(ActivityKind.IN_VEHICLE, now - 60.minutes, now - 20.minutes)),
+                activity =
+                    AgreedActivity(
+                        lastEnded = Activity(ActivityKind.IN_VEHICLE, now - 60.minutes, now - 20.minutes),
+                    ),
             )
 
-        assertTable(listOf(ReminderCase("trip then arrival", clock(now), signals, ReminderDecision.Deliver(ReminderTrigger.TRIP_ENDED, 0))))
+        assertTable(
+            listOf(
+                ReminderCase(
+                    "trip then arrival",
+                    clock(now),
+                    signals,
+                    ReminderDecision.Deliver(ReminderTrigger.TRIP_ENDED, 0),
+                ),
+            ),
+        )
     }
 }

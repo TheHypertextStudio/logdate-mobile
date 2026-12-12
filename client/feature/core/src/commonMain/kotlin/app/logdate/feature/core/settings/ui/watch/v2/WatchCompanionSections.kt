@@ -75,7 +75,9 @@ fun WatchCompanionSections(
         Presence(visible = saveFailed) {
             Text(stringResource(Res.string.watch_preferences_save_failed), color = MaterialTheme.colorScheme.error)
         }
-        ContentSwap(targetState = state, contentKey = { it == null }, label = "watch_companion_preferences") { shownState ->
+        ContentSwap(targetState = state, contentKey = { it == null }, label = "watch_companion_preferences") {
+            shownState,
+            ->
             if (shownState == null) {
                 WatchPreferencesLoading()
             } else {

@@ -104,8 +104,10 @@ internal class PostgreSQLSpaceBlobMetadata(
         val cid =
             SpaceBlobUploadReceiptsTable
                 .select(SpaceBlobUploadReceiptsTable.cid)
-                .where { (SpaceBlobUploadReceiptsTable.spaceUri eq space) and (SpaceBlobUploadReceiptsTable.uploadIntent eq intent) }
-                .singleOrNull()
+                .where {
+                    (SpaceBlobUploadReceiptsTable.spaceUri eq space) and
+                        (SpaceBlobUploadReceiptsTable.uploadIntent eq intent)
+                }.singleOrNull()
                 ?.get(SpaceBlobUploadReceiptsTable.cid) ?: return null
         return SpaceBlobsTable
             .selectAll()

@@ -80,7 +80,9 @@ internal fun JsonElement.objectWithKeys(
     required: Set<String> = allowed,
 ): JsonObject {
     val value = this as? JsonObject ?: throw IllegalArgumentException("Expected native archive object")
-    require(value.keys.all { it in allowed } && value.keys.containsAll(required)) { "Unsupported native archive fields" }
+    require(value.keys.all { it in allowed } && value.keys.containsAll(required)) {
+        "Unsupported native archive fields"
+    }
     return value
 }
 
@@ -131,7 +133,9 @@ internal fun sourceInstantParts(raw: String): Pair<Long, Int> {
             (zone.substring(1, 3).toInt() * 3600 + zone.takeLast(2).toInt() * 60) * if (zone.first() == '-') -1 else 1
         }
     val seconds =
-        days * 86400 + raw.substring(11, 13).toInt() * 3600 + raw.substring(14, 16).toInt() * 60 + raw.substring(17, 19).toInt() - offset
+        days * 86400 + raw.substring(11, 13).toInt() * 3600 + raw.substring(14, 16).toInt() * 60 +
+            raw.substring(17, 19).toInt() -
+            offset
     val fraction =
         raw
             .substring(19)

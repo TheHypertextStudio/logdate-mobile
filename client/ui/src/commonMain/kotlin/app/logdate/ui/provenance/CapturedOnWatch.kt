@@ -65,7 +65,9 @@ fun CaptureTimeLabel(
     capturedDuring: CaptureActivity? = null,
 ) {
     val label =
-        captureActivityText(capturedDuring)?.let { activity -> stringResource(Res.string.captured_time_with_activity, text, activity) }
+        captureActivityText(capturedDuring)?.let { activity ->
+            stringResource(Res.string.captured_time_with_activity, text, activity)
+        }
             ?: text
     Row(
         modifier = modifier.padding(bottom = 4.dp),
@@ -77,7 +79,9 @@ fun CaptureTimeLabel(
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Presence(visible = showsWatchProvenance(capturedOnWatch), axis = PresenceAxis.Horizontal) { CapturedOnWatchGlyph() }
+        Presence(visible = showsWatchProvenance(capturedOnWatch), axis = PresenceAxis.Horizontal) {
+            CapturedOnWatchGlyph()
+        }
     }
 }
 

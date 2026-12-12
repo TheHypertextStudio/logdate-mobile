@@ -105,7 +105,10 @@ class IosMediaReferenceReadingTest {
         assertEquals("$library/IMG 0005.jpg", mediaFiles.fileUrl("logdate-media://library/IMG%200005.jpg")?.path)
         assertEquals("$library/IMG 0005.jpg", mediaFiles.playableUrl("logdate-media://library/IMG%200005.jpg")?.path)
         assertNull(mediaFiles.fileUrl("https://cloud.logdate.app/media/abc"))
-        assertEquals("https://cloud.logdate.app/media/abc", mediaFiles.playableUrl("https://cloud.logdate.app/media/abc")?.absoluteString)
+        assertEquals(
+            "https://cloud.logdate.app/media/abc",
+            mediaFiles.playableUrl("https://cloud.logdate.app/media/abc")?.absoluteString,
+        )
         assertNull(mediaFiles.fileUrl("ph://ABC/L0/001"))
     }
 

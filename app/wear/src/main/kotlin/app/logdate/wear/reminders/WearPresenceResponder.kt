@@ -22,6 +22,7 @@ class WearPresenceResponder(
         if (!peer.isValid() || sourceNodeId != peer.phoneNode || currentPeer() != peer || !enabled()) return null
         val presence = sampler.sample()
         if (!enabled() || currentPeer() != peer) return null
-        return WearJson.encodeToBytes(PresenceResponse.serializer(), PresenceResponse(context = peer, presence = presence))
+        return WearJson
+            .encodeToBytes(PresenceResponse.serializer(), PresenceResponse(context = peer, presence = presence))
     }
 }

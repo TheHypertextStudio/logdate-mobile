@@ -47,9 +47,11 @@ data class HandwritingHistory(
     fun edit(page: HandwritingPage): HandwritingHistory =
         if (page == this.page) this else HandwritingHistory(page, (past + this.page).takeLast(40))
 
-    fun undo(): HandwritingHistory = past.lastOrNull()?.let { HandwritingHistory(it, past.dropLast(1), future + page) } ?: this
+    fun undo(): HandwritingHistory =
+        past.lastOrNull()?.let { HandwritingHistory(it, past.dropLast(1), future + page) } ?: this
 
-    fun redo(): HandwritingHistory = future.lastOrNull()?.let { HandwritingHistory(it, past + page, future.dropLast(1)) } ?: this
+    fun redo(): HandwritingHistory =
+        future.lastOrNull()?.let { HandwritingHistory(it, past + page, future.dropLast(1)) } ?: this
 }
 
 private fun segmentsTouch(

@@ -33,7 +33,8 @@ class AtprotoReconnectServiceTest {
                     f.provider.atmosphere.clock,
                 )
             val start = reconnect.start(f.account.id, challenge)
-            val callback = f.provider.service(f.oauth, attempts).callback(f.provider.atmosphere.approve(start.authorizationUrl))
+            val callback =
+                f.provider.service(f.oauth, attempts).callback(f.provider.atmosphere.approve(start.authorizationUrl))
             assertEquals(start.attemptId, callback)
             assertNull(f.provider.service(f.oauth, attempts).exchange(start.attemptId, verifier))
             val current = reconnect.complete(f.account.id, start.attemptId, verifier)
@@ -49,7 +50,12 @@ class AtprotoReconnectServiceTest {
     fun `hosted or removed accounts never authorize reconnect`() =
         withAtprotoConnectionHttp(hosted = true) { f ->
             val reconnect =
-                AtprotoReconnectService(f.accounts, f.provider.newAttempts(), AtprotoBlueskySignInProvider(f.oauth), f.connectionService)
+                AtprotoReconnectService(
+                    f.accounts,
+                    f.provider.newAttempts(),
+                    AtprotoBlueskySignInProvider(f.oauth),
+                    f.connectionService,
+                )
             val before = f.provider.atmosphere.requestLog.size
             assertEquals(
                 ConnectionFailureKind.INELIGIBLE,
@@ -88,7 +94,10 @@ class AtprotoReconnectServiceTest {
             assertFailsWith<BlueskySignInFailure> {
                 f.provider.service(failing, attempts).callback(f.provider.atmosphere.approve(start.authorizationUrl))
             }
-            assertEquals(AtprotoConnectionState.RECONNECT_REQUIRED, reconnect.complete(f.account.id, start.attemptId, verifier).state)
+            assertEquals(
+                AtprotoConnectionState.RECONNECT_REQUIRED,
+                reconnect.complete(f.account.id, start.attemptId, verifier).state,
+            )
             assertNotNull(f.accounts.findById(f.account.id))
             assertEquals(f.account.id.toString(), f.tokens.validateAccessToken(f.token))
         }

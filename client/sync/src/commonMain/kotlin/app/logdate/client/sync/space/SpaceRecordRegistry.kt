@@ -22,7 +22,9 @@ class SpaceRecordRegistry(
             require(kind.entityType in WIRED_ENTITY_TYPES) {
                 "${kind.entityType} records can't be applied after download yet; wire its downloader to SpaceStagedRecords first"
             }
-            kind.parts.forEach { part -> require(Nsid.isValid(part.collection)) { "${part.collection} isn't a record type NSID" } }
+            kind.parts.forEach { part ->
+                require(Nsid.isValid(part.collection)) { "${part.collection} isn't a record type NSID" }
+            }
         }
         byEntityType = kinds.associateBy { it.entityType }
         require(byEntityType.size == kinds.size) { "Each kind of data can be registered only once" }

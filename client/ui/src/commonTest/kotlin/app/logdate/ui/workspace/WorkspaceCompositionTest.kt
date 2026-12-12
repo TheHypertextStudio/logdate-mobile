@@ -74,7 +74,13 @@ class WorkspaceCompositionTest {
 
     @Test fun inspectorDoesNotStealTheFocusMinimum() {
         val result =
-            resolveWorkspaceComposition(900.dp, 700.dp, PanelConstraints.Reading, PanelConstraints.Browse, PanelConstraints.Inspector)
+            resolveWorkspaceComposition(
+                900.dp,
+                700.dp,
+                PanelConstraints.Reading,
+                PanelConstraints.Browse,
+                PanelConstraints.Inspector,
+            )
         assertNull(result.inspector)
         assertTrue(result.focus.width >= 320.dp)
     }
@@ -141,7 +147,14 @@ class WorkspaceCompositionTest {
     }
 
     @Test fun readingPlacesTheBrowsePanelBeforeTheFocus() {
-        val result = resolveWorkspaceComposition(1200.dp, 800.dp, PanelConstraints.Reading, PanelConstraints.Browse, browseOnStart = true)
+        val result =
+            resolveWorkspaceComposition(
+                1200.dp,
+                800.dp,
+                PanelConstraints.Reading,
+                PanelConstraints.Browse,
+                browseOnStart = true,
+            )
         assertEquals(16.dp, result.browse?.x)
         assertEquals(352.dp, result.focus.x)
     }

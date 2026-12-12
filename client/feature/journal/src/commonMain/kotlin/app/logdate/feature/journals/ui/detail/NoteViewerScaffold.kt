@@ -83,7 +83,15 @@ fun NoteViewerScaffoldContent(
 
     WorkspacePanel(modifier) {
         Column(Modifier.fillMaxSize()) {
-            NoteViewerToolbar(onGoBack, journalContext, accentColor, onNavigateToNote, onShowAddToJournal, onShare, onEdit)
+            NoteViewerToolbar(
+                onGoBack,
+                journalContext,
+                accentColor,
+                onNavigateToNote,
+                onShowAddToJournal,
+                onShare,
+                onEdit,
+            )
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 NoteViewerContent(shared, onOpenLocationTimeline, noteContent = noteContent)
             }
@@ -222,7 +230,10 @@ private fun NoteLocationCard(
     modifier: Modifier = Modifier,
 ) {
     val coordinates = location.coordinates
-    val placeCenter = location.place?.let { place -> place.latitude?.let { latitude -> place.longitude?.let { latitude to it } } }
+    val placeCenter =
+        location.place?.let { place ->
+            place.latitude?.let { latitude -> place.longitude?.let { latitude to it } }
+        }
     val title = location.displayName ?: stringResource(Res.string.pinned_location)
     val subtitle =
         when {

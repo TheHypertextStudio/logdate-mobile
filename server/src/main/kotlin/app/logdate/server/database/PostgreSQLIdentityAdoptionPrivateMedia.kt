@@ -87,7 +87,12 @@ internal class PostgreSQLIdentityAdoptionPrivateMedia(
             requireMediaUploadSource(source, operation, frozen, clock.now())
             requireIdentityAdoptionStagingRoom(operation, frozen.size, limit, clock.now())
             lockObjectPath(path)
-            requireExclusiveObjectPath(operation.binding.accountId.toJavaUUID(), LegacyObjectKind.UNREFERENCED, path, path)
+            requireExclusiveObjectPath(
+                operation.binding.accountId.toJavaUUID(),
+                LegacyObjectKind.UNREFERENCED,
+                path,
+                path,
+            )
             val retired =
                 prepareStatement("SELECT 1 FROM legacy_object_deletions WHERE storage_path=?").use {
                     it.setString(1, path)
@@ -218,7 +223,11 @@ internal class PostgreSQLIdentityAdoptionPrivateMedia(
         val cleanup = PostgreSQLIdentityAdoptionMediaCleanup(source, storage, clock)
         val row =
             authorize(operation, challenge, signature, uploadId, "discard", IdentityAdoptionAction.BEGIN_BLOB) {
-                if (it.phase !in setOf("ADMITTED", "WRITING", "STORED", "DELETE_PENDING", "RETIRED")) return@authorize null
+                if (it.phase !in
+                    setOf("ADMITTED", "WRITING", "STORED", "DELETE_PENDING", "RETIRED")
+                ) {
+                    return@authorize null
+                }
                 if (it.phase == "RETIRED") it else with(cleanup) { retire(it) }
             } ?: return null
         if (row.phase != "RETIRED" && !cleanup.cleanup(uploadId)) return null

@@ -60,7 +60,11 @@ class DefaultAmbientPromptHistoryRepository(
         shownAt: Instant,
     ) = mutex.withLock {
         pendingHistory +=
-            AmbientPromptHistoryRecord(candidate.family, candidate.dedupeKey, Instant.fromEpochMilliseconds(shownAt.toEpochMilliseconds()))
+            AmbientPromptHistoryRecord(
+                candidate.family,
+                candidate.dedupeKey,
+                Instant.fromEpochMilliseconds(shownAt.toEpochMilliseconds()),
+            )
         loadRecords(shownAt)
         Unit
     }
@@ -80,7 +84,11 @@ class DefaultAmbientPromptHistoryRepository(
     }
 
     private suspend fun persist(records: List<AmbientPromptHistoryRecord>) {
-        keyValueStorage.putStringOrThrow(KEY_PROMPT_HISTORY, json.encodeToString(records.sortedBy(AmbientPromptHistoryRecord::shownAt)))
+        keyValueStorage
+            .putStringOrThrow(
+                KEY_PROMPT_HISTORY,
+                json.encodeToString(records.sortedBy(AmbientPromptHistoryRecord::shownAt)),
+            )
     }
 
     private fun AmbientPromptFamily.policy(): AmbientPromptPolicy =

@@ -121,7 +121,8 @@ class MediaReadinessHandoffTest {
             val work = MutableStateFlow(listOf(request("original", WorkInfo.State.RUNNING)))
             val handoff = backgroundScope.async { awaitMediaReadinessHandoff(work) }
             runCurrent()
-            work.value = listOf(request("original", WorkInfo.State.SUCCEEDED), request("successor", WorkInfo.State.ENQUEUED))
+            work.value =
+                listOf(request("original", WorkInfo.State.SUCCEEDED), request("successor", WorkInfo.State.ENQUEUED))
             runCurrent()
             assertIs<MediaReadinessResult.Replace>(handoff.await())
         }

@@ -36,7 +36,8 @@ import kotlin.time.Instant
 class AccountLinkedDevicesRepositoryTest {
     private val origin = "https://cloud.logdate.test"
     private val jsonHeaders = headersOf(HttpHeaders.ContentType, "application/json")
-    private val sessions = TestSessions(OriginBoundSession(origin, UserSession("phone-access", "phone-refresh", "account-1")))
+    private val sessions =
+        TestSessions(OriginBoundSession(origin, UserSession("phone-access", "phone-refresh", "account-1")))
     private val requests = mutableListOf<String>()
 
     @Test
@@ -200,7 +201,8 @@ class AccountLinkedDevicesRepositoryTest {
     fun `a session the server no longer refreshes asks to sign in again`() =
         runTest {
             val refresher = FakeRefresher(Result.failure(CloudApiException("UNAUTHORIZED", "Refresh refused", 401)))
-            val repository = repository(refresher = refresher) { respondError(HttpStatusCode.Unauthorized, "TOKEN_EXPIRED") }
+            val repository =
+                repository(refresher = refresher) { respondError(HttpStatusCode.Unauthorized, "TOKEN_EXPIRED") }
 
             assertEquals(LinkedDevicesLoad.Failed(LinkedDevicesFailure.SignInRequired), repository.load())
         }
@@ -219,7 +221,13 @@ class AccountLinkedDevicesRepositoryTest {
         runTest {
             val repository =
                 repository { request ->
-                    if (request.method == HttpMethod.Delete) respondError(HttpStatusCode.NotFound, "DEVICE_NOT_FOUND") else respondList()
+                    if (request.method ==
+                        HttpMethod.Delete
+                    ) {
+                        respondError(HttpStatusCode.NotFound, "DEVICE_NOT_FOUND")
+                    } else {
+                        respondList()
+                    }
                 }
 
             assertEquals(LinkedDeviceRemoval.Removed(), repository.remove(watch()))
@@ -246,7 +254,10 @@ class AccountLinkedDevicesRepositoryTest {
         runTest {
             sessions.current.value = null
 
-            assertEquals(LinkedDeviceRemoval.Failed(LinkedDevicesFailure.SignInRequired), repository { respondList() }.remove(watch()))
+            assertEquals(
+                LinkedDeviceRemoval.Failed(LinkedDevicesFailure.SignInRequired),
+                repository { respondList() }.remove(watch()),
+            )
             assertTrue(requests.isEmpty())
         }
 
@@ -254,7 +265,8 @@ class AccountLinkedDevicesRepositoryTest {
     fun `a watch this phone set up is removed through the watch removal`() =
         runTest {
             val watchTarget = target(sessionId = "watch-session")
-            val removal = FakeWatchRemoval(bySession = watchTarget, result = WatchRemovalResult.RemovedWillWipeOnNextConnect)
+            val removal =
+                FakeWatchRemoval(bySession = watchTarget, result = WatchRemovalResult.RemovedWillWipeOnNextConnect)
 
             val removed = repository(watchRemoval = removal) { respondList() }.remove(watch())
 
@@ -267,7 +279,10 @@ class AccountLinkedDevicesRepositoryTest {
     fun `moments a watch could not sync are reported with its removal`() =
         runTest {
             val removal =
-                FakeWatchRemoval(bySession = target(sessionId = "watch-session"), result = WatchRemovalResult.Removed(discarded = 3))
+                FakeWatchRemoval(
+                    bySession = target(sessionId = "watch-session"),
+                    result = WatchRemovalResult.Removed(discarded = 3),
+                )
 
             val removed = repository(watchRemoval = removal) { respondList() }.remove(watch())
 
@@ -277,7 +292,11 @@ class AccountLinkedDevicesRepositoryTest {
     @Test
     fun `a watch removal that stops names its step`() =
         runTest {
-            val removal = FakeWatchRemoval(bySession = target(sessionId = "watch-session"), result = WatchRemovalResult.Failed("revoke"))
+            val removal =
+                FakeWatchRemoval(
+                    bySession = target(sessionId = "watch-session"),
+                    result = WatchRemovalResult.Failed("revoke"),
+                )
 
             val removed = repository(watchRemoval = removal) { respondList() }.remove(watch())
 
@@ -295,7 +314,14 @@ class AccountLinkedDevicesRepositoryTest {
 
     private fun target(sessionId: String) =
         WatchRemovalTarget(
-            PeerDeliveryContext(LinkWire.encodeKey(ByteArray(32) { 1 }), "phone", "watch", LinkMode.CLOUD, "account-1", origin),
+            PeerDeliveryContext(
+                LinkWire.encodeKey(ByteArray(32) { 1 }),
+                "phone",
+                "watch",
+                LinkMode.CLOUD,
+                "account-1",
+                origin,
+            ),
             "Pixel Watch 3",
             pending = 0,
             sessionId = sessionId,
@@ -310,7 +336,8 @@ class AccountLinkedDevicesRepositoryTest {
         val http =
             HttpClient(
                 MockEngine { request ->
-                    requests += "${request.method.value} ${request.url.encodedPath} ${request.headers[HttpHeaders.Authorization]}"
+                    requests +=
+                        "${request.method.value} ${request.url.encodedPath} ${request.headers[HttpHeaders.Authorization]}"
                     handler(request)
                 },
             )
@@ -318,7 +345,10 @@ class AccountLinkedDevicesRepositoryTest {
             sessions = sessions,
             linkingAvailable = { available },
             clientsFor = { bound ->
-                LinkedDeviceClients(DeviceLinkApiClient(http, PinnedLogDateConfigRepository(bound.origin, descriptor = null)), refresher)
+                LinkedDeviceClients(
+                    DeviceLinkApiClient(http, PinnedLogDateConfigRepository(bound.origin, descriptor = null)),
+                    refresher,
+                )
             },
             watchRemoval = watchRemoval,
         )
@@ -383,7 +413,8 @@ class AccountLinkedDevicesRepositoryTest {
             return paired
         }
 
-        override suspend fun targetForSession(sessionId: String): WatchRemovalTarget? = bySession?.takeIf { it.sessionId == sessionId }
+        override suspend fun targetForSession(sessionId: String): WatchRemovalTarget? =
+            bySession?.takeIf { it.sessionId == sessionId }
 
         override suspend fun remove(target: WatchRemovalTarget): WatchRemovalResult {
             removed += target

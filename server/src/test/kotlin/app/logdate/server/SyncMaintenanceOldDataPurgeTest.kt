@@ -65,7 +65,12 @@ class SyncMaintenanceOldDataPurgeTest {
             fixture.clock.advance(31.days)
             val swept = CompletableDeferred<Unit>()
 
-            val job = maintenance(fixture, readEnv = { name -> if (name == OLD_DATA_PURGE_ENABLED) "false" else null }, swept = swept)
+            val job =
+                maintenance(
+                    fixture,
+                    readEnv = { name -> if (name == OLD_DATA_PURGE_ENABLED) "false" else null },
+                    swept = swept,
+                )
             try {
                 withTimeout(5_000) { swept.await() }
                 // The cleanup would run right after the space purge in the same pass.

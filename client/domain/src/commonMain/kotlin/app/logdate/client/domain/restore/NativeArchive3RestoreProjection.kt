@@ -123,7 +123,9 @@ private fun projectNote(
     }
     val created =
         note["createdAt"]?.takeUnless { it == JsonNull }
-            ?: JsonPrimitive(nativeDate(requireNotNull(note.getValue("nativeDateSeconds").jsonPrimitive.doubleOrNull)).toString())
+            ?: JsonPrimitive(
+                nativeDate(requireNotNull(note.getValue("nativeDateSeconds").jsonPrimitive.doubleOrNull)).toString(),
+            )
     fields["createdAt"] = created
     // The native app's own last edit wins over the source metadata it kept.
     val updated = if ("nativeUpdatedAt" in note) note.getValue("nativeUpdatedAt") else note["updatedAt"]
@@ -158,6 +160,8 @@ private fun document(
     value: JsonElement,
 ): String = JsonObject(mapOf(key to value)).toString()
 
-private fun JsonObject.string(key: String): String = requireNotNull(getValue(key).jsonPrimitive.takeIf { it.isString }?.content)
+private fun JsonObject.string(key: String): String =
+    requireNotNull(getValue(key).jsonPrimitive.takeIf { it.isString }?.content)
 
-private fun JsonObject.optionalString(key: String): String? = (get(key) as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+private fun JsonObject.optionalString(key: String): String? =
+    (get(key) as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull

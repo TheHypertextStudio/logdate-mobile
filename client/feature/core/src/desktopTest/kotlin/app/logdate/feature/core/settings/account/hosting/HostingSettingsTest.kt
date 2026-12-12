@@ -19,7 +19,10 @@ class HostingSettingsTest {
             setContent {
                 LogDateTheme(darkTheme = false, dynamicColor = false) {
                     HostingContent(
-                        state = HostingUiState(server = ConnectedServerInfo("https://cloud.logdate.app", "LogDate Cloud", true, false)),
+                        state =
+                            HostingUiState(
+                                server = ConnectedServerInfo("https://cloud.logdate.app", "LogDate Cloud", true, false),
+                            ),
                         onBack = {},
                         onCheckAgain = { retries++ },
                     )

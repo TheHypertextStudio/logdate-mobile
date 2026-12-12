@@ -148,8 +148,11 @@ class WearPhoneMessageHandlerTest {
     @Test
     fun `cancellation while applying a receipt propagates`() =
         runTest {
-            val scoped = WearPhoneMessageHandler(ackHandler, syncManager, { _, _ -> throw CancellationException("stopped") })
-            assertFailsWith<CancellationException> { scoped.onMessage(WearPaths.RECEIPTS_PUSH, byteArrayOf(1), "phone") }
+            val scoped =
+                WearPhoneMessageHandler(ackHandler, syncManager, { _, _ -> throw CancellationException("stopped") })
+            assertFailsWith<CancellationException> {
+                scoped.onMessage(WearPaths.RECEIPTS_PUSH, byteArrayOf(1), "phone")
+            }
             confirmVerified(ackHandler, syncManager)
         }
 
@@ -172,7 +175,9 @@ class WearPhoneMessageHandlerTest {
     fun `cancellation while storing a legacy ack propagates`() =
         runTest {
             coEvery { ackHandler.onNoteAcknowledged(any(), any()) } throws CancellationException("stopped")
-            assertFailsWith<CancellationException> { handler.onMessage(WearAudioRequestPaths.noteAckPath(Uuid.random())) }
+            assertFailsWith<CancellationException> {
+                handler.onMessage(WearAudioRequestPaths.noteAckPath(Uuid.random()))
+            }
         }
 
     @Test

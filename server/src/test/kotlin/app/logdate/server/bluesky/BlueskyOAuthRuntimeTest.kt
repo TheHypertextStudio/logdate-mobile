@@ -29,7 +29,8 @@ class BlueskyOAuthRuntimeTest {
             val env = environment() + ("LOGDATE_PUBLIC_ORIGIN" to origin)
             val locks = HikariDataSource()
             val http = HttpClient(MockEngine { respond("unused") })
-            val runtime = assertNotNull(createBlueskyOAuthRuntime(true, env::get, { mockk() }, { locks }, { http }, {}, {}))
+            val runtime =
+                assertNotNull(createBlueskyOAuthRuntime(true, env::get, { mockk() }, { locks }, { http }, {}, {}))
             try {
                 assertEquals(origin == "https://cloud-staging.logdate.app", runtime.stagingBrowserReturn)
             } finally {
@@ -44,7 +45,8 @@ class BlueskyOAuthRuntimeTest {
             val env = environment() + ("LOGDATE_ATPROTO_CONNECTION_ENABLED" to enabled.toString())
             val locks = HikariDataSource()
             val http = HttpClient(MockEngine { respond("unused") })
-            val runtime = assertNotNull(createBlueskyOAuthRuntime(true, env::get, { mockk() }, { locks }, { http }, {}, {}))
+            val runtime =
+                assertNotNull(createBlueskyOAuthRuntime(true, env::get, { mockk() }, { locks }, { http }, {}, {}))
             try {
                 if (enabled) assertNotNull(runtime.connection) else assertNull(runtime.connection)
             } finally {
@@ -56,7 +58,13 @@ class BlueskyOAuthRuntimeTest {
     @Test
     fun `disabled configuration allocates no resources and needs no database`() {
         assertNull(
-            createBlueskyOAuthRuntime(false, { null }, { error("source accessed") }, { error("lock created") }, { error("HTTP created") }),
+            createBlueskyOAuthRuntime(
+                false,
+                { null },
+                { error("source accessed") },
+                { error("lock created") },
+                { error("HTTP created") },
+            ),
         )
     }
 
@@ -64,7 +72,13 @@ class BlueskyOAuthRuntimeTest {
     fun `enabled configuration refuses fallback storage before allocating resources`() {
         val env = environment()
         assertFailsWith<IllegalArgumentException> {
-            createBlueskyOAuthRuntime(false, env::get, { error("source accessed") }, { error("lock created") }, { error("HTTP created") })
+            createBlueskyOAuthRuntime(
+                false,
+                env::get,
+                { error("source accessed") },
+                { error("lock created") },
+                { error("HTTP created") },
+            )
         }
         assertFailsWith<IllegalArgumentException> {
             createBlueskyOAuthRuntime(true, env::get, { null }, { error("lock created") }, { error("HTTP created") })
@@ -94,7 +108,16 @@ class BlueskyOAuthRuntimeTest {
             val locks = HikariDataSource()
             val http = HttpClient(MockEngine { respond("unused") })
             val runtime =
-                assertNotNull(createBlueskyOAuthRuntime(true, env::get, { source }, { locks }, { http }, { assertSame(source, it) }))
+                assertNotNull(
+                    createBlueskyOAuthRuntime(
+                        true,
+                        env::get,
+                        { source },
+                        { locks },
+                        { http },
+                        { assertSame(source, it) },
+                    ),
+                )
             try {
                 assertEquals(4, locks.maximumPoolSize)
                 assertEquals(5000L, locks.connectionTimeout)

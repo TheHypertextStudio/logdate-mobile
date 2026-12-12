@@ -37,7 +37,10 @@ class ScheduledLocationTrackerWorker(
             try {
                 val settings = settingsRepository.getSettings()
                 if (!shouldRecordPeriodicSample(settings, ActivityAwareLocationService.lastFixAt, clock.now())) {
-                    Napier.i("ScheduledLocationTrackerWorker: Activity-aware stream is delivering fixes; skipping this sample")
+                    Napier
+                        .i(
+                            "ScheduledLocationTrackerWorker: Activity-aware stream is delivering fixes; skipping this sample",
+                        )
                     return Result.success()
                 }
                 val fix =

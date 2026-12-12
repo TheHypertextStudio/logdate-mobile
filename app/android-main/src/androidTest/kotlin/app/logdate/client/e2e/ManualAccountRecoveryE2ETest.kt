@@ -96,7 +96,9 @@ class ManualAccountRecoveryE2ETest {
     fun ordinarySignInThenSettingsPhraseRecoversOriginalContent() =
         runBlocking {
             val phase = InstrumentationRegistry.getArguments().getString("logdate.recoveryAcceptanceMode")
-            assumeTrue(phase in setOf("manual-account-source-proof", "manual-account-recover", "manual-account-offline"))
+            assumeTrue(
+                phase in setOf("manual-account-source-proof", "manual-account-recover", "manual-account-offline"),
+            )
             require(Build.HARDWARE in setOf("ranchu", "goldfish") && context.packageName.endsWith(".debug"))
             ensureLogDateApplicationStarted(context.applicationContext as Application)
             koin.get<LogDateConfigDataSource>().awaitConfigurationLoaded()
@@ -158,7 +160,10 @@ class ManualAccountRecoveryE2ETest {
                 ).put("textNoteId", text.uid.toString())
                 .put("text", text.content)
                 .put("imageNoteId", image.uid.toString())
-                .put("imageSha256", MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) })
+                .put(
+                    "imageSha256",
+                    MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) },
+                )
         val destination = File(context.noBackupFilesDir, "manual-account-recovery-source-proof.json")
         require(!destination.exists()) { "Source proof requires a fresh task-owned source installation" }
         destination.writeText(proof.toString())
@@ -183,7 +188,11 @@ class ManualAccountRecoveryE2ETest {
                 .value
                 .toString()
 
-        assertNotEquals(fixture.sourceDevice, installation, "The receiving installation must be distinct from its source")
+        assertNotEquals(
+            fixture.sourceDevice,
+            installation,
+            "The receiving installation must be distinct from its source",
+        )
 
         // Register a credential for the EXISTING synthetic fixture account. Its bootstrap token is
         // never installed as the app session; only the subsequent real assertion may authenticate it.
@@ -261,7 +270,10 @@ class ManualAccountRecoveryE2ETest {
         wrongWords.forEachIndexed { index, word ->
             compose.onAllNodes(hasSetTextAction())[index].performScrollTo().performTextInput(word)
         }
-        compose.onNodeWithText(getString(Res.string.recovery_phrase_entry_settings_submit)).performScrollTo().performClick()
+        compose
+            .onNodeWithText(getString(Res.string.recovery_phrase_entry_settings_submit))
+            .performScrollTo()
+            .performClick()
         val mismatchCopy = getString(Res.string.recovery_phrase_entry_settings_mismatch_error)
         compose.waitUntil(30_000) { compose.onAllNodes(hasText(mismatchCopy)).fetchSemanticsNodes().size == 1 }
         compose.onNodeWithText(mismatchCopy).assertIsDisplayed()
@@ -275,7 +287,10 @@ class ManualAccountRecoveryE2ETest {
             ->
             compose.onAllNodes(hasSetTextAction())[index].performScrollTo().performTextReplacement(word)
         }
-        compose.onNodeWithText(getString(Res.string.recovery_phrase_entry_settings_submit)).performScrollTo().performClick()
+        compose
+            .onNodeWithText(getString(Res.string.recovery_phrase_entry_settings_submit))
+            .performScrollTo()
+            .performClick()
         // SettingsEntries wires successful recovery back to RecoveryPhraseRoute. The entry form
         // disappearing proves its real navigation callback ran, instead of a test callback.
         compose.waitUntil(30_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty() }
@@ -323,13 +338,17 @@ class ManualAccountRecoveryE2ETest {
     private suspend fun assertColdOfflineRecovery(fixture: Fixture) {
         val accepted = JSONObject(checkpoint.readText())
         assertTrue(
-            accepted.getInt("process") != Process.myPid() || accepted.getLong("processStart") != Process.getStartUptimeMillis(),
+            accepted.getInt("process") != Process.myPid() ||
+                accepted.getLong("processStart") != Process.getStartUptimeMillis(),
             "Offline acceptance requires a new app process after the recovery phase",
         )
         withTimeout(15_000) {
             koin.get<NetworkAvailabilityMonitor>().observeNetwork().first { it is NetworkState.NotConnected }
         }
-        assertFalse(serverReachable(fixture.origin), "The cold-start proof requires actual loss of local server connectivity")
+        assertFalse(
+            serverReachable(fixture.origin),
+            "The cold-start proof requires actual loss of local server connectivity",
+        )
         val session = assertNotNull(assertNotNull(koin.get<SessionStorage>().captureAuthenticationSnapshot()).session)
         assertEquals(fixture.owner, accepted.getString("owner"))
         assertEquals(fixture.fingerprint, accepted.getString("fingerprint"))
@@ -366,7 +385,10 @@ class ManualAccountRecoveryE2ETest {
         assertEquals(fixture.text, (notes.getNoteById(fixture.textId) as? JournalNote.Text)?.content)
         val image = assertNotNull(notes.getNoteById(fixture.imageId) as? JournalNote.Image)
         val bytes = koin.get<MediaManager>().readMedia(image.mediaRef).data
-        assertEquals(fixture.imageSha256, MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) })
+        assertEquals(
+            fixture.imageSha256,
+            MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) },
+        )
         assertNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size), "Recovered original must decode offline")
     }
 
@@ -401,8 +423,11 @@ class ManualAccountRecoveryE2ETest {
         val origin = json.getString("origin")
         val uri = URI(origin)
         require(uri.scheme == "http" && uri.host == "10.0.2.2" && uri.port in 1..65535)
-        require(uri.userInfo == null && uri.rawPath.orEmpty().isEmpty() && uri.rawQuery == null && uri.rawFragment == null)
-        val words = json.getJSONArray("recoveryWords").let { values -> (0 until values.length()).map(values::getString) }
+        require(
+            uri.userInfo == null && uri.rawPath.orEmpty().isEmpty() && uri.rawQuery == null && uri.rawFragment == null,
+        )
+        val words =
+            json.getJSONArray("recoveryWords").let { values -> (0 until values.length()).map(values::getString) }
         require(words.size == 12 && words.all { it.matches(Regex("[a-z]+")) })
         val imageSha = json.getString("imageSha256").also { require(it.matches(Regex("[0-9a-f]{64}"))) }
         return Fixture(

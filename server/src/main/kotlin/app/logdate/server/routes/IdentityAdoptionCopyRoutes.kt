@@ -60,7 +60,8 @@ private suspend fun IdentityAdoptionCopyContext.issueCopy(call: ApplicationCall)
         ) {
             return@withOperation invalid(call)
         }
-        val operation = expected(account, current, request.expected, request.phase) ?: return@withOperation changed(call)
+        val operation =
+            expected(account, current, request.expected, request.phase) ?: return@withOperation changed(call)
         val challenge =
             service.issue(operation, IdentityAdoptionAction.valueOf(request.action.name), request.bodyDigest)
                 ?: return@withOperation changed(call)
@@ -84,11 +85,15 @@ private suspend fun IdentityAdoptionCopyContext.issueCopy(call: ApplicationCall)
 private suspend fun IdentityAdoptionCopyContext.readCopyCoverage(call: ApplicationCall) =
     withOperation(call) { account, current, service ->
         val request = call.receiveAccountRequest<IdentityAdoptionCopyCoverageRequest>(metrics) ?: return@withOperation
-        val operation = expected(account, current, request.expected, request.phase) ?: return@withOperation changed(call)
+        val operation =
+            expected(account, current, request.expected, request.phase) ?: return@withOperation changed(call)
         val challenge =
             finalizationChallenge(request.challenge, IdentityAdoptionAction.READ_STAGED, request.signature)
                 ?: return@withOperation invalid(call)
         val coverage = service.coverage(operation, challenge, request.signature) ?: return@withOperation changed(call)
         val view = view(call, operation) ?: return@withOperation
-        call.respond(IdentityAdoptionCopyCoverageResponse(true, IdentityAdoptionCopyCoverageData(view, coverage.wire())))
+        call
+            .respond(
+                IdentityAdoptionCopyCoverageResponse(true, IdentityAdoptionCopyCoverageData(view, coverage.wire())),
+            )
     }

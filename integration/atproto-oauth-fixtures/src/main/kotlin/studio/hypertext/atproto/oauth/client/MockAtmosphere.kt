@@ -86,7 +86,8 @@ class MockAtmosphere(
 
     val alice = MockAccount(did = "did:plc:aliceaaaaaaaaaaaaaaaaaaa", handle = "alice.example.com", pdsUrl = pdsUrl)
     val bob = MockAccount(did = "did:plc:bobbbbbbbbbbbbbbbbbbbbbb", handle = "bob.example.com", pdsUrl = pdsUrl)
-    val elsewhere = MockAccount(did = "did:plc:elsewhereeeeeeeeeeeeeeee", handle = "elsewhere.example.net", pdsUrl = otherPdsUrl)
+    val elsewhere =
+        MockAccount(did = "did:plc:elsewhereeeeeeeeeeeeeeee", handle = "elsewhere.example.net", pdsUrl = otherPdsUrl)
 
     val accounts = mutableListOf(alice, bob, elsewhere)
 
@@ -217,7 +218,9 @@ class MockAtmosphere(
     private fun pendingFor(authorizationUrl: String): PendingRequest {
         val url = Url(authorizationUrl)
         check(url.toString().startsWith("$issuer/oauth/authorize")) { "Not this server's authorization endpoint: $url" }
-        check(url.parameters.names() == setOf("client_id", "request_uri")) { "PAR redirects carry only client_id and request_uri" }
+        check(url.parameters.names() == setOf("client_id", "request_uri")) {
+            "PAR redirects carry only client_id and request_uri"
+        }
         val requestUri = url.parameters["request_uri"]!!
         val pending = pendingRequests.remove(requestUri) ?: error("Unknown or used request_uri $requestUri")
         check(pending.clientId == url.parameters["client_id"]) { "client_id differs from the pushed request" }
@@ -239,14 +242,17 @@ class MockAtmosphere(
     }
 
     private fun MockRequestHandleScope.didDocument(did: String): HttpResponseData {
-        val account = accounts.firstOrNull { it.did == did } ?: return respondJson(HttpStatusCode.NotFound, buildJsonObject { })
+        val account =
+            accounts.firstOrNull { it.did == did } ?: return respondJson(HttpStatusCode.NotFound, buildJsonObject { })
         return respondJson(
             HttpStatusCode.OK,
             buildJsonObject {
                 putJsonArray("@context") { add(JsonPrimitive("https://www.w3.org/ns/did/v1")) }
                 put("id", account.did)
                 putJsonArray("alsoKnownAs") {
-                    val aliases = handleAliasesOverride ?: if (account.claimsHandle) listOf("at://${account.handle}") else emptyList()
+                    val aliases =
+                        handleAliasesOverride
+                            ?: if (account.claimsHandle) listOf("at://${account.handle}") else emptyList()
                     aliases.forEach { add(JsonPrimitive(it)) }
                 }
                 putJsonArray("service") {
@@ -264,7 +270,11 @@ class MockAtmosphere(
 
     private fun MockRequestHandleScope.handleDid(host: String): HttpResponseData {
         val account = accounts.firstOrNull { it.handle == host } ?: return respond("", HttpStatusCode.NotFound)
-        return respond(account.did, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, ContentType.Text.Plain.toString()))
+        return respond(
+            account.did,
+            HttpStatusCode.OK,
+            headersOf(HttpHeaders.ContentType, ContentType.Text.Plain.toString()),
+        )
     }
 
     // Data server ---------------------------------------------------------------------------------
@@ -277,7 +287,11 @@ class MockAtmosphere(
         if (path == "/.well-known/oauth-protected-resource") {
             if (!publishProtectedResourceMetadata) return respondJson(HttpStatusCode.NotFound, buildJsonObject { })
             val authorizationServer = if (origin == otherPdsUrl) otherIssuer else issuer
-            if (redirectProtectedResourceMetadata) return redirect("$authorizationServer/.well-known/oauth-protected-resource")
+            if (redirectProtectedResourceMetadata) {
+                return redirect(
+                    "$authorizationServer/.well-known/oauth-protected-resource",
+                )
+            }
             return respondJson(
                 HttpStatusCode.OK,
                 buildJsonObject {
@@ -337,7 +351,10 @@ class MockAtmosphere(
             if (redirectAuthorizationServerMetadata && origin == issuer) {
                 return redirect("$otherIssuer/.well-known/oauth-authorization-server")
             }
-            return respondJson(HttpStatusCode.OK, authorizationServerMetadataOverride(authorizationServerMetadata(origin)))
+            return respondJson(
+                HttpStatusCode.OK,
+                authorizationServerMetadataOverride(authorizationServerMetadata(origin)),
+            )
         }
         if (origin != issuer) return respondJson(HttpStatusCode.NotFound, buildJsonObject { })
         if (request.method != HttpMethod.Post) return respondJson(HttpStatusCode.NotFound, buildJsonObject { })
@@ -348,22 +365,39 @@ class MockAtmosphere(
 
         val proof =
             when (val result = checkDpop(request, accessToken = null)) {
-                is DpopResult.UseNonce -> return oauthError(
-                    HttpStatusCode.BadRequest,
-                    "use_dpop_nonce",
-                    "Authorization server requires nonce in DPoP proof",
-                )
+                is DpopResult.UseNonce -> {
+                    return oauthError(
+                        HttpStatusCode.BadRequest,
+                        "use_dpop_nonce",
+                        "Authorization server requires nonce in DPoP proof",
+                    )
+                }
 
-                is DpopResult.Invalid -> return oauthError(HttpStatusCode.BadRequest, "invalid_dpop_proof", result.reason)
+                is DpopResult.Invalid -> {
+                    return oauthError(HttpStatusCode.BadRequest, "invalid_dpop_proof", result.reason)
+                }
 
-                is DpopResult.Valid -> result
+                is DpopResult.Valid -> {
+                    result
+                }
 
-                null -> return oauthError(HttpStatusCode.BadRequest, "invalid_dpop_proof", "DPoP proof required")
+                null -> {
+                    return oauthError(HttpStatusCode.BadRequest, "invalid_dpop_proof", "DPoP proof required")
+                }
             }
         val client =
             when (val result = authenticateClient(parameters)) {
-                is ClientAuthResult.Invalid -> return oauthError(HttpStatusCode.BadRequest, "invalid_client", result.reason)
-                is ClientAuthResult.Valid -> result
+                is ClientAuthResult.Invalid -> {
+                    return oauthError(
+                        HttpStatusCode.BadRequest,
+                        "invalid_client",
+                        result.reason,
+                    )
+                }
+
+                is ClientAuthResult.Valid -> {
+                    result
+                }
             }
 
         return when (path) {
@@ -401,16 +435,34 @@ class MockAtmosphere(
     ): HttpResponseData {
         val metadata = client.metadata
         parError?.let { return oauthError(HttpStatusCode.BadRequest, it, "the request was refused") }
-        if (parameters["response_type"] != "code") return oauthError(HttpStatusCode.BadRequest, "unsupported_response_type", "code only")
-        if (parameters["code_challenge_method"] != "S256") return oauthError(HttpStatusCode.BadRequest, "invalid_request", "S256 required")
+        if (parameters["response_type"] !=
+            "code"
+        ) {
+            return oauthError(HttpStatusCode.BadRequest, "unsupported_response_type", "code only")
+        }
+        if (parameters["code_challenge_method"] !=
+            "S256"
+        ) {
+            return oauthError(HttpStatusCode.BadRequest, "invalid_request", "S256 required")
+        }
         val challenge =
-            parameters["code_challenge"] ?: return oauthError(HttpStatusCode.BadRequest, "invalid_request", "code_challenge required")
-        val state = parameters["state"] ?: return oauthError(HttpStatusCode.BadRequest, "invalid_request", "state required")
+            parameters["code_challenge"]
+                ?: return oauthError(HttpStatusCode.BadRequest, "invalid_request", "code_challenge required")
+        val state =
+            parameters["state"] ?: return oauthError(HttpStatusCode.BadRequest, "invalid_request", "state required")
         val redirectUri = parameters["redirect_uri"]
-        if (redirectUri !in metadata.redirectUris) return oauthError(HttpStatusCode.BadRequest, "invalid_request", "unknown redirect_uri")
+        if (redirectUri !in
+            metadata.redirectUris
+        ) {
+            return oauthError(HttpStatusCode.BadRequest, "invalid_request", "unknown redirect_uri")
+        }
         val scope = parameters["scope"].orEmpty().split(' ')
         if ("atproto" !in scope || !metadata.scope.split(' ').containsAll(scope)) {
-            return oauthError(HttpStatusCode.BadRequest, "invalid_scope", "scope must include atproto and stay within client metadata")
+            return oauthError(
+                HttpStatusCode.BadRequest,
+                "invalid_scope",
+                "scope must include atproto and stay within client metadata",
+            )
         }
         val requestUri = "urn:ietf:params:oauth:request_uri:req-${++counter}"
         pendingRequests[requestUri] =
@@ -460,22 +512,32 @@ class MockAtmosphere(
         proof: DpopResult.Valid,
     ): HttpResponseData {
         val code = parameters["code"]
-        val issued = code?.let { codes[it] } ?: return oauthError(HttpStatusCode.BadRequest, "invalid_grant", "Invalid code")
+        val issued =
+            code?.let { codes[it] } ?: return oauthError(HttpStatusCode.BadRequest, "invalid_grant", "Invalid code")
         if (issued.used) {
             grants.filter { it.code == code }.forEach { it.revoked = true }
             return oauthError(HttpStatusCode.BadRequest, "invalid_grant", "Code replayed")
         }
         issued.used = true
         val pending = issued.request
-        if (pending.jkt != proof.jkt) return oauthError(HttpStatusCode.BadRequest, "invalid_dpop_key_binding", "DPoP key differs from PAR")
-        if (pending.clientKid != client.kid) return oauthError(HttpStatusCode.BadRequest, "invalid_client", "client key differs from PAR")
+        if (pending.jkt !=
+            proof.jkt
+        ) {
+            return oauthError(HttpStatusCode.BadRequest, "invalid_dpop_key_binding", "DPoP key differs from PAR")
+        }
+        if (pending.clientKid !=
+            client.kid
+        ) {
+            return oauthError(HttpStatusCode.BadRequest, "invalid_client", "client key differs from PAR")
+        }
         if (parameters["redirect_uri"] !=
             pending.redirectUri
         ) {
             return oauthError(HttpStatusCode.BadRequest, "invalid_grant", "redirect_uri mismatch")
         }
         val verifier =
-            parameters["code_verifier"] ?: return oauthError(HttpStatusCode.BadRequest, "invalid_grant", "code_verifier required")
+            parameters["code_verifier"]
+                ?: return oauthError(HttpStatusCode.BadRequest, "invalid_grant", "code_verifier required")
         if (s256(verifier) !=
             pending.codeChallenge
         ) {
@@ -517,7 +579,11 @@ class MockAtmosphere(
         ) {
             return oauthError(HttpStatusCode.BadRequest, "invalid_dpop_key_binding", "DPoP key differs from session")
         }
-        if (grant.clientKid != client.kid) return oauthError(HttpStatusCode.BadRequest, "invalid_client", "client key differs from session")
+        if (grant.clientKid !=
+            client.kid
+        ) {
+            return oauthError(HttpStatusCode.BadRequest, "invalid_client", "client key differs from session")
+        }
         grant.usedRefreshTokens += grant.refreshToken
         grant.refreshToken = "rt-${++counter}"
         grant.accessToken = "at-${++counter}"
@@ -540,7 +606,8 @@ class MockAtmosphere(
 
     private fun MockRequestHandleScope.revoke(parameters: Map<String, String>): HttpResponseData {
         if (revocationFails) return oauthError(HttpStatusCode.InternalServerError, "server_error", "revocation is down")
-        val token = parameters["token"] ?: return oauthError(HttpStatusCode.BadRequest, "invalid_request", "token required")
+        val token =
+            parameters["token"] ?: return oauthError(HttpStatusCode.BadRequest, "invalid_request", "token required")
         revokedTokens += token
         grants.filter { it.accessToken == token || it.refreshToken == token }.forEach { it.revoked = true }
         return respond("", HttpStatusCode.OK)
@@ -613,7 +680,11 @@ class MockAtmosphere(
         val jti = claims.jwtid ?: return DpopResult.Invalid("jti required")
         if (claims.getStringClaim("htm") != request.method.value) return DpopResult.Invalid("htm mismatch")
         val expectedHtu = "${request.url.protocol.name}://${request.url.host}${request.url.encodedPath}"
-        if (claims.getStringClaim("htu") != expectedHtu) return DpopResult.Invalid("htu mismatch: ${claims.getStringClaim("htu")}")
+        if (claims.getStringClaim("htu") !=
+            expectedHtu
+        ) {
+            return DpopResult.Invalid("htu mismatch: ${claims.getStringClaim("htu")}")
+        }
         val iat = claims.issueTime?.toInstant()?.epochSecond ?: return DpopResult.Invalid("iat required")
         if (kotlin.math.abs(iat - clock.now().epochSeconds) > 10) return DpopResult.Invalid("iat out of range")
         val ath = claims.getStringClaim("ath")
@@ -642,9 +713,17 @@ class MockAtmosphere(
         val metadata =
             clientMetadataJson?.let { json.decodeFromString(OAuthClientMetadata.serializer(), it) }
                 ?: return ClientAuthResult.Invalid("client metadata unavailable")
-        if (metadata.clientId != clientId) return ClientAuthResult.Invalid("client_id does not match its metadata document")
+        if (metadata.clientId !=
+            clientId
+        ) {
+            return ClientAuthResult.Invalid("client_id does not match its metadata document")
+        }
         if (!metadata.dpopBoundAccessTokens) return ClientAuthResult.Invalid("dpop_bound_access_tokens must be true")
-        if (metadata.tokenEndpointAuthMethod != "private_key_jwt") return ClientAuthResult.Invalid("confidential client expected")
+        if (metadata.tokenEndpointAuthMethod !=
+            "private_key_jwt"
+        ) {
+            return ClientAuthResult.Invalid("confidential client expected")
+        }
         if ("authorization_code" !in metadata.grantTypes || "code" !in metadata.responseTypes) {
             return ClientAuthResult.Invalid("invalid client metadata")
         }
@@ -667,7 +746,11 @@ class MockAtmosphere(
         val key = ECKey.parse(Json.encodeToString(JsonWebKey.serializer(), publicJwk))
         if (!assertion.verify(ECDSAVerifier(key))) return ClientAuthResult.Invalid("bad assertion signature")
         val claims = assertion.jwtClaimsSet
-        if (claims.issuer != clientId || claims.subject != clientId) return ClientAuthResult.Invalid("iss and sub must be the client_id")
+        if (claims.issuer != clientId ||
+            claims.subject != clientId
+        ) {
+            return ClientAuthResult.Invalid("iss and sub must be the client_id")
+        }
         if (claims.audience != listOf(issuer)) return ClientAuthResult.Invalid("aud must be the issuer")
         val now = clock.now().epochSeconds
         val iat = claims.issueTime?.toInstant()?.epochSecond ?: return ClientAuthResult.Invalid("iat required")
@@ -680,7 +763,10 @@ class MockAtmosphere(
     }
 
     private fun s256(value: String): String =
-        Base64.getUrlEncoder().withoutPadding().encodeToString(MessageDigest.getInstance("SHA-256").digest(value.toByteArray()))
+        Base64
+            .getUrlEncoder()
+            .withoutPadding()
+            .encodeToString(MessageDigest.getInstance("SHA-256").digest(value.toByteArray()))
 
     private fun strings(vararg values: String) = buildJsonArray { values.forEach { add(JsonPrimitive(it)) } }
 

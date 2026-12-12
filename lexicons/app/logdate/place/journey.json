@@ -9,10 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "startsAt",
-          "createdAt"
-        ],
+        "required": ["startsAt", "createdAt"],
         "properties": {
           "from": {
             "type": "ref",

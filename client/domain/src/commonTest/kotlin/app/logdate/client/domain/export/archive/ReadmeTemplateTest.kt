@@ -68,7 +68,11 @@ class ReadmeTemplateTest {
 
     @Test
     fun `it lists the data folder only when a data file was written`() {
-        val text = render(manifest = without(ArchiveRole.JOURNALS, ArchiveRole.NOTES, ArchiveRole.MEDIA_INVENTORY), copies = emptyList())
+        val text =
+            render(
+                manifest = without(ArchiveRole.JOURNALS, ArchiveRole.NOTES, ArchiveRole.MEDIA_INVENTORY),
+                copies = emptyList(),
+            )
 
         assertFalse("The same information in a form other programs can read" in flat(text), text)
         assertFalse("MOVING TO ANOTHER APP" in text, text)
@@ -79,7 +83,12 @@ class ReadmeTemplateTest {
         val withCopies = flat(render())
         val dataOnly = flat(render(copies = emptyList()))
         val noData =
-            flat(render(manifest = without(ArchiveRole.JOURNALS, ArchiveRole.NOTES, ArchiveRole.MEDIA_INVENTORY), copies = emptyList()))
+            flat(
+                render(
+                    manifest = without(ArchiveRole.JOURNALS, ArchiveRole.NOTES, ArchiveRole.MEDIA_INVENTORY),
+                    copies = emptyList(),
+                ),
+            )
 
         assertTrue("Times in the readable copy" in withCopies)
         assertFalse("readable copy" in dataOnly, dataOnly)

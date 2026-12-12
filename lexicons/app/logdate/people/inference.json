@@ -9,12 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "displayName",
-          "normalizedName",
-          "status",
-          "createdAt"
-        ],
+        "required": ["displayName", "normalizedName", "status", "createdAt"],
         "properties": {
           "displayName": {
             "type": "string",
@@ -28,11 +23,7 @@
           },
           "status": {
             "type": "string",
-            "knownValues": [
-              "pending",
-              "confirmed",
-              "dismissed"
-            ]
+            "knownValues": ["pending", "confirmed", "dismissed"]
           },
           "person": {
             "type": "ref",
@@ -61,9 +52,7 @@
     "evidence": {
       "type": "object",
       "description": "One place the name was found.",
-      "required": [
-        "source"
-      ],
+      "required": ["source"],
       "properties": {
         "source": {
           "type": "ref",

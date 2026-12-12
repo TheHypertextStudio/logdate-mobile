@@ -7,21 +7,15 @@
 //
 // On success it prints a JSON summary of the verified commit and exits 0. On any failure it
 // prints the reason to stderr and exits 1.
-import { readFile } from "node:fs/promises";
-import {
-  def,
-  MemoryBlockstore,
-  MST,
-  readCarWithRoot,
-  verifyRepo,
-} from "@atproto/repo";
-import { ensureValidNsid, ensureValidRecordKey, ensureValidTid } from "@atproto/syntax";
+import { readFile } from 'node:fs/promises';
+import { def, MemoryBlockstore, MST, readCarWithRoot, verifyRepo } from '@atproto/repo';
+import { ensureValidNsid, ensureValidRecordKey, ensureValidTid } from '@atproto/syntax';
 
-const COMMIT_FIELDS = ["data", "did", "prev", "rev", "sig", "version"];
+const COMMIT_FIELDS = ['data', 'did', 'prev', 'rev', 'sig', 'version'];
 
 const [carPath, did, didKey, previousRev] = process.argv.slice(2);
 if (!carPath || !did || !didKey) {
-  console.error("usage: node verify.mjs <car-file> <account-did> <did:key> [previous-rev]");
+  console.error('usage: node verify.mjs <car-file> <account-did> <did:key> [previous-rev]');
   process.exit(2);
 }
 
@@ -37,7 +31,7 @@ async function verify() {
   // The strict version 3 commit shape: `prev` must be present even when it is null.
   const commit = await storage.readObj(car.root, def.commit);
   const fields = Object.keys(commit).sort();
-  if (fields.join(",") !== COMMIT_FIELDS.join(",")) {
+  if (fields.join(',') !== COMMIT_FIELDS.join(',')) {
     fail(`commit has fields [${fields}], expected exactly [${COMMIT_FIELDS}]`);
   }
   ensureValidTid(commit.rev);
@@ -58,7 +52,9 @@ async function verify() {
   }
   const rebuiltRoot = await rebuilt.getPointer();
   if (!rebuiltRoot.equals(commit.data)) {
-    fail(`MST root ${commit.data} is not canonical; the reference tree for the same entries is ${rebuiltRoot}`);
+    fail(
+      `MST root ${commit.data} is not canonical; the reference tree for the same entries is ${rebuiltRoot}`,
+    );
   }
 
   return {

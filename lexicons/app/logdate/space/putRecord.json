@@ -12,12 +12,32 @@
           "type": "object",
           "required": ["space", "rkey", "record"],
           "properties": {
-            "space": { "type": "string", "maxLength": 512, "description": "The space URI, such as at://did:plc:abc/space/app.logdate.space.personal/self." },
-            "rkey": { "type": "string", "format": "record-key", "description": "The sealed record's key." },
+            "space": {
+              "type": "string",
+              "maxLength": 512,
+              "description": "The space URI, such as at://did:plc:abc/space/app.logdate.space.personal/self."
+            },
+            "rkey": {
+              "type": "string",
+              "format": "record-key",
+              "description": "The sealed record's key."
+            },
             "record": { "type": "ref", "ref": "app.logdate.crypto.sealed" },
-            "blobs": { "type": "array", "maxLength": 64, "items": { "type": "string", "format": "cid" }, "description": "Blobs the record refers to, so unreferenced ones can be deleted." },
-            "swapCid": { "type": "string", "format": "cid", "description": "Write only if the current record has this CID." },
-            "createOnly": { "type": "boolean", "description": "Write only if no live record has this key." }
+            "blobs": {
+              "type": "array",
+              "maxLength": 64,
+              "items": { "type": "string", "format": "cid" },
+              "description": "Blobs the record refers to, so unreferenced ones can be deleted."
+            },
+            "swapCid": {
+              "type": "string",
+              "format": "cid",
+              "description": "Write only if the current record has this CID."
+            },
+            "createOnly": {
+              "type": "boolean",
+              "description": "Write only if no live record has this key."
+            }
           }
         }
       },
@@ -35,10 +55,22 @@
       "errors": [
         { "name": "InvalidSwap" },
         { "name": "InvalidRecord" },
-        { "name": "RecordNotFound", "description": "The space isn't the caller's own, answered exactly as for a missing record." },
-        { "name": "RecordTooLarge", "description": "The request is larger than the largest sealed record can be." },
-        { "name": "QuotaExceeded", "description": "Storing the record would take the account past its storage quota. A write that stores no more than it replaces is never refused for this." },
-        { "name": "RateLimitExceeded", "description": "The account sent too many requests of this kind recently. Wait the seconds in the Retry-After header, then retry. Record writes, reads and blob uploads are counted separately." }
+        {
+          "name": "RecordNotFound",
+          "description": "The space isn't the caller's own, answered exactly as for a missing record."
+        },
+        {
+          "name": "RecordTooLarge",
+          "description": "The request is larger than the largest sealed record can be."
+        },
+        {
+          "name": "QuotaExceeded",
+          "description": "Storing the record would take the account past its storage quota. A write that stores no more than it replaces is never refused for this."
+        },
+        {
+          "name": "RateLimitExceeded",
+          "description": "The account sent too many requests of this kind recently. Wait the seconds in the Retry-After header, then retry. Record writes, reads and blob uploads are counted separately."
+        }
       ]
     }
   }

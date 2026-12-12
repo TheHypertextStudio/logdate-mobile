@@ -37,7 +37,9 @@ class MomentRemoteApplier(
                 return@withTransaction false
             }
             // Version is transport metadata. Only surviving local content needs a return upload.
-            if (merged.copy(syncVersion = incoming.syncVersion) != incoming && !metadata.hasPending(EntityType.MOMENT, id)) {
+            if (merged.copy(syncVersion = incoming.syncVersion) != incoming &&
+                !metadata.hasPending(EntityType.MOMENT, id)
+            ) {
                 metadata.enqueuePending(id, EntityType.MOMENT, PendingOperation.UPDATE)
             }
             checkScope(scope)

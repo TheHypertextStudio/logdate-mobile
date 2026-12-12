@@ -126,32 +126,50 @@ class LogDateHapticsTest {
 
     @Test
     fun `recordingLocked fires a rigid impact`() {
-        assertEquals(listOf<RecordedHaptic>(RecordedHaptic.Impact(HapticImpactStrength.Rigid)), firedBy { recordingLocked() })
+        assertEquals(
+            listOf<RecordedHaptic>(RecordedHaptic.Impact(HapticImpactStrength.Rigid)),
+            firedBy { recordingLocked() },
+        )
     }
 
     @Test
     fun `recordingPaused fires a soft impact`() {
-        assertEquals(listOf<RecordedHaptic>(RecordedHaptic.Impact(HapticImpactStrength.Soft)), firedBy { recordingPaused() })
+        assertEquals(
+            listOf<RecordedHaptic>(RecordedHaptic.Impact(HapticImpactStrength.Soft)),
+            firedBy { recordingPaused() },
+        )
     }
 
     @Test
     fun `recordingResumed fires a light impact`() {
-        assertEquals(listOf<RecordedHaptic>(RecordedHaptic.Impact(HapticImpactStrength.Light)), firedBy { recordingResumed() })
+        assertEquals(
+            listOf<RecordedHaptic>(RecordedHaptic.Impact(HapticImpactStrength.Light)),
+            firedBy { recordingResumed() },
+        )
     }
 
     @Test
     fun `momentMarked fires a success notification`() {
-        assertEquals(listOf<RecordedHaptic>(RecordedHaptic.Notification(HapticNotificationType.Success)), firedBy { momentMarked() })
+        assertEquals(
+            listOf<RecordedHaptic>(RecordedHaptic.Notification(HapticNotificationType.Success)),
+            firedBy { momentMarked() },
+        )
     }
 
     @Test
     fun `limitApproaching fires a warning notification`() {
-        assertEquals(listOf<RecordedHaptic>(RecordedHaptic.Notification(HapticNotificationType.Warning)), firedBy { limitApproaching() })
+        assertEquals(
+            listOf<RecordedHaptic>(RecordedHaptic.Notification(HapticNotificationType.Warning)),
+            firedBy { limitApproaching() },
+        )
     }
 
     @Test
     fun `actionRejected fires an error notification`() {
-        assertEquals(listOf<RecordedHaptic>(RecordedHaptic.Notification(HapticNotificationType.Error)), firedBy { actionRejected() })
+        assertEquals(
+            listOf<RecordedHaptic>(RecordedHaptic.Notification(HapticNotificationType.Error)),
+            firedBy { actionRejected() },
+        )
     }
 
     @Test

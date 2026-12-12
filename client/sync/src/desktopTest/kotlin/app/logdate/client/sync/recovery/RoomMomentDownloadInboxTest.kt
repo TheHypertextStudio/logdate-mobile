@@ -42,11 +42,24 @@ class RoomMomentDownloadInboxTest {
             try {
                 val scope = { DownloadScope("owner", "server") }
 
-                fun inbox() = DownloadInbox(database.downloadInboxDao(), RoomSyncTransactionManager(database), scope, { 1000 })
+                fun inbox() =
+                    DownloadInbox(database.downloadInboxDao(), RoomSyncTransactionManager(database), scope, { 1000 })
                 val codec = codec()
                 val at = Instant.fromEpochMilliseconds(1)
                 val mark =
-                    MarkedMoment(Uuid.random(), at, "UTC", null, 72, MarkState.OPEN, "Private capture", emptySet(), "private-watch", at, 7)
+                    MarkedMoment(
+                        Uuid.random(),
+                        at,
+                        "UTC",
+                        null,
+                        72,
+                        MarkState.OPEN,
+                        "Private capture",
+                        emptySet(),
+                        "private-watch",
+                        at,
+                        7,
+                    )
                 var page =
                     MomentChangesResponse(
                         listOf(MomentChange(mark.id.toString(), 1, 99, DeviceId("watch"), codec.encode(mark), 1, 7)),
@@ -78,7 +91,10 @@ class RoomMomentDownloadInboxTest {
                 assertTrue(row.payload.contains("LDSE2:"))
                 assertTrue(!row.payload.contains(mark.caption))
                 assertTrue(!row.payload.contains(mark.originDeviceId))
-                assertEquals(listOf(mark), DefaultCloudMomentDataSource(durable, codec).changes("token", at).getOrThrow().changes)
+                assertEquals(
+                    listOf(mark),
+                    DefaultCloudMomentDataSource(durable, codec).changes("token", at).getOrThrow().changes,
+                )
                 retained.applied("MOMENT", mark.id.toString(), 6)
                 assertEquals(1, retained.pending("MOMENT").size)
                 retained.applied("MOMENT", mark.id.toString(), 7)
@@ -104,7 +120,8 @@ class RoomMomentDownloadInboxTest {
                 val dao = database.downloadInboxDao()
                 val interrupted =
                     object : DownloadInboxDao by dao {
-                        override suspend fun checkpoint(row: DownloadCheckpointEntity) = error("Simulated interruption before checkpoint")
+                        override suspend fun checkpoint(row: DownloadCheckpointEntity) =
+                            error("Simulated interruption before checkpoint")
                     }
                 val selected = { DownloadScope("owner", "server") }
                 val inbox = DownloadInbox(interrupted, RoomSyncTransactionManager(database), selected, { 1000 })
@@ -117,7 +134,8 @@ class RoomMomentDownloadInboxTest {
                 }
                 database.close()
                 database = open()
-                val restarted = DownloadInbox(database.downloadInboxDao(), RoomSyncTransactionManager(database), selected, { 1000 })
+                val restarted =
+                    DownloadInbox(database.downloadInboxDao(), RoomSyncTransactionManager(database), selected, { 1000 })
                 assertEquals(0L, restarted.cursor("MOMENT"))
                 assertTrue(restarted.pending("MOMENT").isEmpty())
             } finally {

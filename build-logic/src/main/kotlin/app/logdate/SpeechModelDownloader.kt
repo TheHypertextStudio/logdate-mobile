@@ -55,7 +55,13 @@ internal class SpeechModelDownloader(
                     archive.copyTo(partial, overwrite = true)
                 }
             }
-            Files.move(partial.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            Files
+                .move(
+                    partial.toPath(),
+                    destination.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
         } finally {
             archive.delete()
             partial.delete()
@@ -110,7 +116,14 @@ internal class SpeechModelDownloader(
                         if (slashIndex > 0) topLevelPrefix = entryName.substring(0, slashIndex + 1)
                     }
                     val prefix = topLevelPrefix
-                    val relativePath = if (prefix != null && entryName.startsWith(prefix)) entryName.removePrefix(prefix) else entryName
+                    val relativePath =
+                        if (prefix != null &&
+                            entryName.startsWith(prefix)
+                        ) {
+                            entryName.removePrefix(prefix)
+                        } else {
+                            entryName
+                        }
                     val skipped = relativePath.isEmpty() || excludePatterns.any { relativePath.endsWith(it) }
                     if (!skipped && entry.isDirectory) {
                         zipOut.putNextEntry(stableZipEntry(relativePath.trimEnd('/') + "/"))
@@ -126,5 +139,6 @@ internal class SpeechModelDownloader(
         }
     }
 
-    private fun stableZipEntry(name: String): ZipEntry = ZipEntry(name).apply { setTimeLocal(LocalDateTime.of(2000, 1, 1, 0, 0)) }
+    private fun stableZipEntry(name: String): ZipEntry =
+        ZipEntry(name).apply { setTimeLocal(LocalDateTime.of(2000, 1, 1, 0, 0)) }
 }

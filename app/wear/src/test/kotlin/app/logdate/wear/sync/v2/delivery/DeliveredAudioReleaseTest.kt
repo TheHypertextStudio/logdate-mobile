@@ -29,7 +29,8 @@ class DeliveredAudioReleaseTest {
     private var free = WatchStorage.ALMOST_FULL_BYTES - 1
     private var currentLink: String? = link
     private var playing: Uuid? = null
-    private val sizes = mutableMapOf(oldest.mediaRef to 150 * mb, middle.mediaRef to 150 * mb, newest.mediaRef to 150 * mb)
+    private val sizes =
+        mutableMapOf(oldest.mediaRef to 150 * mb, middle.mediaRef to 150 * mb, newest.mediaRef to 150 * mb)
     private val deleted = mutableListOf<String>()
     private var deleteFails = false
     private val delivered = MemoryDeliveredRecordings(mapOf(oldest.uid to link, middle.uid to link, newest.uid to link))

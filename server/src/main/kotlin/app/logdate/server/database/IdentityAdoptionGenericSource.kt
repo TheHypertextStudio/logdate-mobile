@@ -102,7 +102,9 @@ private fun Connection.repositoryVersion(operation: IdentityAdoptionOperation): 
         it.setString(1, operation.binding.sourceDid)
         it.executeQuery().use { rows ->
             stagingCheck(rows.next(), IdentityAdoptionStagingFailure.SOURCE_CHANGED)
-            rows.getLong(1).also { value -> stagingCheck(value >= 0, IdentityAdoptionStagingFailure.UNSUPPORTED_SOURCE) }
+            rows.getLong(1).also { value ->
+                stagingCheck(value >= 0, IdentityAdoptionStagingFailure.UNSUPPORTED_SOURCE)
+            }
         }
     }
 

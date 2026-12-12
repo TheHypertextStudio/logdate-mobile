@@ -267,11 +267,21 @@ private data class SuggestionPalette(
             val scheme = MaterialTheme.colorScheme
             return when (type) {
                 TimelineSuggestionBlockType.EMPTY_DAY -> {
-                    SuggestionPalette(scheme.tertiaryContainer, scheme.onTertiaryContainer, scheme.tertiary, scheme.onTertiary)
+                    SuggestionPalette(
+                        scheme.tertiaryContainer,
+                        scheme.onTertiaryContainer,
+                        scheme.tertiary,
+                        scheme.onTertiary,
+                    )
                 }
 
                 else -> {
-                    SuggestionPalette(scheme.primaryContainer, scheme.onPrimaryContainer, scheme.primary, scheme.onPrimary)
+                    SuggestionPalette(
+                        scheme.primaryContainer,
+                        scheme.onPrimaryContainer,
+                        scheme.primary,
+                        scheme.onPrimary,
+                    )
                 }
             }
         }
@@ -298,7 +308,9 @@ private fun suggestionLabel(state: TimelineSuggestionBlockUiState): String =
         }
 
         TimelineSuggestionBlockType.AFTER_ACTIVITY -> {
-            stringResource(if (state.activityTrip) Res.string.suggestion_label_trip else Res.string.suggestion_label_activity)
+            stringResource(
+                if (state.activityTrip) Res.string.suggestion_label_trip else Res.string.suggestion_label_activity,
+            )
         }
 
         TimelineSuggestionBlockType.MORNING_START -> {
@@ -340,7 +352,8 @@ private fun SuggestionMark(
             }
 
             TimelineSuggestionBlockType.AFTER_ACTIVITY -> {
-                MaterialShapes.SoftBurst to if (activityTrip) Icons.Rounded.DirectionsCar else Icons.AutoMirrored.Rounded.DirectionsWalk
+                MaterialShapes.SoftBurst to
+                    if (activityTrip) Icons.Rounded.DirectionsCar else Icons.AutoMirrored.Rounded.DirectionsWalk
             }
 
             TimelineSuggestionBlockType.MORNING_START -> {
@@ -510,7 +523,9 @@ private fun SuggestionActions(
         )
     }
 
-    ContentSwap(targetState = state, modifier = modifier, contentKey = { it.type }, label = "SuggestionActions") { shown ->
+    ContentSwap(targetState = state, modifier = modifier, contentKey = { it.type }, label = "SuggestionActions") {
+        shown,
+        ->
         when (shown.type) {
             TimelineSuggestionBlockType.COMPLETE_DRAFT -> {
                 Actions {
@@ -528,7 +543,11 @@ private fun SuggestionActions(
 
             TimelineSuggestionBlockType.MEMORY_RECALL -> {
                 Actions {
-                    Secondary(stringResource(Res.string.share_link), Icons.Rounded.Share, "timeline_memory_share_action") {
+                    Secondary(
+                        stringResource(Res.string.share_link),
+                        Icons.Rounded.Share,
+                        "timeline_memory_share_action",
+                    ) {
                         shown.memoryDate?.let { onShareMemory(shown) }
                     }
                     Primary(stringResource(Res.string.view_memory), Icons.Rounded.History, null) {
@@ -539,7 +558,12 @@ private fun SuggestionActions(
 
             TimelineSuggestionBlockType.AFTER_ACTIVITY -> {
                 Actions {
-                    Secondary(stringResource(Res.string.common_dismiss), null, TimelineSuggestionTags.DISMISS, onDismiss)
+                    Secondary(
+                        stringResource(Res.string.common_dismiss),
+                        null,
+                        TimelineSuggestionTags.DISMISS,
+                        onDismiss,
+                    )
                     Primary(stringResource(Res.string.suggestion_add_moment), null, TimelineSuggestionTags.ADD_MOMENT) {
                         onUse()
                         onStartWriting()
@@ -549,8 +573,17 @@ private fun SuggestionActions(
 
             TimelineSuggestionBlockType.MORNING_START -> {
                 Actions {
-                    Secondary(stringResource(Res.string.common_dismiss), null, TimelineSuggestionTags.DISMISS, onDismiss)
-                    Primary(stringResource(Res.string.suggestion_record_voice), Icons.Rounded.Mic, TimelineSuggestionTags.RECORD_VOICE) {
+                    Secondary(
+                        stringResource(Res.string.common_dismiss),
+                        null,
+                        TimelineSuggestionTags.DISMISS,
+                        onDismiss,
+                    )
+                    Primary(
+                        stringResource(Res.string.suggestion_record_voice),
+                        Icons.Rounded.Mic,
+                        TimelineSuggestionTags.RECORD_VOICE,
+                    ) {
                         onUse()
                         onRecordVoice()
                     }
@@ -559,7 +592,12 @@ private fun SuggestionActions(
 
             TimelineSuggestionBlockType.UPCOMING_EVENT -> {
                 Actions {
-                    Primary(stringResource(Res.string.suggestion_capture_for_event), Icons.Rounded.EditNote, null, onStartWriting)
+                    Primary(
+                        stringResource(Res.string.suggestion_capture_for_event),
+                        Icons.Rounded.EditNote,
+                        null,
+                        onStartWriting,
+                    )
                 }
             }
         }

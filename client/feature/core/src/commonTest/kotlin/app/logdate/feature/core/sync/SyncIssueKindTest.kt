@@ -51,7 +51,10 @@ class SyncIssueKindTest {
 
     @Test
     fun `a server outage is explained as a server problem`() {
-        assertEquals(SyncDeadLetterReason.SERVER_UNAVAILABLE, setAside("An unknown error occurred: Service Unavailable").effectiveReason())
+        assertEquals(
+            SyncDeadLetterReason.SERVER_UNAVAILABLE,
+            setAside("An unknown error occurred: Service Unavailable").effectiveReason(),
+        )
         assertEquals(SyncDeadLetterReason.SERVER_UNAVAILABLE, setAside("HTTP 503").effectiveReason())
     }
 

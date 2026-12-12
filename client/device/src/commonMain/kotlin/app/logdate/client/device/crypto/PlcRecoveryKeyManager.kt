@@ -54,7 +54,8 @@ internal class DeterministicPlcRecoveryKeyManager(
     private val cryptoManager: CryptoManager,
     private val keySupport: PlcRecoveryKeySupport,
 ) : PlcRecoveryKeyManager {
-    override suspend fun deriveDidKey(recoveryPhrase: List<String>): String = withPrivateKey(recoveryPhrase) { keySupport.didKey(it) }
+    override suspend fun deriveDidKey(recoveryPhrase: List<String>): String =
+        withPrivateKey(recoveryPhrase) { keySupport.didKey(it) }
 
     override suspend fun signPayload(
         recoveryPhrase: List<String>,

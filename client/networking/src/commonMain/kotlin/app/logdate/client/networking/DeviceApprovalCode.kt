@@ -27,7 +27,9 @@ class DeviceApprovalCode private constructor(
             require(code.confirmationCode.matches(Regex("[0-9]{6}"))) { "Invalid confirmation code" }
             require(code.publicKey.matches(Regex("[A-Za-z0-9_-]{43}"))) { "Invalid recipient key" }
             val key = Base64.UrlSafe.decode(code.publicKey + "=")
-            require(key.size == 32 && Base64.UrlSafe.encode(key).trimEnd('=') == code.publicKey) { "Invalid recipient key" }
+            require(key.size == 32 && Base64.UrlSafe.encode(key).trimEnd('=') == code.publicKey) {
+                "Invalid recipient key"
+            }
             return code
         }
     }

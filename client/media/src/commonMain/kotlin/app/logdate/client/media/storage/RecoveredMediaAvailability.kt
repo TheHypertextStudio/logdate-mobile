@@ -20,9 +20,12 @@ suspend fun MediaManager.isRecoveredOriginal(
     withContext(platformIODispatcher) {
         try {
             val owned =
-                (MediaReference.parse(references.storedReference(reference)) as? MediaReference.Owned)?.ref ?: return@withContext false
+                (MediaReference.parse(references.storedReference(reference)) as? MediaReference.Owned)?.ref
+                    ?: return@withContext false
             val expectedDigest =
-                if (owned.collection == MediaCollection.Library && owned.path.startsWith("objects/sha256/", ignoreCase = true)) {
+                if (owned.collection == MediaCollection.Library &&
+                    owned.path.startsWith("objects/sha256/", ignoreCase = true)
+                ) {
                     val matched = CANONICAL_OBJECT.matchEntire(owned.path) ?: return@withContext false
                     val digest = matched.groupValues[2].lowercase()
                     if (!digest.startsWith(matched.groupValues[1], ignoreCase = true)) return@withContext false
@@ -43,7 +46,9 @@ suspend fun MediaManager.isRecoveredOriginal(
                         currentCoroutineContext().ensureActive()
                         val read = input.readAtMostTo(buffer, INTEGRITY_CHUNK_BYTES)
                         if (read == -1L) break
-                        if (read <= 0 || read > INTEGRITY_CHUNK_BYTES || buffer.size != read || read > original.sizeBytes - bytesRead) {
+                        if (read <= 0 || read > INTEGRITY_CHUNK_BYTES || buffer.size != read ||
+                            read > original.sizeBytes - bytesRead
+                        ) {
                             return@withContext false
                         }
                         bytesRead += read

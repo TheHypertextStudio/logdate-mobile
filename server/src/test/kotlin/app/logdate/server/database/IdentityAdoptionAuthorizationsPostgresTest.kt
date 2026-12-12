@@ -46,10 +46,13 @@ class IdentityAdoptionAuthorizationsPostgresTest {
         fixture {
             val expiry =
                 source.blueskyTransaction {
-                    prepareStatement("SELECT expires_at FROM identity_adoption_oauth_proofs WHERE operation_id = ?").use {
-                        it.setString(1, operation.id)
-                        it.executeQuery().use { rows -> if (rows.next()) rows.getTimestamp(1).connectionInstant() else null }
-                    }
+                    prepareStatement("SELECT expires_at FROM identity_adoption_oauth_proofs WHERE operation_id = ?")
+                        .use {
+                            it.setString(1, operation.id)
+                            it.executeQuery().use { rows ->
+                                if (rows.next()) rows.getTimestamp(1).connectionInstant() else null
+                            }
+                        }
                 }
             assertEquals(clock.now() + 300.seconds, assertNotNull(expiry))
             val failure =
@@ -110,7 +113,10 @@ class IdentityAdoptionAuthorizationsPostgresTest {
             val resumed = IdentityAdoptionAuthorizations(proofs, reopened, clock)
             assertEquals(saved, resumed.confirm(operation, started.decisionId, proof, signature))
             assertNull(service.confirm(operation, started.decisionId, proof, "invalid"))
-            assertEquals(operation.binding.sourceDid, PostgreSQLAccountRepository().findById(operation.binding.accountId)?.did)
+            assertEquals(
+                operation.binding.sourceDid,
+                PostgreSQLAccountRepository().findById(operation.binding.accountId)?.did,
+            )
         }
 
     @Test
@@ -140,7 +146,9 @@ class IdentityAdoptionAuthorizationsPostgresTest {
         fixture {
             val started = assertNotNull(proofs.begin(operation, device))
             val proof = PasskeyStepUpProof(started.options.challenge, passkey.assert(started.options.challenge))
-            assertNotNull(proofs.authorize(operation, started.decisionId, proof, sign(started.decisionId, proof.challenge)))
+            assertNotNull(
+                proofs.authorize(operation, started.decisionId, proof, sign(started.decisionId, proof.challenge)),
+            )
             source.blueskyTransaction {
                 createStatement().use {
                     it.execute(
@@ -164,7 +172,9 @@ class IdentityAdoptionAuthorizationsPostgresTest {
         fixture {
             val started = assertNotNull(proofs.begin(operation, device))
             val proof = PasskeyStepUpProof(started.options.challenge, passkey.assert(started.options.challenge))
-            assertNotNull(proofs.authorize(operation, started.decisionId, proof, sign(started.decisionId, proof.challenge)))
+            assertNotNull(
+                proofs.authorize(operation, started.decisionId, proof, sign(started.decisionId, proof.challenge)),
+            )
             val values =
                 coroutineScope {
                     (1..8)
@@ -250,7 +260,8 @@ class IdentityAdoptionAuthorizationsPostgresTest {
                 }
             }
             val oauth = PostgreSQLBlueskySignInAttemptStore(source, AtRestKeyCipher("synthetic-adoption-secret"), clock)
-            val binding = IdentityAdoptionOAuthBinding(owner.id, requireNotNull(owner.did), 0, "device-a", Uuid.random())
+            val binding =
+                IdentityAdoptionOAuthBinding(owner.id, requireNotNull(owner.did), 0, "device-a", Uuid.random())
             val verifier = "v".repeat(64)
             val challenge =
                 Base64
@@ -288,7 +299,10 @@ class IdentityAdoptionAuthorizationsPostgresTest {
                 strictVerificationEnabled = true,
                 challengeRepository = PostgreSQLPasskeyChallengeRepository(),
             )
-        val passkey = PasskeyTestAuthenticator().also { runBlocking { it.registerWith(web, operation.binding.accountId, "synthetic") } }
+        val passkey =
+            PasskeyTestAuthenticator().also {
+                runBlocking { it.registerWith(web, operation.binding.accountId, "synthetic") }
+            }
         val proofs = IdentityAdoptionProofs(decisions, IdentityAdoptionPasskeys(web), clock)
         val service = IdentityAdoptionAuthorizations(proofs, repository, clock)
         val pair = EcKeySupport.generateKeyPair(EcCurve.P256)
@@ -307,7 +321,9 @@ class IdentityAdoptionAuthorizationsPostgresTest {
         suspend fun authorize() =
             assertNotNull(proofs.begin(operation, device)).let { started ->
                 val proof = PasskeyStepUpProof(started.options.challenge, passkey.assert(started.options.challenge))
-                assertNotNull(service.confirm(operation, started.decisionId, proof, sign(started.decisionId, proof.challenge)))
+                assertNotNull(
+                    service.confirm(operation, started.decisionId, proof, sign(started.decisionId, proof.challenge)),
+                )
             }
     }
 

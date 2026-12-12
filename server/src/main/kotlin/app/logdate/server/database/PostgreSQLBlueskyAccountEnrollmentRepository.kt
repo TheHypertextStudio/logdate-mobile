@@ -23,7 +23,10 @@ internal class PostgreSQLBlueskyAccountEnrollmentRepository(
     ): Boolean {
         account.requireValidNewIdentity()
         require(account.identityKind == AccountIdentityKind.EXTERNAL && account.isActive && account.moderation == null)
-        require(passkey.credentialId == passkey.passkey.credentialId && passkey.passkey.isActive && passkey.publicKey.isNotEmpty())
+        require(
+            passkey.credentialId == passkey.passkey.credentialId && passkey.passkey.isActive &&
+                passkey.publicKey.isNotEmpty(),
+        )
         return try {
             source.blueskyTransaction {
                 val did = requireNotNull(account.did)

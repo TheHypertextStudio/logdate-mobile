@@ -94,7 +94,13 @@ internal fun audioCapabilityOnContainer(capability: AudioSettingsCapability): Co
 
 @Composable
 internal fun audioCapabilityColor(capability: AudioSettingsCapability): Color =
-    if (capability == AudioSettingsCapability.Transcription) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
+    if (capability ==
+        AudioSettingsCapability.Transcription
+    ) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.tertiary
+    }
 
 @Composable
 internal fun AudioModelStateLabel(
@@ -103,18 +109,27 @@ internal fun AudioModelStateLabel(
     prominent: Boolean = false,
 ) {
     val reduceMotion by rememberSystemReduceMotion()
-    Row(modifier, horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier,
+        horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         val color = audioModelStatusColor(status)
         val isLoading = { shown: ModelDownloadStatus ->
             !reduceMotion && (shown == ModelDownloadStatus.Checking || shown == ModelDownloadStatus.Extracting)
         }
-        Presence(value = status.takeIf { it != ModelDownloadStatus.Idle }, axis = PresenceAxis.Horizontal) { shownStatus ->
+        Presence(value = status.takeIf { it != ModelDownloadStatus.Idle }, axis = PresenceAxis.Horizontal) {
+            shownStatus,
+            ->
             ContentSwap(
                 targetState = shownStatus,
                 contentKey = { if (isLoading(it)) null else audioModelStatusIcon(it) },
             ) { shown ->
                 if (isLoading(shown)) {
-                    LoadingIndicator(modifier = Modifier.size(if (prominent) 40.dp else 24.dp), color = audioModelStatusColor(shown))
+                    LoadingIndicator(
+                        modifier = Modifier.size(if (prominent) 40.dp else 24.dp),
+                        color = audioModelStatusColor(shown),
+                    )
                 } else {
                     Icon(
                         audioModelStatusIcon(shown),
@@ -134,7 +149,10 @@ internal fun AudioModelStateLabel(
                     else -> MaterialTheme.typography.labelLarge
                 },
             color = color,
-            modifier = Modifier.weight(1f).then(if (prominent) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .then(if (prominent) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
         )
     }
 }

@@ -128,7 +128,9 @@ class PasskeyVerifierRegressionTests(unittest.TestCase):
             }
             for label, overrides in cases.items():
                 with self.subTest(label=label):
-                    credential = self.write_credential(directory, self.credential_payload(**overrides))
+                    credential = self.write_credential(
+                        directory, self.credential_payload(**overrides)
+                    )
                     with self.assertRaises(sim.VerifierError):
                         sim.load_credential(
                             credential,
@@ -154,7 +156,10 @@ class PasskeyVerifierRegressionTests(unittest.TestCase):
         auth = {
             "data": {
                 "account": {"id": ACCOUNT_ID, "username": USERNAME},
-                "tokens": {"accessToken": "access-token", "refreshToken": "refresh-token"},
+                "tokens": {
+                    "accessToken": "access-token",
+                    "refreshToken": "refresh-token",
+                },
             }
         }
         deploy = sim.deploy_state_from_auth(
@@ -174,10 +179,19 @@ class PasskeyVerifierRegressionTests(unittest.TestCase):
             "user_handle": ACCOUNT_ID.encode(),
             "username": USERNAME,
         }
-        for account in ({}, {"id": ACCOUNT_ID}, {"id": ACCOUNT_ID, "username": "swapped"}):
+        for account in (
+            {},
+            {"id": ACCOUNT_ID},
+            {"id": ACCOUNT_ID, "username": "swapped"},
+        ):
             with self.subTest(account=account), self.assertRaises(sim.VerifierError):
                 sim.deploy_state_from_auth(
-                    {"data": {"account": account, "tokens": {"accessToken": "a", "refreshToken": "r"}}},
+                    {
+                        "data": {
+                            "account": account,
+                            "tokens": {"accessToken": "a", "refreshToken": "r"},
+                        }
+                    },
                     state,
                     Path("credential.json"),
                     {},
@@ -187,12 +201,16 @@ class PasskeyVerifierRegressionTests(unittest.TestCase):
 
     def test_malformed_success_response_raises_catchable_error(self) -> None:
         with self.assertRaises(sim.VerifierError):
-            sim.response_json(FakeResponse(200, ValueError("truncated")), "signup/complete")
+            sim.response_json(
+                FakeResponse(200, ValueError("truncated")), "signup/complete"
+            )
 
     def test_requests_disable_redirects(self) -> None:
         session = FakeSession([302])
         session.headers["Authorization"] = "Bearer secret-that-must-not-redirect"
-        response = sim.request_json(session, "GET", "https://candidate.example.test/health")
+        response = sim.request_json(
+            session, "GET", "https://candidate.example.test/health"
+        )
         self.assertEqual(302, response.status_code)
         self.assertFalse(session.calls[0][2]["allow_redirects"])
         self.assertEqual(1, len(session.calls))
@@ -232,15 +250,25 @@ class PasskeyVerifierRegressionTests(unittest.TestCase):
                     },
                 }
             }
-            with self.subTest(label=label), mock.patch.object(
-                sim, "request_json", return_value=FakeResponse(200, begin)
-            ), self.assertRaises(sim.VerifierError):
+            with (
+                self.subTest(label=label),
+                mock.patch.object(
+                    sim, "request_json", return_value=FakeResponse(200, begin)
+                ),
+                self.assertRaises(sim.VerifierError),
+            ):
                 sim.signup(
-                    FakeSession(), "https://candidate.example.test",
-                    "https://cloud.example.test", "example.test", USERNAME, "Smoke",
+                    FakeSession(),
+                    "https://candidate.example.test",
+                    "https://cloud.example.test",
+                    "example.test",
+                    USERNAME,
+                    "Smoke",
                 )
 
-    def test_signin_rejects_allow_credentials_without_generated_credential(self) -> None:
+    def test_signin_rejects_allow_credentials_without_generated_credential(
+        self,
+    ) -> None:
         state = {
             "credential_id": b"credential",
             "private_key": sim.ec.generate_private_key(sim.ec.SECP256R1()),
@@ -259,15 +287,24 @@ class PasskeyVerifierRegressionTests(unittest.TestCase):
                     "allowCredentials": [{"type": "public-key", "id": credential_id}],
                 }
             }
-            with self.subTest(label=label), mock.patch.object(
-                sim, "request_json", return_value=FakeResponse(200, begin)
-            ), self.assertRaises(sim.VerifierError):
+            with (
+                self.subTest(label=label),
+                mock.patch.object(
+                    sim, "request_json", return_value=FakeResponse(200, begin)
+                ),
+                self.assertRaises(sim.VerifierError),
+            ):
                 sim.signin(
-                    FakeSession(), "https://cloud.example.test",
-                    "https://cloud.example.test", "example.test", state,
+                    FakeSession(),
+                    "https://cloud.example.test",
+                    "https://cloud.example.test",
+                    "example.test",
+                    state,
                 )
 
-    def test_successful_signup_with_non_object_data_becomes_recoverable_error(self) -> None:
+    def test_successful_signup_with_non_object_data_becomes_recoverable_error(
+        self,
+    ) -> None:
         begin = {
             "data": {
                 "sessionToken": "session",
@@ -287,8 +324,12 @@ class PasskeyVerifierRegressionTests(unittest.TestCase):
         ):
             with self.assertRaises(sim.SignupCompletedError):
                 sim.signup(
-                    FakeSession(), "https://candidate.example.test",
-                    "https://cloud.example.test", "example.test", USERNAME, "Smoke",
+                    FakeSession(),
+                    "https://candidate.example.test",
+                    "https://cloud.example.test",
+                    "example.test",
+                    USERNAME,
+                    "Smoke",
                 )
 
     def test_apk_key_hash_is_derived_from_exact_32_byte_fingerprint(self) -> None:
@@ -297,7 +338,9 @@ class PasskeyVerifierRegressionTests(unittest.TestCase):
         self.assertTrue(origin.startswith("android:apk-key-hash:"))
         self.assertEqual(43, len(origin.removeprefix("android:apk-key-hash:")))
         self.assertTrue(sim.apk_key_hash_matches_fingerprint(fingerprint, origin))
-        self.assertFalse(sim.apk_key_hash_matches_fingerprint(fingerprint, f"{origin[:-1]}A"))
+        self.assertFalse(
+            sim.apk_key_hash_matches_fingerprint(fingerprint, f"{origin[:-1]}A")
+        )
 
     def test_unbound_signup_auth_is_retained_without_token_use(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -320,10 +363,19 @@ class PasskeyVerifierRegressionTests(unittest.TestCase):
                 },
             }
             argv = [
-                "sim.py", "--base", "https://candidate.example.test",
-                "--origin", "https://cloud.example.test", "--username", USERNAME,
-                "--expected-rp-id", "example.test",
-                "--credential-file", str(credential_path), "--state-file", str(state_path),
+                "sim.py",
+                "--base",
+                "https://candidate.example.test",
+                "--origin",
+                "https://cloud.example.test",
+                "--username",
+                USERNAME,
+                "--expected-rp-id",
+                "example.test",
+                "--credential-file",
+                str(credential_path),
+                "--state-file",
+                str(state_path),
             ]
             with (
                 mock.patch.object(sim.requests, "Session", return_value=session),
@@ -338,9 +390,13 @@ class PasskeyVerifierRegressionTests(unittest.TestCase):
             recovery = json.loads(state_path.read_text())
             self.assertEqual("logdate-deploy-smoke-v2", recovery["format"])
             self.assertTrue(recovery["recoveryMode"])
-            self.assertEqual(ACCOUNT_ID, json.loads(credential_path.read_text())["accountId"])
+            self.assertEqual(
+                ACCOUNT_ID, json.loads(credential_path.read_text())["accountId"]
+            )
 
-    def test_state_handoff_failure_does_not_delete_before_reauthentication(self) -> None:
+    def test_state_handoff_failure_does_not_delete_before_reauthentication(
+        self,
+    ) -> None:
         with tempfile.TemporaryDirectory() as directory:
             state_path = Path(directory) / "state.json"
             state_path.touch(mode=0o600)
@@ -384,7 +440,9 @@ class PasskeyVerifierRegressionTests(unittest.TestCase):
                 mock.patch.object(sim, "health"),
                 mock.patch.object(sim, "signup", return_value=signup_state),
                 mock.patch.object(sim, "save_credential"),
-                mock.patch.object(sim, "atomic_write_private_json", side_effect=OSError("disk full")),
+                mock.patch.object(
+                    sim, "atomic_write_private_json", side_effect=OSError("disk full")
+                ),
                 mock.patch.object(sys, "argv", argv),
                 self.assertRaises(sim.VerifierError),
             ):
@@ -401,7 +459,10 @@ class PasskeyVerifierRegressionTests(unittest.TestCase):
             auth = {
                 "data": {
                     "account": {"id": ACCOUNT_ID, "username": USERNAME},
-                    "tokens": {"accessToken": "access-token", "refreshToken": "refresh-token"},
+                    "tokens": {
+                        "accessToken": "access-token",
+                        "refreshToken": "refresh-token",
+                    },
                 }
             }
             signup_state = {
@@ -413,10 +474,19 @@ class PasskeyVerifierRegressionTests(unittest.TestCase):
                 "auth": auth,
             }
             prepare_argv = [
-                "sim.py", "--base", "https://candidate.example.test",
-                "--origin", "https://cloud.example.test", "--username", USERNAME,
-                "--expected-rp-id", "example.test",
-                "--credential-file", str(credential_path), "--state-file", str(state_path),
+                "sim.py",
+                "--base",
+                "https://candidate.example.test",
+                "--origin",
+                "https://cloud.example.test",
+                "--username",
+                USERNAME,
+                "--expected-rp-id",
+                "example.test",
+                "--credential-file",
+                str(credential_path),
+                "--state-file",
+                str(state_path),
             ]
             with (
                 mock.patch.object(sim.requests, "Session", return_value=FakeSession()),
@@ -431,11 +501,22 @@ class PasskeyVerifierRegressionTests(unittest.TestCase):
             self.assertEqual(ACCOUNT_ID, prepared["accountId"])
             self.assertEqual(sim.b64u(ACCOUNT_ID.encode()), prepared["userHandle"])
             verify_argv = [
-                "sim.py", "--base", "https://cloud.example.test",
-                "--origin", "https://cloud.example.test", "--username", USERNAME,
-                "--expected-rp-id", "example.test",
-                "--credential-file", str(credential_path), "--state-file", str(state_path),
-                "--credential-previous-base", "https://candidate.example.test", "--signin-only",
+                "sim.py",
+                "--base",
+                "https://cloud.example.test",
+                "--origin",
+                "https://cloud.example.test",
+                "--username",
+                USERNAME,
+                "--expected-rp-id",
+                "example.test",
+                "--credential-file",
+                str(credential_path),
+                "--state-file",
+                str(state_path),
+                "--credential-previous-base",
+                "https://candidate.example.test",
+                "--signin-only",
             ]
             with (
                 mock.patch.object(sim.requests, "Session", return_value=FakeSession()),
@@ -447,8 +528,12 @@ class PasskeyVerifierRegressionTests(unittest.TestCase):
 
             verified = json.loads(state_path.read_text())
             self.assertEqual(ACCOUNT_ID, verified["accountId"])
-            self.assertEqual("https://candidate.example.test", verified["preparedBaseUrl"])
-            self.assertEqual("https://cloud.example.test", verified["lastAuthenticatedBaseUrl"])
+            self.assertEqual(
+                "https://candidate.example.test", verified["preparedBaseUrl"]
+            )
+            self.assertEqual(
+                "https://cloud.example.test", verified["lastAuthenticatedBaseUrl"]
+            )
 
 
 if __name__ == "__main__":

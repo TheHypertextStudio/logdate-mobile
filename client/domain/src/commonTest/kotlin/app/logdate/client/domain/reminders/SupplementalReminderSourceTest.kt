@@ -89,7 +89,8 @@ class SupplementalReminderSourceTest {
 
     @Test fun cancellationPropagates() =
         runTest {
-            val source = SupplementalReminderSource({ throw CancellationException("Cancelled") }, { false }, { null }, history)
+            val source =
+                SupplementalReminderSource({ throw CancellationException("Cancelled") }, { false }, { null }, history)
             assertFailsWith<CancellationException> { source.read(now) }
         }
 }

@@ -252,7 +252,9 @@ class ConflictResolutionTest {
     fun `authored conflict headings and separators are never stripped`() {
         val instant = Instant.fromEpochMilliseconds(1000)
         val authored = "---\nMerged conflict\nLocal: a fictional narrator\nRemote: another narrator\n---\nA story."
-        val local = JournalNote.Text(uid = Uuid.random(), creationTimestamp = instant, lastUpdated = instant, content = authored)
+        val local =
+            JournalNote
+                .Text(uid = Uuid.random(), creationTimestamp = instant, lastUpdated = instant, content = authored)
         val equal = noteResolver.resolve(local, local.copy(syncVersion = 2), instant, instant)
         assertTrue(equal is ConflictResolution.KeepRemote)
         assertEquals(authored, (equal.value as JournalNote.Text).content)

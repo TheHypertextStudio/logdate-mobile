@@ -29,7 +29,10 @@ class NativeDraftMediaQuarantine(
                 preferences.asMap().toList().forEach { (key, value) ->
                     val name = key.name
                     if (value is String &&
-                        (name == "editor_drafts" || name == "editor_drafts_anonymous" || name.startsWith("editor_drafts_scope_"))
+                        (
+                            name == "editor_drafts" || name == "editor_drafts_anonymous" ||
+                                name.startsWith("editor_drafts_scope_")
+                        )
                     ) {
                         val state =
                             try {
@@ -37,7 +40,14 @@ class NativeDraftMediaQuarantine(
                             } catch (_: IllegalArgumentException) {
                                 val retained = "editor_drafts_native_unparsed_$name"
                                 val existing = preferences[stringPreferencesKey(retained)]
-                                val key = if (existing == null || existing == value) retained else "${retained}_${Uuid.random()}"
+                                val key =
+                                    if (existing == null ||
+                                        existing == value
+                                    ) {
+                                        retained
+                                    } else {
+                                        "${retained}_${Uuid.random()}"
+                                    }
                                 preferences[stringPreferencesKey(key)] = value
                                 PartialDraftStorageRecovery.recover(json, value)
                             }

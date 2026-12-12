@@ -141,7 +141,9 @@ class XrpcRouteCoverageTest : XrpcRouteTestSupport() {
             val createRecord =
                 client.post("/xrpc/com.atproto.repo.createRecord") {
                     contentType(ContentType.Application.Json)
-                    setBody("""{"repo":"alice.logdate.app","collection":"studio.hypertext.logdate.content","record":{"type":"TEXT"}}""")
+                    setBody(
+                        """{"repo":"alice.logdate.app","collection":"studio.hypertext.logdate.content","record":{"type":"TEXT"}}""",
+                    )
                 }
             val putRecord =
                 client.post("/xrpc/com.atproto.repo.putRecord") {
@@ -153,7 +155,9 @@ class XrpcRouteCoverageTest : XrpcRouteTestSupport() {
             val deleteRecord =
                 client.post("/xrpc/com.atproto.repo.deleteRecord") {
                     contentType(ContentType.Application.Json)
-                    setBody("""{"repo":"alice.logdate.app","collection":"studio.hypertext.logdate.content","rkey":"entry-1"}""")
+                    setBody(
+                        """{"repo":"alice.logdate.app","collection":"studio.hypertext.logdate.content","rkey":"entry-1"}""",
+                    )
                 }
 
             assertEquals(HttpStatusCode.NotImplemented, getRecord.status)
@@ -188,7 +192,12 @@ class XrpcRouteCoverageTest : XrpcRouteTestSupport() {
                 runBlocking {
                     env.identityService.ensureIdentity(
                         env.accountRepository.save(
-                            Account(id = Uuid.random(), username = "closed-user", displayName = "Closed", createdAt = Clock.System.now()),
+                            Account(
+                                id = Uuid.random(),
+                                username = "closed-user",
+                                displayName = "Closed",
+                                createdAt = Clock.System.now(),
+                            ),
                         ),
                     )
                 }

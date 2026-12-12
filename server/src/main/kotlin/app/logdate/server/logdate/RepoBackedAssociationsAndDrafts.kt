@@ -8,7 +8,9 @@ import studio.hypertext.atproto.syntax.RecordKey
 import java.util.UUID
 import kotlin.uuid.ExperimentalUuidApi
 
-internal suspend fun RepoBackedLogDateCollectionsRepository.repoListAssociations(userId: UUID): List<LogDateAssociation> =
+internal suspend fun RepoBackedLogDateCollectionsRepository.repoListAssociations(
+    userId: UUID,
+): List<LogDateAssociation> =
     listLiveRecords(userId = userId, collection = LogDateCollectionKind.ASSOCIATION) { repoDid, metadata ->
         repoEngine
             .getRecord(
@@ -28,7 +30,12 @@ internal suspend fun RepoBackedLogDateCollectionsRepository.repoUpsertAssociatio
     val repoDid = canonicalRepoDid(userId)
     if (associations.isEmpty()) return emptyList()
     associations.forEach {
-        metadataStore.requireWritable(userId, LogDateCollectionKind.ASSOCIATION, associationRecordKey(it.journalId, it.entryId).toString())
+        metadataStore
+            .requireWritable(
+                userId,
+                LogDateCollectionKind.ASSOCIATION,
+                associationRecordKey(it.journalId, it.entryId).toString(),
+            )
     }
     val recordIds = associations.map { associationRecordId(repoDid, it.journalId, it.entryId) }
     val previousRecords = repoEngine.getRecords(recordIds).getOrThrow()
@@ -69,7 +76,8 @@ internal suspend fun RepoBackedLogDateCollectionsRepository.repoUpsertAssociatio
                     if (previous == null || fenced) {
                         repoEngine.deleteRecord(recordId, swapRecord = writtenCid).getOrThrow()
                     } else {
-                        val restored = repoEngine.putRecord(recordId, previous.value, swapRecord = writtenCid).getOrThrow()
+                        val restored =
+                            repoEngine.putRecord(recordId, previous.value, swapRecord = writtenCid).getOrThrow()
                         // A different server may have fenced this member during restoration.
                         if (metadataStore.deletionTimestamp(userId, LogDateCollectionKind.ASSOCIATION, key) != null) {
                             repoEngine.deleteRecord(recordId, swapRecord = restored.cid).getOrThrow()
@@ -126,7 +134,10 @@ internal suspend fun RepoBackedLogDateCollectionsRepository.repoAssociationChang
                 .mapNotNull { (record, change) ->
                     record
                         ?.value
-                        ?.toLogDateAssociation(recordKey = RecordKey.require(change.recordKey), version = change.version)
+                        ?.toLogDateAssociation(
+                            recordKey = RecordKey.require(change.recordKey),
+                            version = change.version,
+                        )
                         ?: missingRecord(userId, LogDateCollectionKind.ASSOCIATION, change.recordKey)
                 },
         deletions =

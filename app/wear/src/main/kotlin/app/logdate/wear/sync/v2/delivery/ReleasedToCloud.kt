@@ -54,13 +54,23 @@ class ReleasedToCloud(
         entityType: EntityType,
         pending: PendingUpload,
     ): Boolean {
-        if (entityType !in setOf(EntityType.NOTE, EntityType.MOMENT) || pending.operation == PendingOperation.UPDATE) return false
+        if (entityType !in setOf(EntityType.NOTE, EntityType.MOMENT) ||
+            pending.operation == PendingOperation.UPDATE
+        ) {
+            return false
+        }
         val run = activeRun.get() ?: return false
         val peer = run.peer
         if (peer.mode != LinkMode.CLOUD || !peer.isValid() || !peers.isCurrent(peer)) return false
         val scope = pending.scope ?: return false
-        if (scope.ownerId != peer.accountId || scope.serverOrigin != peer.serverOrigin || pending.operationId.isNullOrBlank()) return false
-        val capture = run.captures.firstOrNull { it.entityType == entityType && sameOperation(it.pending, pending) } ?: return false
+        if (scope.ownerId != peer.accountId || scope.serverOrigin != peer.serverOrigin ||
+            pending.operationId.isNullOrBlank()
+        ) {
+            return false
+        }
+        val capture =
+            run.captures.firstOrNull { it.entityType == entityType && sameOperation(it.pending, pending) }
+                ?: return false
         val identity = CaptureIdentity.of(pending.entityId, pending.operationId) ?: return false
         val key = if (pending.operation == PendingOperation.DELETE) identity.removalLedgerKey else identity.ledgerKey
         val entry = ledger.get(peer.ledgerScope, DeliveryDirection.TO_PHONE, entityType, key) ?: return false

@@ -25,7 +25,10 @@ class AssistantAccessSelectionTest {
 
     @Test
     fun `places alone grant no access to entries`() {
-        val grant = assertNotNull(AssistantAccessSelection().withCapability(READ_PLACES, true, journals).grant(requested, journals))
+        val grant =
+            assertNotNull(
+                AssistantAccessSelection().withCapability(READ_PLACES, true, journals).grant(requested, journals),
+            )
         assertEquals(setOf(READ_PLACES), grant.capabilities)
         assertTrue(grant.contentScope.journalIds.isEmpty())
         assertFalse(grant.contentScope.includeUnfiled)
@@ -72,6 +75,8 @@ class AssistantAccessSelectionTest {
         val selection = AssistantAccessSelection().withCapability(READ_MEMORIES, true, journals)
         assertFalse(selection.toString().contains(travel.toString()))
         assertFalse(AssistantJournalOption(travel, "Travel").toString().contains("Travel"))
-        assertFalse(AssistantActivity(READ_PLACES, "Looked at October places", "Yesterday").toString().contains("October"))
+        assertFalse(
+            AssistantActivity(READ_PLACES, "Looked at October places", "Yesterday").toString().contains("October"),
+        )
     }
 }

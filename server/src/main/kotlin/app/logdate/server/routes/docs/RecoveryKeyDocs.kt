@@ -264,7 +264,12 @@ internal object RecoveryKeyDocs {
     private val registeredExample =
         RegisterPlcRecoveryKeyResponse(
             success = true,
-            data = RegisterPlcRecoveryKeyData(did = DocExamples.DID, handle = DocExamples.HANDLE, recoveryDidKey = RECOVERY_DID_KEY),
+            data =
+                RegisterPlcRecoveryKeyData(
+                    did = DocExamples.DID,
+                    handle = DocExamples.HANDLE,
+                    recoveryDidKey = RECOVERY_DID_KEY,
+                ),
         )
 
     val prepareIdentityRecovery: RouteConfig.() -> Unit = {
@@ -343,7 +348,12 @@ internal object RecoveryKeyDocs {
                 "The operation was appended and the new key is the server's key.",
                 ImportSigningKeyResponse(
                     success = true,
-                    data = ImportSigningKeyData(did = DocExamples.DID, handle = DocExamples.HANDLE, publicKeyDidKey = NEXT_DID_KEY),
+                    data =
+                        ImportSigningKeyData(
+                            did = DocExamples.DID,
+                            handle = DocExamples.HANDLE,
+                            publicKeyDidKey = NEXT_DID_KEY,
+                        ),
                 ),
             )
             apiError(

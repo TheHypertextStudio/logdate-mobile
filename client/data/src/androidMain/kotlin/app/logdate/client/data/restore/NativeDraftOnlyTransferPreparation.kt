@@ -56,7 +56,11 @@ internal fun prepareNativeDraftOnlyDatabase(
     check(detector.isNativeRestoreDeliveryComplete() && detector.pendingContentRecoveryId() == null) {
         "Native restore must finish before preparing a draft-only transfer"
     }
-    check(listOf("-wal", "-shm", "-journal").none { Files.exists(File(database.path + it).toPath(), LinkOption.NOFOLLOW_LINKS) }) {
+    check(
+        listOf("-wal", "-shm", "-journal").none {
+            Files.exists(File(database.path + it).toPath(), LinkOption.NOFOLLOW_LINKS)
+        },
+    ) {
         "Existing journal sidecars must remain available for recovery"
     }
     initializeDatabase()

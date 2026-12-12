@@ -159,7 +159,8 @@ class EntryStartScenesTest(
                             },
                             bottomContent = {
                                 if (state.blocks.isNotEmpty() && !state.isRecordingAudio) {
-                                    val mode = captureModeForBlock(state.blocks.firstOrNull { it.id == state.expandedBlockId })
+                                    val mode =
+                                        captureModeForBlock(state.blocks.firstOrNull { it.id == state.expandedBlockId })
                                     EntryFocusPrototypeTools(mode, {})
                                 }
                             },

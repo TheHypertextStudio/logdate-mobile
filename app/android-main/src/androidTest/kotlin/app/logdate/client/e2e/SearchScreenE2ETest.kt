@@ -353,7 +353,10 @@ class SearchScreenE2ETest {
 
         val results = composeRule.onNodeWithTag(ADAPTIVE_SEARCH_RESULTS_TAG).fetchSemanticsNode().boundsInRoot
         val preview = composeRule.onNodeWithTag(SEARCH_PREVIEW_TAG).fetchSemanticsNode().boundsInRoot
-        assertTrue(results.right <= preview.left || preview.right <= results.left, "results $results overlap preview $preview")
+        assertTrue(
+            results.right <= preview.left || preview.right <= results.left,
+            "results $results overlap preview $preview",
+        )
         capture("book")
     }
 
@@ -419,11 +422,20 @@ class SearchScreenE2ETest {
                         mapOf(
                             key to
                                 SearchResultPreview.Place(
-                                    activity = SearchEntryActivity(3, 3, Clock.System.now(), Clock.System.now(), mapOf(2026 to 3)),
+                                    activity =
+                                        SearchEntryActivity(
+                                            3,
+                                            3,
+                                            Clock.System.now(),
+                                            Clock.System.now(),
+                                            mapOf(2026 to 3),
+                                        ),
                                     recentEntries = emptyList(),
                                 ),
                         ),
-                    placeMap = { name, latitude, longitude, modifier -> PlaceLocationMap(name, latitude, longitude, modifier) },
+                    placeMap = { name, latitude, longitude, modifier ->
+                        PlaceLocationMap(name, latitude, longitude, modifier)
+                    },
                 )
             }
         }
@@ -434,7 +446,10 @@ class SearchScreenE2ETest {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val nativeMap = device.wait(Until.hasObject(By.descContains("Google")), 5_000)
         val drawnMap = composeRule.onAllNodesWithText("Locations Visited").fetchSemanticsNodes().isNotEmpty()
-        assertTrue(nativeMap || drawnMap, "The place preview showed neither the native map with attribution nor the drawn preview")
+        assertTrue(
+            nativeMap || drawnMap,
+            "The place preview showed neither the native map with attribution nor the drawn preview",
+        )
 
         composeRule.onNodeWithTag(SEARCH_PREVIEW_NARROW_TAG).performClick()
         assertEquals(place, narrowedTo)
@@ -452,10 +467,22 @@ class SearchScreenE2ETest {
         val place = Uuid.random()
         runBlocking {
             database.placeDao().insert(
-                PlaceEntity(id = place, name = "Lake Mead", latitude = 36.0, longitude = -114.7, created = now, lastUpdated = now),
+                PlaceEntity(
+                    id = place,
+                    name = "Lake Mead",
+                    latitude = 36.0,
+                    longitude = -114.7,
+                    created = now,
+                    lastUpdated = now,
+                ),
             )
             database.journalDao().create(
-                JournalEntity(title = "Lake Days", description = "Summers on the water", created = now, lastUpdated = now),
+                JournalEntity(
+                    title = "Lake Days",
+                    description = "Summers on the water",
+                    created = now,
+                    lastUpdated = now,
+                ),
             )
             repeat(3) { index ->
                 database.textNoteDao().addNote(
@@ -499,7 +526,9 @@ class SearchScreenE2ETest {
                 onResultOpenDay = {},
                 onGoBack = {},
                 adaptive = true,
-                placeMap = { name, latitude, longitude, modifier -> PlaceLocationMap(name, latitude, longitude, modifier) },
+                placeMap = { name, latitude, longitude, modifier ->
+                    PlaceLocationMap(name, latitude, longitude, modifier)
+                },
                 viewModel = adaptiveViewModel,
             )
         }
@@ -523,7 +552,11 @@ class SearchScreenE2ETest {
     private fun capture(name: String) {
         val directory = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir") ?: return
         val output = File(directory, "search-adaptive").apply { mkdirs() }
-        assertTrue(UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).takeScreenshot(File(output, "$name.png")))
+        assertTrue(
+            UiDevice
+                .getInstance(InstrumentationRegistry.getInstrumentation())
+                .takeScreenshot(File(output, "$name.png")),
+        )
     }
 
     // endregion

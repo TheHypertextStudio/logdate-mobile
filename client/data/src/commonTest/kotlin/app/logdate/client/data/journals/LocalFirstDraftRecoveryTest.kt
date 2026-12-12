@@ -163,9 +163,13 @@ class LocalFirstDraftRecoveryTest {
             )
             val persistence = JournalDraftPersistence(drafts, metadata, { it }, {})
             val recovery = Uuid.random().toString()
-            assertFalse(persistence.compareAndSet(draft.id, null, draft, drafts.getDraftRecoveryScope(), recoveryId = recovery))
+            assertFalse(
+                persistence.compareAndSet(draft.id, null, draft, drafts.getDraftRecoveryScope(), recoveryId = recovery),
+            )
             metadata.clearPending()
-            assertFalse(persistence.compareAndSet(draft.id, null, draft, drafts.getDraftRecoveryScope(), recoveryId = recovery))
+            assertFalse(
+                persistence.compareAndSet(draft.id, null, draft, drafts.getDraftRecoveryScope(), recoveryId = recovery),
+            )
             assertEquals(null, drafts.getDraftForRestore(draft.id))
         }
 
@@ -177,9 +181,15 @@ class LocalFirstDraftRecoveryTest {
             val draft = EditorDraft()
             repository.saveDraftFromSync(draft)
             val recovery = Uuid.random().toString()
-            assertFalse(repository.compareAndSetDraftForRestore(draft.id, null, draft, repository.getDraftRecoveryScope(), recovery))
+            assertFalse(
+                repository
+                    .compareAndSetDraftForRestore(draft.id, null, draft, repository.getDraftRecoveryScope(), recovery),
+            )
             repository.deleteDraft(draft.id)
-            assertFalse(repository.compareAndSetDraftForRestore(draft.id, null, draft, repository.getDraftRecoveryScope(), recovery))
+            assertFalse(
+                repository
+                    .compareAndSetDraftForRestore(draft.id, null, draft, repository.getDraftRecoveryScope(), recovery),
+            )
             assertEquals(null, repository.getDraftForRestore(draft.id))
         }
 
@@ -191,10 +201,16 @@ class LocalFirstDraftRecoveryTest {
             val repository = LocalFirstDraftRepository(storage, Json)
             val draft = EditorDraft()
             val recoveryId = Uuid.random().toString()
-            assertTrue(repository.compareAndSetDraftForRestore(draft.id, null, draft, repository.getDraftRecoveryScope(), recoveryId))
+            assertTrue(
+                repository
+                    .compareAndSetDraftForRestore(draft.id, null, draft, repository.getDraftRecoveryScope(), recoveryId),
+            )
             repository.deleteDraft(draft.id)
             val restarted = LocalFirstDraftRepository(storage, Json)
-            assertFalse(restarted.compareAndSetDraftForRestore(draft.id, null, draft, restarted.getDraftRecoveryScope(), recoveryId))
+            assertFalse(
+                restarted
+                    .compareAndSetDraftForRestore(draft.id, null, draft, restarted.getDraftRecoveryScope(), recoveryId),
+            )
             assertEquals(null, restarted.getDraftForRestore(draft.id))
         }
 
@@ -208,7 +224,9 @@ class LocalFirstDraftRecoveryTest {
             repository.saveDraftFromSync(first)
             repository.saveDraftFromSync(second)
             val before = preferences.writes
-            assertTrue(repository.compareAndSetDraftForRestore(first.id, first, first, repository.getDraftRecoveryScope()))
+            assertTrue(
+                repository.compareAndSetDraftForRestore(first.id, first, first, repository.getDraftRecoveryScope()),
+            )
             assertEquals(before, preferences.writes)
             assertEquals(listOf(first.id, second.id), repository.getAllDrafts().map { it.id })
         }
@@ -229,7 +247,9 @@ class LocalFirstDraftRecoveryTest {
             val captured = repository.getDraftRecoveryScope()
             switching = true
             val incoming = EditorDraft()
-            assertFailsWith<IllegalStateException> { repository.compareAndSetDraftForRestore(incoming.id, null, incoming, captured) }
+            assertFailsWith<IllegalStateException> {
+                repository.compareAndSetDraftForRestore(incoming.id, null, incoming, captured)
+            }
             assertEquals(null, repository.getDraftForRestore(incoming.id))
         }
 
@@ -237,7 +257,12 @@ class LocalFirstDraftRecoveryTest {
     fun `recovery cannot write a draft into a different account or server scope`() =
         runTest {
             var scope = DraftStorageScope("owner-a", "https://one.example")
-            val repository = LocalFirstDraftRepository(DataStoreKeyValueStorage(RecoveryPreferences()), Json, currentScope = { scope })
+            val repository =
+                LocalFirstDraftRepository(
+                    DataStoreKeyValueStorage(RecoveryPreferences()),
+                    Json,
+                    currentScope = { scope },
+                )
             val captured = repository.getDraftRecoveryScope()
             val incoming = EditorDraft()
             for (replacement in listOf(
@@ -245,7 +270,9 @@ class LocalFirstDraftRecoveryTest {
                 DraftStorageScope("owner-a", "https://two.example"),
             )) {
                 scope = replacement
-                assertFailsWith<IllegalStateException> { repository.compareAndSetDraftForRestore(incoming.id, null, incoming, captured) }
+                assertFailsWith<IllegalStateException> {
+                    repository.compareAndSetDraftForRestore(incoming.id, null, incoming, captured)
+                }
                 assertEquals(null, repository.getDraftForRestore(incoming.id))
             }
         }
@@ -255,13 +282,20 @@ class LocalFirstDraftRecoveryTest {
         runTest {
             val first = DraftStorageScope("owner-a", "https://one.example")
             var scope = first
-            val repository = LocalFirstDraftRepository(DataStoreKeyValueStorage(RecoveryPreferences()), Json, currentScope = { scope })
+            val repository =
+                LocalFirstDraftRepository(
+                    DataStoreKeyValueStorage(RecoveryPreferences()),
+                    Json,
+                    currentScope = { scope },
+                )
             val imported = EditorDraft()
             repository.saveDraftFromSync(imported)
             val captured = repository.getDraftRecoveryScope()
             scope = DraftStorageScope("owner-b", "https://one.example")
             repository.saveDraftFromSync(imported)
-            assertFailsWith<IllegalStateException> { repository.compareAndSetDraftForRestore(imported.id, imported, null, captured) }
+            assertFailsWith<IllegalStateException> {
+                repository.compareAndSetDraftForRestore(imported.id, imported, null, captured)
+            }
             assertEquals(imported, repository.getDraftForRestore(imported.id))
             scope = first
             assertEquals(imported, repository.getDraftForRestore(imported.id))
@@ -292,7 +326,14 @@ class LocalFirstDraftRecoveryTest {
             val imported = original.copy(lastModifiedAt = Instant.parse("2026-01-02T00:00:00Z"))
             val edit =
                 imported.copy(
-                    blocks = listOf(SerializableTextBlock(Uuid.random(), imported.lastModifiedAt, content = "Accepted editor save")),
+                    blocks =
+                        listOf(
+                            SerializableTextBlock(
+                                Uuid.random(),
+                                imported.lastModifiedAt,
+                                content = "Accepted editor save",
+                            ),
+                        ),
                 )
             pause = true
             val recovery = async { repository.compareAndSetDraftForRestore(original.id, original, imported) }
@@ -329,7 +370,12 @@ class LocalFirstDraftRecoveryTest {
             repository.saveDraftFromSync(original)
             preferences.failWrite = true
             assertFailsWith<IllegalStateException> {
-                repository.compareAndSetDraftForRestore(original.id, original, original.copy(lastModifiedAt = Instant.DISTANT_PAST))
+                repository
+                    .compareAndSetDraftForRestore(
+                        original.id,
+                        original,
+                        original.copy(lastModifiedAt = Instant.DISTANT_PAST),
+                    )
             }
             preferences.failWrite = false
             assertEquals(original, repository.getDraftForRestore(original.id))
@@ -346,7 +392,14 @@ class LocalFirstDraftRecoveryTest {
             val imported = original.copy(lastModifiedAt = Instant.parse("2026-01-02T00:00:00Z"))
             assertTrue(repository.compareAndSetDraftForRestore(original.id, original, imported))
             assertEquals(imported, LocalFirstDraftRepository(storage, Json).getDraftForRestore(original.id))
-            val edit = imported.copy(blocks = listOf(SerializableTextBlock(Uuid.random(), imported.lastModifiedAt, content = "Later edit")))
+            val edit =
+                imported
+                    .copy(
+                        blocks =
+                            listOf(
+                                SerializableTextBlock(Uuid.random(), imported.lastModifiedAt, content = "Later edit"),
+                            ),
+                    )
             repository.saveDraft(edit)
             val accepted = repository.getDraftForRestore(original.id)
             assertFalse(repository.compareAndSetDraftForRestore(original.id, imported, original))

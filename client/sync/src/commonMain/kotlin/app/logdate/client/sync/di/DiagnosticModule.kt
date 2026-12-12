@@ -24,7 +24,12 @@ internal val diagnosticCoreModule =
     module {
         single(named("sync-diagnostics-scope")) { CoroutineScope(SupervisorJob() + platformIODispatcher) }
         single { DiagnosticHistory(get(), { Clock.System.now().toEpochMilliseconds() }) }
-        single { VerboseDiagnosticMode(get(named("verbose-diagnostic-storage")), { Clock.System.now().toEpochMilliseconds() }) }
+        single {
+            VerboseDiagnosticMode(
+                get(named("verbose-diagnostic-storage")),
+                { Clock.System.now().toEpochMilliseconds() },
+            )
+        }
         single { DiagnosticSourceProvider(get(), get()) }
         single { DiagnosticReportGateway(get(), get(), get(), get()) }.onClose { it?.close() }
         single {
@@ -38,7 +43,10 @@ internal val diagnosticCoreModule =
                 currentScope = { sources.current()?.scope },
                 supported = { scope ->
                     config.getCurrentBackendUrl() == scope.serverOrigin &&
-                        config.getCurrentServerDescriptor()?.hasProtocolFeature(ServerProtocolFeature.DIAGNOSTIC_REPORTS_V1) == true
+                        config.getCurrentServerDescriptor()?.hasProtocolFeature(
+                            ServerProtocolFeature.DIAGNOSTIC_REPORTS_V1,
+                        ) ==
+                        true
                 },
                 nowMillis = { Clock.System.now().toEpochMilliseconds() },
                 ready = { sessions.hasValidSession() },

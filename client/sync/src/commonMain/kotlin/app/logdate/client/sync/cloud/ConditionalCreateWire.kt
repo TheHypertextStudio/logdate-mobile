@@ -37,7 +37,8 @@ private data class ConflictBody(
 
 internal suspend fun HttpResponse.readCreated(): Result<ConditionalCreateResult> {
     val body = decodeBody<CreatedBody>() ?: return unreadable()
-    return Result.success(ConditionalCreateResult.Created(body.serverVersion, Instant.fromEpochMilliseconds(body.uploadedAt)))
+    return Result
+        .success(ConditionalCreateResult.Created(body.serverVersion, Instant.fromEpochMilliseconds(body.uploadedAt)))
 }
 
 /**
@@ -88,7 +89,17 @@ private suspend inline fun <reified T> HttpResponse.decodeBody(): T? =
     }
 
 private fun <T> HttpResponse.unreadable(): Result<T> =
-    Result.failure(CloudApiException("PARSE_ERROR", "Unreadable response (HTTP ${status.value})", statusCode = status.value))
+    Result
+        .failure(
+            CloudApiException("PARSE_ERROR", "Unreadable response (HTTP ${status.value})", statusCode = status.value),
+        )
 
 private fun <T> HttpResponse.otherError(code: String): Result<T> =
-    Result.failure(CloudApiException(safeCloudErrorCode(code), "Request failed (HTTP ${status.value})", statusCode = status.value))
+    Result
+        .failure(
+            CloudApiException(
+                safeCloudErrorCode(code),
+                "Request failed (HTTP ${status.value})",
+                statusCode = status.value,
+            ),
+        )

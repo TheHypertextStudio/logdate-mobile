@@ -9,11 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "place",
-          "startsAt",
-          "endsAt"
-        ],
+        "required": ["place", "startsAt", "endsAt"],
         "properties": {
           "place": {
             "type": "ref",

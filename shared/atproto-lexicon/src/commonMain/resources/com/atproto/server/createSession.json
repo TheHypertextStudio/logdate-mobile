@@ -47,10 +47,7 @@
           }
         }
       },
-      "errors": [
-        { "name": "AccountTakedown" },
-        { "name": "AuthFactorTokenRequired" }
-      ]
+      "errors": [{ "name": "AccountTakedown" }, { "name": "AuthFactorTokenRequired" }]
     }
   }
 }

@@ -26,14 +26,19 @@ internal suspend fun awaitMediaReadinessHandoff(work: Flow<List<MediaReadinessWo
     var completed = false
     val snapshot =
         work.first { requests ->
-            val active = requests.filter { it.state == WorkInfo.State.RUNNING || (!it.state.isFinished && it.hasMobileDataConsent) }
+            val active =
+                requests.filter {
+                    it.state == WorkInfo.State.RUNNING || (!it.state.isFinished && it.hasMobileDataConsent)
+                }
             observed += active.map { it.id }
             if (active.isNotEmpty()) {
                 false
             } else {
                 completed = observed.isNotEmpty() &&
                     requests.none { !it.state.isFinished } &&
-                    observed.all { id -> requests.any { it.id == id && it.state == WorkInfo.State.SUCCEEDED && it.recoveredAllMedia } }
+                    observed.all { id ->
+                        requests.any { it.id == id && it.state == WorkInfo.State.SUCCEEDED && it.recoveredAllMedia }
+                    }
                 true
             }
         }

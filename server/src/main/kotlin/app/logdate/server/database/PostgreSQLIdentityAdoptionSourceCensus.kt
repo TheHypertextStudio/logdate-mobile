@@ -29,7 +29,8 @@ internal class PostgreSQLIdentityAdoptionSourceCensus(
         operation: IdentityAdoptionOperation,
         now: Instant,
     ): IdentityAdoptionSourceCensus? {
-        val repository = PostgreSQLIdentityAdoptionRepositoryInventory(source).readLocked(connection, operation, now) ?: return null
+        val repository =
+            PostgreSQLIdentityAdoptionRepositoryInventory(source).readLocked(connection, operation, now) ?: return null
         val sources =
             IdentityAdoptionSourceKind.entries.map { kind ->
                 summary(connection, operation, repository, kind, now) ?: return null
@@ -81,7 +82,10 @@ internal class PostgreSQLIdentityAdoptionSourceCensus(
                 expectedCount = page.count
                 present = page.present
             }
-            stagingCheck(page.count == expectedCount && page.present == present, IdentityAdoptionStagingFailure.SOURCE_CHANGED)
+            stagingCheck(
+                page.count == expectedCount && page.present == present,
+                IdentityAdoptionStagingFailure.SOURCE_CHANGED,
+            )
             for (item in page.items) {
                 hash.update(IdentityAdoptionSourceEvidence.item(kind, item))
                 count = Math.addExact(count, 1L)

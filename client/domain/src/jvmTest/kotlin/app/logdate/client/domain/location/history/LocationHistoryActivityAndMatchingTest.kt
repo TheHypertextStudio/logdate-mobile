@@ -33,12 +33,26 @@ class LocationHistoryActivityAndMatchingTest {
     fun rangeChoosesOneSourcePerDayWithoutLosingOtherDeviceDays() =
         runTest {
             val fixture = HistoryServiceTestFixture()
-            fixture.save("phoneYesterday", HistoryPayload.Observation(historyTestObservation("phoneYesterday", start - 2.hours)))
-            fixture.save("tabletYesterday", HistoryPayload.Observation(historyTestObservation("tabletYesterday", start - 1.hours, tablet)))
-            fixture.save("tabletToday", HistoryPayload.Observation(historyTestObservation("tabletToday", start + 2.hours, tablet)))
-            val snapshot = fixture.service.observeRange(LocalDate.parse("2026-09-28"), date, zone = TimeZone.UTC).first()
+            fixture
+                .save(
+                    "phoneYesterday",
+                    HistoryPayload.Observation(historyTestObservation("phoneYesterday", start - 2.hours)),
+                )
+            fixture
+                .save(
+                    "tabletYesterday",
+                    HistoryPayload.Observation(historyTestObservation("tabletYesterday", start - 1.hours, tablet)),
+                )
+            fixture
+                .save(
+                    "tabletToday",
+                    HistoryPayload.Observation(historyTestObservation("tabletToday", start + 2.hours, tablet)),
+                )
+            val snapshot =
+                fixture.service.observeRange(LocalDate.parse("2026-09-28"), date, zone = TimeZone.UTC).first()
             assertEquals(setOf("phoneYesterday", "tabletToday"), snapshot.items.flatMap { it.evidenceIds }.toSet())
-            val preferred = fixture.service.observeRange(LocalDate.parse("2026-09-28"), date, tablet, TimeZone.UTC).first()
+            val preferred =
+                fixture.service.observeRange(LocalDate.parse("2026-09-28"), date, tablet, TimeZone.UTC).first()
             assertEquals(setOf("tabletYesterday", "tabletToday"), preferred.items.flatMap { it.evidenceIds }.toSet())
         }
 
@@ -57,7 +71,11 @@ class LocationHistoryActivityAndMatchingTest {
         runTest {
             val fixture = HistoryServiceTestFixture()
             fixture.save("sample", HistoryPayload.Observation(historyTestObservation("sample", start + 1.hours)))
-            fixture.save("activity", HistoryPayload.Activity(historyTestActivity(start + 59.minutes, "IN_VEHICLE", "ENTER")))
+            fixture
+                .save(
+                    "activity",
+                    HistoryPayload.Activity(historyTestActivity(start + 59.minutes, "IN_VEHICLE", "ENTER")),
+                )
             assertEquals(TravelMode.VEHICLE, (fixture.snapshot().items.single() as JourneyLeg).mode)
         }
 
@@ -68,7 +86,16 @@ class LocationHistoryActivityAndMatchingTest {
                 HistoryServiceTestFixture(
                     activities =
                         listOf(
-                            ActivityHistoryItem("local", "owner", phone, start + 59.minutes, start + 1.hours, "ON_BICYCLE", "ENTER", "UTC"),
+                            ActivityHistoryItem(
+                                "local",
+                                "owner",
+                                phone,
+                                start + 59.minutes,
+                                start + 1.hours,
+                                "ON_BICYCLE",
+                                "ENTER",
+                                "UTC",
+                            ),
                         ),
                 )
             fixture.save("sample", HistoryPayload.Observation(historyTestObservation("sample", start + 1.hours)))
@@ -188,7 +215,8 @@ class LocationHistoryActivityAndMatchingTest {
             for (target in listOf("today", "yesterday")) {
                 for (mode in listOf("WALKING", "RUNNING")) {
                     val id = "$target-$mode"
-                    fixture.save(id, HistoryPayload.Correction(HistoryCorrection(id, target, HistoryField.ACTIVITY, mode)))
+                    fixture
+                        .save(id, HistoryPayload.Correction(HistoryCorrection(id, target, HistoryField.ACTIVITY, mode)))
                 }
             }
             assertEquals(

@@ -251,7 +251,9 @@ class AudioSyncFlowTest {
             assertTrue(result.errors.first().retryable)
 
             coVerify(exactly = 0) { syncMetadataService.settleIfCurrent(any(), any(), any(), any()) }
-            coVerify { syncMetadataService.incrementRetryIfCurrent(EntityType.NOTE, match { it.entityId == noteId.toString() }) }
+            coVerify {
+                syncMetadataService.incrementRetryIfCurrent(EntityType.NOTE, match { it.entityId == noteId.toString() })
+            }
         }
 
     // =======================================================================
@@ -267,8 +269,12 @@ class AudioSyncFlowTest {
                     id to
                         JournalNote.Audio(
                             uid = id,
-                            creationTimestamp = Instant.fromEpochMilliseconds(fixedTime.toEpochMilliseconds() + i * 60_000),
-                            lastUpdated = Instant.fromEpochMilliseconds(fixedTime.toEpochMilliseconds() + i * 60_000),
+                            creationTimestamp =
+                                Instant
+                                    .fromEpochMilliseconds(fixedTime.toEpochMilliseconds() + i * 60_000),
+                            lastUpdated =
+                                Instant
+                                    .fromEpochMilliseconds(fixedTime.toEpochMilliseconds() + i * 60_000),
                             mediaRef = "/storage/recording_$i.aac",
                             durationMs = (i * 1000).toLong(),
                         )
@@ -322,7 +328,8 @@ class AudioSyncFlowTest {
 
             // Do not claim delivery of missing local data.
             coVerify(exactly = 0) {
-                syncMetadataService.settleIfCurrent(EntityType.NOTE, match { it.entityId == noteId.toString() }, any(), any())
+                syncMetadataService
+                    .settleIfCurrent(EntityType.NOTE, match { it.entityId == noteId.toString() }, any(), any())
             }
 
             // Should not attempt any data transfer

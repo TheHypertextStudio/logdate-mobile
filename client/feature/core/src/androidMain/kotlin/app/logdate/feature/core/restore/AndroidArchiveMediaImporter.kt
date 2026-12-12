@@ -27,9 +27,11 @@ internal class AndroidArchiveMediaImporter(
     private val integrity: Map<String, ArchiveMediaIntegrity>?,
     private val publicationTickets: AndroidMediaPublicationTickets,
 ) : MediaImporter {
-    override suspend fun isAvailable(reference: String): Boolean = mediaManager.isRecoveredOriginal(reference, references)
+    override suspend fun isAvailable(reference: String): Boolean =
+        mediaManager.isRecoveredOriginal(reference, references)
 
-    override fun containsMedia(exportPath: String): Boolean = zipFile.getEntry(root + exportPath.trimStart('/'))?.isDirectory == false
+    override fun containsMedia(exportPath: String): Boolean =
+        zipFile.getEntry(root + exportPath.trimStart('/'))?.isDirectory == false
 
     override suspend fun importMedia(exportPath: String): String? {
         val normalizedPath = exportPath.trimStart('/')
@@ -127,7 +129,8 @@ internal class AndroidArchiveMediaImporter(
     ): String =
         Uri
             .fromFile(
-                ArchiveAudioFileStore(File(context.filesDir, "audio_notes"), context.cacheDir).import(sourceFile, fileName),
+                ArchiveAudioFileStore(File(context.filesDir, "audio_notes"), context.cacheDir)
+                    .import(sourceFile, fileName),
             ).toString()
 
     private fun detectMimeTypeFromBytes(file: File): String =

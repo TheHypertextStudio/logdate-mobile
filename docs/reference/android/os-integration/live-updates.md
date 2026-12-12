@@ -25,25 +25,25 @@ The person can turn promotion off per app in system settings. The notification t
 
 ## What the person sees
 
-| Work | Status bar chip | Expanded notification |
-| --- | --- | --- |
-| Voice recording | A microphone icon and the elapsed time | Elapsed time, with Pause and Stop |
-| Export | Percent complete, once known | Progress, then completion or a specific failure |
-| Restore | Percent complete, once known | Progress split into the restore's phases, then completion or a specific failure |
-| Sync | Percent of entries backed up, once known | Progress, then completion or a specific failure |
+| Work            | Status bar chip                          | Expanded notification                                                           |
+| --------------- | ---------------------------------------- | ------------------------------------------------------------------------------- |
+| Voice recording | A microphone icon and the elapsed time   | Elapsed time, with Pause and Stop                                               |
+| Export          | Percent complete, once known             | Progress, then completion or a specific failure                                 |
+| Restore         | Percent complete, once known             | Progress split into the restore's phases, then completion or a specific failure |
+| Sync            | Percent of entries backed up, once known | Progress, then completion or a specific failure                                 |
 
 When the work finishes or fails, the notification stops being a Live Update: the chip goes away and
 the notification drops into the shade's normal list, where the person can tap it or swipe it away.
 
-| The status bar chip | The promoted notification |
-| --- | --- |
+| The status bar chip                                                                                                                                      | The promoted notification                                                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![A microphone and elapsed-time chip in the status bar](../../../screenshots/android-os-integration/live-updates/recording-status-chip--phone-api37.png) | ![The recording notification at the top of the shade](../../../screenshots/android-os-integration/live-updates/recording-notification--phone-api37.png) |
 
 A restore in progress, on the same phone. The chip shows the percent done, and the bar is split into
 the restore's phases:
 
-| The status bar chip | The promoted notification |
-| --- | --- |
+| The status bar chip                                                                                                                                                  | The promoted notification                                                                                                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![A download icon and 52% chip in the status bar on the home screen](../../../screenshots/android-os-integration/live-updates/transfer-status-chip--phone-api37.png) | ![Restoring data, Restoring notes…, with a two-segment progress bar and Cancel, at the top of the shade](../../../screenshots/android-os-integration/live-updates/transfer-progress--phone-api37.png) |
 
 `transfer-finished--phone-api37.png` shows the finished and failed notifications that follow.

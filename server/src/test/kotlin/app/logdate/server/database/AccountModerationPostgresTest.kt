@@ -36,7 +36,8 @@ class AccountModerationPostgresTest {
             }
         }
 
-    private fun account(name: String) = Account(id = Uuid.random(), username = name, displayName = name, createdAt = Clock.System.now())
+    private fun account(name: String) =
+        Account(id = Uuid.random(), username = name, displayName = name, createdAt = Clock.System.now())
 
     @Test
     fun `moderation is stored read back and cleared`() =

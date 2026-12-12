@@ -58,7 +58,9 @@ class WatchStateMirror(
                 Publication(enabled, state, shared, posted)
             }.distinctUntilChanged()
                 .collect { publication ->
-                    peerStates.documents(PeerRole.PHONE).first().forEach { (node, document) -> adoptPhonePreferences(node, document) }
+                    peerStates.documents(PeerRole.PHONE).first().forEach { (node, document) ->
+                        adoptPhonePreferences(node, document)
+                    }
                     publish(publication)
                     if (publication.enabled != advertised) {
                         if (updateCapability(publication.enabled)) advertised = publication.enabled
@@ -68,7 +70,9 @@ class WatchStateMirror(
 
     /** Reads the phone's document, for a change made while this watch's app was not running. */
     suspend fun catchUpWithPhone() {
-        channel.peerDocuments().forEach { peer -> onPhoneDocument(peer.nodeId, localNodeId = null, decoded = peer.decoded) }
+        channel.peerDocuments().forEach { peer ->
+            onPhoneDocument(peer.nodeId, localNodeId = null, decoded = peer.decoded)
+        }
     }
 
     suspend fun onPhoneDocument(
@@ -105,7 +109,8 @@ class WatchStateMirror(
                 lastReminderAt = publication.posted,
             )
         if (!channel.publish(document)) {
-            Napier.e("Could not publish this watch's state; the phone sees the old one until the next change or restart")
+            Napier
+                .e("Could not publish this watch's state; the phone sees the old one until the next change or restart")
         }
     }
 

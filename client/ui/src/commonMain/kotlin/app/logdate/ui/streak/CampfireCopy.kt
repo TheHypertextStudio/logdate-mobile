@@ -57,7 +57,11 @@ fun campfireSupportingLine(presentation: CampfirePresentation): String =
 
         CampfirePhase.BURNING -> {
             if (presentation.loggedToday) {
-                pluralStringResource(Res.plurals.campfire_burning_supporting, presentation.runDays, presentation.runDays)
+                pluralStringResource(
+                    Res.plurals.campfire_burning_supporting,
+                    presentation.runDays,
+                    presentation.runDays,
+                )
             } else {
                 stringResource(Res.string.campfire_waiting_supporting, presentation.runDays + 1)
             }

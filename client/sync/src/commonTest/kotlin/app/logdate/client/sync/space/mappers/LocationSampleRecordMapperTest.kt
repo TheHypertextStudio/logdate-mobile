@@ -85,8 +85,14 @@ class LocationSampleRecordMapperTest {
         val transition = (record.getValue("transitions") as JsonArray).single().jsonObject
         assertEquals("inVehicle", transition["activity"]?.jsonPrimitive?.content)
         assertEquals("enter", transition["transition"]?.jsonPrimitive?.content)
-        assertEquals(listOf("deleted-sample"), (record.getValue("deletedSampleIds") as JsonArray).map { it.jsonPrimitive.content })
-        assertEquals(listOf("deleted-change"), (record.getValue("deletedTransitionIds") as JsonArray).map { it.jsonPrimitive.content })
+        assertEquals(
+            listOf("deleted-sample"),
+            (record.getValue("deletedSampleIds") as JsonArray).map { it.jsonPrimitive.content },
+        )
+        assertEquals(
+            listOf("deleted-change"),
+            (record.getValue("deletedTransitionIds") as JsonArray).map { it.jsonPrimitive.content },
+        )
     }
 
     @Test
@@ -188,7 +194,8 @@ class LocationSampleRecordMapperTest {
             mapper.fromRecord(
                 mapper.rkeyOf(part()),
                 JsonObject(
-                    record + ("samples" to JsonArray(listOf(JsonObject(point + ("activity" to JsonPrimitive("flying")))))),
+                    record +
+                        ("samples" to JsonArray(listOf(JsonObject(point + ("activity" to JsonPrimitive("flying")))))),
                 ),
             )
         }
@@ -210,7 +217,8 @@ class LocationSampleRecordMapperTest {
                     speedMetersPerSecond = 0f,
                     bearingDegrees = 0f,
                 ),
-                sampleAt(3).copy(id = "d", timeZoneId = "Asia/Kathmandu", bearingDegrees = 359.99f, accuracyMeters = 65_000.5f),
+                sampleAt(3)
+                    .copy(id = "d", timeZoneId = "Asia/Kathmandu", bearingDegrees = 359.99f, accuracyMeters = 65_000.5f),
             ).sortedWith(compareBy({ it.timestamp }, { it.id }))
         val value = part(edges, emptyList(), emptyList(), emptyList())
 
@@ -219,7 +227,8 @@ class LocationSampleRecordMapperTest {
 
     @Test
     fun `measurements are kept at the precision of the record`() {
-        val precise = sampleAt(0).copy(accuracyMeters = 3.14159f, speedMetersPerSecond = 0.004f, bearingDegrees = 359.996f)
+        val precise =
+            sampleAt(0).copy(accuracyMeters = 3.14159f, speedMetersPerSecond = 0.004f, bearingDegrees = 359.996f)
 
         val read = mapper.roundTrip(part(listOf(precise), emptyList(), emptyList(), emptyList())).observations.single()
 
@@ -234,7 +243,9 @@ class LocationSampleRecordMapperTest {
         conversionVectors("centimeters").filter { it.floatExact() }.forEach { case ->
             val value =
                 part(
-                    listOf(sample.copy(accuracyMeters = case.input.toFloat(), speedMetersPerSecond = case.input.toFloat())),
+                    listOf(
+                        sample.copy(accuracyMeters = case.input.toFloat(), speedMetersPerSecond = case.input.toFloat()),
+                    ),
                     emptyList(),
                     emptyList(),
                     emptyList(),
@@ -253,7 +264,8 @@ class LocationSampleRecordMapperTest {
     @Test
     fun `bearing converts as the shared vectors say`() {
         conversionVectors("bearing").filter { it.floatExact() }.forEach { case ->
-            val value = part(listOf(sample.copy(bearingDegrees = case.input.toFloat())), emptyList(), emptyList(), emptyList())
+            val value =
+                part(listOf(sample.copy(bearingDegrees = case.input.toFloat())), emptyList(), emptyList(), emptyList())
             val expected = case.expected
             if (expected == null) {
                 assertFailsWith<SpaceRecordMappingException>("$case") { mapper.toRecord(value) }
@@ -280,8 +292,12 @@ class LocationSampleRecordMapperTest {
         val rkey = mapper.rkeyOf(part())
 
         assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord("2026-10-19t15:$TEST_DEVICE", record) }
-        assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord(rkey, record.with("startsAt", "2026-10-19T14:30:00Z")) }
-        assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord(rkey, record.with("\$type", "app.logdate.place.visit")) }
+        assertFailsWith<SpaceRecordMappingException> {
+            mapper.fromRecord(rkey, record.with("startsAt", "2026-10-19T14:30:00Z"))
+        }
+        assertFailsWith<SpaceRecordMappingException> {
+            mapper.fromRecord(rkey, record.with("\$type", "app.logdate.place.visit"))
+        }
         assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord(rkey, record.with("device", "Phone")) }
         signedIn = null
         assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord(rkey, record) }
@@ -291,7 +307,9 @@ class LocationSampleRecordMapperTest {
     fun `a device id that can't be part of a key is refused`() {
         assertFailsWith<SpaceRecordMappingException> { LocationSampleRecordMapper.rkey("Phone", TEST_HOUR) }
         assertFailsWith<SpaceRecordMappingException> { LocationSampleRecordMapper.rkey("a:b", TEST_HOUR) }
-        assertFailsWith<SpaceRecordMappingException> { LocationSampleRecordMapper.rkey("device", TEST_HOUR + 5.minutes) }
+        assertFailsWith<SpaceRecordMappingException> {
+            LocationSampleRecordMapper.rkey("device", TEST_HOUR + 5.minutes)
+        }
         assertFailsWith<SpaceRecordMappingException> { LocationSampleRecordMapper.rkey("device", TEST_HOUR, part = 0) }
         assertTrue(LocationSampleRecordMapper.rkey("device", TEST_HOUR + 1.hours).endsWith("15:device"))
     }

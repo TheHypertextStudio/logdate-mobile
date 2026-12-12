@@ -48,7 +48,11 @@ class ReminderPreferencesTest {
     @Test fun explicitPhoneChoiceSurvivesRecreationWithoutChangingPlaces() =
         runTest {
             assertTrue(preferences.setEnabled(true))
-            val reopened = ReminderPreferences(DefaultWatchPreferencesRepository(StampedPreferenceStore(storage, PeerRole.PHONE)), flags)
+            val reopened =
+                ReminderPreferences(
+                    DefaultWatchPreferencesRepository(StampedPreferenceStore(storage, PeerRole.PHONE)),
+                    flags,
+                )
             assertTrue(reopened.observe().first().enabled)
             assertFalse(shared.get(SharedPreferenceKey.CapturePlaces))
             assertEquals(setOf(SharedPreferenceKey.RemindersEnabled.name), store.snapshot().keys)
@@ -88,7 +92,11 @@ class ReminderPreferencesTest {
                         error("Disk unavailable")
                     }
                 }
-            val preference = ReminderPreferences(DefaultWatchPreferencesRepository(StampedPreferenceStore(failing, PeerRole.PHONE)), flags)
+            val preference =
+                ReminderPreferences(
+                    DefaultWatchPreferencesRepository(StampedPreferenceStore(failing, PeerRole.PHONE)),
+                    flags,
+                )
             assertFailsWith<IllegalStateException> { preference.setEnabled(true) }
             assertFalse(shared.get(SharedPreferenceKey.RemindersEnabled))
         }
@@ -109,7 +117,11 @@ class ReminderPreferencesTest {
                         value: String,
                     ) = Unit
                 }
-            val preference = ReminderPreferences(DefaultWatchPreferencesRepository(StampedPreferenceStore(dropping, PeerRole.PHONE)), flags)
+            val preference =
+                ReminderPreferences(
+                    DefaultWatchPreferencesRepository(StampedPreferenceStore(dropping, PeerRole.PHONE)),
+                    flags,
+                )
             assertFalse(preference.setEnabled(true))
             assertFalse(preference.setEnabled(false))
             assertFalse(preference.setPlacesEnabled(true))

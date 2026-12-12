@@ -27,7 +27,8 @@ class LocalDraftCustodySafetyTest {
             val ready = CompletableDeferred<Unit>()
             val draft = custodyDraft("Pending on persisted server")
             f.seedAnonymous(draft)
-            f.metadata.pending += PendingUpload(draft.id.toString(), PendingOperation.UPDATE, scope = UploadScope("owner-a", SERVER_B))
+            f.metadata.pending +=
+                PendingUpload(draft.id.toString(), PendingOperation.UPDATE, scope = UploadScope("owner-a", SERVER_B))
             val read = async { f.repository(configurationReady = { ready.await() }).getAllDraftsForSync() }
             runCurrent()
             assertFalse(read.isCompleted)
@@ -71,7 +72,8 @@ class LocalDraftCustodySafetyTest {
             f.seedAnonymous(draft)
             f.metadata.pending += PendingUpload(draft.id.toString(), PendingOperation.UPDATE, scope = f.scope)
             f.signIn()
-            f.storage.afterWrite = { key -> if (key.startsWith("editor_drafts_scope_")) f.config.updateBackendUrl(SERVER_B) }
+            f.storage.afterWrite =
+                { key -> if (key.startsWith("editor_drafts_scope_")) f.config.updateBackendUrl(SERVER_B) }
             assertFailsWith<IllegalStateException> { f.repository().getAllDraftsForSync() }
             f.storage.afterWrite = {}
             assertTrue(f.repository().hasUnclaimedDraft(draft.id))
@@ -205,7 +207,10 @@ class LocalDraftCustodySafetyTest {
             f.seedAnonymous(draft)
             f.metadata.pending += PendingUpload(draft.id.toString(), PendingOperation.UPDATE, scope = f.scope)
             f.storage.afterWrite = { key ->
-                if (key.startsWith("editor_drafts_scope_")) throw kotlinx.coroutines.CancellationException("Synthetic cancellation")
+                if (key.startsWith("editor_drafts_scope_")) {
+                    throw kotlinx.coroutines
+                        .CancellationException("Synthetic cancellation")
+                }
             }
             assertFailsWith<kotlinx.coroutines.CancellationException> { f.repository().getAllDraftsForSync() }
             f.storage.afterWrite = {}

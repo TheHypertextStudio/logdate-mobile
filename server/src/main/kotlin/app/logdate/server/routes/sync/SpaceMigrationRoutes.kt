@@ -65,7 +65,10 @@ internal fun Route.spaceMigrationRoutes(
         post("/begin", SpaceMigrationDocs.begin) {
             val accountId = call.moveCaller(tokenService, newMoves) ?: return@post
             val request = call.migrationBody<SpaceMigrationRequest>() ?: return@post
-            call.respondOutcome(metrics.timed("space_migration.begin") { service.begin(accountId, request.migrationId) })
+            call
+                .respondOutcome(
+                    metrics.timed("space_migration.begin") { service.begin(accountId, request.migrationId) },
+                )
         }
         post("/hold", SpaceMigrationDocs.hold) {
             val accountId = call.moveOrSwitchBackCaller(tokenService, service, newMoves) ?: return@post
@@ -142,7 +145,10 @@ private suspend fun ApplicationCall.registerMedia(
     val slot = transfers.tryStreamedUpload()
     if (slot == null) {
         response.header(HttpHeaders.RetryAfter, COPY_BUSY_RETRY_AFTER_SECONDS.toString())
-        return respond(HttpStatusCode.ServiceUnavailable, error("SERVER_BUSY", "The server is copying as many files as it can; try again"))
+        return respond(
+            HttpStatusCode.ServiceUnavailable,
+            error("SERVER_BUSY", "The server is copying as many files as it can; try again"),
+        )
     }
     try {
         respondOutcome(copier.copy(accountId, SpaceRef.personal(did).uri, requiredPathParam("mediaId"), migration))
@@ -195,11 +201,21 @@ private suspend inline fun <reified T : Any> ApplicationCall.respondOutcome(outc
         }
 
         is SpaceMigrationResult.Refused -> {
-            val status = if (outcome.code == LegacyMediaCopier.MEDIA_NOT_FOUND) HttpStatusCode.NotFound else HttpStatusCode.Conflict
+            val status =
+                if (outcome.code ==
+                    LegacyMediaCopier.MEDIA_NOT_FOUND
+                ) {
+                    HttpStatusCode.NotFound
+                } else {
+                    HttpStatusCode.Conflict
+                }
             respond(status, error(outcome.code, outcome.message))
         }
     }
 }
 
 private suspend fun ApplicationCall.respondDisabled() =
-    respond(HttpStatusCode.NotFound, error("FEATURE_DISABLED", "Moving journals into personal spaces isn't turned on for this server"))
+    respond(
+        HttpStatusCode.NotFound,
+        error("FEATURE_DISABLED", "Moving journals into personal spaces isn't turned on for this server"),
+    )

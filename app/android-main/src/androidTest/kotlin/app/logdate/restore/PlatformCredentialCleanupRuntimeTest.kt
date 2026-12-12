@@ -53,7 +53,8 @@ class PlatformCredentialCleanupRuntimeTest {
             val account = Account("synthetic", "${context.packageName}.account")
             every { platform.getAccountsByType(account.type) } returns arrayOf(account)
             every { platform.getUserData(account, AndroidAccountManager.KEY_USERNAME) } returns "synthetic"
-            every { platform.getUserData(account, AndroidAccountManager.KEY_BACKEND_URL) } returns "https://cleanup.example"
+            every { platform.getUserData(account, AndroidAccountManager.KEY_BACKEND_URL) } returns
+                "https://cleanup.example"
             every { platform.removeAccountExplicitly(account) } returns true
             val manager = AndroidAccountManager(context, platform)
             assertTrue(manager.removeAccountIfSignedOut("synthetic", "https://cleanup.example") { false }.isSuccess)

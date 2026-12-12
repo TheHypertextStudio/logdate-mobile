@@ -7,5 +7,6 @@ package app.logdate.client.device
  * version is reported as unavailable instead of filled in with values that were never read.
  */
 class DesktopAppInfoProvider : AppInfoProvider {
-    override fun getAppInfo(): AppInfo = throw AppInfoRetrievalException("Desktop builds do not report a version and build number")
+    override fun getAppInfo(): AppInfo =
+        throw AppInfoRetrievalException("Desktop builds do not report a version and build number")
 }

@@ -46,7 +46,10 @@ class SettingsRowSelectionTest {
             val center = pixels[pixels.width / 2, pixels.height / 2]
             assertTrue(center.isClose(selectedColor), "the selected row is filled with secondaryContainer, not $center")
             val corner = pixels[1, 1]
-            assertFalse(corner.isClose(selectedColor), "the selected row's corner is rounded, so the backdrop shows through")
+            assertFalse(
+                corner.isClose(selectedColor),
+                "the selected row's corner is rounded, so the backdrop shows through",
+            )
         }
 
     @Test
@@ -56,7 +59,11 @@ class SettingsRowSelectionTest {
                 LogDateTheme(dynamicColor = false, darkTheme = false) {
                     Box(Modifier.fillMaxSize()) {
                         Box(Modifier.width(320.dp).background(Color.Magenta).testTag("row")) {
-                            SettingsNavigationItem(title = "Privacy & Security", description = "Data protection", onClick = {})
+                            SettingsNavigationItem(
+                                title = "Privacy & Security",
+                                description = "Data protection",
+                                onClick = {},
+                            )
                         }
                     }
                 }

@@ -37,7 +37,11 @@ internal class LegacyComparison(
                 )
             }
             val notOnServer = local - remote - check.waitingCreates().map { it.lowercase() }.toSet()
-            if (notOnServer.isNotEmpty()) throw MigrationMismatchException(JournalMoveProblem.NotOnServer(check.dataKind, notOnServer.size))
+            if (notOnServer.isNotEmpty()) {
+                throw MigrationMismatchException(
+                    JournalMoveProblem.NotOnServer(check.dataKind, notOnServer.size),
+                )
+            }
         }
     }
 }

@@ -31,12 +31,17 @@ internal object NativeArchive3EditorDrafts {
                 name == "editor_drafts" || name == "editor_drafts_anonymous" || name.startsWith("editor_drafts_scope_") -> {
                     check(value is String)
                     val state = ArchiveDraftStorageState.decode(Json, value)
-                    check(state.custodyCopies.isEmpty() && state.pendingMutations.isEmpty() && state.localDeletionIds.isEmpty()) {
+                    check(
+                        state.custodyCopies.isEmpty() && state.pendingMutations.isEmpty() &&
+                            state.localDeletionIds.isEmpty(),
+                    ) {
                         "Editor draft custody is not yet portable"
                     }
                     if (name == "editor_drafts" && legacyOwner != null && legacyOwner != selectedOwner) {
                         check(state.drafts.isEmpty()) { "A different owner has legacy editor drafts" }
-                    } else if ((name == selectedScope && ownerBound) || name in setOf("editor_drafts", "editor_drafts_anonymous")) {
+                    } else if ((name == selectedScope && ownerBound) ||
+                        name in setOf("editor_drafts", "editor_drafts_anonymous")
+                    ) {
                         selected += state.drafts
                     } else {
                         check(state.drafts.isEmpty()) { "A different owner has editor drafts" }
@@ -49,7 +54,11 @@ internal object NativeArchive3EditorDrafts {
             }
         }
         val byId = selected.groupBy { it.id }
-        check(byId.values.all { versions -> versions.distinct().size == 1 }) { "Conflicting editor drafts share one identity" }
+        check(
+            byId.values.all { versions ->
+                versions.distinct().size == 1
+            },
+        ) { "Conflicting editor drafts share one identity" }
         return byId.values.map { it.first() }
     }
 }

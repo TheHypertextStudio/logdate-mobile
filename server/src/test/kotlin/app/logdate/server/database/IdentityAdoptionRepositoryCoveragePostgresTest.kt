@@ -299,31 +299,61 @@ class IdentityAdoptionRepositoryCoveragePostgresTest {
             val request =
                 IdentityAdoptionGenericRequest(
                     IdentityAdoptionSourceReference(IdentityAdoptionSourceKind.REPO_BLOCK, listOf(cid)),
-                    HexFormat.of().formatHex(IdentityAdoptionSourceEvidence.item(IdentityAdoptionSourceKind.REPO_BLOCK, item)),
+                    HexFormat
+                        .of()
+                        .formatHex(IdentityAdoptionSourceEvidence.item(IdentityAdoptionSourceKind.REPO_BLOCK, item)),
                     target,
                     genericSealed(target),
                     emptyList(),
-                    IdentityAdoptionSourceRecordKey(if (logicalKey == "first") firstCollection else secondCollection, logicalKey),
+                    IdentityAdoptionSourceRecordKey(
+                        if (logicalKey == "first") firstCollection else secondCollection,
+                        logicalKey,
+                    ),
                 )
             val ticket =
                 assertNotNull(
-                    auth.actions.issue(held, IdentityAdoptionAction.STAGE_RECORDS, genericRequestDigest(request), auth.clock.now()),
+                    auth.actions
+                        .issue(
+                            held,
+                            IdentityAdoptionAction.STAGE_RECORDS,
+                            genericRequestDigest(request),
+                            auth.clock.now(),
+                        ),
                 )
             val staging = PostgreSQLIdentityAdoptionGenericStaging(auth.source)
             val copy =
                 assertNotNull(
-                    staging.put(held, ticket, auth.actionSignature(ticket, held), request, Long.MAX_VALUE, auth.clock.now()),
+                    staging
+                        .put(
+                            held,
+                            ticket,
+                            auth.actionSignature(ticket, held),
+                            request,
+                            Long.MAX_VALUE,
+                            auth.clock.now(),
+                        ),
                 )
             val read =
                 assertNotNull(
-                    auth.actions.issue(held, IdentityAdoptionAction.READ_STAGED, genericReadDigest(request), auth.clock.now()),
+                    auth.actions
+                        .issue(held, IdentityAdoptionAction.READ_STAGED, genericReadDigest(request), auth.clock.now()),
                 )
             assertEquals(copy, staging.read(held, read, auth.actionSignature(read, held), request, auth.clock.now()))
             val replay =
                 assertNotNull(
-                    auth.actions.issue(held, IdentityAdoptionAction.STAGE_RECORDS, genericRequestDigest(request), auth.clock.now()),
+                    auth.actions
+                        .issue(
+                            held,
+                            IdentityAdoptionAction.STAGE_RECORDS,
+                            genericRequestDigest(request),
+                            auth.clock.now(),
+                        ),
                 )
-            assertEquals(copy, staging.put(held, replay, auth.actionSignature(replay, held), request, Long.MAX_VALUE, auth.clock.now()))
+            assertEquals(
+                copy,
+                staging
+                    .put(held, replay, auth.actionSignature(replay, held), request, Long.MAX_VALUE, auth.clock.now()),
+            )
             return copy
         }
 
@@ -378,7 +408,14 @@ class IdentityAdoptionRepositoryCoveragePostgresTest {
                         )
                     assertNotNull(
                         PostgreSQLIdentityAdoptionMappings(auth.source)
-                            .put(held, ticket, auth.actionSignature(ticket, held), request, Long.MAX_VALUE, auth.clock.now()),
+                            .put(
+                                held,
+                                ticket,
+                                auth.actionSignature(ticket, held),
+                                request,
+                                Long.MAX_VALUE,
+                                auth.clock.now(),
+                            ),
                     )
                 }
             }

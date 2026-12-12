@@ -72,17 +72,21 @@ class ArchiveInteropFixtureTest : ArchiveExportFixture() {
                             updatedAt = updated,
                         ),
                 )
-            val video = videoNote.copy(uid = id(6), creationTimestamp = at, lastUpdated = updated, durationMs = 12_345, caption = "")
+            val video =
+                videoNote
+                    .copy(uid = id(6), creationTimestamp = at, lastUpdated = updated, durationMs = 12_345, caption = "")
             journalsRepository.testJournals = listOf(first, second)
             journalsRepository.testDrafts = emptyList()
             notesRepository.testNotes = listOf(text, image, audio, video)
-            notesRepository.notesByJournal = mapOf(first.id to listOf(text, image, audio), second.id to listOf(text, video))
+            notesRepository.notesByJournal =
+                mapOf(first.id to listOf(text, image, audio), second.id to listOf(text, video))
             profileRepository.profile = LogDateProfile()
             placesRepository.places = emptyList()
             locationRepository.entries = emptyList()
             val png =
                 assertNotNull(
-                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMIyFvwHwAEzgJeJi9oeAAAAABJRU5ErkJggg==".decodeBase64(),
+                    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMIyFvwHwAEzgJeJi9oeAAAAABJRU5ErkJggg=="
+                        .decodeBase64(),
                 ).toByteArray()
             val wav = silentWav()
             val archive = InMemoryArchiveContainer()
@@ -91,12 +95,16 @@ class ArchiveInteropFixtureTest : ArchiveExportFixture() {
                     .export(ArchiveExportOptions(), archive)
                     .toList()
             assertIs<ArchiveExportProgress.Completed>(progress.last())
-            val manifest = ArchiveJson.document.decodeFromString(ArchiveManifest.serializer(), archive.text("manifest.json"))
+            val manifest =
+                ArchiveJson.document.decodeFromString(ArchiveManifest.serializer(), archive.text("manifest.json"))
             assertEquals(ExportSchemaVersion.V2_1, manifest.schemaVersion)
             assertEquals(2, manifest.counts.journals)
             assertEquals(4, manifest.counts.notes)
             assertEquals(2, manifest.counts.media)
-            assertFalse(manifest.scope.complete, "An omitted video and unsupported categories cannot claim complete system transfer")
+            assertFalse(
+                manifest.scope.complete,
+                "An omitted video and unsupported categories cannot claim complete system transfer",
+            )
             val registry = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
             assertEquals(
                 emptyList(),
@@ -114,7 +122,11 @@ class ArchiveInteropFixtureTest : ArchiveExportFixture() {
                         listOf(archive.text(content.path.value))
                     }
                 records.forEach { record ->
-                    assertEquals(emptyList(), schema.validate(record, InputFormat.JSON).map { it.message }, content.path.value)
+                    assertEquals(
+                        emptyList(),
+                        schema.validate(record, InputFormat.JSON).map { it.message },
+                        content.path.value,
+                    )
                 }
             }
             val checksums = assertNotNull(ChecksumFile.parse(archive.text("SHA256SUMS")))
@@ -130,7 +142,10 @@ class ArchiveInteropFixtureTest : ArchiveExportFixture() {
                     path,
                 )
             }
-            val notes = ArchiveJson.document.decodeFromString(ArchiveNoteFile.serializer(), archive.text("data/notes.json")).notes
+            val notes =
+                ArchiveJson.document
+                    .decodeFromString(ArchiveNoteFile.serializer(), archive.text("data/notes.json"))
+                    .notes
             assertEquals("", notes.single { it.id == image.uid.toString() }.caption)
             assertEquals(null, notes.single { it.id == text.uid.toString() }.caption)
             assertEquals(audio.transcription, notes.single { it.id == audio.uid.toString() }.transcription)
@@ -144,7 +159,10 @@ class ArchiveInteropFixtureTest : ArchiveExportFixture() {
                     ?.place
                     ?.id,
             )
-            assertEquals(setOf(first.id.toString(), second.id.toString()), notes.single { it.id == text.uid.toString() }.journalIds.toSet())
+            assertEquals(
+                setOf(first.id.toString(), second.id.toString()),
+                notes.single { it.id == text.uid.toString() }.journalIds.toSet(),
+            )
             assertTrue(archive.paths.filter { it.startsWith("media/") }.any { it.endsWith(".wav") })
             System.getenv("LOGDATE_ARCHIVE_INTEROP_OUTPUT")?.let { output ->
                 val root = Path.of(output)

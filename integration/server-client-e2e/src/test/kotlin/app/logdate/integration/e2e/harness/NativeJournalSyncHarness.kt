@@ -88,7 +88,8 @@ object NativeJournalSyncHarness {
             val control = Path.of(args.first())
             Files.createDirectories(control)
             withServerClientHarness {
-                val account = apiClient.createAccountWithSyntheticPasskey("turnkey_${Random.nextInt(100000, 999999)}").data
+                val account =
+                    apiClient.createAccountWithSyntheticPasskey("turnkey_${Random.nextInt(100000, 999999)}").data
                 val token = account.tokens.accessToken
                 val identityKey = ByteArray(32) { it.toByte() }
                 val mediaKey = ByteArray(32) { (it + 32).toByte() }
@@ -112,10 +113,17 @@ object NativeJournalSyncHarness {
                         .unlockOrProvision(baseUrl, account.account.id.toString(), token, credential, secret, true)
                 check(status == AccountKeyUnlockStatus.UNLOCKED) { "Encrypted-envelope provisioning is unavailable" }
                 val envelope = envelopeApi.fetch(baseUrl, token, credential).getOrThrow()!!
-                val cipher = SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto)
+                val cipher =
+                    SyncPayloadCipher(
+                        ContentEncryptionService(identity, KeyDerivation(crypto), crypto),
+                        identity,
+                        crypto,
+                    )
                 val content = DefaultCloudContentDataSource(apiClient, cipher)
                 val now = Clock.System.now()
-                val initial = JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = "Existing Android journal entry")
+                val initial =
+                    JournalNote
+                        .Text(creationTimestamp = now, lastUpdated = now, content = "Existing Android journal entry")
                 content.uploadNote(token, initial).getOrThrow()
                 val bitmap = BufferedImage(256, 256, BufferedImage.TYPE_INT_RGB)
                 val pixels = Random(42)
@@ -134,7 +142,9 @@ object NativeJournalSyncHarness {
                         .encrypt(Buffer().apply { write(photo) })
                         .buffered()
                         .use { it.readByteArray() }
-                val photoEntry = JournalNote.Image(creationTimestamp = now, lastUpdated = now, mediaRef = "", caption = "Kotlin photo")
+                val photoEntry =
+                    JournalNote
+                        .Image(creationTimestamp = now, lastUpdated = now, mediaRef = "", caption = "Kotlin photo")
                 val upload =
                     apiClient
                         .uploadMedia(
@@ -322,7 +332,9 @@ object NativeJournalSyncHarness {
                         contentType(ContentType.Application.Json)
                         setBody(historyJson.encodeToString(LocationHistoryBatchRequest(historyUploads)))
                     }
-                check(historySeedResp.status.isSuccess()) { "Failed to seed encrypted location history (${historySeedResp.status})" }
+                check(historySeedResp.status.isSuccess()) {
+                    "Failed to seed encrypted location history (${historySeedResp.status})"
+                }
                 val fixture =
                     buildJsonObject {
                         put("owner", account.account.id.toString())
@@ -334,7 +346,10 @@ object NativeJournalSyncHarness {
                         put("envelope", envelope)
                         put("audio", audioEntry.uid.toString())
                         put("photo", photoEntry.uid.toString())
-                        put("photoHash", Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256").digest(photo)))
+                        put(
+                            "photoHash",
+                            Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256").digest(photo)),
+                        )
                         put("placeId", historyPlaceId)
                         put("placeTimestampMs", historyBaseTs.toEpochMilliseconds())
                     }.toString().toByteArray()
@@ -351,7 +366,8 @@ object NativeJournalSyncHarness {
                     suspend fun inspectRecordings(): List<JournalNote.Audio> {
                         val downloaded = content.getContentChanges(token, Instant.fromEpochMilliseconds(0)).getOrThrow()
                         check(downloaded.unreadable.isEmpty()) { "Kotlin could not decrypt native records" }
-                        val recordings = downloaded.changes.filterIsInstance<JournalNote.Audio>().filter { it.uid != audioEntry.uid }
+                        val recordings =
+                            downloaded.changes.filterIsInstance<JournalNote.Audio>().filter { it.uid != audioEntry.uid }
                         val snapshot =
                             buildJsonArray {
                                 recordings.forEach { note ->
@@ -388,12 +404,18 @@ object NativeJournalSyncHarness {
                                 content
                                     .updateNote(
                                         token,
-                                        initial.copy(content = "Concurrent Android edit $round", lastUpdated = Clock.System.now()),
+                                        initial
+                                            .copy(
+                                                content = "Concurrent Android edit $round",
+                                                lastUpdated = Clock.System.now(),
+                                            ),
                                     ).getOrThrow()
                                 Files.writeString(control.resolve("phone-edited-$round"), "done")
                             }
                         }
-                        if (Files.exists(control.resolve("old-audio-edit")) && !Files.exists(control.resolve("old-audio-edited"))) {
+                        if (Files.exists(control.resolve("old-audio-edit")) &&
+                            !Files.exists(control.resolve("old-audio-edited"))
+                        ) {
                             val currentAudio =
                                 content
                                     .getContentChanges(token, Instant.fromEpochMilliseconds(0))
@@ -416,7 +438,8 @@ object NativeJournalSyncHarness {
                     }
                     check(Files.exists(control.resolve("complete"))) { "Mac verification did not finish" }
                     if (interactive) {
-                        val recorded = inspectRecordings().filter { it.transcript?.status == TranscriptDocumentStatus.FINAL }
+                        val recorded =
+                            inspectRecordings().filter { it.transcript?.status == TranscriptDocumentStatus.FINAL }
                         check(recorded.any { it.transcript?.plainText?.contains("garden", ignoreCase = true) == true }) {
                             "A native recording with automatically generated speech did not reach the server"
                         }
@@ -430,7 +453,9 @@ object NativeJournalSyncHarness {
                                     .getOrThrow()
                                     .changes
                                     .single { it.id == note.uid.toString() }
-                            check(opaque.transcript.orEmpty().startsWith("LDSE2:")) { "Transcript did not use encrypted sync" }
+                            check(opaque.transcript.orEmpty().startsWith("LDSE2:")) {
+                                "Transcript did not use encrypted sync"
+                            }
                         }
                         Files.writeString(
                             control.resolve("verified"),
@@ -451,14 +476,17 @@ object NativeJournalSyncHarness {
                     }
                     check(devices.single().name == "Fixture Mac renamed" && devices.single().appVersion == "0.1.1")
                     val macEnvelope = Files.readAllBytes(control.resolve("mac-envelope"))
-                    val restored = AccountKeyEnvelopeCipher(crypto).open(account.account.id.toString(), credential, secret, macEnvelope)
+                    val restored =
+                        AccountKeyEnvelopeCipher(crypto)
+                            .open(account.account.id.toString(), credential, secret, macEnvelope)
                     check(restored.identity.contentEquals(identityKey) && restored.media.contentEquals(mediaKey))
                     val downloaded = content.getContentChanges(token, Instant.fromEpochMilliseconds(0)).getOrThrow()
                     check(downloaded.unreadable.isEmpty()) { "Kotlin could not decrypt a Mac edit" }
                     val notes = downloaded.changes.filterIsInstance<JournalNote.Text>()
                     check(notes.any { it.uid == initial.uid && it.content == "Kept Mac draft" })
                     check(notes.any { it.content == "New offline Mac entry" })
-                    val roundTripAudio = downloaded.changes.filterIsInstance<JournalNote.Audio>().single { it.uid == audioEntry.uid }
+                    val roundTripAudio =
+                        downloaded.changes.filterIsInstance<JournalNote.Audio>().single { it.uid == audioEntry.uid }
                     check(roundTripAudio.transcript?.plainText == "Swift café 🌎 transcript")
                     check(roundTripAudio.transcript?.engine?.name == "swift-fixture")
                     check(
@@ -475,7 +503,8 @@ object NativeJournalSyncHarness {
                             parameter("limit", 100)
                         }
                     check(historyPullResp.status.isSuccess()) { "Kotlin failed to pull location history edits" }
-                    val historyChanges = historyJson.decodeFromString<LocationHistoryChangesResponse>(historyPullResp.bodyAsText())
+                    val historyChanges =
+                        historyJson.decodeFromString<LocationHistoryChangesResponse>(historyPullResp.bodyAsText())
                     val decryptedHistoryPayloads =
                         historyChanges.records.filter { !it.deleted && it.payload != null }.map { rec ->
                             val plain =

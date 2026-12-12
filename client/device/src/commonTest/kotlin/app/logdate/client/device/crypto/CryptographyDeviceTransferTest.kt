@@ -22,7 +22,8 @@ class CryptographyDeviceTransferTest {
      * fixtures share; sealing once under another IV first lets each fixture run in any order.
      */
     private suspend fun sealFixture(session: DeviceTransferSession? = null): String {
-        CryptographyDeviceTransfer(privateKey = ByteArray(32) { 0x22 }, nonce = { ByteArray(12) { 0x16 } }).seal(contents())
+        CryptographyDeviceTransfer(privateKey = ByteArray(32) { 0x22 }, nonce = { ByteArray(12) { 0x16 } })
+            .seal(contents())
         return fixedSender.seal(contents(session))
     }
 

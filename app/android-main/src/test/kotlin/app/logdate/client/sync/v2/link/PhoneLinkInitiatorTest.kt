@@ -147,7 +147,8 @@ class PhoneLinkInitiatorTest {
             initiator.reconcile(emptyMap())
             assertTrue(notifier.events.isEmpty())
 
-            initiator.reconcile(mapOf(WATCH to watchDocument(PeerLinkState.LINKED, problem = null, at = clock.millis + 1)))
+            initiator
+                .reconcile(mapOf(WATCH to watchDocument(PeerLinkState.LINKED, problem = null, at = clock.millis + 1)))
 
             assertEquals(listOf("linked Pixel Watch 3 CLOUD"), notifier.events)
         }
@@ -160,7 +161,11 @@ class PhoneLinkInitiatorTest {
             val failed =
                 mapOf(
                     WATCH to
-                        watchDocument(PeerLinkState.NEEDS_RELINK, problem = "DEVICE_LIMIT_REACHED", at = clock.millis + 1),
+                        watchDocument(
+                            PeerLinkState.NEEDS_RELINK,
+                            problem = "DEVICE_LIMIT_REACHED",
+                            at = clock.millis + 1,
+                        ),
                 )
 
             initiator.reconcile(failed)
@@ -211,14 +216,21 @@ class PhoneLinkInitiatorTest {
             initiator.reconcile(mapOf(WATCH to watchDocument(PeerLinkState.LINKED, null, clock.millis + 1)))
 
             assertEquals(0, store.get(WATCH)?.attempts)
-            assertEquals(listOf("attention Pixel Watch 3 DEVICE_LIMIT_REACHED", "linked Pixel Watch 3 CLOUD"), notifier.events)
+            assertEquals(
+                listOf("attention Pixel Watch 3 DEVICE_LIMIT_REACHED", "linked Pixel Watch 3 CLOUD"),
+                notifier.events,
+            )
         }
 
     private fun watchDocument(
         link: PeerLinkState,
         problem: String?,
         at: Long,
-    ) = StateDocument(role = PeerRole.WATCH, writtenAt = at, watch = WatchState(link = link, linkProblem = problem, linkId = watch.linkId))
+    ) = StateDocument(
+        role = PeerRole.WATCH,
+        writtenAt = at,
+        watch = WatchState(link = link, linkProblem = problem, linkId = watch.linkId),
+    )
 
     private val clock = MutableClock(1_000_000)
     private val handshake = BouncyCastleLinkHandshake()
@@ -479,7 +491,8 @@ class PhoneLinkInitiatorTest {
                         LinkBundleResult.Ready(LinkBundle(mode = LinkMode.CLOUD, accountId = "account"))
                 }
             val initiator = initiator()
-            initiator.reconcile(mapOf(WATCH to StateDocument(role = PeerRole.WATCH, writtenAt = 500, watch = WatchState())))
+            initiator
+                .reconcile(mapOf(WATCH to StateDocument(role = PeerRole.WATCH, writtenAt = 500, watch = WatchState())))
             assertTrue(notifier.events.isEmpty())
             initiator.reconcile(
                 mapOf(
@@ -505,7 +518,8 @@ class PhoneLinkInitiatorTest {
 
                     override suspend fun plan(watchFeatures: Set<String>) = LinkPlan(LinkMode.PAIR)
 
-                    override suspend fun bundle(plan: LinkPlan) = LinkBundleResult.Ready(LinkBundle(mode = LinkMode.PAIR))
+                    override suspend fun bundle(plan: LinkPlan) =
+                        LinkBundleResult.Ready(LinkBundle(mode = LinkMode.PAIR))
                 }
             val release = CompletableDeferred<Unit>()
             var interrupted = false
@@ -533,7 +547,10 @@ class PhoneLinkInitiatorTest {
             assertEquals(listOf(WearPaths.LINK_OFFER, WearPaths.LINK_OFFER, WearPaths.LINK_BUNDLE), watch.requests)
             val record = assertNotNull(store.get(WATCH))
             assertTrue(record.isWorkingPair)
-            assertEquals(AccountLinkWait(ACCOUNT, null, attempts = 1, nextAttemptAt = clock.millis + 60_000), record.accountWait)
+            assertEquals(
+                AccountLinkWait(ACCOUNT, null, attempts = 1, nextAttemptAt = clock.millis + 60_000),
+                record.accountWait,
+            )
             assertContentEquals(assertNotNull(watch.pairKey), pairKeys.keys[WATCH])
             assertEquals(listOf("linked Pixel Watch 3 PAIR"), notifier.events)
         }
@@ -554,7 +571,10 @@ class PhoneLinkInitiatorTest {
             val record = assertNotNull(store.get(WATCH))
             assertTrue(record.isWorkingPair)
             assertEquals(paired.linkId, record.linkId)
-            assertEquals(AccountLinkWait(ACCOUNT, null, attempts = 2, nextAttemptAt = clock.millis + 120_000), record.accountWait)
+            assertEquals(
+                AccountLinkWait(ACCOUNT, null, attempts = 2, nextAttemptAt = clock.millis + 120_000),
+                record.accountWait,
+            )
             assertEquals(listOf("linked Pixel Watch 3 PAIR"), notifier.events)
         }
 
@@ -567,7 +587,8 @@ class PhoneLinkInitiatorTest {
             clock.millis += 60_000
 
             initiator.reconcile(emptyMap())
-            initiator.reconcile(mapOf(WATCH to watchDocument(PeerLinkState.LINKED, problem = null, at = clock.millis + 1)))
+            initiator
+                .reconcile(mapOf(WATCH to watchDocument(PeerLinkState.LINKED, problem = null, at = clock.millis + 1)))
 
             val record = assertNotNull(store.get(WATCH))
             assertEquals(LinkMode.CLOUD, record.mode)
@@ -723,7 +744,10 @@ class PhoneLinkInitiatorTest {
             initiator.reconcile(emptyMap())
             unsteady.serverAnswers = false
 
-            initiator.reconcile(mapOf(WATCH to watchDocument(PeerLinkState.NEEDS_RELINK, "SESSION_EXPIRED", clock.millis + 1)))
+            initiator
+                .reconcile(
+                    mapOf(WATCH to watchDocument(PeerLinkState.NEEDS_RELINK, "SESSION_EXPIRED", clock.millis + 1)),
+                )
 
             assertEquals(3, watch.requests.size)
             val record = assertNotNull(store.get(WATCH))

@@ -42,7 +42,9 @@ class WatchDiagnosticsResponder(
         payload: ByteArray,
     ): ByteArray? {
         if (payload.size > WearProtocol.MAX_STATE_BYTES || !enabled()) return null
-        val request = (WearJson.decode(payload, 1, WatchDiagnosticsRequest.serializer()) as? Decoded.Supported)?.value ?: return null
+        val request =
+            (WearJson.decode(payload, 1, WatchDiagnosticsRequest.serializer()) as? Decoded.Supported)?.value
+                ?: return null
         val peer = request.context
         if (!peer.isValid() ||
             request.nonce.isBlank() ||

@@ -69,14 +69,24 @@ internal fun AccountRecoveryNotice(
                 }
 
                 AccountRecoveryUiState.Finishing -> {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         LoadingIndicator(modifier = Modifier.size(20.dp))
-                        Text(stringResource(Res.string.account_recovery_finishing), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            stringResource(Res.string.account_recovery_finishing),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
                     }
                 }
 
                 is AccountRecoveryUiState.Retrying -> {
-                    Prompt(retryingMessage(notice.failure), stringResource(Res.string.account_recovery_try_now), onRetry)
+                    Prompt(
+                        retryingMessage(notice.failure),
+                        stringResource(Res.string.account_recovery_try_now),
+                        onRetry,
+                    )
                 }
 
                 AccountRecoveryUiState.CheckFailed -> {
@@ -88,7 +98,11 @@ internal fun AccountRecoveryNotice(
                 }
 
                 is AccountRecoveryUiState.SetupFailed -> {
-                    Prompt(setupFailureMessage(notice.failure), stringResource(Res.string.account_recovery_finish), onFinish)
+                    Prompt(
+                        setupFailureMessage(notice.failure),
+                        stringResource(Res.string.account_recovery_finish),
+                        onFinish,
+                    )
                 }
             }
         }

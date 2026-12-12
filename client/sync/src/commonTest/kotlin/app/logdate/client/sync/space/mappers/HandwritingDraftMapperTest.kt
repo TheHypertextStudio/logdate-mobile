@@ -32,9 +32,23 @@ class HandwritingDraftMapperTest {
                         ),
                     ),
             )
-        val block = SerializableHandwritingBlock(Uuid.random(), at, locationLat = -33.86882, locationLng = 151.209295, document = ink)
+        val block =
+            SerializableHandwritingBlock(
+                Uuid.random(),
+                at,
+                locationLat = -33.86882,
+                locationLng = 151.209295,
+                document = ink,
+            )
         val original =
-            SpaceDraft(EditorDraft(blocks = listOf(block), selectedJournalIds = listOf(Uuid.random()), createdAt = at, lastModifiedAt = at))
+            SpaceDraft(
+                EditorDraft(
+                    blocks = listOf(block),
+                    selectedJournalIds = listOf(Uuid.random()),
+                    createdAt = at,
+                    lastModifiedAt = at,
+                ),
+            )
         val mapper = DraftRecordMapper()
         val record = mapper.toRecord(original)
         assertValidRecord(mapper.collection, record)

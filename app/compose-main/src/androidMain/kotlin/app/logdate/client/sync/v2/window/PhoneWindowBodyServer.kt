@@ -24,7 +24,9 @@ class PhoneWindowBodyServer(
     private val manifest: WindowManifestStore,
     private val temporaryDirectory: File,
     private val moments: app.logdate.client.repository.moments.MarkedMomentRepository? = null,
-    private val acceptsMoments: suspend (app.logdate.client.sync.datalayer.v2.PeerDeliveryContext) -> Boolean = { false },
+    private val acceptsMoments: suspend (
+        app.logdate.client.sync.datalayer.v2.PeerDeliveryContext,
+    ) -> Boolean = { false },
     private val nowMs: () -> Long = { System.nanoTime() / 1_000_000 },
 ) {
     private data class Ticket(
@@ -111,7 +113,9 @@ class PhoneWindowBodyServer(
 
             RecordKind.MOMENT -> {
                 if (acceptsMoments(request.context)) {
-                    moments?.getMark(id)?.takeIf { it.id == id && it.lastUpdated.toEpochMilliseconds() == request.contentVersion }
+                    moments?.getMark(id)?.takeIf {
+                        it.id == id && it.lastUpdated.toEpochMilliseconds() == request.contentVersion
+                    }
                 } else {
                     null
                 }
@@ -132,7 +136,8 @@ class PhoneWindowBodyServer(
                 RecordKind.MOMENT -> published.moments[request.noteId].takeIf { acceptsMoments(request.context) }
                 else -> null
             } ?: return false
-        return item.contentVersion == request.contentVersion && item.revision == request.revision && peers.isCurrent(request.context)
+        return item.contentVersion == request.contentVersion && item.revision == request.revision &&
+            peers.isCurrent(request.context)
     }
 
     private fun bodyBytes(record: Any): ByteArray =
@@ -142,7 +147,8 @@ class PhoneWindowBodyServer(
             else -> error("Unsupported window body record")
         }.toString().encodeToByteArray()
 
-    private fun digest(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    private fun digest(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     private companion object {
         const val TICKET_LIFETIME_MS = 60_000L

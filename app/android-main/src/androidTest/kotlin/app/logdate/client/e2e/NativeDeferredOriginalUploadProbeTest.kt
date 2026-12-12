@@ -104,7 +104,8 @@ class NativeDeferredOriginalUploadProbeTest {
                 val armed = File(context.noBackupFilesDir, "native-media-upload-gate-armed")
                 check(!armed.exists())
 
-                fun report(marker: String) = instrumentation.sendStatus(0, Bundle().apply { putString("nativeMediaRecovery", marker) })
+                fun report(marker: String) =
+                    instrumentation.sendStatus(0, Bundle().apply { putString("nativeMediaRecovery", marker) })
                 report("RESTORE_MEDIA_UPLOAD_READY")
                 withTimeout(10_000) { while (!armed.exists()) delay(25) }
                 // The sole explicit request accepts this operation; the policy observer must resume it.
@@ -117,10 +118,16 @@ class NativeDeferredOriginalUploadProbeTest {
                     }
                 report("RESTORE_MEDIA_UPLOAD_DEFERRED")
                 awaitUnrestrictedNativeNetwork(context, policy, callbackTimeoutMillis = 30_000)
-                assertEquals(pending, metadata.getPendingUploads(EntityType.NOTE).single { it.entityId == id.toString() })
+                assertEquals(
+                    pending,
+                    metadata.getPendingUploads(EntityType.NOTE).single { it.entityId == id.toString() },
+                )
                 assertNull(refs.getScoped(id, scope), "The held worker must not have uploaded the original yet")
                 assertEquals(WorkInfo.State.RUNNING, manager.getWorkInfoByIdFlow(predecessor.id).first()?.state)
-                assertTrue(!periodicWriterRunning(), "A periodic writer must not capture the selected worker's post-upload gate")
+                assertTrue(
+                    !periodicWriterRunning(),
+                    "A periodic writer must not capture the selected worker's post-upload gate",
+                )
                 report("RESTORE_MEDIA_UPLOAD_POLICY_LIFTED")
                 withTimeout(15_000) {
                     work().first { rows ->
@@ -131,7 +138,9 @@ class NativeDeferredOriginalUploadProbeTest {
                     withTimeout(90_000) {
                         while (true) {
                             val ref = refs.getScoped(id, scope)
-                            if (ref != null && metadata.getPendingUploads(EntityType.NOTE).none { it.entityId == id.toString() }) {
+                            if (ref != null &&
+                                metadata.getPendingUploads(EntityType.NOTE).none { it.entityId == id.toString() }
+                            ) {
                                 return@withTimeout ref
                             }
                             delay(50)
@@ -141,7 +150,11 @@ class NativeDeferredOriginalUploadProbeTest {
                     }
                 val current = assertNotNull(sessions.getOriginBoundSession())
                 assertEquals(scope, UploadScope(current.session.accountId, current.origin))
-                val server = koin.get<CloudMediaDataSource>().downloadMedia(current.session.accessToken, uploaded.mediaId).getOrThrow()
+                val server =
+                    koin
+                        .get<CloudMediaDataSource>()
+                        .downloadMedia(current.session.accessToken, uploaded.mediaId)
+                        .getOrThrow()
                 assertEquals(id, server.contentId)
                 assertEquals(expected, digest(server.data), "The real server must retain the exact original bytes")
                 val retained = notes.getNoteById(id) as JournalNote.Image
@@ -152,5 +165,6 @@ class NativeDeferredOriginalUploadProbeTest {
             }
         }
 
-    private fun digest(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    private fun digest(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 }

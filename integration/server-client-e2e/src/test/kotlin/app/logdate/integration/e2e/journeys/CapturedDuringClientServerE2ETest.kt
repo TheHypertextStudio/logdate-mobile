@@ -47,8 +47,11 @@ class CapturedDuringClientServerE2ETest {
                 assertEquals(SEALED_ACTIVITY, uploaded.capturedDuring)
 
                 apiClient
-                    .updateContent(token, "walk-capture", ContentUpdateRequest(lastUpdated = 2000, caption = "At the station"))
-                    .getOrThrow()
+                    .updateContent(
+                        token,
+                        "walk-capture",
+                        ContentUpdateRequest(lastUpdated = 2000, caption = "At the station"),
+                    ).getOrThrow()
 
                 val updated =
                     apiClient

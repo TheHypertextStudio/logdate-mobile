@@ -34,7 +34,11 @@ import kotlin.uuid.Uuid
 class AudioTranscriptionStatusTest {
     @Test
     fun `recordings show queued active failure and complete states`() {
-        for ((name, width, height) in listOf(Triple("phone", 400, 820), Triple("foldable-sized", 1000, 800), Triple("tablet", 1280, 800))) {
+        for ((name, width, height) in listOf(
+            Triple("phone", 400, 820),
+            Triple("foldable-sized", 1000, 800),
+            Triple("tablet", 1280, 800),
+        )) {
             verifyStates(name, width, height)
         }
     }
@@ -78,7 +82,12 @@ class AudioTranscriptionStatusTest {
                 val image = onRoot().captureToImage()
                 val pixels = image.toPixelMap()
                 val output = BufferedImage(image.width, image.height, BufferedImage.TYPE_INT_ARGB)
-                for (y in 0 until image.height) for (x in 0 until image.width) output.setRGB(x, y, pixels[x, y].toArgb())
+                for (y in 0 until image.height) {
+                    for (x in 0 until image.width) {
+                        output
+                            .setRGB(x, y, pixels[x, y].toArgb())
+                    }
+                }
                 val file = File(directory, "$name-$state.png")
                 file.parentFile.mkdirs()
                 ImageIO.write(output, "png", file)
@@ -102,7 +111,10 @@ class AudioTranscriptionStatusTest {
                                     getTranscriptionStatus = { current },
                                 ),
                             ) {
-                                MomentAudioCard(MomentAudioUiState(uri, 5000, noteId = id, recordedAt = recordedAt), null)
+                                MomentAudioCard(
+                                    MomentAudioUiState(uri, 5000, noteId = id, recordedAt = recordedAt),
+                                    null,
+                                )
                             }
                         }
                     }

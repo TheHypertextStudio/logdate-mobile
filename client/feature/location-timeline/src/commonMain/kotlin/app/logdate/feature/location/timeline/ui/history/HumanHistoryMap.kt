@@ -265,7 +265,11 @@ fun HumanHistoryMap(
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val coordinates = geometry.coordinates
-            Presence(visible = coordinates.isEmpty(), modifier = Modifier.align(Alignment.Center), axis = PresenceAxis.None) {
+            Presence(
+                visible = coordinates.isEmpty(),
+                modifier = Modifier.align(Alignment.Center),
+                axis = PresenceAxis.None,
+            ) {
                 Text(
                     stringResource(Res.string.history_map_no_locations),
                     Modifier.padding(16.dp),
@@ -289,7 +293,9 @@ fun HumanHistoryMap(
                                 }
                             if (nearest != null) {
                                 val position = projection.project(nearest.coordinate)
-                                if (hypot((position.x - tap.x).toDouble(), (position.y - tap.y).toDouble()) <= 32.dp.toPx()) {
+                                if (hypot((position.x - tap.x).toDouble(), (position.y - tap.y).toDouble()) <=
+                                    32.dp.toPx()
+                                ) {
                                     onInteraction()
                                     onSelect(nearest.id)
                                 }
@@ -374,10 +380,22 @@ fun HumanHistoryMap(
                                     )
                                 }
                                 if (marker.confirmedStay) {
-                                    drawCircle(colors.surface, radius = if (selected) 11.dp.toPx() else 8.dp.toPx(), center = position)
-                                    drawCircle(colors.primary, radius = if (selected) 8.dp.toPx() else 5.dp.toPx(), center = position)
+                                    drawCircle(
+                                        colors.surface,
+                                        radius = if (selected) 11.dp.toPx() else 8.dp.toPx(),
+                                        center = position,
+                                    )
+                                    drawCircle(
+                                        colors.primary,
+                                        radius = if (selected) 8.dp.toPx() else 5.dp.toPx(),
+                                        center = position,
+                                    )
                                 } else {
-                                    drawCircle(colors.tertiary.copy(alpha = 0.35f), radius = 8.dp.toPx(), center = position)
+                                    drawCircle(
+                                        colors.tertiary.copy(alpha = 0.35f),
+                                        radius = 8.dp.toPx(),
+                                        center = position,
+                                    )
                                     drawCircle(colors.tertiary, radius = 3.dp.toPx(), center = position)
                                 }
                             }

@@ -18,7 +18,9 @@ class BlueskySignInAvailabilityTest {
         assertFalse(blueskySignInAvailable(false, ORIGIN, descriptor()))
         assertFalse(blueskySignInAvailable(true, ORIGIN, null))
         assertFalse(blueskySignInAvailable(true, "https://other.logdate.app", descriptor()))
-        assertFalse(blueskySignInAvailable(true, ORIGIN, descriptor().copy(apiBaseUrl = "https://other.logdate.app/api/v1")))
+        assertFalse(
+            blueskySignInAvailable(true, ORIGIN, descriptor().copy(apiBaseUrl = "https://other.logdate.app/api/v1")),
+        )
         assertFalse(blueskySignInAvailable(true, ORIGIN, descriptor().copy(passkey = null)))
         assertFalse(blueskySignInAvailable(true, ORIGIN, descriptor().copy(capabilities = emptyList())))
         for (feature in FEATURES) {

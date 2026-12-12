@@ -21,7 +21,12 @@ class WearAudioDeliveryStoreTest {
             coEvery { it.putString(any(), any()) } answers { values[firstArg()] = secondArg() }
         }
     private val pending =
-        PendingUpload("note", PendingOperation.CREATE, scope = UploadScope("owner", "https://server.test"), operationId = "operation")
+        PendingUpload(
+            "note",
+            PendingOperation.CREATE,
+            scope = UploadScope("owner", "https://server.test"),
+            operationId = "operation",
+        )
 
     @Test
     fun `transmission identity and snapshot survive a recreated store`() =
@@ -43,7 +48,10 @@ class WearAudioDeliveryStoreTest {
             val original = store.capture(pending, mapOf("payload" to "original"))
 
             assertEquals(original.token, store.capture(pending, mapOf("payload" to "original")).token)
-            assertNotEquals(original.token, store.capture(pending.copy(operationId = "newer"), mapOf("payload" to "original")).token)
+            assertNotEquals(
+                original.token,
+                store.capture(pending.copy(operationId = "newer"), mapOf("payload" to "original")).token,
+            )
             assertNotEquals(
                 original.token,
                 store

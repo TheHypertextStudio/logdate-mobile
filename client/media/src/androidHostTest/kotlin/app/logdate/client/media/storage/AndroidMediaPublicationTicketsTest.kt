@@ -23,8 +23,14 @@ class AndroidMediaPublicationTicketsTest {
                     )
 
                 assertTrue(!target.exists())
-                assertEquals(reference, AndroidMediaPublicationTickets(root).pending().single { it.reference == reference }.reference)
-                assertEquals(ticket.id, AndroidMediaPublicationTickets(root).pending().single { it.reference == reference }.id)
+                assertEquals(
+                    reference,
+                    AndroidMediaPublicationTickets(root).pending().single { it.reference == reference }.reference,
+                )
+                assertEquals(
+                    ticket.id,
+                    AndroidMediaPublicationTickets(root).pending().single { it.reference == reference }.id,
+                )
             } finally {
                 root.deleteRecursively()
             }
@@ -36,7 +42,8 @@ class AndroidMediaPublicationTicketsTest {
             val root = Files.createTempDirectory("media-publications-").toFile()
             try {
                 val first = AndroidMediaPublicationTickets(root).reserve("entry-draft/first/photo", "/staged/first.jpg")
-                val second = AndroidMediaPublicationTickets(root).reserve("entry-draft/second/photo", "/staged/second.jpg")
+                val second =
+                    AndroidMediaPublicationTickets(root).reserve("entry-draft/second/photo", "/staged/second.jpg")
                 val reference = "file:///private/media/objects/sha256/ab/photo.jpg"
                 AndroidMediaPublicationTickets(root).publish(first.id, reference)
                 AndroidMediaPublicationTickets(root).publish(second.id, reference)
@@ -73,10 +80,13 @@ class AndroidMediaPublicationTicketsTest {
         runBlocking {
             val root = Files.createTempDirectory("media-publications-").toFile()
             try {
-                val reserved = AndroidMediaPublicationTickets(root).reserve("entry-draft/first/photo", "/staged/capture.jpg")
+                val reserved =
+                    AndroidMediaPublicationTickets(root).reserve("entry-draft/first/photo", "/staged/capture.jpg")
                 val afterRestart = AndroidMediaPublicationTickets(root)
                 assertEquals(reserved, afterRestart.pending().single())
-                assertTrue(afterRestart.pending().none { it.reference == "file:///private/media/objects/sha256/ab/photo.jpg" })
+                assertTrue(
+                    afterRestart.pending().none { it.reference == "file:///private/media/objects/sha256/ab/photo.jpg" },
+                )
             } finally {
                 root.deleteRecursively()
             }
@@ -87,7 +97,8 @@ class AndroidMediaPublicationTicketsTest {
         runBlocking {
             val root = Files.createTempDirectory("media-publications-").toFile()
             try {
-                val ticket = AndroidMediaPublicationTickets(root).reserve("entry-draft/first/photo", "/staged/capture.jpg")
+                val ticket =
+                    AndroidMediaPublicationTickets(root).reserve("entry-draft/first/photo", "/staged/capture.jpg")
                 root.resolve("media-reclamation/tickets/${ticket.id}.ticket").writeText("damaged")
                 assertFailsWith<IllegalStateException> { AndroidMediaPublicationTickets(root).pending() }
                 Unit

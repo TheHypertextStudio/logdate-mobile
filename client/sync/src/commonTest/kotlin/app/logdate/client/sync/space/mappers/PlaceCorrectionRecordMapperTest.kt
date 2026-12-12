@@ -30,7 +30,10 @@ class PlaceCorrectionRecordMapperTest {
             correction(HistoryField.START, "2026-10-19T09:30:00Z"),
             correction(HistoryField.END, "2026-10-19T11:15:30.250Z"),
             correction(HistoryField.DELETE, "true", target = "derived:journey:account-1:phone:a:b"),
-        ) + TravelMode.entries.map { correction(HistoryField.ACTIVITY, it.name).copy(id = "c-activity-${it.name.lowercase()}") }
+        ) +
+            TravelMode.entries.map {
+                correction(HistoryField.ACTIVITY, it.name).copy(id = "c-activity-${it.name.lowercase()}")
+            }
 
     @Test
     fun `every kind of correction round-trips`() {
@@ -39,7 +42,9 @@ class PlaceCorrectionRecordMapperTest {
 
     @Test
     fun `a correction keeps when it was made`() {
-        val made = correction(HistoryField.LABEL, "Home").copy(createdAt = kotlin.time.Instant.parse("2026-10-19T12:00:00.250Z"))
+        val made =
+            correction(HistoryField.LABEL, "Home")
+                .copy(createdAt = kotlin.time.Instant.parse("2026-10-19T12:00:00.250Z"))
 
         assertEquals(made, mapper.roundTrip(made))
         assertEquals("2026-10-19T12:00:00.250Z", mapper.toRecord(made)["createdAt"]?.jsonPrimitive?.content)
@@ -78,7 +83,9 @@ class PlaceCorrectionRecordMapperTest {
         assertFailsWith<SpaceRecordMappingException> { mapper.toRecord(correction(HistoryField.DELETE, "false")) }
         assertFailsWith<SpaceRecordMappingException> { mapper.toRecord(correction(HistoryField.ACTIVITY, "FLYING")) }
         assertFailsWith<SpaceRecordMappingException> { mapper.toRecord(correction(HistoryField.START, "yesterday")) }
-        assertFailsWith<SpaceRecordMappingException> { mapper.toRecord(correction(HistoryField.END, "2026-10-19T11:15:30.25Z")) }
+        assertFailsWith<SpaceRecordMappingException> {
+            mapper.toRecord(correction(HistoryField.END, "2026-10-19T11:15:30.25Z"))
+        }
         assertFailsWith<SpaceRecordMappingException> { mapper.toRecord(correction(HistoryField.PLACE, "not a key")) }
         assertFailsWith<SpaceRecordMappingException> {
             mapper.toRecord(
@@ -90,7 +97,9 @@ class PlaceCorrectionRecordMapperTest {
     @Test
     fun `records that don't describe one change are refused`() {
         val label = mapper.toRecord(everyKind[0])
-        assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord("c", JsonObject(label + ("field" to JsonPrimitive("colour")))) }
+        assertFailsWith<SpaceRecordMappingException> {
+            mapper.fromRecord("c", JsonObject(label + ("field" to JsonPrimitive("colour"))))
+        }
         assertFailsWith<SpaceRecordMappingException> {
             mapper.fromRecord(
                 "c",
@@ -114,11 +123,15 @@ class PlaceCorrectionRecordMapperTest {
         val first = correction(HistoryField.LABEL, "Home").copy(id = "c1")
         val second = correction(HistoryField.LABEL, "Home sweet home", supersedes = listOf("c1")).copy(id = "c2")
         val third = correction(HistoryField.LABEL, "Grandma's", supersedes = listOf("c1", "c2")).copy(id = "c3")
-        val unknown = correction(HistoryField.LABEL, "Elsewhere", supersedes = listOf("c3", "c-missing", "c1")).copy(id = "c4")
+        val unknown =
+            correction(HistoryField.LABEL, "Elsewhere", supersedes = listOf("c3", "c-missing", "c1")).copy(id = "c4")
 
         val trimmed = mapper.withoutRedundantSupersedes(listOf(first, second, third, unknown))
 
-        assertEquals(listOf(emptyList(), listOf("c1"), listOf("c2"), listOf("c3", "c-missing")), trimmed.map { it.supersedes })
+        assertEquals(
+            listOf(emptyList(), listOf("c1"), listOf("c2"), listOf("c3", "c-missing")),
+            trimmed.map { it.supersedes },
+        )
         assertEquals(replaced(listOf(first, second, third, unknown)), replaced(trimmed))
     }
 
@@ -126,7 +139,8 @@ class PlaceCorrectionRecordMapperTest {
     fun `a long chain of renames fits after moving over`() {
         val chain =
             (0 until 250).map { index ->
-                correction(HistoryField.LABEL, "Name $index", supersedes = (0 until index).map { "c$it" }).copy(id = "c$index")
+                correction(HistoryField.LABEL, "Name $index", supersedes = (0 until index).map { "c$it" })
+                    .copy(id = "c$index")
             }
         val trimmed = mapper.withoutRedundantSupersedes(chain)
         assertEquals(replaced(chain), replaced(trimmed))

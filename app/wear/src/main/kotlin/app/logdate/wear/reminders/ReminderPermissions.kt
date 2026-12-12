@@ -6,7 +6,8 @@ import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 
 /** What turning reminders on asks for: notifications to show them, physical activity to see a workout end. */
-val REMINDER_PERMISSIONS: Array<String> = arrayOf(Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.ACTIVITY_RECOGNITION)
+val REMINDER_PERMISSIONS: Array<String> =
+    arrayOf(Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.ACTIVITY_RECOGNITION)
 
 /** Whether the permissions reminders use are granted. */
 interface ReminderPermissions {

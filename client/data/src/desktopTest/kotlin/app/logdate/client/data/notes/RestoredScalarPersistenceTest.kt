@@ -53,7 +53,10 @@ class RestoredScalarPersistenceTest {
             reopen()
             val stored = assertIs<JournalNote.Audio>(repository.getNoteById(note.uid))
             assertEquals(note.transcription, stored.transcription)
-            assertTrue(repository.compareAndSetNoteForRestore(stored, stored.copy(transcription = "", lastUpdated = now + 1.seconds)))
+            assertTrue(
+                repository
+                    .compareAndSetNoteForRestore(stored, stored.copy(transcription = "", lastUpdated = now + 1.seconds)),
+            )
             reopen()
             assertEquals("", assertIs<JournalNote.Audio>(repository.getNoteById(note.uid)).transcription)
         }
@@ -62,7 +65,9 @@ class RestoredScalarPersistenceTest {
     fun anUnresolvedSemanticIdentitySurvivesDatabaseReopenWithoutFabricatedCoordinates() =
         runTest {
             val location = NoteLocation(place = NotePlace(Uuid.random()))
-            val note = JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = "At a known place", location = location)
+            val note =
+                JournalNote
+                    .Text(creationTimestamp = now, lastUpdated = now, content = "At a known place", location = location)
             assertTrue(repository.compareAndSetNoteForRestore(null, note))
             reopen()
             assertEquals(location, repository.getNoteById(note.uid)?.location)
@@ -78,7 +83,13 @@ class RestoredScalarPersistenceTest {
                 )
             val notes =
                 listOf(
-                    JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = "Measured here", location = location),
+                    JournalNote
+                        .Text(
+                            creationTimestamp = now,
+                            lastUpdated = now,
+                            content = "Measured here",
+                            location = location,
+                        ),
                     JournalNote.Image(
                         creationTimestamp = now,
                         lastUpdated = now,
@@ -254,13 +265,17 @@ class RestoredScalarPersistenceTest {
     fun restoredKnownPlaceSnapshotIsNotReplacedByDifferentDestinationMetadata() =
         runTest {
             val placeId = Uuid.random()
-            database.placeDao().insert(PlaceEntity(placeId, "Destination name", 36.2, -115.3, created = now, lastUpdated = now))
+            database
+                .placeDao()
+                .insert(PlaceEntity(placeId, "Destination name", 36.2, -115.3, created = now, lastUpdated = now))
             val location =
                 NoteLocation(
                     NoteCoordinates(36.1699, -115.1398, 610.25, 3.5f),
                     NotePlace(placeId, "Source name", 36.17, -115.14),
                 )
-            val note = JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = "Imported point", location = location)
+            val note =
+                JournalNote
+                    .Text(creationTimestamp = now, lastUpdated = now, content = "Imported point", location = location)
             assertTrue(repository.compareAndSetNoteForRestore(null, note))
             reopen()
             assertEquals(location, repository.getNoteById(note.uid)?.location)
@@ -304,15 +319,23 @@ class RestoredScalarPersistenceTest {
             database.placeDao().insert(place)
             val hydrated = repository.getNoteById(note.uid) as JournalNote.Text
             assertTrue(
-                repository.compareAndSetNoteForRestore(hydrated, hydrated.copy(content = "Edited text", lastUpdated = now + 1.seconds)),
+                repository
+                    .compareAndSetNoteForRestore(
+                        hydrated,
+                        hydrated.copy(content = "Edited text", lastUpdated = now + 1.seconds),
+                    ),
             )
             assertEquals(raw, database.textNoteDao().findNoteOneOff(note.uid)!!.locationMetadata)
             database.placeDao().update(place.copy(name = "Later resolution", latitude = 36.2, longitude = -115.3))
             reopen()
-            assertEquals(NotePlace(placeId, "Later resolution", 36.2, -115.3), repository.getNoteById(note.uid)?.location?.place)
+            assertEquals(
+                NotePlace(placeId, "Later resolution", 36.2, -115.3),
+                repository.getNoteById(note.uid)?.location?.place,
+            )
         }
 
-    private fun openDatabase() = getRoomDatabase(Room.databaseBuilder<LogDateDatabase>(directory.resolve("notes.db").toString()))
+    private fun openDatabase() =
+        getRoomDatabase(Room.databaseBuilder<LogDateDatabase>(directory.resolve("notes.db").toString()))
 
     private fun repository() =
         OfflineFirstJournalNotesRepository(

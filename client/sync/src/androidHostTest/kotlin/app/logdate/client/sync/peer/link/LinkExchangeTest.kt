@@ -30,7 +30,10 @@ class LinkExchangeTest {
         runTest {
             val started = phone.start(LinkMode.PAIR, PHONE)
             val accepted = assertNotNull(watch.accept(started.offer, WATCH, PHONE).valueOrNull())
-            val sealed = assertNotNull(phone.seal(started, accepted.reply, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
+            val sealed =
+                assertNotNull(
+                    phone.seal(started, accepted.reply, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull(),
+                )
             val opened = assertNotNull(watch.open(accepted, sealed.bundle).valueOrNull())
 
             assertEquals(LinkMode.PAIR, opened.bundle.mode)
@@ -41,7 +44,8 @@ class LinkExchangeTest {
     @Test
     fun `the bundle the watch opens is the one the phone sealed`() =
         runTest {
-            val bundle = LinkBundle(mode = LinkMode.CLOUD, accountId = "account", linkCode = "code", linkCodeExpiresAt = 9)
+            val bundle =
+                LinkBundle(mode = LinkMode.CLOUD, accountId = "account", linkCode = "code", linkCodeExpiresAt = 9)
             val started = phone.start(LinkMode.CLOUD, PHONE)
             val accepted = assertNotNull(watch.accept(started.offer, WATCH, PHONE).valueOrNull())
             val sealed = assertNotNull(phone.seal(started, accepted.reply, WATCH, bundle).valueOrNull())
@@ -72,7 +76,12 @@ class LinkExchangeTest {
         runTest {
             val started = phone.start(LinkMode.PAIR, PHONE)
             val accepted = assertNotNull(watch.accept(started.offer, WATCH, PHONE).valueOrNull())
-            val sealed = assertNotNull(phone.seal(started, accepted.reply, "another-watch", LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
+            val sealed =
+                assertNotNull(
+                    phone
+                        .seal(started, accepted.reply, "another-watch", LinkBundle(mode = LinkMode.PAIR))
+                        .valueOrNull(),
+                )
 
             assertEquals(LinkStep.Failed(LinkExchangeFailure.BUNDLE_UNREADABLE), watch.open(accepted, sealed.bundle))
         }
@@ -82,7 +91,10 @@ class LinkExchangeTest {
         runTest {
             val started = phone.start(LinkMode.PAIR, PHONE)
             val accepted = assertNotNull(watch.accept(started.offer, WATCH, PHONE).valueOrNull())
-            val sealed = assertNotNull(phone.seal(started, accepted.reply, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
+            val sealed =
+                assertNotNull(
+                    phone.seal(started, accepted.reply, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull(),
+                )
             val bytes = assertNotNull(LinkWire.decodeKey(sealed.bundle.ciphertext))
             bytes[0] = (bytes[0].toInt() xor 1).toByte()
             val tampered = SealedLinkBundle(iv = sealed.bundle.iv, ciphertext = LinkWire.encodeKey(bytes))
@@ -95,11 +107,16 @@ class LinkExchangeTest {
         runTest {
             val first = phone.start(LinkMode.PAIR, PHONE)
             val firstAccepted = assertNotNull(watch.accept(first.offer, WATCH, PHONE).valueOrNull())
-            val firstSealed = assertNotNull(phone.seal(first, firstAccepted.reply, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
+            val firstSealed =
+                assertNotNull(
+                    phone.seal(first, firstAccepted.reply, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull(),
+                )
             val second = phone.start(LinkMode.PAIR, PHONE)
             val secondAccepted = assertNotNull(watch.accept(second.offer, WATCH, PHONE).valueOrNull())
             val secondSealed =
-                assertNotNull(phone.seal(second, secondAccepted.reply, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
+                assertNotNull(
+                    phone.seal(second, secondAccepted.reply, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull(),
+                )
             val secondOpened = assertNotNull(watch.open(secondAccepted, secondSealed.bundle).valueOrNull())
 
             assertFalse(phone.verify(firstSealed, secondOpened.confirm))
@@ -131,8 +148,14 @@ class LinkExchangeTest {
                 LinkStep.Failed(LinkExchangeFailure.UNSUPPORTED_SCHEMA),
                 phone.seal(started, accepted.reply.copy(schema = 0), WATCH, LinkBundle(mode = LinkMode.PAIR)),
             )
-            val sealed = assertNotNull(phone.seal(started, accepted.reply, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
-            assertEquals(LinkStep.Failed(LinkExchangeFailure.UNSUPPORTED_SCHEMA), watch.open(accepted, sealed.bundle.copy(schema = 2)))
+            val sealed =
+                assertNotNull(
+                    phone.seal(started, accepted.reply, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull(),
+                )
+            assertEquals(
+                LinkStep.Failed(LinkExchangeFailure.UNSUPPORTED_SCHEMA),
+                watch.open(accepted, sealed.bundle.copy(schema = 2)),
+            )
             val opened = assertNotNull(watch.open(accepted, sealed.bundle).valueOrNull())
             assertFalse(phone.verify(sealed, opened.confirm.copy(schema = 2)))
         }
@@ -183,7 +206,8 @@ class LinkExchangeTest {
             val accepted = assertNotNull(watch.accept(started.offer, WATCH, PHONE).valueOrNull())
             val body = LinkWire.write(LinkBundle.serializer(), LinkBundle(mode = LinkMode.CLOUD))
             val sealed = handshake.seal(accepted.keys.bundleKey, body, accepted.transcriptHash)
-            val wire = SealedLinkBundle(iv = LinkWire.encodeKey(sealed.iv), ciphertext = LinkWire.encodeKey(sealed.ciphertext))
+            val wire =
+                SealedLinkBundle(iv = LinkWire.encodeKey(sealed.iv), ciphertext = LinkWire.encodeKey(sealed.ciphertext))
             assertEquals(LinkStep.Failed(LinkExchangeFailure.MALFORMED), watch.open(accepted, wire))
         }
 
@@ -192,7 +216,10 @@ class LinkExchangeTest {
         runTest {
             val started = phone.start(LinkMode.PAIR, PHONE)
             val accepted = assertNotNull(watch.accept(started.offer, WATCH, PHONE).valueOrNull())
-            val sealed = assertNotNull(phone.seal(started, accepted.reply, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull())
+            val sealed =
+                assertNotNull(
+                    phone.seal(started, accepted.reply, WATCH, LinkBundle(mode = LinkMode.PAIR)).valueOrNull(),
+                )
             clock.millis -= 1
             assertEquals(
                 LinkStep.Failed(LinkExchangeFailure.EXPIRED_OFFER),

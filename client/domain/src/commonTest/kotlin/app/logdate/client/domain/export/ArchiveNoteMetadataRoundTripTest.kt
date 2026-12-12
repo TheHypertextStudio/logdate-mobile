@@ -36,11 +36,18 @@ class ArchiveNoteMetadataRoundTripTest : ArchiveExportFixture() {
     @Test
     fun knownEmptyMediaTextIsExplicitInTheArchiveAndRemainsEmptyAfterRestore() =
         runTest {
-            val cases = listOf(imageNote.copy(caption = ""), videoNote.copy(caption = ""), audioNote.copy(caption = "", transcription = ""))
+            val cases =
+                listOf(
+                    imageNote.copy(caption = ""),
+                    videoNote.copy(caption = ""),
+                    audioNote.copy(caption = "", transcription = ""),
+                )
             cases.forEach { note ->
                 notesRepository.testNotes = listOf(note)
                 val archive = InMemoryArchiveContainer()
-                assertIs<ArchiveExportProgress.Completed>(useCase().export(ArchiveExportOptions(), archive).toList().last())
+                assertIs<ArchiveExportProgress.Completed>(
+                    useCase().export(ArchiveExportOptions(), archive).toList().last(),
+                )
                 val file = "data/notes.json"
                 val encoded =
                     Json
@@ -117,7 +124,12 @@ class ArchiveNoteMetadataRoundTripTest : ArchiveExportFixture() {
             val location =
                 NoteLocation(
                     coordinates = NoteCoordinates(-90.0, 180.0, altitude = -430.0, accuracy = 0.0f),
-                    place = NotePlace(Uuid.parse("d7042fbb-485c-44f1-8f74-7083b7074394"), latitude = 90.0, longitude = -180.0),
+                    place =
+                        NotePlace(
+                            Uuid.parse("d7042fbb-485c-44f1-8f74-7083b7074394"),
+                            latitude = 90.0,
+                            longitude = -180.0,
+                        ),
                 )
             assertEquals(location, roundTrip(textNote.copy(location = location)).location)
         }
@@ -127,7 +139,8 @@ class ArchiveNoteMetadataRoundTripTest : ArchiveExportFixture() {
         val archive = InMemoryArchiveContainer()
         val progress = useCase().export(ArchiveExportOptions(), archive).toList()
         assertIs<ArchiveExportProgress.Completed>(progress.last())
-        val bundle = RestoreArchiveReader.read(archive.paths) { path -> if (archive.has(path)) archive.text(path) else null }
+        val bundle =
+            RestoreArchiveReader.read(archive.paths) { path -> if (archive.has(path)) archive.text(path) else null }
         assertIs<RestoreArchiveBundle.V2>(bundle)
         val notes = RoundTripJournalNotesRepository()
         val restore =

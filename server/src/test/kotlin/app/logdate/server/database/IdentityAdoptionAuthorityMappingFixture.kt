@@ -12,7 +12,10 @@ import kotlin.test.assertNotNull
 
 internal suspend fun IdentityAdoptionAuthorizedFixture.mapStorageAuthority(current: IdentityAdoptionOperation) {
     val kind = IdentityAdoptionSourceKind.STORAGE_AUTHORITY
-    val item = assertNotNull(PostgreSQLIdentityAdoptionSourceInventory(source).page(current, kind, now = clock.now())).items.single()
+    val item =
+        assertNotNull(PostgreSQLIdentityAdoptionSourceInventory(source).page(current, kind, now = clock.now()))
+            .items
+            .single()
     val request =
         IdentityAdoptionMappingRequest(
             IdentityAdoptionSourceReference(kind, item.key),

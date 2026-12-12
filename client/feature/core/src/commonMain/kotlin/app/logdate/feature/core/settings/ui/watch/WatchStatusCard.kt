@@ -177,7 +177,11 @@ internal fun WatchStatusCard(
                         icon = Icons.Default.Download,
                         iconTint = MaterialTheme.colorScheme.primary,
                         title = stringResource(Res.string.watch_app_not_installed),
-                        description = stringResource(Res.string.watch_app_not_installed_description, shownStatus.watchName),
+                        description =
+                            stringResource(
+                                Res.string.watch_app_not_installed_description,
+                                shownStatus.watchName,
+                            ),
                     ) {
                         Button(onClick = onInstallOnWatch, shapes = ButtonDefaults.shapes()) {
                             Text(stringResource(Res.string.watch_install_on_watch))
@@ -191,7 +195,14 @@ internal fun WatchStatusCard(
                 }
 
                 is WatchStatus.NeedsAttention -> {
-                    AttentionStatus(shownStatus, onRequestSync, onBeginAssociation, onDiagnostics, onRetry, onConfirmMissing)
+                    AttentionStatus(
+                        shownStatus,
+                        onRequestSync,
+                        onBeginAssociation,
+                        onDiagnostics,
+                        onRetry,
+                        onConfirmMissing,
+                    )
                 }
             }
         }
@@ -266,7 +277,11 @@ private fun SettingUpStatus(
                     title = copy.title,
                     description = copy.description,
                 ) {
-                    ContentSwap(targetState = copy.action, contentAlignment = Alignment.Center, label = "watch_linking_action") { action ->
+                    ContentSwap(
+                        targetState = copy.action,
+                        contentAlignment = Alignment.Center,
+                        label = "watch_linking_action",
+                    ) { action ->
                         if (action == null) {
                             LoadingIndicator(modifier = Modifier.size(32.dp))
                         } else {
@@ -324,7 +339,10 @@ private fun ReadyStatus(
     WatchReportSurface {
         WatchNameRow(
             name = status.watchName,
-            supporting = stringResource(if (status.nearby) Res.string.watch_connected else Res.string.watch_out_of_range),
+            supporting =
+                stringResource(
+                    if (status.nearby) Res.string.watch_connected else Res.string.watch_out_of_range,
+                ),
             accent = if (status.nearby) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         val lines =
@@ -412,11 +430,16 @@ private fun AttentionStatus(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
         )
-        ContentSwap(targetState = status.issue, contentKey = { it::class }, label = "watch_attention_actions") { shownIssue ->
+        ContentSwap(targetState = status.issue, contentKey = { it::class }, label = "watch_attention_actions") {
+            shownIssue,
+            ->
             when (shownIssue) {
                 WatchIssue.AppNotResponding -> {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
                         verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs),
                     ) {
                         Button(onClick = onRetry, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
@@ -443,10 +466,17 @@ private fun AttentionStatus(
 
                 WatchIssue.SetUpAgain -> {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
                         verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs),
                     ) {
-                        Button(onClick = onBeginAssociation, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
+                        Button(
+                            onClick = onBeginAssociation,
+                            modifier = Modifier.fillMaxWidth(),
+                            shapes = ButtonDefaults.shapes(),
+                        ) {
                             Text(stringResource(Res.string.watch_linking_set_up_again_action))
                         }
                         Presence(value = onDiagnostics) { diagnostics ->
@@ -461,7 +491,9 @@ private fun AttentionStatus(
                 }
 
                 is WatchIssue.CapturesNotSent -> {
-                    Presence(value = onRequestSync) { WatchSyncAction(statusText = null, enabled = status.nearby, onClick = it) }
+                    Presence(value = onRequestSync) {
+                        WatchSyncAction(statusText = null, enabled = status.nearby, onClick = it)
+                    }
                 }
 
                 is WatchIssue.WatchUpdateRequired,
@@ -471,7 +503,10 @@ private fun AttentionStatus(
                         StepSecondaryButton(
                             text = stringResource(Res.string.watch_setup_troubleshoot_action),
                             onClick = diagnostics,
-                            modifier = Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
                             quiet = true,
                         )
                     }
@@ -576,21 +611,36 @@ fun WatchUnknownActions(
                 else -> Res.string.watch_v2_check_again
             },
         )
-    ContentSwap(targetState = prominent, contentAlignment = Alignment.TopCenter, label = "watch_unknown_primary") { stepButton ->
+    ContentSwap(targetState = prominent, contentAlignment = Alignment.TopCenter, label = "watch_unknown_primary") {
+        stepButton,
+        ->
         if (stepButton) {
             StepPrimaryButton(text = primaryLabel, onClick = primaryAction)
         } else {
-            Button(onClick = primaryAction, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) { Text(primaryLabel) }
+            Button(onClick = primaryAction, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
+                Text(primaryLabel)
+            }
         }
     }
     val secondaryAction: Pair<StringResource, () -> Unit>? =
         when {
-            offerInstallFirst && onOpenOnWatch != null -> Res.string.watch_setup_already_installed_action to onOpenOnWatch
-            onDiagnostics != null -> Res.string.watch_setup_troubleshoot_action to onDiagnostics
-            else -> null
+            offerInstallFirst && onOpenOnWatch != null -> {
+                Res.string.watch_setup_already_installed_action to
+                    onOpenOnWatch
+            }
+
+            onDiagnostics != null -> {
+                Res.string.watch_setup_troubleshoot_action to onDiagnostics
+            }
+
+            else -> {
+                null
+            }
         }
     Presence(value = secondaryAction) { action ->
-        ContentSwap(targetState = action, contentKey = { it.first }, label = "watch_unknown_secondary") { (label, onClick) ->
+        ContentSwap(targetState = action, contentKey = { it.first }, label = "watch_unknown_secondary") {
+            (label, onClick),
+            ->
             StepSecondaryButton(
                 text = stringResource(label),
                 onClick = onClick,

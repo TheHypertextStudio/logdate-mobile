@@ -112,7 +112,8 @@ internal class SignInFakePasskeyManager(
 
     override suspend fun isPlatformAuthenticatorAvailable(): Boolean = supported
 
-    override suspend fun registerPasskey(options: PasskeyRegistrationOptions): Result<String> = Result.failure(NotImplementedError())
+    override suspend fun registerPasskey(options: PasskeyRegistrationOptions): Result<String> =
+        Result.failure(NotImplementedError())
 
     override suspend fun authenticateWithPasskey(options: PasskeyAuthenticationOptions): Result<String> =
         Result.failure(NotImplementedError())

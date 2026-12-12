@@ -41,7 +41,11 @@ class IdentityBackfillCommandTest {
             val accounts = InMemoryAccountRepository()
             val legacy = accounts.save(account("legacy"))
 
-            val outcome = runIdentityBackfill(service(accounts), IdentityBackfillOptions(dryRun = true, allowPlcPublishing = false))
+            val outcome =
+                runIdentityBackfill(
+                    service(accounts),
+                    IdentityBackfillOptions(dryRun = true, allowPlcPublishing = false),
+                )
 
             assertEquals(IdentityBackfillOutcome.DryRun(pending = 1), outcome)
             assertEquals(legacy, accounts.findById(legacy.id))
@@ -53,9 +57,16 @@ class IdentityBackfillCommandTest {
             val accounts = InMemoryAccountRepository()
             val legacy = accounts.save(account("legacy"))
 
-            val outcome = runIdentityBackfill(service(accounts), IdentityBackfillOptions(dryRun = false, allowPlcPublishing = false))
+            val outcome =
+                runIdentityBackfill(
+                    service(accounts),
+                    IdentityBackfillOptions(dryRun = false, allowPlcPublishing = false),
+                )
 
-            assertEquals(IdentityBackfillOutcome.Completed(IdentityBackfillResult(provisioned = 1, skipped = 0, failed = 0)), outcome)
+            assertEquals(
+                IdentityBackfillOutcome.Completed(IdentityBackfillResult(provisioned = 1, skipped = 0, failed = 0)),
+                outcome,
+            )
             assertEquals("legacy.logdate.app", accounts.findById(legacy.id)?.handle)
         }
 
@@ -85,7 +96,8 @@ class IdentityBackfillCommandTest {
                 )
 
             for (allow in listOf(false, true)) {
-                val outcome = runIdentityBackfill(publishing, IdentityBackfillOptions(dryRun = false, allowPlcPublishing = allow))
+                val outcome =
+                    runIdentityBackfill(publishing, IdentityBackfillOptions(dryRun = false, allowPlcPublishing = allow))
                 assertEquals(IdentityBackfillOutcome.RefusedPublishing, outcome)
                 assertEquals(legacy, accounts.findById(legacy.id))
             }
@@ -99,7 +111,11 @@ class IdentityBackfillCommandTest {
         )
         assertEquals(
             "Identity backfill complete: 10 provisioned, 1 skipped, 2 failed",
-            safeServerMessage(LogLevel.INFO, null, IdentityNotices.backfillComplete(provisioned = 10, skipped = 1, failed = 2)),
+            safeServerMessage(
+                LogLevel.INFO,
+                null,
+                IdentityNotices.backfillComplete(provisioned = 10, skipped = 1, failed = 2),
+            ),
         )
         assertEquals(
             "SERVER_IDENTITY_BACKFILL_ACCOUNT_FAILED",
@@ -113,7 +129,10 @@ class IdentityBackfillCommandTest {
             "SERVER_IDENTITY_BACKFILL_REFUSED_PUBLISHING",
             safeServerMessage(LogLevel.ERROR, null, IdentityNotices.BACKFILL_REFUSED_PUBLISHING),
         )
-        assertEquals("SERVER_NOTICE", safeServerMessage(LogLevel.INFO, null, "Identity backfill dry run: alice accounts"))
+        assertEquals(
+            "SERVER_NOTICE",
+            safeServerMessage(LogLevel.INFO, null, "Identity backfill dry run: alice accounts"),
+        )
     }
 
     private fun account(username: String) =

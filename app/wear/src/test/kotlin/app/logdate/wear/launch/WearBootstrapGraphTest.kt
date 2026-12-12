@@ -91,7 +91,9 @@ class WearBootstrapGraphTest {
                         wearRemovalModule,
                         module {
                             single<SecureStorage> { secure }
-                            single<LogDateDatabase> { error("No phone, network, playback or removal dependency may be needed") }
+                            single<LogDateDatabase> {
+                                error("No phone, network, playback or removal dependency may be needed")
+                            }
                         },
                     )
                 }
@@ -115,7 +117,8 @@ class WearBootstrapGraphTest {
             var observing = false
             val graph = koinApplication { modules(wearRemovalModule, module { single<SecureStorage> { secure } }) }
             try {
-                val startup = WearStartup(backgroundScope, {}, { restoreWearRemoval(graph.koin) }, {}, { observing = true })
+                val startup =
+                    WearStartup(backgroundScope, {}, { restoreWearRemoval(graph.koin) }, {}, { observing = true })
                 startup.start()
                 runCurrent()
                 assertIs<WearStartupState.Loading>(startup.state.value)

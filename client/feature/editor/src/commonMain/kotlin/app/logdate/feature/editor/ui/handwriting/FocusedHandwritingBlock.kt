@@ -96,7 +96,11 @@ internal fun FocusedHandwritingBlock(
     val visibility = LocalAnimatedVisibilityScope.current?.transition
     val settled =
         !transitioning &&
-            (visibility == null || (visibility.currentState == EnterExitState.Visible && visibility.targetState == EnterExitState.Visible))
+            (
+                visibility == null ||
+                    (visibility.currentState == EnterExitState.Visible &&
+                        visibility.targetState == EnterExitState.Visible)
+            )
     val paperProgress = LocalBlockFocusProgress.current ?: focusProgress
     val controlsProgress by animateFloatAsState(
         if (settled) 1f else 0f,
@@ -118,7 +122,10 @@ internal fun FocusedHandwritingBlock(
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxSize()) {
-            Presence(visible = tools.showContext && contextAvailable && paperProgress > 0f, axis = PresenceAxis.Horizontal) {
+            Presence(
+                visible = tools.showContext && contextAvailable && paperProgress > 0f,
+                axis = PresenceAxis.Horizontal,
+            ) {
                 Box(Modifier.width(300.dp * paperProgress).clipToBounds()) {
                     EntryContextPreview(
                         context,
@@ -148,8 +155,14 @@ internal fun FocusedHandwritingBlock(
                         Box(
                             Modifier
                                 .fillMaxWidth()
-                                .then(if (shareSurface) Modifier else Modifier.handwritingSharedElement(blockId, paperProgress))
-                                .height(pageHeight)
+                                .then(
+                                    if (shareSurface) {
+                                        Modifier
+                                    } else {
+                                        Modifier
+                                            .handwritingSharedElement(blockId, paperProgress)
+                                    },
+                                ).height(pageHeight)
                                 .testTag("handwriting_focus_surface"),
                         ) {
                             HandwritingCanvas(
@@ -176,14 +189,24 @@ internal fun FocusedHandwritingBlock(
                                                 page.erase(points, radius = 14f)
                                             } else {
                                                 page.copy(
-                                                    height = maxOf(page.height, (points.maxOfOrNull { it.y } ?: 0f) + 48f),
+                                                    height =
+                                                        maxOf(
+                                                            page.height,
+                                                            (points.maxOfOrNull { it.y } ?: 0f) + 48f,
+                                                        ),
                                                     strokes =
                                                         page.strokes +
                                                             CanvasElement.Ink(
                                                                 Uuid.random(),
                                                                 activeTool,
                                                                 tools.color,
-                                                                if (activeTool == InkTool.HIGHLIGHTER) tools.width * 5f else tools.width,
+                                                                if (activeTool ==
+                                                                    InkTool.HIGHLIGHTER
+                                                                ) {
+                                                                    tools.width * 5f
+                                                                } else {
+                                                                    tools.width
+                                                                },
                                                                 points,
                                                             ),
                                                 )
@@ -216,15 +239,23 @@ internal fun FocusedHandwritingBlock(
                         )
                     }
                 }
-                Presence(visible = editable, modifier = Modifier.align(Alignment.BottomCenter), axis = PresenceAxis.None) {
+                Presence(
+                    visible = editable,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                    axis = PresenceAxis.None,
+                ) {
                     Box(
                         modifier =
                             Modifier
                                 .onSizeChanged { tools.controlsHeight = with(density) { it.height.toDp() } }
                                 .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
                                 .navigationBarsPadding()
-                                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + LocalEntryCaptureBarHeight.current)
-                                .widthIn(max = 640.dp)
+                                .padding(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    top = 16.dp,
+                                    bottom = 16.dp + LocalEntryCaptureBarHeight.current,
+                                ).widthIn(max = 640.dp)
                                 .testTag("handwriting_floating_tools")
                                 .then(controlsModifier),
                     ) {

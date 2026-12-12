@@ -55,7 +55,8 @@ class DeletionConflictRecovery(
         val scope = requireNotNull(currentScope()) { "A bound account is required to preserve an edit" }
         val snapshot = captureSnapshot(type, id, scope)
         check(scope == currentScope()) { "Account changed while preserving an edit" }
-        val revision = snapshot.note?.lastUpdated ?: snapshot.journal?.lastUpdated ?: requireNotNull(snapshot.draft).lastModifiedAt
+        val revision =
+            snapshot.note?.lastUpdated ?: snapshot.journal?.lastUpdated ?: requireNotNull(snapshot.draft).lastModifiedAt
         val key =
             "deleted:${scope.ownerId.length}:${scope.ownerId}:" +
                 "${scope.serverOrigin.length}:${scope.serverOrigin}:${type.name}:$id:${revision.toEpochMilliseconds()}"
@@ -132,7 +133,9 @@ class DeletionConflictRecovery(
                     notes =
                         (
                             notes.observeNotesInJournal(uuid).first() +
-                                pendingLinks.filter { it.journalId == uuid }.mapNotNull { notes.getNoteById(it.contentId) }
+                                pendingLinks.filter { it.journalId == uuid }.mapNotNull {
+                                    notes.getNoteById(it.contentId)
+                                }
                         ).distinctBy { it.uid }
                             .map { preserveMedia(it, scope) },
                 )
@@ -183,8 +186,14 @@ class DeletionConflictRecovery(
                             original.copy(
                                 id = id,
                                 lastModifiedAt = Clock.System.now(),
-                                selectedJournalIds = original.selectedJournalIds.filter { journals.getJournalById(it) != null },
-                                blocks = original.blocks.map { it.recoveredAs(Uuid.parse(memberIds.getValue(it.id.toString()))) },
+                                selectedJournalIds =
+                                    original.selectedJournalIds.filter {
+                                        journals.getJournalById(it) != null
+                                    },
+                                blocks =
+                                    original.blocks.map {
+                                        it.recoveredAs(Uuid.parse(memberIds.getValue(it.id.toString())))
+                                    },
                             ),
                         )
                     }
@@ -295,7 +304,11 @@ class DeletionConflictRecovery(
                             block.copy(
                                 uri =
                                     block.uri?.let {
-                                        preserveReference(it, scope, cached = mediaRefs?.getDraftAsset(draft.id, block.id, "image"))
+                                        preserveReference(
+                                            it,
+                                            scope,
+                                            cached = mediaRefs?.getDraftAsset(draft.id, block.id, "image"),
+                                        )
                                     },
                             )
                         }
@@ -304,11 +317,19 @@ class DeletionConflictRecovery(
                             block.copy(
                                 uri =
                                     block.uri?.let {
-                                        preserveReference(it, scope, cached = mediaRefs?.getDraftAsset(draft.id, block.id, "video"))
+                                        preserveReference(
+                                            it,
+                                            scope,
+                                            cached = mediaRefs?.getDraftAsset(draft.id, block.id, "video"),
+                                        )
                                     },
                                 thumbnailUri =
                                     block.thumbnailUri?.let {
-                                        preserveReference(it, scope, cached = mediaRefs?.getDraftAsset(draft.id, block.id, "thumbnail"))
+                                        preserveReference(
+                                            it,
+                                            scope,
+                                            cached = mediaRefs?.getDraftAsset(draft.id, block.id, "thumbnail"),
+                                        )
                                     },
                             )
                         }
@@ -317,7 +338,11 @@ class DeletionConflictRecovery(
                             block.copy(
                                 uri =
                                     block.uri?.let {
-                                        preserveReference(it, scope, cached = mediaRefs?.getDraftAsset(draft.id, block.id, "audio"))
+                                        preserveReference(
+                                            it,
+                                            scope,
+                                            cached = mediaRefs?.getDraftAsset(draft.id, block.id, "audio"),
+                                        )
                                     },
                             )
                         }
@@ -326,7 +351,11 @@ class DeletionConflictRecovery(
                             block.copy(
                                 uri =
                                     block.uri?.let {
-                                        preserveReference(it, scope, cached = mediaRefs?.getDraftAsset(draft.id, block.id, "camera"))
+                                        preserveReference(
+                                            it,
+                                            scope,
+                                            cached = mediaRefs?.getDraftAsset(draft.id, block.id, "camera"),
+                                        )
                                     },
                             )
                         }

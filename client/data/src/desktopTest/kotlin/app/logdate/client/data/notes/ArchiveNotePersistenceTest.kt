@@ -34,7 +34,8 @@ import kotlin.uuid.Uuid
 
 class ArchiveNotePersistenceTest {
     private val directory = Files.createTempDirectory("logdate-archive-note-")
-    private val database = getRoomDatabase(Room.databaseBuilder<LogDateDatabase>(directory.resolve("notes.db").toString()))
+    private val database =
+        getRoomDatabase(Room.databaseBuilder<LogDateDatabase>(directory.resolve("notes.db").toString()))
     private val metadata = FakeSyncMetadataService()
     private val repository =
         OfflineFirstJournalNotesRepository(
@@ -62,7 +63,9 @@ class ArchiveNotePersistenceTest {
             val file = directory.resolve("photo.jpg")
             val bytes = byteArrayOf(1, 2, 3, 4)
             Files.write(file, bytes)
-            val note = JournalNote.Image(creationTimestamp = now, lastUpdated = now, mediaRef = file.toString(), caption = "Caption")
+            val note =
+                JournalNote
+                    .Image(creationTimestamp = now, lastUpdated = now, mediaRef = file.toString(), caption = "Caption")
             repository.create(note)
             val journalId = Uuid.random()
             database.journalDao().create(JournalEntity(journalId, "Local journal", "", now, now))
@@ -70,7 +73,10 @@ class ArchiveNotePersistenceTest {
             metadata.clearPending()
             val expected = repository.getNoteById(note.uid) as JournalNote.Image
 
-            assertTrue(repository.compareAndSetNoteForRestore(expected, expected.copy(caption = "", lastUpdated = now + 1.seconds)))
+            assertTrue(
+                repository
+                    .compareAndSetNoteForRestore(expected, expected.copy(caption = "", lastUpdated = now + 1.seconds)),
+            )
 
             assertEquals("", (repository.getNoteById(note.uid) as JournalNote.Image).caption)
             assertTrue(Files.readAllBytes(file).contentEquals(bytes))
@@ -84,7 +90,13 @@ class ArchiveNotePersistenceTest {
             val note = JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = "Original")
             repository.create(note)
             val expected = repository.getNoteById(note.uid)!!
-            assertTrue(repository.compareAndSetNoteForRestore(expected, note.copy(content = "Local edit", lastUpdated = now + 1.seconds)))
+            assertTrue(
+                repository
+                    .compareAndSetNoteForRestore(
+                        expected,
+                        note.copy(content = "Local edit", lastUpdated = now + 1.seconds),
+                    ),
+            )
             assertFalse(repository.compareAndSetNoteForRestore(expected, note.copy(content = "Archive")))
             assertEquals("Local edit", (repository.getNoteById(note.uid) as JournalNote.Text).content)
             metadata.clearPending()
@@ -147,12 +159,21 @@ class ArchiveNotePersistenceTest {
             val blocking = async { metadata.getPendingUploads(EntityType.NOTE) }
             entered.await()
             try {
-                val note = JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = "Recovered without lock inversion")
-                assertTrue(withContext(Dispatchers.IO) { withTimeout(5_000) { scoped.compareAndSetNoteForRestore(null, note, scope) } })
+                val note =
+                    JournalNote
+                        .Text(creationTimestamp = now, lastUpdated = now, content = "Recovered without lock inversion")
+                assertTrue(
+                    withContext(Dispatchers.IO) {
+                        withTimeout(5_000) { scoped.compareAndSetNoteForRestore(null, note, scope) }
+                    },
+                )
                 assertFalse(blocking.isCompleted)
                 assertEquals(
                     "CREATE",
-                    database.syncMetadataDao().getPending(scope.ownerId, scope.serverOrigin, "NOTE", note.uid.toString())?.operation,
+                    database
+                        .syncMetadataDao()
+                        .getPending(scope.ownerId, scope.serverOrigin, "NOTE", note.uid.toString())
+                        ?.operation,
                 )
             } finally {
                 release.complete(Unit)
@@ -193,7 +214,10 @@ class ArchiveNotePersistenceTest {
             val note = JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = "Must not cross owners")
             kotlin.test.assertFailsWith<IllegalStateException> { scoped.compareAndSetNoteForRestore(null, note, scope) }
             assertEquals(null, scoped.getNoteById(note.uid))
-            assertEquals(null, database.syncMetadataDao().getPending(scope.ownerId, scope.serverOrigin, "NOTE", note.uid.toString()))
+            assertEquals(
+                null,
+                database.syncMetadataDao().getPending(scope.ownerId, scope.serverOrigin, "NOTE", note.uid.toString()),
+            )
         }
 
     @Test

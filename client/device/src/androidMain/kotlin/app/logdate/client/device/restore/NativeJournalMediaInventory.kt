@@ -114,7 +114,11 @@ fun verifyNativeJournalMediaInventory(
     inventory.files.forEach { entry ->
         check(validNativeMediaInventoryPath(entry.path, allowStaging = true) && entry.path > previous)
         check(entry.size >= 0 && entry.sha256.matches(SHA256))
-        if (entry.path.startsWith("files/media/objects/sha256/")) check(retainedCanonicalMediaDigest(entry.path) == entry.sha256)
+        if (entry.path.startsWith("files/media/objects/sha256/")) {
+            check(
+                retainedCanonicalMediaDigest(entry.path) == entry.sha256,
+            )
+        }
         previous = entry.path
     }
     return inventory
@@ -155,7 +159,10 @@ const val NATIVE_MEDIA_INVENTORY_PATH = "files/db_recovery/native_media_inventor
 private val MEDIA_ROOTS = listOf("media", "user_media", "audio_notes")
 private val SELECTED_STAGING_ROOTS = listOf("camera-captures")
 private val CANONICAL_MEDIA =
-    Regex("files/media/objects/sha256/([a-f0-9]{2})/([a-f0-9]{64})(?:\\.retained-[1-9][0-9]*)?\\.[^/.]+", RegexOption.IGNORE_CASE)
+    Regex(
+        "files/media/objects/sha256/([a-f0-9]{2})/([a-f0-9]{64})(?:\\.retained-[1-9][0-9]*)?\\.[^/.]+",
+        RegexOption.IGNORE_CASE,
+    )
 private val SHA256 = Regex("[a-f0-9]{64}")
 private const val MAX_INVENTORY_BYTES = 128 * 1024 * 1024
 private const val MAX_INVENTORY_ENTRIES = 500_000

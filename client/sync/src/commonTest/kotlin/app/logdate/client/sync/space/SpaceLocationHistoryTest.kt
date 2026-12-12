@@ -109,14 +109,21 @@ class SpaceLocationHistoryTest {
     @Test
     fun `samples recorded in two hours reach another device as one record for each hour`() =
         runTest {
-            val samples = (0 until 5).map { phone.sample(it) } + (0 until 3).map { phone.sample(it, firstHour + 1.hours) }
+            val samples =
+                (0 until 5).map { phone.sample(it) } + (0 until 3).map { phone.sample(it, firstHour + 1.hours) }
             samples.forEach { phone.record(it) }
 
             sync(phone)
             pull(tablet)
 
-            assertEquals(samples.filter { it.timestamp < firstHour + 1.hours }, tablet.liveSamples(phone.deviceId, firstHour))
-            assertEquals(samples.filter { it.timestamp >= firstHour + 1.hours }, tablet.liveSamples(phone.deviceId, firstHour + 1.hours))
+            assertEquals(
+                samples.filter { it.timestamp < firstHour + 1.hours },
+                tablet.liveSamples(phone.deviceId, firstHour),
+            )
+            assertEquals(
+                samples.filter { it.timestamp >= firstHour + 1.hours },
+                tablet.liveSamples(phone.deviceId, firstHour + 1.hours),
+            )
             assertEquals(2, home.liveRkeys().size)
             assertNotNull(home.open("app.logdate.place.sample", LocationHour.itemId(phone.deviceId, firstHour)))
             assertEquals(emptyList(), phone.pending(EntityType.LOCATION_SAMPLES))
@@ -152,10 +159,19 @@ class SpaceLocationHistoryTest {
             assertEquals(remaining, phone.liveSamples(phone.deviceId, firstHour))
             assertEquals(remaining, tablet.liveSamples(phone.deviceId, firstHour))
             assertTrue(phone.sampleRecord(phone.sample(2).id)!!.deleted)
-            val stored = home.open("app.logdate.place.sample", LocationHour.itemId(phone.deviceId, firstHour))!!.record.jsonObject
-            assertEquals(listOf(phone.sample(2).id), (stored.getValue("deletedSampleIds") as JsonArray).map { it.jsonPrimitive.content })
+            val stored =
+                home
+                    .open("app.logdate.place.sample", LocationHour.itemId(phone.deviceId, firstHour))!!
+                    .record.jsonObject
+            assertEquals(
+                listOf(phone.sample(2).id),
+                (stored.getValue("deletedSampleIds") as JsonArray).map { it.jsonPrimitive.content },
+            )
             assertEquals(3, (stored.getValue("samples") as JsonArray).size)
-            assertFalse(phone.sample(2).latitude.toString() in stored.toString(), "the deleted location must be gone from the record")
+            assertFalse(
+                phone.sample(2).latitude.toString() in stored.toString(),
+                "the deleted location must be gone from the record",
+            )
         }
 
     @Test
@@ -205,7 +221,10 @@ class SpaceLocationHistoryTest {
             sync(phone)
             pull(tablet)
 
-            val stored = home.open("app.logdate.place.sample", LocationHour.itemId(phone.deviceId, firstHour))!!.record.jsonObject
+            val stored =
+                home
+                    .open("app.logdate.place.sample", LocationHour.itemId(phone.deviceId, firstHour))!!
+                    .record.jsonObject
             assertEquals(1, (stored.getValue("transitions") as JsonArray).size)
             assertNotNull(tablet.store.items.firstOrNull { it.recordType == "activity" })
         }
@@ -241,10 +260,24 @@ class SpaceLocationHistoryTest {
     fun `a place a correction a visit and an entry link reach another device`() =
         runTest {
             val placeId = Uuid.random().toString()
-            val place = SemanticPlace(placeId, "Grandma's house", 41.8781136, -87.6297982, locality = "Chicago", userConfirmed = true)
-            val correction = HistoryCorrection(Uuid.random().toString(), "place:$placeId", HistoryField.LABEL, "Grandma's")
+            val place =
+                SemanticPlace(
+                    placeId,
+                    "Grandma's house",
+                    41.8781136,
+                    -87.6297982,
+                    locality = "Chicago",
+                    userConfirmed = true,
+                )
+            val correction =
+                HistoryCorrection(Uuid.random().toString(), "place:$placeId", HistoryField.LABEL, "Grandma's")
             val visit =
-                ManualVisit(Uuid.random().toString(), Instant.parse("2026-10-19T09:30:00Z"), Instant.parse("2026-10-19T11:00:00Z"), placeId)
+                ManualVisit(
+                    Uuid.random().toString(),
+                    Instant.parse("2026-10-19T09:30:00Z"),
+                    Instant.parse("2026-10-19T11:00:00Z"),
+                    placeId,
+                )
             val link = VisitMemoryLink(Uuid.random().toString(), visit.id)
             phone.record(placeId, "place", HistoryPayload.Place(place))
             phone.record(correction.id, "correction", HistoryPayload.Correction(correction))
@@ -258,7 +291,9 @@ class SpaceLocationHistoryTest {
             assertNotNull(onTablet["place:$placeId"])
             assertNotNull(onTablet["correction:${correction.id}"])
             assertNotNull(onTablet["manual:${visit.id}"])
-            assertNotNull(onTablet["memory-link:${PlaceEntryLinkRecordMapper.keyOf(link.noteId, link.targetEvidenceId)}"])
+            assertNotNull(
+                onTablet["memory-link:${PlaceEntryLinkRecordMapper.keyOf(link.noteId, link.targetEvidenceId)}"],
+            )
             assertTrue(onTablet.values.none { it.dirty })
             assertEquals(emptyList(), phone.store.pending(HISTORY_ACCOUNT, phone.sessions.currentOrigin, 100))
         }
@@ -301,7 +336,17 @@ class SpaceLocationHistoryTest {
     @Test
     fun `a place deleted on one device is deleted from both of its tables on the other`() =
         runTest {
-            val saved = UserPlaceEntity(Uuid.random().toString(), "Home", 41.0, -87.0, 120.0, null, 1_760_000_000_000, 1_760_000_001_000)
+            val saved =
+                UserPlaceEntity(
+                    Uuid.random().toString(),
+                    "Home",
+                    41.0,
+                    -87.0,
+                    120.0,
+                    null,
+                    1_760_000_000_000,
+                    1_760_000_001_000,
+                )
             phone.savedPlaces.rows[saved.id] = saved
             sync(phone)
             pull(tablet)
@@ -333,7 +378,12 @@ class SpaceLocationHistoryTest {
             phone.record(placeId, "place", HistoryPayload.Place(SemanticPlace(placeId, "Cafe", 1.0, 2.0)))
             sync(phone)
             pull(tablet)
-            tablet.record(placeId, "place", HistoryPayload.Place(SemanticPlace(placeId, "My cafe", 1.0, 2.0, userConfirmed = true)))
+            tablet
+                .record(
+                    placeId,
+                    "place",
+                    HistoryPayload.Place(SemanticPlace(placeId, "My cafe", 1.0, 2.0, userConfirmed = true)),
+                )
             phone.record(placeId, "place", HistoryPayload.Place(SemanticPlace(placeId, "Coffee place", 1.0, 2.0)))
             sync(phone)
 

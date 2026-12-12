@@ -21,7 +21,13 @@ class NativeBackupQuotaStore(
             it.write("$backupBytes:$quotaBytes".encodeToByteArray())
             it.fd.sync()
         }
-        Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        Files
+            .move(
+                temporary.toPath(),
+                file.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING,
+            )
     }
 
     fun read(): NativeBackupQuotaFailure? {

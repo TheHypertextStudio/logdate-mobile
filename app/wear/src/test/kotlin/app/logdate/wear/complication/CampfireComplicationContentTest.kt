@@ -60,8 +60,14 @@ class CampfireComplicationContentTest {
 
     @Test
     fun `a ranged slot is empty without a fire`() {
-        assertEquals(CAMPFIRE_RANGE_MIN, fire.copy(phase = FirePhase.OUT, runDays = 0, size = null).toComplicationContent().rangedValue)
-        assertEquals(CAMPFIRE_RANGE_MIN, fire.copy(phase = FirePhase.UNLIT, runDays = 0, size = null).toComplicationContent().rangedValue)
+        assertEquals(
+            CAMPFIRE_RANGE_MIN,
+            fire.copy(phase = FirePhase.OUT, runDays = 0, size = null).toComplicationContent().rangedValue,
+        )
+        assertEquals(
+            CAMPFIRE_RANGE_MIN,
+            fire.copy(phase = FirePhase.UNLIT, runDays = 0, size = null).toComplicationContent().rangedValue,
+        )
     }
 
     @Test

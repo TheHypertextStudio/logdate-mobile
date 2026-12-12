@@ -27,7 +27,10 @@ class MobileDataSyncRequestTest {
     fun `an explicit backup retains expedited execution with ordinary work fallback`() {
         val request = immediateSyncRequest(AndroidLogDateSyncWorker.SYNC_TYPE_FULL, null, expedited = true)
         assertEquals(true, request.workSpec.expedited)
-        assertEquals(androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST, request.workSpec.outOfQuotaPolicy)
+        assertEquals(
+            androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST,
+            request.workSpec.outOfQuotaPolicy,
+        )
     }
 
     @Test

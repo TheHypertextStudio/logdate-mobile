@@ -33,8 +33,22 @@ class MomentWindowIntegrationTest {
                     coEvery { isCurrent(peer) } returns true
                 }
             val recent = JournalNote.Text(content = "note", creationTimestamp = now, lastUpdated = now)
-            val notes = mockk<JournalNotesRepository> { every { allNotesObserved } returns MutableStateFlow(listOf(recent)) }
-            val mark = MarkedMoment(recent.uid, now, "UTC", null, 72, MarkState.FILLED, "resolved", emptySet(), "watch", now, 7)
+            val notes =
+                mockk<JournalNotesRepository> { every { allNotesObserved } returns MutableStateFlow(listOf(recent)) }
+            val mark =
+                MarkedMoment(
+                    recent.uid,
+                    now,
+                    "UTC",
+                    null,
+                    72,
+                    MarkState.FILLED,
+                    "resolved",
+                    emptySet(),
+                    "watch",
+                    now,
+                    7,
+                )
             val momentFlow = MutableStateFlow(listOf(mark))
             var supported = false
             val manifest = WindowManifestStore(MemoryKeyValueStorage())

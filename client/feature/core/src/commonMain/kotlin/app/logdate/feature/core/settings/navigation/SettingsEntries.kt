@@ -137,7 +137,10 @@ fun EntryProviderScope<NavKey>.settingsEntries(
                 onNavigateToLibrarySettings = { onNavigateToCategory(LibrarySettingsRoute) },
                 onNavigateToMemories = { onNavigateToCategory(MemoriesSettingsRoute) },
                 onNavigateToVoiceNotes = { onNavigateToCategory(VoiceNotesSettingsRoute) },
-                onNavigateToNotifications = onNavigateToNotifications?.let { { onNavigateToCategory(WatchNotificationSettingsRoute) } },
+                onNavigateToNotifications =
+                    onNavigateToNotifications?.let {
+                        { onNavigateToCategory(WatchNotificationSettingsRoute) }
+                    },
                 onNavigateToStreaks = { onNavigateToCategory(StreakSettingsRoute) },
                 onNavigateToRewindSettings = { onNavigateToCategory(RewindSettingsRoute) },
                 onNavigateToEventsSettings = { onNavigateToCategory(EventsSettingsRoute) },
@@ -155,7 +158,9 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     ) {
         categories.content(null)
     }
-    taggedEntry<AccountSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit) {
+    taggedEntry<AccountSettingsRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit,
+    ) {
         AccountScreen(
             destinations =
                 AccountDestinations(
@@ -171,19 +176,27 @@ fun EntryProviderScope<NavKey>.settingsEntries(
                 ),
         )
     }
-    taggedEntry<SignInMethodsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit) {
+    taggedEntry<SignInMethodsRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit,
+    ) {
         SignInMethodsScreen(onBack = onBack)
     }
-    taggedEntry<RecoveryPhraseRoute>(metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit) {
+    taggedEntry<RecoveryPhraseRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit,
+    ) {
         RecoveryPhraseScreen(
             onBack = onBack,
             onEnterPhrase = { onNavigateTo(RecoveryPhraseEntrySettingsRoute) },
         )
     }
-    taggedEntry<HostingRoute>(metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit) {
+    taggedEntry<HostingRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit,
+    ) {
         HostingScreen(onBack = onBack, onMoveAccount = { onNavigateTo(MoveServerRoute) })
     }
-    taggedEntry<CloudPlanRoute>(metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit) {
+    taggedEntry<CloudPlanRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit,
+    ) {
         // The clean-up page replaces the Library and search as where a kind of stored thing opens.
         val flags = koinInject<FeatureFlagStore>()
         val cleanUp by remember(flags) { flags.observe(FeatureFlag.STORAGE_CLEANUP) }
@@ -199,10 +212,14 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     ) { route ->
         StorageCleanupScreen(kind = route.kind, onBack = onBack)
     }
-    taggedEntry<MoveServerRoute>(metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit) {
+    taggedEntry<MoveServerRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit,
+    ) {
         MoveServerScreen(onClose = onBack)
     }
-    taggedEntry<DeleteAccountRoute>(metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit) {
+    taggedEntry<DeleteAccountRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit,
+    ) {
         DeleteAccountScreen(onBack = onBack, onDeviceErased = onResetApp)
     }
     taggedEntry<PrivacySettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Privacy, categories)) {
@@ -274,7 +291,9 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     taggedEntry<TranscriptionSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.VoiceNotes, categories)) {
         AudioModelSettingsScreen(AudioSettingsCapability.Transcription, onBack)
     }
-    taggedEntry<SoundRecognitionSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.VoiceNotes, categories)) {
+    taggedEntry<SoundRecognitionSettingsRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.VoiceNotes, categories),
+    ) {
         AudioModelSettingsScreen(AudioSettingsCapability.SoundRecognition, onBack)
     }
     taggedEntry<StreakSettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Streaks, categories)) {
@@ -302,7 +321,9 @@ fun EntryProviderScope<NavKey>.settingsEntries(
             },
         )
     }
-    taggedEntry<RecoveryPhraseEntrySettingsRoute>(metadata = settingsDetailMetadata(SettingsCategory.Account, categories)) {
+    taggedEntry<RecoveryPhraseEntrySettingsRoute>(
+        metadata = settingsDetailMetadata(SettingsCategory.Account, categories),
+    ) {
         RecoveryPhraseEntrySettingsScreen(
             onBack = onBack,
             onRecovered = onBack,

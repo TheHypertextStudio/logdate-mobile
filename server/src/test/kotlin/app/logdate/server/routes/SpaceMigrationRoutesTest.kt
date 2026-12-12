@@ -65,7 +65,8 @@ class SpaceMigrationRoutesTest {
                 post(account, "begin", SpaceMigrationRequest("move-1")).decode<SpaceMigrationStatus>().phase,
             )
             val media = fixture.legacyMedia(account)
-            val registered = post(account, "media/${media.mediaId}", SpaceMigrationRequest("move-1")).decode<RegisteredLegacyMedia>()
+            val registered =
+                post(account, "media/${media.mediaId}", SpaceMigrationRequest("move-1")).decode<RegisteredLegacyMedia>()
             assertEquals(media.mediaId, registered.mediaId)
 
             val inventory =
@@ -118,7 +119,11 @@ class SpaceMigrationRoutesTest {
                 client.post("/api/v1/space-migration/begin") {
                     header(
                         HttpHeaders.Authorization,
-                        "Bearer ${tokens.generateDeviceAccessToken(account.toString(), null, UUID.randomUUID().toString())}",
+                        "Bearer ${tokens.generateDeviceAccessToken(
+                            account.toString(),
+                            null,
+                            UUID.randomUUID().toString(),
+                        )}",
                     )
                     contentType(ContentType.Application.Json)
                     setBody("""{"migrationId":"move-1"}""")
@@ -169,7 +174,9 @@ class SpaceMigrationRoutesTest {
                 .decode<LegacyInventory>()
             fixture.clock.advance(fixture.config.holdGrace)
             val seq = assertNotNull(status.switchedAtSeq)
-            val back = post(account, "switch-back", SpaceMigrationSwitchBackRequest("move-1", seq)).decode<SpaceMigrationStatus>()
+            val back =
+                post(account, "switch-back", SpaceMigrationSwitchBackRequest("move-1", seq))
+                    .decode<SpaceMigrationStatus>()
 
             assertEquals(SpaceMigrationPhase.REVERTED, back.phase)
             assertEquals(AccountStorageMode.LEGACY, fixture.mode(account))
@@ -202,7 +209,14 @@ class SpaceMigrationRoutesTest {
             install(ContentNegotiation) { json() }
             routing {
                 route("/api/v1") {
-                    spaceMigrationRoutes(tokens, fixture.service, fixture.copier, fixture.accounts, TransferSlots(), newMoves = { enabled })
+                    spaceMigrationRoutes(
+                        tokens,
+                        fixture.service,
+                        fixture.copier,
+                        fixture.accounts,
+                        TransferSlots(),
+                        newMoves = { enabled },
+                    )
                 }
             }
         }

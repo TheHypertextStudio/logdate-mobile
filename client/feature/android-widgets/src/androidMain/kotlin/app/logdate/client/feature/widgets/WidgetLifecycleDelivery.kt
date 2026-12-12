@@ -54,7 +54,8 @@ internal fun retainWidgetLifecycleEvent(
 internal const val WIDGET_EVENT_ID = "widgetEventId"
 internal const val WIDGET_INGRESS_PROCESS = ":widget_ingress"
 
-internal fun widgetLifecycleInbox(context: Context) = WidgetLifecycleInbox(File(context.noBackupFilesDir, "widget-lifecycle"))
+internal fun widgetLifecycleInbox(context: Context) =
+    WidgetLifecycleInbox(File(context.noBackupFilesDir, "widget-lifecycle"))
 
 internal fun widgetRuntimeAction(
     context: Context,
@@ -112,7 +113,14 @@ internal fun widgetLifecycleEvent(
         } else {
             emptyList()
         }
-    val actionKey = if (action == "ACTION_TRIGGER_LAMBDA") requireNotNull(intent.getStringExtra("EXTRA_ACTION_KEY")) else null
+    val actionKey =
+        if (action ==
+            "ACTION_TRIGGER_LAMBDA"
+        ) {
+            requireNotNull(intent.getStringExtra("EXTRA_ACTION_KEY"))
+        } else {
+            null
+        }
     require(actionKey == null || actionKey.length <= 4096)
     val sourceGeneration =
         if (action == AppWidgetManager.ACTION_APPWIDGET_RESTORED) {
@@ -139,11 +147,28 @@ internal fun widgetLifecycleIntent(
     val live = registeredWidgetIds(context, event.receiver)
     val ids =
         when (event.action) {
-            AppWidgetManager.ACTION_APPWIDGET_DELETED -> event.ids.filter { it !in live }
-            Intent.ACTION_LOCALE_CHANGED, GlanceAppWidgetReceiver.ACTION_DEBUG_UPDATE, WIDGET_REFRESH_ACTION -> live.toList()
-            else -> event.ids.filter { it in live }
+            AppWidgetManager.ACTION_APPWIDGET_DELETED -> {
+                event.ids.filter { it !in live }
+            }
+
+            Intent.ACTION_LOCALE_CHANGED, GlanceAppWidgetReceiver.ACTION_DEBUG_UPDATE, WIDGET_REFRESH_ACTION -> {
+                live
+                    .toList()
+            }
+
+            else -> {
+                event.ids.filter { it in live }
+            }
         }
-    return Intent(if (event.action == WIDGET_REFRESH_ACTION) AppWidgetManager.ACTION_APPWIDGET_UPDATE else event.action).apply {
+    return Intent(
+        if (event.action ==
+            WIDGET_REFRESH_ACTION
+        ) {
+            AppWidgetManager.ACTION_APPWIDGET_UPDATE
+        } else {
+            event.action
+        },
+    ).apply {
         putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids.toIntArray())
         if (event.oldIds.isNotEmpty()) {
             putExtra(
@@ -159,11 +184,18 @@ internal fun widgetLifecycleIntent(
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             putExtra("EXTRA_APPWIDGET_ID", id)
             if (event.action == AppWidgetManager.ACTION_APPWIDGET_OPTIONS_CHANGED) {
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_OPTIONS, AppWidgetManager.getInstance(context).getAppWidgetOptions(id))
+                putExtra(
+                    AppWidgetManager.EXTRA_APPWIDGET_OPTIONS,
+                    AppWidgetManager.getInstance(context).getAppWidgetOptions(id),
+                )
             }
         }
         event.actionKey?.let { putExtra("EXTRA_ACTION_KEY", it) }
-        if (event.action == AppWidgetManager.ACTION_APPWIDGET_DELETED && ids.isEmpty()) action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+        if (event.action == AppWidgetManager.ACTION_APPWIDGET_DELETED &&
+            ids.isEmpty()
+        ) {
+            action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+        }
     }
 }
 
@@ -181,13 +213,22 @@ internal fun applyPendingWidgetSettings(
                 val values =
                     NativeRestoredPreferenceFiles(
                         context,
-                    ).read("logdate_widget_instances", record.event.sourceGeneration)?.let(::parseWidgetSourcePreferences).orEmpty()
+                    ).read("logdate_widget_instances", record.event.sourceGeneration)
+                        ?.let(
+                            ::parseWidgetSourcePreferences,
+                        ).orEmpty()
                 inbox.resolveSource(record.event.id, values)
                 record.event.copy(sourceValues = values, sourceResolved = true)
             }
         when (event.action) {
             AppWidgetManager.ACTION_APPWIDGET_RESTORED -> {
-                repair.remap(event.oldIds.toIntArray(), event.ids.toIntArray(), liveIds, sourceValues = event.sourceValues)
+                repair
+                    .remap(
+                        event.oldIds.toIntArray(),
+                        event.ids.toIntArray(),
+                        liveIds,
+                        sourceValues = event.sourceValues,
+                    )
             }
 
             AppWidgetManager.ACTION_APPWIDGET_DELETED -> {
@@ -209,7 +250,10 @@ fun resumeWidgetLifecycle(
     scope: CoroutineScope,
 ): Job =
     scope.launch(Dispatchers.IO) {
-        runCatching { resumeWidgetLifecycle(context) }.onFailure { Napier.w("Widget lifecycle recovery remains pending", it) }
+        runCatching { resumeWidgetLifecycle(context) }.onFailure {
+            Napier.w("Widget lifecycle recovery remains pending", it)
+        }
     }
 
-fun isWidgetIngressProcess(packageName: String): Boolean = Application.getProcessName() == packageName + WIDGET_INGRESS_PROCESS
+fun isWidgetIngressProcess(packageName: String): Boolean =
+    Application.getProcessName() == packageName + WIDGET_INGRESS_PROCESS

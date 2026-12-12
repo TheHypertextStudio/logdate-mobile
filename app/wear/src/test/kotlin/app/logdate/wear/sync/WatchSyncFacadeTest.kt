@@ -91,9 +91,11 @@ class WatchSyncFacadeTest {
 
     @Test
     fun `the cloud engine's own error reaches the status unchanged`() {
-        val error = SyncError(SyncErrorType.AUTHENTICATION_ERROR, "The server refused this watch's session", retryable = true)
+        val error =
+            SyncError(SyncErrorType.AUTHENTICATION_ERROR, "The server refused this watch's session", retryable = true)
 
-        val combined = combinedWatchSyncStatus(status(pending = 1), status(pending = 1, hasErrors = true, lastError = error))
+        val combined =
+            combinedWatchSyncStatus(status(pending = 1), status(pending = 1, hasErrors = true, lastError = error))
 
         assertSame(error, combined.lastError)
         assertTrue(combined.hasErrors)
@@ -117,10 +119,22 @@ class WatchSyncFacadeTest {
 
     @Test
     fun `last synced is the latest success of either path`() {
-        assertEquals(later, combinedWatchSyncStatus(status(lastSyncTime = earlier), status(lastSyncTime = later)).lastSyncTime)
-        assertEquals(later, combinedWatchSyncStatus(status(lastSyncTime = later), status(lastSyncTime = earlier)).lastSyncTime)
-        assertEquals(earlier, combinedWatchSyncStatus(status(lastSyncTime = earlier), status(lastSyncTime = null)).lastSyncTime)
-        assertEquals(later, combinedWatchSyncStatus(status(lastSyncTime = null), status(lastSyncTime = later)).lastSyncTime)
+        assertEquals(
+            later,
+            combinedWatchSyncStatus(status(lastSyncTime = earlier), status(lastSyncTime = later)).lastSyncTime,
+        )
+        assertEquals(
+            later,
+            combinedWatchSyncStatus(status(lastSyncTime = later), status(lastSyncTime = earlier)).lastSyncTime,
+        )
+        assertEquals(
+            earlier,
+            combinedWatchSyncStatus(status(lastSyncTime = earlier), status(lastSyncTime = null)).lastSyncTime,
+        )
+        assertEquals(
+            later,
+            combinedWatchSyncStatus(status(lastSyncTime = null), status(lastSyncTime = later)).lastSyncTime,
+        )
         assertNull(combinedWatchSyncStatus(status(lastSyncTime = null), status(lastSyncTime = null)).lastSyncTime)
     }
 
@@ -154,7 +168,8 @@ class WatchSyncFacadeTest {
         runTest {
             val phoneStatus = MutableStateFlow(status(pending = 1, lastSyncTime = earlier))
             val cloudStatus = MutableStateFlow<SyncStatus?>(null)
-            val facade = WatchSyncFacade(phone = phoneManager(phoneStatus), cloudStatus = cloudStatus, scope = backgroundScope)
+            val facade =
+                WatchSyncFacade(phone = phoneManager(phoneStatus), cloudStatus = cloudStatus, scope = backgroundScope)
 
             facade.syncStatusFlow.test {
                 assertEquals(phoneStatus.value, expectMostRecentItem())

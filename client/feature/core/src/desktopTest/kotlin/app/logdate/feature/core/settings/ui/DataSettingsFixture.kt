@@ -139,7 +139,8 @@ internal class DataSettingsFixture(
                 object : DataStore<Preferences> {
                     override val data = flowOf(emptyPreferences())
 
-                    override suspend fun updateData(transform: suspend (Preferences) -> Preferences) = transform(emptyPreferences())
+                    override suspend fun updateData(transform: suspend (Preferences) -> Preferences) =
+                        transform(emptyPreferences())
                 },
             )
         val owner =

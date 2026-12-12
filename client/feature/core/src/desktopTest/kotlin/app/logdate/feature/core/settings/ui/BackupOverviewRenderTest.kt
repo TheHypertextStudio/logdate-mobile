@@ -42,7 +42,11 @@ class BackupOverviewRenderTest {
             var requests = 0
             setContent {
                 LogDateTheme(darkTheme = false) {
-                    backupPage(idle, CloudArchiveStatus(CloudArchivePhase.NEVER_BACKED_UP), onBackupNow = { requests++ })
+                    backupPage(
+                        idle,
+                        CloudArchiveStatus(CloudArchivePhase.NEVER_BACKED_UP),
+                        onBackupNow = { requests++ },
+                    )
                 }
             }
             onNodeWithText("No saved backup yet").assertExists()
@@ -110,9 +114,16 @@ class BackupOverviewRenderTest {
             var reviews = 0
             val sync = idle.copy(conflictCount = 1)
             setContent {
-                CompositionLocalProvider(LocalDensity provides Density(1f, 2f), LocalLayoutDirection provides LayoutDirection.Rtl) {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(1f, 2f),
+                    LocalLayoutDirection provides LayoutDirection.Rtl,
+                ) {
                     LogDateTheme(darkTheme = true) {
-                        backupPage(sync, CloudArchiveStatus(CloudArchivePhase.COMPLETE, 1793036520000L), onReview = { reviews++ })
+                        backupPage(
+                            sync,
+                            CloudArchiveStatus(CloudArchivePhase.COMPLETE, 1793036520000L),
+                            onReview = { reviews++ },
+                        )
                     }
                 }
             }
@@ -126,7 +137,10 @@ class BackupOverviewRenderTest {
         runDesktopComposeUiTest(width = 411, height = 891) {
             setContent {
                 LogDateTheme {
-                    backupPage(idle.copy(earlierConflictCount = 1268), CloudArchiveStatus(CloudArchivePhase.NEVER_BACKED_UP))
+                    backupPage(
+                        idle.copy(earlierConflictCount = 1268),
+                        CloudArchiveStatus(CloudArchivePhase.NEVER_BACKED_UP),
+                    )
                 }
             }
             onNodeWithText("1268 earlier sync issues").performScrollTo().assertExists()
@@ -165,7 +179,9 @@ class BackupOverviewRenderTest {
         val pixels = bitmap.toPixelMap()
         val image = BufferedImage(bitmap.width, bitmap.height, BufferedImage.TYPE_INT_ARGB)
         for (y in 0 until bitmap.height) for (x in 0 until bitmap.width) image.setRGB(x, y, pixels[x, y].toArgb())
-        val root = System.getenv("DISK_JANITOR_ARTIFACT_ROOT")?.let { File(it, "renders") } ?: File("build/reports/sync-renders")
+        val root =
+            System.getenv("DISK_JANITOR_ARTIFACT_ROOT")?.let { File(it, "renders") }
+                ?: File("build/reports/sync-renders")
         root.mkdirs()
         ImageIO.write(image, "png", File(root, "$name.png"))
     }

@@ -48,7 +48,12 @@ fun MemoriesImportInfoScreen(
         supportingText =
             stringResource(Res.string.onboarding_import_memories_description) + "\n\n" +
                 stringResource(Res.string.onboarding_import_photos_description),
-        hero = { StepHeroIcon(Icons.Rounded.PhotoLibrary, mark = StepMark(MaterialShapes.Cookie4Sided, StepMarkTone.Tertiary)) },
+        hero = {
+            StepHeroIcon(
+                Icons.Rounded.PhotoLibrary,
+                mark = StepMark(MaterialShapes.Cookie4Sided, StepMarkTone.Tertiary),
+            )
+        },
         headerAlignment = Alignment.CenterHorizontally,
         actions = {
             StepPrimaryButton(

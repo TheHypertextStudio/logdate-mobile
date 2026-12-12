@@ -105,7 +105,11 @@ internal object XrpcDocs {
             pdsError(
                 HttpStatusCode.BadRequest,
                 ErrorCase("InvalidRequest", "`repo` is missing.", "Repo is required"),
-                ErrorCase("RepoNotFound", "No repository here matches that DID or handle.", "Repo not found: alice.logdate.app"),
+                ErrorCase(
+                    "RepoNotFound",
+                    "No repository here matches that DID or handle.",
+                    "Repo not found: alice.logdate.app",
+                ),
             )
         }
     }
@@ -137,7 +141,11 @@ internal object XrpcDocs {
             authRequired()
             pdsError(
                 HttpStatusCode.InternalServerError,
-                ErrorCase("InternalServerError", "The request failed on the server; retry later.", "Session request failed"),
+                ErrorCase(
+                    "InternalServerError",
+                    "The request failed on the server; retry later.",
+                    "Session request failed",
+                ),
             )
             notConfigured()
         }
@@ -168,12 +176,24 @@ internal object XrpcDocs {
             authRequired()
             pdsError(
                 HttpStatusCode.BadRequest,
-                ErrorCase("InvalidRequest", "The audience or method is invalid.", "Provide a service DID and a valid XRPC method."),
-                ErrorCase("BadExpiration", "The expiration is invalid.", "The service credential must expire within 60 seconds."),
+                ErrorCase(
+                    "InvalidRequest",
+                    "The audience or method is invalid.",
+                    "Provide a service DID and a valid XRPC method.",
+                ),
+                ErrorCase(
+                    "BadExpiration",
+                    "The expiration is invalid.",
+                    "The service credential must expire within 60 seconds.",
+                ),
             )
             pdsError(
                 HttpStatusCode.Forbidden,
-                ErrorCase("Forbidden", "The identity or grant cannot issue this credential.", "Service authentication is unavailable."),
+                ErrorCase(
+                    "Forbidden",
+                    "The identity or grant cannot issue this credential.",
+                    "Service authentication is unavailable.",
+                ),
             )
             notConfigured()
         }
@@ -195,7 +215,11 @@ internal object XrpcDocs {
             bearerUnauthorized(ErrorEnvelope.PDS)
             pdsError(
                 HttpStatusCode.InternalServerError,
-                ErrorCase("InternalServerError", "The request failed on the server; retry later.", "Session request failed"),
+                ErrorCase(
+                    "InternalServerError",
+                    "The request failed on the server; retry later.",
+                    "Session request failed",
+                ),
             )
             notConfigured()
         }
@@ -216,7 +240,11 @@ internal object XrpcDocs {
             bearerUnauthorized(ErrorEnvelope.PDS)
             pdsError(
                 HttpStatusCode.InternalServerError,
-                ErrorCase("InternalServerError", "The request failed on the server; retry later.", "Session request failed"),
+                ErrorCase(
+                    "InternalServerError",
+                    "The request failed on the server; retry later.",
+                    "Session request failed",
+                ),
             )
             notConfigured()
         }

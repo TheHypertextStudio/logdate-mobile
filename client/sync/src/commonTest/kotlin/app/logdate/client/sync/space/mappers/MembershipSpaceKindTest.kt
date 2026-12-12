@@ -55,8 +55,10 @@ class MembershipSpaceKindTest {
 
     @Test
     fun `the version of the newest change is the version of the membership`() {
-        val written = SpacePartChange.Written("$journalId:$entryId", JournalMembership(journalId, entryId, early), seq = 7)
-        val changes = SpaceItemChanges<JournalMembership>(outboxId, mapOf("app.logdate.journal.membership" to listOf(written)))
+        val written =
+            SpacePartChange.Written("$journalId:$entryId", JournalMembership(journalId, entryId, early), seq = 7)
+        val changes =
+            SpaceItemChanges<JournalMembership>(outboxId, mapOf("app.logdate.journal.membership" to listOf(written)))
 
         assertEquals(JournalMembership(journalId, entryId, early, syncVersion = 7), kind.assemble(changes, null))
     }
@@ -70,19 +72,23 @@ class MembershipSpaceKindTest {
 
         assertEquals(
             earlier,
-            assertIs<ConflictResolution.KeepLocal<JournalMembership>>(resolver.resolve(earlier, later, early, late)).value,
+            assertIs<ConflictResolution.KeepLocal<JournalMembership>>(resolver.resolve(earlier, later, early, late))
+                .value,
         )
         assertEquals(
             earlier,
-            assertIs<ConflictResolution.KeepRemote<JournalMembership>>(resolver.resolve(later, earlier, late, early)).value,
+            assertIs<ConflictResolution.KeepRemote<JournalMembership>>(resolver.resolve(later, earlier, late, early))
+                .value,
         )
         assertEquals(
             earlier,
-            assertIs<ConflictResolution.KeepRemote<JournalMembership>>(resolver.resolve(unknown, earlier, early, early)).value,
+            assertIs<ConflictResolution.KeepRemote<JournalMembership>>(resolver.resolve(unknown, earlier, early, early))
+                .value,
         )
         assertEquals(
             earlier,
-            assertIs<ConflictResolution.KeepLocal<JournalMembership>>(resolver.resolve(earlier, unknown, early, early)).value,
+            assertIs<ConflictResolution.KeepLocal<JournalMembership>>(resolver.resolve(earlier, unknown, early, early))
+                .value,
         )
     }
 
@@ -90,7 +96,8 @@ class MembershipSpaceKindTest {
         val journalsOf = mutableMapOf<Uuid, MutableList<Journal>>()
         val addedFromSync = mutableListOf<Pair<Uuid, Uuid>>()
 
-        override fun observeJournalsForContent(contentId: Uuid): Flow<List<Journal>> = MutableStateFlow(journalsOf[contentId].orEmpty())
+        override fun observeJournalsForContent(contentId: Uuid): Flow<List<Journal>> =
+            MutableStateFlow(journalsOf[contentId].orEmpty())
 
         override suspend fun addContentToJournalFromSync(
             contentId: Uuid,
@@ -123,6 +130,7 @@ class MembershipSpaceKindTest {
 
         override suspend fun removeContentFromAllJournals(contentId: Uuid) = Unit
 
-        override fun observeJournalsForContents(contentIds: Set<Uuid>): Flow<Map<Uuid, List<Journal>>> = flowOf(emptyMap())
+        override fun observeJournalsForContents(contentIds: Set<Uuid>): Flow<Map<Uuid, List<Journal>>> =
+            flowOf(emptyMap())
     }
 }

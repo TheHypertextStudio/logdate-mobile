@@ -75,7 +75,8 @@ internal class NativeJournalTransferSnapshot(
 ) {
     private val root = File(context.filesDir, "native_journal_transfer")
     private val current = File(root, "current")
-    private val ownership = NativeJournalTransferOwnership(File(context.noBackupFilesDir, "native-journal-sender-owner"), current)
+    private val ownership =
+        NativeJournalTransferOwnership(File(context.noBackupFilesDir, "native-journal-sender-owner"), current)
     private var prepared = false
     private var selectedMedia: List<NativeJournalMediaInventory.Entry> = emptyList()
     private var preferencesChecksum: String? = null
@@ -275,7 +276,10 @@ internal class NativeJournalTransferSnapshot(
         val files = checkNotNull(validateNativeJournalTransfer(context))
         val databaseFile = checkNotNull(files["database/logdate"])
         val preferencesFile = checkNotNull(files["files/logdate.preferences_pb"])
-        val keyFile = listOf("passphrase_backup", "working_passphrase_backup").mapNotNull { files["files/db_recovery/$it"] }.single()
+        val keyFile =
+            listOf("passphrase_backup", "working_passphrase_backup")
+                .mapNotNull { files["files/db_recovery/$it"] }
+                .single()
         val passphrase = Base64.decode(keyFile.readText().trim())
         val databaseKey = passphrase.copyOf()
         val readWorkspace = File(context.filesDir, "logdate-os-transfer/.read")
@@ -290,7 +294,8 @@ internal class NativeJournalTransferSnapshot(
                 requirePinnedNativeTransferFile(databaseFile, pinnedChecksum)
                 requirePinnedNativeTransferFile(readDatabase, pinnedChecksum)
                 val pinnedPreferences =
-                    PreferenceDataStoreFactory.createWithPath(scope = preferenceScope, produceFile = { preferencesFile.path.toPath() })
+                    PreferenceDataStoreFactory
+                        .createWithPath(scope = preferenceScope, produceFile = { preferencesFile.path.toPath() })
                 val database = getRoomDatabase(getDatabaseBuilder(context, databaseKey, readDatabase), driver = null)
                 openedDatabase = database
                 val input = sourceArchiveInput(database, pinnedPreferences, files, databaseFile)
@@ -324,7 +329,11 @@ internal class NativeJournalTransferSnapshot(
         val unsupported = NativeArchive3SourceCensus.inspect(database.openHelper.readableDatabase).toMutableSet()
         val prefs = pinnedPreferences.data.first()
         unsupported += NativeArchive3SourceCensus.unsupportedPreferences(prefs)
-        val receipt = Json.decodeFromString<NativeJournalSourceReceipt>(checkNotNull(files[NATIVE_SOURCE_RECEIPT_PATH]).readText())
+        val receipt =
+            Json
+                .decodeFromString<NativeJournalSourceReceipt>(
+                    checkNotNull(files[NATIVE_SOURCE_RECEIPT_PATH]).readText(),
+                )
         val drafts = archiveDrafts(prefs, receipt, files)
         val journals = database.journalDao().getAll()
         if (journals.any { it.deletedAt != null || it.coverImageUri != null }) unsupported += "journalCoversOrDeletion"
@@ -337,7 +346,10 @@ internal class NativeJournalTransferSnapshot(
         unsupported += transcripts.unsupported
         val notes = transcripts.notes
         // Ink this app cannot read has no faithful copy to carry.
-        if (notes.any { it is JournalNote.Handwriting && it.unreadableContent != null }) unsupported += "unreadableHandwriting"
+        if (notes.any { it is JournalNote.Handwriting && it.unreadableContent != null }) {
+            unsupported +=
+                "unreadableHandwriting"
+        }
         val noteLocationMetadata = NativeArchive3SourceCensus.noteLocationMetadata(database.openHelper.readableDatabase)
         val semanticPlaces = NativeArchive3SourceCensus.semanticPlaceRows(database.openHelper.readableDatabase)
         val links = queries.getAllJournalNoteLinks().groupBy({ it.second }, { it.first })
@@ -355,7 +367,9 @@ internal class NativeJournalTransferSnapshot(
             places = places,
             placeSourceTimes = placeSourceTimes,
             semanticPlaces = semanticPlaces,
-            locationHistory = OfflineFirstLocationHistoryRepository(database.locationHistoryDao()).getAllLocationHistory(),
+            locationHistory =
+                OfflineFirstLocationHistoryRepository(database.locationHistoryDao())
+                    .getAllLocationHistory(),
             originals = archiveOriginals(notes, drafts),
             unsupportedPopulatedCategories = unsupported,
             validateContext = archive3ContextValidator(databaseFile),
@@ -414,12 +428,15 @@ internal class NativeJournalTransferSnapshot(
                 receipt.canonicalOwnerBound == "true",
                 receipt.backendOrigin,
             )
-        val drafts = modernDrafts + NativeArchive3EntryDrafts.convert(entryDrafts, receipt.canonicalOwnerBound == "true")
+        val drafts =
+            modernDrafts + NativeArchive3EntryDrafts.convert(entryDrafts, receipt.canonicalOwnerBound == "true")
         check(drafts.map { it.id }.distinct().size == drafts.size) { "Draft identities conflict across source stores" }
         return drafts
     }
 
-    private suspend fun archivePlaces(database: LogDateDatabase): Pair<List<Place.UserDefined>, Map<Uuid, Pair<Long, Long>>> {
+    private suspend fun archivePlaces(
+        database: LogDateDatabase,
+    ): Pair<List<Place.UserDefined>, Map<Uuid, Pair<Long, Long>>> {
         val placeRows = database.userPlaceDao().getAllPlaces()
         val places =
             placeRows.map { row ->
@@ -443,7 +460,8 @@ internal class NativeJournalTransferSnapshot(
         drafts: List<EditorDraft>,
     ): List<NativeArchive3Original> {
         val mediaByPath = selectedMedia.associateBy { it.path }
-        val originalReferences = (notes.mapNotNull { it.mediaRefOrNull() } + drafts.flatMap { it.lateMediaReferences() }).distinct()
+        val originalReferences =
+            (notes.mapNotNull { it.mediaRefOrNull() } + drafts.flatMap { it.lateMediaReferences() }).distinct()
         val originals =
             originalReferences.map { reference ->
                 val paths = nativeTransferMediaPaths(setOf(reference), context.packageName, context.filesDir)
@@ -467,7 +485,10 @@ internal class NativeJournalTransferSnapshot(
     }
 
     private fun checkPinnedPreferencesUnchanged() {
-        requirePinnedNativeTransferFile(File(current, "files/logdate.preferences_pb"), checkNotNull(preferencesChecksum))
+        requirePinnedNativeTransferFile(
+            File(current, "files/logdate.preferences_pb"),
+            checkNotNull(preferencesChecksum),
+        )
     }
 
     private fun checkNoDatabaseSourceUnchanged(
@@ -478,7 +499,10 @@ internal class NativeJournalTransferSnapshot(
         check(listOf("", "-wal", "-shm", "-journal").none { File(database.path + it).exists() }) {
             "Journal appeared during database-free native transfer"
         }
-        check(File(context.filesDir, "logdate.preferences_pb").takeIf(File::exists)?.let(::nativeSnapshotChecksum) == expectedPreferences) {
+        check(
+            File(context.filesDir, "logdate.preferences_pb").takeIf(File::exists)?.let(::nativeSnapshotChecksum) ==
+                expectedPreferences,
+        ) {
             "Preferences changed during database-free native transfer"
         }
         check(
@@ -497,7 +521,9 @@ internal class NativeJournalTransferSnapshot(
         for (key in keys) {
             try {
                 val preferences =
-                    captureNativeJournalDatabaseSnapshot(context.getDatabasePath("logdate"), key, target) { writeScope ->
+                    captureNativeJournalDatabaseSnapshot(context.getDatabasePath("logdate"), key, target) {
+                        writeScope,
+                        ->
                         // SQL -> DataStore is the same order used by scoped journal/draft writes.
                         // DataStore may run its transform on another thread; write the SQL scope only after it returns.
                         capturePreferencesOnSqlThread(
@@ -526,7 +552,8 @@ internal class NativeJournalTransferSnapshot(
                                         nativeSnapshotChecksum(File(staging, "files/logdate.preferences_pb")),
                                     ),
                                 )
-                                val portable = File(staging, "files/db_recovery/${retainedJournalPassphraseFile(context).name}")
+                                val portable =
+                                    File(staging, "files/db_recovery/${retainedJournalPassphraseFile(context).name}")
                                 writeDurably(portable, Base64.encode(key).encodeToByteArray())
                             },
                         )
@@ -545,8 +572,10 @@ internal class NativeJournalTransferSnapshot(
             runBlocking {
                 createAndroidSecureStorage(context).getString(retainedJournalWorkingKeyName(context))
             }?.let { runCatching { Base64.decode(it) }.getOrNull() }
-        return (listOfNotNull(primary) + PassphraseBackupStore(context) { retainedJournalPassphraseFile(context) }.readCandidates())
-            .filter { it.size == 32 }
+        return (
+            listOfNotNull(primary) +
+                PassphraseBackupStore(context) { retainedJournalPassphraseFile(context) }.readCandidates()
+        ).filter { it.size == 32 }
             .distinctBy { Base64.encode(it) }
     }
 
@@ -590,7 +619,8 @@ internal fun <T> capturePreferencesOnSqlThread(
 internal fun validateNativeJournalTransfer(context: Context): Map<String, File>? {
     val current = File(context.filesDir, "native_journal_transfer/current")
     if (!current.exists()) return null
-    val files = current.walkTopDown().filter(File::isFile).associateBy { it.relativeTo(current).invariantSeparatorsPath }
+    val files =
+        current.walkTopDown().filter(File::isFile).associateBy { it.relativeTo(current).invariantSeparatorsPath }
     val database = checkNotNull(files["database/logdate"])
     check(files.keys.none { it in setOf("database/logdate-wal", "database/logdate-shm", "database/logdate-journal") })
     val receipt = checkNotNull(files[NATIVE_SOURCE_RECEIPT_PATH])
@@ -601,12 +631,16 @@ internal fun validateNativeJournalTransfer(context: Context): Map<String, File>?
         val drafts = checkNotNull(files["files/datastore/entry_drafts.preferences_pb"])
         requirePinnedNativeTransferFile(drafts, expected)
     }
-    val scratch = File(context.noBackupFilesDir, "native-journal-scope-validation").apply { check(mkdirs() || isDirectory) }
+    val scratch =
+        File(context.noBackupFilesDir, "native-journal-scope-validation").apply { check(mkdirs() || isDirectory) }
     val scope =
         runBlocking {
-            checkNotNull(readRetainedJournalSourceScope(preferences, receipt, scratch, mapOf("database/logdate" to database)))
+            checkNotNull(
+                readRetainedJournalSourceScope(preferences, receipt, scratch, mapOf("database/logdate" to database)),
+            )
         }
-    val selectedKeys = listOf("passphrase_backup", "working_passphrase_backup").mapNotNull { files["files/db_recovery/$it"] }
+    val selectedKeys =
+        listOf("passphrase_backup", "working_passphrase_backup").mapNotNull { files["files/db_recovery/$it"] }
     if (selectedKeys.isEmpty()) throw MissingNativeJournalTransferKeyException()
     val key = selectedKeys.single()
     val decoded = Base64.decode(key.readText().trim())

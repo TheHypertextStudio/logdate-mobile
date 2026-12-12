@@ -133,7 +133,10 @@ private fun RecoveryPhraseEntryTopPane(
         )
 
         Text(
-            text = stringResource(Res.string.enter_your_12_word_recovery_phrase_to_restore_your_encryption_keys_and_decrypt_your_data),
+            text =
+                stringResource(
+                    Res.string.enter_your_12_word_recovery_phrase_to_restore_your_encryption_keys_and_decrypt_your_data,
+                ),
             style = MaterialTheme.typography.bodyMedium,
         )
 
@@ -307,7 +310,10 @@ private fun RecoveryPhraseEntryCompactContent(
             style = MaterialTheme.typography.headlineMedium,
         )
         Text(
-            text = stringResource(Res.string.enter_your_12_word_recovery_phrase_to_restore_your_encryption_keys_and_decrypt_your_data),
+            text =
+                stringResource(
+                    Res.string.enter_your_12_word_recovery_phrase_to_restore_your_encryption_keys_and_decrypt_your_data,
+                ),
             style = MaterialTheme.typography.bodyMedium,
         )
         Column(

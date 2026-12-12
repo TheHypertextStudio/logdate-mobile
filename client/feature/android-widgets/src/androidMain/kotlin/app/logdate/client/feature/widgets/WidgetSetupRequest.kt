@@ -24,7 +24,11 @@ internal data class WidgetSetupRequest(
     fun encode(): String = Json.encodeToString(this)
 
     fun isValid(): Boolean {
-        if (widgetId <= 0 || version != 1 || Uuid.parseOrNull(refreshEventId)?.toString() != refreshEventId) return false
+        if (widgetId <= 0 || version != 1 ||
+            Uuid.parseOrNull(refreshEventId)?.toString() != refreshEventId
+        ) {
+            return false
+        }
         val strings = values.strings
         return when (target) {
             WidgetSetupTarget.PINNED_MEMORY -> {

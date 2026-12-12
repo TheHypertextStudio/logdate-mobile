@@ -116,7 +116,10 @@ class RecordGestureMachine(
             }
 
             RecordGestureEvent.Timeout -> {
-                RecordGestureStep(RecordGesturePhase.Holding(phase.downY, lockProgress = 0f), listOf(RecordGestureSignal.Committed))
+                RecordGestureStep(
+                    RecordGesturePhase.Holding(phase.downY, lockProgress = 0f),
+                    listOf(RecordGestureSignal.Committed),
+                )
             }
         }
 
@@ -150,7 +153,10 @@ class RecordGestureMachine(
             )
         }
         if (progress == phase.lockProgress) return RecordGestureStep(phase)
-        return RecordGestureStep(phase.copy(lockProgress = progress), listOf(RecordGestureSignal.LockProgress(progress)))
+        return RecordGestureStep(
+            phase.copy(lockProgress = progress),
+            listOf(RecordGestureSignal.LockProgress(progress)),
+        )
     }
 
     private fun fromLocked(event: RecordGestureEvent): RecordGestureStep =

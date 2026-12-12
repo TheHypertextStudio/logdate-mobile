@@ -33,10 +33,13 @@ class TransferSlotsTest {
     @Test
     fun `the defaults fit a 512 MiB instance`() {
         val limits = TransferLimits()
-        val streamedBytes = limits.streamedUploads * (2L * 1024 * 1024 + 64 * 1024) + limits.downloads * (2L * 1024 * 1024 + 64 * 1024)
+        val streamedBytes =
+            limits.streamedUploads * (2L * 1024 * 1024 + 64 * 1024) + limits.downloads * (2L * 1024 * 1024 + 64 * 1024)
         val heapBytes = 384L * 1024 * 1024
 
-        assert(streamedBytes < heapBytes / 4) { "Streamed transfers take $streamedBytes bytes of a $heapBytes byte heap" }
+        assert(streamedBytes < heapBytes / 4) {
+            "Streamed transfers take $streamedBytes bytes of a $heapBytes byte heap"
+        }
         assert(limits.bufferedTransfers == 1)
     }
 }

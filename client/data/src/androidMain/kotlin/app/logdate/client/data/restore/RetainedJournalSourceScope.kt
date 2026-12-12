@@ -67,7 +67,8 @@ internal data class RetainedSourceScopeAnchor(
 
 /** Exact owner and origin equality only. Unbound legacy sources need a committed adoption receipt. */
 internal fun RetainedJournalSourceScope.matchesCurrent(current: RetainedJournalSourceScope): Boolean =
-    bound == current.bound && !ownerId.isNullOrBlank() && sameOwnerId(ownerId, current.ownerId) && backendOrigin == current.backendOrigin
+    bound == current.bound && !ownerId.isNullOrBlank() && sameOwnerId(ownerId, current.ownerId) &&
+        backendOrigin == current.backendOrigin
 
 /** After source-scope admission (including a validated adoption receipt), repositories must match the live scope. */
 internal fun RetainedJournalSourceScope.matchesRepositoryScope(
@@ -99,7 +100,10 @@ internal suspend fun readRetainedJournalSourceScope(
     scratchRoot: File,
     databaseFiles: Map<String, File> = emptyMap(),
 ): RetainedJournalSourceScope? {
-    require(Files.isRegularFile(anchorFile.toPath(), LinkOption.NOFOLLOW_LINKS) && !Files.isSymbolicLink(anchorFile.toPath()))
+    require(
+        Files.isRegularFile(anchorFile.toPath(), LinkOption.NOFOLLOW_LINKS) &&
+            !Files.isSymbolicLink(anchorFile.toPath()),
+    )
     require(anchorFile.length() in 1..MAX_SCOPE_ANCHOR_BYTES)
     val encoded = anchorFile.readText()
     val anchor =
@@ -156,8 +160,16 @@ internal suspend fun readRetainedJournalSourceScope(
     ) {
         return null
     }
-    if (anchor.originProvenance == "stored-backend-url" && preferences[stringPreferencesKey("backend_url")] == null) return null
-    if (anchor.originProvenance == "default-at-capture" && preferences[stringPreferencesKey("backend_url")] != null) return null
+    if (anchor.originProvenance == "stored-backend-url" &&
+        preferences[stringPreferencesKey("backend_url")] == null
+    ) {
+        return null
+    }
+    if (anchor.originProvenance == "default-at-capture" &&
+        preferences[stringPreferencesKey("backend_url")] != null
+    ) {
+        return null
+    }
     return parsed.copy(draftStorageOrigin = backendOrigin.trimEnd('/'))
 }
 
@@ -167,7 +179,10 @@ internal suspend fun readRetainedPreferencesSnapshot(
 ): Preferences? {
     require(Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS) && !Files.isSymbolicLink(file.toPath()))
     require(file.length() in 1..MAX_RETAINED_PREFERENCES_BYTES)
-    require(Files.isDirectory(scratchRoot.toPath(), LinkOption.NOFOLLOW_LINKS) && !Files.isSymbolicLink(scratchRoot.toPath()))
+    require(
+        Files.isDirectory(scratchRoot.toPath(), LinkOption.NOFOLLOW_LINKS) &&
+            !Files.isSymbolicLink(scratchRoot.toPath()),
+    )
     val scratchDirectory = File(scratchRoot, "preferences-read-${kotlin.uuid.Uuid.random()}")
     check(scratchDirectory.absoluteFile.parentFile?.canonicalFile == scratchRoot.canonicalFile)
     check(!scratchDirectory.exists() && scratchDirectory.mkdirs())

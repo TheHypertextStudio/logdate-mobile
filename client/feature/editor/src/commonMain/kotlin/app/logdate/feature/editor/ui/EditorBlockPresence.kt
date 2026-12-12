@@ -79,7 +79,11 @@ internal class EditorBlockPresence(
     ): Int {
         val position = positions.getOrPut(key) { Animatable(target.toFloat()) }
         if (!animate || reduceMotion) {
-            if (position.targetValue != target.toFloat() || position.isRunning) scope.launch { position.snapTo(target.toFloat()) }
+            if (position.targetValue != target.toFloat() ||
+                position.isRunning
+            ) {
+                scope.launch { position.snapTo(target.toFloat()) }
+            }
             return target
         }
         if (position.targetValue != target.toFloat()) scope.launch { position.animateTo(target.toFloat(), moveSpec) }

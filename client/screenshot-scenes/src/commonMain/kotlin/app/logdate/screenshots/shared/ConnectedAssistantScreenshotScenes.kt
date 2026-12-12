@@ -13,7 +13,8 @@ import kotlin.uuid.Uuid
 
 private val travelJournal = Uuid.parse("00000000-0000-4000-8000-000000000001")
 private val notesJournal = Uuid.parse("00000000-0000-4000-8000-000000000002")
-private val assistantJournals = listOf(AssistantJournalOption(travelJournal, "Travel"), AssistantJournalOption(notesJournal, "Notes"))
+private val assistantJournals =
+    listOf(AssistantJournalOption(travelJournal, "Travel"), AssistantJournalOption(notesJournal, "Notes"))
 private val everythingRequested = AssistantCapability.entries.toSet()
 private val claudeAccess =
     AssistantAccessSelection(
@@ -40,7 +41,11 @@ internal val connectedAssistantScenes =
         sharedScene(SharedScreenshotSceneId.ConnectedAssistants, ScreenshotSceneGroup.SETTINGS, osIntegrationVariants) {
             ConnectedAssistantsContent(listOf(claude), "Alex’s Mac", false, {}, {}, {}, {})
         },
-        sharedScene(SharedScreenshotSceneId.ConnectedAssistantsEmpty, ScreenshotSceneGroup.SETTINGS, osIntegrationVariants) {
+        sharedScene(
+            SharedScreenshotSceneId.ConnectedAssistantsEmpty,
+            ScreenshotSceneGroup.SETTINGS,
+            osIntegrationVariants,
+        ) {
             ConnectedAssistantsContent(emptyList(), "Alex’s Mac", null, {}, {}, {}, {})
         },
         sharedScene(SharedScreenshotSceneId.ConnectedAssistant, ScreenshotSceneGroup.SETTINGS, osIntegrationVariants) {

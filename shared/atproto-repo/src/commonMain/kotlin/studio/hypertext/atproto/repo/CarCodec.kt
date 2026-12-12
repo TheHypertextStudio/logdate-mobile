@@ -107,7 +107,8 @@ public object CarCodec {
             DagCborCodec.decode(headerSection.sectionBytes) as? JsonObject
                 ?: throw IllegalArgumentException("CAR header must be a map")
         require((header["version"] as? JsonPrimitive)?.intOrNull == 1) { "Unsupported CAR version" }
-        val encodedRoots = header["roots"] as? JsonArray ?: throw IllegalArgumentException("CAR header must list its roots")
+        val encodedRoots =
+            header["roots"] as? JsonArray ?: throw IllegalArgumentException("CAR header must list its roots")
         val roots =
             encodedRoots.map { encodedRoot ->
                 requireNotNull(DagCborCodec.linkOrNull(encodedRoot)) { "CAR roots must be CID links" }
@@ -157,7 +158,8 @@ public object CarCodec {
             SignedRepoCommit(cid = block.cid, commit = commit, signature = signature)
         }.getOrNull()
 
-    private fun writeSection(sectionBytes: ByteArray): ByteArray = encodeVarintLong(sectionBytes.size.toLong()) + sectionBytes
+    private fun writeSection(sectionBytes: ByteArray): ByteArray =
+        encodeVarintLong(sectionBytes.size.toLong()) + sectionBytes
 
     private fun readSection(
         bytes: ByteArray,

@@ -22,7 +22,9 @@ class RecordedTravelModeInferenceProvider : TravelModeInferenceProvider {
                 .eachCount()
                 .maxByOrNull { it.value }
                 ?.key ?: return emptyList()
-        return listOf(TravelModeCandidate(mode, modes.count { it == mode }.toFloat() / evidence.size, "recorded_activity"))
+        return listOf(
+            TravelModeCandidate(mode, modes.count { it == mode }.toFloat() / evidence.size, "recorded_activity"),
+        )
     }
 }
 

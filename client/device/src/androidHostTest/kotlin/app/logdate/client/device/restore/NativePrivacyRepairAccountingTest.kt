@@ -41,7 +41,9 @@ class NativePrivacyRepairAccountingTest {
             marker.writeText(Json.encodeToString(f.receipt.copy(cohortId = Uuid.random().toString())))
             assertFails { f.custody.hasJournalInputs() }
             marker.delete()
-            assertFails { writeNativePrivacyRepairAccounting(f.directory, f.receipt.copy(manifestSha256 = "a".repeat(64))) }
+            assertFails {
+                writeNativePrivacyRepairAccounting(f.directory, f.receipt.copy(manifestSha256 = "a".repeat(64)))
+            }
             assertTrue(f.custody.hasInputs())
             writeNativePrivacyRepairAccounting(f.directory, f.receipt)
             File(f.directory, "manifest.json").appendText("changed")

@@ -70,6 +70,10 @@ object PlaceJourneyRecordMapper : SpaceRecordMapper<HistoryJourney> {
         distanceMeters: Long?,
     ) {
         if (end != null && end < start) throw SpaceRecordMappingException("$owner: it ends before it starts")
-        if (distanceMeters != null && distanceMeters < 0) throw SpaceRecordMappingException("$owner: its distance is negative")
+        if (distanceMeters != null &&
+            distanceMeters < 0
+        ) {
+            throw SpaceRecordMappingException("$owner: its distance is negative")
+        }
     }
 }

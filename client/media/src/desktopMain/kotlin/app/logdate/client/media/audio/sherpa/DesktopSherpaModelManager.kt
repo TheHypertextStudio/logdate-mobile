@@ -38,9 +38,11 @@ internal class DesktopSherpaModelManager(
     private val taggingModelDir = File(rootDirectory, TAGGING_MODEL_DIR_NAME)
     private val vadModelDir = File(rootDirectory, "silero-vad")
 
-    fun whisperDownloadRequest(): ModelDownloadRequest = FileModelDownloadRequest(File(rootDirectory, ".whisper-download-requested").path)
+    fun whisperDownloadRequest(): ModelDownloadRequest =
+        FileModelDownloadRequest(File(rootDirectory, ".whisper-download-requested").path)
 
-    fun taggingDownloadRequest(): ModelDownloadRequest = FileModelDownloadRequest(File(rootDirectory, ".tagging-download-requested").path)
+    fun taggingDownloadRequest(): ModelDownloadRequest =
+        FileModelDownloadRequest(File(rootDirectory, ".tagging-download-requested").path)
 
     fun getWhisperModelPath(): String? = if (isWhisperModelReady()) whisperModelDir.absolutePath else null
 
@@ -63,9 +65,21 @@ internal class DesktopSherpaModelManager(
 
     fun getVadModelPath(): String? =
         when {
-            checkedModelFilesReady(rootDirectory.path, listOf(VAD_MODEL_FILE_NAME)) -> rootDirectory.resolve(VAD_MODEL_FILE_NAME).path
-            checkedModelFilesReady(vadModelDir.path, listOf(VAD_MODEL_FILE_NAME)) -> vadModelDir.resolve(VAD_MODEL_FILE_NAME).path
-            else -> null
+            checkedModelFilesReady(rootDirectory.path, listOf(VAD_MODEL_FILE_NAME)) -> {
+                rootDirectory
+                    .resolve(VAD_MODEL_FILE_NAME)
+                    .path
+            }
+
+            checkedModelFilesReady(vadModelDir.path, listOf(VAD_MODEL_FILE_NAME)) -> {
+                vadModelDir
+                    .resolve(VAD_MODEL_FILE_NAME)
+                    .path
+            }
+
+            else -> {
+                null
+            }
         }.also { if (it != null) reconcileCompletedModelPackage(vadModelDir) }
 
     fun downloadWhisperModel(): Flow<ModelDownloadStatus> =

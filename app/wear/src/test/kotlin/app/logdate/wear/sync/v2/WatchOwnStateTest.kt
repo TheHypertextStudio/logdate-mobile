@@ -59,7 +59,8 @@ class WatchOwnStateTest {
     @Test
     fun `a pairing is reported with the features this build has`() =
         runTest {
-            val own = WatchOwnState(links = flowOf(WatchLinkRecord(LinkMode.PAIR, "phone", 1)), features = setOf("prefs.v1"))
+            val own =
+                WatchOwnState(links = flowOf(WatchLinkRecord(LinkMode.PAIR, "phone", 1)), features = setOf("prefs.v1"))
 
             assertEquals(WatchState(link = PeerLinkState.PAIRED, features = setOf("prefs.v1")), own.observe().first())
         }
@@ -75,7 +76,11 @@ class WatchOwnStateTest {
     @Test
     fun `the outbox counts are reported`() =
         runTest {
-            val own = WatchOwnState(links = flowOf(null), counts = flowOf(WatchCounts(outbox = 3, deadLetters = 1, freeBytes = 9)))
+            val own =
+                WatchOwnState(
+                    links = flowOf(null),
+                    counts = flowOf(WatchCounts(outbox = 3, deadLetters = 1, freeBytes = 9)),
+                )
 
             assertEquals(WatchState(outboxCount = 3, deadLetterCount = 1, freeBytes = 9), own.observe().first())
         }

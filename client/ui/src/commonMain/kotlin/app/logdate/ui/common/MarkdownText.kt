@@ -165,7 +165,8 @@ fun MarkdownPreviewText(
     maxLines: Int = 4,
 ) {
     val styles = markdownPreviewStyles()
-    val preview = remember(content, styles) { buildMarkdownPreview(parseMarkdownDocument(content), styles, compact = true) }
+    val preview =
+        remember(content, styles) { buildMarkdownPreview(parseMarkdownDocument(content), styles, compact = true) }
     var semanticsText by remember(preview) { mutableStateOf(preview) }
 
     Text(
@@ -318,7 +319,9 @@ private fun AnnotatedString.withoutBlankLines(): AnnotatedString {
         }
     val shifts = IntArray(length + 1)
     for (index in 0 until length) shifts[index + 1] = shifts[index] + if (removed[index]) 1 else 0
-    val result = AnnotatedString.Builder(buildString { text.forEachIndexed { index, char -> if (!removed[index]) append(char) } })
+    val result =
+        AnnotatedString
+            .Builder(buildString { text.forEachIndexed { index, char -> if (!removed[index]) append(char) } })
     spanStyles.forEach { range ->
         val start = range.start - shifts[range.start]
         val end = range.end - shifts[range.end]
@@ -343,7 +346,12 @@ private fun buildMarkdownAnnotatedText(
             result.addStyle(styles.forKind(span.kind), span.textStart, span.textEnd)
             if (clickableLinks && span.kind == MarkdownStyleKind.LINK) {
                 span.destination?.safeLinkDestination()?.let { destination ->
-                    result.addLink(LinkAnnotation.Url(destination, TextLinkStyles(style = styles.link)), span.textStart, span.textEnd)
+                    result
+                        .addLink(
+                            LinkAnnotation.Url(destination, TextLinkStyles(style = styles.link)),
+                            span.textStart,
+                            span.textEnd,
+                        )
                 }
             }
         }

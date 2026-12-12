@@ -108,7 +108,9 @@ class PhoneLinkRepository(
         lookups.withLock {
             try {
                 withTimeoutOrNull(LOOKUP_TIMEOUT) { withContext(ioDispatcher) { lookUp() } }
-                    ?: unknownAfterMiss("Play services didn't answer the phone lookup in time; reporting it as not connected")
+                    ?: unknownAfterMiss(
+                        "Play services didn't answer the phone lookup in time; reporting it as not connected",
+                    )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -149,7 +151,12 @@ class PhoneLinkRepository(
             absence = null
             return PhoneLink.AppUnknown(nodeId = paired.id)
         }
-        return if (absenceConfirmed(paired.id)) PhoneLink.AppMissing(nodeId = paired.id) else PhoneLink.AppUnknown(nodeId = paired.id)
+        return if (absenceConfirmed(paired.id)) {
+            PhoneLink.AppMissing(nodeId = paired.id)
+        } else {
+            PhoneLink
+                .AppUnknown(nodeId = paired.id)
+        }
     }
 
     /** Whether [nodeId] advertises LogDate at all, even while it can't be reached. */
@@ -174,7 +181,13 @@ class PhoneLinkRepository(
             withTimeoutOrNull(LOOKUP_TIMEOUT) {
                 capabilityClient.addListener(listener, WearDataLayerClient.PHONE_CAPABILITY).await()
                 true
-            } ?: false.also { Napier.w("Play services didn't add the phone listener in time; the phone link is reported as of now only") }
+            }
+                ?: false.also {
+                    Napier
+                        .w(
+                            "Play services didn't add the phone listener in time; the phone link is reported as of now only",
+                        )
+                }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

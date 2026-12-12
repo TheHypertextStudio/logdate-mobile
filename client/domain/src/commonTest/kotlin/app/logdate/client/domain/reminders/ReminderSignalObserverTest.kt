@@ -21,7 +21,8 @@ class ReminderSignalObserverTest {
 
     @Test fun disabledRemindersDoNotCollectPrivateSignals() =
         runTest {
-            ReminderSignalObserver(enabled, places, { marks }, { locations }, { evaluations++ }, backgroundScope).start()
+            ReminderSignalObserver(enabled, places, { marks }, { locations }, { evaluations++ }, backgroundScope)
+                .start()
             runCurrent()
             assertEquals(0, marks.subscriptionCount.value)
             assertEquals(0, locations.subscriptionCount.value)
@@ -33,7 +34,8 @@ class ReminderSignalObserverTest {
 
     @Test fun freshSignalBurstsQueueOneEvaluationWithoutRepeatingIdleData() =
         runTest {
-            ReminderSignalObserver(enabled, places, { marks }, { locations }, { evaluations++ }, backgroundScope).start()
+            ReminderSignalObserver(enabled, places, { marks }, { locations }, { evaluations++ }, backgroundScope)
+                .start()
             enabled.value = true
             runCurrent()
             assertEquals(1, marks.subscriptionCount.value)
@@ -56,7 +58,8 @@ class ReminderSignalObserverTest {
     @Test fun placesOptOutStopsLocationCollectionButKeepsMarkedMomentUpdates() =
         runTest {
             enabled.value = true
-            ReminderSignalObserver(enabled, places, { marks }, { locations }, { evaluations++ }, backgroundScope).start()
+            ReminderSignalObserver(enabled, places, { marks }, { locations }, { evaluations++ }, backgroundScope)
+                .start()
             runCurrent()
             places.value = false
             runCurrent()
@@ -74,7 +77,8 @@ class ReminderSignalObserverTest {
     @Test fun optingOutDiscardsPendingChangesAndStopsBothSubscriptions() =
         runTest {
             enabled.value = true
-            ReminderSignalObserver(enabled, places, { marks }, { locations }, { evaluations++ }, backgroundScope).start()
+            ReminderSignalObserver(enabled, places, { marks }, { locations }, { evaluations++ }, backgroundScope)
+                .start()
             runCurrent()
             marks.emit(Unit)
             runCurrent()
@@ -89,7 +93,8 @@ class ReminderSignalObserverTest {
     @Test fun repeatedStartDoesNotDoubleSubscribeOrQueue() =
         runTest {
             enabled.value = true
-            val observer = ReminderSignalObserver(enabled, places, { marks }, { locations }, { evaluations++ }, backgroundScope)
+            val observer =
+                ReminderSignalObserver(enabled, places, { marks }, { locations }, { evaluations++ }, backgroundScope)
             observer.start()
             observer.start()
             runCurrent()

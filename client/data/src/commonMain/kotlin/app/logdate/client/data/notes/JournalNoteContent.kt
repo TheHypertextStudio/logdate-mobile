@@ -43,7 +43,8 @@ internal fun JournalNote.hasSamePersistedContent(other: JournalNote): Boolean {
         }
 
         is JournalNote.Image -> {
-            other is JournalNote.Image && mediaRef == other.mediaRef && caption == other.caption && presentation == other.presentation
+            other is JournalNote.Image && mediaRef == other.mediaRef && caption == other.caption &&
+                presentation == other.presentation
         }
 
         is JournalNote.Audio -> {
@@ -79,4 +80,5 @@ internal fun JournalNote.withStoredMediaRef(mediaReferences: StoredMediaReferenc
     }
 
 /** A legacy file path and its canonical stored spelling identify the same original. */
-internal fun StoredMediaReferences.spellingsOf(reference: String): Set<String> = setOf(reference, storedReference(reference))
+internal fun StoredMediaReferences.spellingsOf(reference: String): Set<String> =
+    setOf(reference, storedReference(reference))

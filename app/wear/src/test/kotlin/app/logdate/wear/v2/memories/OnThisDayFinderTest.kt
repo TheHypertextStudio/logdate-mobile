@@ -31,7 +31,16 @@ class OnThisDayFinderTest {
 
             val found = finder(MemoryRecallData(lastYear, "Breakfast by the window")).find(today)
 
-            assertEquals(OnThisDay(lastYear, yearsAgo = 1, leadMoment = walk, momentCount = 3, summary = "Breakfast by the window"), found)
+            assertEquals(
+                OnThisDay(
+                    lastYear,
+                    yearsAgo = 1,
+                    leadMoment = walk,
+                    momentCount = 3,
+                    summary = "Breakfast by the window",
+                ),
+                found,
+            )
         }
 
     @Test
@@ -83,7 +92,8 @@ class OnThisDayFinderTest {
             assertEquals(3, finder(MemoryRecallData(threeYearsAgo, "Moved in")).find(today)?.yearsAgo)
         }
 
-    private fun finder(recalled: MemoryRecallData?) = OnThisDayFinder(recall = { recalled }, notesRepository = notesRepository)
+    private fun finder(recalled: MemoryRecallData?) =
+        OnThisDayFinder(recall = { recalled }, notesRepository = notesRepository)
 
     private fun at(hour: Int): Instant = LocalDateTime(2025, 10, 10, hour, 0).toInstant(TimeZone.UTC)
 
@@ -92,5 +102,6 @@ class OnThisDayFinderTest {
         at: Instant,
     ) = JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = content)
 
-    private fun voice(at: Instant) = JournalNote.Audio(mediaRef = "v.m4a", durationMs = 30_000L, creationTimestamp = at, lastUpdated = at)
+    private fun voice(at: Instant) =
+        JournalNote.Audio(mediaRef = "v.m4a", durationMs = 30_000L, creationTimestamp = at, lastUpdated = at)
 }

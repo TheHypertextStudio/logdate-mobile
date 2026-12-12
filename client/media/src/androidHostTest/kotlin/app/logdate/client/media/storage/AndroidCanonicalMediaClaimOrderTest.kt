@@ -36,7 +36,8 @@ class AndroidCanonicalMediaClaimOrderTest {
                                 claim.withClaim {
                                     recoveryClaimed.complete(Unit)
                                     ordinaryAttempt.await()
-                                    store.store(recoveredBytes.inputStream(), "image/jpeg", recoveredBytes.size.toLong())
+                                    store
+                                        .store(recoveredBytes.inputStream(), "image/jpeg", recoveredBytes.size.toLong())
                                 }
                             }
                         recoveryClaimed.await()
@@ -63,6 +64,7 @@ class AndroidCanonicalMediaClaimOrderTest {
             return delegate.withClaim(block)
         }
 
-        override suspend fun <T> withExclusiveReclamation(block: suspend () -> T): T = delegate.withExclusiveReclamation(block)
+        override suspend fun <T> withExclusiveReclamation(block: suspend () -> T): T =
+            delegate.withExclusiveReclamation(block)
     }
 }

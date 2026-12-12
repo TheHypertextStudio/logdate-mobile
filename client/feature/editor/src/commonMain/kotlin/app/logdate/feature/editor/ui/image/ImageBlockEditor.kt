@@ -101,12 +101,19 @@ fun ImageBlockEditor(
                                         // A print shows its caption only once there is one.
                                         PhotoPresentation.Framed -> {
                                             Presence(value = image.caption.takeIf { it.isNotBlank() }) { caption ->
-                                                MarkdownText(caption, textStyle = MaterialTheme.typography.bodyLarge.copy(color = color))
+                                                MarkdownText(
+                                                    caption,
+                                                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = color),
+                                                )
                                             }
                                         }
 
                                         PhotoPresentation.EdgeToEdge -> {
-                                            OverlayCaptionField(image.caption, { onBlockUpdated(image.copy(caption = it)) }, color = color)
+                                            OverlayCaptionField(
+                                                image.caption,
+                                                { onBlockUpdated(image.copy(caption = it)) },
+                                                color = color,
+                                            )
                                         }
                                     }
                                 }

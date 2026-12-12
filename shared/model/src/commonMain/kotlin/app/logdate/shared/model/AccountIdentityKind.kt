@@ -34,5 +34,6 @@ object AccountIdentityKindSerializer : KSerializer<AccountIdentityKind> {
         value: AccountIdentityKind,
     ) = encoder.encodeString(value.wireValue)
 
-    override fun deserialize(decoder: Decoder): AccountIdentityKind = AccountIdentityKind.fromWireValue(decoder.decodeString())
+    override fun deserialize(decoder: Decoder): AccountIdentityKind =
+        AccountIdentityKind.fromWireValue(decoder.decodeString())
 }

@@ -31,7 +31,8 @@ internal class ControllerDiagnosticReportingActions(
 
     override suspend fun refresh() = controller.refresh()
 
-    override suspend fun prepareConsent(): DiagnosticReportingApproval? = controller.prepareConsent()?.let { Approval(it) }
+    override suspend fun prepareConsent(): DiagnosticReportingApproval? =
+        controller.prepareConsent()?.let { Approval(it) }
 
     override suspend fun enable(approval: DiagnosticReportingApproval): Boolean {
         val issued = approval as? Approval ?: return false

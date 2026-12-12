@@ -30,7 +30,8 @@ public object LexiconParser {
     public fun parse(source: JsonObject): LexiconDocument {
         val lexicon = requireNotNull(source["lexicon"]?.jsonPrimitive?.intOrNull) { "lexicon version is required" }
         val id = Nsid.require(requireNotNull(source["id"]?.jsonPrimitive?.contentOrNull) { "id is required" })
-        val defs = source["defs"]?.jsonObject ?: emptyMap<String, kotlinx.serialization.json.JsonElement>().let(::JsonObject)
+        val defs =
+            source["defs"]?.jsonObject ?: emptyMap<String, kotlinx.serialization.json.JsonElement>().let(::JsonObject)
         val definitions =
             defs.entries.associate { (name, value) ->
                 name to parseDefinition(owner = id, name = name, source = value.jsonObject)
@@ -70,7 +71,10 @@ public object LexiconParser {
                     ?.map { error ->
                         val errorObject = error.jsonObject
                         LexiconError(
-                            name = requireNotNull(errorObject["name"]?.jsonPrimitive?.contentOrNull) { "lexicon error name is required" },
+                            name =
+                                requireNotNull(errorObject["name"]?.jsonPrimitive?.contentOrNull) {
+                                    "lexicon error name is required"
+                                },
                             description = errorObject["description"]?.jsonPrimitive?.contentOrNull,
                         )
                     }.orEmpty(),
@@ -190,7 +194,10 @@ public object LexiconParser {
         source: JsonObject,
     ): LexiconBody =
         LexiconBody(
-            encoding = requireNotNull(source["encoding"]?.jsonPrimitive?.contentOrNull) { "lexicon body encoding is required" },
+            encoding =
+                requireNotNull(source["encoding"]?.jsonPrimitive?.contentOrNull) {
+                    "lexicon body encoding is required"
+                },
             schema = source["schema"]?.jsonObject?.let { parseField(owner = owner, source = it) },
         )
 
@@ -198,9 +205,11 @@ public object LexiconParser {
 
     private fun JsonObject.typeName(): String? = this["type"]?.jsonPrimitive?.contentOrNull?.trim()
 
-    private fun JsonObject.unsupportedTypeName(): String? = typeName().takeIf { lexiconType() == LexiconType.UNSUPPORTED }
+    private fun JsonObject.unsupportedTypeName(): String? =
+        typeName().takeIf { lexiconType() == LexiconType.UNSUPPORTED }
 
-    private fun JsonObject.references(owner: Nsid): List<LexiconReference> = strings("refs").map { LexiconReference.parse(owner, it) }
+    private fun JsonObject.references(owner: Nsid): List<LexiconReference> =
+        strings("refs").map { LexiconReference.parse(owner, it) }
 
     private fun JsonObject.strings(key: String): List<String> =
         (this[key] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()

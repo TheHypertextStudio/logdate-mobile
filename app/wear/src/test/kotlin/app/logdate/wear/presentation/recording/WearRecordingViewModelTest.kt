@@ -681,7 +681,8 @@ class WearRecordingViewModelTest {
     @Test
     fun `undo tells the phone the note is gone even when the phone already has it`() =
         runTest {
-            coEvery { notesRepository.getNoteById(any()) } returnsMany listOf(audioNote("/files/audio_notes/x.m4a"), null)
+            coEvery { notesRepository.getNoteById(any()) } returnsMany
+                listOf(audioNote("/files/audio_notes/x.m4a"), null)
             val viewModel = createViewModel()
             tapToStart(viewModel)
             press(viewModel)

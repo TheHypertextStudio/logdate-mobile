@@ -20,7 +20,15 @@ internal fun readNativeDeviceEnrollmentCredentials(context: Context): NativeDevi
         val refresh = json.getString("refreshToken").also { require(it.isNotBlank()) }
         val source = json.optString("sourceDevice").takeIf { it.isNotEmpty() }?.also { Uuid.parse(it) }
         val fingerprint = json.optString("sourceFingerprint").takeIf { it.isNotEmpty() }
-        NativeDeviceEnrollmentCredentials(owner, origin, access, refresh, source, fingerprint, json.optJSONObject("sourceProof"))
+        NativeDeviceEnrollmentCredentials(
+            owner,
+            origin,
+            access,
+            refresh,
+            source,
+            fingerprint,
+            json.optJSONObject("sourceProof"),
+        )
     } catch (_: Exception) {
         error("The private enrollment fixture is missing or invalid")
     }

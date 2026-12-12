@@ -55,7 +55,8 @@ interface CloudContentDataSource {
     suspend fun contentState(
         accessToken: String,
         noteId: Uuid,
-    ): Result<ContentState> = Result.failure(UnsupportedOperationException("Content state is not supported by this data source"))
+    ): Result<ContentState> =
+        Result.failure(UnsupportedOperationException("Content state is not supported by this data source"))
 
     /**
      * Downloads all note changes since the specified timestamp.
@@ -302,7 +303,9 @@ class DefaultCloudContentDataSource(
                     lastUpdated = lastUpdated,
                     mediaRef = mediaUri ?: "",
                     caption = decryptNoteCaption(uid, caption.orEmpty()),
-                    presentation = PhotoPresentation.entries.firstOrNull { it.name == photoPresentation } ?: PhotoPresentation.EdgeToEdge,
+                    presentation =
+                        PhotoPresentation.entries.firstOrNull { it.name == photoPresentation }
+                            ?: PhotoPresentation.EdgeToEdge,
                     location = decryptNoteLocation(uid, location),
                     syncVersion = serverVersion,
                     capturedOn = decryptNoteCapturedOn(uid, capturedOn),
@@ -343,7 +346,8 @@ class DefaultCloudContentDataSource(
             lastUpdated = lastUpdated,
             mediaRef = mediaUri ?: "",
             caption = decryptNoteCaption(uid, caption.orEmpty()),
-            presentation = PhotoPresentation.entries.firstOrNull { it.name == photoPresentation } ?: PhotoPresentation.EdgeToEdge,
+            presentation =
+                PhotoPresentation.entries.firstOrNull { it.name == photoPresentation } ?: PhotoPresentation.EdgeToEdge,
             location = decryptNoteLocation(uid, location),
             syncVersion = serverVersion,
             capturedOn = decryptNoteCapturedOn(uid, capturedOn),
@@ -473,7 +477,8 @@ class DefaultCloudContentDataSource(
     private suspend fun encryptNoteCapturedDuring(
         noteId: Uuid,
         activity: CaptureActivity,
-    ): String = syncPayloadCipher?.encryptString(noteCapturedDuringFieldId(noteId), activity.wireName) ?: activity.wireName
+    ): String =
+        syncPayloadCipher?.encryptString(noteCapturedDuringFieldId(noteId), activity.wireName) ?: activity.wireName
 
     /**
      * Reads what the person was doing at capture. An activity a newer app version names reads as

@@ -88,7 +88,10 @@ class PersonalSpaceLocationHistoryE2ETest {
     private suspend fun SpaceDevice.rows(account: SpaceAccount) = historyStore.records(account.owner, account.origin)
 
     private suspend fun SpaceDevice.liveSampleIds(account: SpaceAccount) =
-        rows(account).filter { it.recordType == "observation" && !it.deleted }.map { it.id.removePrefix("observation:") }.toSet()
+        rows(account)
+            .filter { it.recordType == "observation" && !it.deleted }
+            .map { it.id.removePrefix("observation:") }
+            .toSet()
 
     private fun assertSynced(result: app.logdate.client.sync.SyncResult) =
         assertTrue(result.success, result.errors.joinToString { it.cause?.stackTraceToString() ?: it.toString() })
@@ -109,10 +112,20 @@ class PersonalSpaceLocationHistoryE2ETest {
                 val phone = SpaceDevice(account, backgroundScope)
                 val tablet = SpaceDevice(account, backgroundScope)
                 try {
-                    val samples = (0 until 24).flatMap { hour -> (0 until 3).map { sampleOf(phone, account, hour, it) } }
-                    samples.forEach { phone.record(account, "observation:${it.id}", "observation", HistoryPayload.Observation(it)) }
+                    val samples =
+                        (0 until 24).flatMap { hour -> (0 until 3).map { sampleOf(phone, account, hour, it) } }
+                    samples.forEach {
+                        phone.record(account, "observation:${it.id}", "observation", HistoryPayload.Observation(it))
+                    }
                     val change =
-                        ActivityObservation("change-1", account.owner, phone.deviceId, midnight + 9.hours + 5.minutes, "WALKING", "ENTER")
+                        ActivityObservation(
+                            "change-1",
+                            account.owner,
+                            phone.deviceId,
+                            midnight + 9.hours + 5.minutes,
+                            "WALKING",
+                            "ENTER",
+                        )
                     phone.record(
                         account,
                         app.logdate.client.device.crypto
@@ -126,10 +139,18 @@ class PersonalSpaceLocationHistoryE2ETest {
                         placeId,
                         "place",
                         HistoryPayload.Place(
-                            SemanticPlace(placeId, "Grandma's house", 41.8781136, -87.6297982, "Chicago", userConfirmed = true),
+                            SemanticPlace(
+                                placeId,
+                                "Grandma's house",
+                                41.8781136,
+                                -87.6297982,
+                                "Chicago",
+                                userConfirmed = true,
+                            ),
                         ),
                     )
-                    val correction = HistoryCorrection(Uuid.random().toString(), "place:$placeId", HistoryField.LABEL, "Grandma's")
+                    val correction =
+                        HistoryCorrection(Uuid.random().toString(), "place:$placeId", HistoryField.LABEL, "Grandma's")
                     phone.record(account, correction.id, "correction", HistoryPayload.Correction(correction))
                     val mark =
                         MarkedMoment(
@@ -152,12 +173,18 @@ class PersonalSpaceLocationHistoryE2ETest {
                     assertSynced(phone.manager.uploadPendingChanges())
 
                     val stored = rawChanges(account)
-                    assertFalse("Grandma" in stored || "Heron" in stored || "41.87" in stored, "The server received private data")
+                    assertFalse(
+                        "Grandma" in stored || "Heron" in stored || "41.87" in stored,
+                        "The server received private data",
+                    )
                     assertSynced(tablet.manager.downloadRemoteChanges())
                     assertEquals(samples.map { it.id }.toSet(), tablet.liveSampleIds(account))
                     assertNotNull(tablet.rows(account).firstOrNull { it.id == placeId && it.recordType == "place" })
                     assertNotNull(tablet.rows(account).firstOrNull { it.id == correction.id })
-                    assertEquals(mark.copy(syncVersion = tablet.marks.getMark(mark.id)!!.syncVersion), tablet.marks.getMark(mark.id))
+                    assertEquals(
+                        mark.copy(syncVersion = tablet.marks.getMark(mark.id)!!.syncVersion),
+                        tablet.marks.getMark(mark.id),
+                    )
                     assertTrue(tablet.rows(account).none { it.dirty })
 
                     val deleted = samples[30]
@@ -183,7 +210,9 @@ class PersonalSpaceLocationHistoryE2ETest {
                     val remaining = samples.map { it.id }.toSet() - deleted.id
                     assertEquals(remaining, phone.liveSampleIds(account))
                     assertEquals(remaining, tablet.liveSampleIds(account))
-                    assertTrue(phone.historyStore.record(account.owner, account.origin, "observation:${deleted.id}")!!.deleted)
+                    assertTrue(
+                        phone.historyStore.record(account.owner, account.origin, "observation:${deleted.id}")!!.deleted,
+                    )
 
                     tablet.marks.fill(mark.id, "Wrote it up", setOf(Uuid.random()), midnight + 20.hours)
                     assertSynced(tablet.manager.uploadPendingChanges())
@@ -204,14 +233,17 @@ class PersonalSpaceLocationHistoryE2ETest {
                     assertEquals(
                         later.supersedes,
                         (phone.rows(account).first { it.id == later.id }.payload)?.let {
-                            (json.decodeFromString(HistoryPayload.serializer(), it) as HistoryPayload.Correction).value.supersedes
+                            (json.decodeFromString(HistoryPayload.serializer(), it) as HistoryPayload.Correction)
+                                .value.supersedes
                         },
                     )
 
                     listOf(phone, tablet).forEach { device ->
                         assertTrue(device.rows(account).none { it.dirty }, "Nothing should wait to upload")
                         assertEquals(0, device.inbox.count())
-                        EntityType.entries.forEach { assertTrue(device.metadata.getPendingUploads(it).isEmpty(), "$it") }
+                        EntityType.entries.forEach {
+                            assertTrue(device.metadata.getPendingUploads(it).isEmpty(), "$it")
+                        }
                     }
                     assertNull(tablet.marks.getMark(Uuid.random()))
                 } finally {

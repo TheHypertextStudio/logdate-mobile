@@ -30,7 +30,8 @@ class PhoneReceiptBook(
     private val peers: PhoneDeliveryPeers? = null,
     private val momentReceipts: MomentReceiptBook? = null,
 ) {
-    fun cloudPresence(): CloudPresence = if (sessions.getSession() == null) CloudPresence.NO_ACCOUNT else CloudPresence.SIGNED_IN
+    fun cloudPresence(): CloudPresence =
+        if (sessions.getSession() == null) CloudPresence.NO_ACCOUNT else CloudPresence.SIGNED_IN
 
     /** Null when the phone has no copy of that version yet, so the watch sends it again. */
     suspend fun receiptFor(query: ReceiptQuery): Receipt? {
@@ -48,7 +49,9 @@ class PhoneReceiptBook(
         }
         val version = note.lastUpdated.toEpochMilliseconds()
         if (version < query.contentVersion) return null
-        val backedUp = cloudPresence() == CloudPresence.SIGNED_IN && note.syncVersion > 0 && !outbox.hasPending(EntityType.NOTE, query.id)
+        val backedUp =
+            cloudPresence() == CloudPresence.SIGNED_IN && note.syncVersion > 0 &&
+                !outbox.hasPending(EntityType.NOTE, query.id)
         if (sessions.getOriginBoundSession() != session) return null
         return Receipt(
             kind = RecordKind.NOTE,
@@ -83,8 +86,14 @@ class PhoneReceiptBook(
         val note = notes.getNoteById(id)
         if (query.removed) {
             if (note != null || received.state != DeliveryState.DELETED_ON_PHONE) return null
-            return Receipt(RecordKind.NOTE, query.id, 0, ReceiptState.DELETED_ON_PHONE, operationId = query.operationId, removed = true)
-                .takeIf { sessions.getOriginBoundSession() == session && isCurrent(context) }
+            return Receipt(
+                RecordKind.NOTE,
+                query.id,
+                0,
+                ReceiptState.DELETED_ON_PHONE,
+                operationId = query.operationId,
+                removed = true,
+            ).takeIf { sessions.getOriginBoundSession() == session && isCurrent(context) }
         }
         val receipt =
             if (note == null) {
@@ -104,7 +113,9 @@ class PhoneReceiptBook(
                     serverVersion = note.syncVersion.takeIf { backedUp },
                 )
             }
-        return receipt.copy(operationId = query.operationId).takeIf { sessions.getOriginBoundSession() == session && isCurrent(context) }
+        return receipt.copy(operationId = query.operationId).takeIf {
+            sessions.getOriginBoundSession() == session && isCurrent(context)
+        }
     }
 
     companion object {

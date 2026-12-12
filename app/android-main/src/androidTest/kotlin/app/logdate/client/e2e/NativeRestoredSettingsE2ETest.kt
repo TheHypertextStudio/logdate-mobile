@@ -128,7 +128,10 @@ class NativeRestoredSettingsE2ETest {
                 )) {
                     assertEquals(PackageManager.PERMISSION_DENIED, targetPermission(permission))
                 }
-                settings.updateSettings(original.copy(backgroundTrackingEnabled = true, captureMode = LocationCaptureMode.ACTIVE))
+                settings
+                    .updateSettings(
+                        original.copy(backgroundTrackingEnabled = true, captureMode = LocationCaptureMode.ACTIVE),
+                    )
                 assertEquals(true, settings.getSettings().backgroundTrackingEnabled)
                 assertEquals(LocationCaptureMode.ACTIVE, settings.getSettings().captureMode)
                 withContext(Dispatchers.Main) { koin.get<LocationTrackingManager>().startTracking() }
@@ -193,7 +196,11 @@ class NativeRestoredSettingsE2ETest {
                 status("RESTORE_ACTIVITY_RESUMING")
                 activity = launchResumedActivity(intent)
                 status("RESTORE_ACTIVITY_RESUMED_AFTER_MOTION_GRANT")
-                assertSame(service, ActivityAwareLocationService.instance, "Tracking service changed during the external grant")
+                assertSame(
+                    service,
+                    ActivityAwareLocationService.instance,
+                    "Tracking service changed during the external grant",
+                )
                 val pendingIntentCreated =
                     withTimeoutOrNull(20_000) {
                         while (withContext(Dispatchers.Main) { transitions.get(service) } == null) delay(50)
@@ -236,7 +243,10 @@ class NativeRestoredSettingsE2ETest {
 
     private suspend fun launchResumedActivity(intent: Intent): Activity {
         val foregroundIntent =
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            intent
+                .addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                )
         instrumentation.runOnMainSync { context.startActivity(foregroundIntent) }
         val ready = MainActivity::class.java.getDeclaredField("bootstrapReady").apply { isAccessible = true }
         var lastActivityReadiness = "No lifecycle readiness poll completed"
@@ -254,7 +264,14 @@ class NativeRestoredSettingsE2ETest {
                             lastActivityReadiness =
                                 activities
                                     .joinToString { (stage, activity) ->
-                                        val bootstrap = if (activity is MainActivity) ready.getBoolean(activity).toString() else "n/a"
+                                        val bootstrap =
+                                            if (activity is MainActivity) {
+                                                ready
+                                                    .getBoolean(activity)
+                                                    .toString()
+                                            } else {
+                                                "n/a"
+                                            }
                                         "${activity.javaClass.simpleName}@${System.identityHashCode(activity)} " +
                                             "stage=$stage finishing=${activity.isFinishing} bootstrapReady=$bootstrap"
                                     }.ifEmpty { "No tracked activities" }
@@ -343,7 +360,9 @@ class NativeRestoredSettingsE2ETest {
         assertEquals(original, settings.getSettings())
         withContext(Dispatchers.Main) { koin.get<LocationTrackingManager>().startTracking() }
         if (!original.backgroundTrackingEnabled) {
-            withTimeout(10_000) { ActivityAwareLocationService.captureStatus.first { it == LocationCaptureStatus.Stopped } }
+            withTimeout(10_000) {
+                ActivityAwareLocationService.captureStatus.first { it == LocationCaptureStatus.Stopped }
+            }
         }
         check(originalTracking.delete())
     }

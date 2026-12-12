@@ -38,7 +38,8 @@ class IdentityAdoptionMediaSourcePostgresTest {
 
     @Test fun serverEncryptedLegacySourceIsAuthenticatedBeforePlaintextReadback() =
         withPrivateAdoptionMedia {
-            val encryption = EncryptionService(EncryptionPolicy(EncryptionMode.AT_REST_ONLY, true, true), PayloadCodec(NoOpKeyring))
+            val encryption =
+                EncryptionService(EncryptionPolicy(EncryptionMode.AT_REST_ONLY, true, true), PayloadCodec(NoOpKeyring))
             val plain = ByteArray(70000) { (it * 13).toByte() }
             val cipher = encryption.processMediaUpload(plain).data
             auth.source.blueskyTransaction {
@@ -129,7 +130,8 @@ class IdentityAdoptionMediaSourcePostgresTest {
 
     @Test fun corruptServerCiphertextNeverProducesAPlaintextResponse() =
         withPrivateAdoptionMedia {
-            val encryption = EncryptionService(EncryptionPolicy(EncryptionMode.AT_REST_ONLY, true, true), PayloadCodec(NoOpKeyring))
+            val encryption =
+                EncryptionService(EncryptionPolicy(EncryptionMode.AT_REST_ONLY, true, true), PayloadCodec(NoOpKeyring))
             val cipher =
                 encryption
                     .processMediaUpload(ByteArray(70000) { it.toByte() })
@@ -158,15 +160,22 @@ class IdentityAdoptionMediaSourcePostgresTest {
         val digest = digestOverride ?: HexFormat.of().formatHex(IdentityAdoptionSourceEvidence.item(kind, item))
         val challenge =
             assertNotNull(
-                auth.actions.issue(current, IdentityAdoptionAction.READ_STAGED, mediaSourceDigest(reference, digest), auth.clock.now()),
+                auth.actions
+                    .issue(
+                        current,
+                        IdentityAdoptionAction.READ_STAGED,
+                        mediaSourceDigest(reference, digest),
+                        auth.clock.now(),
+                    ),
             )
-        return PostgreSQLIdentityAdoptionPrivateMedia(auth.source, storage, { limit }, auth.clock, encryption).readSource(
-            current,
-            challenge,
-            auth.actionSignature(challenge, current),
-            reference,
-            digest,
-        )
+        return PostgreSQLIdentityAdoptionPrivateMedia(auth.source, storage, { limit }, auth.clock, encryption)
+            .readSource(
+                current,
+                challenge,
+                auth.actionSignature(challenge, current),
+                reference,
+                digest,
+            )
     }
 
     private fun hash(bytes: ByteArray) = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))

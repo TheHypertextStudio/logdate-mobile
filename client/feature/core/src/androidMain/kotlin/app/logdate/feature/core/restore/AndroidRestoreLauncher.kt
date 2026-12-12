@@ -170,7 +170,8 @@ class AndroidRestoreLauncher(
         val summaryJson = workInfo.outputData.getString(RestoreWorker.SUMMARY_JSON_KEY)
         val summary = summaryJson?.let { runCatching { json.decodeFromString<RestoreSummary>(it) }.getOrNull() }
         if (summary != null) return RestoreOutcome.Success(summary)
-        return RestoreOutcome.Failure(if (summaryJson == null) RestoreError.NO_SUMMARY_RETURNED else RestoreError.INVALID_SUMMARY)
+        return RestoreOutcome
+            .Failure(if (summaryJson == null) RestoreError.NO_SUMMARY_RETURNED else RestoreError.INVALID_SUMMARY)
     }
 
     override fun setRestoreCompletionCallback(callback: (RestoreOutcome) -> Unit) {
@@ -276,7 +277,8 @@ class AndroidRestoreLauncher(
                                 ::commitRestoreWork,
                                 pause = { context.archiveRecoveryStore().setPaused(recoveryId, true) },
                                 notifyFailure = {
-                                    completionCallback?.invoke(RestoreOutcome.Failure(RestoreError.RESTORE_FAILED, recoveryId))
+                                    completionCallback
+                                        ?.invoke(RestoreOutcome.Failure(RestoreError.RESTORE_FAILED, recoveryId))
                                 },
                             )
                             return@launch
@@ -359,7 +361,8 @@ class AndroidRestoreLauncher(
 
         val recoveryId = selectedRecoveryId
         val session = getKoin().get<app.logdate.client.datastore.SessionStorage>().getOriginBoundSession()
-        val backend = getKoin().get<app.logdate.shared.config.LogDateConfigRepository>().getCurrentBackendUrl().trimEnd('/')
+        val backend =
+            getKoin().get<app.logdate.shared.config.LogDateConfigRepository>().getCurrentBackendUrl().trimEnd('/')
         synchronized(workCompletionLock) {
             reconnectJob?.cancel()
             enqueueJob?.cancel()
@@ -370,7 +373,15 @@ class AndroidRestoreLauncher(
                         ArchiveRecoveryLauncher(
                             context,
                             getKoin(),
-                        ).enqueueSelected(uri, options, recoveryId, session, backend, ::beginRestoreWork, ::commitRestoreWork)
+                        ).enqueueSelected(
+                            uri,
+                            options,
+                            recoveryId,
+                            session,
+                            backend,
+                            ::beginRestoreWork,
+                            ::commitRestoreWork,
+                        )
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (error: Exception) {
@@ -455,7 +466,8 @@ class AndroidRestoreLauncher(
                 try {
                     context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     operationContext.ensureActive()
-                    val displayName = context.contentResolver.resolveDisplayName(uri) ?: uri.lastPathSegment ?: "archive"
+                    val displayName =
+                        context.contentResolver.resolveDisplayName(uri) ?: uri.lastPathSegment ?: "archive"
                     operationContext.ensureActive()
                     val metadataJson = metadataReader.read(uri)
                     commitArchiveSelectionRequest(operationContext, request, pickerRequests, ::commitRestoreWork) {

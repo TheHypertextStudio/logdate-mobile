@@ -16,14 +16,17 @@ internal fun spaceRecordKey(
     space: String,
     author: String,
     rkey: String,
-): Op<Boolean> = (SpaceRecordsTable.spaceUri eq space) and (SpaceRecordsTable.authorDid eq author) and (SpaceRecordsTable.rkey eq rkey)
+): Op<Boolean> =
+    (SpaceRecordsTable.spaceUri eq space) and (SpaceRecordsTable.authorDid eq author) and
+        (SpaceRecordsTable.rkey eq rkey)
 
 internal fun spaceRecordBlobKey(
     space: String,
     author: String,
     rkey: String,
 ): Op<Boolean> =
-    (SpaceRecordBlobsTable.spaceUri eq space) and (SpaceRecordBlobsTable.authorDid eq author) and (SpaceRecordBlobsTable.rkey eq rkey)
+    (SpaceRecordBlobsTable.spaceUri eq space) and (SpaceRecordBlobsTable.authorDid eq author) and
+        (SpaceRecordBlobsTable.rkey eq rkey)
 
 internal fun ResultRow.toSpaceChange(): SpaceChange =
     SpaceChange(

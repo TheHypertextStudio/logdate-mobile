@@ -42,7 +42,8 @@ internal fun planPeopleInference(
     val mentionsByName = linkedMapOf<String, MutableList<ArtifactMention>>()
 
     val artifactWords = artifacts.map { artifact -> artifact to tokenizeWords(artifact.text) }
-    val capitalizedInJournal = artifactWords.flatMapTo(mutableSetOf()) { (_, words) -> wordsCapitalizedInsideSentence(words) }
+    val capitalizedInJournal =
+        artifactWords.flatMapTo(mutableSetOf()) { (_, words) -> wordsCapitalizedInsideSentence(words) }
 
     artifactWords.forEach { (artifact, words) ->
         knownPeople.matchingPersonIds(words).forEach { personId ->
@@ -60,7 +61,9 @@ internal fun planPeopleInference(
         mentionsByName
             .mapValues { (_, mentions) -> mentions.distinctBy { it.artifact.sourceId } }
             .filterValues { it.size >= MIN_SUGGESTION_MENTIONS }
-            .map { (normalizedName, mentions) -> suggestion(normalizedName, mentions, openClusterByName[normalizedName], now) }
+            .map { (normalizedName, mentions) ->
+                suggestion(normalizedName, mentions, openClusterByName[normalizedName], now)
+            }
 
     return PeopleInferencePlan(
         clusters = suggestions.map(Suggestion::cluster),
@@ -199,8 +202,9 @@ private fun machineLinks(
 ): List<PersonLinkEntity> {
     val targets =
         artifacts
-            .mapNotNull { artifact -> artifact.sourceType.linkTargetType()?.let { targetType -> targetType to artifact.sourceId } }
-            .distinct()
+            .mapNotNull { artifact ->
+                artifact.sourceType.linkTargetType()?.let { targetType -> targetType to artifact.sourceId }
+            }.distinct()
     if (targets.size < MIN_MACHINE_LINK_TARGETS) return emptyList()
     return targets.map { (targetType, targetId) ->
         PersonLinkEntity(

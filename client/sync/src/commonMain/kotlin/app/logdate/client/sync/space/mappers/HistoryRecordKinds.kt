@@ -79,9 +79,12 @@ private class SingleHistoryRecords<T : Any>(
         }
 
     private suspend fun findAll(entityId: String): List<Found<T>> {
-        val values = access.ofType(recordType).filter { !it.deleted }.mapNotNull { row -> valueOf(row)?.let { row to it } }
+        val values =
+            access.ofType(recordType).filter { !it.deleted }.mapNotNull { row -> valueOf(row)?.let { row to it } }
         val prepared = prepare(values.map { it.second })
-        return values.indices.filter { entityOf(prepared[it]) == entityId }.map { Found(values[it].first, prepared[it]) }
+        return values.indices.filter { entityOf(prepared[it]) == entityId }.map {
+            Found(values[it].first, prepared[it])
+        }
     }
 
     private suspend fun find(entityId: String): Found<T>? = findAll(entityId).firstOrNull()
@@ -106,7 +109,9 @@ private class SingleHistoryRecords<T : Any>(
         syncedAt: Instant,
     ) {
         // Every record that holds this item, such as two links to the same visit, is covered by its one upload.
-        findAll(idOf(item)).filter { it.record.dirty && it.value == item }.forEach { access.acknowledge(it.record, seq) }
+        findAll(idOf(item)).filter { it.record.dirty && it.value == item }.forEach {
+            access.acknowledge(it.record, seq)
+        }
     }
 
     override suspend fun replaceLocal(item: T) = store(item, dirty = true)
@@ -388,7 +393,16 @@ private class StoredPlaces(
         val row = access.record(entityId)?.takeIf { it.recordType == PLACE && !it.deleted }
         if (row != null) {
             access.put(
-                HistoryRecord(entityId, PLACE, null, row.deviceId, row.deviceVersion + 1, row.serverVersion, deleted = true, dirty = false),
+                HistoryRecord(
+                    entityId,
+                    PLACE,
+                    null,
+                    row.deviceId,
+                    row.deviceVersion + 1,
+                    row.serverVersion,
+                    deleted = true,
+                    dirty = false,
+                ),
             )
         }
         savedPlaces.deletePlaceById(entityId)
@@ -414,7 +428,8 @@ private class StoredPlaces(
         item.savedPlace()?.let { savedPlaces.insertPlace(it) }
     }
 
-    private fun historyPlaceOf(record: HistoryRecord): SemanticPlace? = (access.payloadOf(record) as? HistoryPayload.Place)?.value
+    private fun historyPlaceOf(record: HistoryRecord): SemanticPlace? =
+        (access.payloadOf(record) as? HistoryPayload.Place)?.value
 
     private companion object {
         const val PLACE = "place"

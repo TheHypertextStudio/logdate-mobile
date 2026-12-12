@@ -33,7 +33,10 @@ class RecordingCaptionTest {
     fun `completed audio preserves its caption as quiet read only text`() =
         runSkikoComposeUiTest {
             val block =
-                AudioBlockUiState(captureState = AudioCaptureState.Ready("file:///recording.m4a", 5000), caption = "Retained caption")
+                AudioBlockUiState(
+                    captureState = AudioCaptureState.Ready("file:///recording.m4a", 5000),
+                    caption = "Retained caption",
+                )
             setContent {
                 LogDateTheme(dynamicColor = false) {
                     MemoryCaptionField(block, {}, {}, editRequest = 0)

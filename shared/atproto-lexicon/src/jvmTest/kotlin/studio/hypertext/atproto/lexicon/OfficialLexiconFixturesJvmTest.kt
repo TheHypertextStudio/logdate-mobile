@@ -42,7 +42,9 @@ class OfficialLexiconFixturesJvmTest {
     fun `every official schema generates code`() {
         val failures =
             documents.mapNotNull { document ->
-                runCatching { LexiconCodegen.generate(document) }.exceptionOrNull()?.let { "${document.id}: ${it.message}" }
+                runCatching { LexiconCodegen.generate(document) }.exceptionOrNull()?.let {
+                    "${document.id}: ${it.message}"
+                }
             }
 
         assertEquals(emptyList(), failures)

@@ -100,7 +100,10 @@ class ReminderOnboardingRuntimeTest {
         if (!permissionAlreadyGranted) {
             val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
             val allow =
-                device.wait(Until.findObject(By.res("com.android.permissioncontroller", "permission_allow_button")), 10_000)
+                device.wait(
+                    Until.findObject(By.res("com.android.permissioncontroller", "permission_allow_button")),
+                    10_000,
+                )
                     ?: error("Expected the system notification permission prompt")
             assertTrue(storage { shared.get(SharedPreferenceKey.RemindersEnabled) })
             assertFalse(storage { koin.get<KeyValueStorage>().getBoolean(HANDLED_KEY) })
@@ -117,7 +120,10 @@ class ReminderOnboardingRuntimeTest {
     @Test(timeout = 60_000)
     fun bGrantedPermissionDoesNotImplicitlyOptIn() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals(PackageManager.PERMISSION_GRANTED, context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS))
+        assertEquals(
+            PackageManager.PERMISSION_GRANTED,
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS),
+        )
         open()
         compose.onNodeWithText("Turn on reminders").assertIsDisplayed()
         assertFalse(storage { shared.get(SharedPreferenceKey.RemindersEnabled) })

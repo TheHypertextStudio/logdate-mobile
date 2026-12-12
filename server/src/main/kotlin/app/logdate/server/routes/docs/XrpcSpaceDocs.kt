@@ -33,7 +33,8 @@ internal object XrpcSpaceDocs {
     private const val SPACE = "at://${DocExamples.DID}/space/app.logdate.space.personal/self"
     private const val SEALED_RKEY = "k7ovz5m7eiqdxu6yi3"
     private const val BLOB_CID = "bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku"
-    private val sealed = Sealed(ciphertext = Bytes(ByteArray(528)), keyId = "ck-2026-09", nonce = Bytes(ByteArray(12)), version = 1)
+    private val sealed =
+        Sealed(ciphertext = Bytes(ByteArray(528)), keyId = "ck-2026-09", nonce = Bytes(ByteArray(12)), version = 1)
 
     private const val CID_SHAPE =
         "A CID-shaped value starts with `b`, the lowercase base32 prefix, and is at most 255 characters; the server " +
@@ -74,7 +75,8 @@ internal object XrpcSpaceDocs {
                 "seconds on every other server, as on the sync routes.",
             "This device was removed from the account",
         )
-    private val invalidSpace = ErrorCase("InvalidRequest", "`space` is missing or isn't a space URI.", "space must be a space URI")
+    private val invalidSpace =
+        ErrorCase("InvalidRequest", "`space` is missing or isn't a space URI.", "space must be a space URI")
     private val invalidRecord =
         ErrorCase(
             "InvalidRecord",
@@ -178,7 +180,11 @@ internal object XrpcSpaceDocs {
             pdsError(HttpStatusCode.Conflict, swapConflict)
             pdsError(
                 HttpStatusCode.PayloadTooLarge,
-                ErrorCase("RecordTooLarge", "The request is larger than the largest sealed record can be.", "The record is too large"),
+                ErrorCase(
+                    "RecordTooLarge",
+                    "The request is larger than the largest sealed record can be.",
+                    "The record is too large",
+                ),
             )
             pdsError(HttpStatusCode.TooManyRequests, rateLimited)
             pdsError(HttpStatusCode.NotImplemented, notEnabled)
@@ -218,7 +224,11 @@ internal object XrpcSpaceDocs {
             pdsError(HttpStatusCode.Conflict, swapConflict)
             pdsError(
                 HttpStatusCode.PayloadTooLarge,
-                ErrorCase("RecordTooLarge", "The request is larger than 16 KiB, far more than a delete needs.", "The request is too large"),
+                ErrorCase(
+                    "RecordTooLarge",
+                    "The request is larger than 16 KiB, far more than a delete needs.",
+                    "The request is too large",
+                ),
             )
             pdsError(HttpStatusCode.TooManyRequests, rateLimited)
             pdsError(HttpStatusCode.NotImplemented, notEnabled)
@@ -282,7 +292,8 @@ internal object XrpcSpaceDocs {
                 example("First page") { value = 0L }
             }
             queryParameter<Int>("limit") {
-                description = "The most changes to return, from 1 to 500. Defaults to 200; any other value answers `InvalidRequest`."
+                description =
+                    "The most changes to return, from 1 to 500. Defaults to 200; any other value answers `InvalidRequest`."
                 required = false
                 example("Default") { value = 200 }
             }
@@ -349,7 +360,12 @@ internal object XrpcSpaceDocs {
             ok(
                 "The blob is stored. Its CID is the hash of the bytes sent.",
                 UploadBlobOutput(
-                    blob = Blob(ref = CidLink(cid = Cid.require(BLOB_CID)), mimeType = "application/octet-stream", size = 2_483_113),
+                    blob =
+                        Blob(
+                            ref = CidLink(cid = Cid.require(BLOB_CID)),
+                            mimeType = "application/octet-stream",
+                            size = 2_483_113,
+                        ),
                 ),
             )
             pdsError(HttpStatusCode.BadRequest, invalidSpace, blobNotFound)
@@ -415,7 +431,8 @@ internal object XrpcSpaceDocs {
         }
         response {
             code(HttpStatusCode.OK) {
-                description = "The encrypted bytes, sent with `Cache-Control: private, no-store` so no cache keeps a copy."
+                description =
+                    "The encrypted bytes, sent with `Cache-Control: private, no-store` so no cache keeps a copy."
                 body(binarySchema()) { mediaTypes(ContentType.Application.OctetStream) }
             }
             pdsError(

@@ -390,11 +390,19 @@ class DevicesCloudBoundaryTest {
         bindApiSession: Boolean = true,
     ): Fixture {
         val cache = BoundarySecureStorage()
-        val sessions = SecureSessionStorage(cache, DefaultLogDateConfigRepository(initialBackendUrl = origin), backgroundScope)
+        val sessions =
+            SecureSessionStorage(cache, DefaultLogDateConfigRepository(initialBackendUrl = origin), backgroundScope)
         sessions.saveSession(UserSession("access-a", "refresh-a", "account-a"))
         val api = AccountDeviceApi(client, sessions.takeIf { bindApiSession })
         val repository = CloudDeviceRepository(api, sessions, cache)
-        val manager = DefaultDeviceManager(FakeDeviceIdProvider(currentId), repository, "This device", DevicePlatform.ANDROID, "1.0")
+        val manager =
+            DefaultDeviceManager(
+                FakeDeviceIdProvider(currentId),
+                repository,
+                "This device",
+                DevicePlatform.ANDROID,
+                "1.0",
+            )
         val model = DevicesViewModel(manager, unavailableLinkedDevices)
         models += model
         return Fixture(model, sessions, manager)

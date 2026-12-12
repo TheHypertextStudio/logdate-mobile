@@ -61,7 +61,10 @@ fun Route.syncRoutes(
     entitlementEnforcer: EntitlementEnforcer? = null,
     rateLimiter: SlidingWindowRateLimiter? = SlidingWindowRateLimiter(),
     diagnosticReportService: DiagnosticReportService? = null,
-    accessTokenVerifier: AccessTokenVerifier? = tokenService?.let { AccessTokenVerifier(it, DeviceSessionGuard.Disabled) },
+    accessTokenVerifier: AccessTokenVerifier? =
+        tokenService?.let {
+            AccessTokenVerifier(it, DeviceSessionGuard.Disabled)
+        },
     momentsRepository: LogDateMomentsRepository? = null,
     storageModes: AccountStorageModes? = null,
     transfers: TransferSlots = TransferSlots(),

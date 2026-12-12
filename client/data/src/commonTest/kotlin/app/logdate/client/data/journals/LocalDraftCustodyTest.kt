@@ -156,7 +156,8 @@ internal class CustodyFixture {
 
             override fun getSessionFlow() = session
 
-            override fun getOriginBoundSession() = session.value?.let { OriginBoundSession(config.getCurrentBackendUrl(), it) }
+            override fun getOriginBoundSession() =
+                session.value?.let { OriginBoundSession(config.getCurrentBackendUrl(), it) }
 
             override suspend fun hasValidSession() = session.value != null
 
@@ -193,7 +194,8 @@ internal class CustodyMetadata : FakeSyncMetadataService() {
     val pending = mutableListOf<PendingUpload>()
     var failNextEnqueue = false
 
-    override suspend fun getPendingUploads(entityType: EntityType) = if (entityType == EntityType.DRAFT) pending.toList() else emptyList()
+    override suspend fun getPendingUploads(entityType: EntityType) =
+        if (entityType == EntityType.DRAFT) pending.toList() else emptyList()
 
     override suspend fun enqueuePendingForScope(
         entityId: String,
@@ -239,6 +241,7 @@ internal class CustodyStorage(
     }
 }
 
-internal fun custodyBlock(content: String) = SerializableTextBlock(Uuid.random(), Instant.fromEpochMilliseconds(1), content = content)
+internal fun custodyBlock(content: String) =
+    SerializableTextBlock(Uuid.random(), Instant.fromEpochMilliseconds(1), content = content)
 
 internal fun custodyDraft(content: String) = EditorDraft(blocks = listOf(custodyBlock(content)))

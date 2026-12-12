@@ -133,7 +133,11 @@ class OfflineFirstJournalContentRepository(
                 recoveryReceipts.clearLocalDeletion(scope, LocalDeletionType.ASSOCIATION, receiptKey)
             }
             journalContentDao.addContentToJournal(JournalContentEntityLink(destination, contentId))
-            if (scope != null && recoveryId != null) recoveryReceipts.record(scope, "ASSOCIATION", recoveryId, receiptKey)
+            if (scope != null &&
+                recoveryId != null
+            ) {
+                recoveryReceipts.record(scope, "ASSOCIATION", recoveryId, receiptKey)
+            }
             check(journalNotesRepository.getNoteRecoveryScope() == scope) { "Membership recovery account changed" }
             true
         }

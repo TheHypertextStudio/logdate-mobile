@@ -19,7 +19,8 @@ internal class FirstSyncEnqueuer(
         val entityTypes = listOf(EntityType.JOURNAL, EntityType.NOTE)
         val neverSynced =
             entityTypes.filter { entityType ->
-                !firstSyncEnqueueStore.hasEnqueued(entityType) && syncMetadataService.getLastSyncTime(entityType) == null
+                !firstSyncEnqueueStore.hasEnqueued(entityType) &&
+                    syncMetadataService.getLastSyncTime(entityType) == null
             }
         runCatchingUnlessCancelled {
             if (EntityType.JOURNAL in neverSynced) {

@@ -41,14 +41,17 @@ import java.io.File
  */
 @RunWith(AndroidJUnit4::class)
 class VoiceEntryStartE2ETest {
-    private val createEntry = hasText("Create Entry") or hasContentDescription("Create new entry") or hasContentDescription("Add a memory")
+    private val createEntry =
+        hasText("Create Entry") or hasContentDescription("Create new entry") or hasContentDescription("Add a memory")
 
     private val compose = createEmptyComposeRule()
 
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(AppLogMirror()).around(compose).around(ComposeFailureEvidenceRule(compose))
+    val rules: RuleChain =
+        RuleChain.outerRule(AppLogMirror()).around(compose).around(ComposeFailureEvidenceRule(compose))
 
-    @get:Rule val permissions = GrantPermissionRule.grant(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
+    @get:Rule val permissions =
+        GrantPermissionRule.grant(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private val device: UiDevice get() = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
@@ -140,7 +143,9 @@ class VoiceEntryStartE2ETest {
             }
             val reacted =
                 runCatching {
-                    compose.waitUntil(5_000) { homeShown() || compose.onNode(hasTestTag("exit_dialog_discard")).isDisplayed() }
+                    compose.waitUntil(5_000) {
+                        homeShown() || compose.onNode(hasTestTag("exit_dialog_discard")).isDisplayed()
+                    }
                 }.isSuccess
             capture("$scenario-back-$press")
             if (!reacted && press >= 2) {

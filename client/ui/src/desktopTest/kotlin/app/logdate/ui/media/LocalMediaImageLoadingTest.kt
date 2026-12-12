@@ -20,7 +20,8 @@ class LocalMediaImageLoadingTest {
         object : MediaDirectories {
             override fun directory(collection: MediaCollection): String = "/install/new/${collection.id}"
 
-            override fun pathInCurrentInstall(path: String): String? = path.replace("/install/old/", "/install/new/").takeIf { it != path }
+            override fun pathInCurrentInstall(path: String): String? =
+                path.replace("/install/old/", "/install/new/").takeIf { it != path }
         }
     private val options = Options(PlatformContext.INSTANCE)
     private val loader = ImageLoader.Builder(PlatformContext.INSTANCE).build()
@@ -29,8 +30,14 @@ class LocalMediaImageLoadingTest {
     fun `local media strings are mapped without touching the filesystem`() {
         val mapper = LocalMediaImageMapper()
 
-        assertEquals(LocalMediaSource("logdate-media://library/a.jpg"), mapper.map("logdate-media://library/a.jpg", options))
-        assertEquals(LocalMediaSource("file:///install/old/library/a.jpg"), mapper.map("file:///install/old/library/a.jpg", options))
+        assertEquals(
+            LocalMediaSource("logdate-media://library/a.jpg"),
+            mapper.map("logdate-media://library/a.jpg", options),
+        )
+        assertEquals(
+            LocalMediaSource("file:///install/old/library/a.jpg"),
+            mapper.map("file:///install/old/library/a.jpg", options),
+        )
         assertEquals(LocalMediaSource("/install/new/library/a.jpg"), mapper.map("/install/new/library/a.jpg", options))
     }
 
@@ -54,7 +61,8 @@ class LocalMediaImageLoadingTest {
     @Test
     fun `the fetcher opens a file from an earlier install at its place in this one`() =
         runTest {
-            val fetcher = fetcherFor("file:///install/old/library/a.jpg", existing = setOf("/install/new/library/a.jpg"))
+            val fetcher =
+                fetcherFor("file:///install/old/library/a.jpg", existing = setOf("/install/new/library/a.jpg"))
 
             assertEquals("/install/new/library/a.jpg".toPath(), fetchedFile(fetcher))
         }
@@ -70,14 +78,19 @@ class LocalMediaImageLoadingTest {
 
     @Test
     fun `memory cache keys are the stored strings`() {
-        assertEquals("logdate-media://library/a.jpg", LocalMediaKeyer().key(LocalMediaSource("logdate-media://library/a.jpg"), options))
+        assertEquals(
+            "logdate-media://library/a.jpg",
+            LocalMediaKeyer().key(LocalMediaSource("logdate-media://library/a.jpg"), options),
+        )
     }
 
     private fun fetcherFor(
         reference: String,
         existing: Set<String>,
     ) = assertNotNull(
-        LocalMediaFetcher.Factory(MediaFileResolver(directories) { it in existing }).create(LocalMediaSource(reference), options, loader),
+        LocalMediaFetcher
+            .Factory(MediaFileResolver(directories) { it in existing })
+            .create(LocalMediaSource(reference), options, loader),
     )
 
     private suspend fun fetchedFile(fetcher: Fetcher) = (fetcher.fetch() as SourceFetchResult).source.file()

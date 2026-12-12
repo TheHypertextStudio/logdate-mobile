@@ -76,7 +76,10 @@ internal fun MainWindow(
         // JVM's default Quit handler would skip every editor's save-before-close.
         MenuBar {
             Menu(text = stringResource(Res.string.desktop_menu_file), mnemonic = 'F') {
-                ShortcutItems(listOf(AppKeyboardShortcut.NewEntry, AppKeyboardShortcut.RecordVoice), shortcutRequests::request)
+                ShortcutItems(
+                    listOf(AppKeyboardShortcut.NewEntry, AppKeyboardShortcut.RecordVoice),
+                    shortcutRequests::request,
+                )
                 Separator()
                 Item(
                     text = stringResource(Res.string.desktop_menu_close_window),
@@ -101,7 +104,10 @@ internal fun MainWindow(
                 }
             }
             Menu(text = stringResource(Res.string.desktop_menu_go), mnemonic = 'G') {
-                ShortcutItems(listOf(AppKeyboardShortcut.Search, AppKeyboardShortcut.Settings), shortcutRequests::request)
+                ShortcutItems(
+                    listOf(AppKeyboardShortcut.Search, AppKeyboardShortcut.Settings),
+                    shortcutRequests::request,
+                )
             }
         }
         MainWindowContent(

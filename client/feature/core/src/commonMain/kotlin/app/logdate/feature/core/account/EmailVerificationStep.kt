@@ -177,10 +177,29 @@ private fun headlineFor(outcome: EmailVerificationOutcome?): String =
 @Composable
 private fun bodyFor(outcome: EmailVerificationOutcome?): String =
     when (outcome) {
-        is EmailVerificationOutcome.Success -> stringResource(Res.string.email_verification_success_body, outcome.email)
-        is EmailVerificationOutcome.Conflict -> stringResource(Res.string.email_verification_conflict_body)
-        is EmailVerificationOutcome.Failed -> stringResource(Res.string.email_verification_failed_body, outcome.reason)
-        EmailVerificationOutcome.UserCancelled -> stringResource(Res.string.email_verification_cancelled_body)
-        EmailVerificationOutcome.NoCredentialAvailable -> stringResource(Res.string.email_verification_no_credential_body)
-        EmailVerificationOutcome.Unsupported, null -> stringResource(Res.string.email_verification_body)
+        is EmailVerificationOutcome.Success -> {
+            stringResource(Res.string.email_verification_success_body, outcome.email)
+        }
+
+        is EmailVerificationOutcome.Conflict -> {
+            stringResource(Res.string.email_verification_conflict_body)
+        }
+
+        is EmailVerificationOutcome.Failed -> {
+            stringResource(Res.string.email_verification_failed_body, outcome.reason)
+        }
+
+        EmailVerificationOutcome.UserCancelled -> {
+            stringResource(Res.string.email_verification_cancelled_body)
+        }
+
+        EmailVerificationOutcome.NoCredentialAvailable -> {
+            stringResource(
+                Res.string.email_verification_no_credential_body,
+            )
+        }
+
+        EmailVerificationOutcome.Unsupported, null -> {
+            stringResource(Res.string.email_verification_body)
+        }
     }

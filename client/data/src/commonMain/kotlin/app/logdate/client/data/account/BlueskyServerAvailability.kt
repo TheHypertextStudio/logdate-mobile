@@ -28,7 +28,11 @@ internal class BlueskyServerAvailability(
                         null
                     } ?: return@withLock false
                 if (config.getCurrentBackendUrl() != origin || !enabled()) return@withLock false
-                if (descriptor.serverOrigin != origin || descriptor.apiBaseUrl != "$origin/api/v1") return@withLock false
+                if (descriptor.serverOrigin != origin ||
+                    descriptor.apiBaseUrl != "$origin/api/v1"
+                ) {
+                    return@withLock false
+                }
                 if (config.getCurrentServerDescriptor() == null) config.updateServerDescriptor(descriptor)
             }
             config.getCurrentBackendUrl() == origin &&

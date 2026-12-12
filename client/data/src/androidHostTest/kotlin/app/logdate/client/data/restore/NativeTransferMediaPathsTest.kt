@@ -82,7 +82,12 @@ class NativeTransferMediaPathsTest {
                     blocks =
                         listOf(
                             SerializableImageBlock(Uuid.random(), now, uri = image),
-                            SerializableVideoBlock(Uuid.random(), now, uri = "content://external/video", thumbnailUri = thumbnail),
+                            SerializableVideoBlock(
+                                Uuid.random(),
+                                now,
+                                uri = "content://external/video",
+                                thumbnailUri = thumbnail,
+                            ),
                         ),
                 )
             val pending = "/data/user/0/studio.hypertext.logdate/files/audio_notes/staging/pending.m4a"
@@ -104,7 +109,10 @@ class NativeTransferMediaPathsTest {
                             ),
                         ),
                 )
-            val preferences = mutablePreferencesOf(stringPreferencesKey("editor_drafts_anonymous") to Json.encodeToString(listOf(draft)))
+            val preferences =
+                mutablePreferencesOf(
+                    stringPreferencesKey("editor_drafts_anonymous") to Json.encodeToString(listOf(draft)),
+                )
             val references = nativeTransferDraftMediaReferences(preferences, listOf(entryDraft))
 
             assertEquals(setOf(image, thumbnail, "content://external/video", pending, fallback), references)
@@ -151,7 +159,8 @@ class NativeTransferMediaPathsTest {
                 val sourceFile = File(files, "source/entry_drafts.preferences_pb").apply { parentFile!!.mkdirs() }
                 val sourceStore =
                     AndroidLocalEntryDraftStore(
-                        PreferenceDataStoreFactory.createWithPath(scope = scope, produceFile = { sourceFile.path.toPath() }),
+                        PreferenceDataStoreFactory
+                            .createWithPath(scope = scope, produceFile = { sourceFile.path.toPath() }),
                     )
                 val now = Clock.System.now()
                 val pinnedDraft = EntryDraft(Uuid.random(), emptyList(), now, now)

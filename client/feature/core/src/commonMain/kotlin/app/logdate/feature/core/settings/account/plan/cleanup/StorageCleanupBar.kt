@@ -81,9 +81,18 @@ internal fun CleanupBar(
     val outcome = state.outcome
     val content: BarContent? =
         when {
-            state.selected.isNotEmpty() -> BarContent.Choosing(state.selected.size, state.selectedBytes, outcome?.failedCount ?: 0)
-            outcome != null && outcome.deletedCount > 0 -> BarContent.Freed(outcome.freedBytes, outcome.deletedCount)
-            else -> null
+            state.selected.isNotEmpty() -> {
+                BarContent
+                    .Choosing(state.selected.size, state.selectedBytes, outcome?.failedCount ?: 0)
+            }
+
+            outcome != null && outcome.deletedCount > 0 -> {
+                BarContent.Freed(outcome.freedBytes, outcome.deletedCount)
+            }
+
+            else -> {
+                null
+            }
         }
     // The bar keeps its last words while it slides away.
     var last by remember { mutableStateOf(content) }
@@ -104,15 +113,17 @@ internal fun CleanupBar(
             slideInVertically(MaterialTheme.motionScheme.defaultSpatialSpec()) { it } +
                 fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()),
         exit =
-            slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { it } + fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+            slideOutVertically(MaterialTheme.motionScheme.fastSpatialSpec()) { it } +
+                fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
     ) {
         Box(
             contentAlignment = Alignment.Center,
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                    .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                    ).padding(horizontal = Spacing.lg, vertical = Spacing.md),
         ) {
             Surface(
                 shape = CircleShape,
@@ -122,7 +133,9 @@ internal fun CleanupBar(
                 modifier = Modifier.widthIn(max = BAR_MAX_WIDTH).fillMaxWidth().testTag(STORAGE_CLEANUP_BAR_TAG),
             ) {
                 // Each line keeps its own words while it fades, so the choosing line never empties as the result arrives.
-                ContentSwap(targetState = shown, contentKey = { it is BarContent.Freed }, label = "storage_cleanup_bar") { line ->
+                ContentSwap(targetState = shown, contentKey = { it is BarContent.Freed }, label = "storage_cleanup_bar") {
+                    line,
+                    ->
                     when (line) {
                         is BarContent.Freed -> FreedLine(line)
                         is BarContent.Choosing -> ChoosingLine(line, state.deleting, onDelete, actions.onClearSelection)
@@ -165,7 +178,11 @@ private fun ChoosingLine(
                 ).padding(start = Spacing.xs, end = Spacing.sm, top = Spacing.sm, bottom = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onClear, enabled = !deleting, modifier = Modifier.size(TOUCH_TARGET).testTag(STORAGE_CLEANUP_CLEAR_TAG)) {
+        IconButton(
+            onClick = onClear,
+            enabled = !deleting,
+            modifier = Modifier.size(TOUCH_TARGET).testTag(STORAGE_CLEANUP_CLEAR_TAG),
+        ) {
             Icon(Icons.Rounded.Close, contentDescription = stringResource(Res.string.storage_cleanup_clear_selection))
         }
         Column(modifier = Modifier.weight(1f).padding(horizontal = Spacing.xs)) {
@@ -177,18 +194,44 @@ private fun ChoosingLine(
             // Something that would not delete says so here, where the size was.
             val detail =
                 when {
-                    content.failed > 0 -> pluralStringResource(Res.plurals.storage_cleanup_failed, content.failed, content.failed)
-                    content.bytes > 0 -> formatByteSize(content.bytes)
-                    else -> null
+                    content.failed > 0 -> {
+                        pluralStringResource(
+                            Res.plurals.storage_cleanup_failed,
+                            content.failed,
+                            content.failed,
+                        )
+                    }
+
+                    content.bytes > 0 -> {
+                        formatByteSize(content.bytes)
+                    }
+
+                    else -> {
+                        null
+                    }
                 }
             Presence(value = detail) { shownDetail ->
                 Text(
                     text = shownDetail,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (content.failed > 0) colors.error else LocalContentColor.current.copy(alpha = CLEANUP_QUIET_INK),
+                    color =
+                        if (content.failed >
+                            0
+                        ) {
+                            colors.error
+                        } else {
+                            LocalContentColor.current.copy(alpha = CLEANUP_QUIET_INK)
+                        },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = if (content.failed > 0) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
+                    modifier =
+                        if (content.failed >
+                            0
+                        ) {
+                            Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        } else {
+                            Modifier
+                        },
                 )
             }
         }
@@ -198,7 +241,9 @@ private fun ChoosingLine(
             modifier = Modifier.heightIn(min = TOUCH_TARGET).testTag(STORAGE_CLEANUP_DELETE_TAG),
             shapes = ButtonDefaults.shapes(),
         ) {
-            ContentSwap(targetState = deleting, contentAlignment = Alignment.Center, label = "storage_cleanup_delete") { busy ->
+            ContentSwap(targetState = deleting, contentAlignment = Alignment.Center, label = "storage_cleanup_delete") {
+                busy,
+                ->
                 if (busy) {
                     LoadingIndicator(
                         modifier = Modifier.size(PROGRESS_SIZE),

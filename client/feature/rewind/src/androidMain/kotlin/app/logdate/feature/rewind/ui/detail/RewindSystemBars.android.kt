@@ -103,15 +103,30 @@ internal actual fun RewindSystemBars() {
                         val statusRight = Rect(view.width - iconRegion, 0, view.width, top.coerceIn(1, view.height))
                         val navigationRect =
                             when {
-                                navBottom > 0 -> Rect(0, (view.height - navBottom).coerceAtLeast(0), view.width, view.height)
-                                navLeft > 0 -> Rect(0, 0, navLeft.coerceAtMost(view.width), view.height)
-                                else -> Rect((view.width - navRight).coerceAtLeast(0), 0, view.width, view.height)
+                                navBottom > 0 -> {
+                                    Rect(
+                                        0,
+                                        (view.height - navBottom).coerceAtLeast(0),
+                                        view.width,
+                                        view.height,
+                                    )
+                                }
+
+                                navLeft > 0 -> {
+                                    Rect(0, 0, navLeft.coerceAtMost(view.width), view.height)
+                                }
+
+                                else -> {
+                                    Rect((view.width - navRight).coerceAtLeast(0), 0, view.width, view.height)
+                                }
                             }
 
                         fun navigationSample() {
                             if (!disposed && touchesNavigation) {
                                 sample(navigationRect) { samples ->
-                                    if (samples.isNotEmpty() && controller.isAppearanceLightNavigationBars != darkIcons(samples)) {
+                                    if (samples.isNotEmpty() &&
+                                        controller.isAppearanceLightNavigationBars != darkIcons(samples)
+                                    ) {
                                         controller.isAppearanceLightNavigationBars = darkIcons(samples)
                                     }
                                     pending = false

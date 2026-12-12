@@ -88,7 +88,12 @@ private suspend fun decryptedMediaSource(
                     }
                 }
             }
-        return IdentityAdoptionMediaSourceStream(LogDateBlobStream(size, stream), "legacy-server-decrypted", hash, rowDigest)
+        return IdentityAdoptionMediaSourceStream(
+            LogDateBlobStream(size, stream),
+            "legacy-server-decrypted",
+            hash,
+            rowDigest,
+        )
     } catch (error: Throwable) {
         removeMediaSourceFiles(directory)
         throw error

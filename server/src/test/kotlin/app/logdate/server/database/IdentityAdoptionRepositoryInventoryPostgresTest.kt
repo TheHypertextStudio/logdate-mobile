@@ -56,7 +56,9 @@ class IdentityAdoptionRepositoryInventoryPostgresTest {
             val reader = PostgreSQLIdentityAdoptionRepositoryInventory(source)
             assertNull(reader.read(operation, clock.now()))
             authorize()
-            assertNull(reader.read(operation.copy(binding = operation.binding.copy(deviceId = "another-device")), clock.now()))
+            assertNull(
+                reader.read(operation.copy(binding = operation.binding.copy(deviceId = "another-device")), clock.now()),
+            )
             assertNull(reader.read(operation.copy(revision = operation.revision + 1), clock.now()))
             val held =
                 (
@@ -140,7 +142,9 @@ class IdentityAdoptionRepositoryInventoryPostgresTest {
         val commits = memory.listCommits(did).getOrThrow()
         val blocks = memory.listBlocks(did).getOrThrow()
         source.blueskyTransaction {
-            prepareStatement("INSERT INTO atproto_repo_heads(repo_did,root_cid,commit_cid,revision,updated_at) VALUES (?,?,?,?,?)").use {
+            prepareStatement(
+                "INSERT INTO atproto_repo_heads(repo_did,root_cid,commit_cid,revision,updated_at) VALUES (?,?,?,?,?)",
+            ).use {
                 it.setString(1, did.toString())
                 it.setString(2, head.root.value)
                 it.setString(3, head.commitCid.value)

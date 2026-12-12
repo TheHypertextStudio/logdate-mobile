@@ -106,6 +106,11 @@ private fun conditional(
     required: List<String>,
 ): JsonElement =
     buildJsonObject {
-        put("if", buildJsonObject { put("properties", buildJsonObject { put("status", buildJsonObject { put("const", status) }) }) })
+        put(
+            "if",
+            buildJsonObject {
+                put("properties", buildJsonObject { put("status", buildJsonObject { put("const", status) }) })
+            },
+        )
         put("then", buildJsonObject { put("required", JsonArray(required.map { JsonPrimitive(it) })) })
     }

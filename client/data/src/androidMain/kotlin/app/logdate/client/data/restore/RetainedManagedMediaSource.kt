@@ -56,7 +56,11 @@ internal class RetainedManagedMediaSource(
         relative: String,
         digest: String?,
     ): Asset? {
-        if (!Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(file.toPath())) return null
+        if (!Files.isRegularFile(file.toPath(), LinkOption.NOFOLLOW_LINKS) ||
+            Files.isSymbolicLink(file.toPath())
+        ) {
+            return null
+        }
         val canonical = runCatching { file.canonicalFile }.getOrNull() ?: return null
         val parent = runCatching { file.parentFile?.canonicalFile }.getOrNull() ?: return null
         if (canonical.parentFile != parent || canonical.name != file.name) return null
@@ -140,7 +144,9 @@ internal suspend fun verifiedCanonicalMediaReference(
 private fun retainedPrivateMediaPath(path: String): String? {
     val relative = RETAINED_PRIVATE_MEDIA.matchEntire(path)?.groupValues?.get(1) ?: return null
     return relative.takeUnless { value ->
-        value.split('/').any { it.isEmpty() || it == "." || it == ".." || '\\' in it || it.any { char -> char.code < 32 } }
+        value.split('/').any {
+            it.isEmpty() || it == "." || it == ".." || '\\' in it || it.any { char -> char.code < 32 }
+        }
     }
 }
 

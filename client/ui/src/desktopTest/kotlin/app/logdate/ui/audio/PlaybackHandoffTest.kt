@@ -46,7 +46,11 @@ class PlaybackHandoffTest {
             setContent {
                 LogDateTheme {
                     PlaybackHandoffAction(
-                        PlaybackHandoffState(available = true, failed = true, failure = PlaybackHandoffFailure.WATCH_STARTING),
+                        PlaybackHandoffState(
+                            available = true,
+                            failed = true,
+                            failure = PlaybackHandoffFailure.WATCH_STARTING,
+                        ),
                     )
                 }
             }
@@ -64,7 +68,8 @@ class PlaybackHandoffTest {
                     PlaybackHandoffAction(PlaybackHandoffState(available = true, failed = true))
                 }
             }
-            onNodeWithText("Playback is still on your phone. Check your watch connection and try again.").assertIsDisplayed()
+            onNodeWithText("Playback is still on your phone. Check your watch connection and try again.")
+                .assertIsDisplayed()
             onNodeWithText("Try again").assertIsDisplayed()
         }
 }

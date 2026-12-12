@@ -36,7 +36,8 @@ import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalTestApi::class, ExperimentalSharedTransitionApi::class)
 class JournalMergePresentationTest {
-    private val preview = JournalMergePreview(Journal(title = "Trails"), Journal(title = "Adventures"), emptySet(), emptySet())
+    private val preview =
+        JournalMergePreview(Journal(title = "Trails"), Journal(title = "Adventures"), emptySet(), emptySet())
     private val operation =
         JournalMergeOperation(
             Uuid.random(),
@@ -65,7 +66,10 @@ class JournalMergePresentationTest {
                     SharedTransitionLayout {
                         sharedScope = this
                         CompositionLocalProvider(LocalSharedTransitionScope provides this) {
-                            JournalMergeScreenContent(state, onChoose = { state = state.copy(stage = JournalMergeStage.Review(preview)) })
+                            JournalMergeScreenContent(
+                                state,
+                                onChoose = { state = state.copy(stage = JournalMergeStage.Review(preview)) },
+                            )
                         }
                     }
                 }
@@ -73,7 +77,9 @@ class JournalMergePresentationTest {
             mainClock.advanceTimeByFrame()
             onNodeWithText(preview.destination.title).performClick()
             mainClock.advanceTimeBy(160)
-            runOnUiThread { assertTrue(sharedScope.isTransitionActive, "The selected real cover shares its identity across steps") }
+            runOnUiThread {
+                assertTrue(sharedScope.isTransitionActive, "The selected real cover shares its identity across steps")
+            }
             save("selection-motion-midpoint", onRoot().captureToImage())
             mainClock.advanceTimeBy(600)
             runOnIdle { assertFalse(sharedScope.isTransitionActive) }
@@ -131,7 +137,10 @@ class JournalMergePresentationTest {
         runDesktopComposeUiTest {
             var navigated = 0
             setContent {
-                JournalMergePresentation(JournalMergeUiState(stage = JournalMergeStage.Complete(operation)), { navigated++ }) { _, _ -> }
+                JournalMergePresentation(
+                    JournalMergeUiState(stage = JournalMergeStage.Complete(operation)),
+                    { navigated++ },
+                ) { _, _ -> }
             }
             runOnIdle { assertEquals(1, navigated) }
         }

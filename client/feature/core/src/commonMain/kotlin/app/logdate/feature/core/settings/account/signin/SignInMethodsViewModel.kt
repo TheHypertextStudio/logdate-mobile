@@ -194,8 +194,10 @@ class SignInMethodsViewModel(
                 onSuccess = { passkey ->
                     updateLoaded {
                         val rows =
-                            (it.passkeys.filterNot { row -> row.credentialId == passkey.credentialId } + passkey.toRow(false))
-                                .sortedBy { row -> row.addedOn }
+                            (
+                                it.passkeys.filterNot { row -> row.credentialId == passkey.credentialId } +
+                                    passkey.toRow(false)
+                            ).sortedBy { row -> row.addedOn }
                         it.copy(passkeys = removableRows(rows, it.linkedProviders), add = AddPasskeyState.Idle)
                     }
                     notice(SignInMethodsEvent.PasskeyAdded(passkey.displayName()))
@@ -207,7 +209,15 @@ class SignInMethodsViewModel(
                         _state.value = SignInMethodsUiState.Failed(SignInMethodsLoadError.NOT_SIGNED_IN)
                     } else {
                         val reason = addPasskeyFailure(failure)
-                        updateLoaded { it.copy(add = reason?.let { reason -> AddPasskeyState.Failed(reason) } ?: AddPasskeyState.Idle) }
+                        updateLoaded {
+                            it
+                                .copy(
+                                    add =
+                                        reason?.let { reason ->
+                                            AddPasskeyState.Failed(reason)
+                                        } ?: AddPasskeyState.Idle,
+                                )
+                        }
                     }
                 },
             )
@@ -219,7 +229,10 @@ class SignInMethodsViewModel(
         if (working) return
         val row = loaded.passkeys.firstOrNull { it.credentialId == credentialId } ?: return
         if (!row.canRemove) {
-            _state.value = loaded.copy(removal = PasskeyRemovalState.Failed(credentialId, RemovePasskeyFailure.LAST_SIGN_IN_METHOD))
+            _state.value =
+                loaded.copy(
+                    removal = PasskeyRemovalState.Failed(credentialId, RemovePasskeyFailure.LAST_SIGN_IN_METHOD),
+                )
             return
         }
         working = true
@@ -241,7 +254,9 @@ class SignInMethodsViewModel(
                         _state.value = SignInMethodsUiState.Failed(SignInMethodsLoadError.NOT_SIGNED_IN)
                     } else {
                         Napier.w("Failed to remove passkey", failure)
-                        updateLoaded { it.copy(removal = PasskeyRemovalState.Failed(credentialId, removePasskeyFailure(failure))) }
+                        updateLoaded {
+                            it.copy(removal = PasskeyRemovalState.Failed(credentialId, removePasskeyFailure(failure)))
+                        }
                     }
                 },
             )
@@ -258,7 +273,14 @@ class SignInMethodsViewModel(
                     it.copy(
                         add = if (it.add == AddPasskeyState.Running) AddPasskeyState.Idle else it.add,
                         removal = if (it.removal is PasskeyRemovalState.Running) PasskeyRemovalState.Idle else it.removal,
-                        refresh = if (it.refresh == SignInMethodsRefreshState.Running) SignInMethodsRefreshState.Idle else it.refresh,
+                        refresh =
+                            if (it.refresh ==
+                                SignInMethodsRefreshState.Running
+                            ) {
+                                SignInMethodsRefreshState.Idle
+                            } else {
+                                it.refresh
+                            },
                     )
                 }
                 if (_state.value == SignInMethodsUiState.Loading) _state.value = SignInMethodsUiState.NotLoaded
@@ -286,7 +308,8 @@ class SignInMethodsViewModel(
         val result = load(previous)
         _state.value =
             when {
-                result is SignInMethodsUiState.Failed && previous != null && result.reason != SignInMethodsLoadError.NOT_SIGNED_IN -> {
+                result is SignInMethodsUiState.Failed && previous != null &&
+                    result.reason != SignInMethodsLoadError.NOT_SIGNED_IN -> {
                     previous.copy(refresh = SignInMethodsRefreshState.Failed(result.reason))
                 }
 
@@ -313,7 +336,9 @@ class SignInMethodsViewModel(
             if (providersFailure is NotSignedInException) return failedToLoad(providersFailure)
             val providers =
                 providersResult.fold(
-                    onSuccess = { values -> values.map { LinkedProviderRow(it.kind, it.email, it.lastSignInAt?.toLocalDate()) } },
+                    onSuccess = { values ->
+                        values.map { LinkedProviderRow(it.kind, it.email, it.lastSignInAt?.toLocalDate()) }
+                    },
                     onFailure = {
                         Napier.w("Could not load linked sign-in providers", it)
                         previous?.linkedProviders.orEmpty()
@@ -332,7 +357,9 @@ class SignInMethodsViewModel(
                 passkeys = removableRows(passkeys.sortedBy { it.createdAt }.map { it.toRow(false) }, providers),
                 linkedProviders = providers,
                 canAddPasskey = supported && connectedRpId()?.let(passkeysWorkWith) != false,
-                refresh = providersFailure?.let { SignInMethodsRefreshState.Failed(loadFailure(it)) } ?: SignInMethodsRefreshState.Idle,
+                refresh =
+                    providersFailure?.let { SignInMethodsRefreshState.Failed(loadFailure(it)) }
+                        ?: SignInMethodsRefreshState.Idle,
             )
         } catch (cancellation: CancellationException) {
             throw cancellation
@@ -369,7 +396,8 @@ class SignInMethodsViewModel(
         return SignInMethodsUiState.Failed(loadFailure(error))
     }
 
-    private fun PasskeyInfo.displayName(): String? = nickname?.trim()?.takeIf { it.isNotEmpty() && it != defaultPasskeyName() }
+    private fun PasskeyInfo.displayName(): String? =
+        nickname?.trim()?.takeIf { it.isNotEmpty() && it != defaultPasskeyName() }
 
     private fun Instant.toLocalDate(): LocalDate = toLocalDateTime(timeZone).date
 }
@@ -405,4 +433,5 @@ private fun removePasskeyFailure(error: Throwable): RemovePasskeyFailure =
         else -> RemovePasskeyFailure.SERVER
     }
 
-private fun Throwable.isNetworkError(): Boolean = (this as? PasskeyApiException)?.errorCode == PasskeyApiErrorCodes.NETWORK_ERROR
+private fun Throwable.isNetworkError(): Boolean =
+    (this as? PasskeyApiException)?.errorCode == PasskeyApiErrorCodes.NETWORK_ERROR

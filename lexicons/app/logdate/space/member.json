@@ -9,11 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "subject",
-          "role",
-          "joinedAt"
-        ],
+        "required": ["subject", "role", "joinedAt"],
         "properties": {
           "subject": {
             "type": "string",
@@ -21,10 +17,7 @@
           },
           "role": {
             "type": "string",
-            "knownValues": [
-              "owner",
-              "member"
-            ]
+            "knownValues": ["owner", "member"]
           },
           "invitedBy": {
             "type": "string",

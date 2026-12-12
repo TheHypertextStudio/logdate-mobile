@@ -20,7 +20,10 @@ import kotlin.uuid.Uuid
 internal class MomentUploadFixture {
     val download = MomentDownloadFixture()
     val metadata =
-        FakeSyncMetadataService(trackOperationIdentity = true, currentScope = { UploadScope(download.scope.owner, download.scope.origin) })
+        FakeSyncMetadataService(
+            trackOperationIdentity = true,
+            currentScope = { UploadScope(download.scope.owner, download.scope.origin) },
+        )
     var enabled = true
     val created = mutableListOf<MarkedMoment>()
     val updated = mutableListOf<MarkedMoment>()
@@ -28,10 +31,14 @@ internal class MomentUploadFixture {
     var gets = 0
     var onCreate: suspend (
         MarkedMoment,
-    ) -> Result<ConditionalCreateResult> = { Result.success(ConditionalCreateResult.Created(8, Instant.fromEpochMilliseconds(1000))) }
+    ) -> Result<ConditionalCreateResult> = {
+        Result.success(ConditionalCreateResult.Created(8, Instant.fromEpochMilliseconds(1000)))
+    }
     var onUpdate: suspend (
         MarkedMoment,
-    ) -> Result<SyncUploadResult> = { Result.success(SyncUploadResult(it.syncVersion + 1, Instant.fromEpochMilliseconds(1000))) }
+    ) -> Result<SyncUploadResult> = {
+        Result.success(SyncUploadResult(it.syncVersion + 1, Instant.fromEpochMilliseconds(1000)))
+    }
     var onGet: suspend (Uuid) -> Result<MarkedMoment> = { error("Unexpected get") }
     var onDelete: suspend (Uuid) -> Result<Unit> = { Result.success(Unit) }
     val cloud =

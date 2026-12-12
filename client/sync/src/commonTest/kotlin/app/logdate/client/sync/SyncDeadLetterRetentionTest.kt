@@ -55,7 +55,10 @@ class SyncDeadLetterRetentionTest {
             assertEquals(pending.operationId, metadataService.getPendingUploads(EntityType.NOTE).single().operationId)
             assertEquals(42L, metadataService.getPendingUploads(EntityType.NOTE).single().expectedServerVersion)
             coordinator.beginUpload(EntityType.NOTE, pending)
-            assertTrue(coordinator.beginUpload(EntityType.NOTE, pending) != null, "Repeated interruption is still throttled")
+            assertTrue(
+                coordinator.beginUpload(EntityType.NOTE, pending) != null,
+                "Repeated interruption is still throttled",
+            )
         }
 
     @Test

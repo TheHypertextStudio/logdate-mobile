@@ -207,7 +207,13 @@ class StampedPreferenceStoreTest {
             entered.await()
             val adopt =
                 async {
-                    store.adopt(mapOf(KEY to Stamped(JsonPrimitive(false), NOW - 100), "window.days" to Stamped(JsonPrimitive(30), NOW)))
+                    store
+                        .adopt(
+                            mapOf(
+                                KEY to Stamped(JsonPrimitive(false), NOW - 100),
+                                "window.days" to Stamped(JsonPrimitive(30), NOW),
+                            ),
+                        )
                 }
             resume.complete(Unit)
             assertTrue(initialize.await())

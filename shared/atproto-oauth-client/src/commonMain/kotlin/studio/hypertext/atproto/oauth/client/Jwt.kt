@@ -97,7 +97,8 @@ internal fun OAuthCrypto.createClientAssertion(
 /**
  * Returns the PKCE `S256` challenge for [verifier] (RFC 7636 section 4.2).
  */
-internal fun OAuthCrypto.pkceChallenge(verifier: String): String = sha256(verifier.encodeToByteArray()).base64UrlEncode()
+internal fun OAuthCrypto.pkceChallenge(verifier: String): String =
+    sha256(verifier.encodeToByteArray()).base64UrlEncode()
 
 /**
  * Removes the query and fragment from [url], as the DPoP `htu` claim requires.

@@ -30,8 +30,18 @@ class NoteMappersTimeZoneTest {
                 TextBlockUiState(timestamp = created, content = "Walk", timeZoneId = zone),
                 ImageBlockUiState(timestamp = created, uri = "media/a.jpg", timeZoneId = zone),
                 VideoBlockUiState(timestamp = created, uri = "media/a.mp4", timeZoneId = zone),
-                CameraBlockUiState(timestamp = created, uri = "media/b.jpg", mediaType = CapturedMediaType.PHOTO, timeZoneId = zone),
-                CameraBlockUiState(timestamp = created, uri = "media/b.mp4", mediaType = CapturedMediaType.VIDEO, timeZoneId = zone),
+                CameraBlockUiState(
+                    timestamp = created,
+                    uri = "media/b.jpg",
+                    mediaType = CapturedMediaType.PHOTO,
+                    timeZoneId = zone,
+                ),
+                CameraBlockUiState(
+                    timestamp = created,
+                    uri = "media/b.mp4",
+                    mediaType = CapturedMediaType.VIDEO,
+                    timeZoneId = zone,
+                ),
                 AudioBlockUiState(
                     timestamp = created,
                     captureState = AudioCaptureState.Ready(uri = "media/a.m4a", durationMs = 1_000),
@@ -51,7 +61,8 @@ class NoteMappersTimeZoneTest {
 
     @Test
     fun `a recorded zone survives the trip from note to block and back`() {
-        val note = JournalNote.Text(creationTimestamp = created, lastUpdated = created, content = "Walk", timeZoneId = zone)
+        val note =
+            JournalNote.Text(creationTimestamp = created, lastUpdated = created, content = "Walk", timeZoneId = zone)
 
         assertEquals(zone, note.toDomainBlock().toJournalNote()?.timeZoneId)
     }

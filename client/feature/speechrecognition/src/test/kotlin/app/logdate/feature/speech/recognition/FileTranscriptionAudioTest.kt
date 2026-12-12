@@ -25,7 +25,8 @@ class FileTranscriptionAudioTest {
                         closed = true
                     }
                 }
-            val work = launch(start = CoroutineStart.UNDISPATCHED) { feedFileTranscriptionAudio(decoder, accepted::add) }
+            val work =
+                launch(start = CoroutineStart.UNDISPATCHED) { feedFileTranscriptionAudio(decoder, accepted::add) }
             assertEquals(1, accepted.size)
             work.cancelAndJoin()
             assertTrue(closed)

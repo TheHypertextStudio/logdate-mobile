@@ -189,7 +189,9 @@ actual val dataModule: Module =
                 transcriptionRepository = get(),
                 mediaReferences = get(),
                 draftSnapshots = { get<EntryDraftRepository>().getDrafts().first() },
-                journalCoverUris = { get<app.logdate.client.database.dao.JournalDao>().getAll().map { it.coverImageUri } },
+                journalCoverUris = {
+                    get<app.logdate.client.database.dao.JournalDao>().getAll().map { it.coverImageUri }
+                },
                 currentRecoveryScope = {
                     app.logdate.client.repository.journals.JournalMergeScope(
                         get<app.logdate.client.device.identity.CanonicalOwnerProvider>().getCanonicalOwnerId(),
@@ -288,7 +290,11 @@ actual val dataModule: Module =
             )
         }
         single<MarkedMomentRepository> {
-            OfflineFirstMarkedMomentRepository(get(), RoomSyncTransactionManager(get<app.logdate.client.database.LogDateDatabase>()), get())
+            OfflineFirstMarkedMomentRepository(
+                get(),
+                RoomSyncTransactionManager(get<app.logdate.client.database.LogDateDatabase>()),
+                get(),
+            )
         }
         single<app.logdate.client.repository.moments.SyncableMarkedMomentRepository> {
             get<MarkedMomentRepository>() as app.logdate.client.repository.moments.SyncableMarkedMomentRepository
@@ -399,7 +405,9 @@ actual val dataModule: Module =
         }
 
         // Search
-        single<SearchRepository> { OfflineFirstSearchRepository(searchDao = get(), personDao = get(), featureFlags = get()) }
+        single<SearchRepository> {
+            OfflineFirstSearchRepository(searchDao = get(), personDao = get(), featureFlags = get())
+        }
         single<SearchResultDetailsRepository> {
             OfflineFirstSearchResultDetailsRepository(
                 get(),

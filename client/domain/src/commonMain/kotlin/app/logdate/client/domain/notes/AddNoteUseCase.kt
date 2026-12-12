@@ -63,13 +63,21 @@ class AddNoteUseCase(
         val shouldTrackLocation =
             captureCurrentLocation &&
                 runCatchingUnlessCancelled { settingsRepository.getSettings().autoTrackForJournalEntries }
-                    .onFailure { Napier.w("Location settings are unreadable; logging the entry location by default", it) }
-                    .getOrDefault(true)
+                    .onFailure {
+                        Napier.w("Location settings are unreadable; logging the entry location by default", it)
+                    }.getOrDefault(true)
         // A note written about another time (a visit, a mark) is not stamped with what is happening now.
         val activity = if (captureCurrentLocation) captureActivity.now() else null
         val noteJobs =
             notes.map { original ->
-                val note = if (activity == null || original.capturedDuring != null) original else original.withCapturedDuring(activity)
+                val note =
+                    if (activity == null ||
+                        original.capturedDuring != null
+                    ) {
+                        original
+                    } else {
+                        original.withCapturedDuring(activity)
+                    }
                 async {
                     try {
                         // Create the note

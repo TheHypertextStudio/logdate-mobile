@@ -129,7 +129,8 @@ class PhonePeerLink(
             throw e
         } catch (e: ApiException) {
             val alreadyDone =
-                e.statusCode == if (adding) WearableStatusCodes.DUPLICATE_CAPABILITY else WearableStatusCodes.UNKNOWN_CAPABILITY
+                e.statusCode ==
+                    if (adding) WearableStatusCodes.DUPLICATE_CAPABILITY else WearableStatusCodes.UNKNOWN_CAPABILITY
             if (!alreadyDone) Napier.e("Could not ${if (adding) "add" else "remove"} the capability $capability", e)
             alreadyDone
         } catch (e: Exception) {

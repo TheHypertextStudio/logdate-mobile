@@ -1,7 +1,11 @@
 @file:Suppress(
     "ktlint:standard:function-naming",
 )
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalSharedTransitionApi::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+)
 
 package app.logdate.feature.journals.ui.detail
 
@@ -138,7 +142,11 @@ fun NoteViewerScreen(
                     onShare = shareCurrentNote,
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    HandwritingPreview(state.document, Modifier.fillMaxWidth().height(480.dp), unreadable = state.unreadable)
+                    HandwritingPreview(
+                        state.document,
+                        Modifier.fillMaxWidth().height(480.dp),
+                        unreadable = state.unreadable,
+                    )
                 }
             }
 

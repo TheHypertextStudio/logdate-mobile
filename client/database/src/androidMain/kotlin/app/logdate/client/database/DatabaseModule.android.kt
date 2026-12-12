@@ -51,7 +51,9 @@ actual val databaseModule: Module =
                         }
                         val passphraseProvider = get<DatabasePassphraseProvider>()
                         val candidates = runBlocking { passphraseProvider.getPassphraseCandidates() }
-                        runBlocking { verifyNativePrivacyBeforeDatabaseOpen(context, candidates, get<NativeRestorePrivacyGuard>()) }
+                        runBlocking {
+                            verifyNativePrivacyBeforeDatabaseOpen(context, candidates, get<NativeRestorePrivacyGuard>())
+                        }
                         migratePlaintextDatabaseIfNeeded(context, candidates.first())
                         val opened =
                             openDatabaseWithPassphraseCandidates(candidates) { passphrase ->
@@ -71,7 +73,10 @@ actual val databaseModule: Module =
                         } catch (_: Exception) {
                             // An accepted key remains in at least one source. Startup can still open
                             // the journal and retry portable-key synchronization on its next launch.
-                            Napier.w("Portable database recovery material could not be refreshed; will retry on next launch")
+                            Napier
+                                .w(
+                                    "Portable database recovery material could not be refreshed; will retry on next launch",
+                                )
                         }
                         try {
                             runBlocking {

@@ -63,7 +63,10 @@ class IdentityAdoptionPrivateMediaPostgresTest {
             )
             assertNull(row())
             limit = upload.size - 1
-            assertEquals(IdentityAdoptionStagingFailure.QUOTA, assertFailsWith<IdentityAdoptionStagingException> { begin() }.reason)
+            assertEquals(
+                IdentityAdoptionStagingFailure.QUOTA,
+                assertFailsWith<IdentityAdoptionStagingException> { begin() }.reason,
+            )
             assertEquals(0L, used())
             assertNull(row())
             limit = upload.size
@@ -222,7 +225,10 @@ class IdentityAdoptionPrivateMediaPostgresTest {
             assertNotNull(begin())
             assertFailsWith<IdentityAdoptionStagingException> { write(bytes.copyOf(1)) }
             val discard = ticket("discard")
-            val retired = assertNotNull(ingress().discard(current, discard, auth.actionSignature(discard, current), upload.uploadId))
+            val retired =
+                assertNotNull(
+                    ingress().discard(current, discard, auth.actionSignature(discard, current), upload.uploadId),
+                )
             assertEquals("RETIRED", retired.state)
             assertEquals(0L, used())
             val retry =
@@ -263,7 +269,10 @@ class IdentityAdoptionPrivateMediaPostgresTest {
                     listOf(upload.cid),
                 )
             val digest = prepareIdentityAdoptionMapping(mapping).bodyDigest
-            val ticket = assertNotNull(auth.actions.issue(current, IdentityAdoptionAction.STAGE_RECORDS, digest, auth.clock.now()))
+            val ticket =
+                assertNotNull(
+                    auth.actions.issue(current, IdentityAdoptionAction.STAGE_RECORDS, digest, auth.clock.now()),
+                )
             assertNotNull(
                 PostgreSQLIdentityAdoptionMappings(auth.source).put(
                     current,
@@ -274,11 +283,14 @@ class IdentityAdoptionPrivateMediaPostgresTest {
                     auth.clock.now(),
                 ),
             )
-            val coverage = assertNotNull(PostgreSQLIdentityAdoptionCoverage(auth.source).read(current, auth.clock.now()))
+            val coverage =
+                assertNotNull(PostgreSQLIdentityAdoptionCoverage(auth.source).read(current, auth.clock.now()))
             assertEquals(1L, coverage.targetMedia)
             assertEquals(2L, coverage.mappingCount)
             assertFailsWith<IdentityAdoptionStagingException> {
-                auth.source.blueskyTransaction { requireMediaUploadMapping(current, mapping.copy(sourceDigest = "a".repeat(64))) }
+                auth.source.blueskyTransaction {
+                    requireMediaUploadMapping(current, mapping.copy(sourceDigest = "a".repeat(64)))
+                }
             }
         }
 
@@ -309,10 +321,15 @@ class IdentityAdoptionPrivateMediaPostgresTest {
             val path = assertNotNull(row()).path
             auth.source.blueskyTransaction { IdentityAdoptionPromotion(this, current, verified.generation).promote() }
             assertEquals(upload.size, used())
-            val target = assertNotNull(PostgreSQLSpaceStore().getBlob(SpaceRef.personal(current.binding.targetDid).uri, upload.cid))
+            val target =
+                assertNotNull(
+                    PostgreSQLSpaceStore().getBlob(SpaceRef.personal(current.binding.targetDid).uri, upload.cid),
+                )
             assertEquals(path, target.storagePath)
             assertEquals("PROMOTED", assertNotNull(row()).phase)
-            assertFalse(PostgreSQLIdentityAdoptionMediaCleanup(auth.source, storage, auth.clock).cleanup(upload.uploadId))
+            assertFalse(
+                PostgreSQLIdentityAdoptionMediaCleanup(auth.source, storage, auth.clock).cleanup(upload.uploadId),
+            )
             assertNotNull(storage.openBlob(path)).close()
         }
 }

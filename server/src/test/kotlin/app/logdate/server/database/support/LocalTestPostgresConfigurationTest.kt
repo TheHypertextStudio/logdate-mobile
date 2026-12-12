@@ -25,6 +25,9 @@ class LocalTestPostgresConfigurationTest {
 
     @Test
     fun `normal CI configuration is preserved without a dedicated fixture`() {
-        assertEquals("postgresql://localhost/test", configuredLocalTestPostgresUrl("postgresql://localhost/test", null, false))
+        assertEquals(
+            "postgresql://localhost/test",
+            configuredLocalTestPostgresUrl("postgresql://localhost/test", null, false),
+        )
     }
 }

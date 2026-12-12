@@ -51,7 +51,10 @@ class NativePrivacyRepairPolicyTest {
         val before = mutablePreferencesOf(owner to "owner", security to "NONE")
         val incoming = mutablePreferencesOf(owner to "owner", security to "BIOMETRIC")
         assertNull(nativePrivacyRepairPolicy(before, incoming, currentPolicyReceived = true))
-        assertEquals("BIOMETRIC", assertNotNull(nativePrivacyRepairPolicy(before, incoming, currentPolicyReceived = false))[security])
+        assertEquals(
+            "BIOMETRIC",
+            assertNotNull(nativePrivacyRepairPolicy(before, incoming, currentPolicyReceived = false))[security],
+        )
     }
 
     @Test
@@ -73,7 +76,11 @@ class NativePrivacyRepairPolicyTest {
         for (policy in listOf(
             mutablePreferencesOf(owner to "owner"),
             mutablePreferencesOf(owner to "owner", security to "corrupt"),
-            mutablePreferencesOf(owner to "owner", stringPreferencesKey("is_onboarded") to "true", security to "BIOMETRIC"),
+            mutablePreferencesOf(
+                owner to "owner",
+                stringPreferencesKey("is_onboarded") to "true",
+                security to "BIOMETRIC",
+            ),
         )) {
             assertNull(nativePrivacyRepairPolicy(before, policy))
         }
@@ -91,7 +98,8 @@ class NativePrivacyRepairPolicyTest {
             )
         val repaired = assertNotNull(nativePrivacyRepairPolicy(before, incoming))
         assertNull(repaired[stringPreferencesKey("cloud_access_token")])
-        val unrelated = incoming.toMutablePreferences().apply { this[stringPreferencesKey("identity.extra")] = "different" }
+        val unrelated =
+            incoming.toMutablePreferences().apply { this[stringPreferencesKey("identity.extra")] = "different" }
         assertNull(nativePrivacyRepairPolicy(before, unrelated))
     }
 
@@ -101,7 +109,9 @@ class NativePrivacyRepairPolicyTest {
         val before = mutablePreferencesOf(owner to "owner", key to byteArrayOf(1, 2))
         val incoming = mutablePreferencesOf(owner to "owner", key to byteArrayOf(1, 2), security to "BIOMETRIC")
         assertNotNull(nativePrivacyRepairPolicy(before, incoming))
-        assertNull(nativePrivacyRepairPolicy(before, incoming.toMutablePreferences().apply { this[key] = byteArrayOf(1, 3) }))
+        assertNull(
+            nativePrivacyRepairPolicy(before, incoming.toMutablePreferences().apply { this[key] = byteArrayOf(1, 3) }),
+        )
     }
 
     @Test
@@ -133,7 +143,10 @@ class NativePrivacyRepairPolicyTest {
     fun `resume fingerprint includes installation and privacy fields as well as raw bytes`() {
         val bytes = byteArrayPreferencesKey("bytes")
         val first = mutablePreferencesOf(owner to "owner", device to "destination", bytes to byteArrayOf(1, 2))
-        assertEquals(nativePrivacyPreferenceFingerprint(first), nativePrivacyPreferenceFingerprint(first.toMutablePreferences()))
+        assertEquals(
+            nativePrivacyPreferenceFingerprint(first),
+            nativePrivacyPreferenceFingerprint(first.toMutablePreferences()),
+        )
         for (changed in listOf(
             first.toMutablePreferences().apply { this[device] = "other" },
             first.toMutablePreferences().apply { this[security] = "BIOMETRIC" },

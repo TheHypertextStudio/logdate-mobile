@@ -44,7 +44,9 @@ class AndroidLocationProvider(
 
     override suspend fun getCurrentFix(): LocationFix {
         if (!hasLocationPermission()) {
-            throw SecurityException("Location permission not granted. Please enable location access in your device settings.")
+            throw SecurityException(
+                "Location permission not granted. Please enable location access in your device settings.",
+            )
         }
 
         return suspendCancellableCoroutine { continuation ->

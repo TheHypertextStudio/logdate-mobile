@@ -23,7 +23,8 @@ class DesktopFeedbackComposer : FeedbackComposer {
                     FeedbackDelivery.EMAIL
                 }
 
-                desktop != null && attempt(desktop, Desktop.Action.BROWSE) { desktop.browse(URI(FeedbackMessages.SUPPORT_PAGE)) } -> {
+                desktop != null &&
+                    attempt(desktop, Desktop.Action.BROWSE) { desktop.browse(URI(FeedbackMessages.SUPPORT_PAGE)) } -> {
                     FeedbackDelivery.SUPPORT_PAGE
                 }
 

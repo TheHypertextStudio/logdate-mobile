@@ -84,7 +84,12 @@ class EntryEdgeToEdgeTest {
             val action = onNodeWithTag("reading_action")
             val identity = action.fetchSemanticsNode().id
             assertTrue(!heading.fetchSemanticsNode().config.contains(SemanticsProperties.HideFromAccessibility))
-            assertTrue(!onNodeWithTag("partial_owner").fetchSemanticsNode().config.contains(SemanticsProperties.HideFromAccessibility))
+            assertTrue(
+                !onNodeWithTag("partial_owner")
+                    .fetchSemanticsNode()
+                    .config
+                    .contains(SemanticsProperties.HideFromAccessibility),
+            )
             assertTrue(action.fetchSemanticsNode().config.contains(SemanticsProperties.HideFromAccessibility))
             onRoot().performTouchInput { click(Offset(24f, 580f)) }
             assertEquals(0, clicks)
@@ -120,12 +125,24 @@ class EntryEdgeToEdgeTest {
             val identity = onNodeWithTag("safe_control").fetchSemanticsNode().id
             runOnIdle { y.value = (-100).dp }
             assertTrue(
-                onNodeWithTag("clip_owner").fetchSemanticsNode().config.contains(SemanticsProperties.HideFromAccessibility),
+                onNodeWithTag("clip_owner")
+                    .fetchSemanticsNode()
+                    .config
+                    .contains(SemanticsProperties.HideFromAccessibility),
                 "Fully clipped controls must be hidden from accessibility",
             )
             runOnIdle { y.value = 0.dp }
-            assertEquals(identity, onNodeWithTag("safe_control").fetchSemanticsNode().id, "Scrolling must preserve control identity")
-            assertTrue(!onNodeWithTag("clip_owner").fetchSemanticsNode().config.contains(SemanticsProperties.HideFromAccessibility))
+            assertEquals(
+                identity,
+                onNodeWithTag("safe_control").fetchSemanticsNode().id,
+                "Scrolling must preserve control identity",
+            )
+            assertTrue(
+                !onNodeWithTag("clip_owner")
+                    .fetchSemanticsNode()
+                    .config
+                    .contains(SemanticsProperties.HideFromAccessibility),
+            )
         }
 
     @Test
@@ -151,7 +168,11 @@ class EntryEdgeToEdgeTest {
                 },
                 "Caption oracle must see real ink below status UI",
             )
-            assertTrue((0 until 24).none { y -> (0 until 400).any { x -> pixels[x, y].green > 0.5f && pixels[x, y].blue < 0.4f } })
+            assertTrue(
+                (0 until 24).none { y ->
+                    (0 until 400).any { x -> pixels[x, y].green > 0.5f && pixels[x, y].blue < 0.4f }
+                },
+            )
         }
 
     @Test
@@ -160,7 +181,10 @@ class EntryEdgeToEdgeTest {
             val block = TextBlockUiState(content = "A short current memory")
             val overview = EntryPageOverviewState(false)
             val now = Clock.System.now()
-            val notes = (1..8).map { JournalNote.Text(content = "Earlier memory $it", creationTimestamp = now, lastUpdated = now) }
+            val notes =
+                (1..8).map {
+                    JournalNote.Text(content = "Earlier memory $it", creationTimestamp = now, lastUpdated = now)
+                }
             val fold =
                 FoldableLayoutInfo(
                     isFoldable = true,
@@ -207,14 +231,19 @@ class EntryEdgeToEdgeTest {
             }
             runOnIdle { runBlocking { overview.scroll.scrollTo(overview.scroll.maxValue) } }
             val lastMemory = onNodeWithTag("earlier_note_${notes.last().uid}").getUnclippedBoundsInRoot()
-            assertEquals(736.dp, lastMemory.bottom, "Reading pane needs its own safe bottom plus one 16 dp design margin")
+            assertEquals(
+                736.dp,
+                lastMemory.bottom,
+                "Reading pane needs its own safe bottom plus one 16 dp design margin",
+            )
         }
 
     @Test
     fun scrolledPageUsesOneSymmetricMarginInsideSafeBoundsAndRetainsWideRail() {
         for (width in listOf(400, 700, 900)) {
             runDesktopComposeUiTest(width = width, height = 800) {
-                val block = TextBlockUiState(content = (1..40).joinToString("\n\n") { "Detail $it from the quiet walk." })
+                val block =
+                    TextBlockUiState(content = (1..40).joinToString("\n\n") { "Detail $it from the quiet walk." })
                 val overview = EntryPageOverviewState(false)
                 val ui =
                     BlocksUiState(
@@ -229,7 +258,12 @@ class EntryEdgeToEdgeTest {
                     )
                 setContent {
                     MaterialTheme(
-                        colorScheme = lightColorScheme(surfaceDim = Color.Red, surfaceContainerLow = Color.Blue, onSurface = Color.Green),
+                        colorScheme =
+                            lightColorScheme(
+                                surfaceDim = Color.Red,
+                                surfaceContainerLow = Color.Blue,
+                                onSurface = Color.Green,
+                            ),
                     ) {
                         EntryPageChrome(
                             EditorState(blocks = listOf(block)),

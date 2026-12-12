@@ -81,7 +81,9 @@ data class PhoneWatchLink(
     fun standsInFor(
         accountId: String?,
         serverOrigin: String?,
-    ): Boolean = isWorkingPair && accountWait != null && accountWait.accountId == accountId && accountWait.serverOrigin == serverOrigin
+    ): Boolean =
+        isWorkingPair && accountWait != null && accountWait.accountId == accountId &&
+            accountWait.serverOrigin == serverOrigin
 
     /** Whether this pairing stands in for [plan]'s account link and it is not yet time to try that again. */
     fun waitsForAccount(
@@ -243,13 +245,29 @@ class PhoneWatchLinkStore(
         carried: AccountLinkWait? = null,
     ): PhoneWatchLink? =
         mutex.withLock {
-            if (removalSuppressed(nodeId) || (generation != null && (generations[nodeId] ?: 0L) != generation)) return@withLock null
-            val previous = decode(storage.getStringOrThrow(KEY))[nodeId]?.takeIf { it.isWorkingPair } ?: return@withLock null
+            if (removalSuppressed(nodeId) ||
+                (generation != null && (generations[nodeId] ?: 0L) != generation)
+            ) {
+                return@withLock null
+            }
+            val previous =
+                decode(storage.getStringOrThrow(KEY))[nodeId]?.takeIf { it.isWorkingPair } ?: return@withLock null
             val earlier =
-                (previous.accountWait ?: carried)?.takeIf { it.accountId == plan.accountId && it.serverOrigin == plan.serverOrigin }
+                (previous.accountWait ?: carried)?.takeIf {
+                    it.accountId == plan.accountId && it.serverOrigin == plan.serverOrigin
+                }
             val attempts = (earlier?.attempts ?: 0) + 1
             updateUnderLock(nodeId) {
-                previous.copy(accountWait = AccountLinkWait(plan.accountId, plan.serverOrigin, attempts, at + backoffMs(attempts)))
+                previous
+                    .copy(
+                        accountWait =
+                            AccountLinkWait(
+                                plan.accountId,
+                                plan.serverOrigin,
+                                attempts,
+                                at + backoffMs(attempts),
+                            ),
+                    )
             }
         }
 
@@ -257,7 +275,13 @@ class PhoneWatchLinkStore(
     suspend fun clearAccountWait(nodeId: String): PhoneWatchLink? =
         mutex.withLock {
             val previous = decode(storage.getStringOrThrow(KEY))[nodeId] ?: return@withLock null
-            if (previous.accountWait == null) previous else updateUnderLock(nodeId) { previous.copy(accountWait = null) }
+            if (previous.accountWait ==
+                null
+            ) {
+                previous
+            } else {
+                updateUnderLock(nodeId) { previous.copy(accountWait = null) }
+            }
         }
 
     suspend fun markConfirmed(
@@ -269,7 +293,11 @@ class PhoneWatchLinkStore(
     ): Boolean =
         mutex.withLock {
             val previous = decode(storage.getStringOrThrow(KEY))[nodeId] ?: return@withLock false
-            if (removalSuppressed(nodeId) || previous.linkId != expectedLinkId || pairKeys.get(nodeId)?.size != 32) return@withLock false
+            if (removalSuppressed(nodeId) || previous.linkId != expectedLinkId ||
+                pairKeys.get(nodeId)?.size != 32
+            ) {
+                return@withLock false
+            }
             updateUnderLock(nodeId) {
                 previous.copy(
                     confirmedAt = at,
@@ -369,7 +397,8 @@ class PhoneWatchLinkStore(
         }
     }
 
-    private fun backoffMs(attempts: Int): Long = minOf(FIRST_WAIT_MS shl (attempts - 1).coerceIn(0, MAX_DOUBLINGS), MAX_WAIT_MS)
+    private fun backoffMs(attempts: Int): Long =
+        minOf(FIRST_WAIT_MS shl (attempts - 1).coerceIn(0, MAX_DOUBLINGS), MAX_WAIT_MS)
 
     private companion object {
         const val KEY = "phone.watch_links.v1"

@@ -14,8 +14,14 @@ class AssistantAccessTest {
 
     @Test
     fun `reading is refused until the person shares something`() {
-        assertEquals(AssistantRefusal.NotShared, assistantReadRefusal(nothing, ASSISTANT_SEARCH_CAPABILITIES, unlocked = true))
-        assertEquals(AssistantRefusal.NotShared, assistantReadRefusal(capture, ASSISTANT_SEARCH_CAPABILITIES, unlocked = true))
+        assertEquals(
+            AssistantRefusal.NotShared,
+            assistantReadRefusal(nothing, ASSISTANT_SEARCH_CAPABILITIES, unlocked = true),
+        )
+        assertEquals(
+            AssistantRefusal.NotShared,
+            assistantReadRefusal(capture, ASSISTANT_SEARCH_CAPABILITIES, unlocked = true),
+        )
     }
 
     @Test
@@ -33,7 +39,10 @@ class AssistantAccessTest {
 
     @Test
     fun `reading is refused while LogDate is locked`() {
-        assertEquals(AssistantRefusal.Locked, assistantReadRefusal(places, ASSISTANT_SEARCH_CAPABILITIES, unlocked = false))
+        assertEquals(
+            AssistantRefusal.Locked,
+            assistantReadRefusal(places, ASSISTANT_SEARCH_CAPABILITIES, unlocked = false),
+        )
     }
 
     @Test

@@ -86,7 +86,10 @@ class ForegroundSyncPauseTest {
             val pause = async { fixture.foreground.whilePaused { mergeEntered.complete(Unit) } }
             try {
                 runCurrent()
-                assertFalse(mergeEntered.isCompleted, "A merge must wait for the active uploader to release the shared lock")
+                assertFalse(
+                    mergeEntered.isCompleted,
+                    "A merge must wait for the active uploader to release the shared lock",
+                )
             } finally {
                 releaseUpload.complete(Unit)
             }
@@ -101,7 +104,10 @@ class ForegroundSyncPauseTest {
         runTest {
             val fixture = fixture(empty = true, periodic = true)
             runCurrent()
-            assertTrue(fixture.api.wasMethodCalled("getContentChanges"), "Remote discovery must not depend on local writes")
+            assertTrue(
+                fixture.api.wasMethodCalled("getContentChanges"),
+                "Remote discovery must not depend on local writes",
+            )
         }
 
     private suspend fun TestScope.fixture(
@@ -137,7 +143,14 @@ class ForegroundSyncPauseTest {
                     },
                 dataUsagePolicy = fakeDataUsagePolicy(),
                 // Keep the periodic scheduler out of this explicit foreground/engine concurrency test.
-                syncScope = if (periodic) backgroundScope else CoroutineScope(backgroundScope.coroutineContext + Job().apply { cancel() }),
+                syncScope =
+                    if (periodic) {
+                        backgroundScope
+                    } else {
+                        CoroutineScope(
+                            backgroundScope.coroutineContext + Job().apply { cancel() },
+                        )
+                    },
             )
         return PauseFixture(engine, foreground, api)
     }

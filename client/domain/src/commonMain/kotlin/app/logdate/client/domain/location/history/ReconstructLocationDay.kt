@@ -43,8 +43,9 @@ class ReconstructLocationDay(
             .filter { it.hasValidCoordinates() && (includeMock || !it.isMock) }
             .distinctBy { Triple(it.ownerId, it.deviceId, it.id) }
             .groupBy { it.ownerId to it.deviceId }
-            .flatMap { (_, source) -> reconstructSource(source.sortedWith(compareBy({ it.timestamp }, { it.id })), assembler) }
-            .sortedWith(compareBy({ it.start }, { it.id }))
+            .flatMap { (_, source) ->
+                reconstructSource(source.sortedWith(compareBy({ it.timestamp }, { it.id })), assembler)
+            }.sortedWith(compareBy({ it.start }, { it.id }))
     }
 
     private fun reconstructSource(
@@ -231,7 +232,8 @@ class ReconstructLocationDay(
         )
     }
 
-    private fun PlaceVisit.distanceTo(other: PlaceVisit): Double = geographicDistance(latitude, longitude, other.latitude, other.longitude)
+    private fun PlaceVisit.distanceTo(other: PlaceVisit): Double =
+        geographicDistance(latitude, longitude, other.latitude, other.longitude)
 
     companion object {
         const val VERSION = 4

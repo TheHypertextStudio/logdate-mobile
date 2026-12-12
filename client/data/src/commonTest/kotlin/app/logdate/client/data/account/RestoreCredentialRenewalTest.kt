@@ -75,7 +75,9 @@ class RestoreCredentialRenewalTest {
             var began = false
             val recordingApi =
                 object : PasskeyApiClientContract by api {
-                    override suspend fun beginRestoreKeyRegistration(accessToken: String): Result<PasskeyRegistrationOptions> {
+                    override suspend fun beginRestoreKeyRegistration(
+                        accessToken: String,
+                    ): Result<PasskeyRegistrationOptions> {
                         began = true
                         return api.beginRestoreKeyRegistration(accessToken)
                     }
@@ -96,7 +98,9 @@ class RestoreCredentialRenewalTest {
             val session = session()
             val renewal = RestoreCredentialRenewal(storage) { recordingApi }
             renewal.mark(origin, session.accountId)
-            assertFailsWith<IllegalStateException> { renewal.renew(config, session, provider, switchingPlatform) { current } }
+            assertFailsWith<IllegalStateException> {
+                renewal.renew(config, session, provider, switchingPlatform) { current }
+            }
             assertFalse(began)
             assertTrue(renewal.isPending(origin, session.accountId))
         }

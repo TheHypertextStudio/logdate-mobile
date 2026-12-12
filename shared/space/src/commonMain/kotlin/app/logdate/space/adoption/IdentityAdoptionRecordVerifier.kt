@@ -50,7 +50,9 @@ public object IdentityAdoptionRecordVerifier {
                 )
             val converted = IdentityAdoptionReferencePolicy.convert(original, sourceSpace, targetSpace)
             IdentityAdoptionWire.check(
-                IdentityAdoptionEncoding.encode(converted.value).contentEquals(IdentityAdoptionEncoding.encode(readback.value)),
+                IdentityAdoptionEncoding
+                    .encode(converted.value)
+                    .contentEquals(IdentityAdoptionEncoding.encode(readback.value)),
             )
             IdentityAdoptionWire.check(blobReferences(original.value) == expected.blobs)
             IdentityAdoptionRecordEvidence(

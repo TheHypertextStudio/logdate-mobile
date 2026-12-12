@@ -190,7 +190,10 @@ class LegacyMembershipAuditTest {
 
             manager().downloadRemoteChanges()
             val pending = queue.getPendingUploads(EntityType.ASSOCIATION).associateBy { it.entityId }
-            assertEquals(setOf(AssociationPendingKey(journal.id, notes[0].uid).toPendingId(), pendingRemoval), pending.keys)
+            assertEquals(
+                setOf(AssociationPendingKey(journal.id, notes[0].uid).toPendingId(), pendingRemoval),
+                pending.keys,
+            )
             assertEquals(PendingOperation.DELETE, pending.getValue(pendingRemoval).operation)
             assertFalse(AssociationPendingKey(journal.id, removedRemotely).toPendingId() in pending)
 

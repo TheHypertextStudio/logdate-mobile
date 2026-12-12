@@ -76,7 +76,9 @@ class MarkMomentReceiverTest {
     }
 
     private fun openMarksSince(after: Instant): Flow<List<MarkedMomentEntity>> =
-        koin.get<MarkedMomentDao>().observeByState(MarkedMomentState.OPEN).map { rows -> rows.filter { it.capturedAt >= after } }
+        koin.get<MarkedMomentDao>().observeByState(MarkedMomentState.OPEN).map { rows ->
+            rows.filter { it.capturedAt >= after }
+        }
 
     private suspend fun setNewWatchApp(enabled: Boolean) {
         koin.get<FeatureFlagStore>().setEnabled(FeatureFlag.WATCH_EXPERIENCE_V2, enabled)

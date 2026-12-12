@@ -9,10 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "evidenceId",
-          "field"
-        ],
+        "required": ["evidenceId", "field"],
         "properties": {
           "evidenceId": {
             "type": "string",
@@ -22,14 +19,7 @@
           "field": {
             "type": "string",
             "maxLength": 32,
-            "knownValues": [
-              "label",
-              "place",
-              "activity",
-              "start",
-              "end",
-              "delete"
-            ],
+            "knownValues": ["label", "place", "activity", "start", "end", "delete"],
             "description": "What the correction changes. label: the name shown (set label); for a place, an agreed label also marks the place as confirmed. place: which place a visit, or a place merged into another, belongs to (set place). activity: how the person traveled (set activity). start and end: when it began or ended (set startsAt or endsAt). delete: removes it from the history, and needs no value."
           },
           "label": {

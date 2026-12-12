@@ -52,7 +52,8 @@ class CloudPlanPresentationTest {
 
     @Test
     fun `choosing the other interval offers to bill the current plan that way`() {
-        val actions = state(CloudPlanFixtures.payingForPlus(BillingInterval.MONTH), interval = BillingInterval.YEAR).actions()
+        val actions =
+            state(CloudPlanFixtures.payingForPlus(BillingInterval.MONTH), interval = BillingInterval.YEAR).actions()
 
         assertEquals(PlanAction.BillAt(BillingInterval.YEAR), actions["cloud_plus"])
     }
@@ -60,7 +61,9 @@ class CloudPlanPresentationTest {
     @Test
     fun `a plan that is ending offers no change until it is kept`() {
         val ending =
-            CloudPlanFixtures.payingForBase().copy(renewsAtEpochSeconds = null, endsAtEpochSeconds = CloudPlanFixtures.RENEWAL)
+            CloudPlanFixtures
+                .payingForBase()
+                .copy(renewsAtEpochSeconds = null, endsAtEpochSeconds = CloudPlanFixtures.RENEWAL)
 
         val actions = state(ending, interval = BillingInterval.YEAR).actions()
 

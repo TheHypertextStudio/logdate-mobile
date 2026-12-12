@@ -68,9 +68,11 @@ public object LexiconUnions {
     ): SerializationException = SerializationException("\$type $type isn't allowed in closed union $union")
 
     private fun Encoder.json(): JsonEncoder =
-        this as? JsonEncoder ?: throw SerializationException("Lexicon unions encode only through JSON; use LexiconData for DAG-CBOR")
+        this as? JsonEncoder
+            ?: throw SerializationException("Lexicon unions encode only through JSON; use LexiconData for DAG-CBOR")
 
-    private fun JsonObject.withType(type: String): JsonObject = JsonObject(mapOf(TYPE_KEY to JsonPrimitive(type)) + (this - TYPE_KEY))
+    private fun JsonObject.withType(type: String): JsonObject =
+        JsonObject(mapOf(TYPE_KEY to JsonPrimitive(type)) + (this - TYPE_KEY))
 }
 
 /**

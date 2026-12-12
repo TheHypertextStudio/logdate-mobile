@@ -49,7 +49,8 @@ class WearExperienceGateTest {
     @Test
     fun `a failed flag read opens the current watch app`() =
         runTest {
-            val flags = FakeFeatureFlagStore(enabled = true, failure = IOException("The preferences file is unreadable"))
+            val flags =
+                FakeFeatureFlagStore(enabled = true, failure = IOException("The preferences file is unreadable"))
 
             assertEquals(WearExperience.V1, WearExperienceGate(flags).resolve())
         }

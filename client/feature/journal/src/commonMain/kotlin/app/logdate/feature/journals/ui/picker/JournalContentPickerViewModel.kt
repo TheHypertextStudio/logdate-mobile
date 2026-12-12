@@ -57,7 +57,9 @@ class JournalContentPickerViewModel(
                     pageLimitState.flatMapLatest { limit ->
                         journalNotesRepository
                             .observeNotesStream(limit)
-                            .map { notes -> Candidates(notes, nextLimit = (limit + PAGE_SIZE).takeIf { notes.size >= limit }) }
+                            .map { notes ->
+                                Candidates(notes, nextLimit = (limit + PAGE_SIZE).takeIf { notes.size >= limit })
+                            }
                     }
                 } else {
                     searchRepository.searchRanked(query, SEARCH_RESULT_LIMIT).map { results ->

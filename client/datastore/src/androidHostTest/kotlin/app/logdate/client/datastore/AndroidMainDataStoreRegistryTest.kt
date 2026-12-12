@@ -26,7 +26,10 @@ class AndroidMainDataStoreRegistryTest {
                     }
                 val canonical = File(root, "logdate.preferences_pb")
                 val alias = File(root, "alias/../logdate.preferences_pb")
-                val stores = (0 until 20).map { index -> async { registry.get(if (index % 2 == 0) canonical else alias) } }.awaitAll()
+                val stores =
+                    (0 until 20)
+                        .map { index -> async { registry.get(if (index % 2 == 0) canonical else alias) } }
+                        .awaitAll()
                 stores.forEach { assertSame(stores.first(), it) }
                 val policy = stringPreferencesKey("security_level")
                 stores.first().edit { it[policy] = "BIOMETRIC" }

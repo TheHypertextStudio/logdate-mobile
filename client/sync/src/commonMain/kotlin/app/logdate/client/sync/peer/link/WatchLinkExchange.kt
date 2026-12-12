@@ -47,12 +47,20 @@ class WatchLinkExchange(
         phoneNode: String,
     ): LinkStep<Accepted> {
         if (offer.schema != WearProtocol.LINK_SCHEMA) return LinkStep.Failed(LinkExchangeFailure.UNSUPPORTED_SCHEMA)
-        if (!offer.isValidAt(clock.now().toEpochMilliseconds())) return LinkStep.Failed(LinkExchangeFailure.EXPIRED_OFFER)
+        if (!offer.isValidAt(clock.now().toEpochMilliseconds())) {
+            return LinkStep
+                .Failed(LinkExchangeFailure.EXPIRED_OFFER)
+        }
         val phoneKey =
-            LinkWire.decodeKey(offer.phonePublicKey)?.takeIf { it.size == 32 } ?: return LinkStep.Failed(LinkExchangeFailure.BAD_KEY)
+            LinkWire.decodeKey(offer.phonePublicKey)?.takeIf { it.size == 32 }
+                ?: return LinkStep.Failed(LinkExchangeFailure.BAD_KEY)
         val phoneNonce =
-            LinkWire.decodeKey(offer.phoneNonce)?.takeIf { it.size == 16 } ?: return LinkStep.Failed(LinkExchangeFailure.BAD_KEY)
-        if (!nonces.accept(offer.phoneNonce, offer.expiresAt)) return LinkStep.Failed(LinkExchangeFailure.REPLAYED_NONCE)
+            LinkWire.decodeKey(offer.phoneNonce)?.takeIf { it.size == 16 }
+                ?: return LinkStep.Failed(LinkExchangeFailure.BAD_KEY)
+        if (!nonces.accept(offer.phoneNonce, offer.expiresAt)) {
+            return LinkStep
+                .Failed(LinkExchangeFailure.REPLAYED_NONCE)
+        }
         val keyPair = handshake.generateKeyPair()
         val nonce = handshake.newNonce()
         val hash =
@@ -89,9 +97,13 @@ class WatchLinkExchange(
         sealed: SealedLinkBundle,
     ): LinkStep<Opened> {
         if (sealed.schema != WearProtocol.LINK_SCHEMA) return LinkStep.Failed(LinkExchangeFailure.UNSUPPORTED_SCHEMA)
-        if (!accepted.offer.isValidAt(clock.now().toEpochMilliseconds())) return LinkStep.Failed(LinkExchangeFailure.EXPIRED_OFFER)
+        if (!accepted.offer.isValidAt(clock.now().toEpochMilliseconds())) {
+            return LinkStep
+                .Failed(LinkExchangeFailure.EXPIRED_OFFER)
+        }
         val iv = LinkWire.decodeKey(sealed.iv) ?: return LinkStep.Failed(LinkExchangeFailure.BUNDLE_UNREADABLE)
-        val ciphertext = LinkWire.decodeKey(sealed.ciphertext) ?: return LinkStep.Failed(LinkExchangeFailure.BUNDLE_UNREADABLE)
+        val ciphertext =
+            LinkWire.decodeKey(sealed.ciphertext) ?: return LinkStep.Failed(LinkExchangeFailure.BUNDLE_UNREADABLE)
         val plaintext =
             try {
                 handshake.open(accepted.keys.bundleKey, SealedBytes(iv, ciphertext), accepted.transcriptHash)
@@ -111,7 +123,12 @@ class WatchLinkExchange(
         if (bundle.mode != accepted.offer.mode) return LinkStep.Failed(LinkExchangeFailure.MALFORMED)
         val mac = handshake.confirmation(accepted.keys.confirmKey, accepted.transcriptHash)
         return LinkStep.Ok(
-            Opened(bundle, LinkConfirm(mac = LinkWire.encodeKey(mac)), accepted.keys.pairKey, LinkWire.encodeKey(accepted.transcriptHash)),
+            Opened(
+                bundle,
+                LinkConfirm(mac = LinkWire.encodeKey(mac)),
+                accepted.keys.pairKey,
+                LinkWire.encodeKey(accepted.transcriptHash),
+            ),
         )
     }
 }

@@ -18,7 +18,11 @@ internal class RestoreCredentialExchange(
     private val complete: suspend (CompleteAuthenticationRequest) -> Result<CompleteAuthenticationData>,
     private val isCurrent: suspend () -> Boolean = { true },
 ) {
-    constructor(api: PasskeyApiClientContract, credentials: RestoreCredentialManager, isCurrent: suspend () -> Boolean = { true }) : this(
+    constructor(
+        api: PasskeyApiClientContract,
+        credentials: RestoreCredentialManager,
+        isCurrent: suspend () -> Boolean = { true },
+    ) : this(
         api::beginRestoreSignIn,
         credentials::getRestoreCredential,
         api::completeRestoreSignIn,
@@ -33,7 +37,12 @@ internal class RestoreCredentialExchange(
             check(isCurrent()) { "Restore configuration changed" }
             val credential =
                 getCredential(
-                    PasskeyAuthenticationOptions(options.challenge, options.rpId, options.allowCredentials.map { it.id }, options.timeout),
+                    PasskeyAuthenticationOptions(
+                        options.challenge,
+                        options.rpId,
+                        options.allowCredentials.map { it.id },
+                        options.timeout,
+                    ),
                 ).getOrThrow()
             currentCoroutineContext().ensureActive()
             check(isCurrent()) { "Restore configuration changed" }

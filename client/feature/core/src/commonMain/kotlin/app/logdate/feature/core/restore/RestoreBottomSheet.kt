@@ -234,7 +234,13 @@ private fun RestoreSourceActions(
     enabled: Boolean,
 ) {
     val reduceMotion by rememberSystemReduceMotion()
-    val shapes = if (reduceMotion) ButtonDefaults.shapes(ButtonDefaults.shape, ButtonDefaults.shape) else ButtonDefaults.shapes()
+    val shapes =
+        if (reduceMotion) {
+            ButtonDefaults.shapes(ButtonDefaults.shape, ButtonDefaults.shape)
+        } else {
+            ButtonDefaults
+                .shapes()
+        }
     AdaptiveActionRow(spacing = Spacing.sm) {
         TextButton(onClick = onDismiss, enabled = enabled, shapes = shapes) {
             Text(stringResource(UiRes.string.common_cancel))
@@ -261,7 +267,9 @@ private fun AdaptiveActionRow(
 ) {
     Layout(content = content, modifier = Modifier.fillMaxWidth()) { measurables, constraints ->
         val gap = spacing.roundToPx()
-        val natural = measurables.sumOf { it.maxIntrinsicWidth(constraints.maxHeight) } + gap * (measurables.size - 1).coerceAtLeast(0)
+        val natural =
+            measurables.sumOf { it.maxIntrinsicWidth(constraints.maxHeight) } +
+                gap * (measurables.size - 1).coerceAtLeast(0)
         if (natural <= constraints.maxWidth) {
             val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0)) }
             val height = placeables.maxOf { it.height }

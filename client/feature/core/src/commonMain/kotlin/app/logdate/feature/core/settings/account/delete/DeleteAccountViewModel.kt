@@ -78,7 +78,9 @@ class DeleteAccountViewModel(
             val result = accountRepository.deleteAccount()
             val phase =
                 result.fold(
-                    onSuccess = { DeleteAccountUiState.Phase.Deleted(erasedThisDevice = current.eraseThisDevice && erase()) },
+                    onSuccess = {
+                        DeleteAccountUiState.Phase.Deleted(erasedThisDevice = current.eraseThisDevice && erase())
+                    },
                     onFailure = { error ->
                         Napier.w("Account deletion failed", error)
                         DeleteAccountUiState.Phase.Failed(error.toFailure())

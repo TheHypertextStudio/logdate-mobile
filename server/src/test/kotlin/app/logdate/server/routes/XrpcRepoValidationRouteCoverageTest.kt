@@ -176,7 +176,9 @@ class XrpcRepoValidationRouteCoverageTest : XrpcRouteTestSupport() {
             val deleteResponse =
                 client.post("/xrpc/com.atproto.repo.deleteRecord") {
                     contentType(ContentType.Application.Json)
-                    setBody("""{"repo":"alice.logdate.app","collection":"studio.hypertext.logdate.content","rkey":"entry-1"}""")
+                    setBody(
+                        """{"repo":"alice.logdate.app","collection":"studio.hypertext.logdate.content","rkey":"entry-1"}""",
+                    )
                 }
 
             assertEquals(HttpStatusCode.NotImplemented, createResponse.status)
@@ -224,8 +226,10 @@ class XrpcRepoValidationRouteCoverageTest : XrpcRouteTestSupport() {
                         ),
                     ),
                 )
-            val resolvedRecordId = parseRecordId(identityService, account.handle!!, "studio.hypertext.logdate.content", "entry-1")
-            val missingRecordId = parseRecordId(identityService, "missing.logdate.app", "studio.hypertext.logdate.content", "entry-1")
+            val resolvedRecordId =
+                parseRecordId(identityService, account.handle!!, "studio.hypertext.logdate.content", "entry-1")
+            val missingRecordId =
+                parseRecordId(identityService, "missing.logdate.app", "studio.hypertext.logdate.content", "entry-1")
 
             assertEquals(account.did, resolvedRecordId?.repo?.toString())
             assertEquals("entry-1", resolvedRecordId?.recordKey.toString())

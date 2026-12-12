@@ -65,7 +65,9 @@ class DatabasePassphraseRecoveryTest {
                     writeText("truncated-key")
                 }
             coEvery { secureStorage.getString("db_encryption_key") } returns null
-            assertFailsWith<IllegalStateException> { DatabasePassphraseProvider(secureStorage, store).getPassphraseCandidates() }
+            assertFailsWith<IllegalStateException> {
+                DatabasePassphraseProvider(secureStorage, store).getPassphraseCandidates()
+            }
             assertEquals("truncated-key", file.readText())
             coVerify(exactly = 0) { secureStorage.putString(any(), any()) }
         }
@@ -311,7 +313,9 @@ class DatabasePassphraseRecoveryTest {
             assertFailsWith<IOException> {
                 DatabasePassphraseProvider(secureStorage, store) { true }.confirmOpenedDatabasePassphrase(openedKey)
             }
-            val candidates = DatabasePassphraseProvider(secureStorage, PassphraseBackupStore(context)) { true }.getPassphraseCandidates()
+            val candidates =
+                DatabasePassphraseProvider(secureStorage, PassphraseBackupStore(context)) { true }
+                    .getPassphraseCandidates()
 
             assertEquals(2, candidates.size)
             assertContentEquals(oldPrimary, candidates.first())
@@ -364,7 +368,9 @@ class DatabasePassphraseRecoveryTest {
             val pending = pendingKeyFile("interrupted")
             coEvery { secureStorage.getString("db_encryption_key") } returns null
 
-            assertFailsWith<IllegalStateException> { DatabasePassphraseProvider(secureStorage, store).getPassphraseCandidates() }
+            assertFailsWith<IllegalStateException> {
+                DatabasePassphraseProvider(secureStorage, store).getPassphraseCandidates()
+            }
 
             assertEquals("interrupted", pending.readText())
             assertFalse(File(directory, "db_recovery/passphrase_backup").exists())
@@ -394,7 +400,10 @@ class DatabasePassphraseRecoveryTest {
         runTest {
             val original = ByteArray(32) { 13 }
             val pending = pendingKeyFile(Base64.encode(original))
-            File(directory, "db_recovery/passphrase_backup").apply { mkdirs() }.resolve("retained").writeText("retained")
+            File(directory, "db_recovery/passphrase_backup")
+                .apply { mkdirs() }
+                .resolve("retained")
+                .writeText("retained")
 
             assertFailsWith<IOException> {
                 DatabasePassphraseProvider(secureStorage, store) { true }.confirmOpenedDatabasePassphrase(original)

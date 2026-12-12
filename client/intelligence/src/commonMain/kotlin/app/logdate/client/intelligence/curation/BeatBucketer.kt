@@ -49,7 +49,10 @@ class BeatBucketer {
                                 .firstOrNull { (i, _) -> candidate.media.uid.toString() in beats[i].evidenceIds }
                                 ?.index
                         citedBeatIdx
-                            ?: matchingBeats.minBy { (_, w) -> kotlin.math.abs(((w.startMs + w.endMs) / 2L) - ts) }.index
+                            ?: matchingBeats
+                                .minBy { (_, w) ->
+                                    kotlin.math.abs(((w.startMs + w.endMs) / 2L) - ts)
+                                }.index
                     }
                 }
             candidate.copy(assignedBeatIndex = chosen)

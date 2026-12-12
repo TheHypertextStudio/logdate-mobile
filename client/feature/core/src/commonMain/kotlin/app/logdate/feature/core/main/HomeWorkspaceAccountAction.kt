@@ -54,7 +54,8 @@ fun HomeWorkspaceAccountAction(
         } else if (sync == SyncPresentation.NeedsRecovery) {
             stringResource(AccountSyncStatus.KEY_RECOVERY_REQUIRED.messageResource())
         } else {
-            accountStatus?.let { stringResource(it.messageResource()) } ?: sync.accountSummaryResource()?.let { stringResource(it) }
+            accountStatus?.let { stringResource(it.messageResource()) }
+                ?: sync.accountSummaryResource()?.let { stringResource(it) }
         }
     val indicator =
         if (hasMergeRecovery || sync == SyncPresentation.NeedsRecovery) {

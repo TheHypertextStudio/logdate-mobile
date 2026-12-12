@@ -57,7 +57,9 @@ class SurfaceSafeAreaAcceptanceTest {
             check(device.takeScreenshot(File(output, "landscape.png")))
             compose.onNodeWithTag("field").performClick().performTextInput(" today")
             compose.waitUntil(10_000) {
-                ViewCompat.getRootWindowInsets(compose.activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) ==
+                ViewCompat.getRootWindowInsets(compose.activity.window.decorView)?.isVisible(
+                    WindowInsetsCompat.Type.ime(),
+                ) ==
                     true
             }
             compose.waitForIdle()
@@ -99,7 +101,10 @@ class SurfaceSafeAreaAcceptanceTest {
             )
         val bounds = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot()
         assertTrue(bounds.left.value >= safe.left / density - 1, "$tag: $bounds overlaps left inset $safe")
-        assertTrue(bounds.right.value <= (view.width - safe.right) / density + 1, "$tag: $bounds overlaps right inset $safe")
+        assertTrue(
+            bounds.right.value <= (view.width - safe.right) / density + 1,
+            "$tag: $bounds overlaps right inset $safe",
+        )
     }
 
     private fun withLandscapeCutout(
@@ -133,7 +138,9 @@ class SurfaceSafeAreaAcceptanceTest {
                 compose.activity.enableEdgeToEdge()
                 compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
             }
-            compose.waitUntil(10_000) { compose.activity.window.decorView.width > compose.activity.window.decorView.height }
+            compose.waitUntil(10_000) {
+                compose.activity.window.decorView.width > compose.activity.window.decorView.height
+            }
             body(output, device)
         } finally {
             device.executeShellCommand(

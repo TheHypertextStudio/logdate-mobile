@@ -79,7 +79,8 @@ internal data class SpaceUnreadablePayload(
 
         fun decode(payload: String): SpaceUnreadablePayload? {
             if (!payload.startsWith(PREFIX)) return null
-            return runCatching { LexiconData.json.decodeFromString(serializer(), payload.removePrefix(PREFIX)) }.getOrNull()
+            return runCatching { LexiconData.json.decodeFromString(serializer(), payload.removePrefix(PREFIX)) }
+                .getOrNull()
         }
     }
 }

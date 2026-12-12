@@ -34,9 +34,12 @@ internal class PostgreSQLIdentityAdoptionActions(
         source.blueskyTransaction {
             val key = currentKey(operation, now, expireHold = true) ?: return@blueskyTransaction null
             val lockedAt = clock?.now() ?: now
-            val nonce = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32).also { RANDOM.nextBytes(it) })
+            val nonce =
+                Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32).also { RANDOM.nextBytes(it) })
             val challenge = IdentityAdoptionActionChallenge(Uuid.random(), nonce, action, bodyDigest)
-            if (IdentityAdoptionActionProof.message(operation, challenge, key) == null || !hasChallengeCapacity(operation, lockedAt)) {
+            if (IdentityAdoptionActionProof.message(operation, challenge, key) == null ||
+                !hasChallengeCapacity(operation, lockedAt)
+            ) {
                 return@blueskyTransaction null
             }
             val expiry =
@@ -126,8 +129,11 @@ internal class PostgreSQLIdentityAdoptionActions(
                 }
                 val revision = rows.getLong("authorized_revision")
                 if (revision <= 0 || revision > operation.revision) return null
-                val key = IdentityAdoptionDeviceKey(rows.getString("device_origin"), rows.getString("device_public_key"))
-                if (rows.getString("binding_hash") != identityAdoptionDecisionBindingDigest(operation.copy(revision = revision), key)) {
+                val key =
+                    IdentityAdoptionDeviceKey(rows.getString("device_origin"), rows.getString("device_public_key"))
+                if (rows.getString("binding_hash") !=
+                    identityAdoptionDecisionBindingDigest(operation.copy(revision = revision), key)
+                ) {
                     return null
                 }
                 val lockedAt = clock?.now() ?: now

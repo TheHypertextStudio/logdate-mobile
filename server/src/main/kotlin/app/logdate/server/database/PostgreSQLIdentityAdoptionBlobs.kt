@@ -45,7 +45,11 @@ internal class PostgreSQLIdentityAdoptionBlobs(
                     put("cid", cid)
                 },
             )
-        if (challenge.action != IdentityAdoptionAction.BEGIN_BLOB || challenge.bodyDigest != stagingHash(body)) return null
+        if (challenge.action != IdentityAdoptionAction.BEGIN_BLOB ||
+            challenge.bodyDigest != stagingHash(body)
+        ) {
+            return null
+        }
         return PostgreSQLIdentityAdoptionActions(source, clock).consume(operation, challenge, signature, now) {
             val blob = sourceBlob(operation, cid)
             stagingCheck(blob != null, IdentityAdoptionStagingFailure.SOURCE_CHANGED)
@@ -93,7 +97,11 @@ internal class PostgreSQLIdentityAdoptionBlobs(
                     put("cid", cid)
                 },
             )
-        if (challenge.action != IdentityAdoptionAction.BEGIN_BLOB || challenge.bodyDigest != stagingHash(body)) return null
+        if (challenge.action != IdentityAdoptionAction.BEGIN_BLOB ||
+            challenge.bodyDigest != stagingHash(body)
+        ) {
+            return null
+        }
         return PostgreSQLIdentityAdoptionActions(source, clock).consume(operation, challenge, signature, now) {
             val generation = generation(operation)
             stagingCheck(sourceGeneration < generation, IdentityAdoptionStagingFailure.INVALID_REQUEST)
@@ -128,7 +136,9 @@ internal class PostgreSQLIdentityAdoptionBlobs(
     ): Boolean {
         val admission = verified.admission
         if (admission.operationId != operation.id) return false
-        val latest = PostgreSQLIdentityAdoptionRepository(source, clock).get(operation.binding.accountId, operation.id) ?: return false
+        val latest =
+            PostgreSQLIdentityAdoptionRepository(source, clock).get(operation.binding.accountId, operation.id)
+                ?: return false
         if (latest.binding != operation.binding ||
             latest.phase !in setOf(IdentityAdoptionPhase.PREPARING, IdentityAdoptionPhase.FENCED)
         ) {
@@ -139,7 +149,8 @@ internal class PostgreSQLIdentityAdoptionBlobs(
                 val actions = PostgreSQLIdentityAdoptionActions(source, clock)
                 if (with(actions) { currentKey(latest, now) } == null) return@blueskyTransaction false
                 if (generation(latest) != admission.generation) return@blueskyTransaction false
-                val retained = existing(latest.id, admission.generation, admission.cid) ?: return@blueskyTransaction false
+                val retained =
+                    existing(latest.id, admission.generation, admission.cid) ?: return@blueskyTransaction false
                 if (retained != admission) return@blueskyTransaction false
                 val blob = sourceBlob(latest, admission.cid) ?: return@blueskyTransaction false
                 if (!admission.matches(blob, latest)) return@blueskyTransaction false
@@ -195,7 +206,10 @@ internal class PostgreSQLIdentityAdoptionBlobs(
                         IdentityAdoptionStagingFailure.UNSUPPORTED_SOURCE,
                     )
                     val size = rows.getLong("size_bytes")
-                    stagingCheck(size in 0..IDENTITY_ADOPTION_MAX_BLOB_BYTES, IdentityAdoptionStagingFailure.UNSUPPORTED_SOURCE)
+                    stagingCheck(
+                        size in 0..IDENTITY_ADOPTION_MAX_BLOB_BYTES,
+                        IdentityAdoptionStagingFailure.UNSUPPORTED_SOURCE,
+                    )
                     SpaceBlob(cid, rows.getString("mime_type"), size, rows.getString("storage_path"))
                 }
             }
@@ -211,13 +225,18 @@ internal class PostgreSQLIdentityAdoptionBlobs(
 
     private fun Connection.generation(operation: IdentityAdoptionOperation): Long {
         if (operation.phase == IdentityAdoptionPhase.PREPARING) return operation.revision
-        return prepareStatement("SELECT hold_generation FROM identity_adoption_operations WHERE id = ? AND account_id = ?").use {
+        return prepareStatement(
+            "SELECT hold_generation FROM identity_adoption_operations WHERE id = ? AND account_id = ?",
+        ).use {
             it.setString(1, operation.id)
             it.setObject(2, operation.binding.accountId.toJavaUUID())
             it.executeQuery().use { rows ->
                 check(rows.next())
                 rows.getLong(1).also { value ->
-                    stagingCheck(value > 0 && value <= operation.revision, IdentityAdoptionStagingFailure.SOURCE_CHANGED)
+                    stagingCheck(
+                        value > 0 && value <= operation.revision,
+                        IdentityAdoptionStagingFailure.SOURCE_CHANGED,
+                    )
                 }
             }
         }
@@ -306,7 +325,8 @@ internal class PostgreSQLIdentityAdoptionBlobs(
 }
 
 internal fun Connection.identityAdoptionRetainsObject(path: String): Boolean {
-    val exists = metaData.getTables(null, "public", "identity_adoption_staged_blobs", arrayOf("TABLE")).use { it.next() }
+    val exists =
+        metaData.getTables(null, "public", "identity_adoption_staged_blobs", arrayOf("TABLE")).use { it.next() }
     if (!exists) return false
     return prepareStatement("SELECT 1 FROM identity_adoption_staged_blobs WHERE storage_path = ? LIMIT 1").use {
         it.setString(1, path)

@@ -43,7 +43,20 @@ class Bip39Test {
     @Test
     fun `validate invalid mnemonic`() {
         val invalidMnemonic =
-            listOf("invalid", "word", "list", "that", "is", "not", "real", "bip39", "mnemonic", "phrase", "example", "test")
+            listOf(
+                "invalid",
+                "word",
+                "list",
+                "that",
+                "is",
+                "not",
+                "real",
+                "bip39",
+                "mnemonic",
+                "phrase",
+                "example",
+                "test",
+            )
 
         assertFalse(Bip39.validateMnemonic(invalidMnemonic))
     }

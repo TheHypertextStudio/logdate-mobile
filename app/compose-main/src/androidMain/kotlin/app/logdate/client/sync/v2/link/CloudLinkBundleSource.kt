@@ -44,7 +44,8 @@ class DeviceAccountKeySource(
 
     override suspend fun canUseForAccount(accountId: String): Boolean = identityKeys.canUseForAccount(accountId)
 
-    override suspend fun identityKey(): ByteArray? = if (identityKeys.hasIdentityKey()) identityKeys.getIdentityKey() else null
+    override suspend fun identityKey(): ByteArray? =
+        if (identityKeys.hasIdentityKey()) identityKeys.getIdentityKey() else null
 
     override fun fingerprint(identityKey: ByteArray): String = IdentityKeyFingerprint.of(identityKey, cryptoManager)
 
@@ -87,7 +88,11 @@ class CloudLinkBundleSource(
     override suspend fun bundle(plan: LinkPlan): LinkBundleResult {
         val flags = mapOf(FeatureFlag.WATCH_EXPERIENCE_V2.key to v2Enabled())
         if (plan.mode == LinkMode.PAIR) return LinkBundleResult.Ready(LinkBundle(mode = LinkMode.PAIR, flags = flags))
-        if (flags[FeatureFlag.WATCH_EXPERIENCE_V2.key] != true) return LinkBundleResult.Unavailable(PhoneLinkFailure.WATCH_CANNOT_LINK)
+        if (flags[FeatureFlag.WATCH_EXPERIENCE_V2.key] !=
+            true
+        ) {
+            return LinkBundleResult.Unavailable(PhoneLinkFailure.WATCH_CANNOT_LINK)
+        }
         val bound = sessions.getOriginBoundSession()
         if (bound == null ||
             bound.session.accountId != plan.accountId ||
@@ -98,7 +103,9 @@ class CloudLinkBundleSource(
         val origin = config.getCurrentBackendUrl()
         if (origin != bound.origin) return LinkBundleResult.Unavailable(PhoneLinkFailure.SIGNED_OUT)
         val descriptorSnapshot = config.getCurrentServerDescriptor()
-        val identity = identityKeyOrNull(bound.session.accountId) ?: return LinkBundleResult.Unavailable(PhoneLinkFailure.KEYS_UNAVAILABLE)
+        val identity =
+            identityKeyOrNull(bound.session.accountId)
+                ?: return LinkBundleResult.Unavailable(PhoneLinkFailure.KEYS_UNAVAILABLE)
         val media = mediaKeyOrNull() ?: return LinkBundleResult.Unavailable(PhoneLinkFailure.KEYS_UNAVAILABLE)
         if (sessions.getOriginBoundSession() != bound || config.getCurrentBackendUrl() != origin) {
             return LinkBundleResult.Unavailable(PhoneLinkFailure.SIGNED_OUT)
@@ -112,7 +119,10 @@ class CloudLinkBundleSource(
         ) {
             return LinkBundleResult.Unavailable(PhoneLinkFailure.SIGNED_OUT)
         }
-        val descriptor = descriptorSnapshot?.let { WearJson.json.encodeToJsonElement(ServerDescriptor.serializer(), it) }
+        val descriptor =
+            descriptorSnapshot?.let {
+                WearJson.json.encodeToJsonElement(ServerDescriptor.serializer(), it)
+            }
         return LinkBundleResult.Ready(
             LinkBundle(
                 mode = LinkMode.CLOUD,

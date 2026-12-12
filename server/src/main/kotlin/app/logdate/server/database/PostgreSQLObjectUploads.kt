@@ -78,7 +78,8 @@ internal class PostgreSQLObjectUploads(
                 path,
                 path,
             )
-            val upload = ObjectUpload(Uuid.random().toString(), origin, repo, path, kind, space, migrationId, migrationVersion)
+            val upload =
+                ObjectUpload(Uuid.random().toString(), origin, repo, path, kind, space, migrationId, migrationVersion)
             accountWriteConnection()
                 .prepareStatement(
                     "INSERT INTO object_upload_intents(id, account_id, identity_epoch, repo_did, " +
@@ -123,7 +124,8 @@ internal class PostgreSQLObjectUploads(
                 connection.setPartPhase(existing, "WRITING", "'WRITING', 'STORED'")
                 return@dbQuery existing
             }
-            connection.requireExclusiveObjectPath(origin.accountId.toJavaUUID(), LegacyObjectKind.UNREFERENCED, path, path)
+            connection
+                .requireExclusiveObjectPath(origin.accountId.toJavaUUID(), LegacyObjectKind.UNREFERENCED, path, path)
             val upload = ObjectUpload(Uuid.random().toString(), origin, null, path, ObjectUploadKind.BACKUP_PART)
             connection
                 .prepareStatement(
@@ -146,7 +148,9 @@ internal class PostgreSQLObjectUploads(
         path: String,
     ): ObjectUpload? {
         outsideTransaction()
-        return dbQuery { accountWriteConnection().part(path, lock = false)?.takeIf { it.origin.accountId.toJavaUUID() == owner } }
+        return dbQuery {
+            accountWriteConnection().part(path, lock = false)?.takeIf { it.origin.accountId.toJavaUUID() == owner }
+        }
     }
 
     /** A part's ticket stays open until the backup completes, is abandoned or expires; each settlement restarts its expiry. */
@@ -170,7 +174,11 @@ internal class PostgreSQLObjectUploads(
                 if (!rows.next()) return@use null
                 // Another kind of upload owns this path; a part can never take it over.
                 val kind = rows.getString(4)
-                if (kind != ObjectUploadKind.BACKUP_PART.name) throw IdentityWriteRefusedException(IdentityFenceOutcome.CHANGED)
+                if (kind !=
+                    ObjectUploadKind.BACKUP_PART.name
+                ) {
+                    throw IdentityWriteRefusedException(IdentityFenceOutcome.CHANGED)
+                }
                 ObjectUpload(
                     rows.getString(1),
                     IdentityWriteExpectation(rows.getObject(2, UUID::class.java).toKotlinUuid(), rows.getLong(3)),
@@ -324,7 +332,11 @@ internal class PostgreSQLObjectUploads(
         kind: ObjectUploadKind,
         space: String?,
     ) {
-        if (kind != ObjectUploadKind.SPACE && space != null) throw IdentityWriteRefusedException(IdentityFenceOutcome.CHANGED)
+        if (kind != ObjectUploadKind.SPACE &&
+            space != null
+        ) {
+            throw IdentityWriteRefusedException(IdentityFenceOutcome.CHANGED)
+        }
         when (kind) {
             ObjectUploadKind.HOSTED_REPO -> {
                 requireHostedRepoAccount(origin)
@@ -332,7 +344,11 @@ internal class PostgreSQLObjectUploads(
             }
 
             ObjectUploadKind.MEDIA -> {
-                if (origin.identityEpoch != 0L || repo != null) throw IdentityWriteRefusedException(IdentityFenceOutcome.CHANGED)
+                if (origin.identityEpoch != 0L ||
+                    repo != null
+                ) {
+                    throw IdentityWriteRefusedException(IdentityFenceOutcome.CHANGED)
+                }
                 requireLegacyCollectionWrite(origin.accountId.toJavaUUID(), migrationConfig, Clock.System.now())
             }
 

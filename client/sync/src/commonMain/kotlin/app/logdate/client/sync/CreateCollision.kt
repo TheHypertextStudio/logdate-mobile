@@ -104,12 +104,16 @@ internal class CreateCollisionSettler(
                 return false
             }
         return transactionManager.withTransaction {
-            if (!syncMetadataService.isCurrentOperation(entityType, pending) || currentContentVersion() != localContentVersion) {
+            if (!syncMetadataService.isCurrentOperation(entityType, pending) ||
+                currentContentVersion() != localContentVersion
+            ) {
                 return@withTransaction false
             }
             when (val outcome = CreateCollisionResolver.resolve(collision, localContentVersion, server)) {
                 is CollisionOutcome.Settle -> {
-                    val settled = retryCoordinator.markUploadSettled(entityType, pending, Clock.System.now(), outcome.serverVersion)
+                    val settled =
+                        retryCoordinator
+                            .markUploadSettled(entityType, pending, Clock.System.now(), outcome.serverVersion)
                     if (settled) recordProgress(1)
                     settled
                 }
@@ -162,14 +166,20 @@ internal class CreateCollisionSettler(
 internal fun Result<ConditionalCreateResult>.asUploadResult(): Result<SyncUploadResult> =
     mapCatching { result ->
         when (result) {
-            is ConditionalCreateResult.Created -> SyncUploadResult(result.serverVersion, result.syncedAt)
+            is ConditionalCreateResult.Created -> {
+                SyncUploadResult(result.serverVersion, result.syncedAt)
+            }
 
-            is ConditionalCreateResult.AlreadyExists -> throw CloudApiException(
-                "CONTENT_EXISTS",
-                "Watch capture already exists",
-                statusCode = 412,
-            )
+            is ConditionalCreateResult.AlreadyExists -> {
+                throw CloudApiException(
+                    "CONTENT_EXISTS",
+                    "Watch capture already exists",
+                    statusCode = 412,
+                )
+            }
 
-            is ConditionalCreateResult.Deleted -> throw CloudApiException("CONTENT_DELETED", "Watch capture was deleted", statusCode = 410)
+            is ConditionalCreateResult.Deleted -> {
+                throw CloudApiException("CONTENT_DELETED", "Watch capture was deleted", statusCode = 410)
+            }
         }
     }

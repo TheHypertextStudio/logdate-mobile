@@ -60,7 +60,8 @@ internal fun RestoreSuccessCard(
     modifier: Modifier = Modifier,
 ) {
     val incomplete =
-        summary.needsAnotherArchive || summary.metadataIncomplete || summary.unavailableOriginals + summary.unavailablePreviews > 0
+        summary.needsAnotherArchive || summary.metadataIncomplete ||
+            summary.unavailableOriginals + summary.unavailablePreviews > 0
     val title =
         when {
             summary.metadataIncomplete && summary.recoveringMedia -> Res.string.restore_resuming_title
@@ -113,7 +114,11 @@ internal fun RestoreSuccessCard(
         )
         Presence(visible = needsAction) {
             Button(onClick = onRecoverMedia, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(if (summary.canResume) Res.string.restore_resume_import else Res.string.restore_recover_media))
+                Text(
+                    stringResource(
+                        if (summary.canResume) Res.string.restore_resume_import else Res.string.restore_recover_media,
+                    ),
+                )
             }
         }
         Presence(visible = summary.recoveringMedia && summary.mediaRecoveryTotal > 0) {

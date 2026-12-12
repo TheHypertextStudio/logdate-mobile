@@ -112,7 +112,11 @@ internal class DiagnosticReporting(
         DiagnosticReportCodec.validateEvent(event)
         recent.addLast(event.copy(elapsedMs = nowMillis()))
         while (recent.size > 64) recent.removeFirst()
-        if (event.outcome !in setOf(DiagnosticOutcome.FAILED, DiagnosticOutcome.INTERRUPTED, DiagnosticOutcome.CONFLICT)) return
+        if (event.outcome !in
+            setOf(DiagnosticOutcome.FAILED, DiagnosticOutcome.INTERRUPTED, DiagnosticOutcome.CONFLICT)
+        ) {
+            return
+        }
         // Keep one unsent copy of a repeated failure. A retry always reuses its original report bytes.
         if (state.pending.any { sameFailure(it.report.events.lastOrNull(), event) }) return
         if (state.pending.size >= MAX_PENDING) return

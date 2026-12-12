@@ -30,9 +30,12 @@ class NoteEntryMapperTest : NoteEntryMapperFixture() {
         val bare =
             listOf(
                 JournalNote.Text(creationTimestamp = created, lastUpdated = created, content = ""),
-                JournalNote.Image(uid = imageId, creationTimestamp = created, lastUpdated = created, mediaRef = photoRef),
-                JournalNote.Video(uid = videoId, creationTimestamp = created, lastUpdated = created, mediaRef = clipRef),
-                JournalNote.Audio(uid = audioId, creationTimestamp = created, lastUpdated = created, mediaRef = voiceRef),
+                JournalNote
+                    .Image(uid = imageId, creationTimestamp = created, lastUpdated = created, mediaRef = photoRef),
+                JournalNote
+                    .Video(uid = videoId, creationTimestamp = created, lastUpdated = created, mediaRef = clipRef),
+                JournalNote
+                    .Audio(uid = audioId, creationTimestamp = created, lastUpdated = created, mediaRef = voiceRef),
             )
 
         bare.forEach { note -> assertEquals(note, roundTrip(note)) }
@@ -154,7 +157,10 @@ class NoteEntryMapperTest : NoteEntryMapperFixture() {
 
     @Test
     fun `a place without a name or center is accepted and written back without them`() {
-        val record = mapper.toRecord(fullNotes[0].withLocation(NoteLocation(place = home))).withLocation { JsonObject(it - "placeDetails") }
+        val record =
+            mapper.toRecord(fullNotes[0].withLocation(NoteLocation(place = home))).withLocation {
+                JsonObject(it - "placeDetails")
+            }
         assertValidRecord(mapper.collection, record)
 
         val note = mapper.fromRecord(mapper.rkeyOf(fullNotes[0]), record)
@@ -167,7 +173,8 @@ class NoteEntryMapperTest : NoteEntryMapperFixture() {
 
     @Test
     fun `a place with only some of a name and a center is refused rather than half written`() {
-        listOf(NotePlace(home.id, name = "Home"), NotePlace(home.id, latitude = 1.0, longitude = 2.0)).forEach { partial ->
+        listOf(NotePlace(home.id, name = "Home"), NotePlace(home.id, latitude = 1.0, longitude = 2.0)).forEach {
+            partial ->
             val note = fullNotes[0].withLocation(NoteLocation(place = partial))
 
             assertFailsWith<SpaceRecordMappingException> { mapper.toRecord(note) }
@@ -178,7 +185,8 @@ class NoteEntryMapperTest : NoteEntryMapperFixture() {
     fun `an accuracy without coordinates is accepted and left out`() {
         val withoutGeo = mapper.toRecord(fullNotes[0]).withLocation { JsonObject(it - "geo") }
         assertValidRecord(mapper.collection, withoutGeo)
-        val onlyAccuracy = mapper.toRecord(fullNotes[0]).withLocation { JsonObject(it - "geo" - "place" - "placeDetails") }
+        val onlyAccuracy =
+            mapper.toRecord(fullNotes[0]).withLocation { JsonObject(it - "geo" - "place" - "placeDetails") }
         assertValidRecord(mapper.collection, onlyAccuracy)
 
         val keepsPlace = mapper.fromRecord(mapper.rkeyOf(fullNotes[0]), withoutGeo)
@@ -202,7 +210,8 @@ class NoteEntryMapperTest : NoteEntryMapperFixture() {
     @Test
     fun `an audio note's transcript reference matches its key in either case`() {
         val audio = fullNotes[3].withTranscript()
-        val upperRef = ref("app.logdate.journal.transcript", "${audioId.toString().uppercase()}:${audioId.toString().uppercase()}")
+        val upperRef =
+            ref("app.logdate.journal.transcript", "${audioId.toString().uppercase()}:${audioId.toString().uppercase()}")
         val record = mapper.toRecord(audio).withBlock { it + ("transcript" to upperRef) }
 
         assertEquals(audio.withoutTranscript(), mapper.fromRecord(audioId.toString().uppercase(), record))
@@ -240,7 +249,8 @@ class NoteEntryMapperTest : NoteEntryMapperFixture() {
                                     }
                             )
                     },
-                mapper.rkeyOf(fullNotes[3]) to audio.withBlock { it + ("transcript" to ref("app.logdate.journal.transcript", "other")) },
+                mapper.rkeyOf(fullNotes[3]) to
+                    audio.withBlock { it + ("transcript" to ref("app.logdate.journal.transcript", "other")) },
             )
 
         refusals.forEach { (key, refused) ->

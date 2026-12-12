@@ -60,7 +60,9 @@ data class LocationHour(
 ) {
     init {
         if (hourStart != hourOf(hourStart)) throw SpaceRecordMappingException("A location hour must start on the hour")
-        if (samples.map { it.id }.toSet().size != samples.size || transitions.map { it.id }.toSet().size != transitions.size) {
+        if (samples.map { it.id }.toSet().size != samples.size ||
+            transitions.map { it.id }.toSet().size != transitions.size
+        ) {
             throw SpaceRecordMappingException("A location hour lists the same id twice")
         }
         if (samples != samples.sortedWith(sampleOrder) || transitions != transitions.sortedWith(transitionOrder)) {
@@ -94,7 +96,9 @@ data class LocationHour(
             deviceId = deviceId,
             hourStart = hourStart,
             samples = union(samples, other.samples, HourSample::id, ::mergeSamples).sortedWith(sampleOrder),
-            transitions = union(transitions, other.transitions, HourTransition::id, ::mergeTransitions).sortedWith(transitionOrder),
+            transitions =
+                union(transitions, other.transitions, HourTransition::id, ::mergeTransitions)
+                    .sortedWith(transitionOrder),
         )
     }
 
@@ -145,7 +149,8 @@ data class LocationHour(
 
         /** The hour made of [parts], which may be any parts of one device's hour, merged. */
         fun of(parts: Collection<LocationHourPart>): LocationHour {
-            val first = parts.firstOrNull() ?: throw SpaceRecordMappingException("A location hour needs at least one part")
+            val first =
+                parts.firstOrNull() ?: throw SpaceRecordMappingException("A location hour needs at least one part")
             if (parts.any { it.deviceId != first.deviceId || it.hourStart != first.hourStart }) {
                 throw SpaceRecordMappingException("Parts of different hours can't be joined")
             }
@@ -184,7 +189,9 @@ data class LocationHour(
             combine: (T, T) -> T,
         ): List<T> {
             val byId = linkedMapOf<String, T>()
-            (first + second).forEach { entry -> byId[idOf(entry)] = byId[idOf(entry)]?.let { combine(it, entry) } ?: entry }
+            (first + second).forEach { entry ->
+                byId[idOf(entry)] = byId[idOf(entry)]?.let { combine(it, entry) } ?: entry
+            }
             return byId.values.toList()
         }
 
@@ -196,9 +203,21 @@ data class LocationHour(
             val first = kept.observation
             val second = other.observation
             return when {
-                first == null || second == null -> HourSample(kept.id, at)
-                sameStoredLocationSample(first, second) -> kept.copy(at = at)
-                else -> maxOf(kept, other, compareBy({ atRecordPrecision(it.observation!!).copy(ownerId = "").toString() })).copy(at = at)
+                first == null || second == null -> {
+                    HourSample(kept.id, at)
+                }
+
+                sameStoredLocationSample(first, second) -> {
+                    kept.copy(at = at)
+                }
+
+                else -> {
+                    maxOf(
+                        kept,
+                        other,
+                        compareBy({ atRecordPrecision(it.observation!!).copy(ownerId = "").toString() }),
+                    ).copy(at = at)
+                }
             }
         }
 
@@ -245,12 +264,16 @@ data class LocationHourPart(
             deviceId = deviceId,
             hourStart = hourStart,
             samples =
-                (deletedSampleIds.map { HourSample(it, hourStart) } + observations.map { HourSample(it.id, it.timestamp, it) })
-                    .distinctBy { it.id }
+                (
+                    deletedSampleIds.map { HourSample(it, hourStart) } +
+                        observations.map { HourSample(it.id, it.timestamp, it) }
+                ).distinctBy { it.id }
                     .sortedWith(LocationHour.sampleOrder),
             transitions =
-                (deletedTransitionIds.map { HourTransition(it, hourStart) } + activities.map { HourTransition(it.id, it.timestamp, it) })
-                    .distinctBy { it.id }
+                (
+                    deletedTransitionIds.map { HourTransition(it, hourStart) } +
+                        activities.map { HourTransition(it.id, it.timestamp, it) }
+                ).distinctBy { it.id }
                     .sortedWith(LocationHour.transitionOrder),
         )
 

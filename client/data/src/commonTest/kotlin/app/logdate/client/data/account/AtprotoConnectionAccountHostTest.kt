@@ -28,7 +28,12 @@ class AtprotoConnectionAccountHostTest {
             assertFalse(original.authenticationGeneration.contains(SESSION.refreshToken))
             assertEquals(43, original.authenticationGeneration.length)
             val captured = assertNotNull(sessions.captureAuthenticationSnapshot())
-            sessions.replaceSessionIfAuthorized(captured.session!!, SESSION.copy(accessToken = "renewed-access"), captured.guard)
+            sessions
+                .replaceSessionIfAuthorized(
+                    captured.session!!,
+                    SESSION.copy(accessToken = "renewed-access"),
+                    captured.guard,
+                )
             assertEquals(original, host.binding())
             assertEquals("renewed-access", host.accessToken(original, null))
             sessions.saveExplicitSession(SESSION.copy(refreshToken = "different-refresh-credential"))
@@ -47,7 +52,12 @@ class AtprotoConnectionAccountHostTest {
                 AtprotoConnectionAccountHost(sessions, config::getCurrentBackendUrl) { expected ->
                     requested = expected
                     val captured = assertNotNull(sessions.captureAuthenticationSnapshot())
-                    sessions.replaceSessionIfAuthorized(expected, expected.session.copy(accessToken = "renewed-access"), captured.guard)
+                    sessions
+                        .replaceSessionIfAuthorized(
+                            expected,
+                            expected.session.copy(accessToken = "renewed-access"),
+                            captured.guard,
+                        )
                     Result.success(Unit)
                 }
             val binding = assertNotNull(host.binding())
@@ -98,11 +108,15 @@ class AtprotoConnectionAccountHostTest {
             assertNull(host.binding())
             val unguarded = DefaultPasskeyAccountRepositoryTest.FakeSessionStorage()
             unguarded.saveSession(SESSION)
-            assertNull(AtprotoConnectionAccountHost(unguarded, config::getCurrentBackendUrl) { Result.success(Unit) }.binding())
+            assertNull(
+                AtprotoConnectionAccountHost(unguarded, config::getCurrentBackendUrl) { Result.success(Unit) }
+                    .binding(),
+            )
         }
 
     private companion object {
         const val OTHER_OWNER = "00000000-0000-4000-8000-000000000002"
-        val SESSION = UserSession("initial-access", "private-refresh-credential", "00000000-0000-4000-8000-000000000001")
+        val SESSION =
+            UserSession("initial-access", "private-refresh-credential", "00000000-0000-4000-8000-000000000001")
     }
 }

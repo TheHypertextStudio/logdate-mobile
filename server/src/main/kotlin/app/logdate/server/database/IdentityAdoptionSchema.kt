@@ -37,7 +37,9 @@ internal fun requireIdentityAdoptionSchema(source: DataSource) {
                         "WHERE conrelid='webauthn_challenges'::regclass AND conname='challenge_type_valid' AND convalidated",
                 ).use {
                     it.queryTimeout = 5
-                    it.executeQuery().use { rows -> check(rows.next() && rows.getString(1).contains("'identity_adoption'")) }
+                    it.executeQuery().use { rows ->
+                        check(rows.next() && rows.getString(1).contains("'identity_adoption'"))
+                    }
                 }
         }
     } catch (_: Exception) {

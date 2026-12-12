@@ -194,9 +194,11 @@ class InMemoryLogDateMediaRepository : LogDateMediaRepository {
             )
     }
 
-    override fun listAllForUser(userId: UUID): List<LogDateMedia> = rowsForUser(userId).values.map(StoredLogDateMedia::media)
+    override fun listAllForUser(userId: UUID): List<LogDateMedia> =
+        rowsForUser(userId).values.map(StoredLogDateMedia::media)
 
-    private fun rowsForUser(userId: UUID): ConcurrentHashMap<String, StoredLogDateMedia> = rows.getOrPut(userId) { ConcurrentHashMap() }
+    private fun rowsForUser(userId: UUID): ConcurrentHashMap<String, StoredLogDateMedia> =
+        rows.getOrPut(userId) { ConcurrentHashMap() }
 
     private fun nextVersion(userId: UUID): Long {
         val counter = versions.getOrPut(userId) { AtomicLong(System.currentTimeMillis()) }

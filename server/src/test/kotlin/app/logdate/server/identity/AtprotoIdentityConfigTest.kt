@@ -35,7 +35,9 @@ class AtprotoIdentityConfigTest {
 
     @Test
     fun `environment factory normalizes host casing and trailing slashes`() {
-        val config = AtprotoIdentityConfig.fromEnvironment(handleDomain = " LogDate.App. ", pdsServiceEndpoint = "https://pds.logdate.app/")
+        val config =
+            AtprotoIdentityConfig
+                .fromEnvironment(handleDomain = " LogDate.App. ", pdsServiceEndpoint = "https://pds.logdate.app/")
 
         assertEquals("logdate.app", config.handleDomain)
         assertEquals("https://pds.logdate.app", config.pdsServiceEndpoint)
@@ -97,7 +99,8 @@ class AtprotoIdentityConfigTest {
 
     @Test
     fun `automatic publishing cannot target a public or indirect directory`() {
-        listOf("https://plc.directory", "https://custom.example.com", "http://127.0.0.1:2582/redirect").forEach { directory ->
+        listOf("https://plc.directory", "https://custom.example.com", "http://127.0.0.1:2582/redirect").forEach {
+            directory ->
             assertFailsWith<IllegalArgumentException> {
                 AtprotoIdentityConfig.fromEnvironment(publishHostedPlcOperations = "true", plcDirectoryUrl = directory)
             }

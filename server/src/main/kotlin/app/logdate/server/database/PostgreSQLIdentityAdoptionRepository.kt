@@ -45,7 +45,13 @@ internal class PostgreSQLIdentityAdoptionRepository(
             }
             lockIdentityAdoptionBrowserProposal(proposalId)
             val browser =
-                IdentityAdoptionOAuthBinding(binding.accountId, binding.sourceDid, binding.sourceEpoch, binding.deviceId, proposalId)
+                IdentityAdoptionOAuthBinding(
+                    binding.accountId,
+                    binding.sourceDid,
+                    binding.sourceEpoch,
+                    binding.deviceId,
+                    proposalId,
+                )
             if (!identityAdoptionBrowserAllows(browser, requireRecord = proofExpiresAt != null)) {
                 return@blueskyTransaction IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.PROOF_INVALID)
             }
@@ -210,7 +216,9 @@ internal class PostgreSQLIdentityAdoptionRepository(
         return IdentityAdoptionStatus(operation, receipt, statusAuthorization(operation))
     }
 
-    private fun ResultSet.statusAuthorization(operation: IdentityAdoptionOperation): IdentityAdoptionAuthorizationStatus? {
+    private fun ResultSet.statusAuthorization(
+        operation: IdentityAdoptionOperation,
+    ): IdentityAdoptionAuthorizationStatus? {
         if (operation.phase in TERMINAL_PHASES) return null
         val revision = getLong("authorization_revision")
         if (wasNull()) return null
@@ -221,7 +229,13 @@ internal class PostgreSQLIdentityAdoptionRepository(
             "Identity authorization binding is inconsistent"
         }
         check(
-            IdentityAdoptionDeviceProof.message(original, Uuid.parse(getString("authorization_decision_id")), "A".repeat(43), key) != null,
+            IdentityAdoptionDeviceProof.message(
+                original,
+                Uuid.parse(getString("authorization_decision_id")),
+                "A".repeat(43),
+                key,
+            ) !=
+                null,
         ) {
             "Identity authorization key is inconsistent"
         }
@@ -236,7 +250,10 @@ internal class PostgreSQLIdentityAdoptionRepository(
         now: Instant,
     ): IdentityAdoptionOutcome<IdentityAdoptionOperation> =
         source.blueskyTransaction {
-            if (!lockAccount(accountId)) return@blueskyTransaction IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.NOT_FOUND)
+            if (!lockAccount(accountId)) {
+                return@blueskyTransaction IdentityAdoptionOutcome
+                    .Refused(IdentityAdoptionRefusal.NOT_FOUND)
+            }
             val operation =
                 findOperation(accountId, "id = ?", operationId)
                     ?: return@blueskyTransaction IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.NOT_FOUND)
@@ -249,22 +266,30 @@ internal class PostgreSQLIdentityAdoptionRepository(
     ): IdentityAdoptionOutcome<IdentityAdoptionOperation> =
         source.blueskyTransaction {
             val accountId = expected.binding.accountId
-            if (!lockAccount(accountId)) return@blueskyTransaction IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.NOT_FOUND)
+            if (!lockAccount(accountId)) {
+                return@blueskyTransaction IdentityAdoptionOutcome
+                    .Refused(IdentityAdoptionRefusal.NOT_FOUND)
+            }
             val current =
                 findOperation(accountId, "id = ?", expected.id)
                     ?: return@blueskyTransaction IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.NOT_FOUND)
             val authorized =
-                prepareStatement("SELECT EXISTS(SELECT 1 FROM identity_adoption_authorizations WHERE operation_id = ?)").use {
-                    it.setString(1, current.id)
-                    it.executeQuery().use { rows ->
-                        check(rows.next())
-                        rows.getBoolean(1)
+                prepareStatement("SELECT EXISTS(SELECT 1 FROM identity_adoption_authorizations WHERE operation_id = ?)")
+                    .use {
+                        it.setString(1, current.id)
+                        it.executeQuery().use { rows ->
+                            check(rows.next())
+                            rows.getBoolean(1)
+                        }
                     }
-                }
             if (current != expected || authorized) {
                 return@blueskyTransaction IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.PROOF_INVALID)
             }
-            if (current.phase == IdentityAdoptionPhase.CANCELED) return@blueskyTransaction IdentityAdoptionOutcome.Accepted(current)
+            if (current.phase ==
+                IdentityAdoptionPhase.CANCELED
+            ) {
+                return@blueskyTransaction IdentityAdoptionOutcome.Accepted(current)
+            }
             if (current.phase != IdentityAdoptionPhase.PREPARING || !identityAdoptionEligible(current.binding)) {
                 return@blueskyTransaction IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.SOURCE_INELIGIBLE)
             }
@@ -284,7 +309,11 @@ internal class PostgreSQLIdentityAdoptionRepository(
                 else -> return IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.PROOF_INVALID)
             }
         // These lifecycle actions carry no additional payload; revision and binding are already signed.
-        if (challenge.bodyDigest != EMPTY_BODY_DIGEST) return IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.PROOF_INVALID)
+        if (challenge.bodyDigest !=
+            EMPTY_BODY_DIGEST
+        ) {
+            return IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.PROOF_INVALID)
+        }
         return PostgreSQLIdentityAdoptionActions(source, clock).consume(operation, challenge, signature, now) {
             val current =
                 findOperation(operation.binding.accountId, "id = ?", operation.id)
@@ -306,10 +335,15 @@ internal class PostgreSQLIdentityAdoptionRepository(
             return IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.STALE_REVISION)
         }
         if (operation.phase in HELD_PHASES && operation.leaseExpiresAt <= transitionAt) {
-            update(operation.copy(revision = operation.revision + 1, phase = IdentityAdoptionPhase.PREPARING), transitionAt)
+            update(
+                operation.copy(revision = operation.revision + 1, phase = IdentityAdoptionPhase.PREPARING),
+                transitionAt,
+            )
             return IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.LEASE_EXPIRED)
         }
-        if (operation.phase in TERMINAL_PHASES || nextPhase !in setOf(IdentityAdoptionPhase.CANCELED, IdentityAdoptionPhase.FENCED)) {
+        if (operation.phase in TERMINAL_PHASES ||
+            nextPhase !in setOf(IdentityAdoptionPhase.CANCELED, IdentityAdoptionPhase.FENCED)
+        ) {
             return IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.INVALID_TRANSITION)
         }
         if (nextPhase == IdentityAdoptionPhase.FENCED && hasPendingIdentityAdoptionMutation(accountId)) {
@@ -322,27 +356,40 @@ internal class PostgreSQLIdentityAdoptionRepository(
             operation.copy(
                 revision = operation.revision + 1,
                 phase = nextPhase,
-                leaseExpiresAt = if (nextPhase == IdentityAdoptionPhase.FENCED) transitionAt + HOLD_LIFETIME else operation.leaseExpiresAt,
+                leaseExpiresAt =
+                    if (nextPhase ==
+                        IdentityAdoptionPhase.FENCED
+                    ) {
+                        transitionAt + HOLD_LIFETIME
+                    } else {
+                        operation.leaseExpiresAt
+                    },
             )
         update(next, transitionAt)
-        if (nextPhase == IdentityAdoptionPhase.FENCED && operation.phase == IdentityAdoptionPhase.PREPARING) startHoldGeneration(next)
+        if (nextPhase == IdentityAdoptionPhase.FENCED &&
+            operation.phase == IdentityAdoptionPhase.PREPARING
+        ) {
+            startHoldGeneration(next)
+        }
         if (nextPhase == IdentityAdoptionPhase.CANCELED) {
-            prepareStatement("DELETE FROM identity_adoption_reservations WHERE operation_id = ? AND account_id = ?").use {
-                it.setString(1, operationId)
-                it.setObject(2, accountId.toJavaUUID())
-                it.executeUpdate()
-            }
+            prepareStatement("DELETE FROM identity_adoption_reservations WHERE operation_id = ? AND account_id = ?")
+                .use {
+                    it.setString(1, operationId)
+                    it.setObject(2, accountId.toJavaUUID())
+                    it.executeUpdate()
+                }
         }
         return IdentityAdoptionOutcome.Accepted(next)
     }
 
     private fun Connection.startHoldGeneration(operation: IdentityAdoptionOperation) {
-        prepareStatement("UPDATE identity_adoption_operations SET hold_generation = ? WHERE id = ? AND account_id = ?").use {
-            it.setLong(1, operation.revision)
-            it.setString(2, operation.id)
-            it.setObject(3, operation.binding.accountId.toJavaUUID())
-            check(it.executeUpdate() == 1)
-        }
+        prepareStatement("UPDATE identity_adoption_operations SET hold_generation = ? WHERE id = ? AND account_id = ?")
+            .use {
+                it.setLong(1, operation.revision)
+                it.setString(2, operation.id)
+                it.setObject(3, operation.binding.accountId.toJavaUUID())
+                check(it.executeUpdate() == 1)
+            }
     }
 
     override suspend fun receipt(
@@ -443,7 +490,9 @@ internal class PostgreSQLIdentityAdoptionRepository(
             it.setTimestamp(11, now.timestamp())
             check(it.executeUpdate() == 1)
         }
-        prepareStatement("INSERT INTO identity_adoption_reservations(target_did, operation_id, account_id) VALUES (?, ?, ?)").use {
+        prepareStatement(
+            "INSERT INTO identity_adoption_reservations(target_did, operation_id, account_id) VALUES (?, ?, ?)",
+        ).use {
             it.setString(1, operation.binding.targetDid)
             it.setString(2, operation.id)
             it.setObject(3, operation.binding.accountId.toJavaUUID())

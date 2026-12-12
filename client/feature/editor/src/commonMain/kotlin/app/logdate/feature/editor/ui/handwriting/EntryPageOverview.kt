@@ -1,4 +1,7 @@
-@file:OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class, androidx.compose.animation.ExperimentalAnimationApi::class)
+@file:OptIn(
+    androidx.compose.animation.ExperimentalSharedTransitionApi::class,
+    androidx.compose.animation.ExperimentalAnimationApi::class,
+)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.feature.editor.ui.handwriting
@@ -236,7 +239,14 @@ internal fun EntryPageOverview(
                         return available
                     }
                     val old = pull
-                    pull = if (pull > 0f) (pull + available.y * 0.6f).coerceAtLeast(0f) else (pull + available.y * 0.6f).coerceAtMost(0f)
+                    pull =
+                        if (pull >
+                            0f
+                        ) {
+                            (pull + available.y * 0.6f).coerceAtLeast(0f)
+                        } else {
+                            (pull + available.y * 0.6f).coerceAtMost(0f)
+                        }
                     return Offset(0f, (pull - old) / 0.6f)
                 }
 
@@ -252,14 +262,17 @@ internal fun EntryPageOverview(
                         return Offset.Zero
                     }
                     if (consumed.y != 0f) state.focusedAnchor = null
-                    if ((!scroll.canScrollBackward && available.y > 0f) || (!scroll.canScrollForward && available.y < 0f)) {
+                    if ((!scroll.canScrollBackward && available.y > 0f) ||
+                        (!scroll.canScrollForward && available.y < 0f)
+                    ) {
                         pull = limitPull(pull + available.y * 0.6f)
                         return Offset(0f, available.y)
                     }
                     return Offset.Zero
                 }
 
-                override suspend fun onPreFling(available: Velocity): Velocity = if (releasePull()) available else Velocity.Zero
+                override suspend fun onPreFling(available: Velocity): Velocity =
+                    if (releasePull()) available else Velocity.Zero
             }
         }
     val fold = rememberFoldableLayoutInfo()
@@ -282,7 +295,8 @@ internal fun EntryPageOverview(
             .testTag("study_edge_pull")
             .semantics {
                 if (uiState.expandedBlockId == null) {
-                    progressBarRangeInfo = ProgressBarRangeInfo((kotlin.math.abs(pull) / threshold).coerceIn(0f, 1f), 0f..1f)
+                    progressBarRangeInfo =
+                        ProgressBarRangeInfo((kotlin.math.abs(pull) / threshold).coerceIn(0f, 1f), 0f..1f)
                 }
             },
     ) {
@@ -333,7 +347,10 @@ internal fun EntryPageOverview(
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Column(Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+                Column(
+                    Modifier.padding(horizontal = Spacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md),
+                ) {
                     EntryBlocks(uiState, state, viewportWidthPx, viewportHeightPx, onAudioResolverReady)
                 }
                 Box(
@@ -343,14 +360,17 @@ internal fun EntryPageOverview(
                             LocalEntryChromeHeight.current + Spacing.lg + safeInsets.calculateBottomPadding(),
                         ).testTag("entry_page_creation")
                         .onGloballyPositioned {
-                            state.captureBounds = Rect(it.positionInWindow(), Size(it.size.width.toFloat(), it.size.height.toFloat()))
+                            state.captureBounds =
+                                Rect(it.positionInWindow(), Size(it.size.width.toFloat(), it.size.height.toFloat()))
                         },
                 )
             }
         }
         Presence(visible = pull > 0f && !earlierExpanded && notes.isNotEmpty(), axis = PresenceAxis.None) {
             EarlierDayHeading(
-                Modifier.padding(top = contentTop, start = 16.dp).graphicsLayer { alpha = (pull / threshold).coerceIn(0f, 1f) },
+                Modifier.padding(top = contentTop, start = 16.dp).graphicsLayer {
+                    alpha = (pull / threshold).coerceIn(0f, 1f)
+                },
             )
         }
         // The host provides continuity only for the retained editor, and never switches it on screen.
@@ -385,12 +405,15 @@ internal fun EntryPageOverview(
                             .height(LocalEntryChromeHeight.current + Spacing.lg + safeInsets.calculateBottomPadding())
                             .testTag("entry_page_creation")
                             .onGloballyPositioned {
-                                state.captureBounds = Rect(it.positionInWindow(), Size(it.size.width.toFloat(), it.size.height.toFloat()))
+                                state.captureBounds =
+                                    Rect(it.positionInWindow(), Size(it.size.width.toFloat(), it.size.height.toFloat()))
                             },
                     )
                 },
             )
-            Presence(visible = earlierExpanded, axis = PresenceAxis.None) { EarlierDayBrowser(notes, state.historyScroll) }
+            Presence(visible = earlierExpanded, axis = PresenceAxis.None) {
+                EarlierDayBrowser(notes, state.historyScroll)
+            }
         } else {
             browsing.AnimatedContent(
                 transitionSpec = {
@@ -453,7 +476,8 @@ private fun EntryBlocks(
     uiState.blocks.forEach { block ->
         key(block.id) {
             val focus = {
-                state.focusedAnchor = EntryPageScrollAnchor(block.id, state.blockPositions[block.id] ?: 88f, viewportWidth)
+                state.focusedAnchor =
+                    EntryPageScrollAnchor(block.id, state.blockPositions[block.id] ?: 88f, viewportWidth)
                 uiState.onBlockFocused(block.id)
             }
             val bounds =

@@ -24,7 +24,11 @@ internal class JournalCoverUpload(
         if (!retryCoordinator.beginAttempt(EntityType.JOURNAL, pending, errors)) return null
         val uploaded =
             tokenRefresher.withFreshToken(
-                { token -> mediaTransfer.uploadJournalCoverIfNeeded(token, item.journal) { SpaceMediaReference.parse(it) != null } },
+                { token ->
+                    mediaTransfer.uploadJournalCoverIfNeeded(token, item.journal) {
+                        SpaceMediaReference.parse(it) != null
+                    }
+                },
                 "uploadJournalCover(${item.journal.id})",
                 expectedScope = pending.scope,
             )

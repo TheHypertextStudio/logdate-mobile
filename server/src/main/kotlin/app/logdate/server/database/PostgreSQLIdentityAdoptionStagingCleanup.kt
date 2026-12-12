@@ -83,7 +83,10 @@ internal class PostgreSQLIdentityAdoptionStagingCleanup(
                 if (!rows.next() || rows.getString(1) == "COMMITTED") return null
                 val canceled = rows.getString(1) == "CANCELED"
                 if (!canceled &&
-                    (rows.getTimestamp(2).connectionInstant() >= now - 7.days || rows.getTimestamp(3).connectionInstant() > now)
+                    (
+                        rows.getTimestamp(2).connectionInstant() >= now - 7.days ||
+                            rows.getTimestamp(3).connectionInstant() > now
+                    )
                 ) {
                     return null
                 }
@@ -95,11 +98,12 @@ internal class PostgreSQLIdentityAdoptionStagingCleanup(
         id: String,
         account: java.util.UUID,
     ): Boolean =
-        prepareStatement("SELECT ($PAYLOAD_EXISTS) FROM identity_adoption_operations o WHERE o.id=? AND o.account_id=?").use {
-            it.setString(1, id)
-            it.setObject(2, account)
-            it.executeQuery().use { rows -> rows.next() && rows.getBoolean(1) }
-        }
+        prepareStatement("SELECT ($PAYLOAD_EXISTS) FROM identity_adoption_operations o WHERE o.id=? AND o.account_id=?")
+            .use {
+                it.setString(1, id)
+                it.setObject(2, account)
+                it.executeQuery().use { rows -> rows.next() && rows.getBoolean(1) }
+            }
 
     private fun Connection.deleteBatch(
         table: String,

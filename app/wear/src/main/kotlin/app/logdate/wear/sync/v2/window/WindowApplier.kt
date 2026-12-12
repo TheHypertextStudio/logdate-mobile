@@ -64,7 +64,11 @@ class WindowApplier(
     suspend fun onItem(item: WindowItem): Boolean =
         applying.withLock {
             val peer = peers.current() ?: return@withLock false
-            if (WearPaths.parseWindowItem(item.path)?.kind == RecordKind.MOMENT) return@withLock momentWindow?.onItem(item) ?: false
+            if (WearPaths.parseWindowItem(item.path)?.kind ==
+                RecordKind.MOMENT
+            ) {
+                return@withLock momentWindow?.onItem(item) ?: false
+            }
             val copy = decode(peer, item) ?: return@withLock false
             val state = members.read(peer)
             val snapshot = state.snapshotRevision ?: return@withLock false
@@ -77,15 +81,25 @@ class WindowApplier(
             val peer = peers.current() ?: return@withLock false
             val path = WearPaths.parseWindowTombstone(item.path) ?: return@withLock false
             if (path.kind == RecordKind.MOMENT) return@withLock momentWindow?.onTombstone(item) ?: false
-            if (item.sourceNodeId != peer.phoneNode || path.linkId != peer.linkId || path.kind != RecordKind.NOTE) return@withLock false
+            if (item.sourceNodeId != peer.phoneNode || path.linkId != peer.linkId ||
+                path.kind != RecordKind.NOTE
+            ) {
+                return@withLock false
+            }
             val context = item.data[WindowTombstoneDataMap.KEY_CONTEXT] ?: return@withLock false
             if ((WearJson.decode(context, WearProtocol.WINDOW_SCHEMA, PeerDeliveryContext.serializer()) as? Decoded.Supported)?.value !=
                 peer
             ) {
                 return@withLock false
             }
-            if (item.data[WindowTombstoneDataMap.KEY_REMOVED_AT]?.toLongOrNull()?.takeIf { it >= 0 } == null) return@withLock false
-            val revision = item.data[WindowTombstoneDataMap.KEY_REVISION]?.toLongOrNull()?.takeIf { it > 0 } ?: return@withLock false
+            if (item.data[WindowTombstoneDataMap.KEY_REMOVED_AT]?.toLongOrNull()?.takeIf { it >= 0 } ==
+                null
+            ) {
+                return@withLock false
+            }
+            val revision =
+                item.data[WindowTombstoneDataMap.KEY_REVISION]?.toLongOrNull()?.takeIf { it > 0 }
+                    ?: return@withLock false
             val state = members.read(peer)
             val snapshot = state.snapshotRevision ?: return@withLock false
             if (revision <= snapshot && path.id.toString() in state.expected) return@withLock false
@@ -204,7 +218,9 @@ class WindowApplier(
                         decoded.copy(
                             transcript =
                                 decoded.transcript
-                                    ?: decoded.transcription.takeIf { it.isNotBlank() }?.let { TranscriptDocument.fromPlainText(it) },
+                                    ?: decoded.transcription.takeIf { it.isNotBlank() }?.let {
+                                        TranscriptDocument.fromPlainText(it)
+                                    },
                             transcription = "",
                         )
                     } else {
@@ -217,7 +233,11 @@ class WindowApplier(
                 ) {
                     null
                 } else {
-                    Copy(note, WindowMemberRef(RecordKind.NOTE, note.uid.toString(), envelope.contentVersion, revision), envelope.reasons)
+                    Copy(
+                        note,
+                        WindowMemberRef(RecordKind.NOTE, note.uid.toString(), envelope.contentVersion, revision),
+                        envelope.reasons,
+                    )
                 }
             }
         } catch (e: IllegalArgumentException) {
@@ -237,7 +257,11 @@ class WindowApplier(
         val before = notes.getNoteById(copy.note.uid)
         val wanted = fingerprint(copy.note)
         // A matching phone echo may settle an edit to a known projection, never adopt an unknown capture.
-        if (before != null && (entry == null || (fingerprint(before) !in entry.fingerprints && fingerprint(before) != wanted))) return false
+        if (before != null &&
+            (entry == null || (fingerprint(before) !in entry.fingerprints && fingerprint(before) != wanted))
+        ) {
+            return false
+        }
         if (entry?.revision == copy.ref.revision && wanted != entry.bodyFingerprint) return false
         val intent =
             WindowProjection(
@@ -265,7 +289,13 @@ class WindowApplier(
                         peer,
                         state.copy(
                             entries =
-                                state.entries + (id to intent.copy(fingerprints = setOfNotNull(before?.let(::fingerprint), accepted))),
+                                state.entries +
+                                    (
+                                        id to
+                                            intent.copy(
+                                                fingerprints = setOfNotNull(before?.let(::fingerprint), accepted),
+                                            )
+                                    ),
                         ),
                     )
                     guard(peer, id)
@@ -313,7 +343,11 @@ class WindowApplier(
     ): Boolean {
         val state = members.read(peer)
         val entry = state.entries[id]
-        if ((entry?.revision ?: 0) > revision || (state.retired[id] ?: 0) > revision || !peers.isCurrent(peer)) return false
+        if ((entry?.revision ?: 0) > revision || (state.retired[id] ?: 0) > revision ||
+            !peers.isCurrent(peer)
+        ) {
+            return false
+        }
         members.write(peer, state.copy(retired = state.retired + (id to revision)))
         if (entry == null) return false
         if (pending(id)) return false

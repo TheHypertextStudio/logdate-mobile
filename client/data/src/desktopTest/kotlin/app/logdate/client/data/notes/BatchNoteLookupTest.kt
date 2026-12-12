@@ -63,7 +63,10 @@ class BatchNoteLookupTest {
     @Test
     fun `more notes than one query can bind are all found`() =
         runTest {
-            val notes = List(1_200) { JournalNote.Text(creationTimestamp = created, lastUpdated = created, content = "Note $it") }
+            val notes =
+                List(1_200) {
+                    JournalNote.Text(creationTimestamp = created, lastUpdated = created, content = "Note $it")
+                }
             notes.forEach { repository.create(it) }
 
             assertEquals(notes.map { it.uid }.toSet(), repository.getNotesByIds(notes.map { it.uid }.toSet()).keys)

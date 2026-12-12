@@ -27,7 +27,14 @@ internal class NativeEntryDraftMediaRecovery(
         for (draft in drafts.getDraftSnapshotsForRecovery()) {
             requireCurrent(scope)
             if (draft.recoveryNotes().any { missing(it) }) {
-                inbox.enqueueNativeMedia(TYPE, draft.id.toString(), draft.updatedAt.toEpochMilliseconds(), "entry-draft", scope)
+                inbox
+                    .enqueueNativeMedia(
+                        TYPE,
+                        draft.id.toString(),
+                        draft.updatedAt.toEpochMilliseconds(),
+                        "entry-draft",
+                        scope,
+                    )
             }
         }
         for (row in inbox.pending(TYPE, scope)) {
@@ -118,7 +125,8 @@ internal class NativeEntryDraftMediaRecovery(
     private fun EntryDraft.recoveryNotes(): List<JournalNote> =
         (notes + listOfNotNull(editBase?.original)).distinctBy { Triple(it.uid, it.type, it.mediaRefOrNull()) }
 
-    private suspend fun missing(note: JournalNote): Boolean = note.mediaRefOrNull()?.let { !transfer.originalAvailable(it) } == true
+    private suspend fun missing(note: JournalNote): Boolean =
+        note.mediaRefOrNull()?.let { !transfer.originalAvailable(it) } == true
 
     private fun requireCurrent(scope: DownloadScope) {
         if (scope != inbox.currentScope()) throw CancellationException("Draft media recovery scope changed")

@@ -4,7 +4,8 @@ import app.logdate.server.sync.BackupRecord
 import app.logdate.server.sync.MediaRecord
 import app.logdate.server.sync.SyncRepository
 
-fun SyncRepository.asLogDateCollectionsRepository(): LogDateCollectionsRepository = SyncBackedLogDateCollectionsRepository(this)
+fun SyncRepository.asLogDateCollectionsRepository(): LogDateCollectionsRepository =
+    SyncBackedLogDateCollectionsRepository(this)
 
 /**
  * Transitional compatibility adapter for tests and call sites that still seed media metadata

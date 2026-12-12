@@ -134,7 +134,9 @@ class AtprotoPasswordService(
         password: String,
     ): AtprotoPasswordCredential {
         val normalizedPassword = password.trim()
-        require(normalizedPassword.length >= MIN_PASSWORD_LENGTH) { "Password must be at least $MIN_PASSWORD_LENGTH characters" }
+        require(normalizedPassword.length >= MIN_PASSWORD_LENGTH) {
+            "Password must be at least $MIN_PASSWORD_LENGTH characters"
+        }
         val salt = ByteArray(SALT_BYTES).also(secureRandom::nextBytes)
         val now = clock.now().toEpochMilliseconds()
         return repository.save(
@@ -363,7 +365,9 @@ class AtprotoSessionTokenService(
                         StandardCharsets.UTF_8,
                     ),
                 )
-            if (claims.type != expectedType || claims.iss != issuer || claims.aud != audience || claims.exp <= clock.now().epochSeconds) {
+            if (claims.type != expectedType || claims.iss != issuer || claims.aud != audience ||
+                claims.exp <= clock.now().epochSeconds
+            ) {
                 return null
             }
             ValidatedAtprotoSessionToken(
@@ -457,7 +461,8 @@ class AtprotoPdsSessionService(
         val match = store.match(identifier, password) ?: return null
         val account = accountRepository.findById(match.accountId) ?: return null
         if (account.did != match.did) return null
-        val issued = sessionTokenService.createAppPasswordSession(account, match.passwordId, store::startSession) ?: return null
+        val issued =
+            sessionTokenService.createAppPasswordSession(account, match.passwordId, store::startSession) ?: return null
         return buildSessionResponse(account, issued)
     }
 
@@ -477,7 +482,9 @@ class AtprotoPdsSessionService(
             val issued =
                 sessionTokenService.refreshSession(refreshJwt, accountRepository, identityService)
                     ?: throw IllegalArgumentException("InvalidToken")
-            val account = accountRepository.findById(Uuid.parse(issued.accessSubject)) ?: throw IllegalArgumentException("InvalidToken")
+            val account =
+                accountRepository.findById(Uuid.parse(issued.accessSubject))
+                    ?: throw IllegalArgumentException("InvalidToken")
             buildSessionResponse(account, issued)
         }
 

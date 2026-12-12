@@ -145,7 +145,9 @@ class PostgreSQLHostedPlcOperationRepository : HostedPlcOperationRepository {
         }
 
     override suspend fun hasPublicationAttempt(did: String): Boolean =
-        transaction { IdentityPublicationAttemptsTable.selectAll().where { IdentityPublicationAttemptsTable.did eq did }.any() }
+        transaction {
+            IdentityPublicationAttemptsTable.selectAll().where { IdentityPublicationAttemptsTable.did eq did }.any()
+        }
 
     private fun guardStoredOperation(
         operationId: Uuid,
@@ -169,7 +171,11 @@ class PostgreSQLHostedPlcOperationRepository : HostedPlcOperationRepository {
     }
 
     private fun recordOperationAttempt(operationId: Uuid) {
-        val row = HostedPlcOperationsTable.selectAll().where { HostedPlcOperationsTable.id eq operationId.toJavaUUID() }.single()
+        val row =
+            HostedPlcOperationsTable
+                .selectAll()
+                .where { HostedPlcOperationsTable.id eq operationId.toJavaUUID() }
+                .single()
         recordAttempt(row[HostedPlcOperationsTable.did])
     }
 

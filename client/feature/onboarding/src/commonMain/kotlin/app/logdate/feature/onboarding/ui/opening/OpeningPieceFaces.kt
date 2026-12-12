@@ -125,11 +125,31 @@ private fun PieceTone.ink(): Color =
 @Composable
 internal fun OpeningPiece.paper(): Color =
     when (val content = content) {
-        is StampContent -> content.tone.paper()
-        is PrintContent -> if (content.frame == PrintFrame.Bare) MaterialTheme.colorScheme.surfaceContainerHigh else PieceTone.Paper.paper()
-        is NoteContent -> content.tone.paper()
-        is VoiceContent -> content.tone.paper()
-        is SketchContent -> content.tone.paper()
+        is StampContent -> {
+            content.tone.paper()
+        }
+
+        is PrintContent -> {
+            if (content.frame ==
+                PrintFrame.Bare
+            ) {
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            } else {
+                PieceTone.Paper.paper()
+            }
+        }
+
+        is NoteContent -> {
+            content.tone.paper()
+        }
+
+        is VoiceContent -> {
+            content.tone.paper()
+        }
+
+        is SketchContent -> {
+            content.tone.paper()
+        }
     }
 
 /** What is on a piece. [today] is the real date, which is the date on the table. */
@@ -189,7 +209,10 @@ private fun PrintFace(
             PrintFrame.Instant -> {
                 Column(Modifier.fillMaxSize().padding(start = 8.dp, top = 8.dp, end = 8.dp)) {
                     Picture(shown.photo, Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(3.dp)))
-                    Box(Modifier.fillMaxWidth().height(30.dp).padding(horizontal = 2.dp), contentAlignment = Alignment.CenterStart) {
+                    Box(
+                        Modifier.fillMaxWidth().height(30.dp).padding(horizontal = 2.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
                         Text(
                             time.orEmpty(),
                             style = MaterialTheme.typography.labelSmall,
@@ -206,7 +229,11 @@ private fun PrintFace(
             PrintFrame.Bare -> {
                 Box(Modifier.fillMaxSize()) {
                     Picture(shown.photo, Modifier.fillMaxSize())
-                    Presence(value = shown.clip, modifier = Modifier.align(Alignment.BottomStart), axis = PresenceAxis.None) { clip ->
+                    Presence(
+                        value = shown.clip,
+                        modifier = Modifier.align(Alignment.BottomStart),
+                        axis = PresenceAxis.None,
+                    ) { clip ->
                         ClipBadge(clip, Modifier.padding(8.dp))
                     }
                 }
@@ -222,12 +249,18 @@ private fun ClipBadge(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier.background(Color.Black.copy(alpha = 0.5f), CircleShape).padding(start = 7.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
+        modifier
+            .background(Color.Black.copy(alpha = 0.5f), CircleShape)
+            .padding(start = 7.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Canvas(Modifier.size(9.dp)) { drawPath(playArrow(center, size.minDimension / 2f), Color.White) }
-        Text(length, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = Color.White)
+        Text(
+            length,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = Color.White,
+        )
     }
 }
 
@@ -257,11 +290,29 @@ private fun Picture(
         val regionLeft = if (quarter == null) 0 else quarter.first * regionWidth
         val regionTop = if (quarter == null) 0 else quarter.second * regionHeight
         val wanted = size.width / size.height
-        val cropWidth = if (regionWidth.toFloat() / regionHeight > wanted) (regionHeight * wanted).roundToInt() else regionWidth
-        val cropHeight = if (regionWidth.toFloat() / regionHeight > wanted) regionHeight else (regionWidth / wanted).roundToInt()
+        val cropWidth =
+            if (regionWidth.toFloat() / regionHeight >
+                wanted
+            ) {
+                (regionHeight * wanted).roundToInt()
+            } else {
+                regionWidth
+            }
+        val cropHeight =
+            if (regionWidth.toFloat() / regionHeight >
+                wanted
+            ) {
+                regionHeight
+            } else {
+                (regionWidth / wanted).roundToInt()
+            }
         drawImage(
             image = image,
-            srcOffset = IntOffset(regionLeft + (regionWidth - cropWidth) / 2, regionTop + (regionHeight - cropHeight) / 2),
+            srcOffset =
+                IntOffset(
+                    regionLeft + (regionWidth - cropWidth) / 2,
+                    regionTop + (regionHeight - cropHeight) / 2,
+                ),
             srcSize = IntSize(cropWidth, cropHeight),
             dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
             filterQuality = FilterQuality.Medium,
@@ -336,7 +387,11 @@ private fun NoteFace(
 
             NoteLayout.Square -> {
                 Box(Modifier.fillMaxSize().padding(14.dp), contentAlignment = Alignment.CenterStart) {
-                    Text(content.text.words(), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = ink)
+                    Text(
+                        content.text.words(),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = ink,
+                    )
                 }
             }
 
@@ -346,7 +401,11 @@ private fun NoteFace(
                     verticalArrangement = PresenceArrangement.spacedBy(3.dp, Alignment.CenterVertically),
                 ) {
                     Presence(value = time) { shownTime ->
-                        Text(shownTime, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            shownTime,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     Text(content.text.words(), style = MaterialTheme.typography.bodyMedium, color = ink)
                 }
@@ -380,7 +439,9 @@ private fun VoiceFace(
             Canvas(Modifier.size(28.dp)) {
                 drawCircle(accent)
                 drawPath(playArrow(center, 5.dp.toPx()), onAccent.copy(alpha = 1f - pauseShown))
-                pauseBars(center, 5.dp.toPx()).forEach { bar -> drawRect(onAccent.copy(alpha = pauseShown), bar.topLeft, bar.size) }
+                pauseBars(center, 5.dp.toPx()).forEach { bar ->
+                    drawRect(onAccent.copy(alpha = pauseShown), bar.topLeft, bar.size)
+                }
             }
             Canvas(Modifier.weight(1f).height(22.dp)) {
                 val heard = if (isPlaying) voice.progress else 0f
@@ -414,7 +475,14 @@ private fun VoiceFace(
 /** A drawing made with a finger or a pen: one unbroken line, a little uneven, the way a hand draws. */
 @Composable
 private fun SketchFace(content: SketchContent) {
-    val ink = if (content.drawing == SceneSketch.Heart) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
+    val ink =
+        if (content.drawing ==
+            SceneSketch.Heart
+        ) {
+            MaterialTheme.colorScheme.tertiary
+        } else {
+            MaterialTheme.colorScheme.primary
+        }
     Canvas(Modifier.fillMaxSize().padding(14.dp)) {
         val pen = Stroke(width = size.minDimension * 0.07f, cap = StrokeCap.Round, join = StrokeJoin.Round)
         when (content.drawing) {
@@ -463,7 +531,15 @@ private fun SketchFace(content: SketchContent) {
             SceneSketch.Sun -> {
                 val centre = Offset(size.width * 0.5f, size.height * 0.52f)
                 val reach = size.minDimension
-                drawArc(ink, 18f, 336f, false, centre - Offset(reach * 0.2f, reach * 0.2f), Size(reach * 0.4f, reach * 0.4f), style = pen)
+                drawArc(
+                    ink,
+                    18f,
+                    336f,
+                    false,
+                    centre - Offset(reach * 0.2f, reach * 0.2f),
+                    Size(reach * 0.4f, reach * 0.4f),
+                    style = pen,
+                )
                 repeat(8) { ray ->
                     val turn = (ray * 45f + 8f) * (PI.toFloat() / 180f)
                     val far = reach * if (ray % 2 == 0) 0.47f else 0.41f

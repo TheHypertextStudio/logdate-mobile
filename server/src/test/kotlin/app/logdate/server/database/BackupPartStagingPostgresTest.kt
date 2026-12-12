@@ -34,12 +34,15 @@ class BackupPartStagingPostgresTest {
             val request = part()
             val path = storage.plannedPath(request)
 
-            val staged = LegacyObjectUploads(uploads).stagePart(owner.toJavaUUID(), 0, path) { storage.putBlob(request) == path }
+            val staged =
+                LegacyObjectUploads(uploads).stagePart(owner.toJavaUUID(), 0, path) { storage.putBlob(request) == path }
 
             assertTrue(staged)
             assertEquals(IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.MUTATION_PENDING), fence())
             assertEquals(listOf("STORED"), phases(path))
-            LegacyObjectUploads(uploads).discardParts(owner.toJavaUUID(), listOf(path)) { storage.deleteLegacyObject(it) }
+            LegacyObjectUploads(uploads).discardParts(owner.toJavaUUID(), listOf(path)) {
+                storage.deleteLegacyObject(it)
+            }
             assertNull(storage.getBlob(path))
             assertEquals(listOf("RETIRED"), phases(path))
             assertIs<IdentityAdoptionOutcome.Accepted<*>>(fence())
@@ -55,7 +58,9 @@ class BackupPartStagingPostgresTest {
             uploads.stored(ticket)
             assertTrue(uploads.cleanup(ticket) { true })
 
-            assertFailsWith<IdentityWriteRefusedException> { uploads.stagePart(IdentityWriteExpectation(owner, 0), path) }
+            assertFailsWith<IdentityWriteRefusedException> {
+                uploads.stagePart(IdentityWriteExpectation(owner, 0), path)
+            }
         }
 
     @Test fun aPartSentAgainReopensItsTicketAndRestartsItsExpiry() =
@@ -91,7 +96,10 @@ class BackupPartStagingPostgresTest {
             uploads.stored(ticket)
 
             clock.time += 3.minutes
-            assertTrue(uploads.pendingCleanup().isEmpty(), "A part outlives the attachment grace of a one-request upload")
+            assertTrue(
+                uploads.pendingCleanup().isEmpty(),
+                "A part outlives the attachment grace of a one-request upload",
+            )
             clock.time += 24.hours
             val restarted = PostgreSQLObjectUploads(clock = clock)
             assertEquals(listOf(ticket.id), restarted.pendingCleanup().map { it.id })
@@ -124,16 +132,33 @@ class BackupPartStagingPostgresTest {
             val backupPath = storage.plannedPath(part())
             uploads.begin(IdentityWriteExpectation(owner, 0), null, backupPath, ObjectUploadKind.BACKUP)
 
-            assertFailsWith<IdentityWriteRefusedException> { uploads.stagePart(IdentityWriteExpectation(owner, 1), partPath) }
-            assertFailsWith<IdentityWriteRefusedException> { uploads.stagePart(IdentityWriteExpectation(owner, 0), backupPath) }
+            assertFailsWith<IdentityWriteRefusedException> {
+                uploads.stagePart(IdentityWriteExpectation(owner, 1), partPath)
+            }
+            assertFailsWith<IdentityWriteRefusedException> {
+                uploads.stagePart(IdentityWriteExpectation(owner, 0), backupPath)
+            }
             assertNull(uploads.stagedPart(Uuid.random().toJavaUUID(), partPath))
             assertFailsWith<IdentityLifecycleConflictException> {
-                uploads.begin(IdentityWriteExpectation(owner, 0), null, storage.plannedPath(part()), ObjectUploadKind.BACKUP_PART)
+                uploads
+                    .begin(
+                        IdentityWriteExpectation(owner, 0),
+                        null,
+                        storage.plannedPath(part()),
+                        ObjectUploadKind.BACKUP_PART,
+                    )
             }
         }
 
     private suspend fun IdentityAdoptionAuthorizedFixture.fence() =
-        operations.transition(operation.binding.accountId, operation.id, operation.revision, IdentityAdoptionPhase.FENCED, clock.now())
+        operations
+            .transition(
+                operation.binding.accountId,
+                operation.id,
+                operation.revision,
+                IdentityAdoptionPhase.FENCED,
+                clock.now(),
+            )
 
     private fun IdentityAdoptionAuthorizedFixture.phases(path: String): List<String> =
         source.connection.use { connection ->

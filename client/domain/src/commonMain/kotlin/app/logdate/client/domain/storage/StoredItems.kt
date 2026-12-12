@@ -63,7 +63,14 @@ class ObserveStoredItemsUseCase(
             }
 
             this is JournalNote.Video && kind == StoredKind.Videos -> {
-                StoredItem(uid, kind, mediaSizes.sizeOf(mediaRef), creationTimestamp, mediaRef = mediaRef, durationMs = durationMs)
+                StoredItem(
+                    uid,
+                    kind,
+                    mediaSizes.sizeOf(mediaRef),
+                    creationTimestamp,
+                    mediaRef = mediaRef,
+                    durationMs = durationMs,
+                )
             }
 
             this is JournalNote.Audio && kind == StoredKind.Recordings -> {
@@ -79,7 +86,13 @@ class ObserveStoredItemsUseCase(
             }
 
             this is JournalNote.Text && kind == StoredKind.WrittenEntries -> {
-                StoredItem(uid, kind, content.encodeToByteArray().size.toLong(), creationTimestamp, text = content.excerpt())
+                StoredItem(
+                    uid,
+                    kind,
+                    content.encodeToByteArray().size.toLong(),
+                    creationTimestamp,
+                    text = content.excerpt(),
+                )
             }
 
             else -> {

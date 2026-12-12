@@ -54,17 +54,26 @@ class BlueskySignInServiceTest {
     fun `callbacks without a live originating app request cannot produce a handoff`() =
         runBlocking<Unit> {
             provider.result = VerifiedBlueskyCallback(did, null)
-            assertEquals(BlueskySignInFailureKind.EXPIRED, assertFailsWith<BlueskySignInFailure> { service.callback(emptyMap()) }.kind)
+            assertEquals(
+                BlueskySignInFailureKind.EXPIRED,
+                assertFailsWith<BlueskySignInFailure> { service.callback(emptyMap()) }.kind,
+            )
             provider.result = VerifiedBlueskyCallback(did, "a".repeat(43))
             attempts.canComplete = false
-            assertEquals(BlueskySignInFailureKind.EXPIRED, assertFailsWith<BlueskySignInFailure> { service.callback(emptyMap()) }.kind)
+            assertEquals(
+                BlueskySignInFailureKind.EXPIRED,
+                assertFailsWith<BlueskySignInFailure> { service.callback(emptyMap()) }.kind,
+            )
         }
 
     @Test
     fun `provider errors never expose their secrets and cancellation is preserved`() =
         runBlocking<Unit> {
             provider.failure = IllegalArgumentException("secret-provider-token")
-            for (action in listOf<suspend () -> Unit>({ service.start(handle, challenge) }, { service.callback(emptyMap()) })) {
+            for (action in listOf<suspend () -> Unit>(
+                { service.start(handle, challenge) },
+                { service.callback(emptyMap()) },
+            )) {
                 val error = assertFailsWith<BlueskySignInFailure> { action() }
                 assertEquals(BlueskySignInFailureKind.UNAVAILABLE, error.kind)
                 assertFalse(error.toString().contains("secret-provider-token"))

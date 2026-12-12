@@ -259,7 +259,8 @@ class WebAuthnPasskeyService(
     suspend fun verifyAuthentication(
         challenge: String,
         authenticationResponse: PasskeyAuthenticationResponse,
-    ): AuthenticationResult = verifyAuthentication(challenge, authenticationResponse, AUTHENTICATION_TYPE, expectedBinding = null)
+    ): AuthenticationResult =
+        verifyAuthentication(challenge, authenticationResponse, AUTHENTICATION_TYPE, expectedBinding = null)
 
     /**
      * Issues a challenge that only [verifyBoundAuthentication] with the same [purpose] and
@@ -270,7 +271,9 @@ class WebAuthnPasskeyService(
         purpose: String,
         binding: Uuid,
     ): PasskeyAuthenticationOptions {
-        require(purpose != AUTHENTICATION_TYPE && purpose != REGISTRATION_TYPE) { "A bound challenge needs its own purpose" }
+        require(purpose != AUTHENTICATION_TYPE && purpose != REGISTRATION_TYPE) {
+            "A bound challenge needs its own purpose"
+        }
         return PasskeyAuthenticationOptions(
             challenge = challengeStore.issue(binding, purpose),
             rpId = relyingPartyId,
@@ -308,7 +311,8 @@ class WebAuthnPasskeyService(
     suspend fun redeemStepUpGrant(
         userId: Uuid,
         grant: String,
-    ): Boolean = challengeStore.consume(challenge = grant, expectedType = STEP_UP_GRANT_PURPOSE, expectedUserId = userId) != null
+    ): Boolean =
+        challengeStore.consume(challenge = grant, expectedType = STEP_UP_GRANT_PURPOSE, expectedUserId = userId) != null
 
     /**
      * Verifies a step-up from [generateStepUpOptions]: the challenge must have been issued to
@@ -591,9 +595,11 @@ class WebAuthnPasskeyService(
             ?: (normalized?.takeIf { it != credentialId }?.let { passkeyRepository.getPasskeyByCredentialId(it) })
     }
 
-    private fun decodeBase64Url(value: String): ByteArray? = runCatching { Base64.getUrlDecoder().decode(value) }.getOrNull()
+    private fun decodeBase64Url(value: String): ByteArray? =
+        runCatching { Base64.getUrlDecoder().decode(value) }.getOrNull()
 
-    private fun encodeBase64Url(value: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(value)
+    private fun encodeBase64Url(value: ByteArray): String =
+        Base64.getUrlEncoder().withoutPadding().encodeToString(value)
 
     private fun normalizeCredentialId(value: String): String? = decodeBase64Url(value)?.let { encodeBase64Url(it) }
 }

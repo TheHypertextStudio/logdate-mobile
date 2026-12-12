@@ -16,9 +16,15 @@ class LexiconPackageLayoutTest {
 
     @Test
     fun `a namespace layout puts each document in the package of its NSID namespace`() {
-        assertEquals("com.example.models.app.logdate.journal", layout.packageFor(Nsid.require("app.logdate.journal.entry")))
+        assertEquals(
+            "com.example.models.app.logdate.journal",
+            layout.packageFor(Nsid.require("app.logdate.journal.entry")),
+        )
         assertEquals("com.example.models.app.logdate", layout.packageFor(Nsid.require("app.logdate.defs")))
-        assertEquals("com.example.flat", LexiconPackageLayout.flat("com.example.flat").packageFor(Nsid.require("app.logdate.defs")))
+        assertEquals(
+            "com.example.flat",
+            LexiconPackageLayout.flat("com.example.flat").packageFor(Nsid.require("app.logdate.defs")),
+        )
     }
 
     @Test
@@ -35,7 +41,10 @@ class LexiconPackageLayoutTest {
         val generated = LexiconCodegen.generate(entry, layout)
 
         assertTrue(
-            generated.startsWith("@file:OptIn(ExperimentalSerializationApi::class)\n\npackage com.example.models.app.logdate.journal\n"),
+            generated
+                .startsWith(
+                    "@file:OptIn(ExperimentalSerializationApi::class)\n\npackage com.example.models.app.logdate.journal\n",
+                ),
         )
         assertTrue(generated.contains("val location: com.example.models.app.logdate.DefsLocation? = null,"))
         assertTrue(generated.contains("val value: com.example.models.app.logdate.journal.EntryTextBlock,"))
@@ -47,11 +56,16 @@ class LexiconPackageLayoutTest {
     fun `the record index lists every record type with its serializer`() {
         val documents = listOf(LexiconParser.parse(entryLexicon), LexiconParser.parse(defsLexicon))
 
-        val index = LexiconCodegen.generateRecordIndex(documents, layout, packageName = "com.example.models", objectName = "Records")
+        val index =
+            LexiconCodegen
+                .generateRecordIndex(documents, layout, packageName = "com.example.models", objectName = "Records")
 
         assertTrue(index.contains("package com.example.models\n"))
         assertTrue(index.contains("public object Records {"))
-        assertTrue(index.contains("\"app.logdate.journal.entry\" to com.example.models.app.logdate.journal.Entry.serializer(),"))
+        assertTrue(
+            index
+                .contains("\"app.logdate.journal.entry\" to com.example.models.app.logdate.journal.Entry.serializer(),"),
+        )
         assertFalse(index.contains("app.logdate.defs\" to"), "defs has no record")
     }
 

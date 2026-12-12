@@ -38,7 +38,8 @@ class CloudBetaEnrolmentPostgresTest {
             }
         }
 
-    private fun account(name: String) = Account(id = Uuid.random(), username = name, displayName = name, createdAt = Clock.System.now())
+    private fun account(name: String) =
+        Account(id = Uuid.random(), username = name, displayName = name, createdAt = Clock.System.now())
 
     @Test
     fun `an account created during the beta has the base plan at no charge however it was created`() =
@@ -73,7 +74,8 @@ class CloudBetaEnrolmentPostgresTest {
     @Test
     fun `an account created after plans go on sale has no plan, and an earlier member keeps theirs`() =
         onPostgres { database ->
-            val member = account("member").also { PostgreSQLAccountRepository(newAccountsJoinCloudBeta = true).create(it) }
+            val member =
+                account("member").also { PostgreSQLAccountRepository(newAccountsJoinCloudBeta = true).create(it) }
             val afterLaunch = PostgreSQLAccountRepository(newAccountsJoinCloudBeta = false)
             val newcomer = account("newcomer").also { afterLaunch.create(it) }
             // The member signs in again after launch; saving their account must not drop the membership.

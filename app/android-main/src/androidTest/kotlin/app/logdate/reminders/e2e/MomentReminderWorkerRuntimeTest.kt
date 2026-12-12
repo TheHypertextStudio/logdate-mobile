@@ -118,7 +118,8 @@ class MomentReminderWorkerRuntimeTest {
     @Test fun signalWorkerPropagatesCancellation(): Unit =
         runBlocking {
             withFlag(true) {
-                val source = PhoneReminderSnapshotSource { throw CancellationException("Interrupted signal evaluation") }
+                val source =
+                    PhoneReminderSnapshotSource { throw CancellationException("Interrupted signal evaluation") }
                 assertFailsWith<CancellationException> { worker(koin.get { parametersOf(source) }).doWork() }
             }
         }
@@ -185,13 +186,19 @@ class MomentReminderWorkerRuntimeTest {
                     }
                     assertEquals(1, posted.get())
                     withTimeout(5_000) {
-                        while (manager.activeNotifications.none { it.tag == "logdate.reminder" && it.id == 4005 }) delay(25)
+                        while (manager.activeNotifications.none { it.tag == "logdate.reminder" && it.id == 4005 }) {
+                            delay(
+                                25,
+                            )
+                        }
                     }
                     assertFalse(DeviceReminderBudget(storage).available(day))
                 }
             } finally {
                 manager.cancel("logdate.reminder", 4005)
-                previous.forEach { (key, value) -> if (value == null) storage.remove(key) else storage.putString(key, value) }
+                previous.forEach { (key, value) ->
+                    if (value == null) storage.remove(key) else storage.putString(key, value)
+                }
             }
         }
 }

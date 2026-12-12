@@ -49,7 +49,13 @@ class OAuthRuntimeStatePurgeTest {
                     codeChallengeMethod = "S256",
                     state = null,
                     loginHint = null,
-                    dpopProof = createDpopProof(keyPair, "POST", "https://logdate.app/oauth/par", iat = clock.now().epochSeconds),
+                    dpopProof =
+                        createDpopProof(
+                            keyPair,
+                            "POST",
+                            "https://logdate.app/oauth/par",
+                            iat = clock.now().epochSeconds,
+                        ),
                     htu = "https://logdate.app/oauth/par",
                 )
 
@@ -87,7 +93,12 @@ class OAuthRuntimeStatePurgeTest {
                     state = null,
                     loginHint = null,
                     dpopProof =
-                        createDpopProof(generateP256KeyPair(), "POST", "https://logdate.app/oauth/par", iat = clock.now().epochSeconds),
+                        createDpopProof(
+                            generateP256KeyPair(),
+                            "POST",
+                            "https://logdate.app/oauth/par",
+                            iat = clock.now().epochSeconds,
+                        ),
                     htu = "https://logdate.app/oauth/par",
                 )
 
@@ -109,7 +120,12 @@ class OAuthRuntimeStatePurgeTest {
         return OAuthAuthorizationService(
             clientMetadataResolver = OAuthClientMetadataResolver(httpClient = HttpClient(engine), clock = clock),
             dpopVerifier = OAuthDpopVerifier(clock = clock),
-            accessTokenService = OAuthAccessTokenService(OAuthConfig(issuer = "https://logdate.app"), OAuthKeyService(), clock),
+            accessTokenService =
+                OAuthAccessTokenService(
+                    OAuthConfig(issuer = "https://logdate.app"),
+                    OAuthKeyService(),
+                    clock,
+                ),
             nonceService = OAuthNonceService(clock = clock),
             authorizationServerIssuer = "https://logdate.app",
             runtimeStateRepository = repository,

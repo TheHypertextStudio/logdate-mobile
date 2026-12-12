@@ -135,7 +135,8 @@ class OfflineFirstJournalNotesRepository(
     override val allNotesObserved: Flow<List<JournalNote>>
         get() = queries.allNotesObserved
 
-    override fun observeNotesInJournal(journalId: Uuid): Flow<List<JournalNote>> = queries.observeNotesInJournal(journalId)
+    override fun observeNotesInJournal(journalId: Uuid): Flow<List<JournalNote>> =
+        queries.observeNotesInJournal(journalId)
 
     override suspend fun getAllJournalNoteLinks(): List<Pair<Uuid, Uuid>> = queries.getAllJournalNoteLinks()
 
@@ -157,7 +158,8 @@ class OfflineFirstJournalNotesRepository(
 
     override fun observeRecentNotes(limit: Int): Flow<List<JournalNote>> = queries.observeRecentNotes(limit)
 
-    override fun observeRecentAudioNotes(limit: Int): Flow<List<JournalNote.Audio>> = queries.observeRecentAudioNotes(limit)
+    override fun observeRecentAudioNotes(limit: Int): Flow<List<JournalNote.Audio>> =
+        queries.observeRecentAudioNotes(limit)
 
     override fun observeNotesForDay(day: LocalDate): Flow<List<JournalNote>> = queries.observeNotesForDay(day)
 
@@ -175,7 +177,8 @@ class OfflineFirstJournalNotesRepository(
     override suspend fun notesReferencingMediaPaths(paths: Set<String>): Set<String> {
         if (paths.isEmpty()) return emptySet()
         return try {
-            val protected = retainedMedia() + journalRepository.allJournalsObserved.first().mapNotNull { it.coverImageUri }
+            val protected =
+                retainedMedia() + journalRepository.allJournalsObserved.first().mapNotNull { it.coverImageUri }
             val referenced =
                 (queries.allNotesObserved.first().mapNotNull(JournalNote::mediaRefOrNull) + protected)
                     .flatMap { mediaReferences.spellingsOf(it) }
@@ -351,7 +354,11 @@ class OfflineFirstJournalNotesRepository(
                     mediaCaptionDao.deleteCaption(noteId)
                     affectedJournals.forEach { journalId ->
                         val key = AssociationPendingKey(journalId, noteId).toPendingId()
-                        if (scope != null) recoveryReceipts.recordLocalDeletion(scope, LocalDeletionType.ASSOCIATION, key)
+                        if (scope !=
+                            null
+                        ) {
+                            recoveryReceipts.recordLocalDeletion(scope, LocalDeletionType.ASSOCIATION, key)
+                        }
                         syncMetadataService.enqueuePending(key, EntityType.ASSOCIATION, PendingOperation.DELETE)
                     }
                     journalContentDao.removeContentFromAllJournals(noteId)
@@ -412,7 +419,11 @@ class OfflineFirstJournalNotesRepository(
                 if (journalRepository.resolveJournalId(journalId) != journalId) return@withTransaction false
                 val capturedScope = currentRecoveryScope()
                 val key = AssociationPendingKey(journalId, noteId).toPendingId()
-                if (capturedScope != null) recoveryReceipts.recordLocalDeletion(capturedScope, LocalDeletionType.ASSOCIATION, key)
+                if (capturedScope !=
+                    null
+                ) {
+                    recoveryReceipts.recordLocalDeletion(capturedScope, LocalDeletionType.ASSOCIATION, key)
+                }
                 journalContentDao.removeContentFromJournal(journalId, noteId)
                 syncMetadataService.enqueuePending(key, EntityType.ASSOCIATION, PendingOperation.DELETE)
                 check(currentRecoveryScope() == capturedScope) { "Membership deletion account changed" }
@@ -445,7 +456,11 @@ class OfflineFirstJournalNotesRepository(
 
     private suspend fun indexAvailableRecoveryMedia(note: JournalNote) {
         val reference = note.mediaRefOrNull() ?: return
-        if (mediaManager?.exists(reference) == true) mediaIndexer.indexPendingMediaIfNeeded(mediaIndexer.buildPendingMediaIndex(note))
+        if (mediaManager?.exists(reference) ==
+            true
+        ) {
+            mediaIndexer.indexPendingMediaIfNeeded(mediaIndexer.buildPendingMediaIndex(note))
+        }
     }
 
     override suspend fun getNoteRecoveryScope() = currentRecoveryScope()
@@ -463,7 +478,8 @@ class OfflineFirstJournalNotesRepository(
         replacement: JournalNote,
         scope: app.logdate.client.repository.journals.JournalMergeScope?,
         recoveryId: String?,
-    ): Boolean = recovery.compareAndSet(expected, replacement, scope, recoveryId, retainedSource = true, sourceId = sourceId)
+    ): Boolean =
+        recovery.compareAndSet(expected, replacement, scope, recoveryId, retainedSource = true, sourceId = sourceId)
 
     override suspend fun createFromSync(note: JournalNote) = recovery.createFromSync(note)
 
@@ -491,7 +507,10 @@ class OfflineFirstJournalNotesRepository(
         noteId: Uuid,
         mediaRef: String,
         durationMs: Long,
-    ): Boolean = mediaMetadata.fillAudioDuration(noteId, mediaRef, durationMs).also { changed -> if (changed) triggerContentSync() }
+    ): Boolean =
+        mediaMetadata.fillAudioDuration(noteId, mediaRef, durationMs).also { changed ->
+            if (changed) triggerContentSync()
+        }
 
     override suspend fun updateMediaRef(
         noteId: Uuid,

@@ -36,7 +36,8 @@ class CreateCollisionTest {
     fun `a record another device created at this version settles against the server's`() {
         assertEquals(
             CollisionOutcome.Settle(9),
-            CreateCollisionResolver.resolve(CreateCollision.CreatedElsewhere(5), localContentVersion = 5, server = ContentState.Present(9)),
+            CreateCollisionResolver
+                .resolve(CreateCollision.CreatedElsewhere(5), localContentVersion = 5, server = ContentState.Present(9)),
         )
     }
 
@@ -44,7 +45,8 @@ class CreateCollisionTest {
     fun `an edit made here after the other device's copy goes up as an edit`() {
         assertEquals(
             CollisionOutcome.RebaseAsUpdate(9),
-            CreateCollisionResolver.resolve(CreateCollision.CreatedElsewhere(5), localContentVersion = 6, server = ContentState.Present(9)),
+            CreateCollisionResolver
+                .resolve(CreateCollision.CreatedElsewhere(5), localContentVersion = 6, server = ContentState.Present(9)),
         )
     }
 
@@ -52,7 +54,8 @@ class CreateCollisionTest {
     fun `a record no other device made stays an ordinary failure`() {
         assertEquals(
             CollisionOutcome.Retry,
-            CreateCollisionResolver.resolve(CreateCollision.Unexpected, localContentVersion = 5, server = ContentState.Present(9)),
+            CreateCollisionResolver
+                .resolve(CreateCollision.Unexpected, localContentVersion = 5, server = ContentState.Present(9)),
         )
     }
 
@@ -62,14 +65,18 @@ class CreateCollisionTest {
 
         assertEquals(CollisionOutcome.Retry, CreateCollisionResolver.resolve(elsewhere, 5, ContentState.Absent))
         val deleted = ContentState.Deleted(Instant.fromEpochMilliseconds(1))
-        assertEquals(CollisionOutcome.Deleted(deleted.deletedAt), CreateCollisionResolver.resolve(elsewhere, 5, deleted))
+        assertEquals(
+            CollisionOutcome.Deleted(deleted.deletedAt),
+            CreateCollisionResolver.resolve(elsewhere, 5, deleted),
+        )
     }
 
     @Test
     fun `a phone upload the watch already made settles without a second version`() =
         runTest {
             val fixture = collidingNote()
-            val manager = fixture.manager(CreateCollisionPolicy { _, _ -> CreateCollision.CreatedElsewhere(fixture.version) })
+            val manager =
+                fixture.manager(CreateCollisionPolicy { _, _ -> CreateCollision.CreatedElsewhere(fixture.version) })
 
             val result = manager.uploadPendingChanges()
 
@@ -86,7 +93,8 @@ class CreateCollisionTest {
     fun `a phone edit newer than the watch's upload goes up as one edit`() =
         runTest {
             val fixture = collidingNote()
-            val manager = fixture.manager(CreateCollisionPolicy { _, _ -> CreateCollision.CreatedElsewhere(fixture.version - 1) })
+            val manager =
+                fixture.manager(CreateCollisionPolicy { _, _ -> CreateCollision.CreatedElsewhere(fixture.version - 1) })
 
             val first = manager.uploadPendingChanges()
 
@@ -129,9 +137,11 @@ class CreateCollisionTest {
     fun `when the server's copy cannot be read the create stays queued`() =
         runTest {
             val fixture = collidingNote()
-            fixture.api.contentStateResponse = Result.failure(CloudApiException("NETWORK_ERROR", "Failed to read content state"))
+            fixture.api.contentStateResponse =
+                Result.failure(CloudApiException("NETWORK_ERROR", "Failed to read content state"))
 
-            val manager = fixture.manager(CreateCollisionPolicy { _, _ -> CreateCollision.CreatedElsewhere(fixture.version) })
+            val manager =
+                fixture.manager(CreateCollisionPolicy { _, _ -> CreateCollision.CreatedElsewhere(fixture.version) })
 
             val result = manager.uploadPendingChanges()
 
@@ -252,7 +262,8 @@ class CreateCollisionTest {
         runTest {
             val fixture = collidingNote()
             fixture.api.contentStateResponse = Result.failure(CancellationException("cancelled HEAD"))
-            val manager = fixture.manager(CreateCollisionPolicy { _, _ -> CreateCollision.CreatedElsewhere(fixture.version) })
+            val manager =
+                fixture.manager(CreateCollisionPolicy { _, _ -> CreateCollision.CreatedElsewhere(fixture.version) })
             assertFailsWith<CancellationException> { manager.uploadPendingChanges() }
             assertEquals(
                 PendingOperation.CREATE,
@@ -272,7 +283,8 @@ class CreateCollisionTest {
 
     private suspend fun collidingNote(): Fixture {
         val api = fakeCloudApiClient()
-        api.uploadContentResponse = Result.failure(CloudApiException("CONTENT_EXISTS", "Request failed (HTTP 412)", statusCode = 412))
+        api.uploadContentResponse =
+            Result.failure(CloudApiException("CONTENT_EXISTS", "Request failed (HTTP 412)", statusCode = 412))
         api.contentStateResponse = Result.success(ContentState.Present(9))
         api.createContentIfAbsentResponse = Result.success(ConditionalCreateResult.AlreadyExists(9))
         val notes = fakeJournalNotesRepository("said on the watch")

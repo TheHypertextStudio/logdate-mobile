@@ -30,7 +30,11 @@ internal val provenanceScenes: List<SharedScreenshotSceneSpec> =
         sharedScene(SharedScreenshotSceneId.CapturedOnWatch, ScreenshotSceneGroup.TIMELINE, standardMatrixVariants) {
             CapturedOnWatchScene()
         },
-        sharedScene(SharedScreenshotSceneId.CapturedDuringActivity, ScreenshotSceneGroup.TIMELINE, standardMatrixVariants) {
+        sharedScene(
+            SharedScreenshotSceneId.CapturedDuringActivity,
+            ScreenshotSceneGroup.TIMELINE,
+            standardMatrixVariants,
+        ) {
             CapturedDuringActivityScene()
         },
     )
@@ -43,7 +47,11 @@ private fun CapturedDuringActivityScene() {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             CaptureTimeLabel(text = "Today, 7:40 AM", capturedOnWatch = false, capturedDuring = CaptureActivity.MOVING)
-            CaptureTimeLabel(text = "Today, 8:05 AM", capturedOnWatch = true, capturedDuring = CaptureActivity.IN_VEHICLE)
+            CaptureTimeLabel(
+                text = "Today, 8:05 AM",
+                capturedOnWatch = true,
+                capturedDuring = CaptureActivity.IN_VEHICLE,
+            )
             CaptureTimeLabel(text = "Today, 9:15 AM", capturedOnWatch = false)
         }
     }

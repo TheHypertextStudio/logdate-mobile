@@ -43,11 +43,13 @@ internal class IdentityAdoptionPromotion(
                 it.setString(3, target)
                 it.executeUpdate()
             }
-        connection.prepareStatement("UPDATE account_storage_usage SET space_bytes = space_bytes + ? WHERE account_id = ?").use {
-            it.setLong(1, Math.addExact(bytes, blobBytes))
-            it.setObject(2, account)
-            check(it.executeUpdate() == 1)
-        }
+        connection
+            .prepareStatement("UPDATE account_storage_usage SET space_bytes = space_bytes + ? WHERE account_id = ?")
+            .use {
+                it.setLong(1, Math.addExact(bytes, blobBytes))
+                it.setObject(2, account)
+                check(it.executeUpdate() == 1)
+            }
         connection
             .prepareStatement(
                 "DELETE FROM identity_adoption_staged_records WHERE operation_id = ? AND account_id = ? AND hold_generation = ?",
@@ -140,13 +142,15 @@ internal class IdentityAdoptionPromotion(
             }
         for (cid in record.blobs) {
             stagingCheck(bytes != null, IdentityAdoptionStagingFailure.CONFLICT)
-            connection.prepareStatement("INSERT INTO space_record_blobs(space_uri,author_did,rkey,cid) VALUES (?,?,?,?)").use {
-                it.setString(1, target)
-                it.setString(2, operation.binding.targetDid)
-                it.setString(3, record.rkey)
-                it.setString(4, cid)
-                check(it.executeUpdate() == 1)
-            }
+            connection
+                .prepareStatement("INSERT INTO space_record_blobs(space_uri,author_did,rkey,cid) VALUES (?,?,?,?)")
+                .use {
+                    it.setString(1, target)
+                    it.setString(2, operation.binding.targetDid)
+                    it.setString(3, record.rkey)
+                    it.setString(4, cid)
+                    check(it.executeUpdate() == 1)
+                }
         }
     }
 

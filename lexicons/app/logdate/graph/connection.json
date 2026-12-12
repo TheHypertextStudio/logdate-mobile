@@ -9,10 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "subject",
-          "createdAt"
-        ],
+        "required": ["subject", "createdAt"],
         "properties": {
           "subject": {
             "type": "string",
@@ -21,10 +18,7 @@
           },
           "via": {
             "type": "string",
-            "knownValues": [
-              "invite",
-              "suggestion"
-            ],
+            "knownValues": ["invite", "suggestion"],
             "description": "How the connection started."
           },
           "person": {

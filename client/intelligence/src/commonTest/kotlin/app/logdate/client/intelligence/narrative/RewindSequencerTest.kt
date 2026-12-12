@@ -29,7 +29,8 @@ import kotlin.uuid.Uuid
  */
 class RewindSequencerTest {
     private val sequencer = RewindSequencer(resolveText = resourceKeyText)
-    private val emptyStats = WeekStatsSnapshot(photoCount = 0, textNoteCount = 0, distinctLocations = 0, distinctPeople = 0)
+    private val emptyStats =
+        WeekStatsSnapshot(photoCount = 0, textNoteCount = 0, distinctLocations = 0, distinctPeople = 0)
 
     @Test
     fun `sequence creates opening context`() =
@@ -452,7 +453,9 @@ class RewindSequencerTest {
             assertEquals(
                 false,
                 closingResolution,
-                "local-origin Rewind should not emit a resolution panel; got panels=${result.map { it::class.simpleName }}",
+                "local-origin Rewind should not emit a resolution panel; got panels=${result.map {
+                    it::class.simpleName
+                }}",
             )
         }
 

@@ -58,7 +58,10 @@ class AndroidDeviceTransfer(
         val associatedData =
             "logdate-device-enrollment-v1|${accountId.lowercase()}|${requestId.toString().lowercase()}|$confirmationCode"
                 .encodeToByteArray()
-        val payload = json.encodeToString(Payload(encode(identityKey), legacyMediaKey?.let(::encode), session)).encodeToByteArray()
+        val payload =
+            json
+                .encodeToString(Payload(encode(identityKey), legacyMediaKey?.let(::encode), session))
+                .encodeToByteArray()
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(128, nonce))
         cipher.updateAAD(associatedData)

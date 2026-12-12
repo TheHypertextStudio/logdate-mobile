@@ -76,7 +76,10 @@ class RestoredAppLockEnrollmentRuntimeTest {
             device.pressHome()
             context.startActivity(context.packageManager.getLaunchIntentForPackage(context.packageName))
             assertTrue(device.wait(Until.hasObject(By.text("Set up device security")), 30_000))
-            assertFalse(device.hasObject(By.pkg("com.android.settings")), "Returning must not reopen canceled security setup")
+            assertFalse(
+                device.hasObject(By.pkg("com.android.settings")),
+                "Returning must not reopen canceled security setup",
+            )
             assertEquals(AppSecurityLevel.BIOMETRIC, runBlocking { preferences.userData.first().securityLevel })
         } catch (failure: Throwable) {
             captureFailure(device, failure)
@@ -140,7 +143,10 @@ class RestoredAppLockEnrollmentRuntimeTest {
             scenario?.close()
             if (pinInstalled) {
                 val cleanup = device.executeShellCommand("locksettings clear --old 135790")
-                assertTrue(cleanup.contains("cleared", ignoreCase = true), "The emulator security fixture must be removed")
+                assertTrue(
+                    cleanup.contains("cleared", ignoreCase = true),
+                    "The emulator security fixture must be removed",
+                )
             }
         }
     }

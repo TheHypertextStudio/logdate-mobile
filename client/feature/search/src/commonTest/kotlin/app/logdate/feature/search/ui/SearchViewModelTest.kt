@@ -59,8 +59,18 @@ class SearchViewModelTest {
             val repository =
                 FakeSearchRepository(
                     listOf(
-                        SearchResult(Uuid.random(), "Morning walk", Instant.fromEpochMilliseconds(1_000), SearchContentType.TEXT_NOTE),
-                        SearchResult(Uuid.random(), "Morning walk", Instant.fromEpochMilliseconds(1_000), SearchContentType.PERSON),
+                        SearchResult(
+                            Uuid.random(),
+                            "Morning walk",
+                            Instant.fromEpochMilliseconds(1_000),
+                            SearchContentType.TEXT_NOTE,
+                        ),
+                        SearchResult(
+                            Uuid.random(),
+                            "Morning walk",
+                            Instant.fromEpochMilliseconds(1_000),
+                            SearchContentType.PERSON,
+                        ),
                     ),
                 )
             val viewModel =
@@ -174,7 +184,8 @@ class SearchViewModelTest {
     }
 
     private object NoDetails : SearchResultDetailsRepository {
-        override suspend fun describe(results: List<SearchResult>): Map<SearchResultKey, SearchResultDetail> = emptyMap()
+        override suspend fun describe(results: List<SearchResult>): Map<SearchResultKey, SearchResultDetail> =
+            emptyMap()
     }
 
     private class FakeSearchRepository(

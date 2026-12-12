@@ -51,7 +51,15 @@ class BlueskyAccountContinuationServiceTest {
     @Test
     fun `a matching handle or email never attaches another DID`() =
         runBlocking {
-            accounts.create(external().copy(did = "did:web:other.example.com", email = "alice@example.com", handle = "alice.example.com"))
+            accounts
+                .create(
+                    external()
+                        .copy(
+                            did = "did:web:other.example.com",
+                            email = "alice@example.com",
+                            handle = "alice.example.com",
+                        ),
+                )
             coEvery { signIn.exchange(any(), any()) } returns VerifiedBlueskySignIn(did, null)
             assertEquals(BlueskyAccountAction.CREATE_ACCOUNT, service.exchange("attempt", "verifier")?.action)
             assertEquals(BlueskyAccountHandoff.Identity(did, null), handoffs.value)
@@ -80,7 +88,10 @@ class BlueskyAccountContinuationServiceTest {
                         override suspend fun findByDid(did: String): Account = account
                     }
                 coEvery { signIn.exchange(any(), any()) } returns VerifiedBlueskySignIn(did, null)
-                assertNull(BlueskyAccountContinuationService(signIn, repository, handoffs, clock).exchange("attempt", "verifier"))
+                assertNull(
+                    BlueskyAccountContinuationService(signIn, repository, handoffs, clock)
+                        .exchange("attempt", "verifier"),
+                )
                 assertNull(handoffs.value)
             }
         }

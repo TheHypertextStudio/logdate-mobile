@@ -20,10 +20,12 @@ import kotlin.uuid.Uuid
 
 class CreateReplayReconciliationTest {
     @Test
-    fun `a create whose acknowledgement was lost is settled from its matching remote record`() = reconcile(PendingOperation.CREATE)
+    fun `a create whose acknowledgement was lost is settled from its matching remote record`() =
+        reconcile(PendingOperation.CREATE)
 
     @Test
-    fun `an update whose acknowledgement was lost is settled without another write or conflict`() = reconcile(PendingOperation.UPDATE)
+    fun `an update whose acknowledgement was lost is settled without another write or conflict`() =
+        reconcile(PendingOperation.UPDATE)
 
     @Test
     fun `an older matching remote record cannot retire a newer pending edit`() =

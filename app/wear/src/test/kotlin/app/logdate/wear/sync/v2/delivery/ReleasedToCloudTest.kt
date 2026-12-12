@@ -47,7 +47,8 @@ class ReleasedToCloudTest {
     init {
         coEvery { peers.isCurrent(any()) } answers { firstArg<PeerDeliveryContext>() == currentPeer }
         coEvery { outbox.isCurrentOperation(any(), any()) } answers {
-            firstArg<EntityType>() == EntityType.NOTE && secondArg<PendingUpload>().operationId == currentOperation.operationId
+            firstArg<EntityType>() == EntityType.NOTE &&
+                secondArg<PendingUpload>().operationId == currentOperation.operationId
         }
     }
 
@@ -122,7 +123,8 @@ class ReleasedToCloudTest {
         runTest {
             markReleased()
             released.withCaptures(peer, listOf(CloudCapture(pending, 5))) {
-                val newer = ledger.track(peer.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.NOTE, "note@operation", 6)
+                val newer =
+                    ledger.track(peer.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.NOTE, "note@operation", 6)
                 ledger.moveTo(newer, DeliveryState.CLOUD_PENDING)
                 assertFalse(released.isEligible(EntityType.NOTE, pending))
             }
@@ -142,7 +144,10 @@ class ReleasedToCloudTest {
     fun `another account or backend is never admitted`() =
         runTest {
             markReleased()
-            for (scope in listOf(UploadScope("other", "https://cloud.test"), UploadScope("account", "https://other.test"))) {
+            for (scope in listOf(
+                UploadScope("other", "https://cloud.test"),
+                UploadScope("account", "https://other.test"),
+            )) {
                 val foreign = pending.copy(scope = scope)
                 released.withCaptures(peer, listOf(CloudCapture(foreign, 5))) {
                     assertFalse(released.isEligible(EntityType.NOTE, foreign))

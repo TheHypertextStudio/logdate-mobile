@@ -105,7 +105,13 @@ val phoneWatchSyncV2Module =
         single<AccountKeySource> { DeviceAccountKeySource(get(), get(), get()) }
         single<LinkBundleSource> {
             val flags = get<FeatureFlagStore>()
-            CloudLinkBundleSource(get(), get(), get(), get(), v2Enabled = { flags.isEnabled(FeatureFlag.WATCH_EXPERIENCE_V2) })
+            CloudLinkBundleSource(
+                get(),
+                get(),
+                get(),
+                get(),
+                v2Enabled = { flags.isEnabled(FeatureFlag.WATCH_EXPERIENCE_V2) },
+            )
         }
         single {
             val sessions = get<SessionStorage>()
@@ -150,7 +156,10 @@ val phoneWatchSyncV2Module =
                             cloud = cloudPresence(session),
                             dayStartHour = preferences.getPreferences().dayStartHour ?: DEFAULT_STREAK_DAY_START_HOUR,
                             campfire = fire?.toSnapshot(Clock.System.now()),
-                            reminderHours = waking?.let { ReminderHours(it.wake.toSecondOfDay(), it.sleep.toSecondOfDay()) },
+                            reminderHours =
+                                waking?.let {
+                                    ReminderHours(it.wake.toSecondOfDay(), it.sleep.toSecondOfDay())
+                                },
                             activityAwareness = aware,
                             activity = activity,
                         )
@@ -165,7 +174,9 @@ val phoneWatchSyncV2Module =
         single<KeyValueStorage>(named("installationWatchStorage")) {
             createAndroidInstallationWatchStorage(androidContext())
         }
-        single { PhoneWatchLinkStore(storage = get(named("installationWatchStorage")), pairKeys = get(), choices = get()) }
+        single {
+            PhoneWatchLinkStore(storage = get(named("installationWatchStorage")), pairKeys = get(), choices = get())
+        }
         single { PhoneLinkExchange(BouncyCastleLinkHandshake()) }
         single<LinkRequester> { MessageClientLinkRequester(Wearable.getMessageClient(androidContext())) }
         single<LinkTargets> { CapabilityLinkTargets(Wearable.getCapabilityClient(androidContext())) }
@@ -199,9 +210,20 @@ val phoneWatchSyncV2Module =
                 active = { gate.isFeatureActive(WearFeatures.RECEIPTS).first() },
             )
         }
-        single { PhoneReceiptBook(notes = get(), outbox = get(), sessions = get(), ledger = get(), peers = get(), momentReceipts = get()) }
+        single {
+            PhoneReceiptBook(
+                notes = get(),
+                outbox = get(),
+                sessions = get(),
+                ledger = get(),
+                peers = get(),
+                momentReceipts = get(),
+            )
+        }
         single { WatchReceiptResponder(get()) }
-        single<WatchPeerMessageSender> { GoogleWatchPeerMessageSender(Wearable.getMessageClient(androidContext()), get()) }
+        single<WatchPeerMessageSender> {
+            GoogleWatchPeerMessageSender(Wearable.getMessageClient(androidContext()), get())
+        }
         single {
             val gate = get<WearProtocolGate>()
             WatchReceiptNotifier(
@@ -306,7 +328,9 @@ val phoneWatchSyncV2Module =
                 acknowledger = acknowledger,
                 rejection = get<WatchReceiptNotifier>(),
                 receivedVersion = { id ->
-                    ledger.get(PeerScopes.WATCHES, DeliveryDirection.FROM_WATCH, EntityType.NOTE, id.toString())?.contentVersion
+                    ledger
+                        .get(PeerScopes.WATCHES, DeliveryDirection.FROM_WATCH, EntityType.NOTE, id.toString())
+                        ?.contentVersion
                 },
                 mapper = get(),
                 scoped = get(),

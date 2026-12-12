@@ -1,5 +1,9 @@
 @file:Suppress("ktlint:standard:function-naming")
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalSharedTransitionApi::class,
+    ExperimentalMaterial3ExpressiveApi::class,
+)
 
 package app.logdate.feature.journals.ui.detail
 
@@ -128,7 +132,12 @@ internal fun JournalDetailBookSummaryPane(
             style = MaterialTheme.typography.headlineMedium,
         )
         Text(
-            text = pluralStringResource(Res.plurals.journal_detail_item_count, uiState.entries.size, uiState.entries.size),
+            text =
+                pluralStringResource(
+                    Res.plurals.journal_detail_item_count,
+                    uiState.entries.size,
+                    uiState.entries.size,
+                ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

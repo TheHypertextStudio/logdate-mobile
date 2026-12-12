@@ -218,7 +218,8 @@ class LocationHistorySyncEngineTest {
         val crypto = TestCryptoManager()
         val identity = IdentityKeyManager(InMemorySecureStorage(), crypto)
         if (createIdentity) identity.setupNewIdentity()
-        val cipher = SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto)
+        val cipher =
+            SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto)
         val store = MemoryHistoryStore()
         val api = HistoryApiFake()
         val sessions = FakeSessionStorage()

@@ -32,7 +32,9 @@ class FakeMarkedMomentDao : MarkedMomentDao {
     override fun observeDeleted() = stored.map { rows -> rows.values.filter { it.deletedAt != null } }
 
     override fun observeByState(state: String): Flow<List<MarkedMomentEntity>> =
-        stored.map { rows -> rows.values.filter { it.state == state && it.deletedAt == null }.sortedByDescending { it.capturedAt } }
+        stored.map { rows ->
+            rows.values.filter { it.state == state && it.deletedAt == null }.sortedByDescending { it.capturedAt }
+        }
 
     override suspend fun fillLocationIfMissing(
         id: Uuid,
@@ -44,7 +46,15 @@ class FakeMarkedMomentDao : MarkedMomentDao {
         val row = stored.value[id] ?: return 0
         if (row.latitude != null || row.deletedAt != null) return 0
         stored.value = stored.value +
-            (id to row.copy(latitude = latitude, longitude = longitude, locationAccuracy = accuracy, lastUpdated = lastUpdated))
+            (
+                id to
+                    row.copy(
+                        latitude = latitude,
+                        longitude = longitude,
+                        locationAccuracy = accuracy,
+                        lastUpdated = lastUpdated,
+                    )
+            )
         return 1
     }
 }

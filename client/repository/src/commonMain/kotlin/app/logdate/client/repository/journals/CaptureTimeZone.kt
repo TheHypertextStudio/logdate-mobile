@@ -22,4 +22,5 @@ object SystemCaptureTimeZone : CaptureTimeZoneProvider {
  * The zone this note was captured in, or null when none was recorded or this device's tz data does
  * not know the recorded id (a zone added after this build shipped).
  */
-fun JournalNote.captureTimeZoneOrNull(): TimeZone? = timeZoneId?.let { id -> runCatching { TimeZone.of(id) }.getOrNull() }
+fun JournalNote.captureTimeZoneOrNull(): TimeZone? =
+    timeZoneId?.let { id -> runCatching { TimeZone.of(id) }.getOrNull() }

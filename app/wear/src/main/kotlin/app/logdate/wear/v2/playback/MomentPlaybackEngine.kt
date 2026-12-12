@@ -23,7 +23,13 @@ data class EngineStatus(
 ) {
     companion object {
         val Idle =
-            EngineStatus(noteId = null, positionMs = 0L, durationMs = 0L, suppressedForUnsuitableOutput = false, playWhenReady = false)
+            EngineStatus(
+                noteId = null,
+                positionMs = 0L,
+                durationMs = 0L,
+                suppressedForUnsuitableOutput = false,
+                playWhenReady = false,
+            )
     }
 }
 

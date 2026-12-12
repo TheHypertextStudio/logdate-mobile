@@ -19,7 +19,8 @@ import kotlin.uuid.Uuid
 
 class MarkPhotoSuggestionsTest {
     private val at = Instant.parse("2026-10-12T12:00:00Z")
-    private val mark = MarkedMoment(Uuid.random(), at, "UTC", null, null, MarkState.OPEN, "", emptySet(), "watch", at, 0)
+    private val mark =
+        MarkedMoment(Uuid.random(), at, "UTC", null, null, MarkState.OPEN, "", emptySet(), "watch", at, 0)
     private val media = mockk<MediaManager>()
 
     @Test
@@ -51,7 +52,11 @@ class MarkPhotoSuggestionsTest {
             every { media.photoLibraryAccess() } returns PhotoLibraryAccess.FULL
             coEvery { media.observeMediaByDate(any(), any()) } returns flowOf(emptyList(), listOf(photo))
             assertEquals(
-                listOf(MarkPhotoSuggestions.Loading, MarkPhotoSuggestions.None, MarkPhotoSuggestions.Photos(listOf(photo))),
+                listOf(
+                    MarkPhotoSuggestions.Loading,
+                    MarkPhotoSuggestions.None,
+                    MarkPhotoSuggestions.Photos(listOf(photo)),
+                ),
                 ObserveMarkPhotoSuggestionsUseCase(media)(mark).toList(),
             )
         }

@@ -26,6 +26,7 @@ enum class EventInferenceFailure {
     ;
 
     companion object {
-        fun fromPreference(stored: String?): EventInferenceFailure? = stored?.let { value -> runCatching { valueOf(value) }.getOrNull() }
+        fun fromPreference(stored: String?): EventInferenceFailure? =
+            stored?.let { value -> runCatching { valueOf(value) }.getOrNull() }
     }
 }

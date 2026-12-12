@@ -60,10 +60,23 @@ class GetHomeRecommendationUseCase(
             .mapLatest { location ->
                 try {
                     when (val result = placeResolutionCache.resolve(location)) {
-                        is PlaceResolutionResult.UserDefinedPlace -> CurrentLocationDescription.NamedPlace(result.place.name)
-                        is PlaceResolutionResult.ExternalSuggestion -> CurrentLocationDescription.NamedPlace(result.suggestion.name)
-                        is PlaceResolutionResult.CoarseLocation -> describeCoarseLocation(result.address)
-                        is PlaceResolutionResult.UnknownLocation -> null
+                        is PlaceResolutionResult.UserDefinedPlace -> {
+                            CurrentLocationDescription
+                                .NamedPlace(result.place.name)
+                        }
+
+                        is PlaceResolutionResult.ExternalSuggestion -> {
+                            CurrentLocationDescription
+                                .NamedPlace(result.suggestion.name)
+                        }
+
+                        is PlaceResolutionResult.CoarseLocation -> {
+                            describeCoarseLocation(result.address)
+                        }
+
+                        is PlaceResolutionResult.UnknownLocation -> {
+                            null
+                        }
                     }
                 } catch (e: Exception) {
                     Napier.w("Failed to resolve location for suggestion", e)
@@ -94,7 +107,9 @@ class GetHomeRecommendationUseCase(
         }
 
     private fun ActivityUiState.toRecommendation(): HomeRecommendation? {
-        suggestion?.let { return HomeRecommendation.AfterActivity(it.minutes, trip = it.activity.kind == ActivityKind.IN_VEHICLE) }
+        suggestion?.let {
+            return HomeRecommendation.AfterActivity(it.minutes, trip = it.activity.kind == ActivityKind.IN_VEHICLE)
+        }
         if (morningStart != null) return HomeRecommendation.MorningStart
         return null
     }

@@ -165,7 +165,9 @@ private fun connectionTitle(state: DeviceApprovalUiState): String =
         }
 
         is DeviceApprovalUiState.Done -> {
-            stringResource(if (state.connected) Res.string.connect_device_success_title else Res.string.connect_device_rejected_title)
+            stringResource(
+                if (state.connected) Res.string.connect_device_success_title else Res.string.connect_device_rejected_title,
+            )
         }
 
         is DeviceApprovalUiState.Failed -> {

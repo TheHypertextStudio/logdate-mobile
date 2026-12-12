@@ -202,7 +202,10 @@ fun RecoveryPhraseContent(
                 Presence(visible = revealed != null, axis = PresenceAxis.None) {
                     TextButton(onClick = onHide, shapes = ButtonDefaults.shapes()) {
                         Icon(Icons.Outlined.VisibilityOff, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(Res.string.recovery_phrase_hide), modifier = Modifier.padding(start = Spacing.sm))
+                        Text(
+                            stringResource(Res.string.recovery_phrase_hide),
+                            modifier = Modifier.padding(start = Spacing.sm),
+                        )
                     }
                 }
             },
@@ -215,7 +218,9 @@ fun RecoveryPhraseContent(
                             .padding(
                                 horizontal = Spacing.lg,
                             ),
-                    verticalArrangement = PresenceArrangement.spacedBy(if (compactHeight && revealed == null) Spacing.sm else Spacing.lg),
+                    verticalArrangement =
+                        PresenceArrangement
+                            .spacedBy(if (compactHeight && revealed == null) Spacing.sm else Spacing.lg),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                         Text(
@@ -271,7 +276,10 @@ fun RecoveryPhraseContent(
                                         stringResource(Res.string.recovery_phrase_missing_body),
                                         style = MaterialTheme.typography.bodyMedium,
                                     )
-                                    SettingsAction(label = stringResource(Res.string.recovery_phrase_enter), onClick = onEnterPhrase)
+                                    SettingsAction(
+                                        label = stringResource(Res.string.recovery_phrase_enter),
+                                        onClick = onEnterPhrase,
+                                    )
                                 }
                             }
 
@@ -290,7 +298,9 @@ fun RecoveryPhraseContent(
                                     if (compactHeight) {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(Spacing.md, Alignment.CenterHorizontally),
+                                            horizontalArrangement =
+                                                Arrangement
+                                                    .spacedBy(Spacing.md, Alignment.CenterHorizontally),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
                                             RecoveryPhrasePrivacyVisual(scale = 0.5f)
@@ -314,7 +324,9 @@ fun RecoveryPhraseContent(
                                             )
                                         }
                                     }
-                                    val reveal = (frame.state as? RecoveryPhraseUiState.Available)?.reveal ?: PhraseRevealState.Hidden
+                                    val reveal =
+                                        (frame.state as? RecoveryPhraseUiState.Available)?.reveal
+                                            ?: PhraseRevealState.Hidden
                                     RevealAction(reveal, onReveal)
                                 }
                             }
@@ -479,7 +491,11 @@ private fun PhraseGrid(
 ) {
     val reduceMotion by rememberSystemReduceMotion()
     var entered by remember { mutableStateOf(false) }
-    val alpha by animateFloatAsState(if (entered || reduceMotion) 1f else 0f, tween(if (reduceMotion) 0 else 160), label = "Reveal phrase")
+    val alpha by animateFloatAsState(
+        if (entered || reduceMotion) 1f else 0f,
+        tween(if (reduceMotion) 0 else 160),
+        label = "Reveal phrase",
+    )
     LaunchedEffect(Unit) { entered = true }
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current

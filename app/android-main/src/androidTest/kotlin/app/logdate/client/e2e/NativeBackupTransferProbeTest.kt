@@ -80,7 +80,9 @@ class NativeBackupTransferProbeTest {
                     ),
             )
             require(Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish") { "Emulator required" }
-            require(instrumentation.targetContext.packageName.endsWith(".debug")) { "Isolated debug application required" }
+            require(instrumentation.targetContext.packageName.endsWith(".debug")) {
+                "Isolated debug application required"
+            }
             val context = instrumentation.targetContext
             if (mode == "draft-only-source") {
                 verifyDraftOnlyNativeSource(context)
@@ -113,12 +115,21 @@ class NativeBackupTransferProbeTest {
                 val owner = ownerProvider.getCanonicalOwnerId()
                 assertTrue(ownerProvider.adoptRemoteOwnerIfUninitialized(owner))
                 sessions.saveExplicitSession(
-                    nativeSourceSession(requireNotNull(InstrumentationRegistry.getArguments().getString("sourceSessionId")), owner),
+                    nativeSourceSession(
+                        requireNotNull(InstrumentationRegistry.getArguments().getString("sourceSessionId")),
+                        owner,
+                    ),
                 )
                 assertEquals(owner, sessions.getSession()?.accountId)
                 val drafts = koin.get<JournalRepository>().getAllDrafts()
-                val draft = assertNotNull(drafts.singleOrNull { draft -> draft.id == Uuid.parse("00000000-0000-0000-0000-000000000010") })
-                assertEquals("Unfinished native-transfer draft", (draft.blocks.first() as? SerializableTextBlock)?.content)
+                val draft =
+                    assertNotNull(
+                        drafts.singleOrNull { draft -> draft.id == Uuid.parse("00000000-0000-0000-0000-000000000010") },
+                    )
+                assertEquals(
+                    "Unfinished native-transfer draft",
+                    (draft.blocks.first() as? SerializableTextBlock)?.content,
+                )
                 assertEquals(4, draft.blocks.size, "Account adoption must retain the draft's original media blocks")
                 return@runBlocking
             }
@@ -133,7 +144,9 @@ class NativeBackupTransferProbeTest {
                 assertNull(sessions.getSession(), "Synthetic data-only source session was not cleared")
                 assertTrue(
                     koin.get<JournalRepository>().getAllDrafts().any { draft ->
-                        draft.blocks.filterIsInstance<SerializableTextBlock>().any { it.content == "Unfinished native-transfer draft" }
+                        draft.blocks.filterIsInstance<SerializableTextBlock>().any {
+                            it.content == "Unfinished native-transfer draft"
+                        }
                     },
                     "Clearing the source session must retain access to the adopted journal draft",
                 )
@@ -142,7 +155,8 @@ class NativeBackupTransferProbeTest {
             if (mode == "source-backup-integrity") {
                 val arguments = InstrumentationRegistry.getArguments()
                 if (arguments.getString("sourceInstallationTrustFixture") == "true") {
-                    NativeInstallationTrustFixture(koin).verifySource(requireNotNull(arguments.getString("sourceDevice")))
+                    NativeInstallationTrustFixture(koin)
+                        .verifySource(requireNotNull(arguments.getString("sourceDevice")))
                 }
                 val identity = koin.get<IdentityKeyManager>()
                 val crypto = koin.get<CryptoManager>()
@@ -188,7 +202,11 @@ class NativeBackupTransferProbeTest {
                 }
                 val sourceFixture = NativeJournalFixture(koin.get(), koin.get(), koin.get(), koin.get(), koin.get())
                 sourceFixture.verifyFixture()
-                verifyRecordingTransferFixture(context, inPlace = true, expectation = RecordingTransferExpectation.SOURCE)
+                verifyRecordingTransferFixture(
+                    context,
+                    inPlace = true,
+                    expectation = RecordingTransferExpectation.SOURCE,
+                )
                 sourceFixture.verifyUnfinishedCameraCapture(context, inPlace = true)
                 return@runBlocking
             }
@@ -204,9 +222,18 @@ class NativeBackupTransferProbeTest {
                 val arguments = InstrumentationRegistry.getArguments()
                 val identity = koin.get<IdentityKeyManager>()
                 identity.restoreFromBackupIfAvailable()
-                assertTrue(PassphraseBackupStore(context).hasBackup(), "Credentials-only restore lost the journal recovery key")
-                assertTrue(AndroidIdentityKeyBackupStore(context).hasBackup(), "Credentials-only restore lost portable identity material")
-                assertEquals(arguments.getString("sourceOwner"), koin.get<CanonicalOwnerProvider>().getCanonicalOwnerId())
+                assertTrue(
+                    PassphraseBackupStore(context).hasBackup(),
+                    "Credentials-only restore lost the journal recovery key",
+                )
+                assertTrue(
+                    AndroidIdentityKeyBackupStore(context).hasBackup(),
+                    "Credentials-only restore lost portable identity material",
+                )
+                assertEquals(
+                    arguments.getString("sourceOwner"),
+                    koin.get<CanonicalOwnerProvider>().getCanonicalOwnerId(),
+                )
                 val destinationDeviceId =
                     koin
                         .get<DeviceIdProvider>()
@@ -237,11 +264,26 @@ class NativeBackupTransferProbeTest {
                     assertNull(identity.getStoredRecoveryPhrase())
                 }
                 val database = koin.get<LogDateDatabase>()
-                assertTrue(database.journalDao().getAll().isEmpty(), "Credentials-only restore must not recreate journals")
-                assertTrue(database.textNoteDao().getAll().isEmpty(), "Credentials-only restore must not recreate text notes")
-                assertTrue(database.imageNoteDao().getAll().isEmpty(), "Credentials-only restore must not recreate image notes")
-                assertTrue(database.videoNoteDao().getAll().isEmpty(), "Credentials-only restore must not recreate video notes")
-                assertTrue(database.audioNoteDao().getAll().isEmpty(), "Credentials-only restore must not recreate audio notes")
+                assertTrue(
+                    database.journalDao().getAll().isEmpty(),
+                    "Credentials-only restore must not recreate journals",
+                )
+                assertTrue(
+                    database.textNoteDao().getAll().isEmpty(),
+                    "Credentials-only restore must not recreate text notes",
+                )
+                assertTrue(
+                    database.imageNoteDao().getAll().isEmpty(),
+                    "Credentials-only restore must not recreate image notes",
+                )
+                assertTrue(
+                    database.videoNoteDao().getAll().isEmpty(),
+                    "Credentials-only restore must not recreate video notes",
+                )
+                assertTrue(
+                    database.audioNoteDao().getAll().isEmpty(),
+                    "Credentials-only restore must not recreate audio notes",
+                )
                 assertTrue(
                     koin.get<JournalRepository>().getAllDrafts().none { draft ->
                         draft.blocks
@@ -272,8 +314,13 @@ class NativeBackupTransferProbeTest {
                 assertTrue(fixtureMetadata.optString("device").isNotBlank())
                 val journals = koin.get<JournalRepository>()
                 val journalId = Uuid.parse("00000000-0000-0000-0000-000000000001")
-                val journal = requireNotNull(journals.getJournalById(journalId)) { "Synthetic journal fixture is missing" }
-                assertEquals("Native transfer journal", journal.title, "Only the expected synthetic journal may be mutated")
+                val journal =
+                    requireNotNull(journals.getJournalById(journalId)) { "Synthetic journal fixture is missing" }
+                assertEquals(
+                    "Native transfer journal",
+                    journal.title,
+                    "Only the expected synthetic journal may be mutated",
+                )
                 journals.update(journal.copy(title = "Mutated after native D2D backup"))
                 assertEquals("Mutated after native D2D backup", journals.getJournalById(journalId)?.title)
                 val recording = File(context.filesDir, "audio_notes/transfer-recording.m4a")
@@ -284,7 +331,10 @@ class NativeBackupTransferProbeTest {
                 return@runBlocking
             }
             if (mode == "data-only") {
-                assertNull(koin.get<SessionStorage>().getSession(), "Native app-data restore must not invent an account session")
+                assertNull(
+                    koin.get<SessionStorage>().getSession(),
+                    "Native app-data restore must not invent an account session",
+                )
             }
             if (mode == "compact-transfer") {
                 require(File(context.noBackupFilesDir, "native-backup-fixture.json").isFile) {
@@ -341,10 +391,12 @@ class NativeBackupTransferProbeTest {
                 nativeTransferPhase("media_encryption_ready")
                 fixture.seed(
                     context,
-                    includePendingCameraDraft = InstrumentationRegistry.getArguments().getString("pendingCameraDraftFixture") == "true",
+                    includePendingCameraDraft =
+                        InstrumentationRegistry.getArguments().getString("pendingCameraDraftFixture") == "true",
                 )
                 nativeTransferPhase("journal_fixture_ready")
-                val installationTrust = InstrumentationRegistry.getArguments().getString("nativeInstallationTrustFixture") == "true"
+                val installationTrust =
+                    InstrumentationRegistry.getArguments().getString("nativeInstallationTrustFixture") == "true"
                 if (installationTrust) NativeInstallationTrustFixture(koin).seed()
                 nativeTransferPhase("installation_trust_ready")
                 koin.get<UserStateRepository>().setIsOnboardingComplete(true)
@@ -363,7 +415,8 @@ class NativeBackupTransferProbeTest {
                         .put("mediaCiphertext", Base64.encode(mediaCiphertext))
                         .put("recordingTransferFixture", true)
                         .put("installationTrustFixture", installationTrust)
-                File(instrumentation.targetContext.noBackupFilesDir, "native-backup-fixture.json").writeText(metadata.toString())
+                File(instrumentation.targetContext.noBackupFilesDir, "native-backup-fixture.json")
+                    .writeText(metadata.toString())
                 nativeTransferPhase("source_fixture_persisted")
                 if (legacyAccount) {
                     assertFalse(
@@ -375,7 +428,10 @@ class NativeBackupTransferProbeTest {
                 val arguments = InstrumentationRegistry.getArguments()
                 identity.restoreFromBackupIfAvailable()
                 if (accountIdentity) assertNull(identity.getStoredRecoveryPhrase())
-                assertEquals(arguments.getString("sourceOwner"), koin.get<CanonicalOwnerProvider>().getCanonicalOwnerId())
+                assertEquals(
+                    arguments.getString("sourceOwner"),
+                    koin.get<CanonicalOwnerProvider>().getCanonicalOwnerId(),
+                )
                 val restoredDevice =
                     koin
                         .get<DeviceIdProvider>()
@@ -383,7 +439,11 @@ class NativeBackupTransferProbeTest {
                         .value
                         .toString()
                 if (mode == "verify-in-place") {
-                    assertEquals(arguments.getString("sourceDevice"), restoredDevice, "In-place restore must retain the installation ID")
+                    assertEquals(
+                        arguments.getString("sourceDevice"),
+                        restoredDevice,
+                        "In-place restore must retain the installation ID",
+                    )
                 } else {
                     assertNotEquals(
                         arguments.getString("sourceDevice"),
@@ -394,7 +454,13 @@ class NativeBackupTransferProbeTest {
                 if (arguments.getString("sourceInstallationTrustFixture") == "true") {
                     val trust = NativeInstallationTrustFixture(koin)
                     val sourceDevice = requireNotNull(arguments.getString("sourceDevice"))
-                    if (mode == "verify-in-place") trust.verifySource(sourceDevice) else trust.verifyDestination(sourceDevice)
+                    if (mode ==
+                        "verify-in-place"
+                    ) {
+                        trust.verifySource(sourceDevice)
+                    } else {
+                        trust.verifyDestination(sourceDevice)
+                    }
                 }
                 assertEquals(
                     arguments.getString("sourceFingerprint"),
@@ -434,7 +500,11 @@ class NativeBackupTransferProbeTest {
                     )
                 }
                 if (recordingExpectation != null) {
-                    verifyRecordingTransferFixture(context, inPlace = mode == "verify-in-place", expectation = recordingExpectation)
+                    verifyRecordingTransferFixture(
+                        context,
+                        inPlace = mode == "verify-in-place",
+                        expectation = recordingExpectation,
+                    )
                 }
                 fixture.verifyUnfinishedCameraCapture(context, inPlace = mode == "verify-in-place")
                 if (mode == "partial-media") {

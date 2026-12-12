@@ -92,13 +92,19 @@ class WatchFallbackBackupE2ETest {
             withServerClientHarness {
                 val pair = linkWatch("fallback_phone_first")
                 val note = capture("said on the watch")
-                withPhoneEngine(pair, note, note.lastUpdated.toEpochMilliseconds(), backgroundScope) { manager, metadata ->
+                withPhoneEngine(pair, note, note.lastUpdated.toEpochMilliseconds(), backgroundScope) {
+                    manager,
+                    metadata,
+                    ->
                     val result = manager.uploadPendingChanges()
                     assertTrue(result.success, result.errors.toString())
                     assertEquals(1, result.uploadedItems)
                     assertTrue(metadata.getPendingUploads(EntityType.NOTE).isEmpty())
                 }
-                val uploaded = assertIs<ContentState.Present>(pair.client.contentState(pair.phoneToken, note.uid.toString()).getOrThrow())
+                val uploaded =
+                    assertIs<ContentState.Present>(
+                        pair.client.contentState(pair.phoneToken, note.uid.toString()).getOrThrow(),
+                    )
 
                 val again = pair.client.createContentIfAbsent(pair.watchToken, request(note)).getOrThrow()
 
@@ -114,15 +120,25 @@ class WatchFallbackBackupE2ETest {
                 val pair = linkWatch("fallback_edit")
                 val original = capture("said on the watch")
                 val edited =
-                    original.copy(content = "said on the watch and fixed on the phone", lastUpdated = original.lastUpdated + 1.seconds)
+                    original
+                        .copy(
+                            content = "said on the watch and fixed on the phone",
+                            lastUpdated = original.lastUpdated + 1.seconds,
+                        )
                 val watchCreate = pair.client.createContentIfAbsent(pair.watchToken, request(original)).getOrThrow()
                 val created = assertIs<ConditionalCreateResult.Created>(watchCreate)
 
                 val received = original.lastUpdated.toEpochMilliseconds()
-                withPhoneEngine(pair, edited, receivedVersion = received, scope = backgroundScope) { manager, metadata ->
+                withPhoneEngine(pair, edited, receivedVersion = received, scope = backgroundScope) {
+                    manager,
+                    metadata,
+                    ->
                     val first = manager.uploadPendingChanges()
                     assertTrue(first.success, first.errors.toString())
-                    assertEquals(PendingOperation.UPDATE, metadata.getPendingUploads(EntityType.NOTE).single().operation)
+                    assertEquals(
+                        PendingOperation.UPDATE,
+                        metadata.getPendingUploads(EntityType.NOTE).single().operation,
+                    )
 
                     val second = manager.uploadPendingChanges()
                     assertTrue(second.success, second.errors.toString())
@@ -148,12 +164,17 @@ class WatchFallbackBackupE2ETest {
                 val note = capture("deleted after watch backup")
                 pair.client.createContentIfAbsent(pair.watchToken, request(note)).getOrThrow()
                 pair.client.deleteContent(pair.phoneToken, note.uid.toString()).getOrThrow()
-                withPhoneEngine(pair, note, note.lastUpdated.toEpochMilliseconds(), backgroundScope) { manager, metadata ->
+                withPhoneEngine(pair, note, note.lastUpdated.toEpochMilliseconds(), backgroundScope) {
+                    manager,
+                    metadata,
+                    ->
                     val result = manager.uploadPendingChanges()
                     assertTrue(result.success, result.errors.toString())
                     assertTrue(metadata.getPendingUploads(EntityType.NOTE).isEmpty())
                 }
-                assertIs<ContentState.Deleted>(pair.client.contentState(pair.phoneToken, note.uid.toString()).getOrThrow())
+                assertIs<ContentState.Deleted>(
+                    pair.client.contentState(pair.phoneToken, note.uid.toString()).getOrThrow(),
+                )
             }
         }
 
@@ -174,7 +195,8 @@ class WatchFallbackBackupE2ETest {
         config.updateServerDescriptor(descriptor.copy(serverOrigin = origin))
         val phone = apiClient.createAccountWithSyntheticPasskey("${prefix}_${Random.nextInt(100000, 999999)}").data
         val links = DeviceLinkApiClient(httpClient, config)
-        val watch = links.redeem(links.mintLinkCode(phone.tokens.accessToken).getOrThrow().code, "Pixel Watch 3").getOrThrow()
+        val watch =
+            links.redeem(links.mintLinkCode(phone.tokens.accessToken).getOrThrow().code, "Pixel Watch 3").getOrThrow()
         return LinkedPair(
             origin = origin,
             config = config,
@@ -262,7 +284,10 @@ class WatchFallbackBackupE2ETest {
                     cloudApiClient = pair.client,
                     downloadInbox = inbox,
                     syncScope = scope,
-                    createCollisionPolicy = CreateCollisionPolicy { _, _ -> CreateCollision.CreatedElsewhere(receivedVersion) },
+                    createCollisionPolicy =
+                        CreateCollisionPolicy { _, _ ->
+                            CreateCollision.CreatedElsewhere(receivedVersion)
+                        },
                 )
             block(manager, metadata)
         } finally {

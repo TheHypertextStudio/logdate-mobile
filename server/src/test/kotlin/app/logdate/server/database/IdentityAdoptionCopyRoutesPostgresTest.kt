@@ -88,7 +88,17 @@ class IdentityAdoptionCopyRoutesPostgresTest {
         withGenericAdoption(deleted = scenario == Scenario.DELETED) {
             if (scenario != Scenario.PREPARATION) hold()
             val f = this
-            val request = request(target = if (scenario == Scenario.DELETED) null else genericSealed("target")).largeIfNeeded(scenario)
+            val request =
+                request(
+                    target =
+                        if (scenario ==
+                            Scenario.DELETED
+                        ) {
+                            null
+                        } else {
+                            genericSealed("target")
+                        },
+                ).largeIfNeeded(scenario)
             val tokens = JwtTokenService("synthetic-copy-secret")
             val account = current.binding.accountId
             val token =
@@ -140,7 +150,13 @@ class IdentityAdoptionCopyRoutesPostgresTest {
                 }
                 val expected =
                     current.binding.let {
-                        IdentityAdoptionExpectedOperation(it.deviceId, it.sourceDid, it.targetDid, it.sourceEpoch, current.revision)
+                        IdentityAdoptionExpectedOperation(
+                            it.deviceId,
+                            it.sourceDid,
+                            it.targetDid,
+                            it.sourceEpoch,
+                            current.revision,
+                        )
                     }
                 val phase = IdentityAdoptionPhaseView.valueOf(current.phase.name)
 
@@ -171,7 +187,8 @@ class IdentityAdoptionCopyRoutesPostgresTest {
                 assertEquals(status, started.status)
                 assertEquals("no-store", started.headers[HttpHeaders.CacheControl])
                 if (status != HttpStatusCode.OK) return@testApplication
-                val challenge = Json.decodeFromString<IdentityAdoptionActionResponse>(started.bodyAsText()).data.challenge
+                val challenge =
+                    Json.decodeFromString<IdentityAdoptionActionResponse>(started.bodyAsText()).data.challenge
 
                 fun signature(value: app.logdate.shared.model.identity.IdentityAdoptionActionChallengeView): String =
                     auth.actionSignature(
@@ -198,10 +215,24 @@ class IdentityAdoptionCopyRoutesPostgresTest {
                         },
                         request.wire(),
                     )
-                val body = if (scenario == Scenario.OVERSIZED) " ".repeat(6 * 1024 * 1024 + 1) else Json.encodeToString(copyRequest)
+                val body =
+                    if (scenario ==
+                        Scenario.OVERSIZED
+                    ) {
+                        " ".repeat(6 * 1024 * 1024 + 1)
+                    } else {
+                        Json.encodeToString(copyRequest)
+                    }
                 val result = send("/copy-record", body)
                 if (scenario in setOf(Scenario.SIGNATURE, Scenario.QUOTA, Scenario.OVERSIZED)) {
-                    val refused = if (scenario == Scenario.OVERSIZED) HttpStatusCode.PayloadTooLarge else HttpStatusCode.Conflict
+                    val refused =
+                        if (scenario ==
+                            Scenario.OVERSIZED
+                        ) {
+                            HttpStatusCode.PayloadTooLarge
+                        } else {
+                            HttpStatusCode.Conflict
+                        }
                     assertEquals(refused, result.status)
                     assertEquals(consumed, auth.countConsumed())
                     assertEquals(0L, used())
@@ -217,7 +248,8 @@ class IdentityAdoptionCopyRoutesPostgresTest {
                 assertEquals(current.id, copied.operation.id)
                 val readStart = ticket(IdentityAdoptionActionView.READ_STAGED, genericReadDigest(request))
                 assertEquals(HttpStatusCode.OK, readStart.status)
-                val readTicket = Json.decodeFromString<IdentityAdoptionActionResponse>(readStart.bodyAsText()).data.challenge
+                val readTicket =
+                    Json.decodeFromString<IdentityAdoptionActionResponse>(readStart.bodyAsText()).data.challenge
                 val read =
                     IdentityAdoptionCopyReadRequest(
                         expected,
@@ -230,7 +262,10 @@ class IdentityAdoptionCopyRoutesPostgresTest {
                     )
                 val readResult = send("/read-copy", Json.encodeToString(read))
                 assertEquals(HttpStatusCode.OK, readResult.status)
-                assertEquals(copied, Json.decodeFromString<IdentityAdoptionCopiedResponse>(readResult.bodyAsText()).data)
+                assertEquals(
+                    copied,
+                    Json.decodeFromString<IdentityAdoptionCopiedResponse>(readResult.bodyAsText()).data,
+                )
                 assertEquals(current.binding.sourceDid, PostgreSQLAccountRepository().findById(account)?.did)
                 if (scenario == Scenario.DELETED) {
                     assertNull(copied.record.record)
@@ -245,8 +280,10 @@ class IdentityAdoptionCopyRoutesPostgresTest {
                         listOf(IdentityAdoptionTargetReference(request.rkey, copied.record.targetDigest)),
                         emptyList(),
                     )
-                val mapStart = ticket(IdentityAdoptionActionView.STAGE_RECORDS, prepareIdentityAdoptionMapping(mapping).bodyDigest)
-                val mapTicket = Json.decodeFromString<IdentityAdoptionActionResponse>(mapStart.bodyAsText()).data.challenge
+                val mapStart =
+                    ticket(IdentityAdoptionActionView.STAGE_RECORDS, prepareIdentityAdoptionMapping(mapping).bodyDigest)
+                val mapTicket =
+                    Json.decodeFromString<IdentityAdoptionActionResponse>(mapStart.bodyAsText()).data.challenge
                 val wireMap =
                     IdentityAdoptionCopyMappingView(
                         request.wire().source,
@@ -271,7 +308,8 @@ class IdentityAdoptionCopyRoutesPostgresTest {
                 assertEquals(HttpStatusCode.OK, mapped.status)
                 val mapData = Json.decodeFromString<IdentityAdoptionCopyMappingResponse>(mapped.bodyAsText()).data
                 val mapReadStart = ticket(IdentityAdoptionActionView.READ_STAGED, mappingReadDigest(mapping))
-                val mapReadTicket = Json.decodeFromString<IdentityAdoptionActionResponse>(mapReadStart.bodyAsText()).data.challenge
+                val mapReadTicket =
+                    Json.decodeFromString<IdentityAdoptionActionResponse>(mapReadStart.bodyAsText()).data.challenge
                 val mapRead =
                     send(
                         "/read-mapping",
@@ -286,10 +324,14 @@ class IdentityAdoptionCopyRoutesPostgresTest {
                         ),
                     )
                 assertEquals(HttpStatusCode.OK, mapRead.status)
-                assertEquals(mapData, Json.decodeFromString<IdentityAdoptionCopyMappingResponse>(mapRead.bodyAsText()).data)
+                assertEquals(
+                    mapData,
+                    Json.decodeFromString<IdentityAdoptionCopyMappingResponse>(mapRead.bodyAsText()).data,
+                )
                 f.auth.mapStorageAuthority(f.current)
                 val coverStart = ticket(IdentityAdoptionActionView.READ_STAGED, copyCoverageDigest())
-                val coverTicket = Json.decodeFromString<IdentityAdoptionActionResponse>(coverStart.bodyAsText()).data.challenge
+                val coverTicket =
+                    Json.decodeFromString<IdentityAdoptionActionResponse>(coverStart.bodyAsText()).data.challenge
                 val covered =
                     send(
                         "/copy-coverage",
@@ -303,7 +345,8 @@ class IdentityAdoptionCopyRoutesPostgresTest {
                         ),
                     )
                 assertEquals(HttpStatusCode.OK, covered.status)
-                val coverage = Json.decodeFromString<IdentityAdoptionCopyCoverageResponse>(covered.bodyAsText()).data.coverage
+                val coverage =
+                    Json.decodeFromString<IdentityAdoptionCopyCoverageResponse>(covered.bodyAsText()).data.coverage
                 assertEquals(7L, coverage.sourceSequence)
                 assertEquals(1L, coverage.targetRecords)
                 assertEquals(20, coverage.sources.size)
@@ -334,7 +377,12 @@ class IdentityAdoptionCopyRoutesPostgresTest {
                                 .jsonPrimitive.content,
                         ),
                     )
-                IdentityAdoptionSealedCopyView(1, value.getValue("keyId").jsonPrimitive.content, body("nonce"), body("ciphertext"))
+                IdentityAdoptionSealedCopyView(
+                    1,
+                    value.getValue("keyId").jsonPrimitive.content,
+                    body("nonce"),
+                    body("ciphertext"),
+                )
             },
             blobs,
         )

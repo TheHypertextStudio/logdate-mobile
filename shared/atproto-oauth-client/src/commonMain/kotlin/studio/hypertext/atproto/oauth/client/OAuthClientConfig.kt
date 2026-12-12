@@ -134,7 +134,8 @@ public data class OAuthClientConfig(
             policyUri = policyUri,
         )
 
-    override fun toString(): String = "OAuthClientConfig(clientId=$clientId, redirectUris=$redirectUris, keys=$keys, scope=$scope)"
+    override fun toString(): String =
+        "OAuthClientConfig(clientId=$clientId, redirectUris=$redirectUris, keys=$keys, scope=$scope)"
 }
 
 /**
@@ -173,4 +174,6 @@ private fun parseUrl(
 ): Url =
     runCatching { Url(value) }
         .getOrElse { throw IllegalArgumentException("$label is not a valid URL: $value", it) }
-        .also { require(value.startsWith("https://") || value.startsWith("http://")) { "$label must be a web URL: $value" } }
+        .also {
+            require(value.startsWith("https://") || value.startsWith("http://")) { "$label must be a web URL: $value" }
+        }

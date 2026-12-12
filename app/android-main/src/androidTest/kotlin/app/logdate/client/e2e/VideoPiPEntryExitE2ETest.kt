@@ -119,7 +119,8 @@ class VideoPiPEntryExitE2ETest {
     }
 
     /** Whether the host has been finished or destroyed, read off the main thread. */
-    private fun isHostGone(): Boolean = runOnMain { composeRule.activity.isFinishing || composeRule.activity.isDestroyed }
+    private fun isHostGone(): Boolean =
+        runOnMain { composeRule.activity.isFinishing || composeRule.activity.isDestroyed }
 
     /**
      * Brings the *same* host back to the front rather than starting a fresh one.

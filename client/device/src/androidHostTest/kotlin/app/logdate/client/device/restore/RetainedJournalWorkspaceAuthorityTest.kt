@@ -55,7 +55,11 @@ class RetainedJournalWorkspaceAuthorityTest {
             val first = fixture.firstWorking()
             val parent = checkNotNull(fixture.state.parentFile)
             val permissions = Files.getPosixFilePermissions(parent.toPath())
-            Files.setPosixFilePermissions(parent.toPath(), setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_EXECUTE))
+            Files
+                .setPosixFilePermissions(
+                    parent.toPath(),
+                    setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_EXECUTE),
+                )
             try {
                 assertFalse(Files.isWritable(parent.toPath()))
                 assertFailsWith<IOException> { fixture.store().prepare() }
@@ -98,7 +102,10 @@ class RetainedJournalWorkspaceAuthorityTest {
         Fixture().use { fixture ->
             val first = fixture.firstWorking()
             assertFailsWith<IOException> {
-                fixture.store { if (it == "authority-committed") throw IOException("process interrupted after new authority") }.prepare()
+                fixture
+                    .store {
+                        if (it == "authority-committed") throw IOException("process interrupted after new authority")
+                    }.prepare()
             }
             assertNotEquals(first.id, fixture.authority.readText())
             assertEquals(first.id, fixture.store().current()?.id)
@@ -124,7 +131,11 @@ class RetainedJournalWorkspaceAuthorityTest {
                 assertFalse(destination.store().canStageNativeDelivery())
                 val parent = checkNotNull(destination.state.parentFile)
                 val permissions = Files.getPosixFilePermissions(parent.toPath())
-                Files.setPosixFilePermissions(parent.toPath(), setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_EXECUTE))
+                Files
+                    .setPosixFilePermissions(
+                        parent.toPath(),
+                        setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_EXECUTE),
+                    )
                 try {
                     assertFailsWith<IOException> { destination.store().prepare() }
                 } finally {
@@ -158,7 +169,10 @@ class RetainedJournalWorkspaceAuthorityTest {
                 restarted.finishIncomingDelivery()
                 val retained = restarted.retainedSources()
                 assertEquals("retained original", retained.getValue(first.id).getValue("database/logdate").readText())
-                assertEquals("accepted working edits", retained.getValue(second.id).getValue("database/logdate").readText())
+                assertEquals(
+                    "accepted working edits",
+                    retained.getValue(second.id).getValue("database/logdate").readText(),
+                )
                 assertEquals(
                     bytes.toList(),
                     restarted
@@ -203,7 +217,10 @@ class RetainedJournalWorkspaceAuthorityTest {
                         .let(::checkNotNull)
                         .mkdirs()
                     source.state.copyTo(destination.state, overwrite = true)
-                    if (source.retained.exists()) source.retained.copyRecursively(destination.retained, overwrite = true)
+                    if (source.retained.exists()) {
+                        source.retained
+                            .copyRecursively(destination.retained, overwrite = true)
+                    }
                     destination.authority.parentFile
                         .let(::checkNotNull)
                         .mkdirs()
@@ -302,7 +319,9 @@ class RetainedJournalWorkspaceAuthorityTest {
 
     private fun interruptBeforeFirstState(fixture: Fixture) {
         assertFailsWith<IOException> {
-            fixture.store { if (it == "authority-committed") throw IOException("interrupted before first state") }.prepare()
+            fixture
+                .store { if (it == "authority-committed") throw IOException("interrupted before first state") }
+                .prepare()
         }
         assertTrue(fixture.authority.isFile)
         assertEquals(null, fixture.store().current())

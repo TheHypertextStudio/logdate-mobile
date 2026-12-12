@@ -188,11 +188,19 @@ actual object PlatformIcons {
 
     @Composable actual fun error(): Painter = rememberSfSymbol("exclamationmark.triangle.fill", Icons.Filled.Error)
 
-    @Composable actual fun forward(): Painter = rememberSfSymbol("chevron.right", Icons.AutoMirrored.Filled.ArrowForward)
+    @Composable actual fun forward(): Painter =
+        rememberSfSymbol(
+            "chevron.right",
+            Icons.AutoMirrored.Filled.ArrowForward,
+        )
 
     @Composable actual fun playCircle(): Painter = rememberSfSymbol("play.circle.fill", Icons.Filled.PlayCircleFilled)
 
-    @Composable actual fun openInNew(): Painter = rememberSfSymbol("arrow.up.right.square", Icons.AutoMirrored.Filled.OpenInNew)
+    @Composable actual fun openInNew(): Painter =
+        rememberSfSymbol(
+            "arrow.up.right.square",
+            Icons.AutoMirrored.Filled.OpenInNew,
+        )
 
     @Composable actual fun people(): Painter = rememberSfSymbol("person.2.fill", Icons.Filled.PeopleAlt)
 
@@ -202,9 +210,14 @@ actual object PlatformIcons {
 
     @Composable actual fun calendar(): Painter = rememberSfSymbol("calendar", Icons.Filled.CalendarMonth)
 
-    @Composable actual fun reply(): Painter = rememberSfSymbol("arrowshape.turn.up.left.fill", Icons.AutoMirrored.Filled.Reply)
+    @Composable actual fun reply(): Painter =
+        rememberSfSymbol(
+            "arrowshape.turn.up.left.fill",
+            Icons.AutoMirrored.Filled.Reply,
+        )
 
-    @Composable actual fun filterOff(): Painter = rememberSfSymbol("line.3.horizontal.decrease.circle.slash", Icons.Filled.FilterAltOff)
+    @Composable actual fun filterOff(): Painter =
+        rememberSfSymbol("line.3.horizontal.decrease.circle.slash", Icons.Filled.FilterAltOff)
 
     @Composable actual fun copy(): Painter = rememberSfSymbol("doc.on.doc", Icons.Filled.ContentCopy)
 

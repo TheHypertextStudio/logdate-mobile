@@ -45,7 +45,11 @@ class AccountStorageModeMigrationPostgresTest {
                 executeQuery("SELECT id::text, storage_mode FROM accounts").use { rows ->
                     val modes = buildMap { while (rows.next()) put(rows.getString(1), rows.getString(2)) }
                     assertEquals(
-                        mapOf(existing.toString() to "legacy", deactivated.toString() to "legacy", created.toString() to "legacy"),
+                        mapOf(
+                            existing.toString() to "legacy",
+                            deactivated.toString() to "legacy",
+                            created.toString() to "legacy",
+                        ),
                         modes,
                         "every account that existed is backfilled to legacy, and a new row without a mode starts in legacy",
                     )

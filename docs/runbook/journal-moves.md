@@ -47,6 +47,7 @@ way to get one is a tester's own export archive, which keeps the data inside the
 
    Only do this to an account that has never synced, because it changes which store the account's
    devices read.
+
 2. Sign in to that account on a phone with both switches off, import the tester's export archive
    from Settings, and let the phone sync until the Backup page says everything is backed up. Sign
    the same account in on a second device with both switches off and let it download everything;

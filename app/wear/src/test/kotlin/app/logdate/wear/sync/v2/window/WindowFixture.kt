@@ -97,7 +97,10 @@ class WindowFixture {
         context: PeerDeliveryContext = peer,
         reasons: Set<app.logdate.client.sync.datalayer.v2.WindowReason> = emptySet(),
     ): WindowItem {
-        val envelope = NoteEnvelopeBody.envelope(note, RecordOrigin.PHONE, DeliveryPriority.BULK).copy(context = context, reasons = reasons)
+        val envelope =
+            NoteEnvelopeBody
+                .envelope(note, RecordOrigin.PHONE, DeliveryPriority.BULK)
+                .copy(context = context, reasons = reasons)
         return WindowItem(
             context.phoneNode,
             WearPaths.windowItem(RecordKind.NOTE, note.uid, context),
@@ -106,7 +109,11 @@ class WindowFixture {
     }
 
     fun tombstone(revision: Long = 2) =
-        WindowItem("phone", WearPaths.windowTombstone(RecordKind.NOTE, note.uid, peer), WindowTombstoneDataMap.toDataMap(9, peer, revision))
+        WindowItem(
+            "phone",
+            WearPaths.windowTombstone(RecordKind.NOTE, note.uid, peer),
+            WindowTombstoneDataMap.toDataMap(9, peer, revision),
+        )
 
     fun response(
         notes: List<JournalNote> = listOf(note),

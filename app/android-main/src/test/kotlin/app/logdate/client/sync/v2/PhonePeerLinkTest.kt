@@ -78,7 +78,8 @@ class PhonePeerLinkTest {
     fun `any other capability failure is not done`() =
         runTest {
             every { capabilityClient.addLocalCapability(PHONE_V2) } returns Tasks.forException(ApiException(Status(13)))
-            every { capabilityClient.removeLocalCapability(PHONE_V2) } returns Tasks.forException(IllegalStateException("API_UNAVAILABLE"))
+            every { capabilityClient.removeLocalCapability(PHONE_V2) } returns
+                Tasks.forException(IllegalStateException("API_UNAVAILABLE"))
 
             assertFalse(link.add(PHONE_V2))
             assertFalse(link.remove(PHONE_V2))
@@ -91,7 +92,8 @@ class PhonePeerLinkTest {
             every { info.nodes } returns setOf(mockk<Node>())
             every { capabilityClient.addListener(any(), WATCH_V2) } returns Tasks.forResult<Void>(null)
             every { capabilityClient.removeListener(any(), WATCH_V2) } returns Tasks.forResult(true)
-            every { capabilityClient.getCapability(WATCH_V2, CapabilityClient.FILTER_REACHABLE) } returns Tasks.forResult(info)
+            every { capabilityClient.getCapability(WATCH_V2, CapabilityClient.FILTER_REACHABLE) } returns
+                Tasks.forResult(info)
 
             assertTrue(link.observe(WATCH_V2).first())
         }

@@ -30,7 +30,9 @@ class PasskeyUnlockTest {
     fun `provider without PRF can still authenticate and malformed PRF is rejected`() {
         assertNull(parsePasskeyAuthenticationResult("""{"id":"AQ","response":{}}""").unlockSecret)
         assertFailsWith<IllegalArgumentException> {
-            parsePasskeyAuthenticationResult("""{"id":"AQ","clientExtensionResults":{"prf":{"results":{"first":"AQ"}}}}""")
+            parsePasskeyAuthenticationResult(
+                """{"id":"AQ","clientExtensionResults":{"prf":{"results":{"first":"AQ"}}}}""",
+            )
         }
     }
 }

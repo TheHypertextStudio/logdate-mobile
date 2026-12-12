@@ -126,9 +126,11 @@ class AccountDeletionServiceTest {
             accounts.create(testAccount(owner))
             val media =
                 object : LogDateMediaBlobRepository by InMemoryLogDateMediaRepository().asLogDateMediaBlobRepository() {
-                    override fun listMedia(userId: UUID): List<LogDateMedia> = throw IllegalStateException("database unavailable")
+                    override fun listMedia(userId: UUID): List<LogDateMedia> =
+                        throw IllegalStateException("database unavailable")
                 }
-            val service = AccountDeletionService(accounts, media, InMemoryLogDateBackupRepository(), InMemoryLogDateBlobStorage())
+            val service =
+                AccountDeletionService(accounts, media, InMemoryLogDateBackupRepository(), InMemoryLogDateBlobStorage())
             assertFailsWith<IllegalStateException> { service.deleteAccount(owner) }
             assertNotNull(accounts.findById(owner))
         }

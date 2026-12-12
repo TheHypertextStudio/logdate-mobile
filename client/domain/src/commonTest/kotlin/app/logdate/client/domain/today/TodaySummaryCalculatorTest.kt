@@ -70,7 +70,8 @@ class TodaySummaryCalculatorTest {
 
     @Test
     fun `a newer check-in with a tag the caller does not know is skipped`() {
-        val notes = listOf(text("#mood:good Feeling good", minute = 0), text("#mood:elated Feeling elated", minute = 20))
+        val notes =
+            listOf(text("#mood:good Feeling good", minute = 0), text("#mood:elated Feeling elated", minute = 20))
 
         val summary = TodaySummaryCalculator.calculate(notes) { tag -> tag != "elated" }
 
@@ -79,11 +80,21 @@ class TodaySummaryCalculatorTest {
 
     @Test
     fun `notes at one saved place are one place however far apart`() {
-        val park = NotePlace(id = Uuid.random(), name = "Tempelhofer Feld", latitude = berlin.latitude, longitude = berlin.longitude)
+        val park =
+            NotePlace(
+                id = Uuid.random(),
+                name = "Tempelhofer Feld",
+                latitude = berlin.latitude,
+                longitude = berlin.longitude,
+            )
         val notes =
             listOf(
                 text("North gate", minute = 0, location = NoteLocation(coordinates = berlin, place = park)),
-                text("South gate", minute = 30, location = NoteLocation(coordinates = north(meters = -2_000.0), place = park)),
+                text(
+                    "South gate",
+                    minute = 30,
+                    location = NoteLocation(coordinates = north(meters = -2_000.0), place = park),
+                ),
             )
 
         assertEquals(1, TodaySummaryCalculator.calculate(notes).placeCount)

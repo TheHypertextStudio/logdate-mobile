@@ -22,7 +22,11 @@ internal object ArchiveIntegrityAdmission {
         contents: Map<ArchiveRole, ByteArray>,
     ): Map<String, ArchiveMediaIntegrity> {
         require(manifest.format == ArchiveManifest.FORMAT) { "Unsupported archive format" }
-        if (manifest.schemaVersion.major != ExportSchemaVersion.V2_0.major) throw UnsupportedExportVersionException(manifest.schemaVersion)
+        if (manifest.schemaVersion.major !=
+            ExportSchemaVersion.V2_0.major
+        ) {
+            throw UnsupportedExportVersionException(manifest.schemaVersion)
+        }
         requireUniqueContents(manifest)
         val checksumContent =
             requireNotNull(manifest.contents.singleOrNull { it.role == ArchiveRole.CHECKSUMS }) {
@@ -65,7 +69,9 @@ internal object ArchiveIntegrityAdmission {
         require(inventory.map { it.path }.distinct().size == inventory.size) { "Repeated archive inventory path" }
         val integrity =
             inventory.associate { item ->
-                require(checksums[item.path.value] == item.sha256) { "Archive inventory and checksum manifest disagree" }
+                require(checksums[item.path.value] == item.sha256) {
+                    "Archive inventory and checksum manifest disagree"
+                }
                 item.path.value to ArchiveMediaIntegrity(item.bytes, item.sha256)
             }
         requireIncludedMediaCoverage(contents, integrity.keys)
@@ -97,12 +103,14 @@ internal object ArchiveIntegrityAdmission {
             require(path.value in inventory) { "Included archive media is not covered by its inventory" }
         }
         contents[ArchiveRole.NOTES]?.let {
-            ArchiveJson.document.decodeFromString(ArchiveNoteFile.serializer(), it.archiveText()).notes.forEach { note ->
+            ArchiveJson.document.decodeFromString(ArchiveNoteFile.serializer(), it.archiveText()).notes.forEach {
+                note ->
                 requireCovered(note.media)
             }
         }
         contents[ArchiveRole.DRAFTS]?.let {
-            ArchiveJson.document.decodeFromString(ArchiveDraftFile.serializer(), it.archiveText()).drafts.forEach { draft ->
+            ArchiveJson.document.decodeFromString(ArchiveDraftFile.serializer(), it.archiveText()).drafts.forEach {
+                draft ->
                 draft.blocks.forEach { block ->
                     requireCovered(block.media)
                     requireCovered(block.thumbnail)

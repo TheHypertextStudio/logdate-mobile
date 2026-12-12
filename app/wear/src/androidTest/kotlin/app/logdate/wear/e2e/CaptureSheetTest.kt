@@ -109,12 +109,14 @@ class CaptureSheetTest {
         assertNull(writtenText(resultWith("   ")))
     }
 
-    private fun inputOf(intent: Intent): RemoteInput = RemoteInputIntentHelper.getRemoteInputsExtra(intent).orEmpty().single()
+    private fun inputOf(intent: Intent): RemoteInput =
+        RemoteInputIntentHelper.getRemoteInputsExtra(intent).orEmpty().single()
 
     private fun resultWith(text: String): Intent {
         val input = inputOf(remoteTextInputIntent("Write a note"))
         val result = Intent()
-        RemoteInput.addResultsToIntent(arrayOf(input), result, Bundle().apply { putCharSequence(input.resultKey, text) })
+        RemoteInput
+            .addResultsToIntent(arrayOf(input), result, Bundle().apply { putCharSequence(input.resultKey, text) })
         return result
     }
 

@@ -184,7 +184,14 @@ fun RewindStoryContent(
                     recordedAt = shown.timestamp,
                     cachedAmplitudes = shown.cachedAmplitudes,
                     isPlaying = audioPlaybackState.playingSourceId == shown.sourceId,
-                    playbackProgress = if (audioPlaybackState.playingSourceId == shown.sourceId) audioPlaybackState.progress else 0f,
+                    playbackProgress =
+                        if (audioPlaybackState.playingSourceId ==
+                            shown.sourceId
+                        ) {
+                            audioPlaybackState.progress
+                        } else {
+                            0f
+                        },
                     onTogglePlayback = onToggleAudioPlayback,
                     modifier = modifier,
                 )
@@ -236,7 +243,9 @@ private fun BasicTextPanel(
         contentAlignment = Alignment.Center,
     ) {
         // Background
-        ContentSwap(targetState = backgroundImageUri, modifier = Modifier.fillMaxSize(), contentKey = { it != null }) { imageUri ->
+        ContentSwap(targetState = backgroundImageUri, modifier = Modifier.fillMaxSize(), contentKey = {
+            it != null
+        }) { imageUri ->
             if (imageUri != null) {
                 AsyncImage(
                     model = imageUri,
@@ -309,7 +318,9 @@ private fun SubtitledPanel(
         modifier = modifier.fillMaxSize(),
     ) {
         // Background
-        ContentSwap(targetState = backgroundImageUri, modifier = Modifier.fillMaxSize(), contentKey = { it != null }) { imageUri ->
+        ContentSwap(targetState = backgroundImageUri, modifier = Modifier.fillMaxSize(), contentKey = {
+            it != null
+        }) { imageUri ->
             if (imageUri != null) {
                 AsyncImage(
                     model = imageUri,
@@ -409,7 +420,9 @@ private fun StatisticPanel(
         contentAlignment = Alignment.Center,
     ) {
         // Background
-        ContentSwap(targetState = backgroundImageUri, modifier = Modifier.fillMaxSize(), contentKey = { it != null }) { imageUri ->
+        ContentSwap(targetState = backgroundImageUri, modifier = Modifier.fillMaxSize(), contentKey = {
+            it != null
+        }) { imageUri ->
             if (imageUri != null) {
                 AsyncImage(
                     model = imageUri,

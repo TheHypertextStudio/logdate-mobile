@@ -199,7 +199,8 @@ class CloudPlanViewModel(
             }
         }
 
-    private fun CloudPlanUiState.Ready.afterFailure(problem: CloudPlanProblem): CloudPlanUiState.Ready = copy(problem = problem)
+    private fun CloudPlanUiState.Ready.afterFailure(problem: CloudPlanProblem): CloudPlanUiState.Ready =
+        copy(problem = problem)
 
     private fun CloudPlanOverview.toReady(interval: BillingInterval?): CloudPlanUiState.Ready =
         CloudPlanUiState.Ready(

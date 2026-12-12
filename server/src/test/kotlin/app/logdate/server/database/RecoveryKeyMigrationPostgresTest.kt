@@ -46,7 +46,12 @@ class RecoveryKeyMigrationPostgresTest {
                 val suffix = Uuid.random().toHexString().take(8)
                 val account =
                     accounts.save(
-                        Account(id = Uuid.random(), username = "chain_$suffix", displayName = "Chain", createdAt = Clock.System.now()),
+                        Account(
+                            id = Uuid.random(),
+                            username = "chain_$suffix",
+                            displayName = "Chain",
+                            createdAt = Clock.System.now(),
+                        ),
                     )
                 val operations = PostgreSQLHostedPlcOperationRepository()
                 val did = "did:plc:chain$suffix"
@@ -78,7 +83,8 @@ class RecoveryKeyMigrationPostgresTest {
 
                 val challenges = PostgreSQLPasskeyChallengeRepository()
                 val now = Clock.System.now()
-                val stepUp = PasskeyChallenge(Uuid.random().toString(), account.id, "step_up", (now + 5.minutes).toString())
+                val stepUp =
+                    PasskeyChallenge(Uuid.random().toString(), account.id, "step_up", (now + 5.minutes).toString())
                 challenges.save("passkey", stepUp)
                 assertNull(challenges.consume("passkey", stepUp.challenge, "authentication", null, now))
                 assertNull(challenges.consume("passkey", stepUp.challenge, "step_up", Uuid.random(), now))

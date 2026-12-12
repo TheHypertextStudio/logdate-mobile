@@ -28,7 +28,8 @@ class FixedWindowRateLimiterTest {
         runBlocking {
             val limiter = FixedWindowRateLimiter()
             val wide = RateLimitPolicy(maxRequests = 500, windowSeconds = 60)
-            val allowed = (1..2_000).map { async(Dispatchers.Default) { limiter.allow("shared", wide, 1_000L) } }.awaitAll()
+            val allowed =
+                (1..2_000).map { async(Dispatchers.Default) { limiter.allow("shared", wide, 1_000L) } }.awaitAll()
             assertEquals(500, allowed.count { it })
         }
 

@@ -120,13 +120,18 @@ fun DeleteAccountContent(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
                         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
                     ) {
-                        Text(stringResource(Res.string.delete_account_done_title), style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            stringResource(Res.string.delete_account_done_title),
+                            style = MaterialTheme.typography.titleLarge,
+                        )
                         Text(
                             stringResource(Res.string.delete_account_done_body),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Button(onClick = onBack, shapes = ButtonDefaults.shapes()) { Text(stringResource(UiRes.string.common_done)) }
+                        Button(onClick = onBack, shapes = ButtonDefaults.shapes()) {
+                            Text(stringResource(UiRes.string.common_done))
+                        }
                     }
                 } else {
                     Column(
@@ -134,16 +139,24 @@ fun DeleteAccountContent(
                         verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
                     ) {
                         MaterialContainer {
-                            Consequence(Icons.Outlined.PersonOff, stringResource(Res.string.delete_account_what_account, shown.serverName))
+                            Consequence(
+                                Icons.Outlined.PersonOff,
+                                stringResource(Res.string.delete_account_what_account, shown.serverName),
+                            )
                             Consequence(Icons.Outlined.CloudOff, stringResource(Res.string.delete_account_what_synced))
                             Consequence(Icons.Outlined.Key, stringResource(Res.string.delete_account_what_passkeys))
-                            Consequence(Icons.Outlined.WarningAmber, stringResource(Res.string.delete_account_what_permanent))
+                            Consequence(
+                                Icons.Outlined.WarningAmber,
+                                stringResource(Res.string.delete_account_what_permanent),
+                            )
                         }
                         MaterialContainer {
                             SettingsRow(
                                 leadingContent = { Checkbox(checked = shown.eraseThisDevice, onCheckedChange = null) },
                                 headlineContent = { Text(stringResource(Res.string.delete_account_erase_device)) },
-                                supportingContent = { Text(stringResource(Res.string.delete_account_erase_device_description)) },
+                                supportingContent = {
+                                    Text(stringResource(Res.string.delete_account_erase_device_description))
+                                },
                                 modifier =
                                     Modifier.toggleable(
                                         value = shown.eraseThisDevice,
@@ -201,7 +214,9 @@ fun DeleteAccountContent(
     if (confirming) {
         AlertDialog(
             onDismissRequest = { confirming = false },
-            icon = { Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            icon = {
+                Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+            },
             title = { Text(stringResource(Res.string.delete_account_confirm_title)) },
             text = {
                 val message =

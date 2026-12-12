@@ -10,15 +10,15 @@ The tools are in [`infra/selfhost`](../../infra/selfhost) and
 
 ## What must survive
 
-| Secret                     | What it protects                                                                 | If it is lost                                                                                         |
-| -------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `SERVER_ENCRYPTION_KEY`    | Media and backups the server sealed (`LDSM1`, `LDBK1` blobs)                      | Those files are unreadable for good                                                                    |
-| `SERVER_ENCRYPTION_KEY_ID` | Names the key in each sealed file's header                                       | The server looks up the wrong key; recoverable only if the old value is known                          |
-| `ATPROTO_SIGNING_KEY_KEK`  | Every hosted AT Protocol signing key and the OAuth signing key, in the database  | Hosted identities can no longer sign commits or PLC operations; third-party app sessions break         |
-| `JWT_SECRET`               | App session tokens                                                               | Everyone signs in again; no data is lost                                                               |
-| `ATPROTO_SESSION_SECRET`   | AT Protocol client session tokens                                                | AT Protocol clients sign in again                                                                      |
-| `HEALTH_INTERNAL_TOKEN`    | The detailed `/health` payload                                                   | Generate a new one and give it to the monitor                                                          |
-| `DATABASE_PASSWORD`        | The database                                                                     | Reset it at the database provider                                                                     |
+| Secret                     | What it protects                                                                | If it is lost                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `SERVER_ENCRYPTION_KEY`    | Media and backups the server sealed (`LDSM1`, `LDBK1` blobs)                    | Those files are unreadable for good                                                            |
+| `SERVER_ENCRYPTION_KEY_ID` | Names the key in each sealed file's header                                      | The server looks up the wrong key; recoverable only if the old value is known                  |
+| `ATPROTO_SIGNING_KEY_KEK`  | Every hosted AT Protocol signing key and the OAuth signing key, in the database | Hosted identities can no longer sign commits or PLC operations; third-party app sessions break |
+| `JWT_SECRET`               | App session tokens                                                              | Everyone signs in again; no data is lost                                                       |
+| `ATPROTO_SESSION_SECRET`   | AT Protocol client session tokens                                               | AT Protocol clients sign in again                                                              |
+| `HEALTH_INTERNAL_TOKEN`    | The detailed `/health` payload                                                  | Generate a new one and give it to the monitor                                                  |
+| `DATABASE_PASSWORD`        | The database                                                                    | Reset it at the database provider                                                              |
 
 Keep every superseded version of `ATPROTO_SIGNING_KEY_KEK` and `SERVER_ENCRYPTION_KEY` while
 any backup still holds data sealed with it.

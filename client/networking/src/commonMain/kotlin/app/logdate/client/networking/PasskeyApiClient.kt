@@ -94,18 +94,22 @@ class PasskeyApiClient(
     override suspend fun beginAccountCreation(request: BeginAccountCreationRequest): Result<BeginAccountCreationData> =
         requestBeginAccountCreation(request)
 
-    override suspend fun completeAccountCreation(request: CompleteAccountCreationRequest): Result<CompleteAccountCreationData> =
-        requestCompleteAccountCreation(request)
+    override suspend fun completeAccountCreation(
+        request: CompleteAccountCreationRequest,
+    ): Result<CompleteAccountCreationData> = requestCompleteAccountCreation(request)
 
     override suspend fun beginAuthentication(request: BeginAuthenticationRequest): Result<BeginAuthenticationData> =
         requestBeginAuthentication(request)
 
-    override suspend fun completeAuthentication(request: CompleteAuthenticationRequest): Result<CompleteAuthenticationData> =
-        requestCompleteAuthentication(request)
+    override suspend fun completeAuthentication(
+        request: CompleteAuthenticationRequest,
+    ): Result<CompleteAuthenticationData> = requestCompleteAuthentication(request)
 
-    override suspend fun getAccountInfo(accessToken: String): Result<LogDateAccount> = requestGetAccountInfo(accessToken)
+    override suspend fun getAccountInfo(accessToken: String): Result<LogDateAccount> =
+        requestGetAccountInfo(accessToken)
 
-    override suspend fun getEntitlement(accessToken: String): Result<EntitlementResponse> = requestGetEntitlement(accessToken)
+    override suspend fun getEntitlement(accessToken: String): Result<EntitlementResponse> =
+        requestGetEntitlement(accessToken)
 
     override suspend fun updateAccountProfile(
         accessToken: String,
@@ -126,7 +130,8 @@ class PasskeyApiClient(
 
     override suspend fun listPasskeys(accessToken: String): Result<List<PasskeyInfo>> = requestListPasskeys(accessToken)
 
-    override suspend fun beginAddPasskey(accessToken: String): Result<PasskeyRegistrationOptions> = requestBeginAddPasskey(accessToken)
+    override suspend fun beginAddPasskey(accessToken: String): Result<PasskeyRegistrationOptions> =
+        requestBeginAddPasskey(accessToken)
 
     override suspend fun completeAddPasskey(
         accessToken: String,
@@ -149,7 +154,8 @@ class PasskeyApiClient(
         displayName: String?,
         nonce: String?,
         requestedOwnerId: String?,
-    ): Result<CompleteAccountCreationData> = requestSignUpWithGoogle(idToken, username, displayName, nonce, requestedOwnerId)
+    ): Result<CompleteAccountCreationData> =
+        requestSignUpWithGoogle(idToken, username, displayName, nonce, requestedOwnerId)
 
     override suspend fun signInWithGoogle(
         idToken: String,
@@ -167,6 +173,7 @@ class PasskeyApiClient(
 
     override suspend fun beginRestoreSignIn(): Result<BeginAuthenticationData> = requestBeginRestoreSignIn()
 
-    override suspend fun completeRestoreSignIn(request: CompleteAuthenticationRequest): Result<CompleteAuthenticationData> =
-        requestCompleteRestoreSignIn(request)
+    override suspend fun completeRestoreSignIn(
+        request: CompleteAuthenticationRequest,
+    ): Result<CompleteAuthenticationData> = requestCompleteRestoreSignIn(request)
 }

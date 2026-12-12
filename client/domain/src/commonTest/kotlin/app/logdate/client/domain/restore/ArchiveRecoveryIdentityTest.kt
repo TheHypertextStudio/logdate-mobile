@@ -64,7 +64,8 @@ internal class ArchiveRecoveryIdentityTest : RestoreArchiveTestFixture() {
                 RepairArchiveMediaUseCase(notesRepo, journalRepo).repair(
                     first.unavailableMedia,
                     object : MediaImporter {
-                        override suspend fun importMedia(exportPath: String): String? = error("Obsolete generation must not extract bytes")
+                        override suspend fun importMedia(exportPath: String): String? =
+                            error("Obsolete generation must not extract bytes")
                     },
                 )
             assertTrue(repaired.pending.isEmpty())
@@ -88,7 +89,11 @@ internal class ArchiveRecoveryIdentityTest : RestoreArchiveTestFixture() {
                 RepairArchiveMediaUseCase(
                     notesRepo,
                     journalRepo,
-                ).repair(listOf(asset), FakeMediaImporter(), expectedNoteScope = JournalMergeScope("other-owner", "https://other.example"))
+                ).repair(
+                    listOf(asset),
+                    FakeMediaImporter(),
+                    expectedNoteScope = JournalMergeScope("other-owner", "https://other.example"),
+                )
             }
             assertEquals(ref, (notesRepo.existingNotes[id] as JournalNote.Image).mediaRef)
         }
@@ -101,9 +106,18 @@ internal class ArchiveRecoveryIdentityTest : RestoreArchiveTestFixture() {
             buildBundle(
                 drafts =
                     listOf(
-                        ExportDraft(id.toString(), content = "", createdAt = now, updatedAt = now, mediaReferences = listOf(source)),
+                        ExportDraft(
+                            id.toString(),
+                            content = "",
+                            createdAt = now,
+                            updatedAt = now,
+                            mediaReferences = listOf(source),
+                        ),
                     ),
-                mediaManifest = ExportMediaManifest(listOf(ExportMediaFile(exportPath = "media/replacement.jpg", sourceUri = source))),
+                mediaManifest =
+                    ExportMediaManifest(
+                        listOf(ExportMediaFile(exportPath = "media/replacement.jpg", sourceUri = source)),
+                    ),
             )
         val index = ArchiveRecoveryMediaIndex(RestoreArchiveBundle.V1("", bundle))
         val asset =

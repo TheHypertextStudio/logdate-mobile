@@ -141,7 +141,10 @@ internal fun HumanPlaceDetail(
                 actions = {
                     Presence(visible = semanticPlace != null && onRename != null, axis = PresenceAxis.Horizontal) {
                         IconButton(onClick = { renaming = !renaming }) {
-                            Icon(Icons.Default.Edit, contentDescription = stringResource(Res.string.history_rename_place))
+                            Icon(
+                                Icons.Default.Edit,
+                                contentDescription = stringResource(Res.string.history_rename_place),
+                            )
                         }
                     }
                     IconButton(onClick = onDismiss) {
@@ -158,14 +161,22 @@ internal fun HumanPlaceDetail(
                     ) {
                         Column(verticalArrangement = PresenceArrangement.spacedBy(2.dp)) {
                             val visitsLabel =
-                                pluralStringResource(Res.plurals.history_visits_count, confirmedVisits.size, confirmedVisits.size)
+                                pluralStringResource(
+                                    Res.plurals.history_visits_count,
+                                    confirmedVisits.size,
+                                    confirmedVisits.size,
+                                )
                             Text(
                                 stringResource(Res.string.history_visit_summary_duration, visitsLabel, totalHoursText),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Presence(value = spanText) { span ->
-                                Text(span, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    span,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                         }
                         Presence(value = semanticPlace?.category, axis = PresenceAxis.Horizontal) { cat ->
@@ -181,7 +192,9 @@ internal fun HumanPlaceDetail(
                                 ) {
                                     Icon(categoryIcon(cat), null, Modifier.size(14.dp))
                                     Text(
-                                        EDIT_CATEGORY_PRESETS.firstOrNull { it.key.equals(cat, true) }?.let { stringResource(it.labelRes) }
+                                        EDIT_CATEGORY_PRESETS.firstOrNull { it.key.equals(cat, true) }?.let {
+                                            stringResource(it.labelRes)
+                                        }
                                             ?: cat,
                                         style = MaterialTheme.typography.labelSmall,
                                     )
@@ -204,7 +217,9 @@ internal fun HumanPlaceDetail(
                             FilterChip(
                                 selected = editingRadius,
                                 onClick = { editingRadius = !editingRadius },
-                                label = { Text(stringResource(Res.string.history_radius_chip, sliderRadius.roundToInt())) },
+                                label = {
+                                    Text(stringResource(Res.string.history_radius_chip, sliderRadius.roundToInt()))
+                                },
                             )
                         }
                         Presence(visible = onUpdateCategory != null, axis = PresenceAxis.Horizontal) {
@@ -217,7 +232,10 @@ internal fun HumanPlaceDetail(
                     }
                 }
 
-                val renameTarget = semanticPlace?.takeIf { renaming }?.let { place -> onRename?.let { rename -> place to rename } }
+                val renameTarget =
+                    semanticPlace?.takeIf { renaming }?.let { place ->
+                        onRename?.let { rename -> place to rename }
+                    }
                 Presence(value = renameTarget) { (renamedPlace, rename) ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -255,7 +273,9 @@ internal fun HumanPlaceDetail(
                 }
 
                 val categoryTarget =
-                    semanticPlace?.takeIf { editingCategory }?.let { place -> onUpdateCategory?.let { update -> place to update } }
+                    semanticPlace?.takeIf { editingCategory }?.let { place ->
+                        onUpdateCategory?.let { update -> place to update }
+                    }
                 Presence(value = categoryTarget) { (categorizedPlace, updateCategory) ->
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         EDIT_CATEGORY_PRESETS.forEach { preset ->
@@ -273,7 +293,10 @@ internal fun HumanPlaceDetail(
                 val placeMemories = row?.memories.orEmpty()
                 Presence(value = placeMemories.takeIf { it.isNotEmpty() }) { memories ->
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                        Text(stringResource(Res.string.history_memories_heading), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(Res.string.history_memories_heading),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
                         HistoryMemoriesShowcase(
                             memories = memories,
                             onOpenMemory = onMemory,
@@ -298,7 +321,9 @@ internal fun HumanPlaceDetail(
 
                 Presence(visible = snapshot.places.any { it.id == placeId }) {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
-                        TextButton(onClick = { merging = !merging }) { Text(stringResource(Res.string.history_merge_with_another_place)) }
+                        TextButton(onClick = { merging = !merging }) {
+                            Text(stringResource(Res.string.history_merge_with_another_place))
+                        }
                         Presence(visible = merging) {
                             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                                 OutlinedTextField(
@@ -312,8 +337,10 @@ internal fun HumanPlaceDetail(
                                 val query = mergeSearch.trim()
                                 snapshot
                                     .collectionPlaces()
-                                    .filter { it.id != placeId && (query.isEmpty() || it.name.contains(query, ignoreCase = true)) }
-                                    .forEach { place ->
+                                    .filter {
+                                        it.id != placeId &&
+                                            (query.isEmpty() || it.name.contains(query, ignoreCase = true))
+                                    }.forEach { place ->
                                         TextButton(onClick = { target = place }) { Text(place.name) }
                                     }
                             }
@@ -337,7 +364,9 @@ internal fun HumanPlaceDetail(
                     onDismiss()
                 }) { Text(stringResource(Res.string.history_merge_places_confirm)) }
             },
-            dismissButton = { TextButton(onClick = { target = null }) { Text(stringResource(Res.string.history_cancel)) } },
+            dismissButton = {
+                TextButton(onClick = { target = null }) { Text(stringResource(Res.string.history_cancel)) }
+            },
         )
     }
 }

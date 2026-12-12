@@ -9,12 +9,7 @@
       "key": "literal:self",
       "record": {
         "type": "object",
-        "required": [
-          "name",
-          "owner",
-          "sharing",
-          "createdAt"
-        ],
+        "required": ["name", "owner", "sharing", "createdAt"],
         "properties": {
           "name": {
             "type": "string",
@@ -33,10 +28,7 @@
           },
           "sharing": {
             "type": "string",
-            "knownValues": [
-              "everyone",
-              "ownerOnly"
-            ],
+            "knownValues": ["everyone", "ownerOnly"],
             "description": "Who can share into the group."
           },
           "endsAt": {

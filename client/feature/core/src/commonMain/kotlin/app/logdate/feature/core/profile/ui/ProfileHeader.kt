@@ -108,7 +108,10 @@ internal fun ProfileHeader(
                             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                         ) {
                             IconButton(onClick = onCancelEditing) {
-                                Icon(Icons.Default.Close, contentDescription = stringResource(UiRes.string.common_cancel))
+                                Icon(
+                                    Icons.Default.Close,
+                                    contentDescription = stringResource(UiRes.string.common_cancel),
+                                )
                             }
                             IconButton(onClick = { onSaveDisplayName(editedName) }) {
                                 Icon(Icons.Default.Check, contentDescription = stringResource(UiRes.string.common_save))

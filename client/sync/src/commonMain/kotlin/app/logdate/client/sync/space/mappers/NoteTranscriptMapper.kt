@@ -96,7 +96,10 @@ class NoteTranscriptMapper : SpaceRecordMapper<NoteTranscript> {
                 language = document.language,
                 segments = document.segments.map { segmentOf(it, owner) },
                 speakers = document.speakers.map { TranscriptSpeaker(id = it.speakerId, label = it.label) },
-                engine = document.engine?.let { TranscriptEngine(name = it.name, modelId = it.modelId, version = it.version) },
+                engine =
+                    document.engine?.let {
+                        TranscriptEngine(name = it.name, modelId = it.modelId, version = it.version)
+                    },
                 soundTags = document.soundTags.takeIf { it.isNotEmpty() }?.map { soundTagOf(it, owner) },
                 revision = document.revision.toLong(),
                 status = statusValue(value),
@@ -114,13 +117,17 @@ class NoteTranscriptMapper : SpaceRecordMapper<NoteTranscript> {
         val transcript = decodeRecord(Transcript.serializer(), collection, rkey, record)
         val noteId = parseUuidKey(Entry.TYPE, transcript.entry.rkey)
         if (transcript.entry.collection != Entry.TYPE) {
-            throw SpaceRecordMappingException("$owner: it belongs to a ${transcript.entry.collection}, not a ${Entry.TYPE}")
+            throw SpaceRecordMappingException(
+                "$owner: it belongs to a ${transcript.entry.collection}, not a ${Entry.TYPE}",
+            )
         }
         if (!sameRecordKey(transcript.blockId, transcript.entry.rkey)) {
             throw SpaceRecordMappingException("$owner: its block ${transcript.blockId} isn't the note's own block")
         }
         if (!sameRecordKey(rkey, transcriptRkeyOf(noteId))) {
-            throw SpaceRecordMappingException("$owner: a transcript of note $noteId is keyed ${transcriptRkeyOf(noteId)}")
+            throw SpaceRecordMappingException(
+                "$owner: a transcript of note $noteId is keyed ${transcriptRkeyOf(noteId)}",
+            )
         }
         if (transcript.revision > Int.MAX_VALUE) {
             throw SpaceRecordMappingException("$owner: revision ${transcript.revision} is larger than LogDate counts")
@@ -133,7 +140,10 @@ class NoteTranscriptMapper : SpaceRecordMapper<NoteTranscript> {
                     status = documentStatusOf(transcript.status, owner),
                     language = transcript.language ?: DEFAULT_LANGUAGE,
                     segments = segments.map { segmentOf(it, owner) },
-                    speakers = transcript.speakers.orEmpty().map { NoteTranscriptSpeaker(speakerId = it.id, label = it.label) },
+                    speakers =
+                        transcript.speakers.orEmpty().map {
+                            NoteTranscriptSpeaker(speakerId = it.id, label = it.label)
+                        },
                     engine =
                         transcript.engine?.let {
                             TranscriptEngineMetadata(
@@ -249,7 +259,13 @@ class NoteTranscriptMapper : SpaceRecordMapper<NoteTranscript> {
         private fun statusValue(transcript: NoteTranscript): String =
             when (transcript.document.status) {
                 TranscriptDocumentStatus.LISTENING -> {
-                    if (transcript.job == TranscriptionStatus.PENDING && transcript.document.segments.isEmpty()) "pending" else "inProgress"
+                    if (transcript.job == TranscriptionStatus.PENDING &&
+                        transcript.document.segments.isEmpty()
+                    ) {
+                        "pending"
+                    } else {
+                        "inProgress"
+                    }
                 }
 
                 TranscriptDocumentStatus.REFINING -> {
@@ -281,11 +297,27 @@ class NoteTranscriptMapper : SpaceRecordMapper<NoteTranscript> {
             owner: String,
         ): TranscriptDocumentStatus =
             when (value) {
-                "pending", "inProgress" -> TranscriptDocumentStatus.LISTENING
-                "refining" -> TranscriptDocumentStatus.REFINING
-                "complete" -> TranscriptDocumentStatus.FINAL
-                "failed" -> TranscriptDocumentStatus.FAILED
-                else -> throw SpaceRecordMappingException("$owner: this version of LogDate doesn't know the status $value")
+                "pending", "inProgress" -> {
+                    TranscriptDocumentStatus.LISTENING
+                }
+
+                "refining" -> {
+                    TranscriptDocumentStatus.REFINING
+                }
+
+                "complete" -> {
+                    TranscriptDocumentStatus.FINAL
+                }
+
+                "failed" -> {
+                    TranscriptDocumentStatus.FAILED
+                }
+
+                else -> {
+                    throw SpaceRecordMappingException(
+                        "$owner: this version of LogDate doesn't know the status $value",
+                    )
+                }
             }
 
         private fun sourceValue(source: TranscriptSource): String =
@@ -302,12 +334,31 @@ class NoteTranscriptMapper : SpaceRecordMapper<NoteTranscript> {
             owner: String,
         ): TranscriptSource =
             when (value) {
-                "imported" -> TranscriptSource.IMPORTED
-                "localLive" -> TranscriptSource.LOCAL_LIVE
-                "cloudLive" -> TranscriptSource.CLOUD_LIVE
-                "localRefinement" -> TranscriptSource.LOCAL_REFINEMENT
-                "cloudRefinement" -> TranscriptSource.CLOUD_REFINEMENT
-                else -> throw SpaceRecordMappingException("$owner: this version of LogDate doesn't know the source $value")
+                "imported" -> {
+                    TranscriptSource.IMPORTED
+                }
+
+                "localLive" -> {
+                    TranscriptSource.LOCAL_LIVE
+                }
+
+                "cloudLive" -> {
+                    TranscriptSource.CLOUD_LIVE
+                }
+
+                "localRefinement" -> {
+                    TranscriptSource.LOCAL_REFINEMENT
+                }
+
+                "cloudRefinement" -> {
+                    TranscriptSource.CLOUD_REFINEMENT
+                }
+
+                else -> {
+                    throw SpaceRecordMappingException(
+                        "$owner: this version of LogDate doesn't know the source $value",
+                    )
+                }
             }
     }
 }

@@ -219,7 +219,14 @@ private fun PresentedNoteMedia(
 ) {
     // A print keeps paper's small corners; edge-to-edge media takes the large shape.
     Surface(
-        shape = if (presentation == PhotoPresentation.EdgeToEdge) MaterialTheme.shapes.large else MaterialTheme.shapes.small,
+        shape =
+            if (presentation ==
+                PhotoPresentation.EdgeToEdge
+            ) {
+                MaterialTheme.shapes.large
+            } else {
+                MaterialTheme.shapes.small
+            },
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth().noteDragSource(noteId),
     ) {

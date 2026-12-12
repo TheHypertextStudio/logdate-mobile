@@ -70,7 +70,11 @@ object NativeDeviceEnrollmentHarness {
                 val session =
                     OriginBoundSession(
                         baseUrl.removeSuffix("/api/v1"),
-                        UserSession(account.tokens.accessToken, account.tokens.refreshToken, account.account.id.toString()),
+                        UserSession(
+                            account.tokens.accessToken,
+                            account.tokens.refreshToken,
+                            account.account.id.toString(),
+                        ),
                     )
                 privateFile(
                     control.resolve("fixture.json"),
@@ -96,7 +100,14 @@ object NativeDeviceEnrollmentHarness {
                     if (manualAccount) {
                         awaitManualAccountCompletion(control, acceptanceSeconds)
                     } else {
-                        awaitRegistryChecks(control, AccountDeviceApi(httpClient), apiClient, session, acceptanceSeconds, reauth)
+                        awaitRegistryChecks(
+                            control,
+                            AccountDeviceApi(httpClient),
+                            apiClient,
+                            session,
+                            acceptanceSeconds,
+                            reauth,
+                        )
                     }
                 } finally {
                     Files.deleteIfExists(control.resolve("ready"))
@@ -203,14 +214,19 @@ object NativeDeviceEnrollmentHarness {
         check(
             draft.deviceId.value == expected.getValue("device").jsonPrimitive.content,
         ) { "The restored draft was attributed to the wrong device" }
-        check(draft.createdAt == expected.getValue("draftCreatedAt").jsonPrimitive.long) { "The restored draft creation time changed" }
+        check(draft.createdAt == expected.getValue("draftCreatedAt").jsonPrimitive.long) {
+            "The restored draft creation time changed"
+        }
         check(
             historical.createdAt == expected.getValue("historicalCreatedAt").jsonPrimitive.long,
         ) { "The retained note creation time changed" }
         check(
             offline.createdAt == expected.getValue("offlineCreatedAt").jsonPrimitive.long,
         ) { "The replacement note creation time changed" }
-        check(historical.capturedOn?.startsWith("LDSE2:") == true && historical.capturedDuring?.startsWith("LDSE2:") == true) {
+        check(
+            historical.capturedOn?.startsWith("LDSE2:") == true &&
+                historical.capturedDuring?.startsWith("LDSE2:") == true,
+        ) {
             "The retained capture metadata must reach the server encrypted"
         }
         check(draft.content.startsWith("LDSE2:")) { "The retained draft must reach the server encrypted" }

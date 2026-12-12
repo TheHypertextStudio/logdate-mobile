@@ -120,7 +120,8 @@ private fun resolveCustomSchemeHost(
 
         "handoff" -> {
             segments.firstOrNull()?.parseUuidTo { id ->
-                val target = uri.getQueryParameter("target")?.takeIf { it in setOf("edit", "share", "day", "play") } ?: "edit"
+                val target =
+                    uri.getQueryParameter("target")?.takeIf { it in setOf("edit", "share", "day", "play") } ?: "edit"
                 WatchHandoffRoute(id.toString(), target)
             }
         }
@@ -264,7 +265,8 @@ private fun resolveWebPath(segments: List<String>): NavKey? {
     }
 }
 
-private inline fun <T : NavKey> String.parseUuidTo(create: (Uuid) -> T): T? = runCatching { create(Uuid.parse(this)) }.getOrNull()
+private inline fun <T : NavKey> String.parseUuidTo(create: (Uuid) -> T): T? =
+    runCatching { create(Uuid.parse(this)) }.getOrNull()
 
 private inline fun <T : NavKey> String.parseDateString(create: (String) -> T): T? =
     runCatching {
@@ -395,7 +397,9 @@ private fun resolveAmbientPromptRoute(
         }
 
         AMBIENT_PROMPT_TARGET_DRAFT -> {
-            intent.getStringExtra(EXTRA_AMBIENT_PROMPT_DRAFT_ID)?.parseUuidTo { EntryEditorRoute(draftId = it.toString()) }
+            intent.getStringExtra(EXTRA_AMBIENT_PROMPT_DRAFT_ID)?.parseUuidTo {
+                EntryEditorRoute(draftId = it.toString())
+            }
         }
 
         AMBIENT_PROMPT_TARGET_MEMORY_RECALL -> {
@@ -403,7 +407,9 @@ private fun resolveAmbientPromptRoute(
         }
 
         AMBIENT_PROMPT_TARGET_EVENT_DETAIL -> {
-            intent.getStringExtra(EXTRA_AMBIENT_PROMPT_EVENT_ID)?.let { runCatching { EventDetailRoute(it) }.getOrNull() }
+            intent.getStringExtra(EXTRA_AMBIENT_PROMPT_EVENT_ID)?.let {
+                runCatching { EventDetailRoute(it) }.getOrNull()
+            }
         }
 
         else -> {

@@ -69,7 +69,10 @@ class PhoneWatchLinkRuntimeTest {
         val posted = posted(first)
         assertEquals(LogDateNotificationChannelKey.WATCH_SYNC.id, posted.channelId)
         assertTrue(posted.flags and Notification.FLAG_LOCAL_ONLY != 0)
-        assertEquals("LogDate is set up on First watch", posted.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals(
+            "LogDate is set up on First watch",
+            posted.extras.getCharSequence(Notification.EXTRA_TITLE).toString(),
+        )
         assertNotNull(posted.contentIntent)
     }
 
@@ -95,7 +98,10 @@ class PhoneWatchLinkRuntimeTest {
     fun device_limit_explains_where_to_make_room() {
         notifier.needsAttention(first, PhoneLinkFailure.DEVICE_LIMIT_REACHED)
         val posted = posted(first)
-        assertEquals("Backup is not set up on First watch", posted.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals(
+            "Backup is not set up on First watch",
+            posted.extras.getCharSequence(Notification.EXTRA_TITLE).toString(),
+        )
         assertEquals(
             "This account has the most linked devices it can have. Remove one in Settings, then Devices.",
             posted.extras.getCharSequence(Notification.EXTRA_TEXT).toString(),
@@ -106,7 +112,10 @@ class PhoneWatchLinkRuntimeTest {
     @Test
     fun a_key_conflict_does_not_claim_another_account() {
         notifier.needsAttention(first, PhoneLinkFailure.WATCH_KEY_CONFLICT)
-        assertEquals("First watch needs to be linked again", posted(first).extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals(
+            "First watch needs to be linked again",
+            posted(first).extras.getCharSequence(Notification.EXTRA_TITLE).toString(),
+        )
     }
 
     @Test
@@ -137,7 +146,10 @@ class PhoneWatchLinkRuntimeTest {
                 "wear://watch/${WearProtocol.WATCH_CAPABILITY_V2}".toUri(),
             ).setPackage(context.packageName)
         val services = context.packageManager.queryIntentServices(intent, PackageManager.ResolveInfoFlags.of(0L))
-        assertEquals(listOf("app.logdate.client.sync.PhoneDataLayerListenerService"), services.map { it.serviceInfo.name })
+        assertEquals(
+            listOf("app.logdate.client.sync.PhoneDataLayerListenerService"),
+            services.map { it.serviceInfo.name },
+        )
     }
 
     @Test
@@ -154,7 +166,8 @@ class PhoneWatchLinkRuntimeTest {
         while (SystemClock.uptimeMillis() < deadline) {
             notifications.activeNotifications
                 .firstOrNull {
-                    it.id == AndroidWatchLinkNotifier.notificationId(target) && (it.tag == null || it.tag == target.nodeId)
+                    it.id == AndroidWatchLinkNotifier.notificationId(target) &&
+                        (it.tag == null || it.tag == target.nodeId)
                 }?.let { return it.notification }
             SystemClock.sleep(100)
         }

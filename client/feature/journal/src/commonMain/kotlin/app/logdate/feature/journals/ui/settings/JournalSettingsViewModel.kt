@@ -53,7 +53,10 @@ class JournalSettingsViewModel(
                     .combine(editedNameState) { journal, editedName -> journal to editedName }
                     .combine(editedDescriptionState) { (journal, editedName), editedDesc ->
                         Triple(journal, editedName, editedDesc)
-                    }.combine(journalContentRepository.observeContentForJournal(id)) { (journal, editedName, editedDesc), notes ->
+                    }.combine(journalContentRepository.observeContentForJournal(id)) {
+                        (journal, editedName, editedDesc),
+                        notes,
+                        ->
                         val nameToUse = editedName ?: journal.title
                         val descToUse = editedDesc ?: journal.description
                         val hasChanges = nameToUse != journal.title || descToUse != journal.description

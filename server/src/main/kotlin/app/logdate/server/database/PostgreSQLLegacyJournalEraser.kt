@@ -92,7 +92,8 @@ class PostgreSQLLegacyJournalEraser(
                     (SpaceMigrationsTable.migrationId eq claim.migrationId) and
                     (SpaceMigrationsTable.version eq claim.version) and
                     (SpaceMigrationsTable.identityEpoch eq claim.identityEpoch) and
-                    (SpaceMigrationsTable.phase eq SpaceMigrationPhase.CLEANED.wireValue) and SpaceMigrationsTable.cleanedAt.isNull()
+                    (SpaceMigrationsTable.phase eq SpaceMigrationPhase.CLEANED.wireValue) and
+                    SpaceMigrationsTable.cleanedAt.isNull()
             }.forUpdate()
             .singleOrNull() != null
     }
@@ -116,8 +117,9 @@ class PostgreSQLLegacyJournalEraser(
         val media =
             LogDateMediaRecordsTable
                 .select(LogDateMediaRecordsTable.storagePath)
-                .where { (LogDateMediaRecordsTable.userId eq accountId) and LogDateMediaRecordsTable.storagePath.isNotNull() }
-                .mapNotNull { it[LogDateMediaRecordsTable.storagePath] }
+                .where {
+                    (LogDateMediaRecordsTable.userId eq accountId) and LogDateMediaRecordsTable.storagePath.isNotNull()
+                }.mapNotNull { it[LogDateMediaRecordsTable.storagePath] }
         val blobs =
             LogDateAtprotoBlobsTable
                 .select(LogDateAtprotoBlobsTable.storagePath)

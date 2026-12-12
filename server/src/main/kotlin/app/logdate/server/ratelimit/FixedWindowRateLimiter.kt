@@ -35,7 +35,9 @@ class FixedWindowRateLimiter {
     ): Boolean {
         var allowed = false
         windows.compute(key) { _, current ->
-            val window = current?.takeIf { nowEpochMillis < it.endMillis } ?: Window(nowEpochMillis + policy.windowSeconds * 1000L)
+            val window =
+                current?.takeIf { nowEpochMillis < it.endMillis }
+                    ?: Window(nowEpochMillis + policy.windowSeconds * 1000L)
             if (window.count < policy.maxRequests) {
                 window.count++
                 allowed = true
@@ -65,6 +67,8 @@ class FixedWindowRateLimiter {
     internal fun trackedKeys(): Int = windows.size
 
     private fun sweep(nowEpochMillis: Long) {
-        windows.keys.forEach { key -> windows.computeIfPresent(key) { _, window -> window.takeIf { nowEpochMillis < it.endMillis } } }
+        windows.keys.forEach { key ->
+            windows.computeIfPresent(key) { _, window -> window.takeIf { nowEpochMillis < it.endMillis } }
+        }
     }
 }

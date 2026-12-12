@@ -40,14 +40,21 @@ internal suspend fun RetainedJournalDatabaseMerger.persistRetainedNote(
     source: JournalNote,
     replacement: JournalNote,
 ): Boolean {
-    if (source !is JournalNote.Audio) return notes.compareAndSetNoteForRetainedRestore(source.uid, null, replacement, scope, recoveryId())
+    if (source !is JournalNote.Audio) {
+        return notes
+            .compareAndSetNoteForRetainedRestore(source.uid, null, replacement, scope, recoveryId())
+    }
     val transcript =
         retainedTranscript(source.uid)
             ?: return notes.compareAndSetNoteForRetainedRestore(source.uid, null, replacement, scope, recoveryId())
     val sourceHash = hash(transcript.contentFingerprint())
     val key = checkpointKey("transcription", transcript.row.id.toString())
     val known = checkpointStore.read(key)
-    if (known != null && (known.sourceSha256 != sourceHash || known.targetId != replacement.uid.toString())) return false
+    if (known != null &&
+        (known.sourceSha256 != sourceHash || known.targetId != replacement.uid.toString())
+    ) {
+        return false
+    }
     val target = RetainedTranscriptionTarget()
     if (target.persistence(this).wasDeleted(scope, source.uid)) {
         return notes.compareAndSetNoteForRetainedRestore(
@@ -102,7 +109,10 @@ private suspend fun RetainedTranscriptionTarget.applyRetainedTranscription(
         val current = targetPersistence.snapshot(audio.uid)
         val rowId = merger.availableRetainedTranscriptId(transcript, audio.uid, database)
         val rebound = transcript.rebound(audio, rowId)
-        check(targetPersistence.compareAndSet(current, rebound, audio, merger.scope, merger.recoveryId(), merger::requireCurrentScope)) {
+        check(
+            targetPersistence
+                .compareAndSet(current, rebound, audio, merger.scope, merger.recoveryId(), merger::requireCurrentScope),
+        ) {
             "Retained transcript application must commit with its audio note"
         }
         merger.hash(rebound.contentFingerprint())
@@ -117,7 +127,9 @@ internal suspend fun RetainedJournalDatabaseMerger.availableRetainedTranscriptId
     return if (existing == null || existing.noteId == targetNote) {
         source.row.id
     } else {
-        parseUuid(RetainedJournalMergeCheckpoint.stableVariantId(generationId, "transcription_row", source.row.id.toString()))
+        parseUuid(
+            RetainedJournalMergeCheckpoint.stableVariantId(generationId, "transcription_row", source.row.id.toString()),
+        )
     }
 }
 
@@ -170,7 +182,10 @@ private suspend fun RetainedJournalDatabaseMerger.mergeRetainedTranscription(
         known?.targetId?.takeIf { it != mapped.toString() || same }?.let(::parseUuid) ?: if (same) {
             mapped
         } else {
-            parseUuid(RetainedJournalMergeCheckpoint.stableVariantId(generationId, "transcription_audio", source.uid.toString()))
+            parseUuid(
+                RetainedJournalMergeCheckpoint
+                    .stableVariantId(generationId, "transcription_audio", source.uid.toString()),
+            )
         }
     if (known != null && selected.toString() != known.targetId) {
         checkpointStore.write(key, known.copy(targetId = selected.toString(), targetSha256 = null))
@@ -213,12 +228,19 @@ private suspend fun RetainedJournalDatabaseMerger.resumeAppliedRetainedTranscrip
     persistence: RetainedTranscriptionRecoveryPersistence,
     progress: RetainedJournalMergeProgress,
 ): Boolean? {
-    if (known == null || (!known.applied && !persistence.wasApplied(scope, recoveryId(), parseUuid(known.targetId)))) return null
+    if (known == null ||
+        (!known.applied && !persistence.wasApplied(scope, recoveryId(), parseUuid(known.targetId)))
+    ) {
+        return null
+    }
     val accepted = parseUuid(known.targetId)
     val audio = target.database.audioNoteDao().findNoteOneOff(accepted)
     if (audio == null || audio.deletedAt != null) return false
     val snapshot = persistence.snapshot(accepted) ?: return false
-    if (!known.applied) checkpointStore.markApplied(checkpointKey("transcription", known.sourceId), hash(snapshot.contentFingerprint()))
+    if (!known.applied) {
+        checkpointStore
+            .markApplied(checkpointKey("transcription", known.sourceId), hash(snapshot.contentFingerprint()))
+    }
     progress.noteTargets[source.uid] = accepted
     return true
 }
@@ -226,5 +248,10 @@ private suspend fun RetainedJournalDatabaseMerger.resumeAppliedRetainedTranscrip
 internal suspend fun RetainedJournalDatabaseMerger.retainedNoteRecoveryProjection(note: JournalNote): JournalNote {
     val stored = note.withStoredMediaRef(GlobalContext.get().get<StoredMediaReferences>())
     if (stored !is JournalNote.Audio) return stored
-    return if (RetainedTranscriptionTarget().persistence(this).wasDeleted(scope, stored.uid)) stored.copy(transcript = null) else stored
+    return if (RetainedTranscriptionTarget().persistence(this).wasDeleted(scope, stored.uid)) {
+        stored
+            .copy(transcript = null)
+    } else {
+        stored
+    }
 }

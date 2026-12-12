@@ -68,10 +68,12 @@ class FullEditorRecordingLayoutTest {
     fun `portrait recording preserves editor context in dark theme`() = verifyLayout(Size(390f, 780f), true)
 
     @Test
-    fun `failed transcription promotes audio in light theme`() = verifyLayout(Size(390f, 780f), false, transcriptionError = true)
+    fun `failed transcription promotes audio in light theme`() =
+        verifyLayout(Size(390f, 780f), false, transcriptionError = true)
 
     @Test
-    fun `failed transcription promotes audio in dark theme`() = verifyLayout(Size(390f, 780f), true, transcriptionError = true)
+    fun `failed transcription promotes audio in dark theme`() =
+        verifyLayout(Size(390f, 780f), true, transcriptionError = true)
 
     @Test
     fun `failed transcription keeps paused controls on a short screen`() =
@@ -94,13 +96,16 @@ class FullEditorRecordingLayoutTest {
     fun `paused mobile recording remains focused`() = verifyLayout(Size(390f, 780f), false, paused = true)
 
     @Test
-    fun `finalizing mobile recording remains focused`() = verifyLayout(Size(390f, 780f), false, captureState = AudioCaptureState.Stopping())
+    fun `finalizing mobile recording remains focused`() =
+        verifyLayout(Size(390f, 780f), false, captureState = AudioCaptureState.Stopping())
 
     @Test
-    fun `mobile toolbar and entry surfaces share the same visual gutter`() = verifyLayout(Size(390f, 780f), false, verifyGutters = true)
+    fun `mobile toolbar and entry surfaces share the same visual gutter`() =
+        verifyLayout(Size(390f, 780f), false, verifyGutters = true)
 
     @Test
-    fun `recording content and transport share the same inner gutter`() = verifyLayout(Size(390f, 780f), false, verifyInnerGutters = true)
+    fun `recording content and transport share the same inner gutter`() =
+        verifyLayout(Size(390f, 780f), false, verifyInnerGutters = true)
 
     @Test
     fun `card and recording controls share the device corner center in light theme`() =
@@ -125,7 +130,8 @@ class FullEditorRecordingLayoutTest {
         val journal = Journal(title = "Personal")
         val microphone =
             if (alternativeInput) {
-                DefaultMediaDevices.systemMicrophone.copy(label = "Phone microphone".toUiText(), category = MediaDeviceCategory.BUILT_IN)
+                DefaultMediaDevices.systemMicrophone
+                    .copy(label = "Phone microphone".toUiText(), category = MediaDeviceCategory.BUILT_IN)
             } else {
                 DefaultMediaDevices.systemMicrophone
             }
@@ -133,7 +139,12 @@ class FullEditorRecordingLayoutTest {
             if (alternativeInput) {
                 listOf(
                     microphone,
-                    MediaDeviceUiState("usb", "USB microphone".toUiText(), MediaDeviceKind.AUDIO_INPUT, MediaDeviceCategory.USB),
+                    MediaDeviceUiState(
+                        "usb",
+                        "USB microphone".toUiText(),
+                        MediaDeviceKind.AUDIO_INPUT,
+                        MediaDeviceCategory.USB,
+                    ),
                 )
             } else {
                 listOf(microphone)
@@ -142,7 +153,14 @@ class FullEditorRecordingLayoutTest {
             LogDateTheme(dynamicColor = false, darkTheme = darkTheme) {
                 ImmersiveEditorLayout(
                     screenCornerRadius = screenCornerRadius ?: DefaultScreenCornerRadius,
-                    modifier = if (screenCornerRadius != null) Modifier.clip(RoundedCornerShape(screenCornerRadius)) else Modifier,
+                    modifier =
+                        if (screenCornerRadius !=
+                            null
+                        ) {
+                            Modifier.clip(RoundedCornerShape(screenCornerRadius))
+                        } else {
+                            Modifier
+                        },
                     isAudioRecordingActive = EditorState(blocks = listOf(block)).isRecordingAudio,
                     topBarContent = {
                         NoteEditorToolbar(
@@ -170,10 +188,14 @@ class FullEditorRecordingLayoutTest {
                     editorContent = {
                         FocusedEntryPanes(focusedContent = {
                             BoxWithConstraints(
-                                Modifier.fillMaxSize().wrapContentSize(Alignment.TopCenter).widthIn(max = EditorColumnMaxWidth),
+                                Modifier
+                                    .fillMaxSize()
+                                    .wrapContentSize(Alignment.TopCenter)
+                                    .widthIn(max = EditorColumnMaxWidth),
                             ) {
                                 val contextVisible = LocalEditorFocusPresentation.current.entryActionsEnabled
-                                val recordingHeight = unfinishedAudioHeight(maxHeight, maxWidth, if (contextVisible) 56.dp else 0.dp)
+                                val recordingHeight =
+                                    unfinishedAudioHeight(maxHeight, maxWidth, if (contextVisible) 56.dp else 0.dp)
                                 LazyColumn(
                                     modifier = Modifier.fillMaxSize().testTag("recording_entry"),
                                     contentPadding = PaddingValues(start = 8.dp, top = 8.dp, end = 8.dp),
@@ -333,11 +355,17 @@ class FullEditorRecordingLayoutTest {
             assertEquals(recording.right, save.right, "Save's visible tonal surface must line up with the entry gutter")
         }
         if (verifyInnerGutters) {
-            val transcript = onNodeWithText("I want to remember how that felt.", useUnmergedTree = true).getUnclippedBoundsInRoot()
-            val surface = onNodeWithTag("recording_transcript_surface", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val transcript =
+                onNodeWithText("I want to remember how that felt.", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val surface =
+                onNodeWithTag("recording_transcript_surface", useUnmergedTree = true).getUnclippedBoundsInRoot()
             val pause = onNodeWithContentDescription(if (paused) "Resume" else "Pause").getUnclippedBoundsInRoot()
             assertEquals(transcript.left, pause.left, "Transcript text and transport share the same inner gutter")
-            assertEquals(surface.left + 16.dp, transcript.left, "Transcript text has consistent padding within its container")
+            assertEquals(
+                surface.left + 16.dp,
+                transcript.left,
+                "Transcript text has consistent padding within its container",
+            )
         }
         if (screenCornerRadius != null) {
             val card = onNodeWithTag("memory_block_${block.id}").getUnclippedBoundsInRoot()

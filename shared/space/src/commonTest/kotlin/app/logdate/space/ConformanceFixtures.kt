@@ -28,7 +28,8 @@ internal object ConformanceFixtures {
     val padding: JsonObject = parse("sealed/padding.json")
     val envelopes: List<JsonObject> = parse("sealed/envelopes.json").list("envelopes")
 
-    private fun parse(name: String): JsonObject = Json.parseToJsonElement(SealedConformanceFixtures.text(name)).jsonObject
+    private fun parse(name: String): JsonObject =
+        Json.parseToJsonElement(SealedConformanceFixtures.text(name)).jsonObject
 }
 
 internal fun JsonElement.text(): String = jsonPrimitive.content
@@ -62,7 +63,10 @@ internal suspend fun ByteArray.sha256Hex(): String =
 internal fun expanded(
     element: JsonObject,
     expand: List<JsonObject>,
-): JsonObject = expand.fold(element) { current, rule -> replaced(current, rule.string("path").split('/').drop(1), rule) as JsonObject }
+): JsonObject =
+    expand.fold(element) { current, rule ->
+        replaced(current, rule.string("path").split('/').drop(1), rule) as JsonObject
+    }
 
 private fun replaced(
     element: JsonElement,

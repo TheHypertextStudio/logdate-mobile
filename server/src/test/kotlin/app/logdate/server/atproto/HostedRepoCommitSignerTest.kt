@@ -56,7 +56,11 @@ class HostedRepoCommitSignerTest {
                 AtprotoIdentityService(
                     accountRepository = accountRepository,
                     signingKeyService = signingKeyService,
-                    config = AtprotoIdentityConfig(handleDomain = "logdate.app", pdsServiceEndpoint = "https://logdate.app"),
+                    config =
+                        AtprotoIdentityConfig(
+                            handleDomain = "logdate.app",
+                            pdsServiceEndpoint = "https://logdate.app",
+                        ),
                 )
             val account =
                 accountRepository.save(
@@ -122,7 +126,8 @@ class HostedRepoCommitSignerTest {
             val accountRepository = InMemoryAccountRepository()
             val signingKeyService = SigningKeyService(InMemorySigningKeyRepository(), "hosted-repo-signer-test-kek")
             val blockStore = InMemoryRepoBlockStore()
-            val engine = DefaultRepoEngine(blockStore, signer = HostedRepoCommitSigner(accountRepository, signingKeyService))
+            val engine =
+                DefaultRepoEngine(blockStore, signer = HostedRepoCommitSigner(accountRepository, signingKeyService))
             val repo = AtprotoDid.require("did:plc:ewvi7nxzyoun6zhxrhs64oiz")
 
             val failure = engine.putRecord(entryRecord(repo), entryValue()).exceptionOrNull()
@@ -143,7 +148,8 @@ class HostedRepoCommitSignerTest {
             keyRepository.revokeActiveKeys(account.id)
             val repo = AtprotoDid.require(account.did!!)
             val blockStore = InMemoryRepoBlockStore()
-            val engine = DefaultRepoEngine(blockStore, signer = HostedRepoCommitSigner(accountRepository, signingKeyService))
+            val engine =
+                DefaultRepoEngine(blockStore, signer = HostedRepoCommitSigner(accountRepository, signingKeyService))
 
             val failure = engine.putRecord(entryRecord(repo), entryValue()).exceptionOrNull()
 
@@ -189,7 +195,8 @@ class HostedRepoCommitSignerTest {
                 .getOrThrow()
 
             val head = assertNotNull(blockStore.readHead(repo).getOrThrow())
-            val signed = DagCborCodec.decode(assertNotNull(blockStore.readBlock(head.commitCid).getOrThrow()).bytes).jsonObject
+            val signed =
+                DagCborCodec.decode(assertNotNull(blockStore.readBlock(head.commitCid).getOrThrow()).bytes).jsonObject
             val unsigned = DagCborCodec.encode(JsonObject(signed - "sig"))
             val signature =
                 Base64.getDecoder().decode(
@@ -199,7 +206,9 @@ class HostedRepoCommitSignerTest {
                         .getValue("\$bytes")
                         .jsonPrimitive.content,
                 )
-            val publishedKey = EcKeySupport.decodePublicKey(assertNotNull(accountRepository.findByDid(repo.toString())?.signingKeyPublic))
+            val publishedKey =
+                EcKeySupport
+                    .decodePublicKey(assertNotNull(accountRepository.findByDid(repo.toString())?.signingKeyPublic))
 
             assertTrue(EcKeySupport.verifySha256(publishedKey.publicKey, publishedKey.curve, unsigned, signature))
         }
@@ -218,7 +227,10 @@ class HostedRepoCommitSignerTest {
             engine.putRecord(entryRecord(repo), entryValue()).getOrThrow()
 
             val export = engine.export(repo).getOrThrow()
-            assertEquals(export.head, DefaultRepoEngine(InMemoryRepoBlockStore(), signer = signer).import(export).getOrThrow())
+            assertEquals(
+                export.head,
+                DefaultRepoEngine(InMemoryRepoBlockStore(), signer = signer).import(export).getOrThrow(),
+            )
         }
 
     private suspend fun hostedAccount(

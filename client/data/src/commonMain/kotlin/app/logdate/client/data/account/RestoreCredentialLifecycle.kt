@@ -131,7 +131,12 @@ class RestoreCredentialLifecycle(
                 }
                 if (!cleanup(id)) completed = false
             }
-            if (completed) Result.success(Unit) else Result.failure(IllegalStateException("Restore credential cleanup pending"))
+            if (completed) {
+                Result.success(Unit)
+            } else {
+                Result
+                    .failure(IllegalStateException("Restore credential cleanup pending"))
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -183,7 +188,8 @@ class RestoreCredentialLifecycle(
             }
         }
 
-    override suspend fun createRestoreKey(options: PasskeyRegistrationOptions): Result<String> = createRestoreKeyIfCurrent(options) { true }
+    override suspend fun createRestoreKey(options: PasskeyRegistrationOptions): Result<String> =
+        createRestoreKeyIfCurrent(options) { true }
 
     override suspend fun createRestoreKeyIfCurrent(
         options: PasskeyRegistrationOptions,
@@ -255,7 +261,9 @@ class RestoreCredentialLifecycle(
         val accounts = platformAccounts ?: return true
         val retained = accounts.getStoredAccounts().getOrThrow().filter { it.backendUrl == origin }
         for (account in retained) {
-            accounts.removeAccountIfSignedOut(account.username, origin) { policy.decision(origin) == decision }.getOrThrow()
+            accounts
+                .removeAccountIfSignedOut(account.username, origin) { policy.decision(origin) == decision }
+                .getOrThrow()
         }
         return policy.decision(origin) == decision
     }

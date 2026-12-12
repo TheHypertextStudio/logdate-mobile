@@ -16,7 +16,10 @@ class NativePrivacyRepairFilesTest {
             for (paths in listOf(emptySet(), setOf("files/datastore/entry_drafts.preferences_pb"))) {
                 var inspected = false
                 val proof =
-                    verifyNativePrivacyRepairFiles(f.current.filterKeys { it in paths }, f.incoming.filterKeys { it in paths }) {
+                    verifyNativePrivacyRepairFiles(
+                        f.current.filterKeys { it in paths },
+                        f.incoming.filterKeys { it in paths },
+                    ) {
                         inspected =
                             true
                     }

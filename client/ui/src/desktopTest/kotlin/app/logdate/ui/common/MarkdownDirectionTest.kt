@@ -45,20 +45,28 @@ class MarkdownDirectionTest {
             setContent {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     LogDateTheme(dynamicColor = false) {
-                        MarkdownText("# Hello world.\n\nمرحبا بالعالم.\n\n~~~text\n  keep indentation\n~~~\n\n<div>literal HTML</div>")
+                        MarkdownText(
+                            "# Hello world.\n\nمرحبا بالعالم.\n\n~~~text\n  keep indentation\n~~~\n\n<div>literal HTML</div>",
+                        )
                     }
                 }
             }
             val english = onNodeWithText("Hello world.").textLayout()
             assertEquals(ResolvedTextDirection.Ltr, english.getParagraphDirection(0))
-            assertTrue(english.getBoundingBox(0).left < english.getBoundingBox(11).left, "English punctuation follows its words")
+            assertTrue(
+                english.getBoundingBox(0).left < english.getBoundingBox(11).left,
+                "English punctuation follows its words",
+            )
             val arabic = onNodeWithText("مرحبا بالعالم.").textLayout()
             assertEquals(ResolvedTextDirection.Rtl, arabic.getParagraphDirection(0))
             assertTrue(
                 arabic.getBoundingBox(0).left > arabic.getBoundingBox(arabic.layoutInput.text.lastIndex).left,
                 "Arabic punctuation follows its words",
             )
-            assertEquals(ResolvedTextDirection.Ltr, onNodeWithText("  keep indentation").textLayout().getParagraphDirection(0))
+            assertEquals(
+                ResolvedTextDirection.Ltr,
+                onNodeWithText("  keep indentation").textLayout().getParagraphDirection(0),
+            )
             val html = onNodeWithText("<div>literal HTML</div>").textLayout()
             assertTrue(
                 html.getBoundingBox(0).left < html.getBoundingBox(html.layoutInput.text.lastIndex).left,
@@ -71,7 +79,21 @@ class MarkdownDirectionTest {
         runDesktopComposeUiTest(width = 480, height = 800) {
             val span = SpanStyle()
             val heading = TextStyle()
-            val styles = MarkdownPreviewStyles(heading, heading, heading, heading, heading, heading, span, span, span, span, span, span)
+            val styles =
+                MarkdownPreviewStyles(
+                    heading,
+                    heading,
+                    heading,
+                    heading,
+                    heading,
+                    heading,
+                    span,
+                    span,
+                    span,
+                    span,
+                    span,
+                    span,
+                )
             val preview = buildMarkdownPreview("Hello **world**.\nمرحبا بالعالم.\nHello مرحبا.", styles)
             setContent {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -92,7 +114,21 @@ class MarkdownDirectionTest {
         runDesktopComposeUiTest(width = 480, height = 800) {
             val span = SpanStyle()
             val heading = TextStyle()
-            val styles = MarkdownPreviewStyles(heading, heading, heading, heading, heading, heading, span, span, span, span, span, span)
+            val styles =
+                MarkdownPreviewStyles(
+                    heading,
+                    heading,
+                    heading,
+                    heading,
+                    heading,
+                    heading,
+                    span,
+                    span,
+                    span,
+                    span,
+                    span,
+                    span,
+                )
             val preview = buildMarkdownPreview("مرحبا **بالعالم**.", styles)
             setContent {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {

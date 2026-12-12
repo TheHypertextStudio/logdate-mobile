@@ -78,7 +78,8 @@ class MarkedMomentRoomDownloadE2ETest {
     fun `full sync runner recovers retained ciphertext after Room restart and joins local resolution before server deletion`() =
         runTest {
             withServerClientHarness {
-                val account = apiClient.createAccountWithSyntheticPasskey("markroom_${Uuid.random().toString().take(8)}").data
+                val account =
+                    apiClient.createAccountWithSyntheticPasskey("markroom_${Uuid.random().toString().take(8)}").data
                 val token = account.tokens.accessToken
                 val owner = account.account.id.toString()
                 val origin = baseUrl.removeSuffix("/api/v1")
@@ -105,9 +106,14 @@ class MarkedMomentRoomDownloadE2ETest {
                 fun cipher(
                     identity: IdentityKeyManager,
                     crypto: DesktopCryptoManager,
-                ) = SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto)
+                ) = SyncPayloadCipher(
+                    ContentEncryptionService(identity, KeyDerivation(crypto), crypto),
+                    identity,
+                    crypto,
+                )
                 val phoneCipher = cipher(phoneIdentity, phoneCrypto)
-                val watch = DefaultCloudMomentDataSource(api, MarkedMomentPayloadCodec(cipher(watchIdentity, watchCrypto)))
+                val watch =
+                    DefaultCloudMomentDataSource(api, MarkedMomentPayloadCodec(cipher(watchIdentity, watchCrypto)))
                 val captured = Instant.parse("2026-10-12T12:00:00.123456789Z")
                 val mark =
                     MarkedMoment(
@@ -162,7 +168,8 @@ class MarkedMomentRoomDownloadE2ETest {
                     val transactions = RoomSyncTransactionManager(database)
                     val canonical = mockk<CanonicalOwnerProvider> { coEvery { getCanonicalOwnerId() } returns owner }
                     val metadata = DatabaseSyncMetadataService(database.syncMetadataDao(), config, canonical)
-                    val repository = OfflineFirstMarkedMomentRepository(database.markedMomentDao(), transactions, metadata)
+                    val repository =
+                        OfflineFirstMarkedMomentRepository(database.markedMomentDao(), transactions, metadata)
                     val retained = inbox()
                     assertEquals(fetched, retained.cursor("MOMENT"))
                     val durable = DurableCloudApiClient(api, retained)
@@ -180,8 +187,14 @@ class MarkedMomentRoomDownloadE2ETest {
 
                             override fun isCurrentOrigin(origin: String) = origin == selected.origin
                         }
-                    val journals = mockk<JournalRepository>(relaxed = true) { every { allJournalsObserved } returns flowOf(emptyList()) }
-                    val notes = mockk<JournalNotesRepository>(relaxed = true) { every { allNotesObserved } returns flowOf(emptyList()) }
+                    val journals =
+                        mockk<JournalRepository>(relaxed = true) {
+                            every { allJournalsObserved } returns flowOf(emptyList())
+                        }
+                    val notes =
+                        mockk<JournalNotesRepository>(relaxed = true) {
+                            every { allNotesObserved } returns flowOf(emptyList())
+                        }
                     var interruptReceipt = false
                     val receiptTransactions =
                         object : SyncTransactionManager {
@@ -195,7 +208,8 @@ class MarkedMomentRoomDownloadE2ETest {
                                     result
                                 }
                         }
-                    val device = mockk<DeviceIdProvider> { every { getDeviceId() } returns MutableStateFlow(Uuid.random()) }
+                    val device =
+                        mockk<DeviceIdProvider> { every { getDeviceId() } returns MutableStateFlow(Uuid.random()) }
                     val manager =
                         DefaultSyncManager(
                             lastErrorStore = InMemoryLastSyncErrorStore(),
@@ -293,7 +307,10 @@ class MarkedMomentRoomDownloadE2ETest {
                     assertTrue(deleted.success, deleted.errors.toString())
                     assertEquals(1, deleted.downloadedItems)
                     assertEquals(null, repository.getMark(mark.id))
-                    assertEquals(Instant.fromEpochMilliseconds(deletion.deletedAt), database.markedMomentDao().getById(mark.id)!!.deletedAt)
+                    assertEquals(
+                        Instant.fromEpochMilliseconds(deletion.deletedAt),
+                        database.markedMomentDao().getById(mark.id)!!.deletedAt,
+                    )
                     assertTrue(metadata.hasPending(EntityType.MOMENT, mark.id.toString()))
                     assertTrue(retained.retained("MOMENT").isEmpty())
                     val settledCollision = manager.uploadPendingChanges()

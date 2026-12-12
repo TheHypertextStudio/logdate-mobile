@@ -39,10 +39,12 @@ internal fun withAdoptionVerification(
             emptyList(),
         )
     val digest = prepareIdentityAdoptionMapping(mapping).bodyDigest
-    val ticket = assertNotNull(auth.actions.issue(current, IdentityAdoptionAction.STAGE_RECORDS, digest, auth.clock.now()))
+    val ticket =
+        assertNotNull(auth.actions.issue(current, IdentityAdoptionAction.STAGE_RECORDS, digest, auth.clock.now()))
     val signature = auth.actionSignature(ticket, current)
     assertNotNull(
-        PostgreSQLIdentityAdoptionMappings(auth.source).put(current, ticket, signature, mapping, Long.MAX_VALUE, auth.clock.now()),
+        PostgreSQLIdentityAdoptionMappings(auth.source)
+            .put(current, ticket, signature, mapping, Long.MAX_VALUE, auth.clock.now()),
     )
     val summary =
         IdentityAdoptionRecordInventory().use { inventory ->
@@ -97,7 +99,9 @@ internal class IdentityAdoptionVerificationFixture(
     suspend fun verify(
         value: IdentityAdoptionVerificationRequest = request(),
         limit: Long = Long.MAX_VALUE,
-    ) = ticket(value).let { challenge -> verifier.verify(operation, challenge, auth.actionSignature(challenge, operation), value, limit) }
+    ) = ticket(value).let { challenge ->
+        verifier.verify(operation, challenge, auth.actionSignature(challenge, operation), value, limit)
+    }
 
     suspend fun ticket(value: IdentityAdoptionVerificationRequest) =
         assertNotNull(

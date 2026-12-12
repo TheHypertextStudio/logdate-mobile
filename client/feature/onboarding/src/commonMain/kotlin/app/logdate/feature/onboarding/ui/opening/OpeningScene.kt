@@ -186,7 +186,11 @@ private fun Backdrop(
                 (pile.center.x + away.x).dp.toPx(),
                 (pile.center.y + away.y).dp.toPx(),
             )
-        drawCircle(Brush.radialGradient(listOf(colors.tertiaryContainer.copy(alpha = 0.5f), Color.Transparent), middle, glow), glow, middle)
+        drawCircle(
+            Brush.radialGradient(listOf(colors.tertiaryContainer.copy(alpha = 0.5f), Color.Transparent), middle, glow),
+            glow,
+            middle,
+        )
     }
 }
 
@@ -423,7 +427,8 @@ private const val PIECE_SHADOW_LEAN = 16f
 private const val PIECE_CAMERA_DISTANCE = 24f
 
 /** How far today's page has come up when the table is [tidy] of the way tidied: ahead of the pieces, overshoot and all. */
-private fun pageRise(tidy: Float): Float = if (tidy >= 1f || tidy <= 0f) tidy else (tidy / PAGE_RISES_BY).coerceIn(0f, 1f)
+private fun pageRise(tidy: Float): Float =
+    if (tidy >= 1f || tidy <= 0f) tidy else (tidy / PAGE_RISES_BY).coerceIn(0f, 1f)
 
 // The page is all the way up by this share of the tidying.
 private const val PAGE_RISES_BY = 0.6f

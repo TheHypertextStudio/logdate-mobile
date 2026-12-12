@@ -103,7 +103,8 @@ class AudioNoteViewerViewModel(
                         )
                 }.collect { note ->
                     if (note == null) {
-                        _uiState.value = AudioNoteViewerUiState.Error(Res.string.audio_note_viewer_error_not_found.toUiText())
+                        _uiState.value =
+                            AudioNoteViewerUiState.Error(Res.string.audio_note_viewer_error_not_found.toUiText())
                     } else {
                         updateForNote(note)
                     }

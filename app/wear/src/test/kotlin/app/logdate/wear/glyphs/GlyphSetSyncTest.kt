@@ -39,7 +39,11 @@ class GlyphSetSyncTest {
             val copy = parse(copyFile)
 
             assertEquals(original.viewport, copy.viewport, "${glyph.name} viewport")
-            assertEquals(original.paths.map(GlyphPath::geometry), copy.paths.map(GlyphPath::geometry), "${glyph.name} paths")
+            assertEquals(
+                original.paths.map(GlyphPath::geometry),
+                copy.paths.map(GlyphPath::geometry),
+                "${glyph.name} paths",
+            )
         }
     }
 

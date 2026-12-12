@@ -51,7 +51,8 @@ data class DeviceLinkRedeemRequest(
     val deviceName: String,
     val platform: String = DeviceLinkPlatform.WEAR_OS,
 ) {
-    override fun toString(): String = "DeviceLinkRedeemRequest(code=<redacted>, deviceName=$deviceName, platform=$platform)"
+    override fun toString(): String =
+        "DeviceLinkRedeemRequest(code=<redacted>, deviceName=$deviceName, platform=$platform)"
 }
 
 /** The new device session: the account it belongs to, its ID, and sync-only tokens. */
@@ -61,7 +62,8 @@ data class DeviceLinkRedeemResponse(
     val sessionId: String,
     val tokens: AccountTokens,
 ) {
-    override fun toString(): String = "DeviceLinkRedeemResponse(accountId=$accountId, sessionId=$sessionId, tokens=<redacted>)"
+    override fun toString(): String =
+        "DeviceLinkRedeemResponse(accountId=$accountId, sessionId=$sessionId, tokens=<redacted>)"
 }
 
 /** One active linked device. Times are epoch milliseconds. */

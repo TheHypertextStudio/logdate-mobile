@@ -28,12 +28,17 @@ internal fun Route.xrpcServiceAuthRoutes(
         val audience = parameters.getAll("aud")?.singleOrNull()
         val method = parameters.getAll("lxm")?.singleOrNull()
         if (audience == null || method == null) {
-            return@get call.respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", "Provide one audience and method."))
+            return@get call
+                .respond(
+                    HttpStatusCode.BadRequest,
+                    PdsErrorResponse("InvalidRequest", "Provide one audience and method."),
+                )
         }
         val expirationValues = parameters.getAll("exp")
         val expiresAt = expirationValues?.singleOrNull()?.toLongOrNull()
         if (expirationValues != null && expiresAt == null) {
-            return@get call.respond(HttpStatusCode.BadRequest, PdsErrorResponse("BadExpiration", "Provide one expiration time."))
+            return@get call
+                .respond(HttpStatusCode.BadRequest, PdsErrorResponse("BadExpiration", "Provide one expiration time."))
         }
         if (!principal.mayUseServiceMethod(method)) {
             return@get call.respond(

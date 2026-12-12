@@ -16,7 +16,10 @@ import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalUuidApi::class)
 internal fun mediaUploadDigest(upload: IdentityAdoptionMediaUpload): String {
-    stagingCheck(Uuid.parseOrNull(upload.uploadId)?.toString() == upload.uploadId, IdentityAdoptionStagingFailure.INVALID_REQUEST)
+    stagingCheck(
+        Uuid.parseOrNull(upload.uploadId)?.toString() == upload.uploadId,
+        IdentityAdoptionStagingFailure.INVALID_REQUEST,
+    )
     stagingCheck(
         upload.source.kind in
             setOf(
@@ -27,7 +30,8 @@ internal fun mediaUploadDigest(upload: IdentityAdoptionMediaUpload): String {
         IdentityAdoptionStagingFailure.UNSUPPORTED_SOURCE,
     )
     stagingCheck(
-        upload.source.key.size == 1 && upload.source.key.all { it.encodeToByteArray().size in 1..4096 && '\u0000' !in it },
+        upload.source.key.size == 1 &&
+            upload.source.key.all { it.encodeToByteArray().size in 1..4096 && '\u0000' !in it },
         IdentityAdoptionStagingFailure.INVALID_REQUEST,
     )
     stagingCheck(

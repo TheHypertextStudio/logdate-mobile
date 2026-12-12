@@ -47,6 +47,8 @@ class StagingDirectoryArchiveContainer(
 
     private fun requireDirectory(path: Path) {
         val metadata = requireNotNull(fileSystem.metadataOrNull(path)) { "Archive directory disappeared" }
-        require(metadata.isDirectory && metadata.symlinkTarget == null) { "Archive directory is not a direct directory" }
+        require(metadata.isDirectory && metadata.symlinkTarget == null) {
+            "Archive directory is not a direct directory"
+        }
     }
 }

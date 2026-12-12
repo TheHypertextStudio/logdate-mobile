@@ -35,7 +35,8 @@ internal object LegacyAtRestFormat {
         return cipher.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES)
     }
 
-    private fun key(seed: String) = SecretKeySpec(MessageDigest.getInstance("SHA-256").digest(seed.toByteArray()), "AES")
+    private fun key(seed: String) =
+        SecretKeySpec(MessageDigest.getInstance("SHA-256").digest(seed.toByteArray()), "AES")
 
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
     private const val IV_BYTES = 12

@@ -51,7 +51,9 @@ class MarkedMomentStoreE2ETest {
             assertEquals(mark, koin.get<MarkedMomentDao>().getById(mark.id))
             assertTrue(koin.get<SyncMetadataService>().hasPending(EntityType.MOMENT, mark.id.toString()))
             val delivery =
-                koin.get<PeerDeliveryDao>().get(MarkDelivery.PEER_SCOPE, MarkDelivery.DIRECTION, EntityType.MOMENT.name, mark.id.toString())
+                koin
+                    .get<PeerDeliveryDao>()
+                    .get(MarkDelivery.PEER_SCOPE, MarkDelivery.DIRECTION, EntityType.MOMENT.name, mark.id.toString())
             assertEquals(MarkDelivery.STATE_WAITING, delivery?.state)
         }
 
@@ -84,7 +86,10 @@ class MarkedMomentStoreE2ETest {
             koin.get<MarkedMomentDao>().upsert(resolved)
             assertFailsWith<CancellationException> { interruptedStore().update(mark.copy(heartRateBpm = 72)) }
             assertEquals(resolved, koin.get<MarkedMomentDao>().getById(mark.id))
-            assertEquals(before, metadata.getPendingUploads(EntityType.MOMENT).single { it.entityId == mark.id.toString() })
+            assertEquals(
+                before,
+                metadata.getPendingUploads(EntityType.MOMENT).single { it.entityId == mark.id.toString() },
+            )
             assertEquals(receipt, delivery(mark))
         }
 
@@ -97,7 +102,12 @@ class MarkedMomentStoreE2ETest {
                     throw CancellationException("capture interrupted after delivery write")
                 }
             }
-        return MarkedMomentStore(koin.get(), interrupted, koin.get(), transactions = koin.get<SyncTransactionManager>(WatchCloud))
+        return MarkedMomentStore(
+            koin.get(),
+            interrupted,
+            koin.get(),
+            transactions = koin.get<SyncTransactionManager>(WatchCloud),
+        )
     }
 
     private suspend fun delivery(mark: MarkedMomentEntity) =

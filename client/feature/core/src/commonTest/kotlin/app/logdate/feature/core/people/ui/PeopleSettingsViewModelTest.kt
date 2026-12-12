@@ -117,7 +117,10 @@ class PeopleSettingsViewModelTest {
             viewModel.importAllContacts()
             advanceUntilIdle()
 
-            assertEquals(PeopleNotice.ContactsImported(importedCount = 1, updatedCount = 0), viewModel.uiState.value.notice)
+            assertEquals(
+                PeopleNotice.ContactsImported(importedCount = 1, updatedCount = 0),
+                viewModel.uiState.value.notice,
+            )
             assertFalse(viewModel.uiState.value.isImporting)
 
             tearDownViewModel(viewModel, collectJob)
@@ -219,7 +222,10 @@ class PeopleSettingsViewModelTest {
             advanceUntilIdle()
 
             assertEquals(1, store.importCalls)
-            assertEquals(PeopleNotice.ContactsImported(importedCount = 1, updatedCount = 0), viewModel.uiState.value.notice)
+            assertEquals(
+                PeopleNotice.ContactsImported(importedCount = 1, updatedCount = 0),
+                viewModel.uiState.value.notice,
+            )
 
             tearDownViewModel(viewModel, collectJob)
         }
@@ -364,7 +370,8 @@ class PeopleSettingsViewModelTest {
             lastUpdated = Instant.fromEpochSeconds(0),
         )
 
-    private fun TestScope.startCollecting(viewModel: PeopleSettingsViewModel): Job = viewModel.uiState.onEach { }.launchIn(this)
+    private fun TestScope.startCollecting(viewModel: PeopleSettingsViewModel): Job =
+        viewModel.uiState.onEach { }.launchIn(this)
 
     private suspend fun tearDownViewModel(
         viewModel: PeopleSettingsViewModel,

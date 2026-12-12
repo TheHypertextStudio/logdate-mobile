@@ -192,7 +192,9 @@ class FileWatchAudioStore(
             ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
             operationId: String? = null,
         ): FileWatchAudioStore {
-            require(operationId == null || CaptureIdentity.of("note", operationId) != null) { "Invalid capture operation" }
+            require(operationId == null || CaptureIdentity.of("note", operationId) != null) {
+                "Invalid capture operation"
+            }
             val scope = context.linkPathSegment + (operationId?.let { "/operations/$it" } ?: "")
             return FileWatchAudioStore(
                 File(audioDirectory, "watch_links/$scope"),

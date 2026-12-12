@@ -35,7 +35,13 @@ class WatchAudioDataSources(
 
         override fun open(dataSpec: DataSpec): Long {
             close()
-            val source = if (dataSpec.uri.toString().startsWith(WatchPhoneMedia.SCHEME)) remote() else local.createDataSource()
+            val source =
+                if (dataSpec.uri.toString().startsWith(WatchPhoneMedia.SCHEME)) {
+                    remote()
+                } else {
+                    local
+                        .createDataSource()
+                }
             selected = source
             listeners.forEach(source::addTransferListener)
             return source.open(dataSpec)

@@ -30,7 +30,11 @@ class AtprotoConnectionSchemaTest {
     fun `lifecycle states are bounded and persisted generations start above zero`() =
         withBlueskyOAuthDatabase { source ->
             source.connection.use { connection ->
-                assertTrue(connection.columns("atproto_connections").containsAll(setOf("did", "state", "revision", "observed_at")))
+                assertTrue(
+                    connection
+                        .columns("atproto_connections")
+                        .containsAll(setOf("did", "state", "revision", "observed_at")),
+                )
                 for (state in listOf("connected", "expired", "revoked", "reconnect_required", "disconnected")) {
                     val did = "did:plc:" + state.replace("_", "").padEnd(24, 'a').take(24)
                     connection.insertState(did, state, 1)
@@ -48,7 +52,11 @@ class AtprotoConnectionSchemaTest {
                     assertFailsWith<SQLException> {
                         connection.insertState("did:plc:" + "b".repeat(24), "connected", 0)
                     }
-                assertEquals("23514", invalidRevision.sqlState, "Zero denotes missing history, never a persisted generation")
+                assertEquals(
+                    "23514",
+                    invalidRevision.sqlState,
+                    "Zero denotes missing history, never a persisted generation",
+                )
                 connection.rollback()
             }
         }
@@ -76,7 +84,9 @@ class AtprotoConnectionSchemaTest {
                     ),
                     "Disconnect decisions must survive restart with their authority and completion boundary",
                 )
-                assertFalse(columns.any { it.contains("token") || it.contains("assertion") || it.contains("provider_error") })
+                assertFalse(
+                    columns.any { it.contains("token") || it.contains("assertion") || it.contains("provider_error") },
+                )
                 connection
                     .prepareStatement(
                         "SELECT is_nullable FROM information_schema.columns " +
@@ -91,7 +101,9 @@ class AtprotoConnectionSchemaTest {
         }
 
     private fun Connection.columns(table: String): Set<String> =
-        prepareStatement("SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = ?").use {
+        prepareStatement(
+            "SELECT column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = ?",
+        ).use {
             it.setString(1, table)
             it.executeQuery().use { rows ->
                 buildSet { while (rows.next()) add(rows.getString(1)) }

@@ -37,7 +37,10 @@ class SyncIssueTest {
                     lastError = SyncError(SyncErrorType.KEY_RECOVERY_ERROR, "Missing key"),
                 ).issue(),
         )
-        assertEquals(SyncIssue.Failure.KeyRecovery, status.copy(pausedReason = SyncPausedReason.NEEDS_RECOVERY_PHRASE).issue())
+        assertEquals(
+            SyncIssue.Failure.KeyRecovery,
+            status.copy(pausedReason = SyncPausedReason.NEEDS_RECOVERY_PHRASE).issue(),
+        )
         assertEquals(
             SyncIssue.Failure.MediaTooLarge,
             status.copy(lastError = SyncError(SyncErrorType.MEDIA_TOO_LARGE_ERROR, "Oversized media")).issue(),
@@ -47,14 +50,22 @@ class SyncIssueTest {
 
     @Test
     fun `a linked device waiting for its phone is a failure only the phone can fix`() {
-        assertEquals(SyncIssue.Failure.DeviceLink, status.copy(pausedReason = SyncPausedReason.NEEDS_DEVICE_LINK).issue())
+        assertEquals(
+            SyncIssue.Failure.DeviceLink,
+            status.copy(pausedReason = SyncPausedReason.NEEDS_DEVICE_LINK).issue(),
+        )
     }
 
     @Test
     fun `system background restriction takes precedence over wifi consent`() {
         assertEquals(
             SyncIssue.Waiting.BackgroundData,
-            status.copy(pendingUploads = 1, pausedReason = SyncPausedReason.MEDIA_WAITING_FOR_WIFI, backgroundWorkLimited = true).issue(),
+            status
+                .copy(
+                    pendingUploads = 1,
+                    pausedReason = SyncPausedReason.MEDIA_WAITING_FOR_WIFI,
+                    backgroundWorkLimited = true,
+                ).issue(),
         )
     }
 

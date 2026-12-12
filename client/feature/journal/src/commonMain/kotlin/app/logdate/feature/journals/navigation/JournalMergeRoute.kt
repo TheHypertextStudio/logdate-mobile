@@ -21,7 +21,9 @@ fun EntryProviderScope<NavKey>.journalMergeEntry(
     onBack: () -> Unit,
     onJournalMerged: (JournalMergeOperation) -> Unit,
 ) {
-    taggedEntry<JournalMergeRoute>(metadata = ActivityPresentation.Replacement.asMetadata() + ViewModelsPerVisit) { route ->
+    taggedEntry<JournalMergeRoute>(metadata = ActivityPresentation.Replacement.asMetadata() + ViewModelsPerVisit) {
+        route,
+        ->
         JournalMergeScreen(
             sourceId = Uuid.parse(route.sourceId),
             pendingOperationId = route.pendingOperationId?.let(Uuid::parse),

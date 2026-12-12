@@ -70,7 +70,11 @@ class PdsRuntimeTest {
                 require_pushed_authorization_requests = true,
                 client_id_metadata_document_supported = true,
             )
-        val protected = ProtectedResourceMetadata(resource = "https://logdate.app", authorization_servers = listOf("https://logdate.app"))
+        val protected =
+            ProtectedResourceMetadata(
+                resource = "https://logdate.app",
+                authorization_servers = listOf("https://logdate.app"),
+            )
         val describe = DescribeServerResponse("did:web:logdate.app", listOf("logdate.app"), false, false)
 
         val service = StaticPdsDiscoveryService(authorization, protected, describe)
@@ -251,7 +255,8 @@ class PdsRuntimeTest {
 
             val secondHead = requireNotNull(repoStore.loadHead(repo).getOrThrow())
 
-            val export = syncService.getRepo(GetRepoRequest(did = repo, since = Tid.fromLong(firstHead.revision))).getOrThrow()
+            val export =
+                syncService.getRepo(GetRepoRequest(did = repo, since = Tid.fromLong(firstHead.revision))).getOrThrow()
             val latestCommit = syncService.getLatestCommit(GetLatestCommitRequest(did = repo)).getOrThrow()
             val repoStatus = syncService.getRepoStatus(GetRepoStatusRequest(did = repo)).getOrThrow()
             val exportRepo = CarCodec.read(requireNotNull(export).bytes)

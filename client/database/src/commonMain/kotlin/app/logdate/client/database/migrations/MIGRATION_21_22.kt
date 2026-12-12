@@ -42,7 +42,8 @@ val MIGRATION_21_22 =
                 )
                 """.trimIndent(),
             )
-            connection.execSQL("CREATE INDEX IF NOT EXISTS index_places_latitude_longitude ON places(latitude, longitude)")
+            connection
+                .execSQL("CREATE INDEX IF NOT EXISTS index_places_latitude_longitude ON places(latitude, longitude)")
             connection.execSQL("CREATE INDEX IF NOT EXISTS index_places_ap_uri ON places(ap_uri)")
 
             // Add location fields to all note tables
@@ -54,7 +55,8 @@ val MIGRATION_21_22 =
                 connection.execSQL("ALTER TABLE $table ADD COLUMN longitude REAL")
                 connection.execSQL("ALTER TABLE $table ADD COLUMN altitude REAL")
                 connection.execSQL("ALTER TABLE $table ADD COLUMN location_accuracy REAL")
-                connection.execSQL("ALTER TABLE $table ADD COLUMN place_id TEXT REFERENCES places(id) ON DELETE SET NULL")
+                connection
+                    .execSQL("ALTER TABLE $table ADD COLUMN place_id TEXT REFERENCES places(id) ON DELETE SET NULL")
 
                 // Create indices for location queries
                 connection.execSQL("CREATE INDEX IF NOT EXISTS index_${table}_place_id ON $table(place_id)")

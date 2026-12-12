@@ -12,7 +12,9 @@ object AssistantProtocolLimits {
     fun opaqueIdFits(
         value: String,
         maximum: Int,
-    ): Boolean = value.length in 1..maximum && value.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' || it == '_' }
+    ): Boolean =
+        value.length in 1..maximum &&
+            value.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' || it == '_' }
 
     /** Counts supplementary characters once and refuses malformed UTF-16. Empty text fits. */
     fun textFits(

@@ -16,7 +16,9 @@ import kotlin.test.assertTrue
 /** Tests [OwnerAdoptionMover] against a real database: a linked device's queue and cursors follow it to its account. */
 class OwnerAdoptionMoverTest {
     private val database =
-        getRoomDatabase(Room.databaseBuilder<LogDateDatabase>(Files.createTempFile("owner-adoption-mover", ".db").toString()))
+        getRoomDatabase(
+            Room.databaseBuilder<LogDateDatabase>(Files.createTempFile("owner-adoption-mover", ".db").toString()),
+        )
     private val dao = database.syncMetadataDao()
     private val mover = OwnerAdoptionMover(dao, database.historyOwnerAdoptionDao())
 

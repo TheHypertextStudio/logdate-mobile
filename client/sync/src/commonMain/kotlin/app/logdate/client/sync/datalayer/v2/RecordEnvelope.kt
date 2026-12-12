@@ -94,9 +94,13 @@ data class RecordEnvelope(
 object RecordEnvelopeCodec {
     /** Throws [IllegalArgumentException] for an envelope with two bodies or an inline body over the limit. */
     fun encode(envelope: RecordEnvelope): String {
-        require(envelope.body == null || envelope.bodyRef == null) { "An envelope has its body inline or by reference, not both" }
+        require(envelope.body == null || envelope.bodyRef == null) {
+            "An envelope has its body inline or by reference, not both"
+        }
         val body = envelope.body
-        require(body == null || !needsChannel(body)) { "A body over ${WearProtocol.MAX_INLINE_BODY_BYTES} bytes goes over a channel" }
+        require(body == null || !needsChannel(body)) {
+            "A body over ${WearProtocol.MAX_INLINE_BODY_BYTES} bytes goes over a channel"
+        }
         return WearJson.encode(RecordEnvelope.serializer(), envelope)
     }
 

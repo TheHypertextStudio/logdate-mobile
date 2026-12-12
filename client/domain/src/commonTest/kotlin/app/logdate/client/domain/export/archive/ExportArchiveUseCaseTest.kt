@@ -142,7 +142,10 @@ class ExportArchiveUseCaseTest : ArchiveExportFixture() {
             val (container, _) = export()
 
             val written = container.paths.filter { it.startsWith("media/") }
-            val inventory = ArchiveJson.document.decodeFromString(ArchiveMediaFile.serializer(), container.text("data/media.json")).files
+            val inventory =
+                ArchiveJson.document
+                    .decodeFromString(ArchiveMediaFile.serializer(), container.text("data/media.json"))
+                    .files
             assertEquals(3, written.size)
             assertEquals(written.toSet(), inventory.map { it.path.value }.toSet())
             assertEquals(written.size, container.manifest().counts.media)
@@ -204,7 +207,10 @@ class ExportArchiveUseCaseTest : ArchiveExportFixture() {
             val (container, _) = export()
 
             val byId = container.notes().associateBy { it.id }
-            assertEquals(setOf(daily.id.toString(), travel.id.toString()), byId.getValue(textNote.uid.toString()).journalIds.toSet())
+            assertEquals(
+                setOf(daily.id.toString(), travel.id.toString()),
+                byId.getValue(textNote.uid.toString()).journalIds.toSet(),
+            )
             assertEquals(listOf(daily.id.toString()), byId.getValue(imageNote.uid.toString()).journalIds)
             assertEquals(emptyList(), byId.getValue(audioNote.uid.toString()).journalIds)
         }
@@ -239,7 +245,14 @@ class ExportArchiveUseCaseTest : ArchiveExportFixture() {
     fun `a file that fails to open when it is copied is omitted and the export still completes`() =
         runTest {
             val (container, progress) =
-                export(opener = UnavailableWhenCopied(readable, imageReference, failure = { IOException("cloud file evicted") }))
+                export(
+                    opener =
+                        UnavailableWhenCopied(
+                            readable,
+                            imageReference,
+                            failure = { IOException("cloud file evicted") },
+                        ),
+                )
 
             assertIs<ArchiveExportProgress.Completed>(progress.last())
             assertImageOmittedEverywhere(container)
@@ -252,7 +265,10 @@ class ExportArchiveUseCaseTest : ArchiveExportFixture() {
         assertEquals(null, image.media?.path)
         val written = container.paths.filter { it.startsWith("media/") }
         assertEquals(2, written.size)
-        val inventory = ArchiveJson.document.decodeFromString(ArchiveMediaFile.serializer(), container.text("data/media.json")).files
+        val inventory =
+            ArchiveJson.document
+                .decodeFromString(ArchiveMediaFile.serializer(), container.text("data/media.json"))
+                .files
         assertEquals(written.toSet(), inventory.map { it.path.value }.toSet())
         assertEquals(written.size, container.manifest().counts.media)
         assertTrue(
@@ -261,7 +277,10 @@ class ExportArchiveUseCaseTest : ArchiveExportFixture() {
                     it.reason == ArchiveOmissionReason.UNREADABLE
             },
         )
-        assertEquals((container.paths - "SHA256SUMS").toSet(), assertNotNull(ChecksumFile.parse(container.text("SHA256SUMS"))).keys)
+        assertEquals(
+            (container.paths - "SHA256SUMS").toSet(),
+            assertNotNull(ChecksumFile.parse(container.text("SHA256SUMS"))).keys,
+        )
     }
 
     @Test
@@ -301,7 +320,10 @@ class ExportArchiveUseCaseTest : ArchiveExportFixture() {
             val media = container.notes().mapNotNull { it.media }
             assertTrue(
                 media.isNotEmpty() &&
-                    media.all { it.status == ArchiveMediaStatus.OMITTED && it.omittedReason == ArchiveOmissionReason.NOT_REQUESTED },
+                    media.all {
+                        it.status == ArchiveMediaStatus.OMITTED &&
+                            it.omittedReason == ArchiveOmissionReason.NOT_REQUESTED
+                    },
             )
             assertTrue(readable.opened.isEmpty(), "no file is opened when media was not requested")
         }
@@ -309,7 +331,8 @@ class ExportArchiveUseCaseTest : ArchiveExportFixture() {
     @Test
     fun `a date range includes only entries inside it and the end is inclusive`() =
         runTest {
-            val options = ArchiveExportOptions(from = instantOf("2026-09-19T00:00:00Z"), to = instantOf("2026-09-19T10:00:00Z"))
+            val options =
+                ArchiveExportOptions(from = instantOf("2026-09-19T00:00:00Z"), to = instantOf("2026-09-19T10:00:00Z"))
 
             val (container, _) = export(options)
 
@@ -327,8 +350,12 @@ class ExportArchiveUseCaseTest : ArchiveExportFixture() {
 
             val scope = container.manifest().scope
             assertEquals(false, scope.complete)
-            assertTrue(ArchiveOmission(ArchiveCategory.PEOPLE, ArchiveOmissionReason.NOT_YET_SUPPORTED) in scope.omitted)
-            assertTrue(ArchiveOmission(ArchiveCategory.EDITOR_DRAFTS, ArchiveOmissionReason.NOT_YET_SUPPORTED) in scope.omitted)
+            assertTrue(
+                ArchiveOmission(ArchiveCategory.PEOPLE, ArchiveOmissionReason.NOT_YET_SUPPORTED) in scope.omitted,
+            )
+            assertTrue(
+                ArchiveOmission(ArchiveCategory.EDITOR_DRAFTS, ArchiveOmissionReason.NOT_YET_SUPPORTED) in scope.omitted,
+            )
         }
 
     @Test
@@ -357,7 +384,10 @@ class ExportArchiveUseCaseTest : ArchiveExportFixture() {
     fun `the same data and clock give byte identical archives`() =
         runTest {
             val (first, _) = export()
-            val (second, _) = export(opener = Files(mapOf(imageReference to jpeg, audioReference to m4a, draftReference to jpeg)))
+            val (second, _) =
+                export(
+                    opener = Files(mapOf(imageReference to jpeg, audioReference to m4a, draftReference to jpeg)),
+                )
 
             assertEquals(first.text("SHA256SUMS"), second.text("SHA256SUMS"))
         }
@@ -370,7 +400,10 @@ class ExportArchiveUseCaseTest : ArchiveExportFixture() {
             val readme = container.text("README.txt")
             assertTrue("2 journals" in readme)
             assertTrue("4 entries" in readme)
-            assertTrue("people: this version of LogDate does not export it yet" in readme.split(Regex("\\s+")).joinToString(" "))
+            assertTrue(
+                "people: this version of LogDate does not export it yet" in
+                    readme.split(Regex("\\s+")).joinToString(" "),
+            )
         }
 
     @Test
@@ -412,7 +445,8 @@ class ExportArchiveUseCaseTest : ArchiveExportFixture() {
     ) : MediaSourceOpener {
         val sources = mutableListOf<TrackedSource>()
 
-        override suspend fun open(reference: String): Source? = delegate.open(reference)?.let { TrackedSource(it).also(sources::add) }
+        override suspend fun open(reference: String): Source? =
+            delegate.open(reference)?.let { TrackedSource(it).also(sources::add) }
     }
 
     private class TrackedSource(

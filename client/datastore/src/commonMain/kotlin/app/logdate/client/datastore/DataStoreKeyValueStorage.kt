@@ -37,7 +37,13 @@ class DataStoreKeyValueStorage(
     override suspend fun updateStringsOrThrow(values: Map<String, String?>) {
         dataStore.edit { snapshot ->
             values.forEach { (key, value) ->
-                if (value == null) snapshot.remove(stringPreferencesKey(key)) else snapshot[stringPreferencesKey(key)] = value
+                if (value ==
+                    null
+                ) {
+                    snapshot.remove(stringPreferencesKey(key))
+                } else {
+                    snapshot[stringPreferencesKey(key)] = value
+                }
             }
             budget.check(snapshot, values)
         }
@@ -51,7 +57,13 @@ class DataStoreKeyValueStorage(
         dataStore.edit { snapshot ->
             if (expected.all { (key, value) -> snapshot[stringPreferencesKey(key)] == value }) {
                 values.forEach { (key, value) ->
-                    if (value == null) snapshot.remove(stringPreferencesKey(key)) else snapshot[stringPreferencesKey(key)] = value
+                    if (value ==
+                        null
+                    ) {
+                        snapshot.remove(stringPreferencesKey(key))
+                    } else {
+                        snapshot[stringPreferencesKey(key)] = value
+                    }
                 }
                 matched = true
                 budget.check(snapshot, values)

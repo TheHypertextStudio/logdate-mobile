@@ -44,8 +44,14 @@ internal fun prepareIdentityAdoptionOrigin(origin: IdentityAdoptionStagedOrigin)
                 put("targetDigest", origin.targetDigest)
             },
         )
-    stagingCheck(bytes.size <= 65536 && origin.sourceVersion >= 0 && origin.targetSequence > 0, IdentityAdoptionStagingFailure.CONFLICT)
-    return PreparedIdentityAdoptionOrigin(origin.copy(bodyDigest = stagingHash(bytes), storageBytes = bytes.size.toLong()), bytes)
+    stagingCheck(
+        bytes.size <= 65536 && origin.sourceVersion >= 0 && origin.targetSequence > 0,
+        IdentityAdoptionStagingFailure.CONFLICT,
+    )
+    return PreparedIdentityAdoptionOrigin(
+        origin.copy(bodyDigest = stagingHash(bytes), storageBytes = bytes.size.toLong()),
+        bytes,
+    )
 }
 
 internal fun decodeIdentityAdoptionOrigin(bytes: ByteArray): PreparedIdentityAdoptionOrigin =

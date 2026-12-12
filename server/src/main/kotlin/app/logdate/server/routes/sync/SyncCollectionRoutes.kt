@@ -98,7 +98,9 @@ private fun Route.contentRoutes(
                 val strictCreate = call.isStrictCreate()
                 if (strictCreate || call.isCreateOnly()) {
                     call.respondConditionalCreate(
-                        outcome = collectionsRepository.createEntryIfAbsent(userId, entry, respectTombstones = strictCreate),
+                        outcome =
+                            collectionsRepository
+                                .createEntryIfAbsent(userId, entry, respectTombstones = strictCreate),
                         noun = "content",
                         location = "/api/v1/contents/$contentId",
                     ) { ContentUploadResponse(id = it.id, serverVersion = it.version, uploadedAt = it.lastUpdated) }
@@ -123,7 +125,11 @@ private fun Route.contentRoutes(
                 success = true
             } catch (_: StaleWriteException) {
                 metrics.recordConflict()
-                call.respond(HttpStatusCode.Conflict, error("DELETION_CONFLICT", "This item was deleted; keep the edit for review"))
+                call
+                    .respond(
+                        HttpStatusCode.Conflict,
+                        error("DELETION_CONFLICT", "This item was deleted; keep the edit for review"),
+                    )
             } finally {
                 metrics.recordOperation(METRIC_CONTENT_UPLOAD, System.currentTimeMillis() - start, success)
             }
@@ -215,7 +221,11 @@ private fun Route.contentRoutes(
                 success = true
             } catch (_: StaleWriteException) {
                 metrics.recordConflict()
-                call.respond(HttpStatusCode.Conflict, error("DELETION_CONFLICT", "This item was deleted; keep the edit for review"))
+                call
+                    .respond(
+                        HttpStatusCode.Conflict,
+                        error("DELETION_CONFLICT", "This item was deleted; keep the edit for review"),
+                    )
             } finally {
                 metrics.recordOperation(METRIC_CONTENT_UPDATE, System.currentTimeMillis() - start, success)
             }

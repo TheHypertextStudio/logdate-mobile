@@ -114,12 +114,18 @@ open class NativeBackupAgent : BackupAgent() {
                     throw NativeRestorePrivacyMetadataRequiredException()
                 }
                 runBlocking(Dispatchers.IO) {
-                    NativeRestorePrivacyPolicy.prepareBackup(createAndroidMainDataStore(this@NativeBackupAgent)) { snapshot ->
+                    NativeRestorePrivacyPolicy.prepareBackup(createAndroidMainDataStore(this@NativeBackupAgent)) {
+                        snapshot,
+                        ->
                         canEstablishNativePrivacyDefaults(this@NativeBackupAgent, snapshot)
                     }
                 }
                 try {
-                    if (data.transportFlags and FLAG_DEVICE_TO_DEVICE_TRANSFER != 0) prepareNativeJournalTransferBackup()
+                    if (data.transportFlags and FLAG_DEVICE_TO_DEVICE_TRANSFER !=
+                        0
+                    ) {
+                        prepareNativeJournalTransferBackup()
+                    }
                     super.onFullBackup(data)
                     if (data.transportFlags and FLAG_DEVICE_TO_DEVICE_TRANSFER != 0) backupSelectedNativeMedia(data)
                 } finally {
@@ -141,7 +147,9 @@ open class NativeBackupAgent : BackupAgent() {
                 return
             }
             if (completedReplay.hasJournalInputs()) {
-                if (NativeJournalRestoreAuthority(this).completedReceipt() == null && !wasNativeJournalTransferStaged()) {
+                if (NativeJournalRestoreAuthority(this).completedReceipt() == null &&
+                    !wasNativeJournalTransferStaged()
+                ) {
                     restoreNativeJournalTransferSnapshot()
                 }
                 if (wasNativeJournalTransferStaged()) {
@@ -156,7 +164,9 @@ open class NativeBackupAgent : BackupAgent() {
                 synchronized(callbackLock) {
                     if (restoreCompletionRecorded) {
                         true
-                    } else if (!nativeRestoreSession.isStarted() && PostRestoreDetector(this).hasCompletedNativeRestoreDelivery()) {
+                    } else if (!nativeRestoreSession.isStarted() &&
+                        PostRestoreDetector(this).hasCompletedNativeRestoreDelivery()
+                    ) {
                         restoreCompletionRecorded = true
                         true
                     } else {
@@ -168,7 +178,9 @@ open class NativeBackupAgent : BackupAgent() {
                 val retainedCameraSource = finishNativeJournalTransferRestore()
                 super.onRestoreFinished()
                 retryAccountRecovery()
-                if ((retainedCameraSource || completedReplay.hasInputs()) && scheduleRetainedJournalReconciliationSafely()) {
+                if ((retainedCameraSource || completedReplay.hasInputs()) &&
+                    scheduleRetainedJournalReconciliationSafely()
+                ) {
                     retainedNativeCameraReconciliationScheduled()
                 }
                 return
@@ -282,8 +294,12 @@ open class NativeBackupAgent : BackupAgent() {
         try {
             synchronized(callbackLock) {
                 restoreFormat.requireNativeFile(nativeFormat)
-                if (privacyRepair.captureIfRequired(fileType, { retainedNativeDestination(this, destination) }) { cohort, path ->
-                        ParcelFileDescriptor.AutoCloseInputStream(ParcelFileDescriptor.dup(data.fileDescriptor)).use { input ->
+                if (privacyRepair.captureIfRequired(fileType, { retainedNativeDestination(this, destination) }) {
+                        cohort,
+                        path,
+                        ->
+                        ParcelFileDescriptor.AutoCloseInputStream(ParcelFileDescriptor.dup(data.fileDescriptor)).use {
+                            input ->
                             completedReplay.captureInCohort(cohort, path, size, input)
                         }
                     }
@@ -299,7 +315,8 @@ open class NativeBackupAgent : BackupAgent() {
                     if (fileType != TYPE_FILE) throw IOException("Native journal delivery must contain regular files")
                     incomingRestoreSession.beginIfNeeded()
                     val cohort = workspace.beginIncomingDelivery(checkNotNull(incomingGeneration))
-                    ParcelFileDescriptor.AutoCloseInputStream(ParcelFileDescriptor.dup(data.fileDescriptor)).use { input ->
+                    ParcelFileDescriptor.AutoCloseInputStream(ParcelFileDescriptor.dup(data.fileDescriptor)).use {
+                        input ->
                         workspace.captureIncomingFile(cohort, retainedNativeDestination(this, destination), size, input)
                     }
                     scheduleRetainedJournalReconciliationSafely()
@@ -311,7 +328,8 @@ open class NativeBackupAgent : BackupAgent() {
                 ) {
                     if (fileType == TYPE_DIRECTORY) return@synchronized
                     if (fileType != TYPE_FILE) throw IOException("Native replay must contain regular files")
-                    ParcelFileDescriptor.AutoCloseInputStream(ParcelFileDescriptor.dup(data.fileDescriptor)).use { input ->
+                    ParcelFileDescriptor.AutoCloseInputStream(ParcelFileDescriptor.dup(data.fileDescriptor)).use {
+                        input ->
                         completedReplay.capture(retainedNativeDestination(this, destination), size, input)
                     }
                     return@synchronized
@@ -376,7 +394,9 @@ open class NativeBackupAgent : BackupAgent() {
                 { bytes -> restoreNativePreferencePayload(this, bytes) { restore(it, destination) } },
                 { drainDuplicateNativePreference(data, size) },
             )
-        if (!preferenceDelivered && destination.canonicalFile == File(filesDir, "logdate.preferences_pb").canonicalFile) {
+        if (!preferenceDelivered &&
+            destination.canonicalFile == File(filesDir, "logdate.preferences_pb").canonicalFile
+        ) {
             restoreMainPreferences(this, data, size) { descriptor -> restore(descriptor, destination) }
             PostRestoreDetector(this).markNativePrivacyPayloadReceived()
         } else if (!preferenceDelivered) {
@@ -455,7 +475,9 @@ open class NativeBackupAgent : BackupAgent() {
 
     /** Phone agents must validate the retained SQLCipher copy without opening their application graph. */
     protected open fun inspectNativePrivacyRepairCopy(files: Map<String, File>) {
-        check(files.keys.none { it.startsWith("database/") }) { "Native privacy repair has no encrypted journal validator" }
+        check(files.keys.none { it.startsWith("database/") }) {
+            "Native privacy repair has no encrypted journal validator"
+        }
     }
 
     protected open fun scheduleRetainedJournalReconciliation(): Boolean = false
@@ -469,7 +491,8 @@ open class NativeBackupAgent : BackupAgent() {
     protected open fun backupSelectedNativeMedia(data: FullBackupDataOutput) = Unit
 
     /** The iOS payload is selected and emitted independently of Android Auto Backup traversal. */
-    protected open fun backupNativeIosTransfer(data: FullBackupDataOutput): Unit = throw IOException("Native iOS transfer is unavailable")
+    protected open fun backupNativeIosTransfer(data: FullBackupDataOutput): Unit =
+        throw IOException("Native iOS transfer is unavailable")
 
     protected open fun finishNativeJournalTransferBackup() = Unit
 

@@ -22,7 +22,9 @@ class AndroidAudioDurationResolver(
             try {
                 val candidate = File(uri.removePrefix("file://"))
                 val recordingDirectory = File(context.filesDir, "audio_notes").canonicalFile
-                if (candidate.isAbsolute && candidate.parentFile?.canonicalFile == recordingDirectory && candidate.extension == "m4a") {
+                if (candidate.isAbsolute && candidate.parentFile?.canonicalFile == recordingDirectory &&
+                    candidate.extension == "m4a"
+                ) {
                     CrashSafeRecording.recover(candidate)
                 }
                 val path = mediaFiles.filePath(uri)

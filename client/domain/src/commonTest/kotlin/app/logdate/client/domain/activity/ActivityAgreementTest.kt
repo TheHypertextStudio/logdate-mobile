@@ -67,7 +67,14 @@ class ActivityAgreementTest {
 
     @Test
     fun `a kind this build does not know reads as nothing`() {
-        val snapshot = ActivitySnapshot(kind = "SWIMMING", startedAt = 1, lastEndedKind = "SWIMMING", lastStartedAt = 1, lastEndedAt = 2)
+        val snapshot =
+            ActivitySnapshot(
+                kind = "SWIMMING",
+                startedAt = 1,
+                lastEndedKind = "SWIMMING",
+                lastStartedAt = 1,
+                lastEndedAt = 2,
+            )
 
         assertNull(snapshot.current())
         assertNull(snapshot.lastEnded())

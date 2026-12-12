@@ -149,7 +149,8 @@ class LogDateCloudQuotaManagerTest {
             manager.syncWithServer()
             val oldResult = CompletableDeferred<QuotaResult<QuotaUsage>>()
             remote.onGet = { oldResult.await() }
-            val oldRequest = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { manager.syncWithServer() }
+            val oldRequest =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { manager.syncWithServer() }
             runCurrent()
             sessions.saveSession(UserSession("token-b", "refresh-b", "account-b"))
             remote.onGet = { QuotaResult.Success(QuotaUsage(2_000, 900, emptyList())) }

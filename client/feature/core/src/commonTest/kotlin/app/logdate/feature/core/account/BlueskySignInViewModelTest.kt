@@ -60,7 +60,8 @@ class BlueskySignInViewModelTest {
             vm.leaveCompletedFlow { exits++ }
             runCurrent()
             assertEquals(0, exits)
-            f.repo.state.value = BlueskySignInState.Complete(LogDateAccount(username = "alice", displayName = "Alice"), ORIGIN)
+            f.repo.state.value =
+                BlueskySignInState.Complete(LogDateAccount(username = "alice", displayName = "Alice"), ORIGIN)
             runCurrent()
             assertTrue(vm.uiState.value.finished)
             val leave: () -> Unit = {
@@ -150,7 +151,8 @@ class BlueskySignInViewModelTest {
             val synced = CompletableDeferred<InitialSyncStatus>()
             val vm = f.model(finish = { synced.await() })
             runCurrent()
-            f.repo.state.value = BlueskySignInState.Complete(LogDateAccount(username = "alice", displayName = "Alice"), ORIGIN)
+            f.repo.state.value =
+                BlueskySignInState.Complete(LogDateAccount(username = "alice", displayName = "Alice"), ORIGIN)
             runCurrent()
             f.config.updateBackendUrl("https://other.logdate.app")
             runCurrent()
@@ -198,7 +200,10 @@ class BlueskySignInViewModelTest {
             vm.updateHandle("alice.test")
             vm.start()
             runCurrent()
-            assertEquals(app.logdate.client.repository.account.BlueskySignInFailure.UNAVAILABLE, vm.uiState.value.failure)
+            assertEquals(
+                app.logdate.client.repository.account.BlueskySignInFailure.UNAVAILABLE,
+                vm.uiState.value.failure,
+            )
             assertFalse(
                 vm.uiState.value
                     .toString()
@@ -219,7 +224,10 @@ class BlueskySignInViewModelTest {
                 })
             runCurrent()
             f.repo.state.value =
-                BlueskySignInState.Complete(LogDateAccount(username = "alice", displayName = "Alice"), "https://other.logdate.app")
+                BlueskySignInState.Complete(
+                    LogDateAccount(username = "alice", displayName = "Alice"),
+                    "https://other.logdate.app",
+                )
             runCurrent()
             assertFalse(synced)
             assertFalse(vm.uiState.value.finished)
@@ -236,7 +244,10 @@ class BlueskySignInViewModelTest {
             runCurrent()
             vm.browserLaunchFailed()
             assertNull(vm.uiState.value.browserUrl)
-            assertEquals(app.logdate.client.repository.account.BlueskySignInFailure.UNAVAILABLE, vm.uiState.value.failure)
+            assertEquals(
+                app.logdate.client.repository.account.BlueskySignInFailure.UNAVAILABLE,
+                vm.uiState.value.failure,
+            )
         }
 
     @Test
@@ -269,7 +280,8 @@ class BlueskySignInViewModelTest {
                     }
                 })
             runCurrent()
-            f.repo.state.value = BlueskySignInState.Complete(LogDateAccount(username = "alice", displayName = "Alice"), ORIGIN)
+            f.repo.state.value =
+                BlueskySignInState.Complete(LogDateAccount(username = "alice", displayName = "Alice"), ORIGIN)
             runCurrent()
             vm.cancel()
             runCurrent()
@@ -346,9 +358,11 @@ class BlueskySignInViewModelTest {
 
         override suspend fun isPlatformAuthenticatorAvailable() = true
 
-        override suspend fun registerPasskey(options: PasskeyRegistrationOptions): Result<String> = error("No native ceremony")
+        override suspend fun registerPasskey(options: PasskeyRegistrationOptions): Result<String> =
+            error("No native ceremony")
 
-        override suspend fun authenticateWithPasskey(options: PasskeyAuthenticationOptions): Result<String> = error("No native ceremony")
+        override suspend fun authenticateWithPasskey(options: PasskeyAuthenticationOptions): Result<String> =
+            error("No native ceremony")
 
         override fun getAvailabilityStatus() = MutableStateFlow(PasskeyCapabilities(true, true, listOf("ES256")))
     }

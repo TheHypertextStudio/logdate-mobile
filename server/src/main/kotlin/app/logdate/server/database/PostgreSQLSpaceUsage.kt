@@ -32,7 +32,8 @@ internal object PostgreSQLSpaceUsage {
 
     /** Locks [accountId]'s storage totals until the transaction ends and returns its space bytes. */
     fun lock(accountId: UUID): Long =
-        requireNotNull(AccountStorageTotals.lock(accountId)) { "Space rows belong to an account that exists" }.spaceBytes
+        requireNotNull(AccountStorageTotals.lock(accountId)) { "Space rows belong to an account that exists" }
+            .spaceBytes
 
     /** The room [accountId]'s unexpired upload reservations hold, leaving out [except]. */
     fun reserved(

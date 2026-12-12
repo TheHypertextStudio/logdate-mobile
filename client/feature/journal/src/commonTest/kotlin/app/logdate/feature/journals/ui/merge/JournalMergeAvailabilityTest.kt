@@ -20,7 +20,9 @@ class JournalMergeAvailabilityTest {
     @Test
     fun `current server must explicitly advertise journal merge support`() {
         assertFalse(serverSupportsJournalMerge("https://journal.example", null))
-        assertFalse(serverSupportsJournalMerge("https://journal.example", supported.copy(protocolFeatures = emptyList())))
+        assertFalse(
+            serverSupportsJournalMerge("https://journal.example", supported.copy(protocolFeatures = emptyList())),
+        )
         assertFalse(serverSupportsJournalMerge("https://other.example", supported))
         assertTrue(serverSupportsJournalMerge("https://journal.example/", supported))
     }

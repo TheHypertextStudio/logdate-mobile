@@ -33,7 +33,12 @@ internal val atprotoConnectionModule =
             val transport = get<HttpClient>()
             val manager = get<PasskeyManager>()
             val codec = PasskeyCredentialCodec(Json { ignoreUnknownKeys = true })
-            val host = AtprotoConnectionAccountHost(get(), config::getCurrentBackendUrl, accounts::refreshConnectionAuthentication)
+            val host =
+                AtprotoConnectionAccountHost(
+                    get(),
+                    config::getCurrentBackendUrl,
+                    accounts::refreshConnectionAuthentication,
+                )
             val availability =
                 BlueskyServerAvailability(config, { flags.isEnabled(FeatureFlag.ATPROTO_CONNECTION) }) { origin ->
                     val api = BlueskyApiClient(transport, origin)
@@ -48,7 +53,10 @@ internal val atprotoConnectionModule =
                 accessToken = host::accessToken,
                 enabled = {
                     availability.prepare() &&
-                        config.getCurrentServerDescriptor()?.hasProtocolFeature(ServerProtocolFeature.ATPROTO_CONNECTION_V1) == true
+                        config.getCurrentServerDescriptor()?.hasProtocolFeature(
+                            ServerProtocolFeature.ATPROTO_CONNECTION_V1,
+                        ) ==
+                        true
                 },
                 api = { AtprotoConnectionApiClient(transport, it) },
                 pending = get(),

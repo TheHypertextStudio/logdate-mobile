@@ -203,15 +203,24 @@ class StandardProfileCharacterizationTest {
             val metadata = fakeSyncMetadataService()
             val manager =
                 testDefaultSyncManager(
-                    journalNotesRepository = fakeJournalNotesRepository("captured on the phone and unknown to the cloud"),
+                    journalNotesRepository =
+                        fakeJournalNotesRepository(
+                            "captured on the phone and unknown to the cloud",
+                        ),
                     syncMetadataService = metadata,
-                    firstSyncEnqueueStore = InMemoryFirstSyncEnqueueStore().apply { markAuditedLegacyScope(scope.owner, scope.origin) },
+                    firstSyncEnqueueStore =
+                        InMemoryFirstSyncEnqueueStore().apply {
+                            markAuditedLegacyScope(scope.owner, scope.origin)
+                        },
                     downloadInbox = DownloadInbox(database, database, { scope }, { 1L }),
                 )
 
             manager.downloadRemoteChanges()
 
-            assertEquals(listOf(PendingOperation.CREATE), metadata.getPendingUploads(EntityType.NOTE).map { it.operation })
+            assertEquals(
+                listOf(PendingOperation.CREATE),
+                metadata.getPendingUploads(EntityType.NOTE).map { it.operation },
+            )
         }
 
     @Test

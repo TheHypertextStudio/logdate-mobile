@@ -83,7 +83,8 @@ class OnDemandRemoteDisplayManager(
         delegate.value?.dismiss()
     }
 
-    override fun observeIsPresenting(): Flow<Boolean> = delegate.value?.observeIsPresenting() ?: unavailableManager.observeIsPresenting()
+    override fun observeIsPresenting(): Flow<Boolean> =
+        delegate.value?.observeIsPresenting() ?: unavailableManager.observeIsPresenting()
 
     private fun isModuleInstalled(): Boolean = splitInstallManager.installedModules.contains(MODULE_NAME)
 

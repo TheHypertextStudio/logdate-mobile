@@ -56,7 +56,8 @@ class ItemIdentityKeyBackupStoreTest {
         runTest {
             store.writeAccountIdentity(AccountIdentityBackup("owner", ByteArray(32) { 1 }))
             val record = items.values.getValue("identity_account_key_backup_v1")
-            items.values["identity_account_key_backup_v1"] = record.decodeToString().replace("owner", "other").encodeToByteArray()
+            items.values["identity_account_key_backup_v1"] =
+                record.decodeToString().replace("owner", "other").encodeToByteArray()
 
             assertTrue(store.hasRootBackup())
             assertFailsWith<IllegalStateException> { store.readAccountIdentity() }
@@ -71,7 +72,9 @@ class ItemIdentityKeyBackupStoreTest {
 
             assertTrue(store.hasMediaBackup())
             assertContentEquals(ByteArray(32) { 3 }, store.readMediaIdentity(binding)?.key)
-            assertFailsWith<IllegalStateException> { store.writeMediaIdentity(MediaIdentityBackup(binding, ByteArray(32) { 4 })) }
+            assertFailsWith<IllegalStateException> {
+                store.writeMediaIdentity(MediaIdentityBackup(binding, ByteArray(32) { 4 }))
+            }
             assertContentEquals(ByteArray(32) { 3 }, store.readMediaIdentity(binding)?.key)
         }
 

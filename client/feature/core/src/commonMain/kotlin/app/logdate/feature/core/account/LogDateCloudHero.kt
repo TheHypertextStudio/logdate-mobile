@@ -63,7 +63,9 @@ fun LogDateCloudHero(
         ) {
             Canvas(Modifier.fillMaxSize()) {
                 drawCircle(
-                    brush = Brush.radialGradient(listOf(colors.tertiaryContainer.copy(alpha = 0.5f), Color.Transparent)),
+                    brush =
+                        Brush
+                            .radialGradient(listOf(colors.tertiaryContainer.copy(alpha = 0.5f), Color.Transparent)),
                     radius = size.width * 0.5f,
                     center = Offset(center.x - look.x * 4.dp.toPx(), center.y - look.y * 4.dp.toPx()),
                 )
@@ -102,7 +104,12 @@ fun LogDateCloudHero(
                         ).background(colors.primary, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Cloud, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(28.dp))
+                Icon(
+                    Icons.Rounded.Cloud,
+                    contentDescription = null,
+                    tint = colors.onPrimary,
+                    modifier = Modifier.size(28.dp),
+                )
             }
         }
     }

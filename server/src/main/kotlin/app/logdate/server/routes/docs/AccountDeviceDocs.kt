@@ -12,7 +12,8 @@ import io.github.smiley4.ktoropenapi.config.RouteConfig
 import io.ktor.http.HttpStatusCode
 
 internal object AccountDeviceDocs {
-    private val example = RegisteredDevice("00000000-0000-0000-0000-000000000001", "Test device", "MACOS", "0.1.0", 1000, 2000)
+    private val example =
+        RegisteredDevice("00000000-0000-0000-0000-000000000001", "Test device", "MACOS", "0.1.0", 1000, 2000)
 
     val list: RouteConfig.() -> Unit = {
         bearerOperation(
@@ -37,12 +38,18 @@ internal object AccountDeviceDocs {
         )
         request {
             pathParameter<String>("id") { description = "The installation's stable UUID." }
-            jsonBody(RegisterDeviceRequest("Test device", "MACOS", "0.1.0"), "User-visible name, explicit platform and app version.")
+            jsonBody(
+                RegisterDeviceRequest("Test device", "MACOS", "0.1.0"),
+                "User-visible name, explicit platform and app version.",
+            )
         }
         response {
             ok("The registered installation.", example)
             syncUnauthorized()
-            syncError(HttpStatusCode.BadRequest, ErrorCase("INVALID_DEVICE", "Invalid UUID or metadata.", "Device information is invalid"))
+            syncError(
+                HttpStatusCode.BadRequest,
+                ErrorCase("INVALID_DEVICE", "Invalid UUID or metadata.", "Device information is invalid"),
+            )
             syncServerError()
         }
     }

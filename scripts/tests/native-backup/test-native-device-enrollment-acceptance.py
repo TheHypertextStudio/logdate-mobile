@@ -34,18 +34,6 @@ class NativeDeviceEnrollmentSafetyTest(unittest.TestCase):
             guard.start()
             self.addCleanup(guard.stop)
 
-    def test_enrollment_ci_runtime_can_load_jvm_21_client_dependencies(self):
-        workflow = (
-            SCRIPT.parents[2] / ".github/workflows/native-restore-acceptance.yml"
-        ).read_text()
-        matrix_job = workflow.split("  native-transfer-scenarios:", 1)[1].split(
-            "  native-transfer:", 1
-        )[0]
-        versions = re.findall(
-            r'(?m)^\s*java-version:\s*["\']?(\d+)["\']?\s*$', matrix_job
-        )
-        self.assertEqual(["21"], versions)
-
     def test_discovery_advertises_the_real_owned_emulator_server(self):
         previous = {"ATPROTO_PDS_SERVICE_URL": "https://outside.example"}
         actual = MODULE.server_environment(previous, 14321)

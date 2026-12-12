@@ -58,7 +58,9 @@ actual fun Modifier.entryDropTarget(
                     }
                     scope.launch {
                         try {
-                            currentOnMediaImported(importIntoEntry(context, mediaManager, publicationCustody, drop.mediaUris))
+                            currentOnMediaImported(
+                                importIntoEntry(context, mediaManager, publicationCustody, drop.mediaUris),
+                            )
                         } finally {
                             permissions?.release()
                         }

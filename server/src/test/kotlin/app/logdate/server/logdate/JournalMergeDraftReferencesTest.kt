@@ -18,7 +18,9 @@ class JournalMergeDraftReferencesTest {
         runTest {
             val drafts = mutableMapOf<Pair<UUID, String>, LogDateDraft>()
             val backend =
-                object : LogDateCollectionsRepository by SyncBackedLogDateCollectionsRepository(InMemorySyncRepository()) {
+                object : LogDateCollectionsRepository by SyncBackedLogDateCollectionsRepository(
+                    InMemorySyncRepository(),
+                ) {
                     override suspend fun upsertDraft(
                         userId: UUID,
                         draft: LogDateDraft,
@@ -59,7 +61,8 @@ class JournalMergeDraftReferencesTest {
                     "LDSE2:opaque-blocks",
                 )
             repository.upsertDraft(user, draft)
-            repository.merge(user, source.id, JournalMergeRequest(Uuid.random().toString(), destination.id, emptyList()))
+            repository
+                .merge(user, source.id, JournalMergeRequest(Uuid.random().toString(), destination.id, emptyList()))
             val restored = assertNotNull(repository.getDraft(user, draft.id))
             assertEquals(listOf(destination.id), restored.journalIds)
             assertEquals(draft.encryptedBlocks, restored.encryptedBlocks)
@@ -76,7 +79,8 @@ class JournalMergeDraftReferencesTest {
             assertEquals(draft.encryptedBlocks, later.encryptedBlocks)
         }
 
-    private fun journal() = LogDateJournal(Uuid.random().toString(), "Journal", "Description", 1, 1, 0, DeviceId("device"))
+    private fun journal() =
+        LogDateJournal(Uuid.random().toString(), "Journal", "Description", 1, 1, 0, DeviceId("device"))
 
     private fun association(
         journal: String,

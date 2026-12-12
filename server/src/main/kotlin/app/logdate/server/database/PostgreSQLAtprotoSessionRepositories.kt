@@ -40,14 +40,15 @@ class PostgreSQLAtprotoPasswordCredentialRepository : AtprotoPasswordCredentialR
                             .fromEpochMilliseconds(credential.updatedAtEpochMillis)
                 }
             } else {
-                AtprotoPasswordCredentialsTable.update({ AtprotoPasswordCredentialsTable.accountId eq credential.accountId.toJavaUUID() }) {
-                    it[salt] = credential.salt
-                    it[hash] = credential.hash
-                    it[iterations] = credential.iterations
-                    it[updatedAt] =
-                        kotlin.time.Instant
-                            .fromEpochMilliseconds(credential.updatedAtEpochMillis)
-                }
+                AtprotoPasswordCredentialsTable
+                    .update({ AtprotoPasswordCredentialsTable.accountId eq credential.accountId.toJavaUUID() }) {
+                        it[salt] = credential.salt
+                        it[hash] = credential.hash
+                        it[iterations] = credential.iterations
+                        it[updatedAt] =
+                            kotlin.time.Instant
+                                .fromEpochMilliseconds(credential.updatedAtEpochMillis)
+                    }
             }
             credential
         }

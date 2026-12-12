@@ -42,7 +42,12 @@ class GeneratedModelRoundTripTest {
 
     private fun media(name: String) =
         DefsMedia(
-            blob = Blob(ref = CidLink(Cid.rawSha256(name.encodeToByteArray())), mimeType = "application/octet-stream", size = 512),
+            blob =
+                Blob(
+                    ref = CidLink(Cid.rawSha256(name.encodeToByteArray())),
+                    mimeType = "application/octet-stream",
+                    size = 512,
+                ),
             mimeType = "image/jpeg",
         )
 
@@ -50,13 +55,18 @@ class GeneratedModelRoundTripTest {
         Entry(
             blocks =
                 listOf(
-                    EntryBlocksItem.TextBlock(EntryTextBlock(id = "t1", text = "A morning at the lake", format = "markdown")),
+                    EntryBlocksItem
+                        .TextBlock(EntryTextBlock(id = "t1", text = "A morning at the lake", format = "markdown")),
                     EntryBlocksItem.ImageBlock(EntryImageBlock(id = "i1", media = media("photo"), caption = "Sunrise")),
                     EntryBlocksItem.VideoBlock(EntryVideoBlock(id = "v1", media = media("clip"), durationMs = 4_000)),
                     EntryBlocksItem.AudioBlock(EntryAudioBlock(id = "a1", media = media("voice"), durationMs = 12_000)),
                 ),
             createdAt = "2026-10-16T08:30:00.000Z",
-            location = DefsLocation(geo = Geo(latitude = "47.6062", longitude = "-122.3321"), accuracyCentimeters = 1_250),
+            location =
+                DefsLocation(
+                    geo = Geo(latitude = "47.6062", longitude = "-122.3321"),
+                    accuracyCentimeters = 1_250,
+                ),
             timeZone = "America/Los_Angeles",
         )
 
@@ -109,7 +119,11 @@ class GeneratedModelRoundTripTest {
         val source = json.encodeToJsonElement(Entry.serializer(), entry).jsonObject
         val withSticker =
             JsonObject(
-                source + ("blocks" to kotlinx.serialization.json.JsonArray(source.getValue("blocks").jsonArray + stickerBlock)),
+                source +
+                    (
+                        "blocks" to
+                            kotlinx.serialization.json.JsonArray(source.getValue("blocks").jsonArray + stickerBlock)
+                    ),
             )
 
         val decoded = json.decodeFromJsonElement(Entry.serializer(), withSticker)
@@ -129,7 +143,10 @@ class GeneratedModelRoundTripTest {
                 json.decodeFromJsonElement(KitchenSink.serializer(), JsonObject(source + ("pick" to other)))
             }
 
-        assertEquals("\$type com.example.other isn't allowed in closed union com.example.kitchenSink#KitchenSinkPick", error.message)
+        assertEquals(
+            "\$type com.example.other isn't allowed in closed union com.example.kitchenSink#KitchenSinkPick",
+            error.message,
+        )
     }
 
     @Test
@@ -166,14 +183,15 @@ class GeneratedModelRoundTripTest {
         assertTrue(LexiconData.encodeToDagCbor(Sealed.serializer(), sealed).isNotEmpty())
     }
 
-    private fun kitchenSink(pick: KitchenSinkPick = KitchenSinkPick.KitchenSinkLocation(KitchenSinkLocation(name = "Home"))) =
-        KitchenSink(
-            attachment = CidLink(Cid.rawSha256("attachment".encodeToByteArray())),
-            digest = Bytes(byteArrayOf(0xfb.toByte(), 0xff.toByte(), 0xbf.toByte())),
-            label = null,
-            `object` = "kept",
-            pick = pick,
-        )
+    private fun kitchenSink(
+        pick: KitchenSinkPick = KitchenSinkPick.KitchenSinkLocation(KitchenSinkLocation(name = "Home")),
+    ) = KitchenSink(
+        attachment = CidLink(Cid.rawSha256("attachment".encodeToByteArray())),
+        digest = Bytes(byteArrayOf(0xfb.toByte(), 0xff.toByte(), 0xbf.toByte())),
+        label = null,
+        `object` = "kept",
+        pick = pick,
+    )
 
     private fun <T> assertRoundTrips(
         serializer: KSerializer<T>,
@@ -181,10 +199,17 @@ class GeneratedModelRoundTripTest {
     ) {
         val element = json.encodeToJsonElement(serializer, value)
         assertEquals(value, json.decodeFromJsonElement(serializer, element), "JSON round trip changed the value")
-        assertEquals(value, json.decodeFromString(serializer, json.encodeToString(serializer, value)), "JSON text round trip")
+        assertEquals(
+            value,
+            json.decodeFromString(serializer, json.encodeToString(serializer, value)),
+            "JSON text round trip",
+        )
 
         val cbor = LexiconData.encodeToDagCbor(serializer, value)
         assertEquals(value, LexiconData.decodeFromDagCbor(serializer, cbor), "DAG-CBOR round trip changed the value")
-        assertEquals(cbor.toList(), LexiconData.encodeToDagCbor(serializer, LexiconData.decodeFromDagCbor(serializer, cbor)).toList())
+        assertEquals(
+            cbor.toList(),
+            LexiconData.encodeToDagCbor(serializer, LexiconData.decodeFromDagCbor(serializer, cbor)).toList(),
+        )
     }
 }

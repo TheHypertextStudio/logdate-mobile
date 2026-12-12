@@ -53,7 +53,11 @@ class WatchReceiptApplierTest {
         runTest {
             track(version = 5)
 
-            assertEquals(1, applier.apply("phone", bytes(Receipt(RecordKind.NOTE, id, 5, ReceiptState.BACKED_UP, serverVersion = 7))))
+            assertEquals(
+                1,
+                applier
+                    .apply("phone", bytes(Receipt(RecordKind.NOTE, id, 5, ReceiptState.BACKED_UP, serverVersion = 7))),
+            )
             assertEquals(DeliveryState.BACKED_UP, state())
             assertEquals(CloudPresence.SIGNED_IN, applier.phoneCloud())
         }
@@ -72,7 +76,8 @@ class WatchReceiptApplierTest {
         runTest {
             track(version = 5)
 
-            applier.apply("phone", bytes(Receipt(RecordKind.NOTE, id, Long.MAX_VALUE, ReceiptState.REJECTED_UNSUPPORTED)))
+            applier
+                .apply("phone", bytes(Receipt(RecordKind.NOTE, id, Long.MAX_VALUE, ReceiptState.REJECTED_UNSUPPORTED)))
 
             assertEquals(DeliveryState.REJECTED, state())
         }
@@ -101,7 +106,11 @@ class WatchReceiptApplierTest {
             for (version in listOf(null, 0L, -1L)) {
                 assertEquals(
                     0,
-                    applier.apply("phone", bytes(Receipt(RecordKind.NOTE, id, 5, ReceiptState.BACKED_UP, serverVersion = version))),
+                    applier
+                        .apply(
+                            "phone",
+                            bytes(Receipt(RecordKind.NOTE, id, 5, ReceiptState.BACKED_UP, serverVersion = version)),
+                        ),
                 )
                 assertEquals(DeliveryState.NEW, state())
             }
@@ -205,7 +214,10 @@ class WatchReceiptApplierTest {
             ledger.track(PeerScopes.PHONE, DeliveryDirection.TO_PHONE, EntityType.NOTE, id, 5)
             applier.apply("phone", bytes(Receipt(RecordKind.NOTE, id, 5, ReceiptState.BACKED_UP, 7)))
             assertEquals(DeliveryState.BACKED_UP, state())
-            assertEquals(DeliveryState.NEW, ledger.get(PeerScopes.PHONE, DeliveryDirection.TO_PHONE, EntityType.NOTE, id)?.state)
+            assertEquals(
+                DeliveryState.NEW,
+                ledger.get(PeerScopes.PHONE, DeliveryDirection.TO_PHONE, EntityType.NOTE, id)?.state,
+            )
         }
 
     @Test
@@ -259,7 +271,13 @@ class WatchReceiptApplierTest {
             val renewed = context.copy(linkId = LinkWire.encodeKey(ByteArray(32) { 2 }))
             coEvery { peers.isCurrent(context) } coAnswers {
                 current = renewed
-                applier.apply("phone", encode(ReceiptsResponse(cloud = CloudPresence.SIGNED_IN, receipts = emptyList(), context = renewed)))
+                applier
+                    .apply(
+                        "phone",
+                        encode(
+                            ReceiptsResponse(cloud = CloudPresence.SIGNED_IN, receipts = emptyList(), context = renewed),
+                        ),
+                    )
                 false
             }
             assertNull(applier.phoneCloud())
@@ -277,7 +295,9 @@ class WatchReceiptApplierTest {
                     current = renewed
                     applier.apply(
                         "phone",
-                        encode(ReceiptsResponse(cloud = CloudPresence.SIGNED_IN, receipts = emptyList(), context = renewed)),
+                        encode(
+                            ReceiptsResponse(cloud = CloudPresence.SIGNED_IN, receipts = emptyList(), context = renewed),
+                        ),
                     )
                     true
                 } else {
@@ -343,19 +363,35 @@ class WatchReceiptApplierTest {
             ledger.track(context.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.NOTE, key, 5)
             assertEquals(
                 0,
-                applier.apply("phone", bytes(Receipt(RecordKind.MOMENT, id, 5, ReceiptState.ON_PHONE, operationId = "other-operation"))),
+                applier
+                    .apply(
+                        "phone",
+                        bytes(Receipt(RecordKind.MOMENT, id, 5, ReceiptState.ON_PHONE, operationId = "other-operation")),
+                    ),
             )
             assertEquals(
                 1,
-                applier.apply("phone", bytes(Receipt(RecordKind.MOMENT, id, 5, ReceiptState.ON_PHONE, operationId = "mark-operation"))),
+                applier
+                    .apply(
+                        "phone",
+                        bytes(Receipt(RecordKind.MOMENT, id, 5, ReceiptState.ON_PHONE, operationId = "mark-operation")),
+                    ),
             )
-            assertEquals(DeliveryState.ON_PHONE, ledger.get(context.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.MOMENT, key)?.state)
-            assertEquals(DeliveryState.NEW, ledger.get(context.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.NOTE, key)?.state)
+            assertEquals(
+                DeliveryState.ON_PHONE,
+                ledger.get(context.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.MOMENT, key)?.state,
+            )
+            assertEquals(
+                DeliveryState.NEW,
+                ledger.get(context.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.NOTE, key)?.state,
+            )
         }
 
-    private suspend fun track(version: Long) = ledger.track(context.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.NOTE, id, version)
+    private suspend fun track(version: Long) =
+        ledger.track(context.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.NOTE, id, version)
 
-    private suspend fun state() = ledger.get(context.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.NOTE, id)?.state
+    private suspend fun state() =
+        ledger.get(context.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.NOTE, id)?.state
 
     private fun bytes(receipt: Receipt) =
         WearJson.encodeToBytes(

@@ -32,7 +32,9 @@ interface InferredPersonClusterDao {
     @Query("DELETE FROM inferred_person_clusters WHERE status = :status")
     suspend fun deleteByStatus(status: String)
 
-    @Query("DELETE FROM inferred_person_evidence WHERE cluster_id IN (SELECT id FROM inferred_person_clusters WHERE status = :status)")
+    @Query(
+        "DELETE FROM inferred_person_evidence WHERE cluster_id IN (SELECT id FROM inferred_person_clusters WHERE status = :status)",
+    )
     suspend fun deleteEvidenceByClusterStatus(status: String)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

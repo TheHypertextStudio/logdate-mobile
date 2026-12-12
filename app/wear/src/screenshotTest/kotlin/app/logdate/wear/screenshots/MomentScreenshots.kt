@@ -55,7 +55,12 @@ class MomentScreenshots {
     @WearLargeFontPreview
     @Composable
     fun S03_VoicePaused() {
-        MomentScene(ready(voice, playback = PlaybackState.Active(voice.uid, positionMs = 7_000L, durationMs = 42_000L, isPaused = true)))
+        MomentScene(
+            ready(
+                voice,
+                playback = PlaybackState.Active(voice.uid, positionMs = 7_000L, durationMs = 42_000L, isPaused = true),
+            ),
+        )
     }
 
     @PreviewTest
@@ -66,7 +71,9 @@ class MomentScreenshots {
         MomentScene(
             ready(
                 longVoice,
-                playback = PlaybackState.Active(longVoice.uid, positionMs = 3_852_000L, durationMs = 4_830_000L, isPaused = false),
+                playback =
+                    PlaybackState
+                        .Active(longVoice.uid, positionMs = 3_852_000L, durationMs = 4_830_000L, isPaused = false),
                 speed = PlaybackSpeed.FASTEST,
             ),
         )
@@ -78,7 +85,12 @@ class MomentScreenshots {
     @Composable
     fun S05_VoicePlayingWithoutTranscript() {
         val note = voice.copy(transcript = null)
-        MomentScene(ready(note, playback = PlaybackState.Active(note.uid, positionMs = 21_000L, durationMs = 42_000L, isPaused = false)))
+        MomentScene(
+            ready(
+                note,
+                playback = PlaybackState.Active(note.uid, positionMs = 21_000L, durationMs = 42_000L, isPaused = false),
+            ),
+        )
     }
 
     @PreviewTest
@@ -225,7 +237,10 @@ class MomentScreenshots {
 private val momentZone = TimeZone.currentSystemDefault()
 private val momentTime = LocalDateTime(2026, 10, 3, 16, 15).toInstant(momentZone)
 
-private val golden = NoteLocation(place = NotePlace(Uuid.parse("00000000-0000-4000-8000-000000000001"), "Golden Gate Park", 37.77, -122.45))
+private val golden =
+    NoteLocation(
+        place = NotePlace(Uuid.parse("00000000-0000-4000-8000-000000000001"), "Golden Gate Park", 37.77, -122.45),
+    )
 
 private val voice =
     JournalNote.Audio(
@@ -239,8 +254,18 @@ private val voice =
                 status = TranscriptDocumentStatus.FINAL,
                 segments =
                     listOf(
-                        TranscriptSegment(segmentId = "a", text = "Walked to the lake after lunch", startMs = 0L, endMs = 4_000L),
-                        TranscriptSegment(segmentId = "b", text = "Two herons on the far bank", startMs = 5_000L, endMs = 9_000L),
+                        TranscriptSegment(
+                            segmentId = "a",
+                            text = "Walked to the lake after lunch",
+                            startMs = 0L,
+                            endMs = 4_000L,
+                        ),
+                        TranscriptSegment(
+                            segmentId = "b",
+                            text = "Two herons on the far bank",
+                            startMs = 5_000L,
+                            endMs = 9_000L,
+                        ),
                     ),
             ),
     )

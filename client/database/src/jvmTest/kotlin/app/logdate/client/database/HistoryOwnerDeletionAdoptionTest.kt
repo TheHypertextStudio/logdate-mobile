@@ -33,7 +33,12 @@ class HistoryOwnerDeletionAdoptionTest {
                     assertNull(inbox.get("old", "origin", type, "entity"))
                     assertEquals(marker(owner = "new", type = type), inbox.get("new", "origin", type, "entity"))
                 }
-                for (row in outside) assertEquals(row, inbox.get(row.ownerId, row.serverOrigin, row.entityType, row.entityId))
+                for (row in outside) {
+                    assertEquals(
+                        row,
+                        inbox.get(row.ownerId, row.serverOrigin, row.entityType, row.entityId),
+                    )
+                }
             }
         }
 
@@ -138,6 +143,12 @@ class HistoryOwnerDeletionAdoptionTest {
     ) = DownloadInboxEntity(owner, origin, type, id, 0, true, "", "local-delete-v1", "APPLIED", 0, 0, "NONE")
 
     private companion object {
-        val TYPES = listOf("LOCAL_DELETE_NOTE", "LOCAL_DELETE_JOURNAL", "LOCAL_DELETE_ASSOCIATION", "LOCAL_DELETE_TRANSCRIPTION")
+        val TYPES =
+            listOf(
+                "LOCAL_DELETE_NOTE",
+                "LOCAL_DELETE_JOURNAL",
+                "LOCAL_DELETE_ASSOCIATION",
+                "LOCAL_DELETE_TRANSCRIPTION",
+            )
     }
 }

@@ -14,7 +14,10 @@ class BackupStatusTest {
     fun `backup is complete only when both operations are complete`() {
         assertEquals(AccountSyncStatus.UP_TO_DATE, backupStatus(synced, saved))
         assertEquals(AccountSyncStatus.CHECKING, backupStatus(synced.copy(pendingUploads = 1), saved))
-        assertEquals(AccountSyncStatus.CHECKING, backupStatus(synced, CloudArchiveStatus(CloudArchivePhase.NEVER_BACKED_UP)))
+        assertEquals(
+            AccountSyncStatus.CHECKING,
+            backupStatus(synced, CloudArchiveStatus(CloudArchivePhase.NEVER_BACKED_UP)),
+        )
         assertEquals(AccountSyncStatus.CHECKING, backupStatus(synced, CloudArchiveStatus(CloudArchivePhase.COMPLETE)))
     }
 
@@ -33,7 +36,10 @@ class BackupStatusTest {
         for (phase in listOf(CloudArchivePhase.FAILED, CloudArchivePhase.UNAVAILABLE)) {
             assertEquals(AccountSyncStatus.UNKNOWN, backupStatus(synced, CloudArchiveStatus(phase)))
         }
-        assertEquals(AccountSyncStatus.KEY_RECOVERY_REQUIRED, backupStatus(synced, CloudArchiveStatus(CloudArchivePhase.NEEDS_RECOVERY)))
+        assertEquals(
+            AccountSyncStatus.KEY_RECOVERY_REQUIRED,
+            backupStatus(synced, CloudArchiveStatus(CloudArchivePhase.NEEDS_RECOVERY)),
+        )
     }
 
     @Test
@@ -48,7 +54,10 @@ class BackupStatusTest {
     fun `known device pause explains why backup is waiting`() {
         val offline = synced.copy(pausedReason = SyncPausedReason.OFFLINE)
         assertEquals(AccountSyncStatus.OFFLINE, backupStatus(offline, CloudArchiveStatus(CloudArchivePhase.RETRYING)))
-        assertEquals(AccountSyncStatus.SYNCING, backupStatus(synced.copy(isSyncing = true), CloudArchiveStatus(CloudArchivePhase.FAILED)))
+        assertEquals(
+            AccountSyncStatus.SYNCING,
+            backupStatus(synced.copy(isSyncing = true), CloudArchiveStatus(CloudArchivePhase.FAILED)),
+        )
     }
 
     @Test

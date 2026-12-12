@@ -38,7 +38,9 @@ class RestoredAlarmDeliveryRuntimeTest {
             require(Build.HARDWARE in setOf("ranchu", "goldfish"))
             val context = InstrumentationRegistry.getInstrumentation().targetContext
             require(context.packageName.endsWith(".debug"))
-            check(!context.getDatabasePath("logdate").exists()) { "Use a fresh managed fixture before foreground startup" }
+            check(!context.getDatabasePath("logdate").exists()) {
+                "Use a fresh managed fixture before foreground startup"
+            }
             val koin = GlobalContext.get()
             val settings = koin.get<MemoriesSettingsRepository>()
             val flags = koin.get<FeatureFlagStore>()
@@ -67,7 +69,8 @@ class RestoredAlarmDeliveryRuntimeTest {
                         PendingIntent.getBroadcast(
                             context,
                             4101,
-                            Intent(context, AmbientPromptAlarmReceiver::class.java).setAction(AmbientPromptScheduler.ACTION_MORNING_PROMPT),
+                            Intent(context, AmbientPromptAlarmReceiver::class.java)
+                                .setAction(AmbientPromptScheduler.ACTION_MORNING_PROMPT),
                             PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
                         ),
                         "The restored scheduler must register the real morning receiver",

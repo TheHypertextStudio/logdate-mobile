@@ -73,7 +73,11 @@ internal class MomentUploader(
         val settled =
             transactions.withTransaction {
                 ensureScope(pending)
-                if (inbox.appliedDeletionVersion(TYPE.name, pending.entityId, selected) != version) return@withTransaction null
+                if (inbox.appliedDeletionVersion(TYPE.name, pending.entityId, selected) !=
+                    version
+                ) {
+                    return@withTransaction null
+                }
                 val result = metadata.settleIfCurrent(TYPE, pending, Clock.System.now(), version)
                 ensureScope(pending)
                 result
@@ -163,7 +167,8 @@ internal class MomentUploader(
     ): MarkedMoment =
         transactions.withTransaction {
             ensureScope(pending)
-            val result = config.repository.applyFromSync(remote) ?: error("Marked moment no longer accepts this capture")
+            val result =
+                config.repository.applyFromSync(remote) ?: error("Marked moment no longer accepts this capture")
             ensureScope(pending)
             result
         }
@@ -178,7 +183,14 @@ internal class MomentUploader(
             transactions.withTransaction {
                 ensureScope(pending)
                 val current = config.repository.getMark(sent.id)
-                val merged = if (current != null) config.repository.applyFromSync(sent.copy(syncVersion = receipt.serverVersion)) else null
+                val merged =
+                    if (current !=
+                        null
+                    ) {
+                        config.repository.applyFromSync(sent.copy(syncVersion = receipt.serverVersion))
+                    } else {
+                        null
+                    }
                 if (current != null) check(merged != null) { "Uploaded capture could not be acknowledged locally" }
                 metadata.advancePendingVersionAfterUpload(TYPE, pending, receipt.serverVersion)
                 val result =

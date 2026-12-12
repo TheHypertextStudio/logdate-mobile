@@ -130,7 +130,12 @@ internal object CloudServiceDocs {
                                 extraStorage =
                                     ExtraStorageOffer(
                                         stepBytes = 53_687_091_200,
-                                        monthlyPrice = PlanPrice(BillingInterval.MONTH, amountMinor = 100, currency = "usd"),
+                                        monthlyPrice =
+                                            PlanPrice(
+                                                BillingInterval.MONTH,
+                                                amountMinor = 100,
+                                                currency = "usd",
+                                            ),
                                     ),
                                 onSale = true,
                             ),
@@ -160,7 +165,11 @@ internal object CloudServiceDocs {
                 "The asset-links statements, as Android expects them.",
                 listOf(
                     AssetLinkStatement(
-                        relation = listOf("delegate_permission/common.get_login_creds", "delegate_permission/common.handle_all_urls"),
+                        relation =
+                            listOf(
+                                "delegate_permission/common.get_login_creds",
+                                "delegate_permission/common.handle_all_urls",
+                            ),
                         target =
                             AssetLinkTarget(
                                 namespace = "android_app",
@@ -191,7 +200,10 @@ internal object CloudServiceDocs {
             """,
         )
         response {
-            ok("Allowance and usage in bytes.", QuotaUsage(totalBytes = 5_368_709_120, usedBytes = 1_298_403_211, categories = emptyList()))
+            ok(
+                "Allowance and usage in bytes.",
+                QuotaUsage(totalBytes = 5_368_709_120, usedBytes = 1_298_403_211, categories = emptyList()),
+            )
             bearerUnauthorized(ErrorEnvelope.MESSAGE)
         }
     }
@@ -250,7 +262,8 @@ internal object CloudServiceDocs {
                 }
             }
             code(HttpStatusCode.BadRequest) {
-                description = "The body is not valid JSON for this request (for example an unknown `mode`). The body is empty."
+                description =
+                    "The body is not valid JSON for this request (for example an unknown `mode`). The body is empty."
             }
             bearerUnauthorized(ErrorEnvelope.MESSAGE)
             messageError(
@@ -302,7 +315,9 @@ internal object CloudServiceDocs {
                     canonicalUrl = "https://${DocExamples.HANDLE}/journal/${SyncExamples.JOURNAL_ID}",
                 ),
             )
-            code(HttpStatusCode.NotFound) { description = "No resource has that ID, or its owner has no handle. The body is empty." }
+            code(HttpStatusCode.NotFound) {
+                description = "No resource has that ID, or its owner has no handle. The body is empty."
+            }
             code(HttpStatusCode.TooManyRequests) {
                 description =
                     "This network address has looked up too many IDs the server had to search for in the last minute. " +

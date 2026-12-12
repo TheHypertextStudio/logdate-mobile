@@ -57,7 +57,11 @@ class AtprotoIdentitySigningTest {
                 AtprotoIdentityService(
                     accountRepository = plcRepository,
                     signingKeyService = SigningKeyService(InMemorySigningKeyRepository(), "test-kek"),
-                    config = AtprotoIdentityConfig(handleDomain = "logdate.app", pdsServiceEndpoint = "https://logdate.app"),
+                    config =
+                        AtprotoIdentityConfig(
+                            handleDomain = "logdate.app",
+                            pdsServiceEndpoint = "https://logdate.app",
+                        ),
                 )
             val plcAccount =
                 plcRepository.save(
@@ -99,9 +103,11 @@ class AtprotoIdentitySigningTest {
                     hostedPlcOperationRepository = operationRepository,
                     plcDirectoryClient =
                         object : PlcDirectoryClient {
-                            override suspend fun getDocument(did: studio.hypertext.atproto.identity.AtprotoDid) = error("unused")
+                            override suspend fun getDocument(did: studio.hypertext.atproto.identity.AtprotoDid) =
+                                error("unused")
 
-                            override suspend fun getOperationLog(did: studio.hypertext.atproto.identity.AtprotoDid) = error("unused")
+                            override suspend fun getOperationLog(did: studio.hypertext.atproto.identity.AtprotoDid) =
+                                error("unused")
 
                             override suspend fun getAuditLog(
                                 did: studio.hypertext.atproto.identity.AtprotoDid,

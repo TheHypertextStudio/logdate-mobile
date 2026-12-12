@@ -46,7 +46,8 @@ class RecordingActionInteractionTest {
             val idle = finish.captureToImage().toPixelMap()
 
             fun save(name: String) {
-                val directory = File(System.getProperty("logdate.review.screenshots", "build/reports/editor-screenshots"))
+                val directory =
+                    File(System.getProperty("logdate.review.screenshots", "build/reports/editor-screenshots"))
                 directory.mkdirs()
                 File(directory, name).writeBytes(
                     requireNotNull(Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData()).bytes,
@@ -58,7 +59,11 @@ class RecordingActionInteractionTest {
             waitForIdle()
             finish.assertIsFocused()
             val focused = finish.captureToImage().toPixelMap()
-            assertNotEquals(idle[idle.width / 2, 4], focused[focused.width / 2, 4], "Focus must change the visible state layer")
+            assertNotEquals(
+                idle[idle.width / 2, 4],
+                focused[focused.width / 2, 4],
+                "Focus must change the visible state layer",
+            )
             save("recording-actions-focused.png")
             assertEquals(0, finishes)
             finish.performTouchInput { down(center) }

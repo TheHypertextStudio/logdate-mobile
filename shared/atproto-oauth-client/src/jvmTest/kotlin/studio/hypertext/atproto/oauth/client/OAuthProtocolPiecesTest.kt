@@ -100,7 +100,9 @@ class OAuthProtocolPiecesTest {
         val jwt = SignedJWT.parse(assertion)
         assertEquals(JWSAlgorithm.ES256, jwt.header.algorithm)
         assertEquals("key-7", jwt.header.keyID)
-        assertTrue(jwt.verify(ECDSAVerifier(ECKey.parse(Json.encodeToString(JsonWebKey.serializer(), clientKey.publicJwk)))))
+        assertTrue(
+            jwt.verify(ECDSAVerifier(ECKey.parse(Json.encodeToString(JsonWebKey.serializer(), clientKey.publicJwk)))),
+        )
         val claims = jwt.jwtClaimsSet
         assertEquals(CLIENT_ID, claims.issuer)
         assertEquals(CLIENT_ID, claims.subject)
@@ -121,7 +123,9 @@ class OAuthProtocolPiecesTest {
         assertEquals(pair.public, nimbusKey.toECPublicKey())
         val signature = JvmOAuthCrypto.signEs256(jwk, "payload".encodeToByteArray())
         assertEquals(64, signature.size)
-        val jws = SignedJWT.parse(JvmOAuthCrypto.signJwt(jwk, buildJsonObject { put("alg", "ES256") }, JsonObject(emptyMap())))
+        val jws =
+            SignedJWT
+                .parse(JvmOAuthCrypto.signJwt(jwk, buildJsonObject { put("alg", "ES256") }, JsonObject(emptyMap())))
         assertTrue(jws.verify(ECDSAVerifier(nimbusKey.toPublicJWK())))
     }
 
@@ -133,7 +137,10 @@ class OAuthProtocolPiecesTest {
 
         assertEquals(OAuthTestHarness.CLIENT_ID, document["client_id"]!!.jsonPrimitive.content)
         assertEquals("web", document["application_type"]!!.jsonPrimitive.content)
-        assertEquals(listOf("authorization_code", "refresh_token"), document["grant_types"]!!.jsonArray.map { it.jsonPrimitive.content })
+        assertEquals(
+            listOf("authorization_code", "refresh_token"),
+            document["grant_types"]!!.jsonArray.map { it.jsonPrimitive.content },
+        )
         assertEquals(listOf("code"), document["response_types"]!!.jsonArray.map { it.jsonPrimitive.content })
         assertEquals("private_key_jwt", document["token_endpoint_auth_method"]!!.jsonPrimitive.content)
         assertEquals("ES256", document["token_endpoint_auth_signing_alg"]!!.jsonPrimitive.content)
@@ -154,7 +161,12 @@ class OAuthProtocolPiecesTest {
     @Test
     fun configurationRejectsValuesTheSpecForbids() {
         val key = JvmOAuthCrypto.generateClientKey("k")
-        val valid = OAuthClientConfig(clientId = CLIENT_ID, redirectUris = listOf("https://app.example.org/cb"), keys = listOf(key))
+        val valid =
+            OAuthClientConfig(
+                clientId = CLIENT_ID,
+                redirectUris = listOf("https://app.example.org/cb"),
+                keys = listOf(key),
+            )
 
         assertFailsWith<IllegalArgumentException> { valid.copy(clientId = "http://app.example.org/client.json") }
         assertFailsWith<IllegalArgumentException> { valid.copy(clientId = "https://app.example.org:8443/client.json") }
@@ -194,7 +206,10 @@ class OAuthProtocolPiecesTest {
         runTest {
             val harness = OAuthTestHarness()
             val impostor =
-                OAuthTestHarness(atmosphere = harness.atmosphere, keys = listOf(JvmOAuthCrypto.generateClientKey("client-key-1")))
+                OAuthTestHarness(
+                    atmosphere = harness.atmosphere,
+                    keys = listOf(JvmOAuthCrypto.generateClientKey("client-key-1")),
+                )
             // The server knows the impostor's metadata only through the real client's document.
             harness.atmosphere.clientMetadataJson = harness.client.clientMetadataJson()
 
@@ -205,7 +220,10 @@ class OAuthProtocolPiecesTest {
         }
 
     private fun sha256Url(value: String): String =
-        Base64.getUrlEncoder().withoutPadding().encodeToString(MessageDigest.getInstance("SHA-256").digest(value.toByteArray()))
+        Base64
+            .getUrlEncoder()
+            .withoutPadding()
+            .encodeToString(MessageDigest.getInstance("SHA-256").digest(value.toByteArray()))
 
     private companion object {
         const val CLIENT_ID = "https://app.example.org/oauth-client-metadata.json"

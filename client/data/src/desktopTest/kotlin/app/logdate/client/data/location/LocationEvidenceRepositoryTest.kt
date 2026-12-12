@@ -22,7 +22,8 @@ class LocationEvidenceRepositoryTest {
             val file = Files.createTempFile("location-evidence", ".db")
             val database = getRoomDatabase(Room.databaseBuilder<LogDateDatabase>(file.toString()))
             try {
-                val samples = OfflineFirstLocationHistoryRepository(database.locationHistoryDao(), database.locationActivityDao())
+                val samples =
+                    OfflineFirstLocationHistoryRepository(database.locationHistoryDao(), database.locationActivityDao())
                 val activities = OfflineFirstActivityHistoryRepository(database.locationActivityDao())
                 val start = Instant.fromEpochMilliseconds(1000)
                 val end = Instant.fromEpochMilliseconds(3000)
@@ -55,7 +56,17 @@ class LocationEvidenceRepositoryTest {
                 assertEquals(record.speedMetersPerSecond, stored.speedMetersPerSecond)
                 assertEquals(record.bearingDegrees, stored.bearingDegrees)
                 assertEquals(record.isMock, stored.isMock)
-                val event = ActivityHistoryItem("event", "owner", "device", start, end, "ON_BICYCLE", "EXIT", "America/Los_Angeles")
+                val event =
+                    ActivityHistoryItem(
+                        "event",
+                        "owner",
+                        "device",
+                        start,
+                        end,
+                        "ON_BICYCLE",
+                        "EXIT",
+                        "America/Los_Angeles",
+                    )
                 activities.recordActivity(event).getOrThrow()
                 assertEquals(listOf(event), activities.observeActivityHistoryBetween(start, end).first())
                 activities.deleteActivityHistoryBetween(start, end)
@@ -143,18 +154,46 @@ class LocationEvidenceRepositoryTest {
                 val receivedLater = Instant.fromEpochMilliseconds(2000)
                 samples
                     .logLocation(
-                        record.copy(sampleId = "delayed", timestamp = Instant.fromEpochMilliseconds(1), loggedAt = receivedLater),
+                        record
+                            .copy(
+                                sampleId = "delayed",
+                                timestamp = Instant.fromEpochMilliseconds(1),
+                                loggedAt = receivedLater,
+                            ),
                     ).getOrThrow()
                 activities
                     .recordActivity(
-                        activity.copy(id = "delayed", timestamp = Instant.fromEpochMilliseconds(1), recordedAt = receivedLater),
+                        activity
+                            .copy(
+                                id = "delayed",
+                                timestamp = Instant.fromEpochMilliseconds(1),
+                                recordedAt = receivedLater,
+                            ),
                     ).getOrThrow()
-                assertEquals(listOf("delayed"), samples.getLocationHistoryPage("owner", "device", instant, "c", 2).map { it.sampleId })
-                assertEquals(listOf("delayed"), activities.getActivityHistoryPage("owner", "device", instant, "c", 2).map { it.id })
-                assertEquals(listOf("a", "b"), samples.getLocationHistoryPage("owner", "device", instant, "", 2).map { it.sampleId })
-                assertEquals(listOf("c", "delayed"), samples.getLocationHistoryPage("owner", "device", instant, "b", 2).map { it.sampleId })
-                assertEquals(listOf("a", "b"), activities.getActivityHistoryPage("owner", "device", instant, "", 2).map { it.id })
-                assertEquals(listOf("c", "delayed"), activities.getActivityHistoryPage("owner", "device", instant, "b", 2).map { it.id })
+                assertEquals(
+                    listOf("delayed"),
+                    samples.getLocationHistoryPage("owner", "device", instant, "c", 2).map { it.sampleId },
+                )
+                assertEquals(
+                    listOf("delayed"),
+                    activities.getActivityHistoryPage("owner", "device", instant, "c", 2).map { it.id },
+                )
+                assertEquals(
+                    listOf("a", "b"),
+                    samples.getLocationHistoryPage("owner", "device", instant, "", 2).map { it.sampleId },
+                )
+                assertEquals(
+                    listOf("c", "delayed"),
+                    samples.getLocationHistoryPage("owner", "device", instant, "b", 2).map { it.sampleId },
+                )
+                assertEquals(
+                    listOf("a", "b"),
+                    activities.getActivityHistoryPage("owner", "device", instant, "", 2).map { it.id },
+                )
+                assertEquals(
+                    listOf("c", "delayed"),
+                    activities.getActivityHistoryPage("owner", "device", instant, "b", 2).map { it.id },
+                )
             } finally {
                 database.close()
                 Files.deleteIfExists(file)

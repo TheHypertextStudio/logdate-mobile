@@ -39,7 +39,10 @@ class DatabaseStartupMonitorTest {
     @Test
     fun `a newer journal has update guidance instead of key recovery`() {
         val monitor = DatabaseStartupMonitor()
-        monitor.markRecoveryRequired(IllegalStateException("Dependency unavailable", NewerDatabaseVersionException(58, 57)))
+        monitor
+            .markRecoveryRequired(
+                IllegalStateException("Dependency unavailable", NewerDatabaseVersionException(58, 57)),
+            )
         val state = assertIs<DatabaseStartupState.RecoveryRequired>(monitor.state.value)
         assertEquals("Update LogDate to open this journal. Your journal has been kept safe.", state.reason)
     }

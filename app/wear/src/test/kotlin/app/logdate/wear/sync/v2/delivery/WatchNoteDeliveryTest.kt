@@ -83,7 +83,8 @@ class WatchNoteDeliveryTest {
     private val ledger = PeerDeliveryLedger(MemoryPeerDeliveryDao(), clock)
     private val receipts = WatchReceiptApplier(ledger, peers)
     private val released = ReleasedToCloud(ledger, peers, outbox)
-    private var route = RouteConditions(PhoneReach.NEARBY, CloudPresence.SIGNED_IN, true, true, WatchNetwork.UNMETERED, false)
+    private var route =
+        RouteConditions(PhoneReach.NEARBY, CloudPresence.SIGNED_IN, true, true, WatchNetwork.UNMETERED, false)
     private var response: ReceiptsResponse? = null
     private var cloudResult = SyncResult(success = true)
     private var cloudCalls = 0
@@ -142,7 +143,8 @@ class WatchNoteDeliveryTest {
         coEvery { peers.isCurrent(any()) } answers { firstArg<PeerDeliveryContext>() == currentPeer }
         coEvery { notes.getNoteById(any()) } answers { stored }
         coEvery { outbox.getPendingUploads(EntityType.NOTE) } answers { queue }
-        coEvery { outbox.hasPending(EntityType.NOTE, any()) } answers { queue.any { it.entityId == secondArg<String>() } }
+        coEvery { outbox.hasPending(EntityType.NOTE, any()) } answers
+            { queue.any { it.entityId == secondArg<String>() } }
         coEvery { outbox.isCurrentOperation(EntityType.NOTE, any()) } answers {
             queue.any { it.operationId == secondArg<PendingUpload>().operationId }
         }
@@ -167,7 +169,10 @@ class WatchNoteDeliveryTest {
     fun `a new capture is scoped to the verified exchange and waits for a receipt`() =
         runTest {
             assertTrue(assertNotNull(delivery.deliverIfActive()).success)
-            val envelope = assertNotNull((EnvelopeDataMap.fromDataMap(transport.puts.single().second) as? Decoded.Supported)?.value)
+            val envelope =
+                assertNotNull(
+                    (EnvelopeDataMap.fromDataMap(transport.puts.single().second) as? Decoded.Supported)?.value,
+                )
             assertEquals(peer, envelope.context)
             assertEquals("operation", envelope.operationId)
             assertEquals(
@@ -196,7 +201,10 @@ class WatchNoteDeliveryTest {
                     lastUpdated = note.lastUpdated,
                 )
             delivery.deliverIfActive()
-            assertEquals(listOf(WearPaths.recordMedia(RecordKind.NOTE, note.uid, peer, "operation") to "/recording.m4a"), transport.files)
+            assertEquals(
+                listOf(WearPaths.recordMedia(RecordKind.NOTE, note.uid, peer, "operation") to "/recording.m4a"),
+                transport.files,
+            )
             val envelope = (EnvelopeDataMap.fromDataMap(transport.puts.single().second) as Decoded.Supported).value
             assertEquals(42L, envelope.media.single().sizeBytes)
         }
@@ -239,11 +247,16 @@ class WatchNoteDeliveryTest {
     fun `a cached no-account hint cannot settle a capture without fresh proof`() =
         runTest {
             pairOnly()
-            val tracked = ledger.track(peer.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.NOTE, original.entityId, 5)
+            val tracked =
+                ledger.track(peer.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.NOTE, original.entityId, 5)
             ledger.moveTo(tracked, DeliveryState.ON_PHONE)
             receipts.apply(
                 "phone",
-                WearJson.encodeToBytes(ReceiptsResponse.serializer(), proof(ReceiptState.ON_PHONE, CloudPresence.NO_ACCOUNT)),
+                WearJson
+                    .encodeToBytes(
+                        ReceiptsResponse.serializer(),
+                        proof(ReceiptState.ON_PHONE, CloudPresence.NO_ACCOUNT),
+                    ),
             )
             route = route.copy(phoneCloud = CloudPresence.NO_ACCOUNT)
             delivery.deliverIfActive()
@@ -254,7 +267,8 @@ class WatchNoteDeliveryTest {
     fun `a newer edit queued during the request stays pending`() =
         runTest {
             response = proof(ReceiptState.BACKED_UP)
-            transport.beforeAnswer = { queue = listOf(original.copy(operationId = "new", operation = PendingOperation.UPDATE)) }
+            transport.beforeAnswer =
+                { queue = listOf(original.copy(operationId = "new", operation = PendingOperation.UPDATE)) }
             delivery.deliverIfActive()
             assertEquals("new", queue.single().operationId)
             assertEquals(listOf(WearPaths.watchRecord(RecordKind.NOTE, note.uid, peer, "operation")), transport.deleted)
@@ -398,7 +412,10 @@ class WatchNoteDeliveryTest {
     @Test
     fun `a receipt from a different exchange cannot settle the capture`() =
         runTest {
-            response = proof(ReceiptState.BACKED_UP).copy(context = peer.copy(linkId = LinkWire.encodeKey(ByteArray(32) { 2 })))
+            response =
+                proof(ReceiptState.BACKED_UP).copy(
+                    context = peer.copy(linkId = LinkWire.encodeKey(ByteArray(32) { 2 })),
+                )
             delivery.deliverIfActive()
             assertEquals(listOf(original), queue)
             assertEquals(DeliveryState.SENT, row()?.state)
@@ -419,7 +436,15 @@ class WatchNoteDeliveryTest {
     @Test
     fun `terminal history from an earlier operation cannot settle a restarted edit`() =
         runTest {
-            val previous = ledger.track(peer.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.NOTE, original.entityId + "@operation", 5)
+            val previous =
+                ledger
+                    .track(
+                        peer.ledgerScope,
+                        DeliveryDirection.TO_PHONE,
+                        EntityType.NOTE,
+                        original.entityId + "@operation",
+                        5,
+                    )
             ledger.moveTo(previous, DeliveryState.BACKED_UP)
             queue = listOf(original.copy(operationId = "new", operation = PendingOperation.UPDATE))
             route = route.copy(phone = PhoneReach.UNREACHABLE)
@@ -497,7 +522,8 @@ class WatchNoteDeliveryTest {
         return ReceiptsResponse(cloud = cloud, context = peer, receipts = listOf(receipt))
     }
 
-    private suspend fun row() = ledger.get(peer.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.NOTE, original.entityId + "@operation")
+    private suspend fun row() =
+        ledger.get(peer.ledgerScope, DeliveryDirection.TO_PHONE, EntityType.NOTE, original.entityId + "@operation")
 
     private inner class Transport : DataLayerTransportV2 {
         val puts = mutableListOf<Pair<String, Map<String, String>>>()
@@ -536,7 +562,8 @@ class WatchNoteDeliveryTest {
             payload: ByteArray,
         ): Result<ByteArray> {
             assertEquals(WearPaths.RECEIPTS, path)
-            requests += (WearJson.decode(payload, WearProtocol.RECEIPTS_SCHEMA, ReceiptsRequest.serializer()) as Decoded.Supported).value
+            requests +=
+                (WearJson.decode(payload, WearProtocol.RECEIPTS_SCHEMA, ReceiptsRequest.serializer()) as Decoded.Supported).value
             beforeAnswer()
             return Result.success(
                 WearJson.encodeToBytes(

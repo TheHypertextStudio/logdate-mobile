@@ -24,7 +24,10 @@ class RoomTransactionCompletionTest {
                 manager.withTransaction {
                     database.syncMetadataDao().insertPending(operation)
                     manager.afterCommit {
-                        assertEquals(operation, observer.syncMetadataDao().getPending("owner", "origin", "DRAFT", operation.entityId))
+                        assertEquals(
+                            operation,
+                            observer.syncMetadataDao().getPending("owner", "origin", "DRAFT", operation.entityId),
+                        )
                         cleaned = true
                     }
                     assertFalse(cleaned)

@@ -294,6 +294,9 @@ internal class V2ArchiveRestoreTest : RestoreArchiveTestFixture() {
             val restored = locationHistoryRepo.entries
             assertEquals(2, restored.size)
             assertTrue(restored.all { it.userId == RESTORE_TEST_OWNER_ID }, "owners: ${restored.map { it.userId }}")
-            assertTrue(restored.all { it.deviceId == RESTORE_TEST_DEVICE_ID.toString() }, "devices: ${restored.map { it.deviceId }}")
+            assertTrue(
+                restored.all { it.deviceId == RESTORE_TEST_DEVICE_ID.toString() },
+                "devices: ${restored.map { it.deviceId }}",
+            )
         }
 }

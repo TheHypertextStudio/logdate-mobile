@@ -202,7 +202,8 @@ private fun ActiveRecordingTranscriptPane(
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
-    val transcriptToggleDescription = stringResource(if (collapsed) Res.string.show_transcript else Res.string.hide_transcript)
+    val transcriptToggleDescription =
+        stringResource(if (collapsed) Res.string.show_transcript else Res.string.hide_transcript)
     LaunchedEffect(transcriptionText, collapsed) {
         scrollState.animateScrollTo(scrollState.maxValue)
     }
@@ -224,7 +225,10 @@ private fun ActiveRecordingTranscriptPane(
                         hasTranscript = !transcriptionText.isNullOrBlank() || transcriptionHasError,
                     )
                 }
-                Presence(visible = transcriptionHasError && !transcriptionText.isNullOrBlank(), axis = PresenceAxis.Horizontal) {
+                Presence(
+                    visible = transcriptionHasError && !transcriptionText.isNullOrBlank(),
+                    axis = PresenceAxis.Horizontal,
+                ) {
                     Surface(
                         onClick = onToggleTranscript,
                         modifier =
@@ -288,13 +292,24 @@ private fun ActiveRecordingTransportPane(
     Surface(
         modifier = modifier,
         color = Color.Transparent,
-        shape = RoundedCornerShape(topStart = LocalEditorCorners.current.cardRadius, topEnd = LocalEditorCorners.current.cardRadius),
+        shape =
+            RoundedCornerShape(
+                topStart = LocalEditorCorners.current.cardRadius,
+                topEnd = LocalEditorCorners.current.cardRadius,
+            ),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            RecordingDockHeader(recordingDuration, isPaused, inputSelection, onInputSelected, onRestart, !waveformFocused)
+            RecordingDockHeader(
+                recordingDuration,
+                isPaused,
+                inputSelection,
+                onInputSelected,
+                onRestart,
+                !waveformFocused,
+            )
             Surface(
                 modifier =
                     Modifier
@@ -313,7 +328,11 @@ private fun ActiveRecordingTransportPane(
                             levels = audioLevels,
                             isRecording = !isPaused,
                             focused = waveformFocused,
-                            modifier = Modifier.fillMaxWidth().weight(1f, fill = false).height(if (waveformFocused) 160.dp else 56.dp),
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f, fill = false)
+                                    .height(if (waveformFocused) 160.dp else 56.dp),
                         )
                         Presence(visible = waveformFocused) {
                             Text(
@@ -334,7 +353,10 @@ private fun ActiveRecordingTransportPane(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 RecordingActionSurface(
-                    label = stringResource(if (isPaused) Res.string.recorder_bubble_resume else Res.string.recorder_bubble_pause),
+                    label =
+                        stringResource(
+                            if (isPaused) Res.string.recorder_bubble_resume else Res.string.recorder_bubble_pause,
+                        ),
                     icon = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
                     onClick = onPause,
                     primary = false,
@@ -367,7 +389,8 @@ private fun RecordingDockHeader(
                 ?.devices
                 .orEmpty()
                 .filter {
-                    it.isAvailable && it.kind == MediaDeviceKind.AUDIO_INPUT && it.category != MediaDeviceCategory.SYSTEM_DEFAULT
+                    it.isAvailable && it.kind == MediaDeviceKind.AUDIO_INPUT &&
+                        it.category != MediaDeviceCategory.SYSTEM_DEFAULT
                 }.distinctBy { it.groupKey }
         }
     val canSwitch = inputSelection != null && inputSelection.isSelectionControllable && selectableInputs.size > 1

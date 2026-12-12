@@ -34,11 +34,17 @@ internal class PostgreSQLIdentityAdoptionGenericStaging(
     ): IdentityAdoptionGenericCopy? {
         val prepared = prepareIdentityAdoptionGeneric(request)
         stagingCheck(limit >= 0, IdentityAdoptionStagingFailure.INVALID_REQUEST)
-        if (challenge.action != IdentityAdoptionAction.STAGE_RECORDS || challenge.bodyDigest != prepared.digest) return null
+        if (challenge.action != IdentityAdoptionAction.STAGE_RECORDS ||
+            challenge.bodyDigest != prepared.digest
+        ) {
+            return null
+        }
         val actions = PostgreSQLIdentityAdoptionActions(source, clock)
         return actions.consume(operation, challenge, signature, now) {
             val profile = identityAdoptionGenericSource(source, operation, prepared.request, now)
-            val result = IdentityAdoptionGenericWriter(this, operation, generation(operation), prepared, profile, limit, now).put()
+            val result =
+                IdentityAdoptionGenericWriter(this, operation, generation(operation), prepared, profile, limit, now)
+                    .put()
             stagingCheck(
                 with(actions) { currentKey(operation, clock?.now() ?: now) } != null,
                 IdentityAdoptionStagingFailure.SOURCE_CHANGED,
@@ -55,15 +61,23 @@ internal class PostgreSQLIdentityAdoptionGenericStaging(
         now: Instant,
     ): IdentityAdoptionGenericCopy? {
         val prepared = prepareIdentityAdoptionGeneric(request)
-        if (challenge.action != IdentityAdoptionAction.READ_STAGED || challenge.bodyDigest != prepared.readDigest) return null
+        if (challenge.action != IdentityAdoptionAction.READ_STAGED ||
+            challenge.bodyDigest != prepared.readDigest
+        ) {
+            return null
+        }
         val actions = PostgreSQLIdentityAdoptionActions(source, clock)
         return actions.consume(operation, challenge, signature, now) {
             val rows = IdentityAdoptionGenericRows(this, operation, generation(operation))
             val origin =
-                rows.origin(prepared.request.source, genericLogicalKey(prepared.request), prepared.request.rkey) ?: return@consume null
+                rows.origin(prepared.request.source, genericLogicalKey(prepared.request), prepared.request.rkey)
+                    ?: return@consume null
             if (origin.targetRkey != request.rkey) return@consume null
             val record = rows.target(origin.targetRkey)
-            stagingCheck(record != null && record.targetDigest == origin.targetDigest, IdentityAdoptionStagingFailure.CONFLICT)
+            stagingCheck(
+                record != null && record.targetDigest == origin.targetDigest,
+                IdentityAdoptionStagingFailure.CONFLICT,
+            )
             val candidate = requireNotNull(record)
             val sequence = candidate.targetSequence ?: candidate.sourceVersion
             stagingCheck(sequence == origin.targetSequence, IdentityAdoptionStagingFailure.CONFLICT)

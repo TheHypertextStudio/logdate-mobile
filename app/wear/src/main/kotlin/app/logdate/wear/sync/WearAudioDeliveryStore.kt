@@ -49,7 +49,9 @@ class WearAudioDeliveryStore(
     }
 
     suspend fun deliveries(noteId: String): List<WearAudioDelivery> =
-        read().filterValues { it[ENTITY] == noteId && it[COMPLETED] != "true" }.map { WearAudioDelivery(it.key, it.value) }
+        read().filterValues { it[ENTITY] == noteId && it[COMPLETED] != "true" }.map {
+            WearAudioDelivery(it.key, it.value)
+        }
 
     suspend fun remove(token: String) {
         val records = read()
@@ -115,7 +117,8 @@ class WearAudioDelivery internal constructor(
             record[WearAudioDeliveryStore.ORIGIN] == failure.scope?.serverOrigin.orEmpty() &&
             record[WearAudioDeliveryStore.VERSION] == failure.expectedServerVersion?.toString().orEmpty()
 
-    fun matchesSnapshot(snapshot: Map<String, String>): Boolean = record[WearAudioDeliveryStore.SNAPSHOT] == snapshotFingerprint(snapshot)
+    fun matchesSnapshot(snapshot: Map<String, String>): Boolean =
+        record[WearAudioDeliveryStore.SNAPSHOT] == snapshotFingerprint(snapshot)
 }
 
 /** The delivery record retains no note text or local media paths. */

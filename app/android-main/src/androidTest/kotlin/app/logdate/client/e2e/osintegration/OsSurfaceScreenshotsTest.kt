@@ -262,7 +262,8 @@ class OsSurfaceScreenshotsTest {
         OsSurfaceCapture.waitForText("Journals").click()
         // The sidebar's recent journals name the journal too. Its cover is the rightmost of them.
         OsSurfaceCapture.waitForText("Summer in Lisbon")
-        OsSurfaceCapture.longPress(OsSurfaceCapture.device.findObjects(By.text("Summer in Lisbon")).maxBy { it.visibleCenter.x })
+        OsSurfaceCapture
+            .longPress(OsSurfaceCapture.device.findObjects(By.text("Summer in Lisbon")).maxBy { it.visibleCenter.x })
         val newWindow = OsSurfaceCapture.waitForText("New entry in a new window")
         Thread.sleep(500L)
         OsSurfaceCapture.capture(surface = "keyboard-pointer-drag-and-drop", state = "journal-context-menu")
@@ -295,7 +296,9 @@ class OsSurfaceScreenshotsTest {
         // A mouse resting on the account button names it in a tooltip.
         val account = OsSurfaceCapture.device.findObject(By.desc(ACCOUNT_LABEL)).visibleCenter
         OsSurfaceCapture.hover(account)
-        checkNotNull(OsSurfaceCapture.device.wait(Until.findObject(By.text(ACCOUNT_LABEL)), 5_000L)) { "No tooltip on the account button" }
+        checkNotNull(OsSurfaceCapture.device.wait(Until.findObject(By.text(ACCOUNT_LABEL)), 5_000L)) {
+            "No tooltip on the account button"
+        }
         OsSurfaceCapture.capture(surface = "keyboard-pointer-drag-and-drop", state = "account-tooltip")
         OsSurfaceCapture.hover(Point(account.x, OsSurfaceCapture.device.displayHeight - account.y))
         OsSurfaceCapture.longPress(OsSurfaceCapture.waitForText("Summer in Lisbon"))
@@ -303,7 +306,8 @@ class OsSurfaceScreenshotsTest {
         Thread.sleep(4_000L)
         OsSurfaceCapture.capture(surface = "large-screens-and-desktop-windowing", state = "desktop-windows")
         // The labels Android holds for each window, which the caption bar and Recents may show.
-        val labels = OsSurfaceCapture.shell("dumpsys activity activities").lines().filter { "taskDescription: label" in it }
+        val labels =
+            OsSurfaceCapture.shell("dumpsys activity activities").lines().filter { "taskDescription: label" in it }
         OsSurfaceCapture.writeEvidence(
             "large-screens-and-desktop-windowing",
             "desktop-window-labels",
@@ -330,9 +334,14 @@ class OsSurfaceScreenshotsTest {
             Thread.sleep(1_000L)
             val names = OsSurfaceCapture.device.findObjects(By.desc(SWITCHER_ITEM)).map { it.contentDescription }
             OsSurfaceCapture.capture(surface = "large-screens-and-desktop-windowing", state = "alt-tab-switcher")
-            OsSurfaceCapture.writeEvidence("large-screens-and-desktop-windowing", "alt-tab-window-names", names.joinToString("\n"))
+            OsSurfaceCapture
+                .writeEvidence("large-screens-and-desktop-windowing", "alt-tab-window-names", names.joinToString("\n"))
             keyboard.release(HardwareKeyboard.KEY_LEFTALT)
-            check(names.any { "LogDate $WINDOW_TITLE_ENTRY" in it }) { "The switcher did not name the editor window by its entry: $names" }
+            check(
+                names.any {
+                    "LogDate $WINDOW_TITLE_ENTRY" in it
+                },
+            ) { "The switcher did not name the editor window by its entry: $names" }
         }
     }
 
@@ -363,11 +372,17 @@ class OsSurfaceScreenshotsTest {
         val top = screen.height() / 16
         val bottom = screen.height() * 15 / 16
         OsSurfaceCapture.placeWindow("documentsui", Rect(top, top, screen.centerX() - top / 4, bottom))
-        OsSurfaceCapture.placeWindow(OsSurfaceCapture.packageName, Rect(screen.centerX() + top / 4, top, screen.width() - top, bottom))
+        OsSurfaceCapture
+            .placeWindow(
+                OsSurfaceCapture.packageName,
+                Rect(screen.centerX() + top / 4, top, screen.width() - top, bottom),
+            )
 
         val label = OsSurfaceCapture.waitForText(DRAGGED_PHOTO.substringBefore('.'), partial = true).visibleBounds
         val thumbnail = OsSurfaceCapture.device.findObject(By.res(FILES_PACKAGE, "icon_thumb"))?.visibleBounds
-        val from = thumbnail?.let { Point(it.centerX(), it.centerY()) } ?: Point(label.centerX(), label.top - label.height() * 3)
+        val from =
+            thumbnail?.let { Point(it.centerX(), it.centerY()) }
+                ?: Point(label.centerX(), label.top - label.height() * 3)
         val editor = OsSurfaceCapture.waitForText(WRITE).visibleCenter
         // A long press selects the file in Files; dragging the selected file starts the drag.
         OsSurfaceCapture.device.swipe(from.x, from.y, from.x, from.y, LONG_PRESS_STEPS)
@@ -405,7 +420,8 @@ class OsSurfaceScreenshotsTest {
         val top = screen.height() / 16
         val bottom = screen.height() * 15 / 16
         OsSurfaceCapture.placeWindow(OsSurfaceCapture.packageName, Rect(top, top, screen.centerX() - top / 4, bottom))
-        OsSurfaceCapture.placeWindow(EDITOR_TASK_AFFINITY, Rect(screen.centerX() + top / 4, top, screen.width() - top, bottom))
+        OsSurfaceCapture
+            .placeWindow(EDITOR_TASK_AFFINITY, Rect(screen.centerX() + top / 4, top, screen.width() - top, bottom))
 
         val photo = OsSurfaceCapture.waitForText("Photo from", partial = true).visibleCenter
         val entry = OsSurfaceCapture.waitForText(WRITE).visibleCenter
@@ -531,7 +547,8 @@ class OsSurfaceScreenshotsTest {
         startWriting()
         val suggestion =
             checkNotNull(
-                OsSurfaceCapture.device.wait(Until.findObject(By.pkg(GBOARD_PACKAGE).text("Image")), KEYBOARD_SUGGESTION_TIMEOUT_MS),
+                OsSurfaceCapture.device
+                    .wait(Until.findObject(By.pkg(GBOARD_PACKAGE).text("Image")), KEYBOARD_SUGGESTION_TIMEOUT_MS),
             ) { "The keyboard did not suggest the copied image" }
         Thread.sleep(500L)
         OsSurfaceCapture.capture(surface = "keyboard-pointer-drag-and-drop", state = "keyboard-image-suggestion")
@@ -548,7 +565,8 @@ class OsSurfaceScreenshotsTest {
         startWriting()
         val gifTab =
             checkNotNull(
-                OsSurfaceCapture.device.wait(Until.findObject(By.pkg(GBOARD_PACKAGE).desc("GIF Keyboard")), KEYBOARD_SUGGESTION_TIMEOUT_MS),
+                OsSurfaceCapture.device
+                    .wait(Until.findObject(By.pkg(GBOARD_PACKAGE).desc("GIF Keyboard")), KEYBOARD_SUGGESTION_TIMEOUT_MS),
             ) {
                 OsSurfaceCapture.dumpHierarchy("keyboard-gif-tab")
                 "The keyboard has no GIF button"
@@ -557,7 +575,8 @@ class OsSurfaceScreenshotsTest {
         // Gboard describes each GIF in a sentence; its tabs and categories have short names.
         val firstGif =
             checkNotNull(
-                OsSurfaceCapture.device.wait(Until.findObject(By.pkg(GBOARD_PACKAGE).desc(GIF_DESCRIPTION)), GIF_PANEL_TIMEOUT_MS),
+                OsSurfaceCapture.device
+                    .wait(Until.findObject(By.pkg(GBOARD_PACKAGE).desc(GIF_DESCRIPTION)), GIF_PANEL_TIMEOUT_MS),
             ) {
                 OsSurfaceCapture.dumpHierarchy("keyboard-gif-panel")
                 "The keyboard's GIF panel did not load any GIFs"
@@ -639,7 +658,8 @@ class OsSurfaceScreenshotsTest {
             InstrumentationRegistry
                 .getInstrumentation()
                 .targetContext.resources.displayMetrics.density
-        val baseline = PointF(field.left + HANDWRITING_INSET_DP * density, field.top + HANDWRITING_BASELINE_DP * density)
+        val baseline =
+            PointF(field.left + HANDWRITING_INSET_DP * density, field.top + HANDWRITING_BASELINE_DP * density)
         stylus.write(Stylus.hello(origin = baseline, unit = HANDWRITING_X_HEIGHT_DP * density)) {
             OsSurfaceCapture.capture(surface = "keyboard-pointer-drag-and-drop", state = "stylus-handwriting")
         }
@@ -681,7 +701,8 @@ class OsSurfaceScreenshotsTest {
         val write = OsSurfaceCapture.device.findObject(By.desc(WRITE)).visibleBounds
         // Writing opens as soon as the pen touches the choice. It is as short as the search pill, so
         // the writing is as small and starts on it; strokes may run past its edges.
-        val onWrite = PointF(write.left + HANDWRITING_INSET_DP * density, write.bottom - SEARCH_BASELINE_INSET_DP * density)
+        val onWrite =
+            PointF(write.left + HANDWRITING_INSET_DP * density, write.bottom - SEARCH_BASELINE_INSET_DP * density)
         stylus.write(Stylus.hello(origin = onWrite, unit = SEARCH_X_HEIGHT_DP * density)) {
             OsSurfaceCapture.capture(surface = "keyboard-pointer-drag-and-drop", state = "stylus-write-choice")
         }
@@ -689,9 +710,13 @@ class OsSurfaceScreenshotsTest {
         OsSurfaceCapture.capture(surface = "keyboard-pointer-drag-and-drop", state = "stylus-write-choice-typed")
 
         OsSurfaceCapture.returnHome()
-        val pill = OsSurfaceCapture.device.findObject(By.clickable(true).hasDescendant(By.text("Search your log"))).visibleBounds
+        val pill =
+            OsSurfaceCapture.device
+                .findObject(By.clickable(true).hasDescendant(By.text("Search your log")))
+                .visibleBounds
         // Smaller writing that starts on the pill; strokes may run past its edges.
-        val onPill = PointF(pill.left + HANDWRITING_INSET_DP * density, pill.bottom - SEARCH_BASELINE_INSET_DP * density)
+        val onPill =
+            PointF(pill.left + HANDWRITING_INSET_DP * density, pill.bottom - SEARCH_BASELINE_INSET_DP * density)
         stylus.write(Stylus.hello(origin = onPill, unit = SEARCH_X_HEIGHT_DP * density)) {
             OsSurfaceCapture.capture(surface = "keyboard-pointer-drag-and-drop", state = "stylus-search")
         }
@@ -713,7 +738,11 @@ class OsSurfaceScreenshotsTest {
      */
     private fun startWriting(): UiObject2 {
         val hint = By.text(WRITING_HINT)
-        if (!OsSurfaceCapture.device.wait(Until.hasObject(hint), WRITING_OPENS_MS)) OsSurfaceCapture.waitForText(WRITE).click()
+        if (!OsSurfaceCapture.device.wait(Until.hasObject(hint), WRITING_OPENS_MS)) {
+            OsSurfaceCapture
+                .waitForText(WRITE)
+                .click()
+        }
         return OsSurfaceCapture.waitForText(WRITING_HINT)
     }
 
@@ -728,8 +757,10 @@ class OsSurfaceScreenshotsTest {
             return
         }
         OsSurfaceCapture.capture(surface = "failures", state = "$state-not-typed")
-        val handwriting = OsSurfaceCapture.shell("dumpsys input_method").lines().filter { "tylus" in it || "andwriting" in it }
-        OsSurfaceCapture.writeEvidence(surface = "failures", state = "$state-not-typed", text = handwriting.joinToString("\n"))
+        val handwriting =
+            OsSurfaceCapture.shell("dumpsys input_method").lines().filter { "tylus" in it || "andwriting" in it }
+        OsSurfaceCapture
+            .writeEvidence(surface = "failures", state = "$state-not-typed", text = handwriting.joinToString("\n"))
         error("The handwriting was not typed ($state)")
     }
 
@@ -766,7 +797,10 @@ class OsSurfaceScreenshotsTest {
         stylus: Stylus,
         field: Rect,
     ) {
-        fun ready() = OsSurfaceCapture.shell("dumpsys input_method").lines().any { "handwriting_recognition" in it && "_reco_" in it }
+        fun ready() =
+            OsSurfaceCapture.shell("dumpsys input_method").lines().any {
+                "handwriting_recognition" in it && "_reco_" in it
+            }
         if (ready()) return
         val y = field.centerY().toFloat()
         stylus.write(listOf(listOf(PointF(field.left + 100f, y), PointF(field.left + 160f, y))))
@@ -940,7 +974,12 @@ class OsSurfaceScreenshotsTest {
         Thread.sleep(3_000L)
         OsSurfaceCapture.device.wait(Until.findObject(By.text("Got it")), 2_000L)?.click()
         OsSurfaceCapture.capture(surface = "bubbles", state = "app-bubble")
-        OsSurfaceCapture.writeEvidence(surface = "bubbles", state = "app-bubble-window", text = OsSurfaceCapture.bubbleWindowReport())
+        OsSurfaceCapture
+            .writeEvidence(
+                surface = "bubbles",
+                state = "app-bubble-window",
+                text = OsSurfaceCapture.bubbleWindowReport(),
+            )
     }
 
     @Test fun quickSettingsTilesAndLiveUpdate() {
@@ -1072,7 +1111,8 @@ class OsSurfaceScreenshotsTest {
         OsSurfaceCapture.device.wait(Until.findObject(By.text("Got it")), 3_000L)?.click()
         Thread.sleep(2_000L)
         OsSurfaceCapture.capture(surface = "bubbles", state = "recorder-expanded")
-        OsSurfaceCapture.writeEvidence(surface = "bubbles", state = "recorder-window", text = OsSurfaceCapture.bubbleWindowReport())
+        OsSurfaceCapture
+            .writeEvidence(surface = "bubbles", state = "recorder-window", text = OsSurfaceCapture.bubbleWindowReport())
 
         OsSurfaceCapture.device.pressHome()
         Thread.sleep(1_500L)

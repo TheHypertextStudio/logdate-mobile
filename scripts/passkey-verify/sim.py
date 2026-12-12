@@ -69,7 +69,9 @@ def decode_registration_user_handle(encoded: str) -> bytes:
         if str(uuid.UUID(account_id)) != account_id:
             raise ValueError
     except (ValueError, UnicodeDecodeError):
-        raise VerifierError("registration user handle is not a canonical account UUID") from None
+        raise VerifierError(
+            "registration user handle is not a canonical account UUID"
+        ) from None
     return decoded
 
 
@@ -80,13 +82,17 @@ def account_id_from_user_handle(user_handle: bytes) -> str:
             raise ValueError
         return account_id
     except (ValueError, UnicodeDecodeError):
-        raise VerifierError("credential user handle is not a canonical account UUID") from None
+        raise VerifierError(
+            "credential user handle is not a canonical account UUID"
+        ) from None
 
 
 def apk_key_hash_origin_from_fingerprint(fingerprint: str) -> str:
     compact = fingerprint.replace(":", "")
     if not re.fullmatch(r"[0-9A-Fa-f]{64}", compact):
-        raise VerifierError("Android certificate fingerprint must contain exactly 32 bytes")
+        raise VerifierError(
+            "Android certificate fingerprint must contain exactly 32 bytes"
+        )
     return f"android:apk-key-hash:{b64u(bytes.fromhex(compact))}"
 
 
@@ -173,7 +179,10 @@ def require_private_file(path: Path, label: str, *, allow_empty: bool = False) -
 
 
 def require_https_origin(value: str, label: str) -> str:
-    if any(character.isspace() or ord(character) < 0x20 or ord(character) == 0x7F for character in value):
+    if any(
+        character.isspace() or ord(character) < 0x20 or ord(character) == 0x7F
+        for character in value
+    ):
         raise VerifierError(f"{label} must be an origin-only HTTPS URL")
     try:
         parsed = urlsplit(value)
@@ -213,7 +222,9 @@ def require_rp_id_for_origin(rp_id: str, canonical_origin: str) -> str:
     try:
         origin_host = urlsplit(canonical_origin).hostname
     except ValueError:
-        raise VerifierError("canonical origin must be an origin-only HTTPS URL") from None
+        raise VerifierError(
+            "canonical origin must be an origin-only HTTPS URL"
+        ) from None
     if not isinstance(rp_id, str) or not rp_id or rp_id.endswith("."):
         raise VerifierError("expected RP ID is malformed")
     try:
@@ -222,7 +233,9 @@ def require_rp_id_for_origin(rp_id: str, canonical_origin: str) -> str:
         if any(not HOST_LABEL.fullmatch(label) for label in rp_id.split(".")):
             raise VerifierError("expected RP ID is malformed")
     if origin_host != rp_id and not origin_host.endswith(f".{rp_id}"):
-        raise VerifierError("expected RP ID is not registrable for the canonical origin")
+        raise VerifierError(
+            "expected RP ID is not registrable for the canonical origin"
+        )
     return rp_id
 
 
@@ -304,7 +317,8 @@ def save_credential(
         "origin": origin,
         "expectedRpId": expected_rp_id,
         "username": state["username"],
-        "accountId": state.get("account_id") or account_id_from_user_handle(state["user_handle"]),
+        "accountId": state.get("account_id")
+        or account_id_from_user_handle(state["user_handle"]),
         "userHandle": b64u(state["user_handle"]),
         "credentialId": b64u(state["credential_id"]),
         "signCount": state.get("sign_count", 0),
@@ -331,22 +345,39 @@ def load_credential(
     if payload.get("format") != "logdate-passkey-verify-v2":
         raise VerifierError(f"unsupported credential file format: {path}")
     if expected_origin is not None and payload.get("origin") != expected_origin:
-        raise VerifierError("credential file origin does not match the requested canonical origin")
+        raise VerifierError(
+            "credential file origin does not match the requested canonical origin"
+        )
     if expected_rp_id is not None and payload.get("expectedRpId") != expected_rp_id:
-        raise VerifierError("credential file RP ID does not match the deployment contract")
+        raise VerifierError(
+            "credential file RP ID does not match the deployment contract"
+        )
     if expected_username is not None and payload.get("username") != expected_username:
-        raise VerifierError("credential file username does not match the requested username")
-    if expected_account_id is not None and payload.get("accountId") != expected_account_id:
+        raise VerifierError(
+            "credential file username does not match the requested username"
+        )
+    if (
+        expected_account_id is not None
+        and payload.get("accountId") != expected_account_id
+    ):
         raise VerifierError("credential file account ID does not match prepared state")
     credential_id = payload.get("credentialId")
     if expected_credential_id is not None and credential_id != expected_credential_id:
         raise VerifierError("credential file identity does not match prepared state")
     saved_base_url = payload.get("baseUrl")
     if expected_base_url is not None and saved_base_url != expected_base_url:
-        if allowed_previous_base_url is None or saved_base_url != allowed_previous_base_url:
-            raise VerifierError("credential file base URL does not match the allowed migration")
+        if (
+            allowed_previous_base_url is None
+            or saved_base_url != allowed_previous_base_url
+        ):
+            raise VerifierError(
+                "credential file base URL does not match the allowed migration"
+            )
     user_handle = decode_registration_user_handle(payload.get("userHandle", ""))
-    if expected_account_id is not None and account_id_from_user_handle(user_handle) != expected_account_id:
+    if (
+        expected_account_id is not None
+        and account_id_from_user_handle(user_handle) != expected_account_id
+    ):
         raise VerifierError("credential user handle does not match prepared account")
     return {
         "credential_id": b64u_decode(credential_id),
@@ -398,9 +429,13 @@ def signup(
         ):
             raise VerifierError("signup options did not offer ES256")
         if rp_id != expected_rp_id:
-            raise VerifierError("signup options RP ID does not match the deployment contract")
+            raise VerifierError(
+                "signup options RP ID does not match the deployment contract"
+            )
     except (KeyError, TypeError, AttributeError):
-        raise VerifierError("signup/begin returned malformed registration options") from None
+        raise VerifierError(
+            "signup/begin returned malformed registration options"
+        ) from None
     print(f"  rpId={rp_id}  challenge.len={len(challenge)}")
 
     private_key = ec.generate_private_key(ec.SECP256R1())
@@ -489,7 +524,9 @@ def signin(
         credential_id = b64u(state["credential_id"])
         print(f"  expected credential={credential_id}", file=sys.stderr)
         if rp_id != expected_rp_id:
-            raise VerifierError("signin options RP ID does not match the deployment contract")
+            raise VerifierError(
+                "signin options RP ID does not match the deployment contract"
+            )
         if not isinstance(allow, list) or not any(
             isinstance(descriptor, dict)
             and descriptor.get("type") == "public-key"
@@ -500,7 +537,9 @@ def signin(
             print(f"  signin begin response={body!r}", file=sys.stderr)
             raise VerifierError("signin options did not allow the generated credential")
     except (KeyError, TypeError, AttributeError):
-        raise VerifierError("signin/begin returned malformed authentication options") from None
+        raise VerifierError(
+            "signin/begin returned malformed authentication options"
+        ) from None
     print(f"  rpId={rp_id}  allowCreds={len(allow)}  challenge.len={len(challenge)}")
 
     client_data = build_client_data("webauthn.get", challenge, origin)
@@ -560,7 +599,9 @@ def bound_auth_values(auth: dict, state: dict) -> tuple[str, str, str, str]:
     try:
         canonical_account_id = str(uuid.UUID(account_id))
     except (ValueError, TypeError, AttributeError):
-        raise VerifierError("auth response account ID is not a canonical UUID") from None
+        raise VerifierError(
+            "auth response account ID is not a canonical UUID"
+        ) from None
     if canonical_account_id != account_id:
         raise VerifierError("auth response account ID is not canonical")
     if account_username != state["username"]:
@@ -579,7 +620,9 @@ def deploy_state_from_auth(
     origin: str,
     canonical_origin: str | None = None,
 ) -> dict:
-    access_token, refresh_token, account_id, _account_username = bound_auth_values(auth, state)
+    access_token, refresh_token, account_id, _account_username = bound_auth_values(
+        auth, state
+    )
 
     credential_id = b64u(state["credential_id"])
     expected_account_id = existing.get("accountId")
@@ -615,7 +658,8 @@ def deploy_state_from_auth(
             "credentialId": credential_id,
             "userHandle": b64u(state["user_handle"]),
             "preparedBaseUrl": existing.get("preparedBaseUrl", base_url),
-            "canonicalOrigin": canonical_origin or existing.get("canonicalOrigin", base_url),
+            "canonicalOrigin": canonical_origin
+            or existing.get("canonicalOrigin", base_url),
             "webauthnOrigin": origin,
             "expectedRpId": state["expected_rp_id"],
             "lastAuthenticatedBaseUrl": base_url,
@@ -670,26 +714,51 @@ def retain_recovery_state(
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--base", default="https://cloud.logdate.app")
-    p.add_argument("--origin", default=None,
-                   help="Origin in clientDataJSON; defaults to --base")
-    p.add_argument("--canonical-origin", default=None,
-                   help="Canonical API origin recorded in deployment state; defaults to --base")
-    p.add_argument("--expected-rp-id", default=None,
-                   help="Immutable RP ID from the deployment contract")
+    p.add_argument(
+        "--origin", default=None, help="Origin in clientDataJSON; defaults to --base"
+    )
+    p.add_argument(
+        "--canonical-origin",
+        default=None,
+        help="Canonical API origin recorded in deployment state; defaults to --base",
+    )
+    p.add_argument(
+        "--expected-rp-id",
+        default=None,
+        help="Immutable RP ID from the deployment contract",
+    )
     p.add_argument("--username", default=f"verify_{int(time.time())}")
     p.add_argument("--display-name", default="Deploy Verifier")
-    p.add_argument("--credential-file", default=None,
-                   help="Where to save/load the generated verifier passkey")
-    p.add_argument("--signin-only", action="store_true",
-                   help="Load --credential-file and only verify sign-in")
-    p.add_argument("--state-file", default=None,
-                   help="Permission-0600 deploy state file for account and token handoff")
-    p.add_argument("--private-service-token-file", default=None,
-                   help="Permission-0600 Cloud Run ID-token file for private candidate requests")
-    p.add_argument("--credential-previous-base", default=None,
-                   help="Expected candidate base URL when migrating a credential to canonical")
-    p.add_argument("--atomic-replace-json", action="store_true",
-                   help="Replace an existing private JSON file using the verifier's durable writer")
+    p.add_argument(
+        "--credential-file",
+        default=None,
+        help="Where to save/load the generated verifier passkey",
+    )
+    p.add_argument(
+        "--signin-only",
+        action="store_true",
+        help="Load --credential-file and only verify sign-in",
+    )
+    p.add_argument(
+        "--state-file",
+        default=None,
+        help="Permission-0600 deploy state file for account and token handoff",
+    )
+    p.add_argument(
+        "--private-service-token-file",
+        default=None,
+        help="Permission-0600 Cloud Run ID-token file for private candidate requests",
+    )
+    p.add_argument(
+        "--credential-previous-base",
+        default=None,
+        help="Expected candidate base URL when migrating a credential to canonical",
+    )
+    p.add_argument(
+        "--atomic-replace-json",
+        action="store_true",
+        help="Replace an existing private JSON file using the verifier's durable writer",
+    )
     p.add_argument("--input-json-file", default=None)
     p.add_argument("--output-json-file", default=None)
     p.add_argument("--validate-origin", default=None)
@@ -701,15 +770,21 @@ def main() -> None:
         return
     if args.certificate_fingerprint is not None or args.apk_key_hash_origin is not None:
         if not args.certificate_fingerprint or not args.apk_key_hash_origin:
-            raise VerifierError("certificate fingerprint and apk-key-hash origin are both required")
+            raise VerifierError(
+                "certificate fingerprint and apk-key-hash origin are both required"
+            )
         if not apk_key_hash_matches_fingerprint(
             args.certificate_fingerprint, args.apk_key_hash_origin
         ):
-            raise VerifierError("apk-key-hash origin does not match certificate fingerprint")
+            raise VerifierError(
+                "apk-key-hash origin does not match certificate fingerprint"
+            )
         return
     if args.atomic_replace_json:
         if not args.input_json_file or not args.output_json_file:
-            raise VerifierError("--atomic-replace-json requires --input-json-file and --output-json-file")
+            raise VerifierError(
+                "--atomic-replace-json requires --input-json-file and --output-json-file"
+            )
         input_path = Path(args.input_json_file)
         output_path = Path(args.output_json_file)
         require_private_file(input_path, "input JSON file")
@@ -791,7 +866,9 @@ def main() -> None:
         except SignupCompletedError as error:
             state = error.state
             try:
-                save_credential(credential_path, args.base, origin, expected_rp_id, state)
+                save_credential(
+                    credential_path, args.base, origin, expected_rp_id, state
+                )
             except OSError:
                 pass
             retain_recovery_state(
@@ -809,7 +886,13 @@ def main() -> None:
         try:
             save_credential(credential_path, args.base, origin, expected_rp_id, state)
             provisional_state = deploy_state_from_auth(
-                state["auth"], state, credential_path, existing_deploy_state, args.base, origin, canonical_origin
+                state["auth"],
+                state,
+                credential_path,
+                existing_deploy_state,
+                args.base,
+                origin,
+                canonical_origin,
             )
             if state_path is not None:
                 atomic_write_private_json(state_path, provisional_state)
@@ -825,13 +908,21 @@ def main() -> None:
                 expected_rp_id,
                 canonical_origin,
             )
-            raise VerifierError("failed to persist disposable-account cleanup state") from error
+            raise VerifierError(
+                "failed to persist disposable-account cleanup state"
+            ) from error
 
     auth = signin(session, args.base, origin, expected_rp_id, state)
     try:
         save_credential(credential_path, args.base, origin, expected_rp_id, state)
         deploy_state = deploy_state_from_auth(
-            auth, state, credential_path, existing_deploy_state, args.base, origin, canonical_origin
+            auth,
+            state,
+            credential_path,
+            existing_deploy_state,
+            args.base,
+            origin,
+            canonical_origin,
         )
         if state_path is not None:
             atomic_write_private_json(state_path, deploy_state)
@@ -845,7 +936,9 @@ def main() -> None:
             expected_rp_id,
             canonical_origin,
         )
-        raise VerifierError("failed to persist refreshed disposable-account cleanup state") from error
+        raise VerifierError(
+            "failed to persist refreshed disposable-account cleanup state"
+        ) from error
     print("\n=== END-TO-END PASSKEY VERIFICATION SUCCEEDED ===")
 
 

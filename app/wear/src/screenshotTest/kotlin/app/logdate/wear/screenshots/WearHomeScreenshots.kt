@@ -86,7 +86,11 @@ class WearHomeScreenshots {
     @Composable
     fun S06_HomeRecordingHold() {
         HomeWithRecorder(
-            RecordingUiState(phase = RecordingPhase.RECORDING, recordingDurationMs = 7_000, audioLevels = sampleLevels()),
+            RecordingUiState(
+                phase = RecordingPhase.RECORDING,
+                recordingDurationMs = 7_000,
+                audioLevels = sampleLevels(),
+            ),
         )
     }
 
@@ -123,7 +127,9 @@ class WearHomeScreenshots {
     @WearScreenshotPreviewMatrix
     @Composable
     fun S08_HomePaused() {
-        HomeWithRecorder(RecordingUiState(phase = RecordingPhase.PAUSED, recordingDurationMs = 84_000, isLatched = true))
+        HomeWithRecorder(
+            RecordingUiState(phase = RecordingPhase.PAUSED, recordingDurationMs = 84_000, isLatched = true),
+        )
     }
 
     @PreviewTest
@@ -165,7 +171,9 @@ class WearHomeScreenshots {
     @WearScreenshotPreviewMatrix
     @Composable
     fun S12_HomeErrorMicrophone() {
-        HomeWithRecorder(RecordingUiState(phase = RecordingPhase.ERROR, error = RecordingError.MICROPHONE_PERMISSION_DENIED))
+        HomeWithRecorder(
+            RecordingUiState(phase = RecordingPhase.ERROR, error = RecordingError.MICROPHONE_PERMISSION_DENIED),
+        )
     }
 
     @PreviewTest

@@ -43,7 +43,8 @@ internal object SyncBackupDocs {
 
     private fun RequestConfig.backupId() {
         pathParameter<String>("backupId") {
-            description = "The backup's ID, a UUID assigned at upload. Anything that is not a UUID answers `400 INVALID_ID`."
+            description =
+                "The backup's ID, a UUID assigned at upload. Anything that is not a UUID answers `400 INVALID_ID`."
             example("Example") { value = SyncExamples.BACKUP_ID }
         }
     }
@@ -91,7 +92,11 @@ internal object SyncBackupDocs {
         response {
             created(
                 "The backup is stored.",
-                BackupUploadResponse(id = SyncExamples.BACKUP_ID, createdAt = SyncExamples.SERVER_VERSION, sizeBytes = 48_318_382),
+                BackupUploadResponse(
+                    id = SyncExamples.BACKUP_ID,
+                    createdAt = SyncExamples.SERVER_VERSION,
+                    sizeBytes = 48_318_382,
+                ),
                 "/api/v1/backups/${SyncExamples.BACKUP_ID}",
             )
             syncError(

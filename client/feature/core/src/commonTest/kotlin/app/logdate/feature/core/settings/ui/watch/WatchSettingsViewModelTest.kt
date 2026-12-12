@@ -183,7 +183,8 @@ class WatchSettingsViewModelTest {
     @Test
     fun `updateAppOnWatch sends Play update request and moving into Connected clears transient setup flags`() =
         runTest {
-            val connectionManager = FakeWatchConnectionManager(initialState = WatchConnectionState.AppUnknown("Pixel Watch", "watch-a"))
+            val connectionManager =
+                FakeWatchConnectionManager(initialState = WatchConnectionState.AppUnknown("Pixel Watch", "watch-a"))
             val viewModel =
                 WatchSettingsViewModel(
                     connectionManager = connectionManager,
@@ -319,7 +320,8 @@ class WatchSettingsViewModelTest {
     private class FakeWatchSettingsRepository : WatchSettingsRepository {
         private val notificationSettings = MutableStateFlow(WatchNotificationSettings())
 
-        override fun observeNotificationSettings(): StateFlow<WatchNotificationSettings> = notificationSettings.asStateFlow()
+        override fun observeNotificationSettings(): StateFlow<WatchNotificationSettings> =
+            notificationSettings.asStateFlow()
 
         override suspend fun setShowEntryNotifications(enabled: Boolean) {
         }

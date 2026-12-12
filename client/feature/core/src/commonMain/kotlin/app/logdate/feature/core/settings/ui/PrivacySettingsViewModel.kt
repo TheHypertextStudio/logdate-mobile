@@ -247,7 +247,9 @@ class PrivacySettingsViewModel(
                     updatePreference(preference) { previous ->
                         PrivacyPreferenceState.Available(
                             enabled = enabled,
-                            operation = (previous as? PrivacyPreferenceState.Available)?.operation ?: PrivacyPreferenceOperation.Idle,
+                            operation =
+                                (previous as? PrivacyPreferenceState.Available)?.operation
+                                    ?: PrivacyPreferenceOperation.Idle,
                         )
                     }
                 }
@@ -283,8 +285,14 @@ class PrivacySettingsViewModel(
     ) {
         mutableState.update { current ->
             when (preference) {
-                Preference.BIOMETRICS -> current.copy(biometrics = transform(current.biometrics))
-                Preference.SYSTEM_SEARCH -> current.copy(systemSearchVisibility = transform(current.systemSearchVisibility))
+                Preference.BIOMETRICS -> {
+                    current.copy(biometrics = transform(current.biometrics))
+                }
+
+                Preference.SYSTEM_SEARCH -> {
+                    current
+                        .copy(systemSearchVisibility = transform(current.systemSearchVisibility))
+                }
             }
         }
     }

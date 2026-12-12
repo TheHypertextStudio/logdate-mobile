@@ -54,7 +54,9 @@ internal fun JournalMergeEntity.retargeted(
     recoveryContentIds = "[]",
     destinationTitle = preview.destination.title,
     needsDestination = false,
-    previousOperationIds = Json.encodeToString(Json.decodeFromString<List<String>>(previousOperationIds) + operationId.toString()),
+    previousOperationIds =
+        Json
+            .encodeToString(Json.decodeFromString<List<String>>(previousOperationIds) + operationId.toString()),
 )
 
 internal fun journalRedirectEntity(
@@ -88,7 +90,14 @@ internal fun JournalMergeEntity.redirected(
     destinationId = destination,
     pending = pending && !superseded,
     needsDestination = needsDestination && !superseded,
-    recoveryContentIds = if (pending && !superseded) recoveryContentIds else Json.encodeToString(retained.map { it.toString() }),
+    recoveryContentIds =
+        if (pending &&
+            !superseded
+        ) {
+            recoveryContentIds
+        } else {
+            Json.encodeToString(retained.map { it.toString() })
+        },
 )
 
 internal fun JournalMergeEntity.toPendingUpload() =

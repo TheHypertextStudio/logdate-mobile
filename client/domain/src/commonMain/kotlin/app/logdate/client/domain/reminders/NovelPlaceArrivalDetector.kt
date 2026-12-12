@@ -32,7 +32,9 @@ class NovelPlaceArrivalDetector(
         mutex.withLock {
             if (audience.isBlank()) return@withLock null
             val snapshot = locations()
-            val stop = snapshot.stops.maxWithOrNull(compareBy<LocationStop> { it.endTime }.thenBy { it.startTime }) ?: return@withLock null
+            val stop =
+                snapshot.stops.maxWithOrNull(compareBy<LocationStop> { it.endTime }.thenBy { it.startTime })
+                    ?: return@withLock null
             // A recent fix is required; a historic stay cannot establish that someone is still there.
             if (!stop.hasReliableDuration ||
                 stop.duration < ReminderOrchestrator.ARRIVAL_DWELL ||
@@ -89,7 +91,9 @@ class NovelPlaceArrivalDetector(
             } catch (e: Exception) {
                 throw IllegalStateException("Unreadable reminder arrival", e)
             }
-        check(value.schema == 1 && value.audience.isNotBlank() && value.place.isNotBlank()) { "Unsupported reminder arrival" }
+        check(value.schema == 1 && value.audience.isNotBlank() && value.place.isNotBlank()) {
+            "Unsupported reminder arrival"
+        }
         return value
     }
 

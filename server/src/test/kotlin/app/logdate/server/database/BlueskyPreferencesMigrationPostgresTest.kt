@@ -21,8 +21,14 @@ class BlueskyPreferencesMigrationPostgresTest {
         withOwnPostgresDatabase("bsky_preferences_") { url ->
             val account = Uuid.random()
             val other = Uuid.random()
-            val initial = Json.parseToJsonElement("""[{"${'$'}type":"app.bsky.actor.defs#feedViewPref","feed":"home"}]""").jsonArray
-            val updated = Json.parseToJsonElement("""[{"${'$'}type":"app.bsky.actor.defs#feedViewPref","feed":"friends"}]""").jsonArray
+            val initial =
+                Json
+                    .parseToJsonElement("""[{"${'$'}type":"app.bsky.actor.defs#feedViewPref","feed":"home"}]""")
+                    .jsonArray
+            val updated =
+                Json
+                    .parseToJsonElement("""[{"${'$'}type":"app.bsky.actor.defs#feedViewPref","feed":"friends"}]""")
+                    .jsonArray
             val previous = TransactionManager.defaultDatabase
             try {
                 localTestPostgresDataSource(url).use { source ->
@@ -56,7 +62,9 @@ class BlueskyPreferencesMigrationPostgresTest {
                         assertEquals(updated, store.read(account))
                         source.connection.use { connection ->
                             connection.autoCommit = true
-                            connection.createStatement().use { it.execute("DELETE FROM accounts WHERE id = '$account'") }
+                            connection.createStatement().use {
+                                it.execute("DELETE FROM accounts WHERE id = '$account'")
+                            }
                         }
                         assertTrue(store.read(account).isEmpty())
                     }

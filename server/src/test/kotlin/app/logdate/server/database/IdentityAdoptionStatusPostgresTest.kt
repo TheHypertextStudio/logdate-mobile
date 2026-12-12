@@ -85,7 +85,8 @@ class IdentityAdoptionStatusPostgresTest {
         fixture {
             val held =
                 assertIs<IdentityAdoptionOutcome.Accepted<IdentityAdoptionOperation>>(
-                    repository.transition(owner.id, operation.id, operation.revision, IdentityAdoptionPhase.FENCED, now),
+                    repository
+                        .transition(owner.id, operation.id, operation.revision, IdentityAdoptionPhase.FENCED, now),
                 ).value
             // This synthetic deadline is already in the past. Only a mutation fence may expire it.
             val observed = assertNotNull(repository.status(owner.id, operation.id))
@@ -97,7 +98,8 @@ class IdentityAdoptionStatusPostgresTest {
     @Test fun concurrentCommitCannotMixAnOldOperationWithANewReceipt() =
         fixture {
             val observedSource = CommitAfterOperationRead(source) { runBlocking { recordReceipt(committed = true) } }
-            val observed = assertNotNull(PostgreSQLIdentityAdoptionRepository(observedSource).status(owner.id, operation.id))
+            val observed =
+                assertNotNull(PostgreSQLIdentityAdoptionRepository(observedSource).status(owner.id, operation.id))
             if (observed.operation.phase == IdentityAdoptionPhase.PREPARING) {
                 assertEquals(operation, observed.operation)
                 assertNull(observed.receipt)
@@ -117,7 +119,11 @@ class IdentityAdoptionStatusPostgresTest {
 
         override fun getConnection(): Connection {
             val connection = source.connection
-            return Proxy.newProxyInstance(Connection::class.java.classLoader, arrayOf(Connection::class.java)) { _, method, arguments ->
+            return Proxy.newProxyInstance(Connection::class.java.classLoader, arrayOf(Connection::class.java)) {
+                _,
+                method,
+                arguments,
+                ->
                 val result = invoke(connection, method, arguments)
                 val sql = arguments?.firstOrNull() as? String
                 if (method.name == "prepareStatement" &&
@@ -166,7 +172,9 @@ class IdentityAdoptionStatusPostgresTest {
             target: String = operation.binding.targetDid,
         ) = source.blueskyTransaction {
             if (committed) {
-                prepareStatement("UPDATE identity_adoption_operations SET phase = 'COMMITTED', revision = revision + 1 WHERE id = ?").use {
+                prepareStatement(
+                    "UPDATE identity_adoption_operations SET phase = 'COMMITTED', revision = revision + 1 WHERE id = ?",
+                ).use {
                     it.setString(1, operation.id)
                     assertEquals(1, it.executeUpdate())
                 }
@@ -188,7 +196,14 @@ class IdentityAdoptionStatusPostgresTest {
     private fun fixture(action: suspend Fixture.() -> Unit) =
         withBlueskyOAuthDatabase { source ->
             val id = Uuid.random()
-            val owner = Account(id, id.toHexString(), "Synthetic status owner", did = "did:plc:aaaaaaaaaaaaaaaaaaaaaaaa", createdAt = now)
+            val owner =
+                Account(
+                    id,
+                    id.toHexString(),
+                    "Synthetic status owner",
+                    did = "did:plc:aaaaaaaaaaaaaaaaaaaaaaaa",
+                    createdAt = now,
+                )
             assertTrue(PostgreSQLAccountRepository().create(owner))
             source.blueskyTransaction {
                 prepareStatement(
@@ -206,7 +221,13 @@ class IdentityAdoptionStatusPostgresTest {
             val operation =
                 assertIs<IdentityAdoptionOutcome.Accepted<IdentityAdoptionOperation>>(
                     PostgreSQLIdentityAdoptionRepository(source).begin(
-                        IdentityAdoptionBinding(id, requireNotNull(owner.did), "did:web:target.example", "synthetic-device", 0),
+                        IdentityAdoptionBinding(
+                            id,
+                            requireNotNull(owner.did),
+                            "did:web:target.example",
+                            "synthetic-device",
+                            0,
+                        ),
                         now,
                     ),
                 ).value

@@ -78,14 +78,24 @@ class SigningKeyService(
                     atRestCipher.decrypt(token, AtRestKeyContext.preparedKey(accountId)).decodeToString(),
                 )
             } catch (exception: Exception) {
-                throw IdentityLifecycleValidationException("The prepared key is not valid", exception, code = PREPARED_KEY_INVALID)
+                throw IdentityLifecycleValidationException(
+                    "The prepared key is not valid",
+                    exception,
+                    code = PREPARED_KEY_INVALID,
+                )
             }
         if (sealed.accountId != accountId.toString()) {
-            throw IdentityLifecycleValidationException("The prepared key belongs to a different account", code = PREPARED_KEY_INVALID)
+            throw IdentityLifecycleValidationException(
+                "The prepared key belongs to a different account",
+                code = PREPARED_KEY_INVALID,
+            )
         }
         val age = clock.now().epochSeconds - sealed.sealedAtEpochSeconds
         if (age > PREPARED_KEY_LIFETIME.inWholeSeconds) {
-            throw IdentityLifecycleConflictException("The prepared key has expired; start again", code = PREPARED_KEY_EXPIRED)
+            throw IdentityLifecycleConflictException(
+                "The prepared key has expired; start again",
+                code = PREPARED_KEY_EXPIRED,
+            )
         }
         return OpenedPreparedKey(
             key =
@@ -107,7 +117,9 @@ class SigningKeyService(
         val keyPair = EcKeySupport.generateKeyPair(curve = curve, secureRandom = secureRandom)
         return GeneratedSigningKey(
             algorithm = curve.signingKeyAlgorithm,
-            publicKeyMultibase = EcKeySupport.encodePublicKeyMultibase(keyPair.public as java.security.interfaces.ECPublicKey, curve),
+            publicKeyMultibase =
+                EcKeySupport
+                    .encodePublicKeyMultibase(keyPair.public as java.security.interfaces.ECPublicKey, curve),
             privateKeyPkcs8 = keyPair.private.encoded,
         )
     }
@@ -162,7 +174,8 @@ class SigningKeyService(
     }
 
     fun decryptPrivateKey(record: StoredSigningKey): PrivateKey =
-        EcKeySupport.decodePrivateKey(atRestCipher.decrypt(record.privateKeyEncrypted, AtRestKeyContext.signingKey(record.id)))
+        EcKeySupport
+            .decodePrivateKey(atRestCipher.decrypt(record.privateKeyEncrypted, AtRestKeyContext.signingKey(record.id)))
 
     fun decryptExportedKey(
         exportedKey: ExportedSigningKey,

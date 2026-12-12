@@ -62,7 +62,9 @@ class NativeRestoredPreferenceFiles(
             deliveryJournal(generation()).observe(names, name)
             captureFor(name).restore(
                 incoming = {
-                    incoming().also { if (it.size.toLong() != size) throw IOException("Native preference input is incomplete") }
+                    incoming().also {
+                        if (it.size.toLong() != size) throw IOException("Native preference input is incomplete")
+                    }
                 },
                 copy = { bytes ->
                     copy(bytes)
@@ -91,7 +93,11 @@ class NativeRestoredPreferenceFiles(
         return locked {
             val journal = deliveryJournal(generation())
             val decision = journal.read()
-            if (decision != null && decision.names != names) throw IOException("Native preference delivery enrollment changed")
+            if (decision != null &&
+                decision.names != names
+            ) {
+                throw IOException("Native preference delivery enrollment changed")
+            }
             if (decision?.finalized == true) {
                 decision.delivered
             } else {
@@ -116,7 +122,11 @@ class NativeRestoredPreferenceFiles(
             val generation = detector.retainedPreferenceSessionId() ?: return@locked false
             if (!detector.canResumeNativeRestoreFinalization(generation)) return@locked false
             val decision = deliveryJournal(generation).read()
-            if (decision != null && decision.names != names) throw IOException("Native preference delivery enrollment changed")
+            if (decision != null &&
+                decision.names != names
+            ) {
+                throw IOException("Native preference delivery enrollment changed")
+            }
             true
         }
     }
@@ -141,7 +151,8 @@ class NativeRestoredPreferenceFiles(
                 return readSnapshot(file)
             }
 
-            override fun write(snapshot: NativePreferenceSnapshot) = this@NativeRestoredPreferenceFiles.write(name, snapshot)
+            override fun write(snapshot: NativePreferenceSnapshot) =
+                this@NativeRestoredPreferenceFiles.write(name, snapshot)
         },
         {
             val source = sourceFile(name)
@@ -169,11 +180,15 @@ class NativeRestoredPreferenceFiles(
         bytes: ByteArray,
     ) {
         check(expectedGeneration == generation()) { "A previous delivery cannot replace the current preference file" }
-        check(!PostRestoreDetector(context).hasCompletedNativeRestoreDelivery()) { "A completed delivery cannot replay preferences" }
+        check(!PostRestoreDetector(context).hasCompletedNativeRestoreDelivery()) {
+            "A completed delivery cannot replay preferences"
+        }
         val restore = replay ?: throw IOException("Native preference replay requires the framework callback")
         val destination = sourceFile(name)
         restore(destination, bytes)
-        if (!destination.isFile || destination.length() != bytes.size.toLong() || !destination.readBytes().contentEquals(bytes)) {
+        if (!destination.isFile || destination.length() != bytes.size.toLong() ||
+            !destination.readBytes().contentEquals(bytes)
+        ) {
             throw IOException("Android did not accept the complete native preference replay")
         }
     }
@@ -233,19 +248,29 @@ class NativeRestoredPreferenceFiles(
                 .toString() == generation,
         )
         val retained = File(directory(), generation)
-        if (!retained.isDirectory && !retained.mkdirs()) throw IOException("Restored preference generation is unavailable")
+        if (!retained.isDirectory &&
+            !retained.mkdirs()
+        ) {
+            throw IOException("Restored preference generation is unavailable")
+        }
         return retained
     }
 
     private fun directory(): File {
         val directory = File(context.noBackupFilesDir, "native-restored-preferences")
-        if (!directory.isDirectory && !directory.mkdirs()) throw IOException("Restored preferences directory is unavailable")
+        if (!directory.isDirectory &&
+            !directory.mkdirs()
+        ) {
+            throw IOException("Restored preferences directory is unavailable")
+        }
         return directory
     }
 
     private fun <T> locked(block: () -> T): T =
         synchronized(processLock) {
-            RandomAccessFile(File(directory(), "snapshots.lock"), "rw").use { lock -> lock.channel.lock().use { block() } }
+            RandomAccessFile(File(directory(), "snapshots.lock"), "rw").use { lock ->
+                lock.channel.lock().use { block() }
+            }
         }
 
     private companion object {

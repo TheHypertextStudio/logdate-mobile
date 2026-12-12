@@ -22,7 +22,9 @@ class BlueskyOAuthSchemaTest {
     fun `connection enablement refuses missing proof constraint`() =
         withBlueskyOAuthDatabase { source ->
             source.blueskyTransaction {
-                createStatement().use { it.execute("ALTER TABLE webauthn_challenges DROP CONSTRAINT challenge_type_valid") }
+                createStatement().use {
+                    it.execute("ALTER TABLE webauthn_challenges DROP CONSTRAINT challenge_type_valid")
+                }
             }
             assertFailsWith<IllegalStateException> { requireAtprotoConnectionSchema(source) }
         }
@@ -42,7 +44,9 @@ class BlueskyOAuthSchemaTest {
     fun `missing disconnect receipt fields stop startup`() =
         withBlueskyOAuthDatabase { source ->
             source.blueskyTransaction {
-                createStatement().use { it.execute("ALTER TABLE atproto_disconnect_decisions DROP COLUMN remote_confirmed CASCADE") }
+                createStatement().use {
+                    it.execute("ALTER TABLE atproto_disconnect_decisions DROP COLUMN remote_confirmed CASCADE")
+                }
             }
             assertFailsWith<IllegalStateException> { requireBlueskyOAuthSchema(source) }
         }
@@ -67,7 +71,9 @@ class BlueskyOAuthSchemaTest {
     fun `missing proof storage columns stop startup`() =
         withBlueskyOAuthDatabase { source ->
             source.connection.use { connection ->
-                connection.createStatement().use { it.execute("ALTER TABLE bluesky_sign_in_attempts DROP COLUMN encrypted_payload") }
+                connection.createStatement().use {
+                    it.execute("ALTER TABLE bluesky_sign_in_attempts DROP COLUMN encrypted_payload")
+                }
                 connection.commit()
             }
             assertFailsWith<IllegalStateException> { requireBlueskyOAuthSchema(source) }

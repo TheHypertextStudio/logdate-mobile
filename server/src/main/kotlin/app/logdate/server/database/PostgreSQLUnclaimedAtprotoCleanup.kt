@@ -26,7 +26,9 @@ internal class PostgreSQLUnclaimedAtprotoCleanup(
                 prepareStatement("$ELIGIBLE ORDER BY 1 LIMIT 100").use {
                     it.setTimestamp(1, (clock.now() - 1.hours).timestamp())
                     it.executeQuery().use { rows ->
-                        buildList { while (rows.next()) add(Candidate(AtprotoDid.require(rows.getString(1)), rows.getLong(2))) }
+                        buildList {
+                            while (rows.next()) add(Candidate(AtprotoDid.require(rows.getString(1)), rows.getLong(2)))
+                        }
                     }
                 }
             }

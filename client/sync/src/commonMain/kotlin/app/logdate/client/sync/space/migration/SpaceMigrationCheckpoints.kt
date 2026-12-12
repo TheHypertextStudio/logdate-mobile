@@ -107,19 +107,26 @@ class KeyValueSpaceMigrationCheckpoints(
     private val json = Json { ignoreUnknownKeys = true }
 
     override suspend fun load(scope: UploadScope): SpaceMigrationCheckpoint? =
-        storage.getStringOrThrow(checkpointKey(scope))?.let { json.decodeFromString(SpaceMigrationCheckpoint.serializer(), it) }
+        storage.getStringOrThrow(checkpointKey(scope))?.let {
+            json.decodeFromString(SpaceMigrationCheckpoint.serializer(), it)
+        }
 
     override suspend fun save(
         scope: UploadScope,
         checkpoint: SpaceMigrationCheckpoint,
-    ) = storage.putStringOrThrow(checkpointKey(scope), json.encodeToString(SpaceMigrationCheckpoint.serializer(), checkpoint))
+    ) = storage
+        .putStringOrThrow(
+            checkpointKey(scope),
+            json.encodeToString(SpaceMigrationCheckpoint.serializer(), checkpoint),
+        )
 
     override suspend fun clear(scope: UploadScope) = storage.remove(checkpointKey(scope))
 
     override suspend fun media(
         scope: UploadScope,
         key: String,
-    ): MigratedMedia? = storage.getStringOrThrow(mediaKey(scope, key))?.let { json.decodeFromString(MigratedMedia.serializer(), it) }
+    ): MigratedMedia? =
+        storage.getStringOrThrow(mediaKey(scope, key))?.let { json.decodeFromString(MigratedMedia.serializer(), it) }
 
     override suspend fun saveMedia(
         scope: UploadScope,

@@ -423,8 +423,9 @@ private fun CameraCaptureLayout(
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                            .cameraCreationClearance(),
+                            .windowInsetsPadding(
+                                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                            ).cameraCreationClearance(),
                     contentAlignment = Alignment.Center,
                 ) {
                     ShutterRow(
@@ -515,9 +516,13 @@ private fun StandardCaptureLayout(
                             .align(Alignment.TopCenter)
                             .fillMaxWidth()
                             .height(topReserve + 72.dp)
-                            .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent))),
+                            .background(
+                                Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent)),
+                            ),
                 )
-                ShutterScrim(Modifier.align(Alignment.BottomCenter).height(dockTop + ShutterZoneHeight + ShutterLift + 48.dp))
+                ShutterScrim(
+                    Modifier.align(Alignment.BottomCenter).height(dockTop + ShutterZoneHeight + ShutterLift + 48.dp),
+                )
                 ViewfinderOverlays(
                     isRecording = isRecording,
                     recordingDuration = recordingDuration,
@@ -818,7 +823,8 @@ private fun InlineCameraCapture(
                                         val zoom = event.calculateZoom()
                                         if (zoom != 1f) {
                                             applyZoom(currentZoom * zoom)
-                                            pinchCentroid = event.calculateCentroid(useCurrent = true).also { pinchAnchor = it }
+                                            pinchCentroid =
+                                                event.calculateCentroid(useCurrent = true).also { pinchAnchor = it }
                                             event.changes.forEach { it.consume() }
                                         }
                                     } else if (!pinching) {

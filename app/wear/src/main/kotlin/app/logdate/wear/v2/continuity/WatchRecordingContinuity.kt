@@ -140,5 +140,6 @@ class WatchRecordingContinuity(
     private fun result(
         accepted: Boolean,
         failure: CommandFailure?,
-    ) = WearJson.encodeToBytes(LiveCommandResult.serializer(), LiveCommandResult(accepted = accepted, failure = failure))
+    ) = WearJson
+        .encodeToBytes(LiveCommandResult.serializer(), LiveCommandResult(accepted = accepted, failure = failure))
 }

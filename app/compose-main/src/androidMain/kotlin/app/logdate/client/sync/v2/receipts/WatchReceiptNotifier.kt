@@ -54,7 +54,8 @@ class WatchReceiptNotifier(
         kind: RecordKind = RecordKind.NOTE,
     ): Boolean {
         if (!isCurrent(context)) return false
-        val receipt = book.receiptFor(context, ReceiptQuery(kind, noteId, contentVersion, operationId, removed)) ?: return false
+        val receipt =
+            book.receiptFor(context, ReceiptQuery(kind, noteId, contentVersion, operationId, removed)) ?: return false
         return send(context, listOf(receipt))
     }
 

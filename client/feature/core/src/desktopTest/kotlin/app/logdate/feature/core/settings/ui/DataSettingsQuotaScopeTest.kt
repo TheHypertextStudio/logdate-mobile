@@ -69,7 +69,8 @@ class DataSettingsQuotaScopeTest {
             )
             val late = CompletableDeferred<QuotaResult<QuotaUsage>>()
             fixture.response = { account -> if (account == "test-account") late.await() else fixture.quota(900) }
-            val oldRequest = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { fixture.manager.syncWithServer() }
+            val oldRequest =
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { fixture.manager.syncWithServer() }
             runCurrent()
             fixture.data.switchAccount("account-b")
             runCurrent()
@@ -111,7 +112,10 @@ class DataSettingsQuotaScopeTest {
         runTest {
             val fixture =
                 DataSettingsFixture(
-                    quotaSnapshots = flowOf(CloudQuotaSnapshot.Available(null, CloudStorageQuota(1_000, 500, emptyList()))),
+                    quotaSnapshots =
+                        flowOf(
+                            CloudQuotaSnapshot.Available(null, CloudStorageQuota(1_000, 500, emptyList())),
+                        ),
                 )
             val model = fixture.create()
             runCurrent()
@@ -129,7 +133,8 @@ class DataSettingsQuotaScopeTest {
                 object : QuotaCalculator {
                     override suspend fun calculateTotalUsage() = CloudStorageQuota(1_000, 0, emptyList())
 
-                    override suspend fun calculateCategoryUsage(objectType: CloudObjectType) = CloudStorageCategoryUsage(objectType, 0)
+                    override suspend fun calculateCategoryUsage(objectType: CloudObjectType) =
+                        CloudStorageCategoryUsage(objectType, 0)
                 },
                 object : RemoteQuotaDataSource {
                     override suspend fun getQuotaUsage(): QuotaResult<QuotaUsage> {

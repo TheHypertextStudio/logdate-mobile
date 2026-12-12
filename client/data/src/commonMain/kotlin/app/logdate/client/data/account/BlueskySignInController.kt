@@ -123,9 +123,21 @@ internal class BlueskySignInController(
     override suspend fun createAccount(request: AccountCreationRequest) =
         finish { enrollment, ceremony ->
             when (val step = enrollment.step) {
-                is BlueskyEnrollmentStep.Identity -> if (step.nextStep != BlueskyAccountNextStep.CREATE_ACCOUNT) expired()
-                is BlueskyEnrollmentStep.Registration -> Unit
-                else -> expired()
+                is BlueskyEnrollmentStep.Identity -> {
+                    if (step.nextStep !=
+                        BlueskyAccountNextStep.CREATE_ACCOUNT
+                    ) {
+                        expired()
+                    }
+                }
+
+                is BlueskyEnrollmentStep.Registration -> {
+                    Unit
+                }
+
+                else -> {
+                    expired()
+                }
             }
             register(request, ceremony).getOrThrow()
         }
@@ -133,9 +145,21 @@ internal class BlueskySignInController(
     override suspend fun confirmPasskey(adoptLocalData: Boolean) =
         finish { enrollment, ceremony ->
             when (val step = enrollment.step) {
-                is BlueskyEnrollmentStep.Identity -> if (step.nextStep != BlueskyAccountNextStep.CONFIRM_PASSKEY) expired()
-                is BlueskyEnrollmentStep.Authentication -> Unit
-                else -> expired()
+                is BlueskyEnrollmentStep.Identity -> {
+                    if (step.nextStep !=
+                        BlueskyAccountNextStep.CONFIRM_PASSKEY
+                    ) {
+                        expired()
+                    }
+                }
+
+                is BlueskyEnrollmentStep.Authentication -> {
+                    Unit
+                }
+
+                else -> {
+                    expired()
+                }
             }
             authenticate(adoptLocalData, ceremony).getOrThrow()
         }
@@ -204,16 +228,27 @@ internal class BlueskySignInController(
         requireUnspent(enrollment)
         mutableState.value =
             when (val step = enrollment.step) {
-                is BlueskyEnrollmentStep.Registration ->
+                is BlueskyEnrollmentStep.Registration -> {
                     BlueskySignInState.AccountDetails(
-                        AccountCreationRequest(step.profile.username, step.profile.displayName, step.profile.bio, step.profile.originalBio),
+                        AccountCreationRequest(
+                            step.profile.username,
+                            step.profile.displayName,
+                            step.profile.bio,
+                            step.profile.originalBio,
+                        ),
                     )
-                is BlueskyEnrollmentStep.Authentication -> BlueskySignInState.ConfirmPasskey
-                is BlueskyEnrollmentStep.Identity ->
+                }
+
+                is BlueskyEnrollmentStep.Authentication -> {
+                    BlueskySignInState.ConfirmPasskey
+                }
+
+                is BlueskyEnrollmentStep.Identity -> {
                     when (step.nextStep) {
                         BlueskyAccountNextStep.CREATE_ACCOUNT -> BlueskySignInState.AccountDetails()
                         BlueskyAccountNextStep.CONFIRM_PASSKEY -> BlueskySignInState.ConfirmPasskey
                     }
+                }
             }
     }
 
@@ -230,7 +265,11 @@ internal class BlueskySignInController(
     ) {
         currentCoroutineContext().ensureActive()
         if (!enabled()) throw FlowFailure(BlueskySignInFailure.UNAVAILABLE)
-        if (origin() != backend || !sameOwnerId(owner(), originalOwner)) throw FlowFailure(BlueskySignInFailure.CONTEXT_CHANGED)
+        if (origin() != backend ||
+            !sameOwnerId(owner(), originalOwner)
+        ) {
+            throw FlowFailure(BlueskySignInFailure.CONTEXT_CHANGED)
+        }
     }
 
     private suspend fun <T> withApi(
@@ -258,15 +297,22 @@ internal class BlueskySignInController(
             } catch (failure: Exception) {
                 val problem =
                     when (failure) {
-                        is FlowFailure -> failure.reason
-                        is BlueskyApiException ->
+                        is FlowFailure -> {
+                            failure.reason
+                        }
+
+                        is BlueskyApiException -> {
                             when (failure.kind) {
                                 BlueskyApiFailure.CANCELED -> BlueskySignInFailure.CANCELED
                                 BlueskyApiFailure.EXPIRED -> BlueskySignInFailure.EXPIRED
                                 BlueskyApiFailure.INVALID_REQUEST -> BlueskySignInFailure.INVALID_REQUEST
                                 else -> BlueskySignInFailure.UNAVAILABLE
                             }
-                        else -> BlueskySignInFailure.UNAVAILABLE
+                        }
+
+                        else -> {
+                            BlueskySignInFailure.UNAVAILABLE
+                        }
                     }
                 mutableState.value =
                     when (failure) {

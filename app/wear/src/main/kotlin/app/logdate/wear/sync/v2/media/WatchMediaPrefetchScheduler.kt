@@ -55,7 +55,11 @@ class WatchMediaPrefetchScheduler(
         } else {
             work.cancelUniqueWork(WIFI_WORK)
         }
-        if (policy != WatchAudioDownloadPolicy.WIFI_ONLY) operation = schedule(CHARGING_WORK, charging = true, NetworkType.CONNECTED)
+        if (policy !=
+            WatchAudioDownloadPolicy.WIFI_ONLY
+        ) {
+            operation = schedule(CHARGING_WORK, charging = true, NetworkType.CONNECTED)
+        }
         return checkNotNull(operation)
     }
 

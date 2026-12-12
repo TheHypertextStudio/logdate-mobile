@@ -24,8 +24,10 @@ internal fun Connection.requireIdentityAdoptionPersonalProvenance(
     stagingCheck(targets.size == 1, IdentityAdoptionStagingFailure.CONFLICT)
     val target = targets.single()
     val key = reference.key[2]
-    val sameSource = target.sourceCollection == "app.logdate.crypto.sealed" && target.sourceRkey == key && target.rkey == key
+    val sameSource =
+        target.sourceCollection == "app.logdate.crypto.sealed" && target.sourceRkey == key && target.rkey == key
     stagingCheck(sameSource, IdentityAdoptionStagingFailure.CONFLICT)
-    val request = IdentityAdoptionStagingRequest(key, target.sourceVersion, target.sourceDigest, target.record, target.blobs)
+    val request =
+        IdentityAdoptionStagingRequest(key, target.sourceVersion, target.sourceDigest, target.record, target.blobs)
     identityAdoptionSourceRecord(operation, prepareIdentityAdoptionRecord(request))
 }

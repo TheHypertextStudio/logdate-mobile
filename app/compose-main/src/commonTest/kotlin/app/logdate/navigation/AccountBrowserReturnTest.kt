@@ -33,7 +33,7 @@ class AccountBrowserReturnTest {
                 resolveAccountBrowserReturn("${BlueskyBrowserReturn.URL}?attempt=$ID") {
                     calls +=
                         1
-                    ; false
+                    false
                 },
             )
             assertEquals(1, calls)
@@ -46,7 +46,9 @@ class AccountBrowserReturnTest {
                 AccountBrowserReturn.UNAVAILABLE,
                 resolveAccountBrowserReturn(raw) { throw IllegalStateException("private-store-diagnostic") },
             )
-            assertFailsWith<CancellationException> { resolveAccountBrowserReturn(raw) { throw CancellationException() } }
+            assertFailsWith<CancellationException> {
+                resolveAccountBrowserReturn(raw) { throw CancellationException() }
+            }
         }
 
     @Test fun `unrecognized malformed or credential-bearing links never reach a purpose handler`() =

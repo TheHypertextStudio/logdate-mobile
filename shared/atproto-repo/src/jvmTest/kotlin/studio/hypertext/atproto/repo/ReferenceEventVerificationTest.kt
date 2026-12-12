@@ -52,7 +52,9 @@ class ReferenceEventVerificationTest {
     fun `an update after earlier commits verifies against the previous tree`() =
         runBlocking<Unit> {
             val (signer, store, engine) = newRepo()
-            repeat(40) { index -> engine.putRecord(record(documents, docKey(index)), value(documents, "story $index")).getOrThrow() }
+            repeat(40) { index ->
+                engine.putRecord(record(documents, docKey(index)), value(documents, "story $index")).getOrThrow()
+            }
             engine.putRecord(record(profile, "self"), value(profile, "one")).getOrThrow()
             val before = CarCodec.write(engine.export(repo).getOrThrow())
 
@@ -65,7 +67,9 @@ class ReferenceEventVerificationTest {
     fun `a deletion verifies because the whole tree travels with the commit`() =
         runBlocking<Unit> {
             val (signer, store, engine) = newRepo()
-            repeat(60) { index -> engine.putRecord(record(documents, docKey(index)), value(documents, "story $index")).getOrThrow() }
+            repeat(60) { index ->
+                engine.putRecord(record(documents, docKey(index)), value(documents, "story $index")).getOrThrow()
+            }
             engine.deleteRecord(record(documents, docKey(1))).getOrThrow()
             val before = CarCodec.write(engine.export(repo).getOrThrow())
 
@@ -78,12 +82,16 @@ class ReferenceEventVerificationTest {
     fun `a batch of creates in a deep tree verifies`() =
         runBlocking<Unit> {
             val (signer, store, engine) = newRepo()
-            repeat(200) { index -> engine.putRecord(record(documents, docKey(index)), value(documents, "story $index")).getOrThrow() }
+            repeat(200) { index ->
+                engine.putRecord(record(documents, docKey(index)), value(documents, "story $index")).getOrThrow()
+            }
             val before = CarCodec.write(engine.export(repo).getOrThrow())
 
             engine
                 .putRecords(
-                    (200..230).map { index -> BatchRecordWrite(record(documents, docKey(index)), value(documents, "story $index")) } +
+                    (200..230).map { index ->
+                        BatchRecordWrite(record(documents, docKey(index)), value(documents, "story $index"))
+                    } +
                         BatchRecordWrite(record(profile, "self"), value(profile, "me")),
                 ).getOrThrow()
 
@@ -100,7 +108,10 @@ class ReferenceEventVerificationTest {
 
             val result = verifyLastCommit(store, stranger, previousCar = null)
 
-            assertTrue(result.exitCode != 0, "the reference implementation accepted a signature from the wrong key: ${result.stdout}")
+            assertTrue(
+                result.exitCode != 0,
+                "the reference implementation accepted a signature from the wrong key: ${result.stdout}",
+            )
         }
 
     @Test
@@ -115,7 +126,10 @@ class ReferenceEventVerificationTest {
                     operations.map { it.copy(cid = wrongCid) }
                 }
 
-            assertTrue(result.exitCode != 0, "the reference implementation accepted an operation with the wrong record: ${result.stdout}")
+            assertTrue(
+                result.exitCode != 0,
+                "the reference implementation accepted an operation with the wrong record: ${result.stdout}",
+            )
         }
 
     @Test
@@ -134,7 +148,10 @@ class ReferenceEventVerificationTest {
 
             val result = verifyLastCommit(store, signer, previousCar = before) { operations -> operations.drop(1) }
 
-            assertTrue(result.exitCode != 0, "the reference implementation accepted an event that hides a change: ${result.stdout}")
+            assertTrue(
+                result.exitCode != 0,
+                "the reference implementation accepted an event that hides a change: ${result.stdout}",
+            )
         }
 
     private fun docKey(index: Int) = "3k" + index.toString().padStart(4, 'a')
@@ -161,8 +178,10 @@ class ReferenceEventVerificationTest {
         val workDir = Files.createTempDirectory("repo-event").toFile()
         try {
             val eventCar = File(workDir, "event.car").apply { writeBytes(change.toCommitCar()) }
-            val operations = File(workDir, "ops.json").apply { writeText(operationsJson(reportedOperations(change.operations))) }
-            val previous = previousCar?.let { File(workDir, "previous.car").apply { writeBytes(it) }.absolutePath } ?: "-"
+            val operations =
+                File(workDir, "ops.json").apply { writeText(operationsJson(reportedOperations(change.operations))) }
+            val previous =
+                previousCar?.let { File(workDir, "previous.car").apply { writeBytes(it) }.absolutePath } ?: "-"
             val prevData =
                 change.previous
                     ?.commit
@@ -183,10 +202,14 @@ class ReferenceEventVerificationTest {
                 )
             val process =
                 runCatching { ProcessBuilder(command).redirectOutput(stdout).redirectError(stderr).start() }
-                    .getOrElse { error -> fail("Could not start Node.js to run the reference verifier: ${error.message}") }
+                    .getOrElse { error ->
+                        fail("Could not start Node.js to run the reference verifier: ${error.message}")
+                    }
             if (!process.waitFor(VERIFIER_TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
                 process.destroyForcibly().waitFor()
-                fail("Reference verifier did not finish within $VERIFIER_TIMEOUT_SECONDS seconds: ${stderr.readText().trim()}")
+                fail(
+                    "Reference verifier did not finish within $VERIFIER_TIMEOUT_SECONDS seconds: ${stderr.readText().trim()}",
+                )
             }
             return VerifierResult(process.exitValue(), stdout.readText().trim(), stderr.readText().trim())
         } finally {

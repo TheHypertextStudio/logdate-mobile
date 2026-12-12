@@ -41,7 +41,9 @@ class WorkspaceSupportingAvailabilityTest {
                             focusAvailable = false,
                             header = { Text("Your places") },
                             focus = { Text("Map probe") },
-                            supporting = { Box(Modifier.fillMaxSize().testTag("collection")) { Text("Riverside memory") } },
+                            supporting = {
+                                Box(Modifier.fillMaxSize().testTag("collection")) { Text("Riverside memory") }
+                            },
                         )
                     }
                 }
@@ -75,7 +77,9 @@ class WorkspaceSupportingAvailabilityTest {
                             }
                             Box(Modifier.fillMaxSize().clickable { mapClicks++ }) { Text("Map probe") }
                         },
-                        supporting = { Box(Modifier.fillMaxSize().testTag("collection")) { Text("Selected Riverside memory") } },
+                        supporting = {
+                            Box(Modifier.fillMaxSize().testTag("collection")) { Text("Selected Riverside memory") }
+                        },
                     )
                 }
             }

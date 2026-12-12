@@ -43,7 +43,14 @@ class DeviceBlockRetryTest {
             val metadata = FakeSyncMetadataService(trackOperationIdentity = true)
             val dead = InMemorySyncDeadLetterStore()
             val schedule = InMemorySyncRetryScheduleStore()
-            val retry = SyncRetryCoordinator(schedule, metadata, dead, SyncBackoff(), recordConflict = { _, _, _, _, _, _, _ -> })
+            val retry =
+                SyncRetryCoordinator(
+                    schedule,
+                    metadata,
+                    dead,
+                    SyncBackoff(),
+                    recordConflict = { _, _, _, _, _, _, _ -> },
+                )
             metadata.enqueuePending("note", EntityType.NOTE, PendingOperation.CREATE)
             val pending = metadata.getPendingUploads(EntityType.NOTE).single()
             retry.handleRetryFailure(EntityType.NOTE, pending, IllegalArgumentException("Bad record"), permanent = true)

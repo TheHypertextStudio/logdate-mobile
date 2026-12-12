@@ -33,7 +33,10 @@ class QuietSaveWorkspaceHostTest {
                         opened = host.showSnackbar("Recording saved", "Open draft") == SnackbarResult.ActionPerformed
                     }
                     HomeWorkspaceComposition(
-                        destinations = listOf(WorkspaceDestination("Timeline", "Timeline", HomeRouteDestination.Timeline.selectedIcon)),
+                        destinations =
+                            listOf(
+                                WorkspaceDestination("Timeline", "Timeline", HomeRouteDestination.Timeline.selectedIcon),
+                            ),
                         selectedKey = "Timeline",
                         onSelect = {},
                         snackbarHost = { SnackbarHost(host) },

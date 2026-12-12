@@ -175,7 +175,10 @@ private fun ExportContent(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     LoadingIndicator()
                     Spacer(Modifier.height(8.dp))
-                    Text(stringResource(Res.string.postcards_export_rendering), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(Res.string.postcards_export_rendering),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
             }
 

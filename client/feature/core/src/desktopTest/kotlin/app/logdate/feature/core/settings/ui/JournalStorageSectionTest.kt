@@ -36,7 +36,9 @@ class JournalStorageSectionTest {
             setContent {
                 LogDateTheme {
                     JournalStorageSection(
-                        state = JournalMoveState.Stopped(JournalMoveProblem.NotOnServer(JournalDataKind.DRAFTS, 2), retryAt = null),
+                        state =
+                            JournalMoveState
+                                .Stopped(JournalMoveProblem.NotOnServer(JournalDataKind.DRAFTS, 2), retryAt = null),
                         onTryAgain = { retries++ },
                         onSwitchBack = {},
                         onEnterRecoveryPhrase = {},
@@ -128,7 +130,12 @@ class JournalStorageSectionTest {
         runDesktopComposeUiTest(width = 411, height = 891) {
             setContent {
                 LogDateTheme {
-                    JournalStorageSection(JournalMoveState.NotOffered, onTryAgain = {}, onSwitchBack = {}, onEnterRecoveryPhrase = {})
+                    JournalStorageSection(
+                        JournalMoveState.NotOffered,
+                        onTryAgain = {},
+                        onSwitchBack = {},
+                        onEnterRecoveryPhrase = {},
+                    )
                 }
             }
             onNodeWithTag(JournalStorageTags.SECTION).assertDoesNotExist()

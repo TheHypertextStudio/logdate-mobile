@@ -8,14 +8,16 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.number
 import kotlin.js.ExperimentalWasmJsInterop
 
-actual fun formatDateLocalized(date: LocalDate): String = intlMonthDay(date.year, date.month.number - 1, date.day, includeYear = true)
+actual fun formatDateLocalized(date: LocalDate): String =
+    intlMonthDay(date.year, date.month.number - 1, date.day, includeYear = true)
 
 actual fun getLocaleFirstDayOfWeek(): DayOfWeek {
     // Default to Monday for web — no reliable browser API for locale first day of week
     return DayOfWeek.MONDAY
 }
 
-internal actual fun platformHourCycle(): HourCycle = if (intlUsesTwelveHour()) HourCycle.TwelveHour else HourCycle.TwentyFourHour
+internal actual fun platformHourCycle(): HourCycle =
+    if (intlUsesTwelveHour()) HourCycle.TwelveHour else HourCycle.TwentyFourHour
 
 internal actual fun platformFormatClockTime(
     time: LocalTime,
@@ -27,7 +29,8 @@ internal actual fun platformFormatMonthDay(
     includeYear: Boolean,
 ): String = intlMonthDay(date.year, date.month.number - 1, date.day, includeYear)
 
-private fun intlUsesTwelveHour(): Boolean = js("new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 === true")
+private fun intlUsesTwelveHour(): Boolean =
+    js("new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 === true")
 
 // The parameters are read by name inside the JavaScript, which detekt cannot see.
 @Suppress("UnusedParameter")

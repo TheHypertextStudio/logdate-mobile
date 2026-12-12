@@ -49,7 +49,9 @@ class CapturedDuringSyncTest {
             assertTrue(source.uploadNote("token", note).isSuccess)
             assertTrue(source.updateNote("token", note).isSuccess)
 
-            val payloads = api.uploadContentCalls.map { it.second.capturedDuring } + api.updateContentCalls.map { it.third.capturedDuring }
+            val payloads =
+                api.uploadContentCalls.map { it.second.capturedDuring } +
+                    api.updateContentCalls.map { it.third.capturedDuring }
             assertEquals(2, payloads.size)
             payloads.forEach { payload ->
                 assertTrue(payload.orEmpty().startsWith("LDSE2:"))
@@ -95,9 +97,11 @@ class CapturedDuringSyncTest {
         runTest {
             val cipher = cipher()
             val id = Uuid.random()
-            api.getContentChangesResponse = changes(id, cipher.encryptString("sync:note:$id:capturedDuring", "swimming"))
+            api.getContentChangesResponse =
+                changes(id, cipher.encryptString("sync:note:$id:capturedDuring", "swimming"))
 
-            val result = DefaultCloudContentDataSource(api, cipher).getContentChanges("token", Clock.System.now()).getOrThrow()
+            val result =
+                DefaultCloudContentDataSource(api, cipher).getContentChanges("token", Clock.System.now()).getOrThrow()
 
             assertEquals(listOf(id), result.changes.map { it.uid })
             assertNull(result.changes.single().capturedDuring)

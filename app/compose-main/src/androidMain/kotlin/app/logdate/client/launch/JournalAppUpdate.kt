@@ -4,4 +4,5 @@ package app.logdate.client.launch
 internal fun openLogDateUpdate(
     packageName: String,
     launch: (String) -> Boolean,
-): Boolean = launch("market://details?id=$packageName") || launch("https://play.google.com/store/apps/details?id=$packageName")
+): Boolean =
+    launch("market://details?id=$packageName") || launch("https://play.google.com/store/apps/details?id=$packageName")

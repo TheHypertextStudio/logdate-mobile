@@ -140,8 +140,16 @@ fun OnboardingNotificationsContent(
         previews =
             listOf(
                 PreviewNotification(title, stringResource(Res.string.onboarding_notifications_preview_prompt_body), now),
-                PreviewNotification(title, stringResource(Res.string.onboarding_notifications_preview_prompt_body_day), dayAgo),
-                PreviewNotification(title, stringResource(Res.string.onboarding_notifications_preview_prompt_body_two_days), twoDaysAgo),
+                PreviewNotification(
+                    title,
+                    stringResource(Res.string.onboarding_notifications_preview_prompt_body_day),
+                    dayAgo,
+                ),
+                PreviewNotification(
+                    title,
+                    stringResource(Res.string.onboarding_notifications_preview_prompt_body_two_days),
+                    twoDaysAgo,
+                ),
             )
     } else {
         bodyText = stringResource(Res.string.onboarding_notifications_body_without_recommendations)
@@ -177,7 +185,12 @@ fun OnboardingNotificationsContent(
         onBack = onBack,
         modifier = Modifier.testTag(ONBOARDING_NOTIFICATIONS_ROOT_TAG),
         supportingText = bodyText,
-        hero = { StepHeroIcon(Icons.Rounded.NotificationsActive, mark = StepMark(MaterialShapes.Cookie12Sided, StepMarkTone.Secondary)) },
+        hero = {
+            StepHeroIcon(
+                Icons.Rounded.NotificationsActive,
+                mark = StepMark(MaterialShapes.Cookie12Sided, StepMarkTone.Secondary),
+            )
+        },
         headerAlignment = Alignment.CenterHorizontally,
         actions = {
             StepPrimaryButton(

@@ -88,7 +88,12 @@ class RepoEventStream(
             var position = latest
             if (cursor != null) {
                 if (cursor > latest) {
-                    emit(RepoEventFrames.encode(RepoErrorMessage("FutureCursor", "Cursor $cursor is ahead of the newest event $latest")))
+                    emit(
+                        RepoEventFrames
+                            .encode(
+                                RepoErrorMessage("FutureCursor", "Cursor $cursor is ahead of the newest event $latest"),
+                            ),
+                    )
                     return@flow
                 }
                 val earliest = store.earliestSeq()

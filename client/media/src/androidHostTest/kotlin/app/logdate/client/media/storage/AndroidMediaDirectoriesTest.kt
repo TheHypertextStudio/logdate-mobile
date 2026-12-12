@@ -77,7 +77,8 @@ class AndroidMediaDirectoriesTest {
 
     @Test
     fun `aliases of app storage are canonicalized`() {
-        val alias = Files.createSymbolicLink(File(dataDir, "alias").toPath(), filesDir.apply { mkdirs() }.toPath()).toFile()
+        val alias =
+            Files.createSymbolicLink(File(dataDir, "alias").toPath(), filesDir.apply { mkdirs() }.toPath()).toFile()
 
         assertEquals("$filesDir/media/a.jpg", directories.canonicalPath("$alias/media/a.jpg"))
     }

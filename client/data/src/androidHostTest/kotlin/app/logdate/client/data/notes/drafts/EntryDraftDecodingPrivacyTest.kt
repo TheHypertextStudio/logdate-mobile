@@ -69,7 +69,11 @@ class EntryDraftDecodingPrivacyTest {
                     for (attempt in attempts) {
                         val failure = assertFailsWith<EntryDraftStorageException> { attempt() }
                         if (failure.cause != null) violations += "Original decoder cause retained"
-                        if (canary in failure.stackTraceToString()) violations += "Private input escaped through thrown error"
+                        if (canary in
+                            failure.stackTraceToString()
+                        ) {
+                            violations += "Private input escaped through thrown error"
+                        }
                         if (preferences.data.first()[key] != raw) violations += "Retained bytes changed"
                     }
                 }

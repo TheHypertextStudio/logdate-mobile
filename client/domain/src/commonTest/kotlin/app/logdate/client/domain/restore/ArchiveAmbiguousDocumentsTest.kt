@@ -47,12 +47,25 @@ class ArchiveAmbiguousDocumentsTest {
                     ),
                 ),
             )
-        val location = ArchiveJson.line.encodeToString(ArchiveLocationSample.serializer(), ArchiveSamples.locationSample)
+        val location =
+            ArchiveJson.line.encodeToString(ArchiveLocationSample.serializer(), ArchiveSamples.locationSample)
         val records =
             listOf(
-                Triple(ArchiveRole.JOURNALS, "data/journals.json", """{"journals":[]}""" to """{"journals":[],"journals":[]}"""),
-                Triple(ArchiveRole.NOTES, "data/notes.json", note to duplicateJsonField(note, "caption", "\"Sunset\"", "cap\\u0074ion")),
-                Triple(ArchiveRole.DRAFTS, "data/drafts.json", draftText to duplicateJsonField(draftText, "caption", "\"Morning\"")),
+                Triple(
+                    ArchiveRole.JOURNALS,
+                    "data/journals.json",
+                    """{"journals":[]}""" to """{"journals":[],"journals":[]}""",
+                ),
+                Triple(
+                    ArchiveRole.NOTES,
+                    "data/notes.json",
+                    note to duplicateJsonField(note, "caption", "\"Sunset\"", "cap\\u0074ion"),
+                ),
+                Triple(
+                    ArchiveRole.DRAFTS,
+                    "data/drafts.json",
+                    draftText to duplicateJsonField(draftText, "caption", "\"Morning\""),
+                ),
                 Triple(
                     ArchiveRole.LOCATION_HISTORY,
                     "data/locations.jsonl",
@@ -88,7 +101,9 @@ internal fun addArchiveDocument(
     path: String,
     text: String,
 ) {
-    val manifest = ArchiveJson.document.decodeFromString(ArchiveManifest.serializer(), files.getValue("manifest.json").decodeToString())
+    val manifest =
+        ArchiveJson.document
+            .decodeFromString(ArchiveManifest.serializer(), files.getValue("manifest.json").decodeToString())
     val contents =
         manifest.contents.filterNot { it.role == role } +
             ArchiveContent(

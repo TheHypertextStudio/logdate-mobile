@@ -112,8 +112,9 @@ class IdentityPublishingRun(
         Napier.i(IdentityPublishingNotices.RUN_STARTED)
         val ordered =
             loadAccounts()
-                .filter { account -> options.handle == null || account.handle.equals(options.handle, ignoreCase = true) }
-                .sortedWith(compareBy<Account>({ it.createdAt }, { it.id.toString() }))
+                .filter { account ->
+                    options.handle == null || account.handle.equals(options.handle, ignoreCase = true)
+                }.sortedWith(compareBy<Account>({ it.createdAt }, { it.id.toString() }))
         val accounts = options.limit?.let(ordered::take) ?: ordered
         val entries = mutableListOf<IdentityPublishingReportEntry>()
         val counts = linkedMapOf<String, Int>()
@@ -166,10 +167,17 @@ class IdentityPublishingRun(
             return entryFor(inspection, IdentityPublishAction.NONE, inspection.state, failure = null)
         }
         if (options.dryRun) {
-            return entryFor(inspection, service.plannedAction(inspection, options.reconcile), inspection.state, failure = null)
+            return entryFor(
+                inspection,
+                service.plannedAction(inspection, options.reconcile),
+                inspection.state,
+                failure = null,
+            )
         }
         val outcome = service.publish(inspection, options.reconcile, beforeWrite = pacer::awaitTurn)
-        if (!outcome.failed && outcome.action != IdentityPublishAction.NONE && outcome.after == IdentityPublicationState.PUBLISHED) {
+        if (!outcome.failed && outcome.action != IdentityPublishAction.NONE &&
+            outcome.after == IdentityPublicationState.PUBLISHED
+        ) {
             announcePublished(inspection.account.id)
         }
         return entryFor(inspection, outcome.action, outcome.after, outcome.failure)

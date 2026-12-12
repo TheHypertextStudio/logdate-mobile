@@ -103,7 +103,13 @@ class ArchiveZipEntryNameBudgetTest {
                 if (from <
                     to
                 ) {
-                    bytes.copyInto(array, arrayOffset + (from - fileOffset).toInt(), (from - offset).toInt(), (to - offset).toInt())
+                    bytes
+                        .copyInto(
+                            array,
+                            arrayOffset + (from - fileOffset).toInt(),
+                            (from - offset).toInt(),
+                            (to - offset).toInt(),
+                        )
                 }
             }
             overlay(

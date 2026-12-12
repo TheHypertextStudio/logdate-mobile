@@ -91,7 +91,14 @@ class NativeLateMediaTargetsTest {
             )
         val next = draft.withLateMedia(mapOf(UNAVAILABLE to ORIGINAL))
         assertEquals(
-            draft.copy(blocks = listOf((draft.blocks.single() as SerializableVideoBlock).copy(uri = ORIGINAL, thumbnailUri = ORIGINAL))),
+            draft
+                .copy(
+                    blocks =
+                        listOf(
+                            (draft.blocks.single() as SerializableVideoBlock)
+                                .copy(uri = ORIGINAL, thumbnailUri = ORIGINAL),
+                        ),
+                ),
             next,
         )
         assertEquals(setOf(UNAVAILABLE), draft.lateMediaReferences())
@@ -117,7 +124,8 @@ class NativeLateMediaTargetsTest {
     fun `native original import requires conditional publication and preserves the exact live predicate`() =
         runTest {
             val asset = RetainedManagedMediaSource.Asset(File("unused-fixture-source"), "original.png", "image/png")
-            val unsupported = lateMediaRepository<MediaManager> { _, _ -> error("Unconditional media import is forbidden") }
+            val unsupported =
+                lateMediaRepository<MediaManager> { _, _ -> error("Unconditional media import is forbidden") }
             assertFailsWith<IllegalStateException> { importNativeLateMediaOriginal(unsupported, asset) { true } }
             var allowed = false
             var publications = 0
@@ -146,7 +154,9 @@ class NativeLateMediaTargetsTest {
         runTest {
             val f = Fixture()
             assertFailsWith<IllegalStateException> { f.targets(RetainedJournalSourceScope(OTHER, true, ORIGIN)).read() }
-            assertFailsWith<IllegalStateException> { f.targets(RetainedJournalSourceScope(OWNER, true, "https://other.example")).read() }
+            assertFailsWith<IllegalStateException> {
+                f.targets(RetainedJournalSourceScope(OWNER, true, "https://other.example")).read()
+            }
             assertEquals(0, f.commits)
             assertEquals(null, f.saved)
         }
@@ -154,7 +164,8 @@ class NativeLateMediaTargetsTest {
     private class Fixture {
         val preferences = ScopePreferences()
         val scope = JournalMergeScope(OWNER, ORIGIN)
-        val note = JournalNote.Image(creationTimestamp = TIME, lastUpdated = TIME, mediaRef = UNAVAILABLE, caption = "kept")
+        val note =
+            JournalNote.Image(creationTimestamp = TIME, lastUpdated = TIME, mediaRef = UNAVAILABLE, caption = "kept")
         val draft = EntryDraft(Uuid.random(), listOf(note), TIME, TIME, editBase = EntryEditBase(note, scope))
         var commits = 0
         var saved: EntryDraft? = null
@@ -242,7 +253,8 @@ class NativeLateMediaTargetsTest {
         const val OTHER = "22222222-2222-2222-2222-222222222222"
         const val ORIGIN = "https://cloud.example"
         const val ORIGINAL =
-            "logdate-media://library/objects/sha256/aa/" + "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png"
+            "logdate-media://library/objects/sha256/aa/" +
+                "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png"
         val UNAVAILABLE = UnavailableMediaReferences.nativeRestore(ORIGINAL)
         val TIME = Instant.parse("2026-10-23T00:00:00Z")
     }

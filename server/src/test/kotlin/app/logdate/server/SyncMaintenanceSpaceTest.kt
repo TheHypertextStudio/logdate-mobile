@@ -62,7 +62,14 @@ class SyncMaintenanceSpaceTest {
     ): SpaceBlob {
         val path =
             storage.putBlob(
-                LogDateBlobWriteRequest(owner, LogDateBlobNamespace.SPACE, cid, null, "application/octet-stream", byteArrayOf(1)),
+                LogDateBlobWriteRequest(
+                    owner,
+                    LogDateBlobNamespace.SPACE,
+                    cid,
+                    null,
+                    "application/octet-stream",
+                    byteArrayOf(1),
+                ),
             )
         return SpaceBlob(cid, "application/octet-stream", 1, path)
     }
@@ -109,7 +116,12 @@ class SyncMaintenanceSpaceTest {
             store.put(SpaceRecordWrite(owner, space, author, "gone", sealed(), emptyList(), null, false))
             store.delete(owner, space, author, "gone", swapCid = null)
 
-            purgeSpaces(store, InMemoryLogDateBlobStorage(), now = Clock.System.now() + 2.days, tombstoneRetention = 3.days)
+            purgeSpaces(
+                store,
+                InMemoryLogDateBlobStorage(),
+                now = Clock.System.now() + 2.days,
+                tombstoneRetention = 3.days,
+            )
 
             assertEquals(listOf("gone"), store.changes(space, author, 0, 10).changes.map { it.rkey })
         }
@@ -157,7 +169,10 @@ class SyncMaintenanceSpaceTest {
             assertEquals(1L, store.storedBytes(owner), "Uncertain deletion remains charged against quota")
             assertNull(delegate.getBlob(deleted.storagePath))
             assertNull(store.getBlob(space, deleted.cid))
-            assertEquals(listOf(LogLevel.ERROR to SpacePurgeNotices.BLOB_DELETE_FAILED), logged.filter { it.first == LogLevel.ERROR })
+            assertEquals(
+                listOf(LogLevel.ERROR to SpacePurgeNotices.BLOB_DELETE_FAILED),
+                logged.filter { it.first == LogLevel.ERROR },
+            )
 
             purgeSpaces(store, delegate, now = later, tombstoneRetention = 30.days)
 
@@ -181,7 +196,10 @@ class SyncMaintenanceSpaceTest {
 
             withLogs { purgeSpacesRecorded(store, InMemoryLogDateBlobStorage(), metrics, tombstoneRetention = 30.days) }
 
-            assertEquals(listOf(LogLevel.ERROR to SpacePurgeNotices.PURGE_FAILED), logged.filter { it.first == LogLevel.ERROR })
+            assertEquals(
+                listOf(LogLevel.ERROR to SpacePurgeNotices.PURGE_FAILED),
+                logged.filter { it.first == LogLevel.ERROR },
+            )
             val run = metrics.snapshot().operations.single { it.name == "maintenance.space_purge" }
             assertEquals(1, run.errorCount)
             assertEquals(0, run.successCount)

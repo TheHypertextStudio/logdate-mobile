@@ -5,6 +5,7 @@ Unit tests verify individual functions and classes in isolation. They should be 
 ## Scope
 
 Unit tests cover:
+
 - Use cases and business logic
 - Domain entities and value objects
 - Repository implementations (with mocked data sources)
@@ -58,6 +59,7 @@ class MyUseCaseTest {
 ## Test Doubles
 
 ### Fakes (Preferred)
+
 Full working implementations for testing:
 
 ```kotlin
@@ -83,6 +85,7 @@ class FakeJournalRepository : JournalRepository {
 ```
 
 Usage:
+
 ```kotlin
 class GetJournalsUseCaseTest {
     private lateinit var repository: FakeJournalRepository
@@ -113,6 +116,7 @@ class GetJournalsUseCaseTest {
 ```
 
 ### Mocks
+
 Verify interactions using Mockk:
 
 ```kotlin
@@ -346,6 +350,7 @@ object TestData {
 ## Best Practices
 
 1. **One Assertion Per Test**: When possible, keeps tests focused
+
    ```kotlin
    // Good
    @Test
@@ -362,6 +367,7 @@ object TestData {
    ```
 
 2. **Meaningful Test Names**: Describe scenario and expected behavior
+
    ```kotlin
    // Good
    fun givenEmptyJournal_whenFetching_thenReturnsEmpty()
@@ -373,6 +379,7 @@ object TestData {
    ```
 
 3. **Use Test Fixtures**: Share common setup
+
    ```kotlin
    abstract class UseCaseTest {
        protected val repository = FakeRepository()
@@ -383,6 +390,7 @@ object TestData {
    ```
 
 4. **Keep Tests Independent**: No test should depend on another
+
    ```kotlin
    // Good - each test can run independently
    @Test
@@ -412,12 +420,14 @@ object TestData {
 ## Coverage Goals
 
 Target coverage by layer:
+
 - **Domain (Use Cases)**: 80%+
 - **Data (Repositories)**: 70%+
 - **UI (ViewModels)**: 60%+
 - **Utilities**: 90%+
 
 Check coverage with:
+
 ```bash
 ./gradlew koverHtmlReport
 open build/reports/kover/html/index.html

@@ -144,7 +144,12 @@ val spaceSyncModule =
         }
         single<SpaceKind<*>>(named("locationSamplesSpaceKind")) {
             val sessions = get<SessionStorage>()
-            locationSamplesSpaceKind(get(), get(), ownerId = { sessions.getSession()?.accountId }, deviceId = historyDeviceId())
+            locationSamplesSpaceKind(
+                get(),
+                get(),
+                ownerId = { sessions.getSession()?.accountId },
+                deviceId = historyDeviceId(),
+            )
         }
         single<SpaceKind<*>>(named("noteSpaceKind")) {
             noteSpaceKind(
@@ -161,7 +166,8 @@ val spaceSyncModule =
             SpaceTransportGate(
                 enabledInThisBuild = { flags.isEnabled(FeatureFlag.PERSONAL_SPACE) },
                 serverOffersPersonalSpace = {
-                    config.getCurrentServerDescriptor()?.hasProtocolFeature(ServerProtocolFeature.PERSONAL_SPACE_V1) == true
+                    config.getCurrentServerDescriptor()?.hasProtocolFeature(ServerProtocolFeature.PERSONAL_SPACE_V1) ==
+                        true
                 },
                 storageMode = get<ServerAccountStorageMode>()::currentMode,
             )
@@ -182,7 +188,10 @@ val spaceSyncModule =
                     flags.isEnabled(FeatureFlag.PERSONAL_SPACE_MIGRATION) && flags.isEnabled(FeatureFlag.PERSONAL_SPACE)
                 },
                 serverOffersMove = {
-                    config.getCurrentServerDescriptor()?.hasProtocolFeature(ServerProtocolFeature.PERSONAL_SPACE_MIGRATION_V1) == true
+                    config.getCurrentServerDescriptor()?.hasProtocolFeature(
+                        ServerProtocolFeature.PERSONAL_SPACE_MIGRATION_V1,
+                    ) ==
+                        true
                 },
                 spaceMedia = get<SpaceMediaDataSource>(),
                 liveMomentIds = { moments.liveIds().map { it.toString() } },
@@ -316,7 +325,14 @@ val cloudModule =
         single { MediaPayloadKeyProvider(get(), get(), get(), get()) }
         single<MediaPayloadCrypto> { StoredMediaPayloadCrypto(get()) }
         includes(spaceSyncModule)
-        single { SpaceMediaDataSource(get(), get(), spaceLocation(get(), get<SpaceSyncDependencies>().accountDid), intents = get()) }
+        single {
+            SpaceMediaDataSource(
+                get(),
+                get(),
+                spaceLocation(get(), get<SpaceSyncDependencies>().accountDid),
+                intents = get(),
+            )
+        }
         single {
             val sessions = get<SessionStorage>()
             app.logdate.client.sync.metadata.MediaUploadIntentStore(get(SyncRecords)) {

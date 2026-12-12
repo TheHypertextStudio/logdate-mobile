@@ -134,7 +134,8 @@ class WatchCompanionPageTest {
                 }
             }
             onNodeWithText("LogDate on your wrist").assertExists()
-            onNodeWithText("Record voice notes, mark moments, and replay memories on a Wear OS watch", substring = true).assertExists()
+            onNodeWithText("Record voice notes, mark moments, and replay memories on a Wear OS watch", substring = true)
+                .assertExists()
             onNodeWithText("Set up watch").assertExists()
             onNodeWithText("Set up watch").assertIsEnabled()
             val art = onNodeWithTag("watch_setup_art").fetchSemanticsNode().boundsInRoot
@@ -285,8 +286,14 @@ class WatchCompanionPageTest {
             val title = onNodeWithText("Watch").fetchSemanticsNode().boundsInRoot
             val leadingSection = onNodeWithText("Connection").fetchSemanticsNode().boundsInRoot
             saveScreenshot(onRoot().captureToImage(), "watch-companion-page-tablet.png")
-            assertTrue(settings.left > watch.right, "Watch identity $watch and settings $settings should occupy separate panes")
-            assertTrue(abs(title.left - leadingSection.left) <= 1f, "Settings title $title should align with content $leadingSection")
+            assertTrue(
+                settings.left > watch.right,
+                "Watch identity $watch and settings $settings should occupy separate panes",
+            )
+            assertTrue(
+                abs(title.left - leadingSection.left) <= 1f,
+                "Settings title $title should align with content $leadingSection",
+            )
         }
 
     @Test fun `wide companion renders cleanly with onLibrary`() =
@@ -372,7 +379,9 @@ class WatchCompanionPageTest {
             setContent {
                 LogDateTheme(dynamicColor = false) {
                     WatchCompanionPage(
-                        status = WatchStatus.Unknown("Pixel Watch 3", "watch-a", knownInstalled = false, availableWatches = watches),
+                        status =
+                            WatchStatus
+                                .Unknown("Pixel Watch 3", "watch-a", knownInstalled = false, availableWatches = watches),
                         requestFailure = null,
                         onBack = {},
                         onAssociate = {},
@@ -413,7 +422,9 @@ class WatchCompanionPageTest {
             setContent {
                 LogDateTheme(dynamicColor = false) {
                     WatchCompanionPage(
-                        status = WatchStatus.Unknown("Watch 1", "watch-1", knownInstalled = false, availableWatches = watches),
+                        status =
+                            WatchStatus
+                                .Unknown("Watch 1", "watch-1", knownInstalled = false, availableWatches = watches),
                         requestFailure = null,
                         onBack = {},
                         onAssociate = {},
@@ -492,7 +503,14 @@ class WatchCompanionPageTest {
             setContent {
                 LogDateTheme(dynamicColor = false) {
                     WatchCompanionPage(
-                        status = WatchStatus.Unknown("Google Pixel Watch", "old-watch", nearby = false, availableWatches = listOf(farAway)),
+                        status =
+                            WatchStatus
+                                .Unknown(
+                                    "Google Pixel Watch",
+                                    "old-watch",
+                                    nearby = false,
+                                    availableWatches = listOf(farAway),
+                                ),
                         requestFailure = null,
                         onBack = {},
                         onAssociate = {},
@@ -589,7 +607,12 @@ class WatchCompanionPageTest {
             setContent {
                 LogDateTheme(dynamicColor = false) {
                     WatchCompanionPage(
-                        status = WatchStatus.SettingUp(WatchSetupStep.Linking("Pixel Watch 4", WatchLinkProblem.RETRYING), "watch-a"),
+                        status =
+                            WatchStatus
+                                .SettingUp(
+                                    WatchSetupStep.Linking("Pixel Watch 4", WatchLinkProblem.RETRYING),
+                                    "watch-a",
+                                ),
                         requestFailure = null,
                         onBack = {},
                         onAssociate = { retries++ },
@@ -627,7 +650,9 @@ class WatchCompanionPageTest {
             setContent {
                 LogDateTheme(dynamicColor = false) {
                     WatchCompanionPage(
-                        status = WatchStatus.Ready("Pixel Watch 4", nearby = true, nodeId = "watch-a", availableWatches = watches),
+                        status =
+                            WatchStatus
+                                .Ready("Pixel Watch 4", nearby = true, nodeId = "watch-a", availableWatches = watches),
                         requestFailure = null,
                         onBack = { backs++ },
                         onAssociate = {},
@@ -669,7 +694,8 @@ class WatchCompanionPageTest {
                     DiscoveredWatch("watch-a", "Pixel Watch 4", isNearby = true, appInstalled = true),
                     DiscoveredWatch("watch-b", "Galaxy Watch 7", isNearby = true, appInstalled = false),
                 )
-            val linked = WatchStatus.Ready("Pixel Watch 4", nearby = true, nodeId = "watch-a", availableWatches = watches)
+            val linked =
+                WatchStatus.Ready("Pixel Watch 4", nearby = true, nodeId = "watch-a", availableWatches = watches)
             var status by mutableStateOf<WatchStatus>(linked)
             var backs = 0
             setContent {
@@ -795,7 +821,9 @@ class WatchCompanionPageTest {
     @Test
     fun `setup progression captures pairing, confirmation, linking, and celebratory completion before companion settings`() =
         runDesktopComposeUiTest(width = 411, height = 891) {
-            var status by mutableStateOf<WatchStatus>(WatchStatus.SettingUp(WatchSetupStep.PairWithPhone("Pixel Watch")))
+            var status by mutableStateOf<WatchStatus>(
+                WatchStatus.SettingUp(WatchSetupStep.PairWithPhone("Pixel Watch")),
+            )
             setContent {
                 LogDateTheme(dynamicColor = false) {
                     WatchCompanionPage(
@@ -1079,7 +1107,10 @@ class WatchCompanionPageTest {
                 }
                 secondary?.let { label ->
                     val button = onNodeWithText(label).fetchSemanticsNode().boundsInRoot
-                    assertTrue(secondarySlot.contains(button.center), "$step: \"$label\" belongs in the other action slot")
+                    assertTrue(
+                        secondarySlot.contains(button.center),
+                        "$step: \"$label\" belongs in the other action slot",
+                    )
                 }
                 slots += step to (primarySlot.top to secondarySlot.top)
             }
@@ -1089,7 +1120,8 @@ class WatchCompanionPageTest {
             record("install", primary = "Install on watch", secondary = null)
             onNodeWithText("Install on watch").performClick()
             record("install sent", primary = null, secondary = "Send install prompt again")
-            status = WatchStatus.SettingUp(WatchSetupStep.Linking("Pixel Watch 4"), "watch-a", availableWatches = watches)
+            status =
+                WatchStatus.SettingUp(WatchSetupStep.Linking("Pixel Watch 4"), "watch-a", availableWatches = watches)
             record("connecting", primary = null, secondary = null)
             mainClock.advanceTimeBy(WATCH_LINK_DEADLINE_MS + 1_000)
             record("can't connect", primary = "Try again", secondary = "Troubleshoot connection")
@@ -1097,7 +1129,12 @@ class WatchCompanionPageTest {
             val (firstStep, firstSlots) = slots.first()
             slots.drop(1).forEach { (step, stepSlots) ->
                 assertEquals(firstSlots.first, stepSlots.first, 0.5f, "main action moved between $firstStep and $step")
-                assertEquals(firstSlots.second, stepSlots.second, 0.5f, "other action moved between $firstStep and $step")
+                assertEquals(
+                    firstSlots.second,
+                    stepSlots.second,
+                    0.5f,
+                    "other action moved between $firstStep and $step",
+                )
             }
         }
 
@@ -1155,7 +1192,8 @@ class WatchCompanionPageTest {
             waitForIdle()
             onNodeWithText("Install on watch").performClick()
             waitForIdle()
-            status = WatchStatus.SettingUp(WatchSetupStep.Linking("Pixel Watch 5"), "watch-a", availableWatches = watches)
+            status =
+                WatchStatus.SettingUp(WatchSetupStep.Linking("Pixel Watch 5"), "watch-a", availableWatches = watches)
             waitForIdle()
             assertEquals(0.80f, progressFraction(), 0.01f)
 

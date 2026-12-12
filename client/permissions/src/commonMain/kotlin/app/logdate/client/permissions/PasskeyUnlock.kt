@@ -13,7 +13,8 @@ class PasskeyAuthenticationResult(
 )
 
 internal object PasskeyUnlockInput {
-    val first: String = Base64.UrlSafe.encode("studio.hypertext.logdate:account-key-envelope:v1".encodeToByteArray()).trimEnd('=')
+    val first: String =
+        Base64.UrlSafe.encode("studio.hypertext.logdate:account-key-envelope:v1".encodeToByteArray()).trimEnd('=')
 }
 
 internal fun parsePasskeyAuthenticationResult(credentialJson: String): PasskeyAuthenticationResult {
@@ -32,7 +33,9 @@ internal fun parsePasskeyAuthenticationResult(credentialJson: String): PasskeyAu
         encoded?.let {
             require(it.matches(Regex("[A-Za-z0-9_-]{43}"))) { "Invalid local passkey unlock output" }
             Base64.UrlSafe.decode("$it=").also { bytes ->
-                require(bytes.size == 32 && Base64.UrlSafe.encode(bytes).trimEnd('=') == it) { "Invalid local passkey unlock output" }
+                require(bytes.size == 32 && Base64.UrlSafe.encode(bytes).trimEnd('=') == it) {
+                    "Invalid local passkey unlock output"
+                }
             }
         }
     val assertion = JsonObject(credential.filterKeys { it != "clientExtensionResults" })

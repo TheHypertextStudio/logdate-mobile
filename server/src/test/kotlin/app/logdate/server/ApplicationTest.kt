@@ -151,7 +151,10 @@ class ApplicationTest {
             client.get("/.well-known/oauth-authorization-server").apply {
                 assertEquals(HttpStatusCode.OK, status)
                 val payload = json.parseToJsonElement(bodyAsText()).jsonObject
-                assertEquals("https://logdate.app/oauth/authorize", payload["authorization_endpoint"]?.jsonPrimitive?.content)
+                assertEquals(
+                    "https://logdate.app/oauth/authorize",
+                    payload["authorization_endpoint"]?.jsonPrimitive?.content,
+                )
             }
 
             client.get("/oauth/jwks").apply {
@@ -230,7 +233,10 @@ class ApplicationTest {
                 assertTrue(responseBody.contains("LogDate Cloud API Reference"))
                 assertTrue(responseBody.contains("/openapi.json"))
                 assertTrue(responseBody.contains("bearerAuth"), "bearer auth should be preselected in the Try-it panel")
-                assertTrue(Regex("\"telemetry\"\\s*:\\s*false").containsMatchIn(responseBody), "Scalar telemetry must stay off")
+                assertTrue(
+                    Regex("\"telemetry\"\\s*:\\s*false").containsMatchIn(responseBody),
+                    "Scalar telemetry must stay off",
+                )
                 assertTrue(responseBody.contains("/favicon.svg"))
             }
             client.get("/favicon.svg").apply {
@@ -263,8 +269,14 @@ class ApplicationTest {
                         if (method !in setOf("get", "head", "post", "put", "patch", "delete")) return@operation
                         val operation = value.jsonObject
                         val label = "$method $path"
-                        assertTrue(operation["summary"]?.jsonPrimitive?.content?.isNotBlank() == true, "$label needs summary")
-                        assertTrue(operation["description"]?.jsonPrimitive?.content?.isNotBlank() == true, "$label needs description")
+                        assertTrue(
+                            operation["summary"]?.jsonPrimitive?.content?.isNotBlank() == true,
+                            "$label needs summary",
+                        )
+                        assertTrue(
+                            operation["description"]?.jsonPrimitive?.content?.isNotBlank() == true,
+                            "$label needs description",
+                        )
                         assertTrue(operation["tags"]?.jsonArray?.isNotEmpty() == true, "$label needs tags")
                         assertTrue(operation["responses"]?.jsonObject?.isNotEmpty() == true, "$label needs responses")
                         val id = assertNotNull(operation["operationId"]?.jsonPrimitive?.content)
@@ -285,7 +297,9 @@ class ApplicationTest {
 
     private fun Application.healthProbe(token: String) {
         installJsonSerialization()
-        routing { serverMetaRoutes(isDatabaseAvailable = true, healthInternalToken = token, releaseVersion = HEALTH_RELEASE) }
+        routing {
+            serverMetaRoutes(isDatabaseAvailable = true, healthInternalToken = token, releaseVersion = HEALTH_RELEASE)
+        }
     }
 
     companion object {

@@ -43,7 +43,8 @@ fun CameraCaptureEntryPreview(
     placeSaved: Boolean = true,
 ) {
     val recording = state is CameraCapturePreviewState.LiveCapture && state.isRecording
-    val camera = remember(recording) { CameraBlockUiState(pendingFilePath = if (recording) "preview://clip.mp4" else null) }
+    val camera =
+        remember(recording) { CameraBlockUiState(pendingFilePath = if (recording) "preview://clip.mp4" else null) }
     val memories = remember(memoryPhotoUri) { memoryPhotoUri?.let(::previewMemories).orEmpty() }
     val overview = remember { EntryPageOverviewState(false) }
     val clock = remember { FixedClock(PreviewNow) }
@@ -65,14 +66,26 @@ fun CameraCaptureEntryPreview(
 
 private fun previewMemories(photoUri: String) =
     listOf(
-        ImageBlockUiState(id = Uuid.parse("00000000-0000-0000-0000-0000000000a1"), timestamp = PreviewNow, uri = photoUri),
-        TextBlockUiState(id = Uuid.parse("00000000-0000-0000-0000-0000000000a2"), timestamp = PreviewNow, content = "Lunch by the water"),
+        ImageBlockUiState(
+            id = Uuid.parse("00000000-0000-0000-0000-0000000000a1"),
+            timestamp = PreviewNow,
+            uri = photoUri,
+        ),
+        TextBlockUiState(
+            id = Uuid.parse("00000000-0000-0000-0000-0000000000a2"),
+            timestamp = PreviewNow,
+            content = "Lunch by the water",
+        ),
         AudioBlockUiState(
             id = Uuid.parse("00000000-0000-0000-0000-0000000000a3"),
             timestamp = PreviewNow,
             captureState = AudioCaptureState.Ready("preview://voice.m4a", 14_000),
         ),
-        CameraBlockUiState(id = Uuid.parse("00000000-0000-0000-0000-0000000000a4"), timestamp = PreviewNow, uri = photoUri),
+        CameraBlockUiState(
+            id = Uuid.parse("00000000-0000-0000-0000-0000000000a4"),
+            timestamp = PreviewNow,
+            uri = photoUri,
+        ),
     )
 
 private class FixedClock(

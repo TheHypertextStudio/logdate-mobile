@@ -38,7 +38,12 @@ class SyncPassLoopTest {
     @Test
     fun `passes repeat while each one makes progress and more work is due`() =
         runTest {
-            val passes = listOf(pass(uploaded = 2, hasMorePending = true), pass(uploaded = 1, hasMorePending = true), pass(uploaded = 1))
+            val passes =
+                listOf(
+                    pass(uploaded = 2, hasMorePending = true),
+                    pass(uploaded = 1, hasMorePending = true),
+                    pass(uploaded = 1),
+                )
 
             assertEquals(3, countPasses(passes))
         }

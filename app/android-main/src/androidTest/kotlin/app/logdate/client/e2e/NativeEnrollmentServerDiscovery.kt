@@ -18,7 +18,11 @@ internal suspend fun <T> awaitNativeEnrollmentServer(
                 val failure = result.exceptionOrNull()
                 if (failure != null) {
                     lastFailure = failure
-                    if (failure !is ServerDiscoveryException || failure.kind == DiscoveryFailure.UNREADABLE) throw failure
+                    if (failure !is ServerDiscoveryException ||
+                        failure.kind == DiscoveryFailure.UNREADABLE
+                    ) {
+                        throw failure
+                    }
                 }
                 result.takeIf { it.isSuccess }
             }.getOrThrow()
@@ -32,8 +36,10 @@ internal suspend fun <T> awaitNativeEnrollmentServer(
                 .mapNotNull { it.message?.take(2048) }
                 .joinToString(" ")
         val reason =
-            Regex("ECONNREFUSED|ENETUNREACH|EHOSTUNREACH|ETIMEDOUT|ECONNRESET|CLEARTEXT|HTTP [0-9]{3}", RegexOption.IGNORE_CASE)
-                .findAll(evidence)
+            Regex(
+                "ECONNREFUSED|ENETUNREACH|EHOSTUNREACH|ETIMEDOUT|ECONNRESET|CLEARTEXT|HTTP [0-9]{3}",
+                RegexOption.IGNORE_CASE,
+            ).findAll(evidence)
                 .take(8)
                 .joinToString(",") { it.value.uppercase() }
                 .ifEmpty { "unclassified" }

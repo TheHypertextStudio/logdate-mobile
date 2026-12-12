@@ -90,7 +90,11 @@ class PostgreSQLAccountRepository(
                 updateExistingAccount(account, existingAccount)
             } else {
                 account.requireValidNewIdentity()
-                if (account.did != null && !connection.identityClaimAvailable(account.did)) throw AccountIdentityClaimConflictException()
+                if (account.did != null &&
+                    !connection.identityClaimAvailable(account.did)
+                ) {
+                    throw AccountIdentityClaimConflictException()
+                }
                 AccountsTable.insert {
                     it[id] = account.id.toJavaUUID()
                     it[username] = account.username
@@ -180,7 +184,9 @@ class PostgreSQLAccountRepository(
         expected: AccountStorageMode,
         new: AccountStorageMode,
     ): Boolean {
-        require(new != AccountStorageMode.UNRECOGNIZED) { "An account can't be moved to a storage mode this server doesn't know" }
+        require(new != AccountStorageMode.UNRECOGNIZED) {
+            "An account can't be moved to a storage mode this server doesn't know"
+        }
         if (expected == AccountStorageMode.UNRECOGNIZED) return false
         return transaction {
             val hostedKind = AccountsTable.identityKind eq AccountIdentityKind.HOSTED.wireValue
@@ -327,7 +333,10 @@ class PostgreSQLAccountRepository(
                 .where {
                     (AccountsTable.isActive eq true) and
                         (AccountsTable.identityKind eq AccountIdentityKind.HOSTED.wireValue) and
-                        (AccountsTable.handle.isNull() or AccountsTable.did.isNull() or AccountsTable.signingKeyPublic.isNull())
+                        (
+                            AccountsTable.handle.isNull() or AccountsTable.did.isNull() or
+                                AccountsTable.signingKeyPublic.isNull()
+                        )
                 }.orderBy(AccountsTable.createdAt, SortOrder.DESC)
                 .map { it.toAccount() }
         }
@@ -395,7 +404,11 @@ class PostgreSQLAccountRepository(
             val id = expected.id.toJavaUUID()
             lockAccountDidClaims(expected.did, updated.did)
             if (accountIdentityWriteOutcome(expected) != IdentityFenceOutcome.ALLOWED) return@transaction null
-            if (updated.did != null && !accountWriteConnection().identityClaimAvailable(updated.did, id)) return@transaction null
+            if (updated.did != null &&
+                !accountWriteConnection().identityClaimAvailable(updated.did, id)
+            ) {
+                return@transaction null
+            }
             val changed =
                 AccountsTable.update({
                     (AccountsTable.id eq id) and
@@ -425,7 +438,9 @@ class PostgreSQLAccountRepository(
     private fun Column<String?>.matches(value: String?): Op<Boolean> = if (value == null) isNull() else (this eq value)
 
     private fun Account.newAccountStorageMode(): String {
-        require(storageMode != AccountStorageMode.UNRECOGNIZED) { "A new account needs a storage mode this server knows" }
+        require(storageMode != AccountStorageMode.UNRECOGNIZED) {
+            "A new account needs a storage mode this server knows"
+        }
         return storageMode.wireValue
     }
 

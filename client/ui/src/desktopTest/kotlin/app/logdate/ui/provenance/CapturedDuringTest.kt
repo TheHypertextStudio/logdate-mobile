@@ -24,7 +24,9 @@ class CapturedDuringTest {
             setContent {
                 Activity(
                     visible = true,
-                ) { CaptureTimeLabel(text = "3:42 PM", capturedOnWatch = false, capturedDuring = CaptureActivity.MOVING) }
+                ) {
+                    CaptureTimeLabel(text = "3:42 PM", capturedOnWatch = false, capturedDuring = CaptureActivity.MOVING)
+                }
             }
 
             onNodeWithText("3:42 PM · While moving").assertExists()
@@ -36,7 +38,11 @@ class CapturedDuringTest {
             setContent {
                 Activity(visible = true) {
                     CompositionLocalProvider(LocalWatchProvenanceVisible provides true) {
-                        CaptureTimeLabel(text = "8:05 AM", capturedOnWatch = true, capturedDuring = CaptureActivity.IN_VEHICLE)
+                        CaptureTimeLabel(
+                            text = "8:05 AM",
+                            capturedOnWatch = true,
+                            capturedDuring = CaptureActivity.IN_VEHICLE,
+                        )
                     }
                 }
             }
@@ -51,7 +57,9 @@ class CapturedDuringTest {
             setContent {
                 Activity(
                     visible = false,
-                ) { CaptureTimeLabel(text = "3:42 PM", capturedOnWatch = false, capturedDuring = CaptureActivity.MOVING) }
+                ) {
+                    CaptureTimeLabel(text = "3:42 PM", capturedOnWatch = false, capturedDuring = CaptureActivity.MOVING)
+                }
             }
 
             onNodeWithText("3:42 PM").assertExists()

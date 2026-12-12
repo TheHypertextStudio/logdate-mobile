@@ -30,7 +30,10 @@ class IosMediaDirectoriesTest {
 
     @Test
     fun `library is the media folder in Documents`() {
-        assertEquals("${systemDirectory(NSDocumentDirectory)}/media", IosMediaDirectories().directory(MediaCollection.Library))
+        assertEquals(
+            "${systemDirectory(NSDocumentDirectory)}/media",
+            IosMediaDirectories().directory(MediaCollection.Library),
+        )
     }
 
     @Test
@@ -58,7 +61,12 @@ class IosMediaDirectoriesTest {
             val resolver = MediaFileResolver(IosMediaDirectories())
             val saved =
                 IosMediaManager().saveMedia(
-                    MediaPayload(fileName = "IMG 0001.jpg", mimeType = "image/jpeg", sizeBytes = 3, data = byteArrayOf(1, 2, 3)),
+                    MediaPayload(
+                        fileName = "IMG 0001.jpg",
+                        mimeType = "image/jpeg",
+                        sizeBytes = 3,
+                        data = byteArrayOf(1, 2, 3),
+                    ),
                 )
             val path = requireNotNull(resolver.filePath(saved))
             try {
@@ -104,13 +112,17 @@ class IosMediaDirectoriesTest {
         val resolver = MediaFileResolver(real)
         val library = real.directory(MediaCollection.Library)
         val name = "container-move-test IMG 0002.jpg"
-        NSFileManager.defaultManager.createDirectoryAtPath(library, withIntermediateDirectories = true, attributes = null, error = null)
+        NSFileManager.defaultManager
+            .createDirectoryAtPath(library, withIntermediateDirectories = true, attributes = null, error = null)
         NSFileManager.defaultManager.createFileAtPath("$library/$name", contents = null, attributes = null)
         val relativeToHome = "$library/$name".removePrefix("${real.canonicalPath(NSHomeDirectory())}/")
         val stale = "file:///var/mobile/Containers/Data/Application/9F8E7D6C-OLD/${relativeToHome.replace(" ", "%20")}"
         try {
             assertEquals("$library/$name", resolver.filePath(stale))
-            assertEquals("logdate-media://library/container-move-test%20IMG%200002.jpg", resolver.storedReference(stale))
+            assertEquals(
+                "logdate-media://library/container-move-test%20IMG%200002.jpg",
+                resolver.storedReference(stale),
+            )
         } finally {
             NSFileManager.defaultManager.removeItemAtPath("$library/$name", error = null)
         }

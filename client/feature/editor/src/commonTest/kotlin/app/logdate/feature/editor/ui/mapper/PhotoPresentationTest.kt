@@ -13,7 +13,8 @@ import kotlin.test.assertNotEquals
 class PhotoPresentationTest {
     @Test
     fun `photo style survives saving and reopening with its caption`() {
-        val photo = ImageBlockUiState(uri = "photo.jpg", caption = "Our campsite", presentation = PhotoPresentation.Framed)
+        val photo =
+            ImageBlockUiState(uri = "photo.jpg", caption = "Our campsite", presentation = PhotoPresentation.Framed)
         val restored = photo.toJournalNote()!!.toDomainBlock() as ImageBlockUiState
         assertEquals(photo.presentation, restored.presentation)
         assertEquals(photo.caption, restored.caption)
@@ -32,8 +33,14 @@ class PhotoPresentationTest {
     fun `serialized drafts preserve framing and old drafts default to edge to edge`() {
         val photo = ImageBlockUiState(uri = "photo.jpg", presentation = PhotoPresentation.Framed).toJournalNote()!!
         val json = Json.encodeToString<JournalNote>(photo)
-        assertEquals(PhotoPresentation.Framed, (Json.decodeFromString<JournalNote>(json) as JournalNote.Image).presentation)
+        assertEquals(
+            PhotoPresentation.Framed,
+            (Json.decodeFromString<JournalNote>(json) as JournalNote.Image).presentation,
+        )
         val legacy = json.replace(",\"presentation\":\"Framed\"", "")
-        assertEquals(PhotoPresentation.EdgeToEdge, (Json.decodeFromString<JournalNote>(legacy) as JournalNote.Image).presentation)
+        assertEquals(
+            PhotoPresentation.EdgeToEdge,
+            (Json.decodeFromString<JournalNote>(legacy) as JournalNote.Image).presentation,
+        )
     }
 }

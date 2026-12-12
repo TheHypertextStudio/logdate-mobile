@@ -74,7 +74,14 @@ object WatchStatusResolver {
             }
 
             is WatchConnectionState.Connected -> {
-                installed(connection.watchName, nearby = true, peer, windowDays, connection.nodeId, connection.availableWatches)
+                installed(
+                    connection.watchName,
+                    nearby = true,
+                    peer,
+                    windowDays,
+                    connection.nodeId,
+                    connection.availableWatches,
+                )
             }
 
             is WatchConnectionState.OutOfRange -> {
@@ -131,7 +138,9 @@ object WatchStatusResolver {
             watch,
             features,
             peer.relinkFailing,
-        )?.let { return WatchStatus.NeedsAttention(watchName = watchName, nearby = nearby, issue = it, nodeId = nodeId) }
+        )?.let {
+            return WatchStatus.NeedsAttention(watchName = watchName, nearby = nearby, issue = it, nodeId = nodeId)
+        }
         return WatchStatus.Ready(
             watchName = watchName,
             nearby = nearby,
@@ -174,7 +183,11 @@ object WatchStatusResolver {
         ) {
             return WatchIssue.SetUpAgain
         }
-        if (WearFeatures.RECEIPTS in features && watch.deadLetterCount > 0) return WatchIssue.CapturesNotSent(watch.deadLetterCount)
+        if (WearFeatures.RECEIPTS in features &&
+            watch.deadLetterCount > 0
+        ) {
+            return WatchIssue.CapturesNotSent(watch.deadLetterCount)
+        }
         return null
     }
 

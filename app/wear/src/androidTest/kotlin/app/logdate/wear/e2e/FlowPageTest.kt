@@ -49,8 +49,10 @@ class FlowPageTest {
 
     private val zone = TimeZone.currentSystemDefault()
     private val at = Instant.fromEpochMilliseconds(1_791_000_000_000)
-    private val voice = JournalNote.Audio(mediaRef = "v.m4a", durationMs = 42_000L, creationTimestamp = at, lastUpdated = at)
-    private val text = JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "Coffee before anyone else was up")
+    private val voice =
+        JournalNote.Audio(mediaRef = "v.m4a", durationMs = 42_000L, creationTimestamp = at, lastUpdated = at)
+    private val text =
+        JournalNote.Text(creationTimestamp = at, lastUpdated = at, content = "Coffee before anyone else was up")
 
     @Test
     fun a_voice_row_plays_inline_and_a_row_opens_its_moment() {
@@ -82,7 +84,9 @@ class FlowPageTest {
         showFlow(earlierCount = 3, FlowActions(onOpenArchive = { archiveOpens++ }))
 
         composeRule.onNodeWithTag(FlowTags.LIST).performRotaryScrollInput { rotateToScrollVertically(LONG_SCROLL) }
-        composeRule.waitUntil(TIMEOUT_MS) { composeRule.onAllNodesWithTag(FlowTags.EARLIER).fetchSemanticsNodes().isNotEmpty() }
+        composeRule.waitUntil(TIMEOUT_MS) {
+            composeRule.onAllNodesWithTag(FlowTags.EARLIER).fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag(FlowTags.EARLIER).performClick()
 
         assertEquals(1, archiveOpens)
@@ -101,7 +105,14 @@ class FlowPageTest {
     @Test
     fun the_on_this_day_card_opens_its_moment() {
         val opened = mutableListOf<JournalNote>()
-        val onThisDay = OnThisDay(LocalDate(2025, 10, 10), yearsAgo = 1, leadMoment = text, momentCount = 2, summary = "A day at the beach")
+        val onThisDay =
+            OnThisDay(
+                LocalDate(2025, 10, 10),
+                yearsAgo = 1,
+                leadMoment = text,
+                momentCount = 2,
+                summary = "A day at the beach",
+            )
         showCards(MemoryCards(onThisDay = onThisDay), onOpenMoment = { opened += it })
 
         composeRule.onNodeWithTag(MemoryCardTags.ON_THIS_DAY).performClick()
@@ -112,7 +123,10 @@ class FlowPageTest {
     @Test
     fun the_rewind_card_opens_its_moment() {
         val opened = mutableListOf<JournalNote>()
-        showCards(MemoryCards(rewind = WeeklyRewind("A week of quiet mornings", voice)), onOpenMoment = { opened += it })
+        showCards(
+            MemoryCards(rewind = WeeklyRewind("A week of quiet mornings", voice)),
+            onOpenMoment = { opened += it },
+        )
 
         composeRule.onNodeWithTag(MemoryCardTags.REWIND).performClick()
 
@@ -121,8 +135,18 @@ class FlowPageTest {
 
     @Test
     fun no_card_is_drawn_without_a_way_to_open_its_moment() {
-        val onThisDay = OnThisDay(LocalDate(2025, 10, 10), yearsAgo = 1, leadMoment = text, momentCount = 2, summary = "A day at the beach")
-        showCards(MemoryCards(onThisDay = onThisDay, rewind = WeeklyRewind("A week of quiet mornings", voice)), onOpenMoment = null)
+        val onThisDay =
+            OnThisDay(
+                LocalDate(2025, 10, 10),
+                yearsAgo = 1,
+                leadMoment = text,
+                momentCount = 2,
+                summary = "A day at the beach",
+            )
+        showCards(
+            MemoryCards(onThisDay = onThisDay, rewind = WeeklyRewind("A week of quiet mornings", voice)),
+            onOpenMoment = null,
+        )
 
         assertTrue(composeRule.onAllNodesWithTag(MemoryCardTags.ON_THIS_DAY).fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithTag(MemoryCardTags.REWIND).fetchSemanticsNodes().isEmpty())

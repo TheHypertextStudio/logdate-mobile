@@ -120,7 +120,10 @@ class AddNoteUseCaseTest {
 
             stamping(notes = listOf(plain, named))
 
-            assertEquals(listOf(CaptureActivity.MOVING, CaptureActivity.IN_VEHICLE), mockRepository.createdNotes.map { it.capturedDuring })
+            assertEquals(
+                listOf(CaptureActivity.MOVING, CaptureActivity.IN_VEHICLE),
+                mockRepository.createdNotes.map { it.capturedDuring },
+            )
         }
 
     @Test
@@ -345,7 +348,8 @@ class AddNoteUseCaseTest {
                     assertEquals(note.uid, mockRepository.createdNotes.single().uid)
                     links.add(evidence to noteId)
                 }
-            val visit = VisitMemoryContext("visit-evidence", null, null, 36.1, -115.1, Instant.parse("2026-09-28T16:00:00Z"))
+            val visit =
+                VisitMemoryContext("visit-evidence", null, null, 36.1, -115.1, Instant.parse("2026-09-28T16:00:00Z"))
             save(listOf(note), emptyList(), Uuid.random(), visit)
             assertEquals(listOf("visit-evidence" to note.uid.toString()), links)
             assertTrue(drafts.deleted)
@@ -364,8 +368,12 @@ class AddNoteUseCaseTest {
     fun `failed historical memory link keeps the draft available for retry`() =
         runTest {
             val drafts = VisitDraftRepository()
-            val save = SaveEntryUseCase(useCase, DeleteEntryDraftUseCase(drafts, mockRepository)) { _, _ -> error("storage unavailable") }
-            val visit = VisitMemoryContext("visit-evidence", null, null, 36.1, -115.1, Instant.parse("2026-09-28T16:00:00Z"))
+            val save =
+                SaveEntryUseCase(useCase, DeleteEntryDraftUseCase(drafts, mockRepository)) { _, _ ->
+                    error("storage unavailable")
+                }
+            val visit =
+                VisitMemoryContext("visit-evidence", null, null, 36.1, -115.1, Instant.parse("2026-09-28T16:00:00Z"))
             assertFailsWith<IllegalStateException> { save(listOf(createTestNote()), emptyList(), Uuid.random(), visit) }
             assertFalse(drafts.deleted)
         }
@@ -486,7 +494,10 @@ class AddNoteUseCaseTest {
             assertEquals(listOf<JournalNote>(testNote), mockRepository.createdNotes.toList())
             assertEquals(listOf(Pair(testNote.uid, normalJournalId)), mockErrorContentRepo.addedLinks)
             assertEquals(listOf(testNote.uid to errorJournalId), failure.failedLinks.map { it.noteId to it.journalId })
-            assertEquals("Simulated error associating content ${testNote.uid} with journal $errorJournalId", failure.cause?.message)
+            assertEquals(
+                "Simulated error associating content ${testNote.uid} with journal $errorJournalId",
+                failure.cause?.message,
+            )
         }
 
     @Test
@@ -545,7 +556,8 @@ class AddNoteUseCaseTest {
 
         override suspend fun removeContentFromAllJournals(contentId: Uuid) = Unit
 
-        override fun observeJournalsForContents(contentIds: Set<Uuid>): Flow<Map<Uuid, List<Journal>>> = flowOf(emptyMap())
+        override fun observeJournalsForContents(contentIds: Set<Uuid>): Flow<Map<Uuid, List<Journal>>> =
+            flowOf(emptyMap())
     }
 
     private class MockErrorJournalContentRepository(
@@ -590,7 +602,8 @@ class AddNoteUseCaseTest {
 
         override suspend fun removeContentFromAllJournals(contentId: Uuid) = Unit
 
-        override fun observeJournalsForContents(contentIds: Set<Uuid>): Flow<Map<Uuid, List<Journal>>> = flowOf(emptyMap())
+        override fun observeJournalsForContents(contentIds: Set<Uuid>): Flow<Map<Uuid, List<Journal>>> =
+            flowOf(emptyMap())
     }
 
     private class MockLogLocationUseCase {

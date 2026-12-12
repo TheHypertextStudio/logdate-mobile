@@ -69,7 +69,8 @@ abstract class XrpcRouteTestSupport {
         val oauthKeyService = OAuthKeyService()
         val oauthNonceService = OAuthNonceService()
         val oauthDpopVerifier = OAuthDpopVerifier()
-        val oauthAccessTokenService = OAuthAccessTokenService(OAuthConfig(issuer = "https://logdate.app"), oauthKeyService)
+        val oauthAccessTokenService =
+            OAuthAccessTokenService(OAuthConfig(issuer = "https://logdate.app"), oauthKeyService)
 
         application {
             install(ContentNegotiation) {

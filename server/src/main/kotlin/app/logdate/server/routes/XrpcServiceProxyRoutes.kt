@@ -61,14 +61,20 @@ private suspend fun ApplicationCall.forwardServiceRequest(
     val references = request.headers.getAll("atproto-proxy")
     val reference = references?.singleOrNull() ?: defaultService(method)
     if (references != null && references.size != 1) {
-        return respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", "Provide one service DID and fragment."))
+        return respond(
+            HttpStatusCode.BadRequest,
+            PdsErrorResponse("InvalidRequest", "Provide one service DID and fragment."),
+        )
     }
     if (reference == null || Nsid.parse(method).isFailure) {
         return respond(HttpStatusCode.NotFound, PdsErrorResponse("MethodNotFound", "This method is unavailable."))
     }
     val principal = authenticate() ?: return
     if (method in LOCAL_PREFERENCES || !principal.mayUseServiceMethod(method)) {
-        return respond(HttpStatusCode.Forbidden, PdsErrorResponse("Forbidden", "This method is outside the session grant."))
+        return respond(
+            HttpStatusCode.Forbidden,
+            PdsErrorResponse("Forbidden", "This method is outside the session grant."),
+        )
     }
     val result =
         try {

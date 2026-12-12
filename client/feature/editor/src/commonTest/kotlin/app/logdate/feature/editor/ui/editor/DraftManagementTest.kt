@@ -504,7 +504,10 @@ class DraftManagementTest {
 
             val finalState = viewModel.editorState.value
             assertNull(finalState.errorMessage)
-            assertTrue(finalState.shouldExit, "A suggestion arriving mid-save must not hold an entry that was already saved")
+            assertTrue(
+                finalState.shouldExit,
+                "A suggestion arriving mid-save must not hold an entry that was already saved",
+            )
             val published = journalNotesRepository.allNotesObserved.first().single() as JournalNote.Text
             assertEquals("Saved before journals loaded", published.content)
         }

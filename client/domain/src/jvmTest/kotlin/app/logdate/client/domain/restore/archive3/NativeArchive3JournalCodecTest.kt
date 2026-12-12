@@ -29,8 +29,14 @@ class NativeArchive3JournalCodecTest {
         val decoded = NativeArchive3JournalCodec.decode(fixture)
         assertEquals(7, decoded.size)
         assertEquals(source, Json.parseToJsonElement(NativeArchive3JournalCodec.encode(decoded)))
-        assertEquals(Long.MIN_VALUE, decoded.single { it.nativeCreatedAtMilliseconds == Long.MIN_VALUE }.nativeCreatedAtMilliseconds)
-        assertEquals(Long.MAX_VALUE, decoded.single { it.nativeCreatedAtMilliseconds == Long.MAX_VALUE }.nativeCreatedAtMilliseconds)
+        assertEquals(
+            Long.MIN_VALUE,
+            decoded.single { it.nativeCreatedAtMilliseconds == Long.MIN_VALUE }.nativeCreatedAtMilliseconds,
+        )
+        assertEquals(
+            Long.MAX_VALUE,
+            decoded.single { it.nativeCreatedAtMilliseconds == Long.MAX_VALUE }.nativeCreatedAtMilliseconds,
+        )
     }
 
     @Test
@@ -72,7 +78,9 @@ class NativeArchive3JournalCodecTest {
     @Test
     fun `required nullable source fields cannot disappear`() {
         for (field in listOf("description", "favorite", "createdAt", "updatedAt")) {
-            assertFailsWith<IllegalArgumentException>(field) { NativeArchive3JournalCodec.decode(document(JsonObject(first - field))) }
+            assertFailsWith<IllegalArgumentException>(field) {
+                NativeArchive3JournalCodec.decode(document(JsonObject(first - field)))
+            }
         }
     }
 
@@ -93,7 +101,10 @@ class NativeArchive3JournalCodecTest {
         val input = document(changed("createdAt", JsonPrimitive(raw)))
         val decoded = NativeArchive3JournalCodec.decode(input)
         assertEquals(raw, decoded.single().createdAt)
-        assertEquals(Json.parseToJsonElement(input), Json.parseToJsonElement(NativeArchive3JournalCodec.encode(decoded)))
+        assertEquals(
+            Json.parseToJsonElement(input),
+            Json.parseToJsonElement(NativeArchive3JournalCodec.encode(decoded)),
+        )
     }
 
     @Test
@@ -114,15 +125,24 @@ class NativeArchive3JournalCodecTest {
     @Test
     fun `known RFC3339 maximum offsets remain representable without normalization`() {
         val raw = "0000-02-29T00:00:00.000000001+23:59"
-        assertEquals(raw, NativeArchive3JournalCodec.decode(document(changed("createdAt", JsonPrimitive(raw)))).single().createdAt)
+        assertEquals(
+            raw,
+            NativeArchive3JournalCodec.decode(document(changed("createdAt", JsonPrimitive(raw)))).single().createdAt,
+        )
     }
 
     @Test
     fun `unknown fields duplicate keys and duplicate identities are refused`() {
-        assertFailsWith<IllegalArgumentException> { NativeArchive3JournalCodec.decode(document(changed("future", JsonPrimitive(true)))) }
-        assertFailsWith<IllegalArgumentException> { NativeArchive3JournalCodec.decode("""{"journals":[],"journals":[]}""") }
+        assertFailsWith<IllegalArgumentException> {
+            NativeArchive3JournalCodec.decode(document(changed("future", JsonPrimitive(true))))
+        }
+        assertFailsWith<IllegalArgumentException> {
+            NativeArchive3JournalCodec.decode("""{"journals":[],"journals":[]}""")
+        }
         assertFailsWith<IllegalArgumentException> { NativeArchive3JournalCodec.decode(document(first, first)) }
-        assertFailsWith<IllegalArgumentException> { NativeArchive3JournalCodec.decode("""{"journals":[],"future":true}""") }
+        assertFailsWith<IllegalArgumentException> {
+            NativeArchive3JournalCodec.decode("""{"journals":[],"future":true}""")
+        }
     }
 
     @Test
@@ -133,7 +153,9 @@ class NativeArchive3JournalCodecTest {
             "favorite" to JsonPrimitive("false"),
             "description" to JsonPrimitive(1),
         )) {
-            assertFailsWith<IllegalArgumentException> { NativeArchive3JournalCodec.decode(document(changed(field, value))) }
+            assertFailsWith<IllegalArgumentException> {
+                NativeArchive3JournalCodec.decode(document(changed(field, value)))
+            }
         }
     }
 
@@ -142,5 +164,6 @@ class NativeArchive3JournalCodecTest {
         value: JsonElement,
     ) = JsonObject(first + (field to value))
 
-    private fun document(vararg journals: JsonObject) = JsonObject(mapOf("journals" to JsonArray(journals.toList()))).toString()
+    private fun document(vararg journals: JsonObject) =
+        JsonObject(mapOf("journals" to JsonArray(journals.toList()))).toString()
 }

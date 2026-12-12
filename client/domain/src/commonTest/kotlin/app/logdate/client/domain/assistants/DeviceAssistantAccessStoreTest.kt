@@ -41,7 +41,10 @@ class DeviceAssistantAccessStoreTest {
                 )
             store.set(allowed)
             assertEquals(allowed, store.current())
-            assertEquals(setOf("memories:read", "capture:start"), preferences.observeDeviceAssistantAccess().first().scopes)
+            assertEquals(
+                setOf("memories:read", "capture:start"),
+                preferences.observeDeviceAssistantAccess().first().scopes,
+            )
         }
 
     @Test

@@ -68,7 +68,8 @@ internal class DeviceLinkTestKit(
         deviceName: String = "Pixel Watch 3",
     ): DeviceLinkRedeemResponse {
         val code = assertIs<DeviceLinkMint.Minted>(linkService.mint(accountId.toJavaUUID())).code.code
-        return assertIs<DeviceLinkRedemption.Redeemed>(linkService.redeem(DeviceLinkRedeemRequest(code, deviceName))).response
+        return assertIs<DeviceLinkRedemption.Redeemed>(linkService.redeem(DeviceLinkRedeemRequest(code, deviceName)))
+            .response
     }
 }
 

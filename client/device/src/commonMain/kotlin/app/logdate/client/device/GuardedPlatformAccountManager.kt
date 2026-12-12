@@ -35,9 +35,23 @@ suspend fun PlatformAccountManager.addAccountIfCurrent(
     isCurrent: suspend () -> Boolean,
 ): Result<Unit> =
     when {
-        this is GuardedPlatformAccountManager -> addAccountIfCurrent(account, accessToken, refreshToken, backendUrl, isCurrent)
-        isCurrent() -> addAccount(account, accessToken, refreshToken, backendUrl)
-        else -> Result.failure(PlatformAccountException("Authentication changed"))
+        this is GuardedPlatformAccountManager -> {
+            addAccountIfCurrent(
+                account,
+                accessToken,
+                refreshToken,
+                backendUrl,
+                isCurrent,
+            )
+        }
+
+        isCurrent() -> {
+            addAccount(account, accessToken, refreshToken, backendUrl)
+        }
+
+        else -> {
+            Result.failure(PlatformAccountException("Authentication changed"))
+        }
     }
 
 suspend fun PlatformAccountManager.updateTokensIfCurrent(
@@ -48,9 +62,23 @@ suspend fun PlatformAccountManager.updateTokensIfCurrent(
     isCurrent: suspend () -> Boolean,
 ): Result<Unit> =
     when {
-        this is GuardedPlatformAccountManager -> updateTokensIfCurrent(username, backendUrl, accessToken, refreshToken, isCurrent)
-        isCurrent() -> updateTokens(username, backendUrl, accessToken, refreshToken)
-        else -> Result.failure(PlatformAccountException("Authentication changed"))
+        this is GuardedPlatformAccountManager -> {
+            updateTokensIfCurrent(
+                username,
+                backendUrl,
+                accessToken,
+                refreshToken,
+                isCurrent,
+            )
+        }
+
+        isCurrent() -> {
+            updateTokens(username, backendUrl, accessToken, refreshToken)
+        }
+
+        else -> {
+            Result.failure(PlatformAccountException("Authentication changed"))
+        }
     }
 
 suspend fun PlatformAccountManager.removeAccountIfSignedOut(

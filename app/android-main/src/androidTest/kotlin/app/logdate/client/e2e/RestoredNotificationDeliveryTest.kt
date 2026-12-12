@@ -105,12 +105,18 @@ class RestoredNotificationDeliveryTest {
                 val reloaded =
                     DefaultAmbientPromptHistoryRepository(
                         DataStoreKeyValueStorage(
-                            PreferenceDataStoreFactory.create(scope = CoroutineScope(reloadJob + Dispatchers.IO), produceFile = { file }),
+                            PreferenceDataStoreFactory
+                                .create(scope = CoroutineScope(reloadJob + Dispatchers.IO), produceFile = { file }),
                         ),
                     )
                 // A second repository must observe the same durable suppression, not a worker-local cache.
                 assertFalse(reloaded.canShow(candidate))
-                assertEquals(1, manager.activeNotifications.count { it.id == LogDateNotificationChannelKey.DRAFT_RESCUE.notificationId })
+                assertEquals(
+                    1,
+                    manager.activeNotifications.count {
+                        it.id == LogDateNotificationChannelKey.DRAFT_RESCUE.notificationId
+                    },
+                )
             } finally {
                 restoreFixtureState(
                     { LogDateNotificationChannelKey.DRAFT_RESCUE.notificationId?.let(manager::cancel) },

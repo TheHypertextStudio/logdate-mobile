@@ -38,12 +38,17 @@ internal class NativeAccountRecoveryAttempt(
 
     suspend fun canRetry(): Boolean = current(preferences.data.first())
 
-    suspend fun isCurrent(): Boolean = (!epochCaptured || privacyEpoch?.snapshot() == expectedEpoch) && current(preferences.data.first())
+    suspend fun isCurrent(): Boolean =
+        (!epochCaptured || privacyEpoch?.snapshot() == expectedEpoch) && current(preferences.data.first())
 
     private suspend fun current(snapshot: Preferences): Boolean {
         if (!deliveryCurrent() || !selectedConfigurationCurrent() || inbox.pending() != request) return false
         val actual = nativeAccountRecoveryRequest(request.delivery, request.generation, snapshot) ?: return false
-        if (actual == request) return NativeRestoreAccountPolicy(actual.owner, actual.binding, hasLocalContent(snapshot)).canAttempt
+        if (actual ==
+            request
+        ) {
+            return NativeRestoreAccountPolicy(actual.owner, actual.binding, hasLocalContent(snapshot)).canAttempt
+        }
         val target = inbox.acceptedTarget(request) ?: return false
         return actual.owner == target &&
             actual.binding == "true" &&

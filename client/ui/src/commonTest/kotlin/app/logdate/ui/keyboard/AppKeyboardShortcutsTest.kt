@@ -18,7 +18,10 @@ class AppKeyboardShortcutsTest {
     fun `primary-modifier chords match with either control or command`() {
         val chord = KeyChord(Key.N, primary = true)
         assertEquals(AppKeyboardShortcut.NewEntry, AppKeyboardShortcut.match(chord, AppShortcutScope.App))
-        assertEquals(AppKeyboardShortcut.NewEntry, AppKeyboardShortcut.match(KeyChord(Key.N, primary = true), AppShortcutScope.App))
+        assertEquals(
+            AppKeyboardShortcut.NewEntry,
+            AppKeyboardShortcut.match(KeyChord(Key.N, primary = true), AppShortcutScope.App),
+        )
     }
 
     @Test
@@ -38,9 +41,15 @@ class AppKeyboardShortcutsTest {
 
     @Test
     fun `editor shortcuts only match in the editor`() {
-        assertEquals(AppKeyboardShortcut.SaveEntry, AppKeyboardShortcut.match(KeyChord(Key.S, primary = true), AppShortcutScope.Editor))
+        assertEquals(
+            AppKeyboardShortcut.SaveEntry,
+            AppKeyboardShortcut.match(KeyChord(Key.S, primary = true), AppShortcutScope.Editor),
+        )
         assertNull(AppKeyboardShortcut.match(KeyChord(Key.S, primary = true), AppShortcutScope.App))
-        assertEquals(AppKeyboardShortcut.CloseEditor, AppKeyboardShortcut.match(KeyChord(Key.Escape), AppShortcutScope.Editor))
+        assertEquals(
+            AppKeyboardShortcut.CloseEditor,
+            AppKeyboardShortcut.match(KeyChord(Key.Escape), AppShortcutScope.Editor),
+        )
     }
 
     @Test

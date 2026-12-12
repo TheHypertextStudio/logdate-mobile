@@ -22,7 +22,8 @@ import kotlin.time.Instant
 
 class ReminderClaimWireTest {
     private val context = PeerDeliveryContext(LinkWire.encodeKey(ByteArray(32) { 1 }), "phone", "watch", LinkMode.PAIR)
-    private val claim = ReminderDayClaim(context, LocalDate(2026, 10, 12), "00000000-0000-4000-8000-000000000001", PeerRole.WATCH)
+    private val claim =
+        ReminderDayClaim(context, LocalDate(2026, 10, 12), "00000000-0000-4000-8000-000000000001", PeerRole.WATCH)
     private val coordinator =
         CoordinatedReminderClaims(
             ReminderDayClaims(FakeKeyValueStorage(), PeerRole.PHONE),
@@ -131,7 +132,11 @@ class ReminderClaimWireTest {
                             WearJson.decode(bytes, 1, ReminderClaimRequest.serializer()),
                         ).value
                     assertEquals(phoneClaim, decoded.claim)
-                    WearJson.encodeToBytes(ReminderClaimResponse.serializer(), ReminderClaimResponse(claim = phoneClaim, granted = true))
+                    WearJson
+                        .encodeToBytes(
+                            ReminderClaimResponse.serializer(),
+                            ReminderClaimResponse(claim = phoneClaim, granted = true),
+                        )
                 }
             assertEquals(true, requester.request(phoneClaim))
         }

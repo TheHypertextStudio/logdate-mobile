@@ -106,22 +106,28 @@ class MemoriesSettingsViewModel(
 
     fun toggleAiRecall(enabled: Boolean) = save("AI recall") { settingsRepository.setAiRecallEnabled(enabled) }
 
-    fun toggleAmbientPrompts(enabled: Boolean) = save("ambient prompts") { settingsRepository.setAmbientPromptsEnabled(enabled) }
+    fun toggleAmbientPrompts(enabled: Boolean) =
+        save("ambient prompts") { settingsRepository.setAmbientPromptsEnabled(enabled) }
 
-    fun toggleCaptureNudges(enabled: Boolean) = save("capture nudges") { settingsRepository.setCaptureNudgesEnabled(enabled) }
+    fun toggleCaptureNudges(enabled: Boolean) =
+        save("capture nudges") { settingsRepository.setCaptureNudgesEnabled(enabled) }
 
     fun toggleDraftRescue(enabled: Boolean) = save("draft rescue") { settingsRepository.setDraftRescueEnabled(enabled) }
 
     fun toggleMemoryRecallNotifications(enabled: Boolean) =
         save("memory recall notifications") { settingsRepository.setMemoryRecallNotificationsEnabled(enabled) }
 
-    fun toggleMorningPrompt(enabled: Boolean) = save("morning prompt") { settingsRepository.setMorningPromptEnabled(enabled) }
+    fun toggleMorningPrompt(enabled: Boolean) =
+        save("morning prompt") { settingsRepository.setMorningPromptEnabled(enabled) }
 
-    fun toggleEveningPrompt(enabled: Boolean) = save("evening prompt") { settingsRepository.setEveningPromptEnabled(enabled) }
+    fun toggleEveningPrompt(enabled: Boolean) =
+        save("evening prompt") { settingsRepository.setEveningPromptEnabled(enabled) }
 
-    fun setMorningPromptTime(time: AmbientPromptTime) = save("morning prompt time") { settingsRepository.setMorningPromptTime(time) }
+    fun setMorningPromptTime(time: AmbientPromptTime) =
+        save("morning prompt time") { settingsRepository.setMorningPromptTime(time) }
 
-    fun setEveningPromptTime(time: AmbientPromptTime) = save("evening prompt time") { settingsRepository.setEveningPromptTime(time) }
+    fun setEveningPromptTime(time: AmbientPromptTime) =
+        save("evening prompt time") { settingsRepository.setEveningPromptTime(time) }
 
     fun setRecallMode(mode: RecallMode) = save("recall mode") { settingsRepository.setRecallMode(mode) }
 

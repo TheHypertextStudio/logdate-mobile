@@ -74,7 +74,8 @@ class InMemorySigningKeyRepository : SigningKeyRepository {
             activeKey(signingKey.accountId) ?: signingKey.also { keysById[it.id] = it }
         }
 
-    override suspend fun findActiveByAccountId(accountId: Uuid): StoredSigningKey? = synchronized(keysById) { activeKey(accountId) }
+    override suspend fun findActiveByAccountId(accountId: Uuid): StoredSigningKey? =
+        synchronized(keysById) { activeKey(accountId) }
 
     private fun activeKey(accountId: Uuid): StoredSigningKey? {
         val active = keysById.values.filter { it.accountId == accountId && it.revokedAt == null }
@@ -106,7 +107,9 @@ class InMemorySigningKeyRepository : SigningKeyRepository {
 
     override suspend fun encryptedPrivateKeys(): List<EncryptedPrivateKey> =
         synchronized(keysById) {
-            keysById.values.filter { it.revokedAt == null }.map { EncryptedPrivateKey(it.id.toString(), it.privateKeyEncrypted) }
+            keysById.values.filter { it.revokedAt == null }.map {
+                EncryptedPrivateKey(it.id.toString(), it.privateKeyEncrypted)
+            }
         }
 
     override suspend fun replaceEncryptedPrivateKey(
@@ -115,7 +118,8 @@ class InMemorySigningKeyRepository : SigningKeyRepository {
         replacement: String,
     ): Boolean =
         synchronized(keysById) {
-            val key = keysById[Uuid.parse(id)]?.takeIf { it.privateKeyEncrypted == expected } ?: return@synchronized false
+            val key =
+                keysById[Uuid.parse(id)]?.takeIf { it.privateKeyEncrypted == expected } ?: return@synchronized false
             keysById[key.id] = key.copy(privateKeyEncrypted = replacement)
             true
         }

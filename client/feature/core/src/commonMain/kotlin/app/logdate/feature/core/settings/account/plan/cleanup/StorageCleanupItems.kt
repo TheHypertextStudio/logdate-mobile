@@ -89,7 +89,10 @@ internal fun PictureTile(
     val corner by animateDpAsState(if (selected) SELECTED_CORNER else RESTING_CORNER, motion.fastSpatialSpec())
     val pictureInset = inset.coerceAtLeast(0.dp)
     val pictureCorner = corner.coerceAtLeast(0.dp)
-    val frame by animateColorAsState(if (selected) colors.secondaryContainer else colors.surfaceContainerHigh, motion.fastEffectsSpec())
+    val frame by animateColorAsState(
+        if (selected) colors.secondaryContainer else colors.surfaceContainerHigh,
+        motion.fastEffectsSpec(),
+    )
     val description = itemDescription(item)
     Box(
         modifier =
@@ -111,7 +114,12 @@ internal fun PictureTile(
                     .background(colors.surfaceContainerHighest),
         ) {
             // Shows while the picture loads, and stays when its file is not on this device.
-            Icon(item.kind.icon(), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(PLACEHOLDER_ICON))
+            Icon(
+                item.kind.icon(),
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+                modifier = Modifier.size(PLACEHOLDER_ICON),
+            )
             thumbnail(item, Modifier.fillMaxSize())
             val label =
                 Modifier
@@ -127,7 +135,12 @@ internal fun PictureTile(
             ) { elsewhere ->
                 if (elsewhere) {
                     // A corner has no room for the words; the tile's description says them.
-                    Icon(Icons.Rounded.Cloud, contentDescription = null, tint = Color.White, modifier = label.size(LABEL_ICON))
+                    Icon(
+                        Icons.Rounded.Cloud,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = label.size(LABEL_ICON),
+                    )
                 } else {
                     Text(
                         text = sizeAndLength(item),
@@ -162,14 +175,26 @@ private fun SelectionMark(
                 .size(MARK_SIZE)
                 .clip(CircleShape)
                 .background(fill)
-                .then(if (selected) Modifier else Modifier.border(RING_WIDTH, Color.White.copy(alpha = RING_ALPHA), CircleShape)),
+                .then(
+                    if (selected) {
+                        Modifier
+                    } else {
+                        Modifier
+                            .border(RING_WIDTH, Color.White.copy(alpha = RING_ALPHA), CircleShape)
+                    },
+                ),
     ) {
         AnimatedVisibility(
             visible = selected,
             enter = scaleIn(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeIn(),
             exit = scaleOut(MaterialTheme.motionScheme.fastSpatialSpec()) + fadeOut(),
         ) {
-            Icon(Icons.Rounded.Check, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(MARK_ICON))
+            Icon(
+                Icons.Rounded.Check,
+                contentDescription = null,
+                tint = colors.onPrimary,
+                modifier = Modifier.size(MARK_ICON),
+            )
         }
     }
 }
@@ -188,8 +213,14 @@ internal fun ItemRow(
 ) {
     val colors = MaterialTheme.colorScheme
     val motion = MaterialTheme.motionScheme
-    val container by animateColorAsState(if (selected) colors.secondaryContainer else colors.surfaceContainerLow, motion.fastEffectsSpec())
-    val ink by animateColorAsState(if (selected) colors.onSecondaryContainer else colors.onSurface, motion.fastEffectsSpec())
+    val container by animateColorAsState(
+        if (selected) colors.secondaryContainer else colors.surfaceContainerLow,
+        motion.fastEffectsSpec(),
+    )
+    val ink by animateColorAsState(
+        if (selected) colors.onSecondaryContainer else colors.onSurface,
+        motion.fastEffectsSpec(),
+    )
     val date = dateText(item)
     val title = item.text ?: date
     // Under the title: when it is from, how long it runs, and that its file is elsewhere.
@@ -259,7 +290,10 @@ private fun KindMark(
         MaterialTheme.motionScheme.fastEffectsSpec(),
     )
     val swap = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(KIND_MARK_SIZE).clip(kind.shape()).background(fill)) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.size(KIND_MARK_SIZE).clip(kind.shape()).background(fill),
+    ) {
         AnimatedContent(
             targetState = selected,
             transitionSpec = { (scaleIn(swap) + fadeIn()) togetherWith (scaleOut(swap) + fadeOut()) },
@@ -285,7 +319,9 @@ internal fun StoredThumbnail(
 
 @Composable
 private fun dateText(item: StoredItem): String =
-    remember(item.createdAt) { formatDateLocalized(item.createdAt.toLocalDateTime(TimeZone.currentSystemDefault()).date) }
+    remember(item.createdAt) {
+        formatDateLocalized(item.createdAt.toLocalDateTime(TimeZone.currentSystemDefault()).date)
+    }
 
 @Composable
 private fun sizeText(item: StoredItem): String =

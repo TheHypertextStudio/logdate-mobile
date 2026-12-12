@@ -174,7 +174,8 @@ public class AtprotoOAuthClient(
     /**
      * Returns [clientMetadata] as the JSON body to serve.
      */
-    public fun clientMetadataJson(): String = metadataJson.encodeToString(OAuthClientMetadata.serializer(), clientMetadata)
+    public fun clientMetadataJson(): String =
+        metadataJson.encodeToString(OAuthClientMetadata.serializer(), clientMetadata)
 
     /**
      * Starts a sign-in for [input]: a handle (`alice.example.com`), a DID, or the `https://` URL of
@@ -386,18 +387,30 @@ public class AtprotoOAuthClient(
         }
         val stateValue =
             parameters["state"]
-                ?: throw OAuthCallbackException(OAuthCallbackException.Reason.MISSING_STATE, "The callback has no state parameter")
+                ?: throw OAuthCallbackException(
+                    OAuthCallbackException.Reason.MISSING_STATE,
+                    "The callback has no state parameter",
+                )
         val pending =
             stateStore.take(stateValue)
-                ?: throw OAuthCallbackException(OAuthCallbackException.Reason.UNKNOWN_STATE, "No pending sign-in matches this state")
+                ?: throw OAuthCallbackException(
+                    OAuthCallbackException.Reason.UNKNOWN_STATE,
+                    "No pending sign-in matches this state",
+                )
         if (clock.now() - pending.createdAt > stateLifetime) {
-            throw OAuthCallbackException(OAuthCallbackException.Reason.EXPIRED_STATE, "The sign-in request expired; start again")
+            throw OAuthCallbackException(
+                OAuthCallbackException.Reason.EXPIRED_STATE,
+                "The sign-in request expired; start again",
+            )
         }
 
         // RFC 9207: check the issuer before trusting anything else in the response, errors included.
         val issuer =
             parameters["iss"]
-                ?: throw OAuthCallbackException(OAuthCallbackException.Reason.MISSING_ISSUER, "The callback has no iss parameter")
+                ?: throw OAuthCallbackException(
+                    OAuthCallbackException.Reason.MISSING_ISSUER,
+                    "The callback has no iss parameter",
+                )
         if (issuer != pending.issuer) throw OAuthIssuerMismatchException(pending.issuer, issuer)
 
         parameters["error"]?.let { error ->
@@ -407,7 +420,10 @@ public class AtprotoOAuthClient(
         }
         val code =
             parameters["code"]
-                ?: throw OAuthCallbackException(OAuthCallbackException.Reason.MISSING_CODE, "The callback has no code parameter")
+                ?: throw OAuthCallbackException(
+                    OAuthCallbackException.Reason.MISSING_CODE,
+                    "The callback has no code parameter",
+                )
         return pending to code
     }
 
@@ -436,7 +452,11 @@ public class AtprotoOAuthClient(
             if (did != expected) throw OAuthSubjectMismatchException(expected, subject)
         }
         val (pdsUrl, currentServer) = resolver.resolveForDid(did)
-        if (currentServer.issuer != pending.issuer) throw OAuthIssuerMismatchException(pending.issuer, currentServer.issuer)
+        if (currentServer.issuer !=
+            pending.issuer
+        ) {
+            throw OAuthIssuerMismatchException(pending.issuer, currentServer.issuer)
+        }
         return did to pdsUrl
     }
 
@@ -462,7 +482,8 @@ public class AtprotoOAuthClient(
         }
     }
 
-    private fun newSession(did: AtprotoDid): OAuthSession = OAuthSession(did = did, manager = manager, dataServer = dataServer)
+    private fun newSession(did: AtprotoDid): OAuthSession =
+        OAuthSession(did = did, manager = manager, dataServer = dataServer)
 
     private companion object {
         val metadataJson = Json { explicitNulls = false }

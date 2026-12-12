@@ -54,7 +54,8 @@ class MarkedMomentRemoteApplyE2ETest {
         runBlocking {
             val localNote = Uuid.random()
             val remoteNote = Uuid.random()
-            val incoming = remote().copy(resolvedNoteIds = setOf(remoteNote), lastUpdated = Instant.fromEpochMilliseconds(9))
+            val incoming =
+                remote().copy(resolvedNoteIds = setOf(remoteNote), lastUpdated = Instant.fromEpochMilliseconds(9))
             koin.get<MarkedMomentStore>().create(
                 MarkedMomentEntity(
                     id = incoming.id,
@@ -119,7 +120,10 @@ class MarkedMomentRemoteApplyE2ETest {
             val pending = metadata.getPendingUploads(EntityType.MOMENT).single { it.entityId == incoming.id.toString() }
             assertEquals(PendingOperation.UPDATE, pending.operation)
             assertFalse(repository.dismiss(incoming.id, at))
-            assertEquals(pending, metadata.getPendingUploads(EntityType.MOMENT).single { it.entityId == incoming.id.toString() })
+            assertEquals(
+                pending,
+                metadata.getPendingUploads(EntityType.MOMENT).single { it.entityId == incoming.id.toString() },
+            )
             assertTrue(repository.delete(incoming.id, at))
             assertNull(repository.getMark(incoming.id))
             assertEquals(
@@ -175,8 +179,11 @@ class MarkedMomentRemoteApplyE2ETest {
                         throw CancellationException("Simulated failure after outbox write")
                     }
                 }
-            val repository = OfflineFirstMarkedMomentRepository(dao, koin.get<SyncTransactionManager>(WatchCloud), interrupted)
-            assertFailsWith<CancellationException> { repository.fill(incoming.id, "Never committed", setOf(Uuid.random()), at) }
+            val repository =
+                OfflineFirstMarkedMomentRepository(dao, koin.get<SyncTransactionManager>(WatchCloud), interrupted)
+            assertFailsWith<CancellationException> {
+                repository.fill(incoming.id, "Never committed", setOf(Uuid.random()), at)
+            }
             assertEquals(incoming, repository.getMark(incoming.id))
             assertFalse(metadata.hasPending(EntityType.MOMENT, incoming.id.toString()))
         }

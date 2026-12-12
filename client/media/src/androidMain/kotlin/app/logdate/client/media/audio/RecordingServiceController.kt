@@ -142,7 +142,13 @@ class AndroidRecordingServiceController(
                 options = options.copy(quietSave = quietSave),
             )
             bindRequested = true
-            val bound = context.bindService(Intent(context, AudioRecordingService::class.java), connection, Context.BIND_AUTO_CREATE)
+            val bound =
+                context
+                    .bindService(
+                        Intent(context, AudioRecordingService::class.java),
+                        connection,
+                        Context.BIND_AUTO_CREATE,
+                    )
             if (!bound) Napier.e("Recording service refused the bind request")
             bound
         } catch (e: Exception) {

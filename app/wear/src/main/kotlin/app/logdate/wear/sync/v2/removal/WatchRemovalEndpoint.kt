@@ -68,7 +68,9 @@ class WatchRemovalLock(
     suspend fun beginRevokedWipe(linkId: String): Boolean =
         mutations.withLock {
             val state = state()
-            if (state != null && state != "prepared:$linkId" && state != "wiping:$linkId" && state != "wiping-revoked:$linkId") {
+            if (state != null && state != "prepared:$linkId" && state != "wiping:$linkId" &&
+                state != "wiping-revoked:$linkId"
+            ) {
                 return@withLock false
             }
             storage.putString(KEY, "wiping-revoked:$linkId")
@@ -135,7 +137,8 @@ class WatchRemovalEndpoint(
                     ?: return@withLock null
             if (request.schema != 1 || node != request.context.phoneNode) return@withLock null
             val peer =
-                current() ?: return@withLock if (lock.removedFor(request.context.linkId)) reply(request, 0, true) else null
+                current()
+                    ?: return@withLock if (lock.removedFor(request.context.linkId)) reply(request, 0, true) else null
             if (request.context != peer) return@withLock null
             if (recording() && request.action != RemovalAction.REVOKED_WIPE) {
                 return@withLock reply(request, pending(), false)
@@ -143,13 +146,19 @@ class WatchRemovalEndpoint(
             when (request.action) {
                 RemovalAction.DRAIN -> {
                     if (!lock.isPrepared(peer.linkId)) drain()
-                    val count = lock.prepare(peer.linkId) { pending() } ?: return@withLock reply(request, pending(), false)
-                    reply(request, count, count == 0 && current() == peer && !recording() && lock.isPrepared(peer.linkId))
+                    val count =
+                        lock.prepare(peer.linkId) { pending() } ?: return@withLock reply(request, pending(), false)
+                    reply(
+                        request,
+                        count,
+                        count == 0 && current() == peer && !recording() && lock.isPrepared(peer.linkId),
+                    )
                 }
 
                 RemovalAction.WIPE -> {
                     if (current() != peer) return@withLock null
-                    val count = lock.beginWipe(peer.linkId) { pending() } ?: return@withLock reply(request, pending(), false)
+                    val count =
+                        lock.beginWipe(peer.linkId) { pending() } ?: return@withLock reply(request, pending(), false)
                     if (count != 0) return@withLock reply(request, count, false)
                     wipe()
                     reply(request, 0, true)
@@ -170,6 +179,11 @@ class WatchRemovalEndpoint(
     ): ByteArray =
         WearJson.encodeToBytes(
             WatchRemovalReply.serializer(),
-            WatchRemovalReply(context = request.context, action = request.action, pending = count, completed = completed),
+            WatchRemovalReply(
+                context = request.context,
+                action = request.action,
+                pending = count,
+                completed = completed,
+            ),
         )
 }

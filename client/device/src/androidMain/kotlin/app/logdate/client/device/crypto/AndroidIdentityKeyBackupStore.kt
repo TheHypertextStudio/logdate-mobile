@@ -65,14 +65,17 @@ class AndroidIdentityKeyBackupStore(
 
     override suspend fun hasRootBackup(): Boolean = locked { backupFile().exists() || accountFile().exists() }
 
-    override suspend fun hasBackup(): Boolean = locked { backupFile().exists() || accountFile().exists() || mediaFile().exists() }
+    override suspend fun hasBackup(): Boolean =
+        locked { backupFile().exists() || accountFile().exists() || mediaFile().exists() }
 
     override suspend fun readAccountIdentity(): AccountIdentityBackup? =
         locked {
             val file = accountFile()
             if (!file.exists()) return@locked null
             try {
-                check(file.length() <= RetainedIdentityRecords.MAX_ACCOUNT_BYTES) { "Invalid account identity backup size" }
+                check(file.length() <= RetainedIdentityRecords.MAX_ACCOUNT_BYTES) {
+                    "Invalid account identity backup size"
+                }
                 RetainedIdentityRecords.decodeAccount(file.readBytes())
             } catch (_: Exception) {
                 Napier.w("Native account identity backup needs recovery")
@@ -183,7 +186,13 @@ class AndroidIdentityKeyBackupStore(
             it.write(contents)
             it.fd.sync()
         }
-        Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        Files
+            .move(
+                temporary.toPath(),
+                file.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING,
+            )
     }
 
     private fun deleteIfPresent(file: File) {

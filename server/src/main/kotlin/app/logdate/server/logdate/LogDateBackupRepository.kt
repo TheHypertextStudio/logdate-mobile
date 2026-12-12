@@ -100,5 +100,6 @@ class InMemoryLogDateBackupRepository : LogDateBackupRepository {
         rowsForUser(userId).remove(id)
     }
 
-    private fun rowsForUser(userId: UUID): ConcurrentHashMap<UUID, LogDateBackup> = rows.getOrPut(userId) { ConcurrentHashMap() }
+    private fun rowsForUser(userId: UUID): ConcurrentHashMap<UUID, LogDateBackup> =
+        rows.getOrPut(userId) { ConcurrentHashMap() }
 }

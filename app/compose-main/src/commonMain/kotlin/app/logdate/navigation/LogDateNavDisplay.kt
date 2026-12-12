@@ -174,7 +174,12 @@ fun LogDateNavDisplay(
                 pendingNavKey = pendingNavKey,
             ),
         )
-    val placesEnabled by rememberPlacesBetaNavigation(workspaceFlags, backStack, appUiState.isOnboarded, appUiState.requiresUnlock)
+    val placesEnabled by rememberPlacesBetaNavigation(
+        workspaceFlags,
+        backStack,
+        appUiState.isOnboarded,
+        appUiState.requiresUnlock,
+    )
 
     NavBootstrapEffect(
         backStack = backStack,
@@ -273,7 +278,8 @@ fun LogDateNavDisplay(
                                         enabled = backStack.size > 1,
                                         onBack = { backStack.closeSettingsPage(settingsTwoPanes) },
                                     ).onPreviewKeyEvent { event ->
-                                        AppKeyboardShortcut.match(event, AppShortcutScope.App)?.let(openShortcut) ?: false
+                                        AppKeyboardShortcut.match(event, AppShortcutScope.App)?.let(openShortcut)
+                                            ?: false
                                     },
                             entryDecorators = entryDecorators,
                             entryProvider =
@@ -285,7 +291,9 @@ fun LogDateNavDisplay(
                                         HomeScreen(
                                             onNewEntry = backStack.homeEntryCreation(creationLauncher),
                                             onWriteMark = { backStack.add(EntryEditorRoute(markId = it.toString())) },
-                                            onRecordVoice = { backStack.add(EntryEditorRoute(launchMode = EditorLaunchMode.Voice)) },
+                                            onRecordVoice = {
+                                                backStack.add(EntryEditorRoute(launchMode = EditorLaunchMode.Voice))
+                                            },
                                             onOpenJournal = { backStack.add(JournalDetailsRoute(it)) },
                                             onCreateJournal = { backStack.add(JournalCreationRoute()) },
                                             onBrowseJournals = { backStack.add(JournalsOverviewRoute) },
@@ -300,7 +308,10 @@ fun LogDateNavDisplay(
                                                 backStack.add(CloudAccountSetupRoute(startOnSignIn = true))
                                             },
                                             onOpenSyncSettings = { backStack.add(SyncSettingsRoute) },
-                                            onManageStorage = { backStack.add(if (cloudPlansEnabled) CloudPlanRoute else SettingsRoute()) },
+                                            onManageStorage = {
+                                                backStack
+                                                    .add(if (cloudPlansEnabled) CloudPlanRoute else SettingsRoute())
+                                            },
                                             onEnterRecoveryPhrase = { backStack.add(RecoveryPhraseEntrySettingsRoute) },
                                             onOpenWatch = { backStack.pushIfNotTop(WatchSettingsRoute) },
                                             onOpenSyncIssues = { backStack.add(SyncIssuesRoute) },
@@ -346,8 +357,12 @@ fun LogDateNavDisplay(
                                             backStack.clear()
                                             backStack.add(JournalsOverviewRoute)
                                         },
-                                        onOpenNote = { noteId, journalId -> backStack.selectJournalNote(noteId, journalId) },
-                                        onNavigateToNote = { noteId, journalId -> backStack.replaceNoteDetail(noteId, journalId) },
+                                        onOpenNote = { noteId, journalId ->
+                                            backStack.selectJournalNote(noteId, journalId)
+                                        },
+                                        onNavigateToNote = { noteId, journalId ->
+                                            backStack.replaceNoteDetail(noteId, journalId)
+                                        },
                                         onEditNote = { backStack.add(EntryEditorRoute(entryId = it.toString())) },
                                         onOpenEditorForJournal = { journalId ->
                                             backStack.add(EntryEditorRoute(journalIds = listOf(journalId.toString())))
@@ -427,11 +442,21 @@ fun LogDateNavDisplay(
                                                         }
 
                                                         StorageReview.Recordings -> {
-                                                            SearchRoute(typeFtsValues = listOf(SearchContentType.TRANSCRIPTION.ftsValue))
+                                                            SearchRoute(
+                                                                typeFtsValues =
+                                                                    listOf(
+                                                                        SearchContentType.TRANSCRIPTION.ftsValue,
+                                                                    ),
+                                                            )
                                                         }
 
                                                         StorageReview.WrittenEntries -> {
-                                                            SearchRoute(typeFtsValues = listOf(SearchContentType.TEXT_NOTE.ftsValue))
+                                                            SearchRoute(
+                                                                typeFtsValues =
+                                                                    listOf(
+                                                                        SearchContentType.TEXT_NOTE.ftsValue,
+                                                                    ),
+                                                            )
                                                         }
                                                     },
                                                 )
@@ -442,8 +467,12 @@ fun LogDateNavDisplay(
                                             categories = settingsCategories,
                                             onNavigateToDetail = { backStack.pushIfNotTop(it) },
                                             onBack = { backStack.closeSettingsPage(settingsTwoPanes) },
-                                            onNavigateToNotifications = { backStack.pushIfNotTop(WatchNotificationSettingsRoute) },
-                                            onNavigateToTroubleshooting = { backStack.pushIfNotTop(WatchTroubleshootingRoute) },
+                                            onNavigateToNotifications = {
+                                                backStack.pushIfNotTop(WatchNotificationSettingsRoute)
+                                            },
+                                            onNavigateToTroubleshooting = {
+                                                backStack.pushIfNotTop(WatchTroubleshootingRoute)
+                                            },
                                         )
                                     }
                                     watchHandoffEntries(

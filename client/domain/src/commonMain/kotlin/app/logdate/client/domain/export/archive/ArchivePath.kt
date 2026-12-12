@@ -48,7 +48,11 @@ value class ArchivePath private constructor(
         fun of(raw: String): ArchivePath = parse(raw) ?: throw IllegalArgumentException("Not a valid archive path")
 
         private fun isValidSegment(segment: String): Boolean {
-            if (segment.isEmpty() || segment == "." || segment == ".." || segment.length > MAX_SEGMENT_LENGTH) return false
+            if (segment.isEmpty() || segment == "." || segment == ".." ||
+                segment.length > MAX_SEGMENT_LENGTH
+            ) {
+                return false
+            }
             if (segment.last() == '.' || segment.last() == ' ') return false
             return segment.none { it.isISOControl() || it in FORBIDDEN_CHARACTERS }
         }

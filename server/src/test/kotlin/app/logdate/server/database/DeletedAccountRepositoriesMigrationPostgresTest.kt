@@ -117,7 +117,9 @@ class DeletedAccountRepositoriesMigrationPostgresTest {
         userId: UUID,
         repoDid: String,
     ) {
-        execute("INSERT INTO logdate_collection_states(user_id, repo_did, last_version) VALUES ('$userId', '$repoDid', 1)")
+        execute(
+            "INSERT INTO logdate_collection_states(user_id, repo_did, last_version) VALUES ('$userId', '$repoDid', 1)",
+        )
         execute(
             "INSERT INTO logdate_collection_records(user_id, collection, record_key, server_version) " +
                 "VALUES ('$userId', 'entry', 'entry-1', 1)",
@@ -126,7 +128,9 @@ class DeletedAccountRepositoriesMigrationPostgresTest {
 
     /** Writes a repository whose blocks include one shared by every repository. */
     private fun Statement.insertRepository(repoDid: String) {
-        execute("INSERT INTO atproto_repo_heads(repo_did, root_cid, commit_cid, revision) VALUES ('$repoDid', 'root', 'commit', 1)")
+        execute(
+            "INSERT INTO atproto_repo_heads(repo_did, root_cid, commit_cid, revision) VALUES ('$repoDid', 'root', 'commit', 1)",
+        )
         execute(
             "INSERT INTO atproto_repo_commits(repo_did, revision, cid, root_cid, created_at_epoch_millis, record_count, signature) " +
                 "VALUES ('$repoDid', 1, 'commit', 'root', 1, 1, 'signature')",

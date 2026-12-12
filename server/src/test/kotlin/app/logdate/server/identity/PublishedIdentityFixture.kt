@@ -19,5 +19,6 @@ suspend fun seedPublishedGenesis(
     val cid = requireNotNull(stored.cid)
     check(history.markPublicationAttempted(stored.id, stored.identityEpoch))
     check(history.recordPublishedCid(stored.id, cid, stored.identityEpoch))
-    published[did] = mutableListOf(PlcIndexedOperation(AtprotoDid.require(did), operation, cid, false, "2026-01-01T00:00:00Z"))
+    published[did] =
+        mutableListOf(PlcIndexedOperation(AtprotoDid.require(did), operation, cid, false, "2026-01-01T00:00:00Z"))
 }

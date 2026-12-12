@@ -14,7 +14,10 @@ internal class QuietSaveEncoderBackpressure(
     confirmedAt: Long,
 ) : Closeable {
     private val outputDirectory =
-        File(checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")), "encoder-backpressure").apply {
+        File(
+            checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")),
+            "encoder-backpressure",
+        ).apply {
             mkdirs()
         }
 
@@ -31,7 +34,8 @@ internal class QuietSaveEncoderBackpressure(
                 check(pid.isNotEmpty() && pid.all(Char::isDigit)) { "Expected one software encoder process" }
                 suspendedPid = pid
                 setSuspended(pid, suspended = true)
-                File(outputDirectory, "quiet-save-encoder-backpressure.txt").writeText("suspendedAtMs=${SystemClock.elapsedRealtime()}\n")
+                File(outputDirectory, "quiet-save-encoder-backpressure.txt")
+                    .writeText("suspendedAtMs=${SystemClock.elapsedRealtime()}\n")
                 // Covers startup scheduling variation as well as the two-minute quiet deadline.
                 Thread.sleep(12_000)
                 applied = true

@@ -29,7 +29,8 @@ class LegacyReminderMigrationTest {
             override fun now() = Instant.fromEpochMilliseconds(1_000)
         }
 
-    private fun migration(storage: KeyValueStorage = this.storage) = LegacyReminderMigration(storage, preferences, users, legacy, clock)
+    private fun migration(storage: KeyValueStorage = this.storage) =
+        LegacyReminderMigration(storage, preferences, users, legacy, clock)
 
     private suspend fun enabled() = preferences.snapshot()[SharedPreferenceKey.RemindersEnabled.name]?.value
 
@@ -76,7 +77,8 @@ class LegacyReminderMigrationTest {
                 val isolated = FakeKeyValueStorage()
                 isolated.putBoolean("memories_${disabled}_enabled", false)
                 val store = StampedPreferenceStore(isolated, PeerRole.PHONE)
-                val migration = LegacyReminderMigration(isolated, store, users, DefaultMemoriesSettingsRepository(isolated), clock)
+                val migration =
+                    LegacyReminderMigration(isolated, store, users, DefaultMemoriesSettingsRepository(isolated), clock)
                 assertTrue(migration.ensure())
                 assertEquals(JsonPrimitive(false), store.snapshot()["reminders.enabled"]?.value, disabled)
             }

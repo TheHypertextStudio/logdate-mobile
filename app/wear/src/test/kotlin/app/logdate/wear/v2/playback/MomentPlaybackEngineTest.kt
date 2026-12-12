@@ -35,7 +35,13 @@ class MomentPlaybackEngineTest {
             )
 
         assertEquals(
-            EngineStatus(noteId, positionMs = 5_000L, durationMs = 42_000L, suppressedForUnsuitableOutput = true, isPlaying = true),
+            EngineStatus(
+                noteId,
+                positionMs = 5_000L,
+                durationMs = 42_000L,
+                suppressedForUnsuitableOutput = true,
+                isPlaying = true,
+            ),
             status.toEngineStatus(),
         )
     }

@@ -120,7 +120,8 @@ class DefaultServerMover(
 
     override suspend fun inProgress(): ServerMoveRecord? = moveStore.load()
 
-    override suspend fun openDestination(server: CheckedServer): ServerScopedAccount = scopedAccounts.open(server.origin, server.descriptor)
+    override suspend fun openDestination(server: CheckedServer): ServerScopedAccount =
+        scopedAccounts.open(server.origin, server.descriptor)
 
     override suspend fun hasWorkingSignIn(account: ServerScopedAccount): Boolean =
         account.session() != null && account.repository.getAccountInfo().isSuccess
@@ -130,7 +131,9 @@ class DefaultServerMover(
         username: String,
         displayName: String,
     ): Result<Unit> =
-        account.repository.createAccountWithPasskey(AccountCreationRequest(username = username, displayName = displayName)).map {}
+        account.repository
+            .createAccountWithPasskey(AccountCreationRequest(username = username, displayName = displayName))
+            .map {}
 
     override suspend fun signIn(account: ServerScopedAccount): Result<Unit> =
         account.repository.authenticateWithPasskey(adoptLocalData = true).map {}
@@ -183,13 +186,17 @@ class DefaultServerMover(
                         ).also { moveStore.save(it) }
                 }.onFailure { error ->
                     Napier.e("Moving to ${record.to.origin} failed; switching back to ${record.from.origin}", error)
-                    runCatching { switchTo(record.from) }.onFailure { Napier.e("Could not switch back to ${record.from.origin}", it) }
+                    runCatching { switchTo(record.from) }.onFailure {
+                        Napier.e("Could not switch back to ${record.from.origin}", it)
+                    }
                     moveStore.clear()
                 }
             }
         if (result.isSuccess) {
             accountRepository.getAccountInfo().onFailure { Napier.w("Could not load the account after moving", it) }
-            accountRepository.createRestoreKey().onFailure { Napier.w("Could not create a restore key after moving", it) }
+            accountRepository.createRestoreKey().onFailure {
+                Napier.w("Could not create a restore key after moving", it)
+            }
             syncManager.sync(startNow = true)
         }
         return result
@@ -215,9 +222,16 @@ class DefaultServerMover(
         val syncFinished =
             syncManager.syncStatusFlow
                 .runningFold(SyncRun()) { run, status ->
-                    SyncRun(started = run.started || status.isSyncing, finished = run.finished || (run.started && !status.isSyncing))
+                    SyncRun(
+                        started = run.started || status.isSyncing,
+                        finished = run.finished || (run.started && !status.isSyncing),
+                    )
                 }.onStart { syncManager.sync(startNow = true) }
-        return combine(syncManager.syncStatusFlow, syncManager.observeDeadLetters(), syncFinished) { status, deadLetters, run ->
+        return combine(syncManager.syncStatusFlow, syncManager.observeDeadLetters(), syncFinished) {
+            status,
+            deadLetters,
+            run,
+            ->
             MoveProgress(
                 remaining = status.pendingUploads,
                 failed = deadLetters.count { it.failedAt >= record.committedAtMillis },

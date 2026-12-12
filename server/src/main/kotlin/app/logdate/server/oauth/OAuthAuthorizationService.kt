@@ -391,7 +391,9 @@ class OAuthAuthorizationService(
      */
     override fun nonce(): String = nonceService.currentNonce()
 
-    override suspend fun createPushedAuthorizationRequest(request: PushedAuthorizationRequest): Result<PushedAuthorizationResponse> =
+    override suspend fun createPushedAuthorizationRequest(
+        request: PushedAuthorizationRequest,
+    ): Result<PushedAuthorizationResponse> =
         runCatching {
             createPushedAuthorizationRequest(
                 clientId = request.clientId,
@@ -570,7 +572,8 @@ private suspend fun OAuthRuntimeStateRepository.requireValidRequest(
     requestUri: String,
     clock: Clock,
 ): StoredAuthorizationRequest {
-    val stored = findAuthorizationRequest(requestUri) ?: throw OAuthInvalidRequestException("request_uri is invalid or expired")
+    val stored =
+        findAuthorizationRequest(requestUri) ?: throw OAuthInvalidRequestException("request_uri is invalid or expired")
     if (clock.now() >= stored.expiresAt) {
         deleteAuthorizationRequest(requestUri)
         throw OAuthInvalidRequestException("request_uri is invalid or expired")

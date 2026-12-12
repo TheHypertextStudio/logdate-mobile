@@ -28,12 +28,18 @@ class RetainedPendingCameraDraftAcceptanceTest {
                     listOf(JournalNote.Image(creationTimestamp = now, lastUpdated = now, mediaRef = sourcePath)),
                     now,
                     now,
-                    pendingMedia = listOf(PendingMediaRecord(Uuid.random(), PendingMediaType.CAMERA_PHOTO, now, filePath = sourcePath)),
+                    pendingMedia =
+                        listOf(
+                            PendingMediaRecord(Uuid.random(), PendingMediaType.CAMERA_PHOTO, now, filePath = sourcePath),
+                        ),
                 )
             val drafts = FakeRecoveryDrafts(source)
 
             val acceptedId =
-                assertNotNull(RetainedPendingCameraDraftAcceptance(drafts).accept("incoming-generation", source, sourcePath, recovered))
+                assertNotNull(
+                    RetainedPendingCameraDraftAcceptance(drafts)
+                        .accept("incoming-generation", source, sourcePath, recovered),
+                )
             val imported = drafts.rows.getValue(acceptedId)
 
             assertEquals(recovered, (imported.notes.single() as JournalNote.Image).mediaRef)
@@ -53,9 +59,16 @@ class RetainedPendingCameraDraftAcceptanceTest {
                     emptyList(),
                     now,
                     now,
-                    pendingMedia = listOf(PendingMediaRecord(blockId, PendingMediaType.CAMERA_PHOTO, now, filePath = sourcePath)),
+                    pendingMedia =
+                        listOf(
+                            PendingMediaRecord(blockId, PendingMediaType.CAMERA_PHOTO, now, filePath = sourcePath),
+                        ),
                 )
-            val working = source.copy(notes = listOf(JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = "Mine")))
+            val working =
+                source
+                    .copy(
+                        notes = listOf(JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = "Mine")),
+                    )
             val drafts = FakeRecoveryDrafts(working)
             val acceptance = RetainedPendingCameraDraftAcceptance(drafts)
             val recovered = "logdate-media://library/objects/sha256/aa/${"a".repeat(64)}.jpg"
@@ -90,7 +103,10 @@ class RetainedPendingCameraDraftAcceptanceTest {
                     emptyList(),
                     now,
                     now,
-                    pendingMedia = listOf(PendingMediaRecord(blockId, PendingMediaType.CAMERA_PHOTO, now, filePath = sourcePath)),
+                    pendingMedia =
+                        listOf(
+                            PendingMediaRecord(blockId, PendingMediaType.CAMERA_PHOTO, now, filePath = sourcePath),
+                        ),
                 )
             val drafts = FakeRecoveryDrafts(source)
             val acceptance = RetainedPendingCameraDraftAcceptance(drafts)
@@ -100,7 +116,9 @@ class RetainedPendingCameraDraftAcceptanceTest {
                 drafts.rows
                     .getValue(
                         acceptedId,
-                    ).copy(notes = listOf(JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = "Mine")))
+                    ).copy(
+                        notes = listOf(JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = "Mine")),
+                    )
             drafts.rows[acceptedId] = edited
 
             assertEquals(acceptedId, acceptance.accept("incoming-generation", source, sourcePath, recovered))
@@ -121,7 +139,10 @@ class RetainedPendingCameraDraftAcceptanceTest {
                     emptyList(),
                     now,
                     now,
-                    pendingMedia = listOf(PendingMediaRecord(blockId, PendingMediaType.CAMERA_PHOTO, now, filePath = sourcePath)),
+                    pendingMedia =
+                        listOf(
+                            PendingMediaRecord(blockId, PendingMediaType.CAMERA_PHOTO, now, filePath = sourcePath),
+                        ),
                 )
             val drafts = FakeRecoveryDrafts(source)
             val recovered = "logdate-media://library/objects/sha256/aa/${"a".repeat(64)}.jpg"

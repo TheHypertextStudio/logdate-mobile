@@ -46,7 +46,9 @@ internal class RetainedEditorFocusMotion(
 
     val targetId: Uuid? get() = if (returning) null else currentFocus()
     val progress: Map<Uuid, Float> get() = owners.mapValues { it.value.value }
-    val surfaceProgress: Float get() = currentFocus()?.let { owners[it]?.value } ?: owners.values.maxOfOrNull { it.value } ?: 0f
+    val surfaceProgress: Float get() =
+        currentFocus()?.let { owners[it]?.value } ?: owners.values.maxOfOrNull { it.value }
+            ?: 0f
 
     /**
      * A memory starts in focus when it was focused from the start, or when it is the first memory
@@ -88,7 +90,15 @@ internal class RetainedEditorFocusMotion(
         gestureJob?.cancel()
         gestureJob =
             scope.launch {
-                value.snapTo(if (reduceMotion()) origin.visibleProgress else origin.visibleProgress * (1f - fraction.coerceIn(0f, 1f)))
+                value
+                    .snapTo(
+                        if (reduceMotion()) {
+                            origin.visibleProgress
+                        } else {
+                            origin.visibleProgress *
+                                (1f - fraction.coerceIn(0f, 1f))
+                        },
+                    )
                 onProgress(fraction)
             }
     }
@@ -160,7 +170,9 @@ internal fun rememberRetainedEditorFocusMotion(
         remember {
             RetainedEditorFocusMotion(scope, focusedId, {
                 currentFocus
-            }, { reduced }, { settleArrival() }, { dismiss }, { prepare() }, { progress(it) }, { commit() }, { cancel() })
+            }, { reduced }, { settleArrival() }, { dismiss }, { prepare() }, { progress(it) }, { commit() }, {
+                cancel()
+            })
         }
     ids.forEach(motion::ensure)
     LaunchedEffect(focusedId, inputGeneration, ids, reduceMotion) { motion.retarget(ids) }

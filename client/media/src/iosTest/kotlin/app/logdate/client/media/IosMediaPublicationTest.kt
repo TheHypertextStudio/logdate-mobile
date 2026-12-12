@@ -50,7 +50,8 @@ class IosMediaPublicationTest {
         runTest {
             createRoot()
             assertFailsWith<IOException> {
-                IosMediaManager(mediaFiles).saveMediaFromFile("$root/missing.bin", "restored.bin", "application/octet-stream")
+                IosMediaManager(mediaFiles)
+                    .saveMediaFromFile("$root/missing.bin", "restored.bin", "application/octet-stream")
             }
             assertTrue(fileManager.contentsOfDirectoryAtPath(library, error = null).orEmpty().isEmpty())
         }
@@ -63,11 +64,15 @@ class IosMediaPublicationTest {
             write("$root/source.bin", bytes)
             write(library, byteArrayOf(9))
             assertFailsWith<IOException> {
-                IosMediaManager(mediaFiles).saveMediaFromFile("$root/source.bin", "restored.bin", "application/octet-stream")
+                IosMediaManager(mediaFiles)
+                    .saveMediaFromFile("$root/source.bin", "restored.bin", "application/octet-stream")
             }
             assertContentEquals(bytes, read("$root/source.bin"))
             assertContentEquals(byteArrayOf(9), read(library))
-            assertEquals(setOf("source.bin", "library"), fileManager.contentsOfDirectoryAtPath(root, error = null).orEmpty().toSet())
+            assertEquals(
+                setOf("source.bin", "library"),
+                fileManager.contentsOfDirectoryAtPath(root, error = null).orEmpty().toSet(),
+            )
         }
 
     @Test
@@ -89,7 +94,8 @@ class IosMediaPublicationTest {
             write("$root/source.bin", bytes)
             val manager = IosMediaManager(mediaFiles)
             val copied = manager.saveMediaFromFile("$root/source.bin", "restored.bin", "application/octet-stream")
-            val written = manager.saveMedia(MediaPayload("payload.bin", "application/octet-stream", bytes.size.toLong(), bytes))
+            val written =
+                manager.saveMedia(MediaPayload("payload.bin", "application/octet-stream", bytes.size.toLong(), bytes))
             assertTrue(manager.exists(copied))
             assertTrue(manager.exists(written))
             assertContentEquals(bytes, manager.readMedia(copied).data)
@@ -130,7 +136,10 @@ class IosMediaPublicationTest {
     }
 
     private fun createRoot() {
-        assertTrue(fileManager.createDirectoryAtPath(root, withIntermediateDirectories = true, attributes = null, error = null))
+        assertTrue(
+            fileManager
+                .createDirectoryAtPath(root, withIntermediateDirectories = true, attributes = null, error = null),
+        )
     }
 
     private fun write(
@@ -140,5 +149,6 @@ class IosMediaPublicationTest {
         SystemFileSystem.sink(Path(path)).buffered().use { it.write(bytes) }
     }
 
-    private fun read(path: String): ByteArray = SystemFileSystem.source(Path(path)).buffered().use { it.readByteArray() }
+    private fun read(path: String): ByteArray =
+        SystemFileSystem.source(Path(path)).buffered().use { it.readByteArray() }
 }

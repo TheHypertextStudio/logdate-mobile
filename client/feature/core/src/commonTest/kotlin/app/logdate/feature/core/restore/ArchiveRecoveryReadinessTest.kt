@@ -195,19 +195,29 @@ class ArchiveRecoveryReadinessTest {
             var enqueues = 0
             val first =
                 launch {
-                    gate.enqueue(change = ArchiveRecoveryReadinessChange(), hasQueuedWork = { waiting }, hasRunningWork = { false }) {
-                        enqueues++
-                        release.await()
-                        waiting = true
-                    }
+                    gate
+                        .enqueue(
+                            change = ArchiveRecoveryReadinessChange(),
+                            hasQueuedWork = { waiting },
+                            hasRunningWork = { false },
+                        ) {
+                            enqueues++
+                            release.await()
+                            waiting = true
+                        }
                 }
             runCurrent()
             val second =
                 launch {
-                    gate.enqueue(change = ArchiveRecoveryReadinessChange(), hasQueuedWork = { waiting }, hasRunningWork = { false }) {
-                        enqueues++
-                        waiting = true
-                    }
+                    gate
+                        .enqueue(
+                            change = ArchiveRecoveryReadinessChange(),
+                            hasQueuedWork = { waiting },
+                            hasRunningWork = { false },
+                        ) {
+                            enqueues++
+                            waiting = true
+                        }
                 }
             runCurrent()
             release.complete(Unit)
@@ -215,10 +225,15 @@ class ArchiveRecoveryReadinessTest {
             second.join()
             assertEquals(1, enqueues)
             waiting = false
-            gate.enqueue(change = ArchiveRecoveryReadinessChange(), hasQueuedWork = { waiting }, hasRunningWork = { false }) {
-                enqueues++
-                waiting = true
-            }
+            gate
+                .enqueue(
+                    change = ArchiveRecoveryReadinessChange(),
+                    hasQueuedWork = { waiting },
+                    hasRunningWork = { false },
+                ) {
+                    enqueues++
+                    waiting = true
+                }
             assertEquals(2, enqueues)
         }
 
@@ -356,7 +371,8 @@ class ArchiveRecoveryReadinessTest {
 
     @Test
     fun `a newly appended delayed successor is recognized before its first attempt`() {
-        val queuedRetry = ArchiveRecoveryWorkState(ArchiveRecoveryWorkPhase.ENQUEUED, runAttemptCount = 0, explicitDelay = true)
+        val queuedRetry =
+            ArchiveRecoveryWorkState(ArchiveRecoveryWorkPhase.ENQUEUED, runAttemptCount = 0, explicitDelay = true)
 
         assertTrue(listOf(queuedRetry).hasDelayedArchiveRecoveryRetry())
     }
@@ -466,6 +482,10 @@ class ArchiveRecoveryReadinessTest {
         assertFalse(summary.shouldRetryMediaRecovery())
         assertTrue(summary.copy(recoveringMedia = true).shouldRetryMediaRecovery())
         assertFalse(summary.copy(unavailableOriginals = 0, recoveringMedia = true).shouldRetryMediaRecovery())
-        assertTrue(summary.copy(unavailableOriginals = 0, unavailablePreviews = 1, recoveringMedia = true).shouldRetryMediaRecovery())
+        assertTrue(
+            summary
+                .copy(unavailableOriginals = 0, unavailablePreviews = 1, recoveringMedia = true)
+                .shouldRetryMediaRecovery(),
+        )
     }
 }

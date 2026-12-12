@@ -14,7 +14,10 @@ internal val entryPageScenes =
         },
         sharedScene(SharedScreenshotSceneId.EntryPageWithWriting, ScreenshotSceneGroup.EDITOR, standardMatrixVariants) {
             EntryPageScene(
-                blocks = listOf(TextBlockUiState(content = "Took the long way home.\n\nThe light was too good to miss.")),
+                blocks =
+                    listOf(
+                        TextBlockUiState(content = "Took the long way home.\n\nThe light was too good to miss."),
+                    ),
             )
         },
     )

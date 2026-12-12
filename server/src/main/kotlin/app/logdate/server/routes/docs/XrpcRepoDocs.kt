@@ -114,7 +114,11 @@ internal object XrpcRepoDocs {
             }
             pdsError(
                 HttpStatusCode.BadRequest,
-                ErrorCase("InvalidRequest", "`did` is missing, or `did` or `since` is malformed.", "Invalid did or since"),
+                ErrorCase(
+                    "InvalidRequest",
+                    "`did` is missing, or `did` or `since` is malformed.",
+                    "Invalid did or since",
+                ),
             )
             authRequired()
             pdsError(HttpStatusCode.Forbidden, closedToOAuthApps)
@@ -141,8 +145,14 @@ internal object XrpcRepoDocs {
         )
         request { didParameter() }
         response {
-            ok("The head of the repository.", GetLatestCommitResponse(cid = Cid.require(COMMIT_CID), rev = Tid.require(REV)))
-            pdsError(HttpStatusCode.BadRequest, ErrorCase("InvalidRequest", "`did` is missing or malformed.", "did is required"))
+            ok(
+                "The head of the repository.",
+                GetLatestCommitResponse(cid = Cid.require(COMMIT_CID), rev = Tid.require(REV)),
+            )
+            pdsError(
+                HttpStatusCode.BadRequest,
+                ErrorCase("InvalidRequest", "`did` is missing or malformed.", "did is required"),
+            )
             authRequired()
             pdsError(HttpStatusCode.Forbidden, closedToOAuthApps)
             pdsError(HttpStatusCode.NotFound, repoNotFound)
@@ -179,7 +189,10 @@ internal object XrpcRepoDocs {
             ok(
                 "A page of repositories.",
                 ListReposResponse(
-                    repos = listOf(ListedRepo(did = did, head = Cid.require(COMMIT_CID), rev = Tid.require(REV), active = true)),
+                    repos =
+                        listOf(
+                            ListedRepo(did = did, head = Cid.require(COMMIT_CID), rev = Tid.require(REV), active = true),
+                        ),
                 ),
             )
         }
@@ -203,7 +216,10 @@ internal object XrpcRepoDocs {
         request { didParameter() }
         response {
             ok("The repository's status.", GetRepoStatusResponse(did = did, active = true, rev = Tid.require(REV)))
-            pdsError(HttpStatusCode.BadRequest, ErrorCase("InvalidRequest", "`did` is missing or malformed.", "did is required"))
+            pdsError(
+                HttpStatusCode.BadRequest,
+                ErrorCase("InvalidRequest", "`did` is missing or malformed.", "did is required"),
+            )
             authRequired()
             pdsError(HttpStatusCode.Forbidden, closedToOAuthApps)
             pdsError(HttpStatusCode.NotFound, repoNotFound)
@@ -310,7 +326,10 @@ internal object XrpcRepoDocs {
         response {
             ok(
                 "A page of records.",
-                ListRecordsResponse(records = listOf(RepoRecord(uri = recordUri, cid = CID, value = record)), cursor = null),
+                ListRecordsResponse(
+                    records = listOf(RepoRecord(uri = recordUri, cid = CID, value = record)),
+                    cursor = null,
+                ),
             )
             pdsError(
                 HttpStatusCode.BadRequest,
@@ -350,7 +369,10 @@ internal object XrpcRepoDocs {
             )
         }
         response {
-            ok("The record was written.", RepoWriteResult(uri = recordUri, cid = CID, validationStatus = RepoValidationStatus.VALID))
+            ok(
+                "The record was written.",
+                RepoWriteResult(uri = recordUri, cid = CID, validationStatus = RepoValidationStatus.VALID),
+            )
             pdsError(
                 HttpStatusCode.BadRequest,
                 ErrorCase(
@@ -390,7 +412,10 @@ internal object XrpcRepoDocs {
             )
         }
         response {
-            ok("The record was written.", RepoWriteResult(uri = recordUri, cid = CID, validationStatus = RepoValidationStatus.VALID))
+            ok(
+                "The record was written.",
+                RepoWriteResult(uri = recordUri, cid = CID, validationStatus = RepoValidationStatus.VALID),
+            )
             pdsError(
                 HttpStatusCode.BadRequest,
                 ErrorCase(
@@ -419,7 +444,11 @@ internal object XrpcRepoDocs {
         )
         request {
             jsonBody(
-                DeleteRecordInput(repo = DocExamples.DID, collection = Nsid.require(COLLECTION), recordKey = RecordKey.require(RKEY)),
+                DeleteRecordInput(
+                    repo = DocExamples.DID,
+                    collection = Nsid.require(COLLECTION),
+                    recordKey = RecordKey.require(RKEY),
+                ),
                 "Which record to delete.",
             )
         }
@@ -466,7 +495,9 @@ internal object XrpcRepoDocs {
         response {
             ok(
                 "The blob is stored. Embed `blob` in a record to keep it.",
-                UploadBlobResponse(blob = BlobRef(ref = CidLink(Cid.require(CID)), mimeType = "image/jpeg", size = 2_483_113)),
+                UploadBlobResponse(
+                    blob = BlobRef(ref = CidLink(Cid.require(CID)), mimeType = "image/jpeg", size = 2_483_113),
+                ),
             )
             pdsError(
                 HttpStatusCode.BadRequest,

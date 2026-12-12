@@ -13,7 +13,11 @@ class SensorManagerOffBodyReadings(
         val listener =
             object : SensorEventListener {
                 override fun onSensorChanged(event: SensorEvent) {
-                    if (event.sensor.type == Sensor.TYPE_LOW_LATENCY_OFFBODY_DETECT) onReading(event.values.firstOrNull())
+                    if (event.sensor.type ==
+                        Sensor.TYPE_LOW_LATENCY_OFFBODY_DETECT
+                    ) {
+                        onReading(event.values.firstOrNull())
+                    }
                 }
 
                 override fun onAccuracyChanged(

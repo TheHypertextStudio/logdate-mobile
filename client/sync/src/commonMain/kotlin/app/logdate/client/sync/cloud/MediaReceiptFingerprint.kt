@@ -56,7 +56,9 @@ internal class ReceiptVerifiedSource(
         val count = source.readAtMostTo(sink, byteCount)
         if (count > 0) read += count
         if (!verified && (read >= size || count == -1L)) {
-            if (read != size || source.readAtMostTo(Buffer(), 1L) != -1L || !function.hashToByteArray().contentEquals(expected)) {
+            if (read != size || source.readAtMostTo(Buffer(), 1L) != -1L ||
+                !function.hashToByteArray().contentEquals(expected)
+            ) {
                 throw MediaReadException("Media changed after its upload identity was prepared")
             }
             verified = true

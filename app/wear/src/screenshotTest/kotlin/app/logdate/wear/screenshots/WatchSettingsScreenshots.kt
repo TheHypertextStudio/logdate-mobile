@@ -62,7 +62,10 @@ class WatchSettingsScreenshots {
     @WearLargeFontPreview
     @Composable
     fun S06_SettingsRemindersOn() {
-        SettingsScene(WatchSettingsUiState(reminders = RemindersSetting(enabled = true, afterWorkouts = true)), anchorItem = 3)
+        SettingsScene(
+            WatchSettingsUiState(reminders = RemindersSetting(enabled = true, afterWorkouts = true)),
+            anchorItem = 3,
+        )
     }
 
     @PreviewTest

@@ -49,7 +49,10 @@ internal object BundledModelInstaller {
         open: () -> InputStream,
     ) {
         val parent = checkNotNull(targetDir.absoluteFile.parentFile)
-        parent.listFiles { file -> file.name.startsWith(".${targetDir.name}.staging-") }?.forEach { it.deleteRecursively() }
+        parent
+            .listFiles { file ->
+                file.name.startsWith(".${targetDir.name}.staging-")
+            }?.forEach { it.deleteRecursively() }
         val staging = File(parent, ".${targetDir.name}.staging-${Uuid.random()}")
         try {
             check(staging.mkdirs()) { "Could not create ${staging.name}" }

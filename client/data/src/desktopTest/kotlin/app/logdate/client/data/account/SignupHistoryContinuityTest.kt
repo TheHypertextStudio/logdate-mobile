@@ -43,7 +43,8 @@ class SignupHistoryContinuityTest {
                     val secure = RenewalStorage()
                     val sessions = SecureSessionStorage(secure, config, backgroundScope)
                     val account = LogDateAccount(Uuid.parse(raw), "person", "Person")
-                    val created = CompleteAccountCreationData(account, AccountTokens("synthetic-access", "synthetic-refresh"))
+                    val created =
+                        CompleteAccountCreationData(account, AccountTokens("synthetic-access", "synthetic-refresh"))
                     val delegate =
                         DefaultPasskeyAccountRepositoryTest().FakePasskeyApiClient().apply {
                             completeAccountCreationResponse = Result.success(created)
@@ -96,7 +97,12 @@ class SignupHistoryContinuityTest {
                     assertEquals(account.id.toString(), sessions.getSession()?.accountId)
                     val crypto = DesktopCryptoManager()
                     val identity = IdentityKeyManager(secure, crypto)
-                    val cipher = SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto)
+                    val cipher =
+                        SyncPayloadCipher(
+                            ContentEncryptionService(identity, KeyDerivation(crypto), crypto),
+                            identity,
+                            crypto,
+                        )
                     var staged = false
                     val engine =
                         LocationHistorySyncEngine(

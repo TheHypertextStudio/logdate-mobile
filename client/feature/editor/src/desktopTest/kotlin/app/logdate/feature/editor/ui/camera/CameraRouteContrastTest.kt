@@ -49,7 +49,12 @@ class CameraRouteContrastTest(
                 )
             setContent {
                 MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
-                    Box(Modifier.fillMaxSize().background(if (brightPreview) Color.White else Color.Black).padding(24.dp)) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(if (brightPreview) Color.White else Color.Black)
+                            .padding(24.dp),
+                    ) {
                         CameraRouteSelector(
                             MediaDeviceSelectionUiState(MediaDeviceKind.CAMERA, listOf(device), device.id),
                             {},
@@ -67,7 +72,8 @@ class CameraRouteContrastTest(
             for (y in label.top.toInt() until label.bottom.toInt()) {
                 for (x in label.left.toInt() until label.right.toInt()) {
                     val ink = pixels[x, y].luminance()
-                    strongestContrast = max(strongestContrast, (max(ink, background) + 0.05f) / (min(ink, background) + 0.05f))
+                    strongestContrast =
+                        max(strongestContrast, (max(ink, background) + 0.05f) / (min(ink, background) + 0.05f))
                 }
             }
             assertTrue(strongestContrast >= 4.5f, "Route label contrast must be at least 4.5:1; was $strongestContrast")

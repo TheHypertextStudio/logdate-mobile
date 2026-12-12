@@ -39,7 +39,8 @@ class RetainedDatabaseMigrationSafetyJvmTest {
             assertRefusedAndRetained(-1)
         }
 
-    @Test fun `released internal schema migrates with content deletion state and outbox intact`() = runTest { assertSupportedMigration(55) }
+    @Test fun `released internal schema migrates with content deletion state and outbox intact`() =
+        runTest { assertSupportedMigration(55) }
 
     @Test fun `supported previous schema migrates with content deletion state and outbox intact`() =
         runTest {
@@ -48,7 +49,10 @@ class RetainedDatabaseMigrationSafetyJvmTest {
             )
         }
 
-    @Test fun `schema 57 migrates with content deletion state and outbox intact`() = runTest { assertSupportedMigration(57) }
+    @Test fun `schema 57 migrates with content deletion state and outbox intact`() =
+        runTest {
+            assertSupportedMigration(57)
+        }
 
     private suspend fun assertSupportedMigration(fromVersion: Int) {
         val helper =
@@ -93,7 +97,10 @@ class RetainedDatabaseMigrationSafetyJvmTest {
     @Test fun `only an explicitly disposable builder may recreate unsupported tables`() =
         runTest {
             seedCurrentJournal(version = DATABASE_VERSION + 1)
-            val database = getRoomDatabase(Room.databaseBuilder<LogDateDatabase>(file.toString()).fallbackToDestructiveMigration(true))
+            val database =
+                getRoomDatabase(
+                    Room.databaseBuilder<LogDateDatabase>(file.toString()).fallbackToDestructiveMigration(true),
+                )
             try {
                 assertTrue(database.journalDao().getAll().isEmpty())
             } finally {
@@ -110,7 +117,14 @@ class RetainedDatabaseMigrationSafetyJvmTest {
             val at = Instant.fromEpochMilliseconds(1000)
             database.journalDao().create(JournalEntity(journalId, "Retained journal", "", at, at, syncVersion = 7))
             database.textNoteDao().addNote(
-                TextNoteEntity("Retained deleted note", noteId, at, at, syncVersion = 8, deletedAt = Instant.fromEpochMilliseconds(2000)),
+                TextNoteEntity(
+                    "Retained deleted note",
+                    noteId,
+                    at,
+                    at,
+                    syncVersion = 8,
+                    deletedAt = Instant.fromEpochMilliseconds(2000),
+                ),
             )
             database.journalNotesDao().addNoteToJournal(journalId, noteId)
         } finally {
@@ -140,8 +154,14 @@ class RetainedDatabaseMigrationSafetyJvmTest {
                 database.close()
             }
         assertNotNull(error, "Missing migrations must refuse opening instead of recreating a journal")
-        assertTrue(generateSequence(error) { it.cause }.any { it.message?.contains("migration", ignoreCase = true) == true })
-        assertEquals(before, snapshot(), "Refused recovery must retain entries, deletion state, relationships, and queued work")
+        assertTrue(
+            generateSequence(error) { it.cause }.any { it.message?.contains("migration", ignoreCase = true) == true },
+        )
+        assertEquals(
+            before,
+            snapshot(),
+            "Refused recovery must retain entries, deletion state, relationships, and queued work",
+        )
         assertEquals(expectedVersion.toLong(), version())
     }
 
@@ -154,7 +174,9 @@ class RetainedDatabaseMigrationSafetyJvmTest {
                 "SELECT entityId, operation, operationId FROM pending_uploads ORDER BY operationId",
             ).map { query ->
                 connection.prepare(query).use { rows ->
-                    buildList { while (rows.step()) add((0 until rows.getColumnCount()).joinToString("|") { rows.getText(it) }) }
+                    buildList {
+                        while (rows.step()) add((0 until rows.getColumnCount()).joinToString("|") { rows.getText(it) })
+                    }
                 }
             }
         }

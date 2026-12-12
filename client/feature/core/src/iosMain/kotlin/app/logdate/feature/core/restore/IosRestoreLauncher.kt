@@ -205,7 +205,9 @@ class IosRestoreLauncher(
                         mediaManager = mediaManager,
                         references = getKoin().get(),
                         contains = { exportPath -> zipFileSystem.containsFile(root + exportPath.trimStart('/')) },
-                        importFile = { exportPath -> importMedia(zipFileSystem, root, exportPath, archive.mediaIntegrity) },
+                        importFile = { exportPath ->
+                            importMedia(zipFileSystem, root, exportPath, archive.mediaIntegrity)
+                        },
                     )
 
                 val restoreOptions =
@@ -252,7 +254,12 @@ class IosRestoreLauncher(
                     copyArchiveMedia(source, destination, normalizedPath, integrity)
                 }
             }
-            mediaManager.saveMediaFromFile(temporary.toString(), normalizedPath.substringAfterLast('/'), "application/octet-stream")
+            mediaManager
+                .saveMediaFromFile(
+                    temporary.toString(),
+                    normalizedPath.substringAfterLast('/'),
+                    "application/octet-stream",
+                )
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {

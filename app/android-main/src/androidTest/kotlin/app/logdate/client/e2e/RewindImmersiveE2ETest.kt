@@ -136,7 +136,9 @@ class RewindImmersiveE2ETest {
 
     private fun advance() {
         // Opening the story is a Navigation 3 transition; give its entry time to compose before tapping it.
-        compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodesWithTag("rewind_fullscreen").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodesWithTag("rewind_fullscreen").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithTag("rewind_fullscreen").performTouchInput {
             click(Offset(width * 0.75f, height * 0.5f))
         }
@@ -189,12 +191,17 @@ class RewindImmersiveE2ETest {
                             entryProvider {
                                 taggedEntry<HomeRoute> {
                                     WorkspaceScaffold(
-                                        destinations = listOf(WorkspaceDestination("rewind", "Rewind", Icons.Default.History)),
+                                        destinations =
+                                            listOf(
+                                                WorkspaceDestination("rewind", "Rewind", Icons.Default.History),
+                                            ),
                                         selectedKey = "rewind",
                                         onSelect = {},
                                         onSearch = {},
                                     ) {
-                                        TextButton(onClick = { backStack.add(RewindDetailRoute(REWIND_ID)) }) { Text("Open rewind") }
+                                        TextButton(onClick = { backStack.add(RewindDetailRoute(REWIND_ID)) }) {
+                                            Text("Open rewind")
+                                        }
                                     }
                                 }
                                 taggedEntry<RewindDetailRoute> {
@@ -202,9 +209,21 @@ class RewindImmersiveE2ETest {
                                         uiState =
                                             RewindDetailUiState.Success(
                                                 listOf(
-                                                    SubtitledRewindPanelUiState("First moment", "Monday".toUiText(), photo),
-                                                    SubtitledRewindPanelUiState("Second moment", "Tuesday".toUiText(), photo),
-                                                    SubtitledRewindPanelUiState("Third moment", "Wednesday".toUiText(), photo),
+                                                    SubtitledRewindPanelUiState(
+                                                        "First moment",
+                                                        "Monday".toUiText(),
+                                                        photo,
+                                                    ),
+                                                    SubtitledRewindPanelUiState(
+                                                        "Second moment",
+                                                        "Tuesday".toUiText(),
+                                                        photo,
+                                                    ),
+                                                    SubtitledRewindPanelUiState(
+                                                        "Third moment",
+                                                        "Wednesday".toUiText(),
+                                                        photo,
+                                                    ),
                                                 ),
                                             ),
                                         onExitRewind = { backStack.removeLastOrNull() },

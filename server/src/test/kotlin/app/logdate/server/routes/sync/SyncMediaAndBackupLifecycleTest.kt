@@ -56,7 +56,8 @@ class SyncMediaAndBackupLifecycleTest {
             every {
                 storage.putBlob(match { it.namespace == LogDateBlobNamespace.MEDIA })
             } throws IllegalStateException("media-upload-fail")
-            every { storage.putBlobFile(match { it.namespace == LogDateBlobNamespace.BACKUP }) } returns "users/u/backups/b.enc"
+            every { storage.putBlobFile(match { it.namespace == LogDateBlobNamespace.BACKUP }) } returns
+                "users/u/backups/b.enc"
             every { storage.getBlob(any()) } returns null
             every { storage.deleteBlob(any()) } returns true
             every { storage.getSignedDownloadUrl(any(), any()) } returns "https://signed.example/object"
@@ -191,7 +192,8 @@ class SyncMediaAndBackupLifecycleTest {
                 IllegalStateException("enc backup")
             every { encryptionService.processMediaDownload(any(), any()) } answers { firstArg() }
             every { encryptionService.processBackupDownload(any(), any()) } answers { firstArg() }
-            every { storage.putBlobFile(match { it.namespace == LogDateBlobNamespace.BACKUP }) } returns "users/u/backups/b.enc"
+            every { storage.putBlobFile(match { it.namespace == LogDateBlobNamespace.BACKUP }) } returns
+                "users/u/backups/b.enc"
             every { storage.getSignedDownloadUrl(any(), any()) } returns "https://signed.example/object"
 
             application {
@@ -400,7 +402,10 @@ class SyncMediaAndBackupLifecycleTest {
                 }
             assertEquals(HttpStatusCode.InternalServerError, backupDelete.status)
             assertTrue(backupDelete.bodyAsText().contains("BACKUP_DELETE_FAILED"))
-            assertTrue(repository.getBackupRecord(userId, backupId) != null, "Backup metadata must remain when blob delete fails")
+            assertTrue(
+                repository.getBackupRecord(userId, backupId) != null,
+                "Backup metadata must remain when blob delete fails",
+            )
         }
 
     @Test
@@ -446,7 +451,10 @@ class SyncMediaAndBackupLifecycleTest {
                 }
             assertEquals(HttpStatusCode.ServiceUnavailable, purge.status)
             assertTrue(purge.bodyAsText().contains("BACKUP_STORAGE_UNAVAILABLE"))
-            assertTrue(repository.getBackupRecord(userId, backupId) != null, "Purge must not remove metadata when storage is unavailable")
+            assertTrue(
+                repository.getBackupRecord(userId, backupId) != null,
+                "Purge must not remove metadata when storage is unavailable",
+            )
         }
 
     @Test
@@ -464,9 +472,11 @@ class SyncMediaAndBackupLifecycleTest {
                 encryptionService.processMediaUpload(any())
             } returns ProcessedPayload(data = payload, encrypted = true)
             every { encryptionService.processMediaDownload(any(), any()) } answers { firstArg() }
-            every { encryptionService.processBackupUpload(any<ByteArray>()) } returns ProcessedPayload(byteArrayOf(1), true)
+            every { encryptionService.processBackupUpload(any<ByteArray>()) } returns
+                ProcessedPayload(byteArrayOf(1), true)
             every { encryptionService.processBackupDownload(any(), any()) } returns byteArrayOf(1)
-            every { storage.putBlob(match { it.namespace == LogDateBlobNamespace.MEDIA }) } returns "users/u/media/m1/photo.jpg"
+            every { storage.putBlob(match { it.namespace == LogDateBlobNamespace.MEDIA }) } returns
+                "users/u/media/m1/photo.jpg"
 
             application {
                 install(ContentNegotiation) { json() }

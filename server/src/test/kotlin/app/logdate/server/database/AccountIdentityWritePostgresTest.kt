@@ -69,7 +69,13 @@ class AccountIdentityWritePostgresTest {
                 assertEquals("Unrelated column", stored.bio)
 
                 repository.deleteAccount(account.id)
-                assertNull(repository.updateIdentityIfUnchanged(expected = stored, updated = stored.copy(handle = "back.logdate.test")))
+                assertNull(
+                    repository
+                        .updateIdentityIfUnchanged(
+                            expected = stored,
+                            updated = stored.copy(handle = "back.logdate.test"),
+                        ),
+                )
                 assertNull(repository.findById(account.id))
             } finally {
                 TransactionManager.defaultDatabase = previous

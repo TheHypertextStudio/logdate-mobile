@@ -51,11 +51,13 @@ class OfflineFirstEventRepositoryTest {
         runTest {
             val cancelledFence =
                 object : MediaClaimFence {
-                    override suspend fun <T> withClaim(block: suspend () -> T): T = throw CancellationException("caller left")
+                    override suspend fun <T> withClaim(block: suspend () -> T): T =
+                        throw CancellationException("caller left")
 
                     override suspend fun <T> withExclusiveReclamation(block: suspend () -> T): T = block()
                 }
-            val repository = OfflineFirstEventRepository(FakeEventDao(), FakeEventNoteLinkDao(), mediaClaimFence = cancelledFence)
+            val repository =
+                OfflineFirstEventRepository(FakeEventDao(), FakeEventNoteLinkDao(), mediaClaimFence = cancelledFence)
             val event = Event(title = "Trip", startTime = Instant.fromEpochSeconds(1_000_000))
 
             assertFailsWith<CancellationException> { repository.createEvent(event) }

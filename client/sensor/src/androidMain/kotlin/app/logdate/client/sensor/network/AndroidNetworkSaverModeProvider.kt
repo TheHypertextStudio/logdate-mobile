@@ -114,7 +114,8 @@ class AndroidNetworkSaverModeProvider(
             isMetered =
                 connection == NetworkConnectionType.BLUETOOTH_PROXY ||
                     defaultCapabilities?.let {
-                        !runCatching { it.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) }.getOrDefault(false)
+                        !runCatching { it.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) }
+                            .getOrDefault(false)
                     } == true,
             isValidated = defaultCapabilities.isValidated(),
         )

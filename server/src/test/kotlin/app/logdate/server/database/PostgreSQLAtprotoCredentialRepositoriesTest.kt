@@ -106,8 +106,14 @@ class PostgreSQLAtprotoCredentialRepositoriesTest {
                     assertEquals(4L, stored.signCount)
                     assertContentEquals(byteArrayOf(1, 2, 3), stored.publicKey)
                     insertLegacyRestoreCredential(accountId)
-                    assertContentEquals("*".toByteArray(), repository.findByCredentialId("legacy-credential")?.publicKey)
-                    assertEquals(listOf("credential-1", "legacy-credential"), repository.getCredentialIdsForUser(accountId))
+                    assertContentEquals(
+                        "*".toByteArray(),
+                        repository.findByCredentialId("legacy-credential")?.publicKey,
+                    )
+                    assertEquals(
+                        listOf("credential-1", "legacy-credential"),
+                        repository.getCredentialIdsForUser(accountId),
+                    )
 
                     assertTrue(repository.updateSignCount("credential-1", 9L))
                     assertEquals(9L, repository.findByCredentialId("credential-1")?.signCount)

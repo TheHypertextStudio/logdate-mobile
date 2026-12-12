@@ -29,7 +29,10 @@ class AtprotoConnectionOpenApiTest {
             assertEquals(setOf("challenge"), requestFields(doc, start))
             assertEquals(setOf("attemptId", "authorizationUrl"), responseFields(doc, start))
             assertEquals(setOf("attemptId", "verifier"), requestFields(doc, complete))
-            assertEquals(setOf("state", "revision", "observedAt", "eligible", "canDisconnect"), responseFields(doc, complete))
+            assertEquals(
+                setOf("state", "revision", "observedAt", "eligible", "canDisconnect"),
+                responseFields(doc, complete),
+            )
         }
 
     @Test
@@ -37,11 +40,17 @@ class AtprotoConnectionOpenApiTest {
         withSpec { doc ->
             val base = operation(doc, "", "get")
             assertTrue(base["security"]!!.jsonArray.isNotEmpty())
-            assertEquals(setOf("state", "revision", "observedAt", "eligible", "canDisconnect"), responseFields(doc, base))
+            assertEquals(
+                setOf("state", "revision", "observedAt", "eligible", "canDisconnect"),
+                responseFields(doc, base),
+            )
             val begin = operation(doc, "/step-up", "post")
             assertTrue(begin["security"]!!.jsonArray.isNotEmpty())
             assertEquals(setOf("expectedRevision"), requestFields(doc, begin))
-            assertEquals(setOf("decisionId", "expectedRevision", "authenticationOptions", "expiresAt"), responseFields(doc, begin))
+            assertEquals(
+                setOf("decisionId", "expectedRevision", "authenticationOptions", "expiresAt"),
+                responseFields(doc, begin),
+            )
             val finish = operation(doc, "", "delete")
             assertTrue(finish["security"]!!.jsonArray.isNotEmpty())
             assertEquals(setOf("decisionId", "challenge", "credential"), requestFields(doc, finish))
@@ -53,7 +62,12 @@ class AtprotoConnectionOpenApiTest {
         withSpec { doc ->
             for ((path, method) in listOf("" to "get", "/step-up" to "post", "" to "delete")) {
                 val responses = operation(doc, path, method)["responses"]!!.jsonObject
-                for (code in listOf("401", "403", "429", "503")) assertNotNull(responses[code], "$method $path lacks $code")
+                for (code in listOf("401", "403", "429", "503")) {
+                    assertNotNull(
+                        responses[code],
+                        "$method $path lacks $code",
+                    )
+                }
             }
             val delete = operation(doc, "", "delete")["responses"]!!.jsonObject
             assertTrue(
@@ -75,7 +89,9 @@ class AtprotoConnectionOpenApiTest {
             application {
                 module()
                 routing {
-                    route("/api/v1") { atprotoConnectionRoutes(mockk(), mockk(), mockk(), mockk(), reconnect = mockk()) }
+                    route("/api/v1") {
+                        atprotoConnectionRoutes(mockk(), mockk(), mockk(), mockk(), reconnect = mockk())
+                    }
                 }
             }
             assertion(Json.parseToJsonElement(client.get("/openapi.json").bodyAsText()).jsonObject)
@@ -86,8 +102,10 @@ class AtprotoConnectionOpenApiTest {
         suffix: String,
         method: String,
     ): JsonObject =
-        assertNotNull(doc["paths"]!!.jsonObject["/api/v1/auth/atproto/connection$suffix"], "Missing connection operation")
-            .jsonObject[method]!!
+        assertNotNull(
+            doc["paths"]!!.jsonObject["/api/v1/auth/atproto/connection$suffix"],
+            "Missing connection operation",
+        ).jsonObject[method]!!
             .jsonObject
 
     private fun responseFields(
@@ -106,7 +124,12 @@ class AtprotoConnectionOpenApiTest {
     ): Set<String> {
         var schema = media["content"]!!.jsonObject["application/json"]!!.jsonObject["schema"]!!.jsonObject
         val ref = schema["\$ref"]?.jsonPrimitive?.content
-        if (ref != null) schema = doc["components"]!!.jsonObject["schemas"]!!.jsonObject[ref.substringAfterLast('/')]!!.jsonObject
+        if (ref !=
+            null
+        ) {
+            schema =
+                doc["components"]!!.jsonObject["schemas"]!!.jsonObject[ref.substringAfterLast('/')]!!.jsonObject
+        }
         return schema["properties"]!!.jsonObject.keys
     }
 }

@@ -8,7 +8,10 @@ class MarkedMomentConflictResolver {
         local: MarkedMoment,
         remote: MarkedMoment,
     ): MarkedMoment {
-        require(local.id == remote.id && local.capturedAt == remote.capturedAt && local.originDeviceId == remote.originDeviceId) {
+        require(
+            local.id == remote.id && local.capturedAt == remote.capturedAt &&
+                local.originDeviceId == remote.originDeviceId,
+        ) {
             "Marked moments from different captures cannot be merged"
         }
         // Joined fields must not participate in this election: doing so makes later merges order dependent.

@@ -185,13 +185,19 @@ class IdentityApiRoutesTest {
                 }
             val missingAccount =
                 client.post("/api/v1/identity/signing-key/export") {
-                    header(HttpHeaders.Authorization, "Bearer ${env.tokenService.generateAccessToken(Uuid.random().toString())}")
+                    header(
+                        HttpHeaders.Authorization,
+                        "Bearer ${env.tokenService.generateAccessToken(Uuid.random().toString())}",
+                    )
                     contentType(ContentType.Application.Json)
                     setBody("""{"passphrase":"secret"}""")
                 }
             val validAccount =
                 client.post("/api/v1/identity/signing-key/export") {
-                    header(HttpHeaders.Authorization, "Bearer ${env.tokenService.generateAccessToken(existingAccount.id.toString())}")
+                    header(
+                        HttpHeaders.Authorization,
+                        "Bearer ${env.tokenService.generateAccessToken(existingAccount.id.toString())}",
+                    )
                     contentType(ContentType.Application.Json)
                     setBody("""{"passphrase":"secret"}""")
                 }
@@ -213,7 +219,11 @@ class IdentityApiRoutesTest {
                 AtprotoIdentityService(
                     accountRepository = accountRepository,
                     signingKeyService = SigningKeyService(InMemorySigningKeyRepository(), "test-kek"),
-                    config = AtprotoIdentityConfig(handleDomain = "logdate.app", pdsServiceEndpoint = "https://logdate.app"),
+                    config =
+                        AtprotoIdentityConfig(
+                            handleDomain = "logdate.app",
+                            pdsServiceEndpoint = "https://logdate.app",
+                        ),
                 )
             val account =
                 accountRepository.save(
@@ -245,7 +255,10 @@ class IdentityApiRoutesTest {
 
             val response =
                 client.post("/api/v1/identity/signing-key/export") {
-                    header(HttpHeaders.Authorization, "Bearer ${tokenService.generateAccessToken(account.id.toString())}")
+                    header(
+                        HttpHeaders.Authorization,
+                        "Bearer ${tokenService.generateAccessToken(account.id.toString())}",
+                    )
                     contentType(ContentType.Application.Json)
                     setBody("""{"passphrase":"explode"}""")
                 }
@@ -458,7 +471,9 @@ class IdentityApiRoutesTest {
 
                                     override suspend fun getOperationLog(did: AtprotoDid) = error("unused")
 
-                                    override suspend fun getAuditLog(did: AtprotoDid): Result<List<PlcIndexedOperation>> =
+                                    override suspend fun getAuditLog(
+                                        did: AtprotoDid,
+                                    ): Result<List<PlcIndexedOperation>> =
                                         Result.success(published[did.toString()].orEmpty())
 
                                     override suspend fun export(
@@ -584,7 +599,9 @@ class IdentityApiRoutesTest {
 
                                     override suspend fun getOperationLog(did: AtprotoDid) = error("unused")
 
-                                    override suspend fun getAuditLog(did: AtprotoDid): Result<List<PlcIndexedOperation>> =
+                                    override suspend fun getAuditLog(
+                                        did: AtprotoDid,
+                                    ): Result<List<PlcIndexedOperation>> =
                                         Result.success(published[did.toString()].orEmpty())
 
                                     override suspend fun export(
@@ -739,7 +756,9 @@ class IdentityApiRoutesTest {
 
                                     override suspend fun getOperationLog(did: AtprotoDid) = error("unused")
 
-                                    override suspend fun getAuditLog(did: AtprotoDid): Result<List<PlcIndexedOperation>> =
+                                    override suspend fun getAuditLog(
+                                        did: AtprotoDid,
+                                    ): Result<List<PlcIndexedOperation>> =
                                         Result.success(published[did.toString()].orEmpty())
 
                                     override suspend fun export(
@@ -905,7 +924,8 @@ class IdentityApiRoutesTest {
 
                                     override suspend fun getAuditLog(
                                         did: studio.hypertext.atproto.identity.AtprotoDid,
-                                    ): Result<List<PlcIndexedOperation>> = Result.success(published[did.toString()].orEmpty())
+                                    ): Result<List<PlcIndexedOperation>> =
+                                        Result.success(published[did.toString()].orEmpty())
 
                                     override suspend fun export(
                                         after: String?,
@@ -1125,9 +1145,18 @@ class IdentityApiRoutesTest {
         assertEquals(rotateData, json.decodeFromString(RotateSigningKeyData.serializer(), rotateDataJson))
         assertEquals(importRequest, json.decodeFromString(ImportSigningKeyRequest.serializer(), importRequestJson))
         assertEquals(importData, json.decodeFromString(ImportSigningKeyData.serializer(), importDataJson))
-        assertEquals(recoveryKeyRequest, json.decodeFromString(RegisterPlcRecoveryKeyRequest.serializer(), recoveryKeyRequestJson))
-        assertEquals(recoveryKeyData, json.decodeFromString(RegisterPlcRecoveryKeyData.serializer(), recoveryKeyDataJson))
-        assertEquals(exportedKey, json.decodeFromString(SigningKeyService.ExportedSigningKey.serializer(), exportedKeyJson))
+        assertEquals(
+            recoveryKeyRequest,
+            json.decodeFromString(RegisterPlcRecoveryKeyRequest.serializer(), recoveryKeyRequestJson),
+        )
+        assertEquals(
+            recoveryKeyData,
+            json.decodeFromString(RegisterPlcRecoveryKeyData.serializer(), recoveryKeyDataJson),
+        )
+        assertEquals(
+            exportedKey,
+            json.decodeFromString(SigningKeyService.ExportedSigningKey.serializer(), exportedKeyJson),
+        )
     }
 
     private fun decodeBase64Url(value: String): ByteArray {

@@ -682,7 +682,8 @@ class AndroidMediaManager(
 
     private fun legacyMediaDirectory(): File = File(filesDir, "user_media")
 
-    private fun isPublishableMimeType(mimeType: String): Boolean = mimeType.startsWith("image/") || mimeType.startsWith("video/")
+    private fun isPublishableMimeType(mimeType: String): Boolean =
+        mimeType.startsWith("image/") || mimeType.startsWith("video/")
 
     private fun isSupportedMediaMimeType(mimeType: String): Boolean =
         mimeType in
@@ -865,9 +866,23 @@ class AndroidMediaManager(
 
     private fun mediaStoreTargetForMimeType(mimeType: String): MediaStoreTarget? =
         when {
-            mimeType.startsWith("image/") -> MediaStoreTarget(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "Pictures/LogDate")
-            mimeType.startsWith("video/") -> MediaStoreTarget(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "Movies/LogDate")
-            else -> null
+            mimeType.startsWith("image/") -> {
+                MediaStoreTarget(
+                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                    "Pictures/LogDate",
+                )
+            }
+
+            mimeType.startsWith("video/") -> {
+                MediaStoreTarget(
+                    MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                    "Movies/LogDate",
+                )
+            }
+
+            else -> {
+                null
+            }
         }
 
     private data class MediaStoreTarget(
@@ -886,7 +901,8 @@ class AndroidMediaManager(
      * [reference] as a URI the code below can open: a `file:` URI for LogDate media references and
      * local files (including paths from another Android user), the parsed [reference] otherwise.
      */
-    private fun localUri(reference: String): Uri = mediaFiles.filePath(reference)?.let { Uri.fromFile(File(it)) } ?: Uri.parse(reference)
+    private fun localUri(reference: String): Uri =
+        mediaFiles.filePath(reference)?.let { Uri.fromFile(File(it)) } ?: Uri.parse(reference)
 
     private fun requireFileFromUri(uri: Uri): File {
         val path =
@@ -1170,10 +1186,15 @@ class AndroidMediaManager(
                     ?.milliseconds
             if (parsed != null) return parsed
 
-            Napier.w("Missing video duration metadata for file URI: $uri — defaulting to zero so the video stays visible")
+            Napier
+                .w("Missing video duration metadata for file URI: $uri — defaulting to zero so the video stays visible")
             return Duration.ZERO
         } catch (error: RuntimeException) {
-            Napier.w("Unable to resolve video duration for file URI: $uri — defaulting to zero so the video stays visible", error)
+            Napier
+                .w(
+                    "Unable to resolve video duration for file URI: $uri — defaulting to zero so the video stays visible",
+                    error,
+                )
             return Duration.ZERO
         } finally {
             try {

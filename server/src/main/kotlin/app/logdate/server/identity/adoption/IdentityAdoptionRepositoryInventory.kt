@@ -90,7 +90,9 @@ private class RepositoryScan(
         if (head != null) {
             censusCheck(head.repo.toString() == did)
             val metadata = indexed[head.commitCid.value]
-            censusCheck(metadata != null && metadata.commit.root == head.root && metadata.commit.revision == head.revision)
+            censusCheck(
+                metadata != null && metadata.commit.root == head.root && metadata.commit.revision == head.revision,
+            )
         }
         for (metadata in commits) {
             checkCommit(metadata)
@@ -146,7 +148,10 @@ private class RepositoryScan(
         censusCheck((fields["version"] as? JsonPrimitive)?.longOrNull == 3L)
         val decoded =
             runCatching {
-                CarCodec.read(CarCodec.writeCar(listOf(metadata.cid), listOf(RepoBlock(metadata.cid, bytes)))).commits.single()
+                CarCodec
+                    .read(CarCodec.writeCar(listOf(metadata.cid), listOf(RepoBlock(metadata.cid, bytes))))
+                    .commits
+                    .single()
             }.getOrElse { censusFailure() }
         censusCheck(
             decoded.commit.repo == commit.repo &&
@@ -155,7 +160,9 @@ private class RepositoryScan(
                 decoded.commit.revision == commit.revision,
         )
         val signature = binary(fields["sig"])
-        val normal = runCatching { Base64.getUrlDecoder().decode(metadata.signature).contentEquals(signature) }.getOrDefault(false)
+        val normal =
+            runCatching { Base64.getUrlDecoder().decode(metadata.signature).contentEquals(signature) }
+                .getOrDefault(false)
         val legacy =
             metadata.cid != head?.commitCid &&
                 validCid(metadata.signature) &&
@@ -210,7 +217,8 @@ private class RepositoryScan(
             censusCheck(prefix in 0L..last.length.toLong())
             val suffix = binary(fields["k"])
             censusCheck(suffix.size in 1..830)
-            val tail = runCatching { suffix.decodeToString(throwOnInvalidSequence = true) }.getOrElse { censusFailure() }
+            val tail =
+                runCatching { suffix.decodeToString(throwOnInvalidSequence = true) }.getOrElse { censusFailure() }
             val key = last.take(prefix.toInt()) + tail
             censusCheck(key.length <= 830 && key.all { it.code in 1..127 } && (last.isEmpty() || last < key))
             val common = last.zip(key).takeWhile { it.first == it.second }.size
@@ -233,7 +241,10 @@ private class RepositoryScan(
         val node = nodes.getValue(cid)
         node.left?.let { mark(it, active) }
         for (leaf in node.leaves) {
-            role(leaf.cid, if (active) IdentityAdoptionRepositoryRole.CURRENT_RECORD else IdentityAdoptionRepositoryRole.HISTORICAL_RECORD)
+            role(
+                leaf.cid,
+                if (active) IdentityAdoptionRepositoryRole.CURRENT_RECORD else IdentityAdoptionRepositoryRole.HISTORICAL_RECORD,
+            )
             if (active) {
                 val parts = leaf.key.split('/', limit = 2)
                 current += IdentityAdoptionRepositoryRecord(parts[0], parts[1], leaf.cid)
@@ -293,4 +304,5 @@ private fun censusCheck(valid: Boolean) {
     if (!valid) censusFailure()
 }
 
-private fun censusFailure(): Nothing = throw IdentityAdoptionStagingException(IdentityAdoptionStagingFailure.UNSUPPORTED_SOURCE)
+private fun censusFailure(): Nothing =
+    throw IdentityAdoptionStagingException(IdentityAdoptionStagingFailure.UNSUPPORTED_SOURCE)

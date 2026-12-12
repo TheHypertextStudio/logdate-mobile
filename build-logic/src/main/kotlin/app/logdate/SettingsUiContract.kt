@@ -79,7 +79,10 @@ object SettingsUiContract {
             val violations =
                 wrappedRows(calls, name) + ungroupedCards(calls, name) + duplicatedRows +
                     typographyOverrides(calls, name) + standaloneActions(calls, name)
-            return violations.map { source.take(it.textOffset).count { character -> character == '\n' } + 1 }.distinct().sorted()
+            return violations
+                .map { source.take(it.textOffset).count { character -> character == '\n' } + 1 }
+                .distinct()
+                .sorted()
         } finally {
             Disposer.dispose(disposable)
         }
@@ -140,7 +143,8 @@ object SettingsUiContract {
                 .toSet()
         return calls.filter { call ->
             val owner = enclosingCall(call)
-            name(call) in setOf("Button", "OutlinedButton", "TextButton", "FilledTonalButton", "ElevatedButton", "IconButton") &&
+            name(call) in
+                setOf("Button", "OutlinedButton", "TextButton", "FilledTonalButton", "ElevatedButton", "IconButton") &&
                 owner?.let(name) == "SettingsSection" &&
                 owner !in formSections
         }
@@ -159,7 +163,8 @@ object SettingsUiContract {
                 .mapNotNull { it.getArgumentExpression() }
                 .flatMap { PsiTreeUtil.findChildrenOfType(it, KtCallExpression::class.java) }
                 .filter { call ->
-                    name(call) == "Text" && call.valueArguments.any { it.getArgumentName()?.asName?.asString() == "style" }
+                    name(call) == "Text" &&
+                        call.valueArguments.any { it.getArgumentName()?.asName?.asString() == "style" }
                 }
         }
 }

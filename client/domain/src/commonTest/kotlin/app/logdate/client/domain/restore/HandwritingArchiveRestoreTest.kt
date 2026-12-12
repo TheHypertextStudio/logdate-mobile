@@ -64,9 +64,13 @@ class HandwritingArchiveRestoreTest {
                 ).adaptForRestore("owner", "device")
             val note = json.decodeFromString(NotesPayload.serializer(), adapted.legacy.notesJson).notes.single()
 
-            assertNull(note.mediaPath, "Original ink is embedded content and must not acquire a missing-media reference")
+            assertNull(
+                note.mediaPath,
+                "Original ink is embedded content and must not acquire a missing-media reference",
+            )
             assertTrue(adapted.warnings.isEmpty())
-            val resolution = RestoreMediaResolver(manifest = null, importer = null, includeMedia = true).resolve(note.mediaPath)
+            val resolution =
+                RestoreMediaResolver(manifest = null, importer = null, includeMedia = true).resolve(note.mediaPath)
             assertNull(resolution.unavailableReason)
             assertNull(resolution.unavailableAsset(note.id, kind = note.type))
             val restored = assertIs<JournalNote.Handwriting>(note.toJournalNote(id, resolution))
@@ -125,6 +129,13 @@ class HandwritingArchiveRestoreTest {
                 .getValue("blocks")
                 .jsonArray
         assertEquals(1, blocks.size)
-        assertEquals(ink, json.decodeFromJsonElement(HandwritingDocument.serializer(), blocks.single().jsonObject.getValue("document")))
+        assertEquals(
+            ink,
+            json
+                .decodeFromJsonElement(
+                    HandwritingDocument.serializer(),
+                    blocks.single().jsonObject.getValue("document"),
+                ),
+        )
     }
 }

@@ -53,7 +53,9 @@ class GoogleWindowBodyRangeSourceTest {
     private val transport =
         mockk<DataLayerTransportV2> {
             coEvery { request(WindowBodyPaths.RANGE, any()) } coAnswers {
-                val decoded = WearJson.json.decodeFromString(WindowBodyRequest.serializer(), secondArg<ByteArray>().decodeToString())
+                val decoded =
+                    WearJson.json
+                        .decodeFromString(WindowBodyRequest.serializer(), secondArg<ByteArray>().decodeToString())
                 assertEquals(5L, decoded.offset)
                 assertEquals(descriptor, decoded)
                 Result.success(WearJson.encodeToBytes(WindowBodyTicket.serializer(), response))

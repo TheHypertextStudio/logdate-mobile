@@ -8,7 +8,8 @@ import kotlinx.coroutines.Dispatchers
  * [Dispatchers.IO] itself. Background work, file copies and image decoding also block IO threads;
  * when they fill the shared 64, every screen that reads the journal waits behind them.
  */
-internal actual val roomDatabaseDispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(ROOM_QUERY_PARALLELISM)
+internal actual val roomDatabaseDispatcher: CoroutineDispatcher =
+    Dispatchers.IO.limitedParallelism(ROOM_QUERY_PARALLELISM)
 
 /** The default size of [Dispatchers.IO], so the journal keeps as many threads as it had when it shared that pool. */
 internal const val ROOM_QUERY_PARALLELISM = 64

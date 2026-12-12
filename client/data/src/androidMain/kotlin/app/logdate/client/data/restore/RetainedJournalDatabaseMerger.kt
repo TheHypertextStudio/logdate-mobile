@@ -145,7 +145,8 @@ internal class RetainedJournalDatabaseMerger(
 
     internal suspend fun currentSourceScope(): RetainedJournalSourceScope? {
         val repositoryScope = journals.getJournalRecoveryScope() ?: return null
-        val current = RetainedJournalSourceScope.from(activePreferences.data.first(), repositoryScope.serverOrigin) ?: return null
+        val current =
+            RetainedJournalSourceScope.from(activePreferences.data.first(), repositoryScope.serverOrigin) ?: return null
         if (!app.logdate.client.device.identity
                 .sameOwnerId(repositoryScope.ownerId, current.ownerId)
         ) {

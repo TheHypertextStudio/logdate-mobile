@@ -33,8 +33,14 @@ internal fun assertQuietSaveAudioRetained(
     assertEquals("Saved AAC frames changed: $evidence", captured.digest, retained.digest)
     // AAC-LC encodes 1024 PCM samples per access unit; allow only millisecond rounding.
     val expectedDurationMs = captured.frames * 1_024_000L / captured.sampleRate
-    assertTrue("Saved duration disagrees with captured samples: $evidence", abs(retained.durationMs - expectedDurationMs) <= 1)
-    assertTrue("Resolved duration disagrees with captured samples: $evidence", abs(resolvedDurationMs - expectedDurationMs) <= 1)
+    assertTrue(
+        "Saved duration disagrees with captured samples: $evidence",
+        abs(retained.durationMs - expectedDurationMs) <= 1,
+    )
+    assertTrue(
+        "Resolved duration disagrees with captured samples: $evidence",
+        abs(resolvedDurationMs - expectedDurationMs) <= 1,
+    )
 }
 
 /** Retains the raw capture inode after finalization removes its staging path. */
@@ -64,7 +70,11 @@ internal class QuietSaveDurationEvidence(
         resolvedDuration: Long,
     ): String {
         val elapsedMs = SystemClock.elapsedRealtime() - started
-        val output = File(checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")), scenarioName)
+        val output =
+            File(
+                checkNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")),
+                scenarioName,
+            )
         output.mkdirs()
         val captured = File(output, "quiet-save-source.aac")
         raw.channel.position(0)
@@ -79,7 +89,8 @@ internal class QuietSaveDurationEvidence(
                 appendLine("saved=${AudioCaptureSnapshot.read(finalized)}")
             }
         File(output, "quiet-save-duration.txt").writeText(summary)
-        File(output, "quiet-save-capture-progress.csv").writeText("startToSampleMs,sourceBytes\n" + progress.joinToString("\n"))
+        File(output, "quiet-save-capture-progress.csv")
+            .writeText("startToSampleMs,sourceBytes\n" + progress.joinToString("\n"))
         InstrumentationRegistry.getInstrumentation().sendStatus(2, Bundle().apply { putString("stream", summary) })
         assertQuietSaveAudioRetained(captured, finalized, resolvedDuration)
         return summary
@@ -106,7 +117,8 @@ private data class AudioCaptureSnapshot(
             val retriever = MediaMetadataRetriever()
             try {
                 retriever.setDataSource(file.absolutePath)
-                val duration = checkNotNull(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)).toLong()
+                val duration =
+                    checkNotNull(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)).toLong()
                 extractor.setDataSource(file.absolutePath)
                 val track =
                     (0 until extractor.trackCount).first {

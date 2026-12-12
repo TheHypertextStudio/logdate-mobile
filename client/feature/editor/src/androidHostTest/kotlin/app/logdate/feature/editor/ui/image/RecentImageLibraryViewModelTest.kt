@@ -84,7 +84,8 @@ class RecentImageLibraryViewModelTest {
     @Test
     fun `a failed read shows the error`() =
         runTest(dispatcher) {
-            val library = RecentImageLibraryViewModel(RecentMedia(flow { throw IllegalStateException("cursor closed") }))
+            val library =
+                RecentImageLibraryViewModel(RecentMedia(flow { throw IllegalStateException("cursor closed") }))
 
             library.load(hasFullAccess = true, permissionRevoked = denied)
             advanceUntilIdle()

@@ -48,14 +48,20 @@ class RewindTransparentBarsE2ETest {
         val panel =
             mutableStateOf<RewindPanelUiState>(
                 LocationMapRewindPanelUiState(
-                    listOf(MapPanelPoint(36.1699, -115.1398), MapPanelPoint(36.1716, -115.1460), MapPanelPoint(36.1740, -115.1320)),
+                    listOf(
+                        MapPanelPoint(36.1699, -115.1398),
+                        MapPanelPoint(36.1716, -115.1460),
+                        MapPanelPoint(36.1740, -115.1320),
+                    ),
                     "Where your week was".toUiText(),
                     "Your recorded locations".toUiText(),
                 ),
             )
         compose.setContent {
             LogDateTheme {
-                RewindStoryView(panels = listOf(panel.value), onExit = {}, externalPause = true) { RewindStoryContent(it) }
+                RewindStoryView(panels = listOf(panel.value), onExit = {}, externalPause = true) {
+                    RewindStoryContent(it)
+                }
             }
         }
         awaitState("Map loaded")
@@ -66,10 +72,13 @@ class RewindTransparentBarsE2ETest {
     }
 
     @Test fun mediaHasContinuousTransparentBars() {
-        val panel = mutableStateOf<RewindPanelUiState>(LocationMapRewindPanelUiState(emptyList(), "".toUiText(), "".toUiText()))
+        val panel =
+            mutableStateOf<RewindPanelUiState>(LocationMapRewindPanelUiState(emptyList(), "".toUiText(), "".toUiText()))
         compose.setContent {
             LogDateTheme {
-                RewindStoryView(panels = listOf(panel.value), onExit = {}, externalPause = true) { RewindStoryContent(it) }
+                RewindStoryView(panels = listOf(panel.value), onExit = {}, externalPause = true) {
+                    RewindStoryContent(it)
+                }
             }
         }
         val file = File(compose.activity.cacheDir, "transparent-rewind-fixture.png")
@@ -105,20 +114,42 @@ class RewindTransparentBarsE2ETest {
                 y: Float,
                 expected: Int = Color.BLACK,
             ): Boolean {
-                val pixel = bitmap.getPixel(x.toInt().coerceIn(0, bitmap.width - 1), y.toInt().coerceIn(0, bitmap.height - 1))
+                val pixel =
+                    bitmap.getPixel(x.toInt().coerceIn(0, bitmap.width - 1), y.toInt().coerceIn(0, bitmap.height - 1))
                 return kotlin.math.abs(Color.red(pixel) - Color.red(expected)) <= 2 &&
                     kotlin.math.abs(Color.green(pixel) - Color.green(expected)) <= 2 &&
                     kotlin.math.abs(Color.blue(pixel) - Color.blue(expected)) <= 2
             }
-            val statusMatches = insets.top == 0 || listOf(0.3f, 0.7f).all { matches(bounds.left + bounds.width * it, insets.top * 0.5f) }
+            val statusMatches =
+                insets.top == 0 ||
+                    listOf(0.3f, 0.7f).all { matches(bounds.left + bounds.width * it, insets.top * 0.5f) }
             val navigationMatches =
                 when {
-                    nav.bottom > 0 -> listOf(0.1f, 0.9f).all { matches(bounds.left + bounds.width * it, bitmap.height - nav.bottom * 0.5f) }
-                    nav.left > 0 -> listOf(0.3f, 0.7f).all { matches(nav.left * 0.5f, bounds.top + bounds.height * it) }
-                    nav.right > 0 -> listOf(0.3f, 0.7f).all { matches(bitmap.width - nav.right * 0.5f, bounds.top + bounds.height * it) }
-                    else -> true
+                    nav.bottom > 0 -> {
+                        listOf(0.1f, 0.9f).all {
+                            matches(bounds.left + bounds.width * it, bitmap.height - nav.bottom * 0.5f)
+                        }
+                    }
+
+                    nav.left > 0 -> {
+                        listOf(0.3f, 0.7f).all { matches(nav.left * 0.5f, bounds.top + bounds.height * it) }
+                    }
+
+                    nav.right > 0 -> {
+                        listOf(0.3f, 0.7f).all {
+                            matches(bitmap.width - nav.right * 0.5f, bounds.top + bounds.height * it)
+                        }
+                    }
+
+                    else -> {
+                        true
+                    }
                 }
-            val media = compose.onNodeWithTag("rewind_media_00000000-0000-0000-0000-000000000037").fetchSemanticsNode().boundsInWindow
+            val media =
+                compose
+                    .onNodeWithTag("rewind_media_00000000-0000-0000-0000-000000000037")
+                    .fetchSemanticsNode()
+                    .boundsInWindow
             val mediaMatches = matches(media.center.x, media.center.y, SOURCE_COLOR)
             bitmap.recycle()
             statusMatches && navigationMatches && mediaMatches
@@ -155,7 +186,9 @@ class RewindTransparentBarsE2ETest {
     }
 
     private fun capture(kind: String): File {
-        val out = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir") ?: error("Managed capture output required")
+        val out =
+            InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
+                ?: error("Managed capture output required")
         val directory = File(out, "rewind-transparent-bars").apply { mkdirs() }
         val metrics = compose.activity.resources.displayMetrics
         val window = compose.activity.windowManager.currentWindowMetrics.bounds

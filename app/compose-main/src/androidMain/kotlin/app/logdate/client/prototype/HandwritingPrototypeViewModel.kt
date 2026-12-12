@@ -43,7 +43,9 @@ class HandwritingPrototypeViewModel(
                             HandwritingPracticeEntry.decode(file.openRead().bufferedReader().use { it.readText() })
                         } else if (legacyFile.baseFile.exists() || File(legacyFile.baseFile.path + ".bak").exists()) {
                             HandwritingPracticeEntry(
-                                page = HandwritingPage.decode(legacyFile.openRead().bufferedReader().use { it.readText() }),
+                                page =
+                                    HandwritingPage
+                                        .decode(legacyFile.openRead().bufferedReader().use { it.readText() }),
                             )
                         } else {
                             HandwritingPracticeEntry()

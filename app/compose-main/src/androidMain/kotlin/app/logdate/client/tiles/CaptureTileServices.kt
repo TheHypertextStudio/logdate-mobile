@@ -134,8 +134,9 @@ class RecordVoiceTileUpdater(
         if (job != null) return
         job =
             scope.launch {
-                combine(recorder.getRecordingStateFlow(), recorder.getRecordingPausedFlow()) { recording, paused -> recording to paused }
-                    .distinctUntilChanged()
+                combine(recorder.getRecordingStateFlow(), recorder.getRecordingPausedFlow()) { recording, paused ->
+                    recording to paused
+                }.distinctUntilChanged()
                     .drop(1)
                     .collect { requestRefresh() }
             }

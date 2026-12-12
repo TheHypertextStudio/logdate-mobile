@@ -211,7 +211,8 @@ abstract class SpaceStoreContractTest {
             store.put(write(account, "b"))
             store.delete(account, space, author, "b", null)
             val deleted = mutableListOf<String>()
-            val result = store.purge(tombstonesBefore = now + 1.hours, unreferencedBlobsBefore = now + 1.hours) { deleted += it }
+            val result =
+                store.purge(tombstonesBefore = now + 1.hours, unreferencedBlobsBefore = now + 1.hours) { deleted += it }
             assertEquals(listOf("path/orphan"), deleted)
             assertEquals(SpacePurgeResult(blobsDeleted = 1, blobsFailed = 0), result)
             assertNotNull(store.getBlob(space, "bafyused"))
@@ -250,7 +251,9 @@ abstract class SpaceStoreContractTest {
                 assertEquals(SpacePurgeResult(0, 1), first)
                 assertNull(store.getBlob(space, blob.cid))
                 assertNull(store.getBlobUploadReceipt(space, "intent-late"))
-                assertFailsWith<SpaceMissingBlobException> { store.put(write(account, "pending", blobs = listOf(blob.cid))) }
+                assertFailsWith<SpaceMissingBlobException> {
+                    store.put(write(account, "pending", blobs = listOf(blob.cid)))
+                }
                 assertFailsWith<SpaceBlobPurgingException> {
                     store.putBlob(account, space, blob.copy(storagePath = "path/premature"))
                 }
@@ -260,7 +263,9 @@ abstract class SpaceStoreContractTest {
                 assertEquals(3L, store.storedBytes(account))
                 assertEquals(
                     SpacePurgeResult(1, 0),
-                    store.purge(Instant.fromEpochSeconds(0), Instant.fromEpochSeconds(0)) { path -> objects.remove(path) },
+                    store.purge(Instant.fromEpochSeconds(0), Instant.fromEpochSeconds(0)) { path ->
+                        objects.remove(path)
+                    },
                 )
                 objects["path/new"] = byteArrayOf(1, 2, 3)
                 val current = store.putBlob(account, space, blob.copy(storagePath = "path/new"))
@@ -317,7 +322,10 @@ abstract class SpaceStoreContractTest {
             assertEquals(10L, store.storedBytes(account), "Uncertain deletion still counts against quota")
             assertNull(store.getBlob(space, "bafysecond"))
 
-            assertEquals(listOf("path/first"), store.purgeRecording(tombstonesBefore = later, unreferencedBlobsBefore = later))
+            assertEquals(
+                listOf("path/first"),
+                store.purgeRecording(tombstonesBefore = later, unreferencedBlobsBefore = later),
+            )
             assertNull(store.getBlob(space, "bafyfirst"))
         }
 
@@ -348,7 +356,10 @@ abstract class SpaceStoreContractTest {
             assertNull(store.getBlob(space, "bafystuck"), "A timed-out deletion must not expose a usable blob")
             assertEquals(10L, store.storedBytes(account), "Uncertain deletion still counts against quota")
 
-            assertEquals(listOf("path/stuck"), store.purgeRecording(tombstonesBefore = later, unreferencedBlobsBefore = later))
+            assertEquals(
+                listOf("path/stuck"),
+                store.purgeRecording(tombstonesBefore = later, unreferencedBlobsBefore = later),
+            )
             assertNull(store.getBlob(space, "bafystuck"))
         }
 
@@ -356,7 +367,12 @@ abstract class SpaceStoreContractTest {
     fun `put referencing an unknown blob is refused`() =
         withStore { store, account ->
             store.putBlob(account, space, SpaceBlob("bafyknown", "application/octet-stream", 10, "path/known"))
-            store.putBlob(account, "at://did:plc:other/space/app.logdate.space.personal/self", SpaceBlob("bafyelsewhere", "x", 1, "p"))
+            store
+                .putBlob(
+                    account,
+                    "at://did:plc:other/space/app.logdate.space.personal/self",
+                    SpaceBlob("bafyelsewhere", "x", 1, "p"),
+                )
             val missing =
                 assertFailsWith<SpaceMissingBlobException> {
                     store.put(write(account, "a", blobs = listOf("bafyknown", "bafyelsewhere")))
@@ -370,7 +386,17 @@ abstract class SpaceStoreContractTest {
     @Test
     fun `put refuses a record that isn't a sealed envelope`() =
         withStore { store, account ->
-            val plain = SpaceRecordWrite(account, space, author, "a", buildJsonObject { put("text", "hello") }, emptyList(), null, false)
+            val plain =
+                SpaceRecordWrite(
+                    account,
+                    space,
+                    author,
+                    "a",
+                    buildJsonObject { put("text", "hello") },
+                    emptyList(),
+                    null,
+                    false,
+                )
             val refused = assertFailsWith<SpaceInvalidRecordException> { store.put(plain) }
             assertEquals("Not an app.logdate.crypto.sealed record", refused.reason)
             assertNull(store.get(space, author, "a"))
@@ -396,7 +422,10 @@ abstract class SpaceStoreContractTest {
             val stored = store.putBlob(account, space, SpaceBlob("bafyblob", "image/jpeg", 12, "path/second"))
             assertEquals(SpaceBlob("bafyblob", "image/jpeg", 12, "path/original"), stored)
             assertEquals(stored, store.getBlob(space, "bafyblob"))
-            assertEquals(emptyList(), store.purgeRecording(tombstonesBefore = between, unreferencedBlobsBefore = between))
+            assertEquals(
+                emptyList(),
+                store.purgeRecording(tombstonesBefore = between, unreferencedBlobsBefore = between),
+            )
             assertNotNull(store.getBlob(space, "bafyblob"))
         }
 
@@ -405,7 +434,10 @@ abstract class SpaceStoreContractTest {
         withStore { store, account ->
             store.putBlob(account, space, SpaceBlob("bafyblob", "application/octet-stream", 10, "path/first"))
             val later = Clock.System.now() + 1.hours
-            assertEquals(listOf("path/first"), store.purgeRecording(tombstonesBefore = later, unreferencedBlobsBefore = later))
+            assertEquals(
+                listOf("path/first"),
+                store.purgeRecording(tombstonesBefore = later, unreferencedBlobsBefore = later),
+            )
             val again = SpaceBlob("bafyblob", "application/octet-stream", 10, "path/again")
             assertEquals(again, store.putBlob(account, space, again))
             assertEquals(again, store.getBlob(space, "bafyblob"))
@@ -436,7 +468,8 @@ abstract class SpaceStoreContractTest {
             store.put(write(account, "a"))
             val size = store.storedBytes(account)
             val full = SpaceQuota(limitBytes = 10_000, otherBytes = 10_000 - size)
-            val refused = assertFailsWith<SpaceQuotaExceededException> { store.put(write(account, "b").copy(quota = full)) }
+            val refused =
+                assertFailsWith<SpaceQuotaExceededException> { store.put(write(account, "b").copy(quota = full)) }
             assertEquals(10_000L, refused.limitBytes)
             assertEquals(10_000L, refused.usedBytes)
             assertNull(store.get(space, author, "b"))
@@ -479,7 +512,9 @@ abstract class SpaceStoreContractTest {
                 coroutineScope {
                     (0 until 8)
                         .map { index ->
-                            async(Dispatchers.IO) { runCatching { store.put(write(account, "r$index").copy(quota = records)) } }
+                            async(Dispatchers.IO) {
+                                runCatching { store.put(write(account, "r$index").copy(quota = records)) }
+                            }
                         }.awaitAll()
                 }
             assertEquals(3, writes.count { it.isSuccess }, "$writes")
@@ -489,7 +524,9 @@ abstract class SpaceStoreContractTest {
             val uploads = SpaceQuota(limitBytes = size * 3 + 1_000, otherBytes = 0)
             val reservations =
                 coroutineScope {
-                    (0 until 8).map { async(Dispatchers.IO) { runCatching { store.reserveUpload(account, 400, uploads) } } }.awaitAll()
+                    (0 until 8)
+                        .map { async(Dispatchers.IO) { runCatching { store.reserveUpload(account, 400, uploads) } } }
+                        .awaitAll()
                 }
             assertEquals(2, reservations.count { it.isSuccess }, "$reservations")
         }
@@ -502,7 +539,10 @@ abstract class SpaceStoreContractTest {
             store.put(write(account, "b"))
             store.delete(account, space, author, "b", null)
             assertEquals(emptyList(), store.purgeRecording(tombstonesBefore = before, unreferencedBlobsBefore = before))
-            assertEquals(SpaceBlob("bafyorphan", "application/octet-stream", 10, "path/orphan"), store.getBlob(space, "bafyorphan"))
+            assertEquals(
+                SpaceBlob("bafyorphan", "application/octet-stream", 10, "path/orphan"),
+                store.getBlob(space, "bafyorphan"),
+            )
             assertEquals(listOf("b"), store.changes(space, author, 0, 10).changes.map { it.rkey })
         }
 }

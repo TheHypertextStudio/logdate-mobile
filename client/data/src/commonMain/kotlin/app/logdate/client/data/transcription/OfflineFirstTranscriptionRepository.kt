@@ -162,7 +162,12 @@ class OfflineFirstTranscriptionRepository(
         }
 
     override suspend fun requestTranscription(noteId: Uuid): Boolean =
-        requestTranscription(noteId, resumeActive = false, priority = TranscriptionPriority.FOREGROUND, explicitRequest = true)
+        requestTranscription(
+            noteId,
+            resumeActive = false,
+            priority = TranscriptionPriority.FOREGROUND,
+            explicitRequest = true,
+        )
 
     private suspend fun requestTranscription(
         noteId: Uuid,
@@ -200,10 +205,18 @@ class OfflineFirstTranscriptionRepository(
                 } else if (transcriptionDao.updateTranscription(pending) <= 0) {
                     return@mutate false
                 }
-                if (pending.documentJson == null && existing?.documentJson != null) transcriptionDao.deleteSegmentsByNoteId(noteId)
+                if (pending.documentJson == null &&
+                    existing?.documentJson != null
+                ) {
+                    transcriptionDao.deleteSegmentsByNoteId(noteId)
+                }
                 if (enqueue(note, priority)) return@mutate true
                 transcriptionDao.updateTranscription(
-                    pending.copy(status = DbTranscriptionStatus.FAILED, errorMessage = TranscriptionFailure.SchedulingError.toString()),
+                    pending
+                        .copy(
+                            status = DbTranscriptionStatus.FAILED,
+                            errorMessage = TranscriptionFailure.SchedulingError.toString(),
+                        ),
                 )
                 false
             }
@@ -212,7 +225,8 @@ class OfflineFirstTranscriptionRepository(
     private suspend fun enqueue(
         note: AudioNoteEntity,
         priority: TranscriptionPriority,
-    ): Boolean = transcriptionManager.enqueueTranscription(note.uid, note.contentUri, note.durationMs.toString(), priority)
+    ): Boolean =
+        transcriptionManager.enqueueTranscription(note.uid, note.contentUri, note.durationMs.toString(), priority)
 
     override suspend fun captureRecordingTranscript(
         noteId: Uuid,
@@ -222,7 +236,13 @@ class OfflineFirstTranscriptionRepository(
         // fence on the recording start path; persistRecordingTranscript still validates revision
         // and document state atomically inside mutate {}.
         val row = transcriptionDao.getTranscriptionByNoteId(noteId)
-        return TranscriptionWorkToken(noteId, audioUri, row?.revision ?: 0, transcriptionId = row?.id, documentJson = row?.documentJson)
+        return TranscriptionWorkToken(
+            noteId,
+            audioUri,
+            row?.revision ?: 0,
+            transcriptionId = row?.id,
+            documentJson = row?.documentJson,
+        )
     }
 
     override suspend fun persistRecordingTranscript(
@@ -255,9 +275,16 @@ class OfflineFirstTranscriptionRepository(
             ) {
                 return@mutate null
             }
-            check(persist(work.noteId, document, status, null, markForSync = true)) { "Could not persist recording transcript" }
+            check(persist(work.noteId, document, status, null, markForSync = true)) {
+                "Could not persist recording transcript"
+            }
             val saved = checkNotNull(transcriptionDao.getTranscriptionByNoteId(work.noteId))
-            work.copy(transcriptRevision = saved.revision, transcriptionId = saved.id, documentJson = saved.documentJson)
+            work
+                .copy(
+                    transcriptRevision = saved.revision,
+                    transcriptionId = saved.id,
+                    documentJson = saved.documentJson,
+                )
         }
 
     override suspend fun beginTranscription(
@@ -289,7 +316,11 @@ class OfflineFirstTranscriptionRepository(
             } else {
                 check(transcriptionDao.updateTranscription(row) > 0) { "Could not begin transcript work" }
             }
-            if (row.documentJson == null && existing?.documentJson != null) transcriptionDao.deleteSegmentsByNoteId(noteId)
+            if (row.documentJson == null &&
+                existing?.documentJson != null
+            ) {
+                transcriptionDao.deleteSegmentsByNoteId(noteId)
+            }
             if (awaitingOriginal) return@mutate null
             TranscriptionWorkToken(noteId, audioUri, row.revision, note.durationMs, row.id, row.documentJson)
         }
@@ -364,7 +395,13 @@ class OfflineFirstTranscriptionRepository(
     ): Boolean {
         val document =
             text?.let { TranscriptDocument.fromPlainText(it, status.toDocumentStatus()) }
-                ?: if (status == TranscriptionStatus.COMPLETED) TranscriptDocument(status = TranscriptDocumentStatus.FINAL) else null
+                ?: if (status ==
+                    TranscriptionStatus.COMPLETED
+                ) {
+                    TranscriptDocument(status = TranscriptDocumentStatus.FINAL)
+                } else {
+                    null
+                }
         return safely {
             mutate {
                 persist(
@@ -415,11 +452,20 @@ class OfflineFirstTranscriptionRepository(
         val note = audioNoteDao.getNoteOneOff(noteId)
         if (note.deletedAt != null) return false
         val existing = transcriptionDao.getTranscriptionByNoteId(noteId)
-        val accepted = document?.let { if (markForSync) it.copy(revision = maxOf(it.revision, (existing?.revision ?: 0) + 1)) else it }
+        val accepted =
+            document?.let {
+                if (markForSync) it.copy(revision = maxOf(it.revision, (existing?.revision ?: 0) + 1)) else it
+            }
         val row =
             (
                 existing
-                    ?: TranscriptionEntity(noteId = noteId, text = null, status = status.toDbStatus(), created = now(), lastUpdated = now())
+                    ?: TranscriptionEntity(
+                        noteId = noteId,
+                        text = null,
+                        status = status.toDbStatus(),
+                        created = now(),
+                        lastUpdated = now(),
+                    )
             ).withDocument(accepted, status.toDbStatus(), errorMessage, now())
                 .copy(mediaUri = note.contentUri, mediaDurationMs = note.durationMs)
         if (existing == null) {
@@ -453,8 +499,18 @@ class OfflineFirstTranscriptionRepository(
         existing: TranscriptionEntity?,
         status: DbTranscriptionStatus,
     ): TranscriptionEntity {
-        val base = existing ?: TranscriptionEntity(noteId = note.uid, text = null, status = status, created = now(), lastUpdated = now())
-        val invalid = !base.matchesMedia(note) || (base.status == DbTranscriptionStatus.COMPLETED && !base.hasValidFinalDocument())
+        val base =
+            existing
+                ?: TranscriptionEntity(
+                    noteId = note.uid,
+                    text = null,
+                    status = status,
+                    created = now(),
+                    lastUpdated = now(),
+                )
+        val invalid =
+            !base.matchesMedia(note) ||
+                (base.status == DbTranscriptionStatus.COMPLETED && !base.hasValidFinalDocument())
         val row =
             if (invalid) {
                 base.copy(
@@ -489,7 +545,8 @@ class OfflineFirstTranscriptionRepository(
             }
         }
 
-    private suspend fun <T> mutate(block: suspend () -> T): T = transactionManager?.withTransaction(block) ?: mutex.withLock { block() }
+    private suspend fun <T> mutate(block: suspend () -> T): T =
+        transactionManager?.withTransaction(block) ?: mutex.withLock { block() }
 
     private suspend fun safely(block: suspend () -> Boolean): Boolean =
         try {

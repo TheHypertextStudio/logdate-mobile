@@ -49,7 +49,10 @@ class NativeCompletedRestoreReplayTest {
                     .file
                     .readText(),
             )
-            assertTrue(NativeCompletedRestoreReplay(context, custody).shouldCapture(), "Agent recreation retains completed authority")
+            assertTrue(
+                NativeCompletedRestoreReplay(context, custody).shouldCapture(),
+                "Agent recreation retains completed authority",
+            )
         }
 
     @Test

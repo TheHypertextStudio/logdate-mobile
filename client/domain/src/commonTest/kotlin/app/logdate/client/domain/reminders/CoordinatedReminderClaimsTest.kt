@@ -175,7 +175,13 @@ class CoordinatedReminderClaimsTest {
     fun oldOrFutureDayCannotReserveToday() =
         runTest {
             val phone = coordinator()
-            val claim = ReminderDayClaim(context, LocalDate(2026, 10, 11), "00000000-0000-4000-8000-000000000001", PeerRole.WATCH)
+            val claim =
+                ReminderDayClaim(
+                    context,
+                    LocalDate(2026, 10, 11),
+                    "00000000-0000-4000-8000-000000000001",
+                    PeerRole.WATCH,
+                )
             assertFalse(phone.grant(claim))
             assertFalse(phone.grant(claim.copy(day = LocalDate(2026, 10, 13))))
             assertTrue(phone.grant(claim.copy(day = LocalDate(2026, 10, 12))))

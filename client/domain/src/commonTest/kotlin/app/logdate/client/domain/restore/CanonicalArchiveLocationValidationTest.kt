@@ -39,7 +39,9 @@ internal class CanonicalArchiveLocationValidationTest : RestoreArchiveTestFixtur
     fun overflowingAccuracyFailsBeforeAnyDestinationChanges() =
         runTest {
             assertRejectedWithoutChanges(
-                ArchiveNoteLocation(coordinates = ArchiveNoteCoordinates(36.1, -115.2, accuracyMeters = Double.MAX_VALUE)),
+                ArchiveNoteLocation(
+                    coordinates = ArchiveNoteCoordinates(36.1, -115.2, accuracyMeters = Double.MAX_VALUE),
+                ),
             )
         }
 
@@ -47,7 +49,9 @@ internal class CanonicalArchiveLocationValidationTest : RestoreArchiveTestFixtur
     fun invalidPlaceCenterFailsBeforeAnyDestinationChanges() =
         runTest {
             assertRejectedWithoutChanges(
-                ArchiveNoteLocation(place = ArchivePlaceReference(Uuid.random().toString(), latitude = 0.0, longitude = 181.0)),
+                ArchiveNoteLocation(
+                    place = ArchivePlaceReference(Uuid.random().toString(), latitude = 0.0, longitude = 181.0),
+                ),
             )
         }
 
@@ -62,7 +66,10 @@ internal class CanonicalArchiveLocationValidationTest : RestoreArchiveTestFixtur
     @Test
     fun legacyEnvelopeCannotBypassCanonicalLocationValidation() =
         runTest {
-            assertRejectedWithoutChanges(ArchiveNoteLocation(place = ArchivePlaceReference("not-a-uuid")), legacyEnvelope = true)
+            assertRejectedWithoutChanges(
+                ArchiveNoteLocation(place = ArchivePlaceReference("not-a-uuid")),
+                legacyEnvelope = true,
+            )
         }
 
     private suspend fun assertRejectedWithoutChanges(
@@ -70,7 +77,8 @@ internal class CanonicalArchiveLocationValidationTest : RestoreArchiveTestFixtur
         legacyEnvelope: Boolean = false,
     ) {
         val sentinelJournal = Journal(id = Uuid.random(), title = "Keep this journal")
-        val sentinelNote = JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = "Keep this local edit")
+        val sentinelNote =
+            JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = "Keep this local edit")
         journalRepo.existingJournals[sentinelJournal.id] = sentinelJournal
         notesRepo.existingNotes[sentinelNote.uid] = sentinelNote
         val first =
@@ -90,12 +98,18 @@ internal class CanonicalArchiveLocationValidationTest : RestoreArchiveTestFixtur
         val bundle =
             V2RestoreBundle(
                 manifestJson = ArchiveJson.document.encodeToString(ArchiveManifest.serializer(), manifest),
-                journalsJson = ArchiveJson.document.encodeToString(ArchiveJournalFile.serializer(), ArchiveSamples.journalFile),
-                notesJson = ArchiveJson.document.encodeToString(ArchiveNoteFile.serializer(), ArchiveNoteFile(listOf(first, second))),
+                journalsJson =
+                    ArchiveJson.document
+                        .encodeToString(ArchiveJournalFile.serializer(), ArchiveSamples.journalFile),
+                notesJson =
+                    ArchiveJson.document
+                        .encodeToString(ArchiveNoteFile.serializer(), ArchiveNoteFile(listOf(first, second))),
                 mediaInventoryJson =
                     ArchiveJson.document.encodeToString(
                         ArchiveMediaFile.serializer(),
-                        ArchiveMediaFile(listOf(ArchiveMediaInventoryEntry(path, assertNotNull(media.mediaType), 1, "a".repeat(64)))),
+                        ArchiveMediaFile(
+                            listOf(ArchiveMediaInventoryEntry(path, assertNotNull(media.mediaType), 1, "a".repeat(64))),
+                        ),
                     ),
             )
         var importedMedia = 0

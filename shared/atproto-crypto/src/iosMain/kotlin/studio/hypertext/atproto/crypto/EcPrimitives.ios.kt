@@ -60,7 +60,8 @@ internal actual object EcPrimitives {
     private fun decodePrivateKey(
         curve: EcCurve,
         scalar: ByteArray,
-    ): ECDSA.PrivateKey = ecdsa.privateKeyDecoder(curve.providerCurve).decodeFromByteArrayBlocking(EC.PrivateKey.Format.RAW, scalar)
+    ): ECDSA.PrivateKey =
+        ecdsa.privateKeyDecoder(curve.providerCurve).decodeFromByteArrayBlocking(EC.PrivateKey.Format.RAW, scalar)
 
     /** OpenSSL checks the point is on the curve when it reads the key. */
     private fun decodePublicKey(
@@ -68,7 +69,13 @@ internal actual object EcPrimitives {
         encoded: ByteArray,
     ): ECDSA.PublicKey {
         val format =
-            if (encoded.firstOrNull() == UNCOMPRESSED_PREFIX) EC.PublicKey.Format.RAW.Uncompressed else EC.PublicKey.Format.RAW.Compressed
+            if (encoded.firstOrNull() ==
+                UNCOMPRESSED_PREFIX
+            ) {
+                EC.PublicKey.Format.RAW.Uncompressed
+            } else {
+                EC.PublicKey.Format.RAW.Compressed
+            }
         return runCatching { ecdsa.publicKeyDecoder(curve.providerCurve).decodeFromByteArrayBlocking(format, encoded) }
             .getOrElse { throw IllegalArgumentException("Not a point on ${curve.signingKeyAlgorithm}", it) }
     }

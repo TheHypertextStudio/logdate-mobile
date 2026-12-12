@@ -247,7 +247,10 @@ val wearDataModule =
                     val hoursChanged = hours.adopt(node, document)
                     if (changed || hoursChanged) controller.restore(rescheduleEvening = hoursChanged)
                 },
-                lastReminderAt = get<WatchReminderPreferences>().observeLastReminderAt().map { it?.toEpochMilliseconds() },
+                lastReminderAt =
+                    get<WatchReminderPreferences>().observeLastReminderAt().map {
+                        it?.toEpochMilliseconds()
+                    },
             )
         }
         single {

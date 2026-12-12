@@ -195,7 +195,9 @@ val domainModule: Module =
                 get(),
                 get(),
                 get<app.logdate.client.domain.location.history.LocationHistoryService>().let { history ->
-                    { evidenceId: String, noteId: String -> history.linkMemory(evidenceId, kotlin.uuid.Uuid.parse(noteId)) }
+                    { evidenceId: String, noteId: String ->
+                        history.linkMemory(evidenceId, kotlin.uuid.Uuid.parse(noteId))
+                    }
                 },
                 get(),
             )
@@ -240,7 +242,9 @@ val domainModule: Module =
         factory { IndexMediaForPeriodUseCase(get(), get()) }
 
         // Create the GenerateBasicRewindUseCase with all its dependencies
-        factory { GenerateBasicRewindUseCase(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+        factory {
+            GenerateBasicRewindUseCase(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get())
+        }
 
         // Timeline
         factory { GetJournalMembershipUseCase(get()) }
@@ -355,7 +359,9 @@ val domainModule: Module =
                 useActivitySuggestion = { activity?.actedOn() },
             )
         }
-        factory { GenerateAmbientPromptCandidatesUseCase(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+        factory {
+            GenerateAmbientPromptCandidatesUseCase(get(), get(), get(), get(), get(), get(), get(), get(), get(), get())
+        }
         single<AmbientPromptHistoryRepository> { DefaultAmbientPromptHistoryRepository(get()) }
         single<PlaceFamiliarityRepository> { DefaultPlaceFamiliarityRepository(get()) }
         single<MemoriesSettingsRepository> { DefaultMemoriesSettingsRepository(get()) }

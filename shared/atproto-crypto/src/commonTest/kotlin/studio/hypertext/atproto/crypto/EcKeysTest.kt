@@ -92,7 +92,9 @@ class EcKeysTest {
     fun `a private key must be a scalar between one and the curve order`() {
         EcCurve.entries.forEach { curve ->
             assertFailsWith<IllegalArgumentException> { EcPrivateKey.fromByteArray(curve, ByteArray(32)) }
-            assertFailsWith<IllegalArgumentException> { EcPrivateKey.fromByteArray(curve, ByteArray(32) { 0xff.toByte() }) }
+            assertFailsWith<IllegalArgumentException> {
+                EcPrivateKey.fromByteArray(curve, ByteArray(32) { 0xff.toByte() })
+            }
             assertFailsWith<IllegalArgumentException> { EcPrivateKey.fromByteArray(curve, ByteArray(31) { 1 }) }
         }
     }
@@ -108,7 +110,9 @@ class EcKeysTest {
             val one = ByteArray(32).also { it[31] = 1 }
             assertFailsWith<IllegalArgumentException> { EcPublicKey.fromJwkCoordinates(curve, one, one) }
         }
-        assertFailsWith<IllegalArgumentException> { EcPublicKey.fromMultikey("z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK") }
+        assertFailsWith<IllegalArgumentException> {
+            EcPublicKey.fromMultikey("z6MkhaXgBZDvotDkL5257faiztiGiC2QtKLGpbnnEGta2doK")
+        }
     }
 
     @Test
@@ -129,7 +133,8 @@ class EcKeysTest {
         assertEquals("EcPrivateKey(curve=P256)", privateKey.toString())
     }
 
-    private fun hex(value: String): ByteArray = ByteArray(value.length / 2) { value.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
+    private fun hex(value: String): ByteArray =
+        ByteArray(value.length / 2) { value.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
 
     private companion object {
         // RFC 6979, appendix A.2.5: P-256 with SHA-256 and the message "sample".

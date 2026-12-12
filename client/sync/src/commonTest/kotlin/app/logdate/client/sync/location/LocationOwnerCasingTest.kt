@@ -45,7 +45,9 @@ class LocationOwnerCasingTest {
             assertEquals(listOf(raw to origin), f.staged)
             f.rows.items.clear()
             // Independently seed the pre-repair wire field ID; a new-only roundtrip would hide AAD changes.
-            val oldWire = f.cipher.encryptString("location-history:$origin:${raw.lowercase()}:observation:old:v1", "old wire payload")
+            val oldWire =
+                f.cipher
+                    .encryptString("location-history:$origin:${raw.lowercase()}:observation:old:v1", "old wire payload")
             f.page =
                 LocationHistoryChangesResponse(
                     listOf(
@@ -113,7 +115,8 @@ class LocationOwnerCasingTest {
     private inner class Fixture {
         val crypto = TestCryptoManager()
         val identity = IdentityKeyManager(InMemorySecureStorage(), crypto)
-        val cipher = SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto)
+        val cipher =
+            SyncPayloadCipher(ContentEncryptionService(identity, KeyDerivation(crypto), crypto), identity, crypto)
         val sessions = FakeSessionStorage().apply { currentOrigin = origin }
         var owner = ExistingCanonicalOwner(raw, true)
         val provider =

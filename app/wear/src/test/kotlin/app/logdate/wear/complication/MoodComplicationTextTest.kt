@@ -10,7 +10,8 @@ import kotlin.time.Instant
 class MoodComplicationTextTest {
     @Test
     fun `a check-in saved by the check-in screen shows its emoji`() {
-        val checkIn = JournalNote.Text(creationTimestamp = NOON, lastUpdated = NOON, content = "#mood:great Feeling great")
+        val checkIn =
+            JournalNote.Text(creationTimestamp = NOON, lastUpdated = NOON, content = "#mood:great Feeling great")
 
         assertEquals("😄", feelingComplicationText(MomentNoteCodec.latestFeeling(listOf(checkIn))))
     }

@@ -489,7 +489,8 @@ class RecorderViewModelTest {
     @Test
     fun `waiting for room ends when the recording's file is gone`() =
         runTest {
-            coEvery { notesRepository.create(any<JournalNote>()) } throws IllegalStateException("insert failed", SQLiteFullException())
+            coEvery { notesRepository.create(any<JournalNote>()) } throws
+                IllegalStateException("insert failed", SQLiteFullException())
             val viewModel = createViewModel()
             recordAndStop(viewModel)
             goneFiles += FakeWearRecorder.DEFAULT_PATH

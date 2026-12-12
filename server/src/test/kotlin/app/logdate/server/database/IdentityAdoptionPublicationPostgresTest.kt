@@ -112,7 +112,10 @@ class IdentityAdoptionPublicationPostgresTest {
                     withTimeout(5_000) { provider.entered.await() }
                     assertEquals(0, idleTransactions())
                     assertEquals(true, PostgreSQLHostedPlcOperationRepository().hasPublicationAttempt(did))
-                    assertEquals(IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.SOURCE_INELIGIBLE), fence(operation))
+                    assertEquals(
+                        IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.SOURCE_INELIGIBLE),
+                        fence(operation),
+                    )
                     provider.release.complete(Unit)
                     assertSame(provider.failure, withTimeout(5_000) { publishing.await() }.exceptionOrNull())
                     assertEquals(true, history.hasPublicationAttempt(did))
@@ -289,7 +292,8 @@ class IdentityAdoptionPublicationPostgresTest {
             val accounts = PostgreSQLAccountRepository()
             assertTrue(accounts.create(owner))
             val keys = SigningKeyService(PostgreSQLSigningKeyRepository(), "synthetic-test-kek")
-            val config = AtprotoIdentityConfig(handleDomain = "logdate.test", pdsServiceEndpoint = "https://logdate.test")
+            val config =
+                AtprotoIdentityConfig(handleDomain = "logdate.test", pdsServiceEndpoint = "https://logdate.test")
             val history = PostgreSQLHostedPlcOperationRepository()
             val privatePlc = PlcIdentityService(keys, config, hostedPlcOperationRepository = history)
             val provisioned = AtprotoIdentityService(accounts, keys, config, privatePlc).ensureIdentity(owner)

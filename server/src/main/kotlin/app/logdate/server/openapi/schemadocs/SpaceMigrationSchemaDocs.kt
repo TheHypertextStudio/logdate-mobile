@@ -16,8 +16,10 @@ internal object SpaceMigrationSchemaDocs {
                             "don't change anything.",
                         "migrationId" to MIGRATION_ID,
                         "startedAt" to "When the device doing the move began it.",
-                        "holdReadyAt" to "While writes are held, when every write that began before the hold has finished.",
-                        "holdExpiresAt" to "While writes are held, when the hold lapses on its own if the device doesn't finish.",
+                        "holdReadyAt" to
+                            "While writes are held, when every write that began before the hold has finished.",
+                        "holdExpiresAt" to
+                            "While writes are held, when the hold lapses on its own if the device doesn't finish.",
                         "switchedAt" to "When the account switched into its personal space.",
                         "switchedAtSeq" to "The personal space's last sequence number at the switch.",
                         "legacyKeptUntil" to "When the server deletes the legacy copy. Switching back works until then.",
@@ -41,7 +43,8 @@ internal object SpaceMigrationSchemaDocs {
                     mapOf(
                         "kind" to "One of entries, journals, associations, drafts, moments or locationHistory.",
                         "count" to "How many live records of this kind legacy storage holds.",
-                        "digest" to "SHA-256, in lowercase hex, of the lowercase ids sorted and each followed by a newline.",
+                        "digest" to
+                            "SHA-256, in lowercase hex, of the lowercase ids sorted and each followed by a newline.",
                         "ids" to "The ids themselves, only for the kind the request named in ids.",
                     ),
                 ),

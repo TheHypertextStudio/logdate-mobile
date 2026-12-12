@@ -176,7 +176,10 @@ class RepoEngineCoverageTest {
     @Test
     fun `tree root cid and repo commit defaults remain deterministic`() {
         val recordCid = Cid.sha256(codec = DAG_CBOR_CODEC, bytes = "entry".encodeToByteArray())
-        val tree = MerkleSearchTree.empty().put(collection = collection, recordKey = RecordKey.require("entry-1"), cid = recordCid)
+        val tree =
+            MerkleSearchTree
+                .empty()
+                .put(collection = collection, recordKey = RecordKey.require("entry-1"), cid = recordCid)
         val rootCid = tree.rootCid()
         val blockGraph = tree.toBlockGraph()
         val rootNode = DagCborCodec.decode(blockGraph.blocks.first { it.cid == rootCid }.bytes).jsonObject
@@ -226,7 +229,8 @@ class RepoEngineCoverageTest {
         }
 
         val content = runSuspend { engine.getRecord(RepoRecordId(repo, collection, sharedRecordKey)).getOrThrow() }
-        val journal = runSuspend { engine.getRecord(RepoRecordId(repo, alternateCollection, sharedRecordKey)).getOrThrow() }
+        val journal =
+            runSuspend { engine.getRecord(RepoRecordId(repo, alternateCollection, sharedRecordKey)).getOrThrow() }
         val listedContent = runSuspend { engine.listRecords(repo, collection).getOrThrow() }
         val listedJournal = runSuspend { engine.listRecords(repo, alternateCollection).getOrThrow() }
 
@@ -284,7 +288,12 @@ class RepoEngineCoverageTest {
             runSuspend {
                 val result =
                     engine.putRecord(
-                        recordId = RepoRecordId(repo = repo, collection = collection, recordKey = RecordKey.require("entry-2")),
+                        recordId =
+                            RepoRecordId(
+                                repo = repo,
+                                collection = collection,
+                                recordKey = RecordKey.require("entry-2"),
+                            ),
                         value = beta,
                     )
                 result.getOrThrow()
@@ -293,13 +302,19 @@ class RepoEngineCoverageTest {
             runSuspend {
                 val result =
                     engine.putRecord(
-                        recordId = RepoRecordId(repo = repo, collection = collection, recordKey = RecordKey.require("entry-3")),
+                        recordId =
+                            RepoRecordId(
+                                repo = repo,
+                                collection = collection,
+                                recordKey = RecordKey.require("entry-3"),
+                            ),
                         value = gamma,
                     )
                 result.getOrThrow()
             }
 
-        val firstPage = runSuspend { engine.listRecords(repo, collection, limit = 2, cursor = null, reverse = false).getOrThrow() }
+        val firstPage =
+            runSuspend { engine.listRecords(repo, collection, limit = 2, cursor = null, reverse = false).getOrThrow() }
         val secondPage =
             runSuspend {
                 val result =
@@ -312,7 +327,8 @@ class RepoEngineCoverageTest {
                     )
                 result.getOrThrow()
             }
-        val reversePage = runSuspend { engine.listRecords(repo, collection, limit = 2, cursor = null, reverse = true).getOrThrow() }
+        val reversePage =
+            runSuspend { engine.listRecords(repo, collection, limit = 2, cursor = null, reverse = true).getOrThrow() }
         val reverseCursorPage =
             runSuspend {
                 val result =
@@ -328,7 +344,12 @@ class RepoEngineCoverageTest {
         val invalidPut =
             runSuspend {
                 engine.putRecord(
-                    recordId = RepoRecordId(repo = repo, collection = collection, recordKey = RecordKey.require("entry-2")),
+                    recordId =
+                        RepoRecordId(
+                            repo = repo,
+                            collection = collection,
+                            recordKey = RecordKey.require("entry-2"),
+                        ),
                     value = beta,
                     swapRecord = "cid-does-not-match",
                 )
@@ -357,10 +378,12 @@ class RepoEngineCoverageTest {
                     )
                 result.getOrThrow()
             }
-        val remaining = runSuspend { engine.getRecord(RepoRecordId(repo, collection, RecordKey.require("entry-2"))).getOrThrow() }
+        val remaining =
+            runSuspend { engine.getRecord(RepoRecordId(repo, collection, RecordKey.require("entry-2"))).getOrThrow() }
         val commits = runSuspend { engine.listCommits(repo, limit = 0).getOrThrow() }
         val exported = runSuspend { engine.export(repo).getOrThrow() }
-        val unknownExport = runSuspend { engine.export(AtprotoDid.require("did:web:missing.logdate.app")).exceptionOrNull() }
+        val unknownExport =
+            runSuspend { engine.export(AtprotoDid.require("did:web:missing.logdate.app")).exceptionOrNull() }
 
         assertTrue(generated.uri.toString().contains("/record-"))
         assertEquals(listOf(betaWrite.cid, gammaWrite.cid), firstPage.records.mapNotNull { it.cid })

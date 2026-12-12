@@ -5,7 +5,8 @@ import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
 
 /** A concurrent edit or deletion leaves the editor's draft available for separate publication. */
-class EntryEditConflictException : IllegalStateException("This entry changed elsewhere. Your edited version is preserved in Drafts.")
+class EntryEditConflictException :
+    IllegalStateException("This entry changed elsewhere. Your edited version is preserved in Drafts.")
 
 /** Applies only the fields exposed by the editor, against the version loaded with its draft. */
 internal suspend fun JournalNotesRepository.persistEditorNote(
@@ -28,10 +29,21 @@ private suspend fun JournalNotesRepository.persistNewEditorNote(
     edited: JournalNote,
     base: EntryEditBase,
 ): Boolean {
-    val note = if (edited.uid == base.copyNoteId) base.original.withEditorChanges(edited).asNewCopy(edited.uid) else edited
+    val note =
+        if (edited.uid ==
+            base.copyNoteId
+        ) {
+            base.original.withEditorChanges(edited).asNewCopy(edited.uid)
+        } else {
+            edited
+        }
     val current = getNoteById(note.uid)
     if (current != null) {
-        if (current.type != note.type || current.withEditorChanges(note, current.lastUpdated) != current) throw EntryEditConflictException()
+        if (current.type != note.type ||
+            current.withEditorChanges(note, current.lastUpdated) != current
+        ) {
+            throw EntryEditConflictException()
+        }
         if (!compareAndSetNoteForRestore(current, current, base.scope)) throw EntryEditConflictException()
         return true
     }

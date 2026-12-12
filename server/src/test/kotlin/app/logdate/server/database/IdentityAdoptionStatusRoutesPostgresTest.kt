@@ -126,9 +126,20 @@ class IdentityAdoptionStatusRoutesPostgresTest {
                     routing {
                         route("/api/v1") {
                             if (scenario == Scenario.DISABLED) {
-                                identityAdoptionRoutes(fixture.accounts, fixture.tokens, repository, AuthMetricsRegistry())
+                                identityAdoptionRoutes(
+                                    fixture.accounts,
+                                    fixture.tokens,
+                                    repository,
+                                    AuthMetricsRegistry(),
+                                )
                             } else {
-                                identityAdoptionRoutes(fixture.accounts, fixture.tokens, repository, AuthMetricsRegistry(), enabled = true)
+                                identityAdoptionRoutes(
+                                    fixture.accounts,
+                                    fixture.tokens,
+                                    repository,
+                                    AuthMetricsRegistry(),
+                                    enabled = true,
+                                )
                             }
                         }
                     }
@@ -136,11 +147,13 @@ class IdentityAdoptionStatusRoutesPostgresTest {
                 val id = if (scenario == Scenario.MALFORMED) "not-a-uuid" else operation.id
                 if (scenario == Scenario.RATE_LIMIT) {
                     repeat(10) {
-                        val allowed = client.get("/api/v1/account/identity-adoption/$id") { if (token != null) bearerAuth(token) }
+                        val allowed =
+                            client.get("/api/v1/account/identity-adoption/$id") { if (token != null) bearerAuth(token) }
                         assertEquals(HttpStatusCode.OK, allowed.status)
                     }
                 }
-                val response = client.get("/api/v1/account/identity-adoption/$id") { if (token != null) bearerAuth(token) }
+                val response =
+                    client.get("/api/v1/account/identity-adoption/$id") { if (token != null) bearerAuth(token) }
                 val expected =
                     when (scenario) {
                         Scenario.PREPARING, Scenario.COMMITTED -> HttpStatusCode.OK
@@ -216,14 +229,23 @@ class IdentityAdoptionStatusRoutesPostgresTest {
         val tokens = JwtTokenService("synthetic-adoption-status-secret")
 
         suspend fun begin(): IdentityAdoptionOperation {
-            val binding = IdentityAdoptionBinding(owner.id, requireNotNull(owner.did), "did:web:target.example", "synthetic-device", 0)
+            val binding =
+                IdentityAdoptionBinding(
+                    owner.id,
+                    requireNotNull(owner.did),
+                    "did:web:target.example",
+                    "synthetic-device",
+                    0,
+                )
             val outcome = repository.begin(binding, now)
             return assertIs<IdentityAdoptionOutcome.Accepted<IdentityAdoptionOperation>>(outcome).value
         }
 
         suspend fun commitMetadata(operation: IdentityAdoptionOperation) =
             source.blueskyTransaction {
-                prepareStatement("UPDATE identity_adoption_operations SET phase = 'COMMITTED', revision = revision + 1 WHERE id = ?").use {
+                prepareStatement(
+                    "UPDATE identity_adoption_operations SET phase = 'COMMITTED', revision = revision + 1 WHERE id = ?",
+                ).use {
                     it.setString(1, operation.id)
                     assertEquals(1, it.executeUpdate())
                 }

@@ -51,7 +51,8 @@ object AccountStorageModeSerializer : KSerializer<AccountStorageMode> {
         value: AccountStorageMode,
     ) = encoder.encodeString(value.wireValue)
 
-    override fun deserialize(decoder: Decoder): AccountStorageMode = AccountStorageMode.fromWireValue(decoder.decodeString())
+    override fun deserialize(decoder: Decoder): AccountStorageMode =
+        AccountStorageMode.fromWireValue(decoder.decodeString())
 }
 
 /** Error codes the server sends about an account's storage mode. */

@@ -56,7 +56,11 @@ class HandwritingSharedElementTest {
                 for (y in 0 until pixels.height) {
                     for (x in 0 until pixels.width) {
                         val color = pixels[x, y]
-                        if (color.red > .7f && color.blue > .7f && color.green < darkestGreen) darkestGreen = color.green
+                        if (color.red > .7f && color.blue > .7f &&
+                            color.green < darkestGreen
+                        ) {
+                            darkestGreen = color.green
+                        }
                     }
                 }
                 assertTrue(darkestGreen < .05f, "Original ink must not fade during the morph: green=$darkestGreen")
@@ -82,7 +86,10 @@ class HandwritingSharedElementTest {
             val pixels = onNodeWithTag("handwriting_editor").captureToImage().toPixelMap()
             for ((x, y) in listOf(0 to 0, 1279 to 0, 0 to 799, 1279 to 799)) {
                 val color = pixels[x, y]
-                assertTrue(color.red > .99f && color.green > .99f && color.blue > .99f, "Paper must reach edge ($x, $y): $color")
+                assertTrue(
+                    color.red > .99f && color.green > .99f && color.blue > .99f,
+                    "Paper must reach edge ($x, $y): $color",
+                )
             }
         }
 }

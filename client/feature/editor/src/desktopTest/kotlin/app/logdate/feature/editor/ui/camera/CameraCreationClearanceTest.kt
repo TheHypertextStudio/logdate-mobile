@@ -70,7 +70,9 @@ class CameraCreationClearanceTest(
                                 ) {
                                     Button(
                                         { taps++ },
-                                        Modifier.size(if (review) 144.dp else 72.dp, if (review) 48.dp else 72.dp).testTag("camera_probe"),
+                                        Modifier
+                                            .size(if (review) 144.dp else 72.dp, if (review) 48.dp else 72.dp)
+                                            .testTag("camera_probe"),
                                     ) {
                                         Text(if (review) "Use photo" else "Shutter")
                                     }
@@ -90,13 +92,22 @@ class CameraCreationClearanceTest(
             assertEquals(1, taps, "The word row must not intercept the camera action")
             val pixels = onRoot().captureToImage().toPixelMap()
             assertEquals(Color.Blue, pixels[0, 0])
-            assertEquals(Color.Blue, pixels[0, height - 1], "Reserve inner controls without shrinking the full-window preview")
+            assertEquals(
+                Color.Blue,
+                pixels[0, height - 1],
+                "Reserve inner controls without shrinking the full-window preview",
+            )
         }
 
     companion object {
         @JvmStatic
         @Parameterized.Parameters(name = "{0}x{1}-review={2}")
         fun variants() =
-            listOf(arrayOf<Any>(400, 800, false), arrayOf<Any>(800, 400, false), arrayOf<Any>(400, 800, true), arrayOf<Any>(800, 400, true))
+            listOf(
+                arrayOf<Any>(400, 800, false),
+                arrayOf<Any>(800, 400, false),
+                arrayOf<Any>(400, 800, true),
+                arrayOf<Any>(800, 400, true),
+            )
     }
 }

@@ -70,11 +70,15 @@ internal fun RetainedEditorDocument(
     val railLeft = left + (viewport.width - left - right - railWidth) / 2
     val writingLeft = book?.let { maxOf(left, with(density) { it.rightPane.left.roundToPx() }) + gutter } ?: railLeft
     val writingWidth =
-        book?.let { minOf(viewport.width - right, with(density) { it.rightPane.right.roundToPx() }) - writingLeft } ?: railWidth
+        book?.let { minOf(viewport.width - right, with(density) { it.rightPane.right.roundToPx() }) - writingLeft }
+            ?: railWidth
     val blockWidth = (writingWidth - gutter * 2).coerceAtLeast(1)
     val readingLeft = book?.let { maxOf(left, with(density) { it.leftPane.left.roundToPx() }) } ?: railLeft
     val readingWidth =
-        book?.let { minOf(viewport.width - right, with(density) { it.leftPane.right.roundToPx() }) - readingLeft - gutter } ?: railWidth
+        book?.let {
+            minOf(viewport.width - right, with(density) { it.leftPane.right.roundToPx() }) - readingLeft - gutter
+        }
+            ?: railWidth
     val readingBottom = if (book != null) gutter + safe.getBottom(density) else 0
     val scope = rememberCoroutineScope()
     val focusedId = continuity.focusedId
@@ -143,7 +147,9 @@ internal fun RetainedEditorDocument(
                                         progress != if (expanded) 1f else 0f
                                     },
                                 ) { measurable, _ ->
-                                    val source = measurement.inlineSize.takeUnless { it == IntSize.Zero } ?: IntSize(blockWidth, minimum)
+                                    val source =
+                                        measurement.inlineSize.takeUnless { it == IntSize.Zero }
+                                            ?: IntSize(blockWidth, minimum)
                                     val width =
                                         measurement.width
                                             .approach(
@@ -173,20 +179,35 @@ internal fun RetainedEditorDocument(
                                         val top = coordinates.positionInWindow().y
                                         state.blockPositions[block.id] = top
                                         val anchor = state.focusedAnchor
-                                        if (ui.draftReveal == null && anchor?.blockId == block.id && anchor.width != viewport.width) {
-                                            val desired = anchor.top.coerceAtMost(state.viewportTop + viewport.height / 2f)
+                                        if (ui.draftReveal == null && anchor?.blockId == block.id &&
+                                            anchor.width != viewport.width
+                                        ) {
+                                            val desired =
+                                                anchor.top.coerceAtMost(state.viewportTop + viewport.height / 2f)
                                             state.focusedAnchor = anchor.copy(top = desired, width = viewport.width)
-                                            scope.launch { state.scroll.scrollTo(state.scroll.value + (top - desired).roundToInt()) }
+                                            scope.launch {
+                                                state.scroll.scrollTo(state.scroll.value + (top - desired).roundToInt())
+                                            }
                                         }
                                     }
                                 },
                                 onSelect = {
-                                    if (state.focusScrollBookmark == null) state.focusScrollBookmark = state.scroll.value
+                                    if (state.focusScrollBookmark ==
+                                        null
+                                    ) {
+                                        state.focusScrollBookmark = state.scroll.value
+                                    }
                                     state.focusedAnchor =
-                                        EntryPageScrollAnchor(block.id, state.blockPositions[block.id] ?: 88f, viewport.width)
+                                        EntryPageScrollAnchor(
+                                            block.id,
+                                            state.blockPositions[block.id] ?: 88f,
+                                            viewport.width,
+                                        )
                                     ui.onBlockFocused(block.id)
                                 },
-                                hidden = state.earlierExpanded || (focusedId != null && !expanded) || (progress == 0f && clippedByDock),
+                                hidden =
+                                    state.earlierExpanded || (focusedId != null && !expanded) ||
+                                        (progress == 0f && clippedByDock),
                             )
                         }
                     }
@@ -203,7 +224,12 @@ internal fun RetainedEditorDocument(
                         val target =
                             when {
                                 lookahead || progress == if (expanded) 1f else 0f -> {
-                                    if (expanded) Constraints.fixed(viewport.width, viewport.height) else Constraints.fixedWidth(blockWidth)
+                                    if (expanded) {
+                                        Constraints.fixed(viewport.width, viewport.height)
+                                    } else {
+                                        Constraints
+                                            .fixedWidth(blockWidth)
+                                    }
                                 }
 
                                 else -> {
@@ -212,10 +238,15 @@ internal fun RetainedEditorDocument(
                             }
                         val child = children[index + 2].measure(target)
                         val source = continuity.host.measure(block.id)
-                        if (!expanded && (lookahead || progress == 0f)) source.inlineSize = IntSize(child.width, child.height)
+                        if (!expanded &&
+                            (lookahead || progress == 0f)
+                        ) {
+                            source.inlineSize = IntSize(child.width, child.height)
+                        }
                         if (!lookahead && progress == if (expanded) 1f else 0f) {
                             source.width.approach(source.inlineSize.width.toFloat(), viewport.width.toFloat(), progress)
-                            source.height.approach(source.inlineSize.height.toFloat(), viewport.height.toFloat(), progress)
+                            source.height
+                                .approach(source.inlineSize.height.toFloat(), viewport.height.toFloat(), progress)
                         }
                         child
                     }
@@ -239,7 +270,8 @@ internal fun RetainedEditorDocument(
                 // Counter-placement keeps focus fixed without resetting or clamping the overview bookmark.
                 val height = if (moving) maxOf(documentHeight, state.scroll.value + viewport.height) else documentHeight
                 layout(constraints.maxWidth, height) {
-                    val documentTop = state.viewportTop - state.scroll.value + if (state.pull > 0f) state.pull else state.pull * 0.35f
+                    val documentTop =
+                        state.viewportTop - state.scroll.value + if (state.pull > 0f) state.pull else state.pull * 0.35f
                     val passiveAlpha =
                         if (lookahead) {
                             if (focusedId == null) {
@@ -263,7 +295,13 @@ internal fun RetainedEditorDocument(
                             alpha = passiveAlpha
                             clearEntryDock(documentTop + nowTop, state.dockTop, gutter.toFloat())
                         }
-                        val dockY = if (lookahead) next else blocksTop + presence.y(DockKey, next - blocksTop, maximumProgress == 0f)
+                        val dockY =
+                            if (lookahead) {
+                                next
+                            } else {
+                                blocksTop +
+                                    presence.y(DockKey, next - blocksTop, maximumProgress == 0f)
+                            }
                         dockPlaceable.placeWithLayer(writingLeft, dockY) { alpha = passiveAlpha }
                     }
                     blocks.forEachIndexed { index, child ->

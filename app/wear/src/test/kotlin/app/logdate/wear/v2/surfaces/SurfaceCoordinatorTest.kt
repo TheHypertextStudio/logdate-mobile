@@ -91,7 +91,8 @@ class SurfaceCoordinatorTest {
         }
 
     private fun TestScope.start(): SurfaceUpdater {
-        val updater = SurfaceUpdater(refresher = refresher, scope = backgroundScope, clock = SchedulerClock(testScheduler))
+        val updater =
+            SurfaceUpdater(refresher = refresher, scope = backgroundScope, clock = SchedulerClock(testScheduler))
         SurfaceCoordinator(
             newAppEnabled = flag,
             components = SurfaceComponents(switch, newAppOnly = listOf("NewTile"), currentAppOnly = listOf("OldTile")),

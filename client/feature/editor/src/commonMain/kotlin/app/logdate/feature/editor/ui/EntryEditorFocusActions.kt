@@ -20,7 +20,9 @@ internal fun editorReturnToEntry(
         captureGate.runWhenIdle {
             val id = currentState().expandedBlockId
             if (dismiss()) {
-                id?.let { page.focusedAnchor = EntryPageScrollAnchor(it, page.blockPositions[it] ?: 88f, page.viewportWidth) }
+                id?.let {
+                    page.focusedAnchor = EntryPageScrollAnchor(it, page.blockPositions[it] ?: 88f, page.viewportWidth)
+                }
                 focusManager.clearFocus()
                 keyboard?.hide()
                 accepted = true

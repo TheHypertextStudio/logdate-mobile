@@ -32,7 +32,8 @@ internal class CloudBackupAttemptStore(
         workId: String,
     ): CloudArchiveAttempt {
         val previous = read(scope)?.order ?: 0L
-        val attempt = CloudArchiveAttempt(workId, ArchiveWorkState.RUNNING, maxOf(System.currentTimeMillis(), previous + 1))
+        val attempt =
+            CloudArchiveAttempt(workId, ArchiveWorkState.RUNNING, maxOf(System.currentTimeMillis(), previous + 1))
         write(scope, attempt)
         return attempt
     }

@@ -40,7 +40,10 @@ fun localTestPostgresUrl(): String {
     check(url != null || !runsInCi()) {
         "CI runs the PostgreSQL tests, so it must set DATABASE_URL; a job without it would skip them and still pass"
     }
-    assumeTrue("Set DATABASE_URL to a PostgreSQL database on this machine, as ./run and CI do, to run this test", url != null)
+    assumeTrue(
+        "Set DATABASE_URL to a PostgreSQL database on this machine, as ./run and CI do, to run this test",
+        url != null,
+    )
     val local = requireNotNull(url)
     val uri = postgresUri(local)
     require(uri.host in LOOPBACK_HOSTS) {
@@ -49,7 +52,10 @@ fun localTestPostgresUrl(): String {
     }
     if (!runsInCi()) {
         val port = uri.port.takeIf { it > 0 } ?: 5432
-        assumeTrue("Nothing answers at ${uri.host}:$port from DATABASE_URL; start it with ./run dev", answers(uri.host, port))
+        assumeTrue(
+            "Nothing answers at ${uri.host}:$port from DATABASE_URL; start it with ./run dev",
+            answers(uri.host, port),
+        )
     }
     return local
 }

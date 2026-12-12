@@ -58,11 +58,21 @@ internal class NativeInstallationResetMarker(
         val backupValue = readSourceDeviceId(backupFile)
         if (primaryValue.valid || backupValue.valid) {
             val sourceDeviceId = if (primaryValue.valid) primaryValue.value else backupValue.value
-            if (!primaryValue.valid || primaryValue.value != sourceDeviceId) writeAtomically(primaryFile, encode(sourceDeviceId))
-            if (!backupValue.valid || backupValue.value != sourceDeviceId) writeAtomically(backupFile, encode(sourceDeviceId))
+            if (!primaryValue.valid ||
+                primaryValue.value != sourceDeviceId
+            ) {
+                writeAtomically(primaryFile, encode(sourceDeviceId))
+            }
+            if (!backupValue.valid ||
+                backupValue.value != sourceDeviceId
+            ) {
+                writeAtomically(backupFile, encode(sourceDeviceId))
+            }
             return sourceDeviceId
         }
-        check(!primaryFile.exists() && !backupFile.exists()) { "Native installation reset markers could not be recovered" }
+        check(!primaryFile.exists() && !backupFile.exists()) {
+            "Native installation reset markers could not be recovered"
+        }
         val encoded = encode(currentDeviceId)
         writeAtomically(primaryFile, encoded)
         check(
@@ -119,7 +129,13 @@ internal class NativeInstallationResetMarker(
             stream.write(value.encodeToByteArray())
             stream.fd.sync()
         }
-        Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        Files
+            .move(
+                temporary.toPath(),
+                file.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING,
+            )
     }
 
     private val primaryFile get() = File(directory, ".logdate_installation_reset_source")

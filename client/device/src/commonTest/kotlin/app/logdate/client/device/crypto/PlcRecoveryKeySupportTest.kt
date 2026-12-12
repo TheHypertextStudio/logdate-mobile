@@ -45,7 +45,10 @@ class PlcRecoveryKeySupportTest {
 
         assertTrue(support.isValidPrivateKey(PRIVATE_KEY))
         assertTrue(
-            support.isValidPrivateKey(CryptographyPlcRecoveryKeySupport.subtract(CryptographyPlcRecoveryKeySupport.CURVE_ORDER, ONE)),
+            support
+                .isValidPrivateKey(
+                    CryptographyPlcRecoveryKeySupport.subtract(CryptographyPlcRecoveryKeySupport.CURVE_ORDER, ONE),
+                ),
         )
         assertFalse(support.isValidPrivateKey(ByteArray(32)))
         assertFalse(support.isValidPrivateKey(CryptographyPlcRecoveryKeySupport.CURVE_ORDER))
@@ -81,7 +84,10 @@ class PlcRecoveryKeySupportTest {
 
             assertEquals(64, signature.size)
             val s = signature.copyOfRange(32, 64)
-            assertTrue(CryptographyPlcRecoveryKeySupport.compareUnsigned(s, CryptographyPlcRecoveryKeySupport.HALF_CURVE_ORDER) <= 0)
+            assertTrue(
+                CryptographyPlcRecoveryKeySupport.compareUnsigned(s, CryptographyPlcRecoveryKeySupport.HALF_CURVE_ORDER) <=
+                    0,
+            )
             assertTrue(verifier.tryVerifySignatureBlocking(payload, signature), "signature $index does not verify")
         }
     }
@@ -102,6 +108,7 @@ class PlcRecoveryKeySupportTest {
             )
         private val ONE = ByteArray(32).also { it[31] = 1 }
 
-        private fun hex(value: String): ByteArray = ByteArray(value.length / 2) { value.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
+        private fun hex(value: String): ByteArray =
+            ByteArray(value.length / 2) { value.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
     }
 }

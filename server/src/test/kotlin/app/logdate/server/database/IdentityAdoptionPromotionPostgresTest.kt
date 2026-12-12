@@ -30,14 +30,18 @@ class IdentityAdoptionPromotionPostgresTest {
             assertNotNull(commit())
             auth.source.blueskyTransaction {
                 createStatement().use {
-                    it.executeQuery("SELECT seq,cid,record,size_bytes,deleted,deleted_at FROM space_records").use { rows ->
+                    it.executeQuery("SELECT seq,cid,record,size_bytes,deleted,deleted_at FROM space_records").use {
+                        rows ->
                         assertTrue(rows.next())
                         assertEquals(1L, rows.getLong("seq"))
                         assertNull(rows.getString("cid"))
                         assertNull(rows.getBytes("record"))
                         assertEquals(0L, rows.getLong("size_bytes"))
                         assertTrue(rows.getBoolean("deleted"))
-                        assertEquals("1970-01-01T00:00:01.700Z", rows.getTimestamp("deleted_at").connectionInstant().toString())
+                        assertEquals(
+                            "1970-01-01T00:00:01.700Z",
+                            rows.getTimestamp("deleted_at").connectionInstant().toString(),
+                        )
                     }
                     it.executeQuery("SELECT last_seq FROM space_states").use { rows ->
                         check(rows.next())
@@ -55,8 +59,10 @@ class IdentityAdoptionPromotionPostgresTest {
             val signature = auth.actionSignature(ticket, operation)
             val results =
                 coroutineScope {
-                    val first = async(Dispatchers.IO) { service.commit(operation, ticket, signature, request, Long.MAX_VALUE) }
-                    val second = async(Dispatchers.IO) { service.commit(operation, ticket, signature, request, Long.MAX_VALUE) }
+                    val first =
+                        async(Dispatchers.IO) { service.commit(operation, ticket, signature, request, Long.MAX_VALUE) }
+                    val second =
+                        async(Dispatchers.IO) { service.commit(operation, ticket, signature, request, Long.MAX_VALUE) }
                     listOf(first.await(), second.await())
                 }
             assertNotNull(results.first())
@@ -73,7 +79,9 @@ class IdentityAdoptionPromotionPostgresTest {
             auth.clock.time += 121.seconds
             assertNull(service.commit(operation, ticket, signature, request, Long.MAX_VALUE))
             auth.clock.time -= 121.seconds
-            auth.source.blueskyTransaction { createStatement().use { it.executeUpdate("UPDATE accounts SET identity_epoch = 1") } }
+            auth.source.blueskyTransaction {
+                createStatement().use { it.executeUpdate("UPDATE accounts SET identity_epoch = 1") }
+            }
             assertNull(service.commit(operation, ticket, signature, request, Long.MAX_VALUE))
             assertEquals(consumed, auth.countConsumed())
             assertEquals(0L, count("retired_identity_dids"))
@@ -82,12 +90,13 @@ class IdentityAdoptionPromotionPostgresTest {
     @Test fun aPreexistingTargetNamespaceIsNeverOverwritten() =
         withAdoptionCommit {
             auth.source.blueskyTransaction {
-                prepareStatement("INSERT INTO space_states(space_uri,author_did,account_id,last_seq) VALUES (?,?,?,42)").use {
-                    it.setString(1, SpaceRef.personal(operation.binding.targetDid).uri)
-                    it.setString(2, operation.binding.targetDid)
-                    it.setObject(3, operation.binding.accountId.toJavaUUID())
-                    it.executeUpdate()
-                }
+                prepareStatement("INSERT INTO space_states(space_uri,author_did,account_id,last_seq) VALUES (?,?,?,42)")
+                    .use {
+                        it.setString(1, SpaceRef.personal(operation.binding.targetDid).uri)
+                        it.setString(2, operation.binding.targetDid)
+                        it.setObject(3, operation.binding.accountId.toJavaUUID())
+                        it.executeUpdate()
+                    }
             }
             assertFailsWith<IdentityAdoptionStagingException> { commit() }
             assertEquals(operation.binding.sourceDid, accountState().first())
@@ -97,7 +106,11 @@ class IdentityAdoptionPromotionPostgresTest {
     @Test fun receiptsAreImmutableAndRetirementSurvivesAccountDeletion() =
         withAdoptionCommit {
             assertNotNull(commit())
-            for (table in listOf("identity_adoption_receipts", "identity_adoption_record_receipts", "identity_adoption_origin_receipts")) {
+            for (table in listOf(
+                "identity_adoption_receipts",
+                "identity_adoption_record_receipts",
+                "identity_adoption_origin_receipts",
+            )) {
                 assertFailsWith<SQLException> {
                     auth.source.blueskyTransaction {
                         createStatement().use {
@@ -126,7 +139,9 @@ class IdentityAdoptionPromotionPostgresTest {
             val ticket = ticket()
             val signature = auth.actionSignature(ticket, operation)
             assertNotNull(service.commit(operation, ticket, signature, request, Long.MAX_VALUE))
-            auth.source.blueskyTransaction { createStatement().use { it.executeUpdate("UPDATE accounts SET identity_epoch = 2") } }
+            auth.source.blueskyTransaction {
+                createStatement().use { it.executeUpdate("UPDATE accounts SET identity_epoch = 2") }
+            }
             assertNull(service.commit(operation, ticket, signature, request, Long.MAX_VALUE))
             assertEquals(1L, count("retired_identity_dids"))
         }
@@ -160,13 +175,31 @@ class IdentityAdoptionPromotionPostgresTest {
             val verifier = PostgreSQLIdentityAdoptionVerification(auth.source, auth.clock)
             val verifyRequest = IdentityAdoptionVerificationRequest(manifest.canonicalBytes(), coverage.digest)
             val verifyTicket =
-                assertNotNull(auth.actions.issue(held, IdentityAdoptionAction.VERIFY, verificationDigest(verifyRequest), auth.clock.now()))
+                assertNotNull(
+                    auth.actions
+                        .issue(held, IdentityAdoptionAction.VERIFY, verificationDigest(verifyRequest), auth.clock.now()),
+                )
             val verified =
-                assertNotNull(verifier.verify(held, verifyTicket, auth.actionSignature(verifyTicket, held), verifyRequest, Long.MAX_VALUE))
+                assertNotNull(
+                    verifier
+                        .verify(
+                            held,
+                            verifyTicket,
+                            auth.actionSignature(verifyTicket, held),
+                            verifyRequest,
+                            Long.MAX_VALUE,
+                        ),
+                )
             val request = IdentityAdoptionCommitRequest(verified.manifestDigest, verified.coverageDigest)
             val ticket =
                 assertNotNull(
-                    auth.actions.issue(verified.operation, IdentityAdoptionAction.COMMIT, adoptionCommitDigest(request), auth.clock.now()),
+                    auth.actions
+                        .issue(
+                            verified.operation,
+                            IdentityAdoptionAction.COMMIT,
+                            adoptionCommitDigest(request),
+                            auth.clock.now(),
+                        ),
                 )
             val receipt =
                 assertNotNull(
@@ -185,12 +218,14 @@ class IdentityAdoptionPromotionPostgresTest {
             auth.source.blueskyTransaction {
                 assertTrue(identityAdoptionRetainsObject(media.blob.storagePath))
                 createStatement().use {
-                    it.executeQuery("SELECT count(*),count(DISTINCT storage_path),SUM(size_bytes) FROM space_blobs").use { rows ->
-                        check(rows.next())
-                        assertEquals(2L, rows.getLong(1))
-                        assertEquals(1L, rows.getLong(2))
-                        assertEquals(media.blob.size * 2, rows.getLong(3))
-                    }
+                    it
+                        .executeQuery("SELECT count(*),count(DISTINCT storage_path),SUM(size_bytes) FROM space_blobs")
+                        .use { rows ->
+                            check(rows.next())
+                            assertEquals(2L, rows.getLong(1))
+                            assertEquals(1L, rows.getLong(2))
+                            assertEquals(media.blob.size * 2, rows.getLong(3))
+                        }
                     it.executeQuery(COMPUTED_SPACE_USAGE).use { rows ->
                         check(rows.next())
                         assertEquals(rows.getLong(1), rows.getLong(2))

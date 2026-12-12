@@ -33,8 +33,16 @@ internal fun Application.installStoredKeyRewrap() {
     val oauthSigningKeys by inject<OAuthSigningKeyRepository>()
     val rewrap =
         StoredKeyRewrap(
-            stores = mapOf(AtRestKeyContext.SIGNING_KEYS to signingKeys, AtRestKeyContext.OAUTH_SIGNING_KEYS to oauthSigningKeys),
-            cipher = AtRestKeyCipher(AtprotoSigningKeyKek.resolve(), listOfNotNull(AtprotoSigningKeyKekDecryptOnly.resolve())),
+            stores =
+                mapOf(
+                    AtRestKeyContext.SIGNING_KEYS to signingKeys,
+                    AtRestKeyContext.OAUTH_SIGNING_KEYS to oauthSigningKeys,
+                ),
+            cipher =
+                AtRestKeyCipher(
+                    AtprotoSigningKeyKek.resolve(),
+                    listOfNotNull(AtprotoSigningKeyKekDecryptOnly.resolve()),
+                ),
         )
     val job =
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {

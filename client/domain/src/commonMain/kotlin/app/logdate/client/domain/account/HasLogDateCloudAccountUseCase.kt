@@ -23,9 +23,18 @@ class HasLogDateCloudAccountUseCase(
             is GetCurrentAccountUseCase.AccountResult.AccountState -> {
                 result.state.map { state ->
                     when (state) {
-                        is GetCurrentAccountUseCase.AccountState.NotAuthenticated -> AccountStatus.NoAccount
-                        is GetCurrentAccountUseCase.AccountState.AuthenticatedButLoading -> AccountStatus.HasAccountLoading
-                        is GetCurrentAccountUseCase.AccountState.Authenticated -> AccountStatus.HasAccount(state.account)
+                        is GetCurrentAccountUseCase.AccountState.NotAuthenticated -> {
+                            AccountStatus.NoAccount
+                        }
+
+                        is GetCurrentAccountUseCase.AccountState.AuthenticatedButLoading -> {
+                            AccountStatus.HasAccountLoading
+                        }
+
+                        is GetCurrentAccountUseCase.AccountState.Authenticated -> {
+                            AccountStatus
+                                .HasAccount(state.account)
+                        }
                     }
                 }
             }

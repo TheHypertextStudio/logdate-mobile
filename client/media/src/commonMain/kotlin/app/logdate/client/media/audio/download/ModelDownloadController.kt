@@ -34,7 +34,9 @@ class ModelDownloadController(
         scope.launch(dispatcher) {
             if (!operationMutex.tryLock()) return@launch
             try {
-                if (mutableStatus.value == ModelDownloadStatus.Checking || mutableStatus.value == ModelDownloadStatus.CheckFailed) {
+                if (mutableStatus.value == ModelDownloadStatus.Checking ||
+                    mutableStatus.value == ModelDownloadStatus.CheckFailed
+                ) {
                     val pending = retryRequestAccess { request.isRequested() }
                     discoverUntilKnown(publishMissing = !pending)
                     if (mutableStatus.value == ModelDownloadStatus.Completed) {
@@ -84,7 +86,15 @@ class ModelDownloadController(
                 ModelDownloadStatus.ArchiveCorrupt, ModelDownloadStatus.UnknownError -> if (cleanRetries++ >= 1) return
                 else -> return
             }
-            delay(if (mutableStatus.value == ModelDownloadStatus.AwaitingUpdate) PACKAGE_UPDATE_CHECK_DELAY_MS else retryDelay)
+            delay(
+                if (mutableStatus.value ==
+                    ModelDownloadStatus.AwaitingUpdate
+                ) {
+                    PACKAGE_UPDATE_CHECK_DELAY_MS
+                } else {
+                    retryDelay
+                },
+            )
             retryDelay = nextRetryDelay(retryDelay)
         }
     }
@@ -96,7 +106,12 @@ class ModelDownloadController(
                 emitted = true
                 mutableStatus.value = it
             }
-            if (!emitted || (mutableStatus.value != ModelDownloadStatus.Completed && mutableStatus.value !is ModelDownloadStatus.Failure)) {
+            if (!emitted ||
+                (
+                    mutableStatus.value != ModelDownloadStatus.Completed &&
+                        mutableStatus.value !is ModelDownloadStatus.Failure
+                )
+            ) {
                 mutableStatus.value = ModelDownloadStatus.UnknownError
             }
         } catch (e: CancellationException) {

@@ -52,7 +52,13 @@ internal fun <T> boundedList(
     max: Int,
     value: List<T>,
 ): List<T> {
-    if (value.size > max) throw SpaceRecordMappingException("$owner: $field holds ${value.size} items, more than the $max a record allows")
+    if (value.size >
+        max
+    ) {
+        throw SpaceRecordMappingException(
+            "$owner: $field holds ${value.size} items, more than the $max a record allows",
+        )
+    }
     return value
 }
 
@@ -75,12 +81,15 @@ internal class NameTable(
     fun lexiconName(
         owner: String,
         local: String,
-    ): String = toLexicon[local] ?: throw SpaceRecordMappingException("$owner: $field has a value this device can't write to a record")
+    ): String =
+        toLexicon[local]
+            ?: throw SpaceRecordMappingException("$owner: $field has a value this device can't write to a record")
 
     fun localName(
         owner: String,
         lexicon: String,
-    ): String = fromLexicon[lexicon] ?: throw SpaceRecordMappingException("$owner: $field has a value this device doesn't know")
+    ): String =
+        fromLexicon[lexicon] ?: throw SpaceRecordMappingException("$owner: $field has a value this device doesn't know")
 }
 
 /** How the person moved, between [TravelMode] and the lexicon's names. */

@@ -65,7 +65,10 @@ class LegacyMediaCopyCommitPostgresTest {
     fun cancellationAfterMetadataCommitKeepsCommittedBytesReadable() =
         withFixture {
             val failure = CancellationException("Synthetic cancellation after commit")
-            assertSame(failure, runCatching { failingCopier(failure, true).copy(id, space, sourceMedia.mediaId) }.exceptionOrNull())
+            assertSame(
+                failure,
+                runCatching { failingCopier(failure, true).copy(id, space, sourceMedia.mediaId) }.exceptionOrNull(),
+            )
             val stored = assertNotNull(spaces.getBlob(space, cid))
             assertContentEquals(bytes, storage.getBlob(stored.storagePath))
             assertSource()
@@ -75,7 +78,10 @@ class LegacyMediaCopyCommitPostgresTest {
     fun precommitFailureCleansOnlyTheUnreferencedCandidate() =
         withFixture {
             val failure = IllegalStateException("Synthetic failure before metadata")
-            assertSame(failure, runCatching { failingCopier(failure, false).copy(id, space, sourceMedia.mediaId) }.exceptionOrNull())
+            assertSame(
+                failure,
+                runCatching { failingCopier(failure, false).copy(id, space, sourceMedia.mediaId) }.exceptionOrNull(),
+            )
             val path = storage.copies.single()
             assertNull(storage.getBlob(path))
             assertEquals(true, cleanupCompleted(path))
@@ -147,7 +153,10 @@ class LegacyMediaCopyCommitPostgresTest {
         withFixture {
             val failure = IllegalStateException("Synthetic failure before metadata")
             storage.failDeletion = true
-            assertSame(failure, runCatching { failingCopier(failure, false).copy(id, space, sourceMedia.mediaId) }.exceptionOrNull())
+            assertSame(
+                failure,
+                runCatching { failingCopier(failure, false).copy(id, space, sourceMedia.mediaId) }.exceptionOrNull(),
+            )
             val path = storage.copies.single()
             assertEquals(false, cleanupCompleted(path))
             assertContentEquals(bytes, storage.getBlob(path))
@@ -163,7 +172,9 @@ class LegacyMediaCopyCommitPostgresTest {
         withFixture {
             val original = startMigration()
             advance(original)
-            assertFailsWith<IdentityWriteRefusedException> { durableCopier().copy(id, space, sourceMedia.mediaId, original) }
+            assertFailsWith<IdentityWriteRefusedException> {
+                durableCopier().copy(id, space, sourceMedia.mediaId, original)
+            }
             assertTrue(storage.copies.isEmpty())
             assertSource()
         }
@@ -173,7 +184,9 @@ class LegacyMediaCopyCommitPostgresTest {
         withFixture {
             val original = startMigration()
             changeEpoch()
-            assertFailsWith<IdentityWriteRefusedException> { durableCopier().copy(id, space, sourceMedia.mediaId, original) }
+            assertFailsWith<IdentityWriteRefusedException> {
+                durableCopier().copy(id, space, sourceMedia.mediaId, original)
+            }
             assertTrue(storage.copies.isEmpty())
             assertSource()
         }
@@ -183,7 +196,9 @@ class LegacyMediaCopyCommitPostgresTest {
         withFixture {
             val original = startMigration()
             storage.afterCommit = { runBlocking { advance(original) } }
-            assertFailsWith<IdentityWriteRefusedException> { durableCopier().copy(id, space, sourceMedia.mediaId, original) }
+            assertFailsWith<IdentityWriteRefusedException> {
+                durableCopier().copy(id, space, sourceMedia.mediaId, original)
+            }
             val candidate = storage.copies.single()
             assertNull(spaces.getBlob(space, cid))
             assertNull(storage.getBlob(candidate))
@@ -197,7 +212,10 @@ class LegacyMediaCopyCommitPostgresTest {
             val original = startMigration()
             val lost = IllegalStateException("Synthetic provider acknowledgement loss")
             storage.afterCommit = { throw lost }
-            val failure = assertFailsWith<IllegalStateException> { durableCopier().copy(id, space, sourceMedia.mediaId, original) }
+            val failure =
+                assertFailsWith<IllegalStateException> {
+                    durableCopier().copy(id, space, sourceMedia.mediaId, original)
+                }
             assertEquals(lost.message, failure.message)
             val candidate = storage.copies.single()
             assertContentEquals(bytes, storage.getBlob(candidate))
@@ -226,7 +244,11 @@ class LegacyMediaCopyCommitPostgresTest {
                         throw lost
                     }
                 }
-            assertSame(lost, runCatching { durableCopier(uncertain).copy(id, space, sourceMedia.mediaId, original) }.exceptionOrNull())
+            assertSame(
+                lost,
+                runCatching { durableCopier(uncertain).copy(id, space, sourceMedia.mediaId, original) }
+                    .exceptionOrNull(),
+            )
             val canonical = assertNotNull(spaces.getBlob(space, cid))
             assertContentEquals(bytes, storage.getBlob(canonical.storagePath))
             assertEquals("ATTACHED", uploadPhase(canonical.storagePath))
@@ -277,7 +299,10 @@ class LegacyMediaCopyCommitPostgresTest {
         }
 
         suspend fun advance(original: SpaceMigration) {
-            assertTrue(PostgreSQLSpaceMigrationStore().replace(original, original.next(StoredPrecisionClock().now()) { copy() }))
+            assertTrue(
+                PostgreSQLSpaceMigrationStore()
+                    .replace(original, original.next(StoredPrecisionClock().now()) { copy() }),
+            )
         }
 
         suspend fun changeEpoch() =
@@ -297,7 +322,18 @@ class LegacyMediaCopyCommitPostgresTest {
             }
 
         fun seed() {
-            val path = storage.putBlob(LogDateBlobWriteRequest(id, LogDateBlobNamespace.MEDIA, "source", "source.enc", "audio/mp4", bytes))
+            val path =
+                storage
+                    .putBlob(
+                        LogDateBlobWriteRequest(
+                            id,
+                            LogDateBlobNamespace.MEDIA,
+                            "source",
+                            "source.enc",
+                            "audio/mp4",
+                            bytes,
+                        ),
+                    )
             sourceMedia =
                 metadata.upsertMedia(
                     id,
@@ -383,7 +419,11 @@ class LegacyMediaCopyCommitPostgresTest {
         }
 
         override fun openBlob(storagePath: String): LogDateBlobStream? {
-            if (corruptReadback && storagePath in copies) return LogDateBlobStream(1, ByteArrayInputStream(byteArrayOf(0)))
+            if (corruptReadback &&
+                storagePath in copies
+            ) {
+                return LogDateBlobStream(1, ByteArrayInputStream(byteArrayOf(0)))
+            }
             return delegate.openBlob(storagePath)
         }
 

@@ -54,7 +54,10 @@ class AndroidIdentityKeyBackupStoreTest {
         runTest {
             val identities =
                 (0 until 32).map { index ->
-                    MediaIdentityBackup(Base64.encode(ByteArray(32) { index.toByte() }), ByteArray(32) { (index + 64).toByte() })
+                    MediaIdentityBackup(
+                        Base64.encode(ByteArray(32) { index.toByte() }),
+                        ByteArray(32) { (index + 64).toByte() },
+                    )
                 }
 
             coroutineScope {
@@ -141,7 +144,8 @@ class AndroidIdentityKeyBackupStoreTest {
         runTest {
             store.writeAccountIdentity(AccountIdentityBackup("fixture-account", ByteArray(32) { 7 }))
             val file = File(tempDir, "identity_recovery/account_key_backup")
-            val corrupted = file.readText().replace(Base64.encode(ByteArray(32) { 7 }), Base64.encode(ByteArray(32) { 8 }))
+            val corrupted =
+                file.readText().replace(Base64.encode(ByteArray(32) { 7 }), Base64.encode(ByteArray(32) { 8 }))
             file.writeText(corrupted)
 
             assertFailsWith<IllegalStateException> { store.readAccountIdentity() }
@@ -253,7 +257,9 @@ class AndroidIdentityKeyBackupStoreTest {
             val file =
                 File(tempDir, "identity_recovery/media_key_backup").apply {
                     parentFile?.mkdirs()
-                    writeText("""{"version":1,"identities":[{"identityBinding":"$binding","key":"$secret","checksum":"""")
+                    writeText(
+                        """{"version":1,"identities":[{"identityBinding":"$binding","key":"$secret","checksum":"""",
+                    )
                 }
             val original = file.readBytes()
             val failure = assertFailsWith<IllegalStateException> { store.readMediaIdentity(binding) }
@@ -271,8 +277,10 @@ class AndroidIdentityKeyBackupStoreTest {
                 object : IdentityBackupItems {
                     val values =
                         mapOf(
-                            "identity_account_key_backup_v1" to File(tempDir, "identity_recovery/account_key_backup").readBytes(),
-                            "identity_media_key_backup_v1" to File(tempDir, "identity_recovery/media_key_backup").readBytes(),
+                            "identity_account_key_backup_v1" to
+                                File(tempDir, "identity_recovery/account_key_backup").readBytes(),
+                            "identity_media_key_backup_v1" to
+                                File(tempDir, "identity_recovery/media_key_backup").readBytes(),
                         )
 
                     override suspend fun read(name: String): ByteArray? = values[name]

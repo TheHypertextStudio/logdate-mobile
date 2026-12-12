@@ -67,7 +67,9 @@ class SpaceMediaDataSource(
         media: MediaFileSource,
     ): Result<MediaUploadResult> {
         if (media.sizeBytes > MAX_BLOB_BYTES) return Result.failure(tooLarge(contentId, media.sizeBytes))
-        val target = location() ?: return Result.failure(SpaceUnavailableException("No personal space for the signed-in account"))
+        val target =
+            location()
+                ?: return Result.failure(SpaceUnavailableException("No personal space for the signed-in account"))
         val alreadyEncrypted =
             try {
                 media.isClientEncryptedMedia()
@@ -76,7 +78,13 @@ class SpaceMediaDataSource(
             } catch (error: Exception) {
                 return Result.failure(MediaReadException("Could not read ${media.fileName}: ${error.message}", error))
             }
-        val encryptor = if (alreadyEncrypted) NoOpMediaPayloadCrypto.streamEncryptor() else mediaPayloadCrypto.streamEncryptor()
+        val encryptor =
+            if (alreadyEncrypted) {
+                NoOpMediaPayloadCrypto.streamEncryptor()
+            } else {
+                mediaPayloadCrypto
+                    .streamEncryptor()
+            }
         val storedSize = encryptor.encryptedSizeBytes(media.sizeBytes)
         if (storedSize > MAX_BLOB_BYTES) return Result.failure(tooLarge(contentId, storedSize))
         val uploaded =
@@ -87,13 +95,18 @@ class SpaceMediaDataSource(
                 if (store == null || receipts == null) {
                     home.uploadBlob(target.space, storedSize) { encryptor.encrypt(SizeCheckedSource(media)) }
                 } else {
-                    val context = checkNotNull(encryptor.receiptContext) { "Encryption identity is unavailable for upload recovery" }
+                    val context =
+                        checkNotNull(encryptor.receiptContext) {
+                            "Encryption identity is unavailable for upload recovery"
+                        }
                     val fingerprint = mediaReceiptFingerprint(media, "${target.space.uri}:$context")
                     val intent = store.getOrCreate(contentId.toString(), fingerprint.value)
                     store.withIntentLock(intent) {
                         val lookup = receipts.lookupBlobUpload(target.space, intent)
                         if (!lookup.supported) {
-                            check(!store.receiptRequired(intent)) { "The data home no longer supports this pending upload receipt" }
+                            check(!store.receiptRequired(intent)) {
+                                "The data home no longer supports this pending upload receipt"
+                            }
                             home.uploadBlob(
                                 target.space,
                                 storedSize,
@@ -101,7 +114,10 @@ class SpaceMediaDataSource(
                         } else {
                             store.markReceiptSupported(intent)
                             lookup.receipt?.let {
-                                check(mediaReceiptFingerprint(media, "${target.space.uri}:$context").value == fingerprint.value) {
+                                check(
+                                    mediaReceiptFingerprint(media, "${target.space.uri}:$context").value ==
+                                        fingerprint.value,
+                                ) {
                                     "Media changed while its upload receipt was checked"
                                 }
                                 require(it.sizeBytes == storedSize) { "Upload receipt size mismatch" }
@@ -116,15 +132,26 @@ class SpaceMediaDataSource(
                 }
             }
         val cid = uploaded.getOrElse { return Result.failure(uploadFailure(it, contentId, storedSize)) }
-        val reference = SpaceMediaReference(cid, contentId, media.mimeType, storedSize, media.sizeBytes.takeUnless { alreadyEncrypted })
-        return Result.success(MediaUploadResult(mediaId = cid, downloadUrl = reference.format(), uploadedAt = Clock.System.now()))
+        val reference =
+            SpaceMediaReference(
+                cid,
+                contentId,
+                media.mimeType,
+                storedSize,
+                media.sizeBytes.takeUnless { alreadyEncrypted },
+            )
+        return Result
+            .success(
+                MediaUploadResult(mediaId = cid, downloadUrl = reference.format(), uploadedAt = Clock.System.now()),
+            )
     }
 
     /** A personal-space blob is found by its whole reference; see [downloadReferencedMedia]. */
     override suspend fun downloadMedia(
         accessToken: String,
         mediaId: String,
-    ): Result<MediaFile> = Result.failure(SpaceUnavailableException("A personal-space file can only be found by its whole reference"))
+    ): Result<MediaFile> =
+        Result.failure(SpaceUnavailableException("A personal-space file can only be found by its whole reference"))
 
     /**
      * Reads the file whole into memory, for callers that need its bytes. The media store's own path
@@ -138,7 +165,10 @@ class SpaceMediaDataSource(
         val downloaded = downloadMediaToFile(accessToken, reference, mediaId).getOrElse { return Result.failure(it) }
         return try {
             val data = SystemFileSystem.source(downloaded.path).buffered().use { it.readByteArray() }
-            Result.success(MediaFile(downloaded.contentId, downloaded.fileName, downloaded.mimeType, data.size.toLong(), data))
+            Result
+                .success(
+                    MediaFile(downloaded.contentId, downloaded.fileName, downloaded.mimeType, data.size.toLong(), data),
+                )
         } finally {
             SystemFileSystem.delete(downloaded.path, mustExist = false)
         }
@@ -155,9 +185,12 @@ class SpaceMediaDataSource(
         mediaId: String,
     ): Result<DownloadedMediaFile> {
         val named =
-            SpaceMediaReference.parse(reference) ?: return Result.failure(MediaIntegrityException("Not a personal-space file reference"))
+            SpaceMediaReference.parse(reference)
+                ?: return Result.failure(MediaIntegrityException("Not a personal-space file reference"))
         if (named.storedSize > MAX_BLOB_BYTES) return Result.failure(tooLarge(named.contentId, named.storedSize))
-        val target = location() ?: return Result.failure(SpaceUnavailableException("No personal space for the signed-in account"))
+        val target =
+            location()
+                ?: return Result.failure(SpaceUnavailableException("No personal space for the signed-in account"))
         SystemFileSystem.createDirectories(workDirectory)
         val stored = Path(workDirectory, "${Uuid.random()}.stored")
         val plain = Path(workDirectory, "${Uuid.random()}.part")
@@ -182,7 +215,8 @@ class SpaceMediaDataSource(
                     SystemFileSystem.delete(plain, mustExist = false)
                     return Result.failure(MediaDecryptionException(error))
                 }
-            return Result.success(DownloadedMediaFile(named.contentId, named.contentId.toString(), named.mimeType, plain, size))
+            return Result
+                .success(DownloadedMediaFile(named.contentId, named.contentId.toString(), named.mimeType, plain, size))
         } catch (error: Throwable) {
             SystemFileSystem.delete(plain, mustExist = false)
             throw error
@@ -216,7 +250,13 @@ class SpaceMediaDataSource(
                                 ).downloadBlob(target.space, named.cid, function.updatingSink(file))
                         }.getOrElse { return it }
                     }
-                if (!found) return CloudApiException("MEDIA_NOT_FOUND", "The file is no longer stored", statusCode = 404)
+                if (!found) {
+                    return CloudApiException(
+                        "MEDIA_NOT_FOUND",
+                        "The file is no longer stored",
+                        statusCode = 404,
+                    )
+                }
                 if (counted.overflowed || counted.written != named.storedSize) {
                     return MediaIntegrityException("The downloaded file isn't the size its reference names")
                 }
@@ -232,12 +272,21 @@ class SpaceMediaDataSource(
         error: Throwable,
         contentId: Uuid,
         storedSize: Long,
-    ): Throwable = if (error is CloudApiException && error.statusCode == PAYLOAD_TOO_LARGE) tooLarge(contentId, storedSize) else error
+    ): Throwable =
+        if (error is CloudApiException &&
+            error.statusCode == PAYLOAD_TOO_LARGE
+        ) {
+            tooLarge(contentId, storedSize)
+        } else {
+            error
+        }
 
     private fun tooLarge(
         contentId: Uuid,
         sizeBytes: Long,
-    ) = MediaTooLargeException("Media for $contentId is $sizeBytes bytes, over the $MAX_BLOB_BYTES byte limit for a personal-space file")
+    ) = MediaTooLargeException(
+        "Media for $contentId is $sizeBytes bytes, over the $MAX_BLOB_BYTES byte limit for a personal-space file",
+    )
 
     private companion object {
         /** The largest blob a personal space accepts. */
@@ -292,7 +341,12 @@ class SpaceRoutingMediaDataSource(
         contentId: Uuid,
         media: MediaFileSource,
     ): Result<MediaUploadResult> =
-        if (uploadsToSpace()) space.uploadMedia(accessToken, contentId, media) else legacy.uploadMedia(accessToken, contentId, media)
+        if (uploadsToSpace()) {
+            space.uploadMedia(accessToken, contentId, media)
+        } else {
+            legacy
+                .uploadMedia(accessToken, contentId, media)
+        }
 
     override suspend fun downloadMedia(
         accessToken: String,

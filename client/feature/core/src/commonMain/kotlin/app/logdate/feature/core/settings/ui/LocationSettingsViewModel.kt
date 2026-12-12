@@ -67,7 +67,8 @@ class LocationSettingsViewModel(
 
     fun toggleTimelineTracking(enabled: Boolean) = save(LocationSettingsChange.TimelineTracking(enabled))
 
-    fun updateTrackingInterval(intervalMinutes: Long) = save(LocationSettingsChange.Interval(intervalMinutes.coerceAtLeast(2)))
+    fun updateTrackingInterval(intervalMinutes: Long) =
+        save(LocationSettingsChange.Interval(intervalMinutes.coerceAtLeast(2)))
 
     fun setCaptureMode(mode: LocationCaptureMode) = save(LocationSettingsChange.CaptureMode(mode))
 
@@ -96,7 +97,14 @@ class LocationSettingsViewModel(
                 mutableState.update { latest ->
                     if (latest !is LocationSettingsState.Available) return@update latest
                     latest.copy(
-                        settings = if (observedVersion == observationVersion) change.applyTo(latest.settings) else latest.settings,
+                        settings =
+                            if (observedVersion ==
+                                observationVersion
+                            ) {
+                                change.applyTo(latest.settings)
+                            } else {
+                                latest.settings
+                            },
                         operations = latest.operations - change.setting,
                     )
                 }
@@ -112,13 +120,34 @@ class LocationSettingsViewModel(
 
     private suspend fun persist(change: LocationSettingsChange) {
         when (change) {
-            is LocationSettingsChange.BackgroundTracking -> settingsRepository.setBackgroundTrackingEnabled(change.enabled)
-            is LocationSettingsChange.JournalTracking -> settingsRepository.setJournalTrackingEnabled(change.enabled)
-            is LocationSettingsChange.TimelineTracking -> settingsRepository.setTimelineTrackingEnabled(change.enabled)
-            is LocationSettingsChange.Interval -> settingsRepository.setTrackingInterval(change.minutes)
-            is LocationSettingsChange.CaptureMode -> settingsRepository.setCaptureMode(change.mode)
-            is LocationSettingsChange.ServerAssist -> settingsRepository.setServerAssistEnabled(change.enabled)
-            is LocationSettingsChange.DefaultFallback -> settingsRepository.setDefaultLocation(change.location)
+            is LocationSettingsChange.BackgroundTracking -> {
+                settingsRepository
+                    .setBackgroundTrackingEnabled(change.enabled)
+            }
+
+            is LocationSettingsChange.JournalTracking -> {
+                settingsRepository.setJournalTrackingEnabled(change.enabled)
+            }
+
+            is LocationSettingsChange.TimelineTracking -> {
+                settingsRepository.setTimelineTrackingEnabled(change.enabled)
+            }
+
+            is LocationSettingsChange.Interval -> {
+                settingsRepository.setTrackingInterval(change.minutes)
+            }
+
+            is LocationSettingsChange.CaptureMode -> {
+                settingsRepository.setCaptureMode(change.mode)
+            }
+
+            is LocationSettingsChange.ServerAssist -> {
+                settingsRepository.setServerAssistEnabled(change.enabled)
+            }
+
+            is LocationSettingsChange.DefaultFallback -> {
+                settingsRepository.setDefaultLocation(change.location)
+            }
         }
     }
 

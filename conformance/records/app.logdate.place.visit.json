@@ -21,26 +21,57 @@
   "valid": [
     {
       "name": "minimal",
-      "record": {"$type":"app.logdate.place.visit","place":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"startsAt":"2026-10-16T18:30:00.000Z","endsAt":"2026-10-16T18:30:00.000Z"},
+      "record": {
+        "$type": "app.logdate.place.visit",
+        "place": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "startsAt": "2026-10-16T18:30:00.000Z",
+        "endsAt": "2026-10-16T18:30:00.000Z"
+      },
       "dagCbor": "a4652474797065776170702e6c6f67646174652e706c6163652e766973697465706c616365a264726b65796d336a7a6663696a706a327a32616a636f6c6c656374696f6e78196170702e6c6f67646174652e6a6f75726e616c2e656e74727966656e647341747818323032362d31302d31365431383a33303a30302e3030305a6873746172747341747818323032362d31302d31365431383a33303a30302e3030305a",
       "cid": "bafyreiht22u7m575xfedpiqlyxuojw2nrepbrqcuyoi2ca2elfgsvwixna"
     },
     {
       "name": "every-field",
-      "record": {"$type":"app.logdate.place.visit","place":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"location":{"latitude":"44.9778","longitude":"-93.2650","altitude":"Pancakes at the lake","name":"Lake house"},"startsAt":"2026-10-16T18:30:00.000Z","endsAt":"2026-10-16T18:30:00.000Z","createdAt":"2026-10-16T18:30:00.000Z"},
+      "record": {
+        "$type": "app.logdate.place.visit",
+        "place": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "location": {
+          "latitude": "44.9778",
+          "longitude": "-93.2650",
+          "altitude": "Pancakes at the lake",
+          "name": "Lake house"
+        },
+        "startsAt": "2026-10-16T18:30:00.000Z",
+        "endsAt": "2026-10-16T18:30:00.000Z",
+        "createdAt": "2026-10-16T18:30:00.000Z"
+      },
       "dagCbor": "a6652474797065776170702e6c6f67646174652e706c6163652e766973697465706c616365a264726b65796d336a7a6663696a706a327a32616a636f6c6c656374696f6e78196170702e6c6f67646174652e6a6f75726e616c2e656e74727966656e647341747818323032362d31302d31365431383a33303a30302e3030305a686c6f636174696f6ea4646e616d656a4c616b6520686f75736568616c7469747564657450616e63616b657320617420746865206c616b65686c617469747564656734342e39373738696c6f6e676974756465682d39332e323635306873746172747341747818323032362d31302d31365431383a33303a30302e3030305a696372656174656441747818323032362d31302d31365431383a33303a30302e3030305a",
       "cid": "bafyreiciwhbpewyzc3fvwtz4u7oyxy2u5vk74jdwjdhuv2u6q3aihnvg3i"
     },
     {
       "name": "unknown-field-from-a-newer-version",
-      "record": {"$type":"app.logdate.place.visit","place":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"startsAt":"2026-10-16T18:30:00.000Z","endsAt":"2026-10-16T18:30:00.000Z","unknownFutureField":"ignored"},
+      "record": {
+        "$type": "app.logdate.place.visit",
+        "place": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "startsAt": "2026-10-16T18:30:00.000Z",
+        "endsAt": "2026-10-16T18:30:00.000Z",
+        "unknownFutureField": "ignored"
+      },
       "dagCbor": "a5652474797065776170702e6c6f67646174652e706c6163652e766973697465706c616365a264726b65796d336a7a6663696a706a327a32616a636f6c6c656374696f6e78196170702e6c6f67646174652e6a6f75726e616c2e656e74727966656e647341747818323032362d31302d31365431383a33303a30302e3030305a6873746172747341747818323032362d31302d31365431383a33303a30302e3030305a72756e6b6e6f776e4675747572654669656c646769676e6f726564",
       "cid": "bafyreibjin65wmbalwhs4urrlpe5cow6egarggblwwfux52gam5jki5mre",
       "modelRoundTrip": false
     },
     {
       "name": "example-place-visit",
-      "record": {"$type":"app.logdate.place.visit","place":{"collection":"app.logdate.place.place","rkey":"0b8f3c1e-6a2d-4e9f-8c7b-1d2e3f4a5b6c"},"startsAt":"2026-10-11T15:00:00.000Z","endsAt":"2026-10-11T16:30:00.000Z"},
+      "record": {
+        "$type": "app.logdate.place.visit",
+        "place": {
+          "collection": "app.logdate.place.place",
+          "rkey": "0b8f3c1e-6a2d-4e9f-8c7b-1d2e3f4a5b6c"
+        },
+        "startsAt": "2026-10-11T15:00:00.000Z",
+        "endsAt": "2026-10-11T16:30:00.000Z"
+      },
       "dagCbor": "a4652474797065776170702e6c6f67646174652e706c6163652e766973697465706c616365a264726b6579782430623866336331652d366132642d346539662d386337622d3164326533663461356236636a636f6c6c656374696f6e776170702e6c6f67646174652e706c6163652e706c61636566656e647341747818323032362d31302d31315431363a33303a30302e3030305a6873746172747341747818323032362d31302d31315431353a30303a30302e3030305a",
       "cid": "bafyreiaqolmnptyc5ctwujhysqpxi5iewpb466inyrkw6itgz5yhn6mj74"
     }
@@ -48,53 +79,100 @@
   "invalid": [
     {
       "name": "wrong-record-type",
-      "record": {"$type":"app.logdate.not.this","place":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"startsAt":"2026-10-16T18:30:00.000Z","endsAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"wrong-record-type","path":"/$type"}
+      "record": {
+        "$type": "app.logdate.not.this",
+        "place": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "startsAt": "2026-10-16T18:30:00.000Z",
+        "endsAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "wrong-record-type", "path": "/$type" }
     },
     {
       "name": "missing-place",
-      "record": {"$type":"app.logdate.place.visit","startsAt":"2026-10-16T18:30:00.000Z","endsAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"missing-required","path":"/place"}
+      "record": {
+        "$type": "app.logdate.place.visit",
+        "startsAt": "2026-10-16T18:30:00.000Z",
+        "endsAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "missing-required", "path": "/place" }
     },
     {
       "name": "wrong-type-place",
-      "record": {"$type":"app.logdate.place.visit","place":"not the right type","startsAt":"2026-10-16T18:30:00.000Z","endsAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"wrong-type","path":"/place"}
+      "record": {
+        "$type": "app.logdate.place.visit",
+        "place": "not the right type",
+        "startsAt": "2026-10-16T18:30:00.000Z",
+        "endsAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "wrong-type", "path": "/place" }
     },
     {
       "name": "missing-place-collection",
-      "record": {"$type":"app.logdate.place.visit","place":{"rkey":"3jzfcijpj2z2a"},"startsAt":"2026-10-16T18:30:00.000Z","endsAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"missing-required","path":"/place/collection"}
+      "record": {
+        "$type": "app.logdate.place.visit",
+        "place": { "rkey": "3jzfcijpj2z2a" },
+        "startsAt": "2026-10-16T18:30:00.000Z",
+        "endsAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "missing-required", "path": "/place/collection" }
     },
     {
       "name": "wrong-type-place-collection",
-      "record": {"$type":"app.logdate.place.visit","place":{"collection":42,"rkey":"3jzfcijpj2z2a"},"startsAt":"2026-10-16T18:30:00.000Z","endsAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"wrong-type","path":"/place/collection"}
+      "record": {
+        "$type": "app.logdate.place.visit",
+        "place": { "collection": 42, "rkey": "3jzfcijpj2z2a" },
+        "startsAt": "2026-10-16T18:30:00.000Z",
+        "endsAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "wrong-type", "path": "/place/collection" }
     },
     {
       "name": "invalid-format-place-collection",
-      "record": {"$type":"app.logdate.place.visit","place":{"collection":"not an nsid","rkey":"3jzfcijpj2z2a"},"startsAt":"2026-10-16T18:30:00.000Z","endsAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"invalid-format","path":"/place/collection"}
+      "record": {
+        "$type": "app.logdate.place.visit",
+        "place": { "collection": "not an nsid", "rkey": "3jzfcijpj2z2a" },
+        "startsAt": "2026-10-16T18:30:00.000Z",
+        "endsAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "invalid-format", "path": "/place/collection" }
     },
     {
       "name": "invalid-format-place-rkey",
-      "record": {"$type":"app.logdate.place.visit","place":{"collection":"app.logdate.journal.entry","rkey":"a/b"},"startsAt":"2026-10-16T18:30:00.000Z","endsAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"invalid-format","path":"/place/rkey"}
+      "record": {
+        "$type": "app.logdate.place.visit",
+        "place": { "collection": "app.logdate.journal.entry", "rkey": "a/b" },
+        "startsAt": "2026-10-16T18:30:00.000Z",
+        "endsAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "invalid-format", "path": "/place/rkey" }
     },
     {
       "name": "missing-startsAt",
-      "record": {"$type":"app.logdate.place.visit","place":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"endsAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"missing-required","path":"/startsAt"}
+      "record": {
+        "$type": "app.logdate.place.visit",
+        "place": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "endsAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "missing-required", "path": "/startsAt" }
     },
     {
       "name": "invalid-format-startsAt",
-      "record": {"$type":"app.logdate.place.visit","place":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"startsAt":"yesterday afternoon","endsAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"invalid-format","path":"/startsAt"}
+      "record": {
+        "$type": "app.logdate.place.visit",
+        "place": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "startsAt": "yesterday afternoon",
+        "endsAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "invalid-format", "path": "/startsAt" }
     },
     {
       "name": "missing-endsAt",
-      "record": {"$type":"app.logdate.place.visit","place":{"collection":"app.logdate.journal.entry","rkey":"3jzfcijpj2z2a"},"startsAt":"2026-10-16T18:30:00.000Z"},
-      "failure": {"kind":"missing-required","path":"/endsAt"}
+      "record": {
+        "$type": "app.logdate.place.visit",
+        "place": { "collection": "app.logdate.journal.entry", "rkey": "3jzfcijpj2z2a" },
+        "startsAt": "2026-10-16T18:30:00.000Z"
+      },
+      "failure": { "kind": "missing-required", "path": "/endsAt" }
     }
   ]
 }

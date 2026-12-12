@@ -69,7 +69,8 @@ class CloudMediaUploadStreamingTest {
         runTest {
             val unreadable = MediaFileSource("gone.m4a", "audio/mp4", 1024) { throw IllegalStateException("gone") }
 
-            val result = DefaultCloudMediaDataSource(CapturingCloudApiClient()).uploadMedia("token", Uuid.random(), unreadable)
+            val result =
+                DefaultCloudMediaDataSource(CapturingCloudApiClient()).uploadMedia("token", Uuid.random(), unreadable)
 
             assertIs<MediaReadException>(result.exceptionOrNull())
         }

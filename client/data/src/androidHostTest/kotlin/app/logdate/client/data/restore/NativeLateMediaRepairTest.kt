@@ -107,7 +107,12 @@ class NativeLateMediaRepairTest {
     fun `wrong digest bytes and provider or legacy references remain untouched`() =
         runTest {
             fixture { f ->
-                val original = Document("entry", "unchanged", listOf(f.unavailable, "content://provider/1", "file:///old/audio.m4a"))
+                val original =
+                    Document(
+                        "entry",
+                        "unchanged",
+                        listOf(f.unavailable, "content://provider/1", "file:///old/audio.m4a"),
+                    )
                 f.write(original)
                 f.payload.writeText("not the named original")
                 assertEquals(0, f.engine().repair(listOf(f.target())).repaired)
@@ -257,12 +262,21 @@ class NativeLateMediaRepairTest {
                 val targetB = NativeLateMediaRepair.Target(setOf(b)) { committed.add("B") }
 
                 val first =
-                    engine(listOf(mapOf("files/media/${f.relative}" to f.payload, "files/media/$siblingRelative" to siblingPayload)))
-                        .repair(listOf(targetA, targetB))
+                    engine(
+                        listOf(
+                            mapOf(
+                                "files/media/${f.relative}" to f.payload,
+                                "files/media/$siblingRelative" to siblingPayload,
+                            ),
+                        ),
+                    ).repair(listOf(targetA, targetB))
 
                 assertEquals(setOf("B"), committed)
                 assertEquals(
-                    setOf(NativeLateMediaRepair.RecoveredSource("files/media/$siblingRelative", siblingPayload.canonicalPath, f.original)),
+                    setOf(
+                        NativeLateMediaRepair
+                            .RecoveredSource("files/media/$siblingRelative", siblingPayload.canonicalPath, f.original),
+                    ),
                     first.recoveredSources,
                 )
                 assertTrue(first.retry)
@@ -270,7 +284,10 @@ class NativeLateMediaRepairTest {
                 val second = engine(listOf(mapOf("files/media/${f.relative}" to f.payload))).repair(listOf(targetA))
                 assertEquals(setOf("A", "B"), committed)
                 assertEquals(
-                    setOf(NativeLateMediaRepair.RecoveredSource("files/media/${f.relative}", f.payload.canonicalPath, f.original)),
+                    setOf(
+                        NativeLateMediaRepair
+                            .RecoveredSource("files/media/${f.relative}", f.payload.canonicalPath, f.original),
+                    ),
                     second.recoveredSources,
                 )
             }
@@ -374,7 +391,8 @@ class NativeLateMediaRepairTest {
         var beforeCommit: () -> Unit = {}
         var afterImport: () -> Unit = {}
 
-        fun write(value: Document) = document.writeText((listOf(value.id, value.caption) + value.references).joinToString("\n"))
+        fun write(value: Document) =
+            document.writeText((listOf(value.id, value.caption) + value.references).joinToString("\n"))
 
         fun read(): Document = document.readLines().let { Document(it[0], it[1], it.drop(2)) }
 
@@ -424,9 +442,12 @@ class NativeLateMediaRepairTest {
                 importedReference
             },
             canonicalReference = canonicalReference,
-            authorizeUnreferenced = { reference, asset -> orphansAuthenticated && reference == original && asset.file == payload },
+            authorizeUnreferenced = { reference, asset ->
+                orphansAuthenticated && reference == original && asset.file == payload
+            },
         )
     }
 }
 
-private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+private fun sha256(bytes: ByteArray): String =
+    MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }

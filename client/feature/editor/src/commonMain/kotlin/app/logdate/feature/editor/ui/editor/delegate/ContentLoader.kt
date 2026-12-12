@@ -31,7 +31,14 @@ class ContentLoader(
             val edit = fetchEntryUseCase.forEditing(entryId)
             val entry = edit?.original
             if (entry != null) {
-                Result.success(LoadedEntry(block = entry.toDomainBlock(), capturedOnWatch = entry.isCapturedOnWatch, editBase = edit))
+                Result
+                    .success(
+                        LoadedEntry(
+                            block = entry.toDomainBlock(),
+                            capturedOnWatch = entry.isCapturedOnWatch,
+                            editBase = edit,
+                        ),
+                    )
             } else {
                 Result.failure(NoSuchElementException("Entry not found: $entryId"))
             }

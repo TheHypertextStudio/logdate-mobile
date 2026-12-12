@@ -49,10 +49,17 @@ class ExportCoverageTest {
             "media_captions" to exported(),
             "journals" to exported(),
             "journal_content_links" to exported(),
-            "journal_merges" to bookkeeping("Scoped merge redirects and upload intents; canonical content and memberships are exported."),
+            "journal_merges" to
+                bookkeeping(
+                    "Scoped merge redirects and upload intents; canonical content and memberships are exported.",
+                ),
             "location_logs" to exported(),
-            "location_activity" to planned("Movement evidence; encrypted history sync implemented, archive export pending."),
-            "history_records" to planned("Places, corrections, and history evidence; encrypted sync implemented, archive export pending."),
+            "location_activity" to
+                planned("Movement evidence; encrypted history sync implemented, archive export pending."),
+            "history_records" to
+                planned(
+                    "Places, corrections, and history evidence; encrypted sync implemented, archive export pending.",
+                ),
             "history_cursors" to bookkeeping("Encrypted location history sync progress markers."),
             "user_places" to exported(),
             "transcriptions" to planned("Transcripts of audio notes, written per note through TranscriptionRepository."),
@@ -74,19 +81,24 @@ class ExportCoverageTest {
             "places" to derived("Federation-style places; nothing writes them yet, so note place ids are never set."),
             "indexed_media_images" to derived("Index of the device photo library; specific to this device."),
             "indexed_media_videos" to derived("Index of the device video library; specific to this device."),
-            "media_exif_metadata" to derived("EXIF cache for the device library; exported images contain their own EXIF."),
+            "media_exif_metadata" to
+                derived("EXIF cache for the device library; exported images contain their own EXIF."),
             "inferred_person_clusters" to derived("Name mentions the app inferred and the user has not confirmed."),
             "inferred_person_evidence" to derived("Evidence behind an inferred person cluster."),
-            "place_resolution_cache" to derived("Rebuildable local cache of external and coarse place lookups by grid cell."),
+            "place_resolution_cache" to
+                derived("Rebuildable local cache of external and coarse place lookups by grid cell."),
             "journal_notes" to bookkeeping("Legacy link table replaced by journal_content_links; nothing reads it."),
             "media_images" to bookkeeping("Legacy media table; nothing reads it."),
             "sync_cursors" to bookkeeping("Sync progress markers."),
             "pending_uploads" to bookkeeping("Sync upload queue."),
-            "sync_records" to bookkeeping("Where media was uploaded, upload intents, retry timing and journal-move checkpoints."),
-            "sync_download_inbox" to bookkeeping("Encrypted remote work awaiting application; not local journal content."),
+            "sync_records" to
+                bookkeeping("Where media was uploaded, upload intents, retry timing and journal-move checkpoints."),
+            "sync_download_inbox" to
+                bookkeeping("Encrypted remote work awaiting application; not local journal content."),
             "sync_download_checkpoints" to bookkeeping("Account-scoped download cursors and replay progress."),
             "peer_delivery" to bookkeeping("Where each record stands between the phone and the watch."),
-            "sync_space_records" to bookkeeping("The last known version of each personal-space record, for swap checks."),
+            "sync_space_records" to
+                bookkeeping("The last known version of each personal-space record, for swap checks."),
             "marked_moments" to planned("Moments marked on the watch; the export covers them once marked moments ship."),
             "search_index_metadata" to bookkeeping("Search index version."),
             "storage_metadata" to bookkeeping("Storage quota footprint."),

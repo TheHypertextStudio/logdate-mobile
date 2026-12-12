@@ -77,7 +77,10 @@ class EntryEditorViewModel(
     observeCapturePlace: ObserveCapturePlaceUseCase? = null,
 ) : ViewModel() {
     /** Draft identity restored before launch-mode effects, so process recreation cannot start another take. */
-    val recoverableDraftId: Uuid? get() = savedStateHandle.get<String>("editor.draftId")?.let { runCatching { Uuid.parse(it) }.getOrNull() }
+    val recoverableDraftId: Uuid? get() =
+        savedStateHandle.get<String>("editor.draftId")?.let {
+            runCatching { Uuid.parse(it) }.getOrNull()
+        }
 
     val defaultEntryMode: StateFlow<EntryStartMode> =
         (preferences?.observeEntryStartMode() ?: flowOf(EntryStartMode.TEXT))
@@ -208,7 +211,8 @@ class EntryEditorViewModel(
                 .toSet()
 
         val blocks = currentState.blocks
-        val readOnlyMap = blocks.associate { it.id to (it.id in todayBlockIds && it.id != currentState.entryEditBase?.targetId) }
+        val readOnlyMap =
+            blocks.associate { it.id to (it.id in todayBlockIds && it.id != currentState.entryEditBase?.targetId) }
 
         val selectedJournalIds =
             if (

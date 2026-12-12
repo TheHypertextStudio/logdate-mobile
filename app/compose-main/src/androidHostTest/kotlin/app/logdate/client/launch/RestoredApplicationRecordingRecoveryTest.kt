@@ -67,7 +67,10 @@ class RestoredApplicationRecordingRecoveryTest {
                 val startup = ApplicationStartupCoordinator.start(application)
                 assertFalse(withTimeout(5_000) { startup.awaitReady() })
                 assertTrue(databaseReached, "Startup must reach the deliberate database failure")
-                assertTrue(final.isFile, "Recording recovery did not reach the database boundary: ${startup.state.value}")
+                assertTrue(
+                    final.isFile,
+                    "Recording recovery did not reach the database boundary: ${startup.state.value}",
+                )
                 assertContentEquals(audio, final.readBytes())
                 assertFalse(staged.exists())
                 val retry = ApplicationStartupCoordinator.start(application)

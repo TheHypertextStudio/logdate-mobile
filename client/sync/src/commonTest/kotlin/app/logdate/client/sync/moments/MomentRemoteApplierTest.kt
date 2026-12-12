@@ -43,7 +43,12 @@ class MomentRemoteApplierTest {
     ) = MarkedMoment(id, at, "UTC", null, 72, state, "Capture", notes, "watch", at, 7)
 
     private suspend fun stage(remote: MarkedMoment) =
-        inbox.stage("MOMENT", remote.syncVersion, listOf(WireDownload(id.toString(), remote.syncVersion, false, "LDSE2:retained")))
+        inbox
+            .stage(
+                "MOMENT",
+                remote.syncVersion,
+                listOf(WireDownload(id.toString(), remote.syncVersion, false, "LDSE2:retained")),
+            )
 
     @Test
     fun `merge retains the queued operation and combines resolved note attachments`() =

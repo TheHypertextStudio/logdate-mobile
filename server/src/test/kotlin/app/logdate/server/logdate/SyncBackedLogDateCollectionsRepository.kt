@@ -293,7 +293,11 @@ private fun ChangeSet<ContentRecord, ContentDeletionMarker>.toEntryChanges(): Lo
         changes = changes.map(ContentRecord::toEntry),
         deletions =
             deletions.map { deletion ->
-                LogDateEntryDeletion(id = deletion.id, deletedAt = deletion.deletedAt, serverVersion = deletion.serverVersion)
+                LogDateEntryDeletion(
+                    id = deletion.id,
+                    deletedAt = deletion.deletedAt,
+                    serverVersion = deletion.serverVersion,
+                )
             },
         lastTimestamp = lastTimestamp,
         hasMore = hasMore,
@@ -304,7 +308,11 @@ private fun ChangeSet<JournalRecord, JournalDeletionMarker>.toJournalChanges(): 
         changes = changes.map(JournalRecord::toJournal),
         deletions =
             deletions.map { deletion ->
-                LogDateJournalDeletion(id = deletion.id, deletedAt = deletion.deletedAt, serverVersion = deletion.serverVersion)
+                LogDateJournalDeletion(
+                    id = deletion.id,
+                    deletedAt = deletion.deletedAt,
+                    serverVersion = deletion.serverVersion,
+                )
             },
         lastTimestamp = lastTimestamp,
         hasMore = hasMore,
@@ -353,12 +361,14 @@ private fun <T, D> loadAll(
 private fun loadAllEntries(
     userId: UUID,
     changes: (UUID, Long, Int) -> ChangeSet<ContentRecord, ContentDeletionMarker>,
-): List<LogDateEntry> = loadAll(userId, changes, ContentRecord::id, ContentDeletionMarker::id).map(ContentRecord::toEntry)
+): List<LogDateEntry> =
+    loadAll(userId, changes, ContentRecord::id, ContentDeletionMarker::id).map(ContentRecord::toEntry)
 
 private fun loadAllJournals(
     userId: UUID,
     changes: (UUID, Long, Int) -> ChangeSet<JournalRecord, JournalDeletionMarker>,
-): List<LogDateJournal> = loadAll(userId, changes, JournalRecord::id, JournalDeletionMarker::id).map(JournalRecord::toJournal)
+): List<LogDateJournal> =
+    loadAll(userId, changes, JournalRecord::id, JournalDeletionMarker::id).map(JournalRecord::toJournal)
 
 private fun loadAllAssociations(
     userId: UUID,

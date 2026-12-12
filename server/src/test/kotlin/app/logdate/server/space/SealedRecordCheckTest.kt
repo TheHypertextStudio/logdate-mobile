@@ -32,7 +32,10 @@ class SealedRecordCheckTest {
 
     @Test
     fun `rejects a record that isn't an envelope`() {
-        assertEquals("Not an app.logdate.crypto.sealed record", checkSealedRecord(buildJsonObject { put("text", "hello") }))
+        assertEquals(
+            "Not an app.logdate.crypto.sealed record",
+            checkSealedRecord(buildJsonObject { put("text", "hello") }),
+        )
     }
 
     @Test

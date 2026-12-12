@@ -97,7 +97,10 @@ actual fun ImagePickerContent(
                             val resolvedUri =
                                 iosMediaManager?.resolvePhotoLibraryImageUri(localIdentifier)
                                     ?: run {
-                                        Napier.w("Unable to resolve renderable URI for iOS photo-library asset $localIdentifier")
+                                        Napier
+                                            .w(
+                                                "Unable to resolve renderable URI for iOS photo-library asset $localIdentifier",
+                                            )
                                         null
                                     }
 
@@ -131,7 +134,8 @@ actual fun ImagePickerContent(
     )
 }
 
-private fun currentPhotoLibraryStatus(): PHAuthorizationStatus = PHPhotoLibrary.authorizationStatusForAccessLevel(PHAccessLevelReadWrite)
+private fun currentPhotoLibraryStatus(): PHAuthorizationStatus =
+    PHPhotoLibrary.authorizationStatusForAccessLevel(PHAccessLevelReadWrite)
 
 private fun PHAuthorizationStatus.canReadPhotoLibrary(): Boolean =
     this == PHAuthorizationStatusAuthorized ||

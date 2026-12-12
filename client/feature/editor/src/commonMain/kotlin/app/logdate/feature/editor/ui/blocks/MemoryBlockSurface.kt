@@ -105,7 +105,14 @@ internal fun MemoryBlockSurface(
         if (recordingActive) menuOpen = false
     }
     val framed = block.mediaPresentation == PhotoPresentation.Framed && !expanded
-    val progress = if (LocalBlockFocusId.current == block.id) LocalBlockFocusProgress.current ?: focusTransitionProgress else 0f
+    val progress =
+        if (LocalBlockFocusId.current ==
+            block.id
+        ) {
+            LocalBlockFocusProgress.current ?: focusTransitionProgress
+        } else {
+            0f
+        }
     val sharedPaper = customPresentation && block is HandwritingBlockUiState && !retainedSurface
     val surfaceColor by animateColorAsState(
         if (framed) {
@@ -118,7 +125,8 @@ internal fun MemoryBlockSurface(
         label = "memorySurfaceColor",
     )
     val photoTopInset by animateDpAsState(if (framed) 12.dp else 0.dp, label = "photoTopInset")
-    val surfaceShape = RoundedCornerShape(EditorBlockCornerRadius * (if (sharedPaper || morphSurface) 1f - progress else 1f))
+    val surfaceShape =
+        RoundedCornerShape(EditorBlockCornerRadius * (if (sharedPaper || morphSurface) 1f - progress else 1f))
     Surface(
         modifier =
             modifier
@@ -149,7 +157,8 @@ internal fun MemoryBlockSurface(
                             if (recordingActive) {
                                 Modifier
                             } else if (retainedSurface) {
-                                val reserve = with(LocalDensity.current) { (if (showFocusAction) 96.dp else 48.dp).roundToPx() }
+                                val reserve =
+                                    with(LocalDensity.current) { (if (showFocusAction) 96.dp else 48.dp).roundToPx() }
                                 Modifier.editorFocusPadding(
                                     inline =
                                         if (LocalLayoutDirection.current ==
@@ -211,15 +220,25 @@ internal fun MemoryBlockSurface(
                         4.dp
                     }
                 // On a print the actions sit on the picture, inside the paper border.
-                Row(Modifier.padding(top = menuTopInset + photoTopInset, end = 4.dp + photoTopInset).clipEntryContentToSafeWindow()) {
+                Row(
+                    Modifier
+                        .padding(top = menuTopInset + photoTopInset, end = 4.dp + photoTopInset)
+                        .clipEntryContentToSafeWindow(),
+                ) {
                     Presence(visible = showFocusAction, axis = PresenceAxis.Horizontal) {
                         IconButton(
                             onClick = onSelect,
                             modifier = Modifier.testTag("focus_block_${block.id}"),
-                        ) { Icon(Icons.Outlined.Fullscreen, stringResource(Res.string.entry_page_focus_block, memoryBlockLabel(block))) }
+                        ) {
+                            Icon(
+                                Icons.Outlined.Fullscreen,
+                                stringResource(Res.string.entry_page_focus_block, memoryBlockLabel(block)),
+                            )
+                        }
                     }
                     Box {
-                        val overMedia = block is ImageBlockUiState || block is VideoBlockUiState || block is CameraBlockUiState
+                        val overMedia =
+                            block is ImageBlockUiState || block is VideoBlockUiState || block is CameraBlockUiState
                         val colorScheme = MaterialTheme.colorScheme
                         IconButton(
                             onClick = {
@@ -258,7 +277,10 @@ internal fun MemoryBlockSurface(
                                             )
                                         },
                                         trailingIcon = {
-                                            Presence(visible = photoPresentation == presentation, axis = PresenceAxis.None) {
+                                            Presence(
+                                                visible = photoPresentation == presentation,
+                                                axis = PresenceAxis.None,
+                                            ) {
                                                 Icon(PlatformIcons.check(), null)
                                             }
                                         },

@@ -54,16 +54,32 @@ internal class SpaceMigrationService(
         accountId: UUID,
         migrationId: String,
     ): SpaceMigrationResult<SpaceMigrationStatus> {
-        if (!MIGRATION_ID.matches(migrationId)) return refused(SpaceMigrationErrorCodes.NOT_ACTIVE, "The move needs a short id")
+        if (!MIGRATION_ID.matches(migrationId)) {
+            return refused(
+                SpaceMigrationErrorCodes.NOT_ACTIVE,
+                "The move needs a short id",
+            )
+        }
         val account = accounts.findById(accountId.toKotlinUuid()) ?: return noAccount()
-        account.did ?: return refused(SpaceMigrationErrorCodes.NO_IDENTITY, "This account has no DID, so it has no personal space")
+        account.did
+            ?: return refused(
+                SpaceMigrationErrorCodes.NO_IDENTITY,
+                "This account has no DID, so it has no personal space",
+            )
         if (account.storageMode != AccountStorageMode.LEGACY) return wrongMode(account)
         val now = clock.now()
         val current = store.get(accountId)
         val updated =
             when {
                 current == null || current.phase == SpaceMigrationPhase.REVERTED -> {
-                    SpaceMigration(accountId, migrationId, SpaceMigrationPhase.UPLOADING, now, now, version = (current?.version ?: 0) + 1)
+                    SpaceMigration(
+                        accountId,
+                        migrationId,
+                        SpaceMigrationPhase.UPLOADING,
+                        now,
+                        now,
+                        version = (current?.version ?: 0) + 1,
+                    )
                 }
 
                 current.phase != SpaceMigrationPhase.UPLOADING -> {
@@ -93,7 +109,9 @@ internal class SpaceMigrationService(
         accountId: UUID,
         migrationId: String,
     ): SpaceMigrationResult<SpaceMigrationStatus> {
-        val current = active(accountId, migrationId, SpaceMigrationPhase.UPLOADING, SpaceMigrationPhase.SWITCHED) ?: return notActive()
+        val current =
+            active(accountId, migrationId, SpaceMigrationPhase.UPLOADING, SpaceMigrationPhase.SWITCHED)
+                ?: return notActive()
         val now = clock.now()
         val updated = current.next(now) { copy(holdStartedAt = holdStartedAt?.takeIf { holds(now) } ?: now) }
         if (!store.replace(current, updated)) return raced()
@@ -104,7 +122,9 @@ internal class SpaceMigrationService(
         accountId: UUID,
         migrationId: String,
     ): SpaceMigrationResult<SpaceMigrationStatus> {
-        val current = active(accountId, migrationId, SpaceMigrationPhase.UPLOADING, SpaceMigrationPhase.SWITCHED) ?: return notActive()
+        val current =
+            active(accountId, migrationId, SpaceMigrationPhase.UPLOADING, SpaceMigrationPhase.SWITCHED)
+                ?: return notActive()
         val updated = current.next(clock.now()) { copy(holdStartedAt = null) }
         if (!store.replace(current, updated)) return raced()
         return SpaceMigrationResult.Done(updated.toStatus())
@@ -127,17 +147,32 @@ internal class SpaceMigrationService(
         holdNotReady(current, now)?.let { return it }
         val legacy = inventory.read(accountId)
         val counts = legacy.kinds.associate { it.kind to it.count }
-        if (legacy.watermark != request.legacyWatermark || counts.any { (kind, count) -> (request.legacyCounts[kind] ?: 0) != count }) {
-            return refused(SpaceMigrationErrorCodes.LEGACY_CHANGED, "Legacy storage changed after this device checked it")
+        if (legacy.watermark != request.legacyWatermark ||
+            counts.any { (kind, count) -> (request.legacyCounts[kind] ?: 0) != count }
+        ) {
+            return refused(
+                SpaceMigrationErrorCodes.LEGACY_CHANGED,
+                "Legacy storage changed after this device checked it",
+            )
         }
         val space = SpaceRef.personal(did)
         val index = spaces.index(space.uri, did)
-        if (index.lastSeq != request.spaceSeq || index.live.size != request.spaceRecordCount || index.digest != request.spaceDigest) {
-            return refused(SpaceMigrationErrorCodes.SPACE_CHANGED, "The personal space doesn't hold what this device checked")
+        if (index.lastSeq != request.spaceSeq || index.live.size != request.spaceRecordCount ||
+            index.digest != request.spaceDigest
+        ) {
+            return refused(
+                SpaceMigrationErrorCodes.SPACE_CHANGED,
+                "The personal space doesn't hold what this device checked",
+            )
         }
         val updated =
             current.next(now) {
-                copy(phase = SpaceMigrationPhase.SWITCHED, holdStartedAt = null, switchedAt = now, switchedAtSeq = index.lastSeq)
+                copy(
+                    phase = SpaceMigrationPhase.SWITCHED,
+                    holdStartedAt = null,
+                    switchedAt = now,
+                    switchedAtSeq = index.lastSeq,
+                )
             }
         if (!store.replaceAndSwitch(current, updated, AccountStorageMode.LEGACY, AccountStorageMode.PERSONAL_SPACE_V1)) return raced()
         Napier.i(SpaceMigrationNotices.SWITCHED)
@@ -151,7 +186,10 @@ internal class SpaceMigrationService(
         val current = active(accountId, request.migrationId, SpaceMigrationPhase.SWITCHED) ?: return notActive()
         val now = clock.now()
         if (now >= current.legacyKeptUntil()) {
-            return refused(SpaceMigrationErrorCodes.WINDOW_CLOSED, "The previous copy of this journal is no longer kept")
+            return refused(
+                SpaceMigrationErrorCodes.WINDOW_CLOSED,
+                "The previous copy of this journal is no longer kept",
+            )
         }
         val account = accounts.findById(accountId.toKotlinUuid()) ?: return noAccount()
         if (account.storageMode != AccountStorageMode.PERSONAL_SPACE_V1) return wrongMode(account)
@@ -159,9 +197,13 @@ internal class SpaceMigrationService(
         holdNotReady(current, now)?.let { return it }
         val index = spaces.index(SpaceRef.personal(did).uri, did)
         if (index.lastSeq != request.spaceSeq) {
-            return refused(SpaceMigrationErrorCodes.SPACE_CHANGED, "The personal space changed after this device downloaded it")
+            return refused(
+                SpaceMigrationErrorCodes.SPACE_CHANGED,
+                "The personal space changed after this device downloaded it",
+            )
         }
-        val updated = current.next(now) { copy(phase = SpaceMigrationPhase.REVERTED, holdStartedAt = null, revertedAt = now) }
+        val updated =
+            current.next(now) { copy(phase = SpaceMigrationPhase.REVERTED, holdStartedAt = null, revertedAt = now) }
         if (!store.replaceAndSwitch(current, updated, AccountStorageMode.PERSONAL_SPACE_V1, AccountStorageMode.LEGACY)) return raced()
         Napier.i(SpaceMigrationNotices.SWITCHED_BACK)
         return SpaceMigrationResult.Done(updated.toStatus())
@@ -195,7 +237,8 @@ internal class SpaceMigrationService(
     }
 
     /** Whether [this] move still holds writes at [now]. */
-    internal fun SpaceMigration.holds(now: Instant): Boolean = holdStartedAt != null && now < holdStartedAt + config.holdLifetime
+    internal fun SpaceMigration.holds(now: Instant): Boolean =
+        holdStartedAt != null && now < holdStartedAt + config.holdLifetime
 
     private fun SpaceMigration.leaseLapsed(now: Instant): Boolean = !holds(now) && now >= updatedAt + config.uploadLease
 
@@ -220,11 +263,16 @@ internal class SpaceMigrationService(
     }
 
     private fun wrongMode(account: Account) =
-        refused(SpaceMigrationErrorCodes.WRONG_STORAGE_MODE, "This account's storage is ${account.storageMode.wireValue}")
+        refused(
+            SpaceMigrationErrorCodes.WRONG_STORAGE_MODE,
+            "This account's storage is ${account.storageMode.wireValue}",
+        )
 
-    private fun notActive() = refused(SpaceMigrationErrorCodes.NOT_ACTIVE, "No move with this id is in the step this call needs")
+    private fun notActive() =
+        refused(SpaceMigrationErrorCodes.NOT_ACTIVE, "No move with this id is in the step this call needs")
 
-    private fun raced() = refused(SpaceMigrationErrorCodes.NOT_ACTIVE, "The move changed while this call ran; read its status again")
+    private fun raced() =
+        refused(SpaceMigrationErrorCodes.NOT_ACTIVE, "The move changed while this call ran; read its status again")
 
     private fun noAccount() = refused(SpaceMigrationErrorCodes.NOT_ACTIVE, "The account doesn't exist")
 }

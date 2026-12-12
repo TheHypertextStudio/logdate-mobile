@@ -33,7 +33,8 @@ class PlcPublicationWritesTest {
         verifyReview(appendPreparedHead = false)
 
     @Test
-    fun `the reviewed transition is appended only after directory confirmation`() = verifyReview(appendPreparedHead = true)
+    fun `the reviewed transition is appended only after directory confirmation`() =
+        verifyReview(appendPreparedHead = true)
 
     private fun verifyReview(appendPreparedHead: Boolean) {
         withOwnPostgresDatabase("plc_publication_writes_") { url ->
@@ -139,12 +140,18 @@ class PlcPublicationWritesTest {
                         connection.createStatement().use { statement ->
                             val changedHandle =
                                 assertFailsWith<SQLException> {
-                                    statement.executeUpdate("UPDATE accounts SET handle = 'different.logdate.app' WHERE id = '$account'")
+                                    statement
+                                        .executeUpdate(
+                                            "UPDATE accounts SET handle = 'different.logdate.app' WHERE id = '$account'",
+                                        )
                                 }
                             assertEquals("23514", changedHandle.sqlState)
                             val removedHistory =
                                 assertFailsWith<SQLException> {
-                                    statement.executeUpdate("DELETE FROM hosted_plc_operations WHERE account_id = '$account'")
+                                    statement
+                                        .executeUpdate(
+                                            "DELETE FROM hosted_plc_operations WHERE account_id = '$account'",
+                                        )
                                 }
                             assertEquals("23514", removedHistory.sqlState)
                         }
@@ -175,7 +182,8 @@ class PlcPublicationWritesTest {
                     assertFalse(appPasswords.startSession(session.copy(id = Uuid.random().toString()), match.did))
                     source.connection.use { connection ->
                         connection.autoCommit = true
-                        connection.prepareStatement("SELECT revoked_at FROM atproto_sessions WHERE id = ?").use { statement ->
+                        connection.prepareStatement("SELECT revoked_at FROM atproto_sessions WHERE id = ?").use {
+                            statement ->
                             statement.setString(1, session.id)
                             statement.executeQuery().use { rows ->
                                 assertTrue(rows.next())

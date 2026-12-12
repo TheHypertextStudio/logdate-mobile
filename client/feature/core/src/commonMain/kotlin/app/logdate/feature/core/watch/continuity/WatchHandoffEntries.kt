@@ -57,7 +57,9 @@ fun EntryProviderScope<NavKey>.watchHandoffEntries(
         val notes = koinInject<JournalNotesRepository>()
         val flags = koinInject<FeatureFlagStore>()
         val sharing = koinInject<SharingLauncher>()
-        var state by remember(route.noteId, route.target) { mutableStateOf<WatchHandoffUiState>(WatchHandoffUiState.Waiting) }
+        var state by remember(route.noteId, route.target) {
+            mutableStateOf<WatchHandoffUiState>(WatchHandoffUiState.Waiting)
+        }
         var retry by remember(route.noteId, route.target) { mutableStateOf(0) }
         val shareTitle = stringResource(Res.string.watch_handoff_share_title)
         LaunchedEffect(route.noteId, route.target, retry) {
@@ -85,7 +87,12 @@ fun EntryProviderScope<NavKey>.watchHandoffEntries(
 
                     "share" -> {
                         if (note != null) {
-                            if (shareHandoffNote(note, sharing, shareTitle)) onBack() else state = WatchHandoffUiState.ShareFailed
+                            if (shareHandoffNote(note, sharing, shareTitle)) {
+                                onBack()
+                            } else {
+                                state =
+                                    WatchHandoffUiState.ShareFailed
+                            }
                         } else {
                             state = WatchHandoffUiState.Missing
                         }
@@ -110,7 +117,9 @@ fun EntryProviderScope<NavKey>.watchHandoffEntries(
             }
             if (state != WatchHandoffUiState.Waiting) {
                 item {
-                    Button(onClick = { retry++ }, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.watch_handoff_retry)) }
+                    Button(onClick = { retry++ }, shapes = ButtonDefaults.shapes()) {
+                        Text(stringResource(Res.string.watch_handoff_retry))
+                    }
                 }
             }
         }

@@ -280,7 +280,8 @@ internal suspend fun extractUnifiedPlacesVisited(
     }
     val aliases = historySnapshot?.placeAliases.orEmpty()
     val chronologicalFromHistory = extractConfirmedHistoryVisits(historySnapshot, aliases)
-    val fromNotes = entries.mapNotNull { note -> resolveNotePlaceVisit(note, historySnapshot, placeResolutionCache, aliases) }
+    val fromNotes =
+        entries.mapNotNull { note -> resolveNotePlaceVisit(note, historySnapshot, placeResolutionCache, aliases) }
     return (chronologicalFromHistory + fromNotes)
         .sortedBy { it.first }
         .map { it.second }
@@ -423,7 +424,9 @@ internal fun extractDayParts(entries: List<JournalNote>): List<DayPart> {
 private fun NoteLocation.toTimelinePlaceVisit(allowRawCoordinates: Boolean = true): TimelinePlaceVisit? {
     val latitude = effectiveLatitude ?: return null
     val longitude = effectiveLongitude ?: return null
-    val label = displayName ?: if (allowRawCoordinates) "${roundCoordinate(latitude)}, ${roundCoordinate(longitude)}" else return null
+    val label =
+        displayName
+            ?: if (allowRawCoordinates) "${roundCoordinate(latitude)}, ${roundCoordinate(longitude)}" else return null
     val coordinateKey = "${roundCoordinate(latitude)},${roundCoordinate(longitude)}"
     return TimelinePlaceVisit(
         id = place?.id?.toString() ?: coordinateKey,

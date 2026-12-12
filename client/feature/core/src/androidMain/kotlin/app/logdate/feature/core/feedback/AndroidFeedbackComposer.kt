@@ -21,7 +21,9 @@ class AndroidFeedbackComposer(
     private val context: Context,
     private val prepareArchive: suspend (DiagnosticReportBundle) -> File?,
     private val startActivity: (Intent) -> Unit = { context.startActivity(it) },
-    private val attachmentUri: (File) -> Uri = { FileProvider.getUriForFile(context, "${context.packageName}.provider", it) },
+    private val attachmentUri: (
+        File,
+    ) -> Uri = { FileProvider.getUriForFile(context, "${context.packageName}.provider", it) },
 ) : FeedbackComposer {
     override val canAttachDiagnostics: Boolean = true
 
@@ -57,7 +59,10 @@ class AndroidFeedbackComposer(
 
     private fun openSupportPage(): FeedbackDelivery =
         try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(FeedbackMessages.SUPPORT_PAGE)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(FeedbackMessages.SUPPORT_PAGE))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
             FeedbackDelivery.SUPPORT_PAGE
         } catch (_: ActivityNotFoundException) {
             Napier.w("No email app or browser could open feedback")

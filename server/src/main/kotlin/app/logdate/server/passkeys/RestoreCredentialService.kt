@@ -285,9 +285,20 @@ class RestoreCredentialService(
 
             val authenticationRequest =
                 if (userHandleBytes != null) {
-                    AuthenticationRequest(credentialIdBytes, userHandleBytes, authenticatorDataBytes, clientDataJsonBytes, signatureBytes)
+                    AuthenticationRequest(
+                        credentialIdBytes,
+                        userHandleBytes,
+                        authenticatorDataBytes,
+                        clientDataJsonBytes,
+                        signatureBytes,
+                    )
                 } else {
-                    AuthenticationRequest(credentialIdBytes, authenticatorDataBytes, clientDataJsonBytes, signatureBytes)
+                    AuthenticationRequest(
+                        credentialIdBytes,
+                        authenticatorDataBytes,
+                        clientDataJsonBytes,
+                        signatureBytes,
+                    )
                 }
 
             val challengeBytes =
@@ -324,9 +335,11 @@ class RestoreCredentialService(
             AuthenticationResult(success = false, error = "Authentication verification failed: ${e.message}")
         }
 
-    private fun decodeBase64Url(value: String): ByteArray? = runCatching { Base64.getUrlDecoder().decode(value) }.getOrNull()
+    private fun decodeBase64Url(value: String): ByteArray? =
+        runCatching { Base64.getUrlDecoder().decode(value) }.getOrNull()
 
-    private fun encodeBase64Url(value: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(value)
+    private fun encodeBase64Url(value: ByteArray): String =
+        Base64.getUrlEncoder().withoutPadding().encodeToString(value)
 
     private fun normalizeCredentialId(value: String): String? = decodeBase64Url(value)?.let { encodeBase64Url(it) }
 }

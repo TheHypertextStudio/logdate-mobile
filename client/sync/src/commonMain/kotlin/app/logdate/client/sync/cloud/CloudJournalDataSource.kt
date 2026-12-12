@@ -174,7 +174,10 @@ class DefaultCloudJournalDataSource(
         return JournalSyncResult(
             changes = records.readable,
             deletions = removed.readable.filter { it.second == null }.map { it.first },
-            mergeRedirects = removed.readable.mapNotNull { (source, destination) -> destination?.let { source to it } }.toMap(),
+            mergeRedirects =
+                removed.readable
+                    .mapNotNull { (source, destination) -> destination?.let { source to it } }
+                    .toMap(),
             mergeRedirectVersions =
                 deletions
                     .filter { it.mergedIntoJournalId != null }

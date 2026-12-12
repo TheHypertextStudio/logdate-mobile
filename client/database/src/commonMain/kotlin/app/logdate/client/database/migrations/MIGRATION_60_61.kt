@@ -19,10 +19,12 @@ val MIGRATION_60_61 =
                 connection.execSQL("ALTER TABLE `pending_uploads` ADD COLUMN `nextAttemptAt` INTEGER DEFAULT NULL")
             }
             if (!connection.hasColumn("pending_uploads", "unfinishedAttempts")) {
-                connection.execSQL("ALTER TABLE `pending_uploads` ADD COLUMN `unfinishedAttempts` INTEGER NOT NULL DEFAULT 0")
+                connection
+                    .execSQL("ALTER TABLE `pending_uploads` ADD COLUMN `unfinishedAttempts` INTEGER NOT NULL DEFAULT 0")
             }
             if (!connection.hasColumn("sync_download_inbox", "appliedAt")) {
-                connection.execSQL("ALTER TABLE `sync_download_inbox` ADD COLUMN `appliedAt` INTEGER NOT NULL DEFAULT 0")
+                connection
+                    .execSQL("ALTER TABLE `sync_download_inbox` ADD COLUMN `appliedAt` INTEGER NOT NULL DEFAULT 0")
                 connection.execSQL(
                     "UPDATE `sync_download_inbox` SET `appliedAt` = CAST(strftime('%s', 'now') AS INTEGER) * 1000 " +
                         "WHERE `state` = 'APPLIED'",

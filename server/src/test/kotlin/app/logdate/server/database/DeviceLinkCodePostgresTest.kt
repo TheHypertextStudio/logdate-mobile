@@ -49,12 +49,20 @@ class DeviceLinkCodePostgresTest {
 
                 val sessions =
                     (1..8).map { index ->
-                        NewDeviceSession(Uuid.random().toJavaUUID(), "Watch $index", "wear_os", now + index, now + 86_400_000)
+                        NewDeviceSession(
+                            Uuid.random().toJavaUUID(),
+                            "Watch $index",
+                            "wear_os",
+                            now + index,
+                            now + 86_400_000,
+                        )
                     }
                 val outcomes =
                     sessions
                         .map { session ->
-                            async(Dispatchers.IO) { runCatching { repository.redeemLinkCode(hash, session, limits) }.getOrNull() }
+                            async(Dispatchers.IO) {
+                                runCatching { repository.redeemLinkCode(hash, session, limits) }.getOrNull()
+                            }
                         }.awaitAll()
 
                 assertEquals(1, outcomes.count { it is LinkCodeRedemption.Redeemed })

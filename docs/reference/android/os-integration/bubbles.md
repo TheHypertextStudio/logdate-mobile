@@ -9,10 +9,10 @@ ships without a flag and is verified on Android 17.
 A bubble is an app window that floats above other apps. It can be collapsed to an icon at the screen
 edge and expanded into a small window. Android has two kinds:
 
-| Kind | Who starts it | What it shows | Android version |
-| --- | --- | --- | --- |
-| **App Bubble** | The person, by long-pressing the app's launcher icon and choosing Bubble | The whole app, in a small floating window | Android 17 |
-| **Notification bubble** | The app, by attaching `BubbleMetadata` to a notification | One activity the app chooses | Android 11+ |
+| Kind                    | Who starts it                                                            | What it shows                             | Android version |
+| ----------------------- | ------------------------------------------------------------------------ | ----------------------------------------- | --------------- |
+| **App Bubble**          | The person, by long-pressing the app's launcher icon and choosing Bubble | The whole app, in a small floating window | Android 17      |
+| **Notification bubble** | The app, by attaching `BubbleMetadata` to a notification                 | One activity the app chooses              | Android 11+     |
 
 On large screens, Android 17 also adds a **Bubble Bar** to the taskbar, where bubbles collect and can
 be switched between.
@@ -36,12 +36,12 @@ LogDate uses both kinds:
 
 Captured on Android 17 emulators (`./run screenshots:os`):
 
-| The Float action | The floating recorder | Collapsed, with the Live Update chip |
-| --- | --- | --- |
+| The Float action                                                                                                                             | The floating recorder                                                                                                                   | Collapsed, with the Live Update chip                                                                                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![The recording notification with Pause, Float, and Stop](../../../screenshots/android-os-integration/bubbles/float-action--phone-api37.png) | ![The recorder bubble expanded over the editor](../../../screenshots/android-os-integration/bubbles/recorder-expanded--phone-api37.png) | ![The recorder bubble collapsed at the screen edge](../../../screenshots/android-os-integration/bubbles/recorder-collapsed--phone-api37.png) |
 
-| LogDate as an App Bubble | The recorder in the tablet Bubble Bar |
-| --- | --- |
+| LogDate as an App Bubble                                                                                                     | The recorder in the tablet Bubble Bar                                                                                                                |
+| ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ![LogDate Home in an Android 17 App Bubble](../../../screenshots/android-os-integration/bubbles/app-bubble--phone-api37.png) | ![The recorder bubble open from the Bubble Bar on a tablet](../../../screenshots/android-os-integration/bubbles/recorder-expanded--tablet-api37.png) |
 
 The captures above predate the entry bubble, which now shows the entry itself; re-record them with
@@ -122,10 +122,10 @@ lock screen.
 
 Android 17 has one public way for an activity to learn it is in a bubble, `Activity.isLaunchedFromBubble()`, and it only covers bubbles the app opens itself. Measured on the Android 17 phone and tablet emulators:
 
-| Bubble | Phone | Tablet | `isLaunchedFromBubble()` |
-| --- | --- | --- | --- |
-| An entry, opened by LogDate through a notification (measured with the earlier recorder) | 395 × 480 dp, multi-window | 412 × 668 dp, multi-window | true |
-| The whole app, bubbled by the person from the launcher | 395 × 718 dp, multi-window | 412 × 650 dp, multi-window | false |
+| Bubble                                                                                  | Phone                      | Tablet                     | `isLaunchedFromBubble()` |
+| --------------------------------------------------------------------------------------- | -------------------------- | -------------------------- | ------------------------ |
+| An entry, opened by LogDate through a notification (measured with the earlier recorder) | 395 × 480 dp, multi-window | 412 × 668 dp, multi-window | true                     |
+| The whole app, bubbled by the person from the launcher                                  | 395 × 718 dp, multi-window | 412 × 650 dp, multi-window | false                    |
 
 So a screen LogDate opens as a bubble can lay itself out for a bubble with certainty. A launcher bubble of the whole app looks to `MainActivity` like any compact multi-window window, split screen included, so Home can respond only to the window it is given. `OsSurfaceScreenshotsTest#appBubble` and `#recordingBubble` record these facts each run in `bubbles/app-bubble-window--*.txt` and `bubbles/recorder-window--*.txt`.
 

@@ -158,7 +158,14 @@ internal class FakeStripe : StripeApi {
                 status = status,
                 cancelAtEpochSeconds = null,
                 accountId = checkout.accountId.toString(),
-                items = listOf(StripeSubscriptionItem("si_${nextId++}", priceList.first { it.id == checkout.priceId }, periodEnd)),
+                items =
+                    listOf(
+                        StripeSubscriptionItem(
+                            "si_${nextId++}",
+                            priceList.first { it.id == checkout.priceId },
+                            periodEnd,
+                        ),
+                    ),
             )
         subscriptions[id] = subscription
         return subscription
@@ -225,17 +232,23 @@ internal class FakeStripe : StripeApi {
 
     override suspend fun removeItem(itemId: String) {
         failIfUnreachable()
-        subscriptions.replaceAll { _, subscription -> subscription.copy(items = subscription.items.filter { it.id != itemId }) }
+        subscriptions.replaceAll { _, subscription ->
+            subscription.copy(items = subscription.items.filter { it.id != itemId })
+        }
     }
 
     override suspend fun cancelAtPeriodEnd(subscriptionId: String): StripeSubscription {
         failIfUnreachable()
-        return subscriptions.getValue(subscriptionId).copy(cancelAtEpochSeconds = periodEnd).also { subscriptions[subscriptionId] = it }
+        return subscriptions.getValue(subscriptionId).copy(cancelAtEpochSeconds = periodEnd).also {
+            subscriptions[subscriptionId] = it
+        }
     }
 
     override suspend fun keepSubscription(subscriptionId: String): StripeSubscription {
         failIfUnreachable()
-        return subscriptions.getValue(subscriptionId).copy(cancelAtEpochSeconds = null).also { subscriptions[subscriptionId] = it }
+        return subscriptions.getValue(subscriptionId).copy(cancelAtEpochSeconds = null).also {
+            subscriptions[subscriptionId] = it
+        }
     }
 
     override suspend fun cancelNow(subscriptionId: String) {
@@ -274,5 +287,12 @@ internal class FakeStripe : StripeApi {
         amount: Long,
         interval: String,
         metered: Boolean = false,
-    ) = StripePrice(id = id, lookupKey = lookupKey, unitAmount = amount, currency = "usd", interval = interval, metered = metered)
+    ) = StripePrice(
+        id = id,
+        lookupKey = lookupKey,
+        unitAmount = amount,
+        currency = "usd",
+        interval = interval,
+        metered = metered,
+    )
 }

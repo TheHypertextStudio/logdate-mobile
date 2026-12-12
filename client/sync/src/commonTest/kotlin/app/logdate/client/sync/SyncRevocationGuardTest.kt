@@ -32,7 +32,8 @@ class SyncRevocationGuardTest {
             val refresher = refresher(storage, { revocations++ })
             val attempt = async { refresher.withFreshToken(::expiredAccess, "download") }
             entered.await()
-            val replacement = requireNotNull(storage.getSession()).copy(accessToken = "new-login", refreshToken = "new-refresh")
+            val replacement =
+                requireNotNull(storage.getSession()).copy(accessToken = "new-login", refreshToken = "new-refresh")
             storage.saveExplicitSession(replacement)
             release.complete(Unit)
             attempt.await()
@@ -116,7 +117,8 @@ class SyncRevocationGuardTest {
             DeviceSessionRevocationListener { onRevoked() },
         )
 
-    private fun expiredAccess(token: String): Result<Unit> = Result.failure(CloudApiException("EXPIRED", "Expired", 401))
+    private fun expiredAccess(token: String): Result<Unit> =
+        Result.failure(CloudApiException("EXPIRED", "Expired", 401))
 
     private class GuardedStorage(
         val delegate: FakeSessionStorage = FakeSessionStorage(),
@@ -127,7 +129,10 @@ class SyncRevocationGuardTest {
 
         override suspend fun captureAuthenticationSnapshot(): SessionAuthenticationSnapshot? =
             if (snapshotsAvailable) {
-                SessionAuthenticationSnapshot(getOriginBoundSession(), SessionInstallationGuard(delegate.currentOrigin, revision))
+                SessionAuthenticationSnapshot(
+                    getOriginBoundSession(),
+                    SessionInstallationGuard(delegate.currentOrigin, revision),
+                )
             } else {
                 null
             }

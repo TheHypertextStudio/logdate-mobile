@@ -70,7 +70,8 @@ class AndroidMediaReclamationJournalTest {
             try {
                 val journal = AndroidMediaReclamationJournal(root)
                 journal.recordCandidate("logdate-media://library/saved.jpg")
-                val candidate = root.resolve("media-reclamation").listFiles()!!.single { it.name.endsWith(".candidate") }
+                val candidate =
+                    root.resolve("media-reclamation").listFiles()!!.single { it.name.endsWith(".candidate") }
                 candidate.writeText("logdate-media://library/changed.jpg")
 
                 assertFailsWith<IllegalStateException> { AndroidMediaReclamationJournal(root).pendingCandidates() }

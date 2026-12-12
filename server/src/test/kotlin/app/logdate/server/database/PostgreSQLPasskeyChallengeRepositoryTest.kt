@@ -28,7 +28,9 @@ class PostgreSQLPasskeyChallengeRepositoryTest {
                 repository.save("passkey", challenge)
                 assertNull(repository.consume("passkey", challenge.challenge, "registration", Uuid.random(), now))
                 assertNull(repository.consume("passkey", challenge.challenge, "authentication", null, now))
-                assertNull(repository.consume("restore", challenge.challenge, "restore-registration", challenge.userId, now))
+                assertNull(
+                    repository.consume("restore", challenge.challenge, "restore-registration", challenge.userId, now),
+                )
                 assertNotNull(repository.consume("passkey", challenge.challenge, "registration", challenge.userId, now))
                 assertNull(repository.consume("passkey", challenge.challenge, "registration", challenge.userId, now))
             }
@@ -109,7 +111,9 @@ class PostgreSQLPasskeyChallengeRepositoryTest {
                 PostgreSQLPasskeyChallengeRepository().save("restore", challenge)
                 val reopened = PostgreSQLPasskeyChallengeRepository()
                 assertNull(reopened.consume("passkey", challenge.challenge, "authentication", null, Clock.System.now()))
-                assertNotNull(reopened.consume("restore", challenge.challenge, challenge.type, null, Clock.System.now()))
+                assertNotNull(
+                    reopened.consume("restore", challenge.challenge, challenge.type, null, Clock.System.now()),
+                )
             }
         }
 

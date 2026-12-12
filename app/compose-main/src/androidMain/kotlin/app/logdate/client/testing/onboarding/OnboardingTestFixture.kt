@@ -73,7 +73,10 @@ fun Context.acceptsTestFixtures(): Boolean {
 @Suppress(names = ["unused"])
 fun Intent.putOnboardingTestFixture(fixture: OnboardingTestFixture): Intent =
     apply {
-        putExtra(ONBOARDING_TEST_FIXTURE_EXTRA, ONBOARDING_TEST_FIXTURE_JSON.encodeToString(OnboardingTestFixture.serializer(), fixture))
+        putExtra(
+            ONBOARDING_TEST_FIXTURE_EXTRA,
+            ONBOARDING_TEST_FIXTURE_JSON.encodeToString(OnboardingTestFixture.serializer(), fixture),
+        )
     }
 
 fun Intent.readOnboardingTestFixture(isDebuggable: Boolean): OnboardingTestFixture? {

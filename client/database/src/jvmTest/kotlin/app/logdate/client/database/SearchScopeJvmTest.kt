@@ -52,7 +52,14 @@ class SearchScopeJvmTest {
             val results = scoped("lake*")
 
             assertEquals(
-                setOf(fixture.sunnyNote, fixture.winterNote, fixture.homeNote, fixture.transcript, fixture.lakeName, fixture.journal),
+                setOf(
+                    fixture.sunnyNote,
+                    fixture.winterNote,
+                    fixture.homeNote,
+                    fixture.transcript,
+                    fixture.lakeName,
+                    fixture.journal,
+                ),
                 results.uids(),
             )
         }
@@ -293,9 +300,27 @@ class SearchScopeJvmTest {
         val now = summer2025
 
         db.placeDao().insert(
-            PlaceEntity(id = lake, name = "Lake Mead", latitude = 36.0, longitude = -114.7, created = now, lastUpdated = now),
+            PlaceEntity(
+                id = lake,
+                name = "Lake Mead",
+                latitude = 36.0,
+                longitude = -114.7,
+                created = now,
+                lastUpdated = now,
+            ),
         )
-        db.placeDao().insert(PlaceEntity(id = home, name = "Home", latitude = 36.1, longitude = -115.1, created = now, lastUpdated = now))
+        db
+            .placeDao()
+            .insert(
+                PlaceEntity(
+                    id = home,
+                    name = "Home",
+                    latitude = 36.1,
+                    longitude = -115.1,
+                    created = now,
+                    lastUpdated = now,
+                ),
+            )
         db.personDao().insert(PersonEntity(id = sam, name = "Sam", origin = "MANUAL", created = now, lastUpdated = now))
 
         val sunny =
@@ -325,7 +350,13 @@ class SearchScopeJvmTest {
         listOf(sunny, winter, homeNote).forEach { db.textNoteDao().addNote(it) }
 
         val audio =
-            AudioNoteEntity(contentUri = "story.m4a", uid = Uuid.random(), created = summer2025, lastUpdated = summer2025, placeId = lake)
+            AudioNoteEntity(
+                contentUri = "story.m4a",
+                uid = Uuid.random(),
+                created = summer2025,
+                lastUpdated = summer2025,
+                placeId = lake,
+            )
         db.audioNoteDao().addNote(audio)
         db.transcriptionDao().insertTranscription(
             TranscriptionEntity(
@@ -338,7 +369,13 @@ class SearchScopeJvmTest {
             ),
         )
 
-        val journal = JournalEntity(title = "Lake Days", description = "Afternoons on the water", created = now, lastUpdated = now)
+        val journal =
+            JournalEntity(
+                title = "Lake Days",
+                description = "Afternoons on the water",
+                created = now,
+                lastUpdated = now,
+            )
         db.journalDao().create(journal)
 
         db.personLinkDao().insertAll(

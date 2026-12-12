@@ -103,13 +103,23 @@ class NativeMediaRecoveryTest {
 
     private fun recovery(): NativeMediaRecovery {
         val restoredRefs = newRefs()
-        return NativeMediaRecovery(newInbox(), notes, drafts, media, SyncMediaTransfer(media, restoredRefs, cloud), restoredRefs, db)
+        return NativeMediaRecovery(
+            newInbox(),
+            notes,
+            drafts,
+            media,
+            SyncMediaTransfer(media, restoredRefs, cloud),
+            restoredRefs,
+            db,
+        )
     }
 
     @Test
     fun `caption edits during download keep the recovered original without another network attempt`() =
         runTest {
-            val note = JournalNote.Image(creationTimestamp = timestamp, lastUpdated = timestamp, mediaRef = local, caption = "Before")
+            val note =
+                JournalNote
+                    .Image(creationTimestamp = timestamp, lastUpdated = timestamp, mediaRef = local, caption = "Before")
             notes.create(note)
             owner = note.uid
             refs.upsert(mapping(note.uid))
@@ -181,7 +191,10 @@ class NativeMediaRecoveryTest {
             assertEquals("MISSING_MEDIA", row.reason)
             assertTrue(row.state != "APPLIED")
             recovery().recover("token", EntityType.NOTE)
-            assertEquals(row.attempts, db.get(scope.owner, scope.origin, "MEDIA_NATIVE_NOTE", note.uid.toString())?.attempts)
+            assertEquals(
+                row.attempts,
+                db.get(scope.owner, scope.origin, "MEDIA_NATIVE_NOTE", note.uid.toString())?.attempts,
+            )
         }
 
     @Test
@@ -262,9 +275,16 @@ class NativeMediaRecoveryTest {
             epochMillis = pending.nextAttemptAt
             recovery().recover("token", EntityType.NOTE)
 
-            val replacementRow = requireNotNull(db.get(selectedScope.owner, selectedScope.origin, "MEDIA_NATIVE_NOTE", note.uid.toString()))
+            val replacementRow =
+                requireNotNull(
+                    db.get(selectedScope.owner, selectedScope.origin, "MEDIA_NATIVE_NOTE", note.uid.toString()),
+                )
             assertEquals("MISSING_MEDIA", replacementRow.reason)
-            assertEquals(1, downloads.size, "The replacement account must not use the old account's cached media mapping")
+            assertEquals(
+                1,
+                downloads.size,
+                "The replacement account must not use the old account's cached media mapping",
+            )
             assertEquals("FAILED", db.get(scope.owner, scope.origin, "MEDIA_NATIVE_NOTE", note.uid.toString())?.state)
 
             selectedScope = scope
@@ -303,7 +323,10 @@ class NativeMediaRecoveryTest {
             assertEquals(quarantined, assertIs<JournalNote.Image>(notes.getNoteById(note.uid)).mediaRef)
             assertEquals("WAITING", db.get(scope.owner, scope.origin, "MEDIA_NATIVE_NOTE", note.uid.toString())?.state)
             assertNull(refs.getScoped(note.uid, UploadScope("replacement-owner", "replacement-origin")))
-            assertFalse(media.exists("file:///tmp/original.jpg"), "A late old-scope response must not leave a downloaded original behind")
+            assertFalse(
+                media.exists("file:///tmp/original.jpg"),
+                "A late old-scope response must not leave a downloaded original behind",
+            )
         }
 
     @Test
@@ -329,7 +352,10 @@ class NativeMediaRecoveryTest {
             finishSave.complete(Unit)
 
             assertFailsWith<CancellationException> { inFlight.await() }
-            assertFalse(media.exists("file:///tmp/original.jpg"), "Old-scope media must not become durable after an account switch")
+            assertFalse(
+                media.exists("file:///tmp/original.jpg"),
+                "Old-scope media must not become durable after an account switch",
+            )
             assertEquals(quarantined, assertIs<JournalNote.Image>(notes.getNoteById(note.uid)).mediaRef)
             assertEquals("WAITING", db.get(scope.owner, scope.origin, "MEDIA_NATIVE_NOTE", note.uid.toString())?.state)
         }
@@ -363,10 +389,21 @@ class NativeMediaRecoveryTest {
             finishSave.complete(Unit)
 
             assertFailsWith<CancellationException> { inFlight.await() }
-            assertFalse(media.exists("file:///tmp/original.jpg"), "Old-scope media must not become durable after an account switch")
+            assertFalse(
+                media.exists("file:///tmp/original.jpg"),
+                "Old-scope media must not become durable after an account switch",
+            )
             assertEquals(draft, drafts.getDraft(draft.id))
             assertEquals("WAITING", db.get(scope.owner, scope.origin, "MEDIA_NATIVE_DRAFT", draft.id.toString())?.state)
-            assertNull(refs.getDraftAssetScoped(draft.id, block.id, "image", UploadScope("replacement-owner", "replacement-origin")))
+            assertNull(
+                refs
+                    .getDraftAssetScoped(
+                        draft.id,
+                        block.id,
+                        "image",
+                        UploadScope("replacement-owner", "replacement-origin"),
+                    ),
+            )
         }
 
     @Test
@@ -445,7 +482,10 @@ class NativeMediaRecoveryTest {
             val oldMapping = mapping(block.id).copy(ownerId = scope.owner, serverOrigin = scope.origin)
             val edited =
                 original.copy(
-                    blocks = listOf(block.copy(uri = "logdate-media://library/replacement.jpg", caption = "Replacement")),
+                    blocks =
+                        listOf(
+                            block.copy(uri = "logdate-media://library/replacement.jpg", caption = "Replacement"),
+                        ),
                     lastModifiedAt = Instant.fromEpochMilliseconds(2),
                 )
             owner = block.id
@@ -466,5 +506,6 @@ class NativeMediaRecoveryTest {
             )
         }
 
-    private fun mapping(id: Uuid) = MediaSyncRef(id.toString(), local, "https://example.invalid/media/original", "original", 1)
+    private fun mapping(id: Uuid) =
+        MediaSyncRef(id.toString(), local, "https://example.invalid/media/original", "original", 1)
 }

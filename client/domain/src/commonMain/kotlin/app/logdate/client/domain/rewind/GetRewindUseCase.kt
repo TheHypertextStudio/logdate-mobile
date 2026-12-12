@@ -104,7 +104,8 @@ class GetRewindUseCase(
      *
      * @param rewindId The unique identifier of the rewind to retrieve.
      */
-    operator fun invoke(rewindId: kotlin.uuid.Uuid): Flow<app.logdate.shared.model.Rewind> = rewindRepository.getRewind(rewindId)
+    operator fun invoke(rewindId: kotlin.uuid.Uuid): Flow<app.logdate.shared.model.Rewind> =
+        rewindRepository.getRewind(rewindId)
 }
 
 /**

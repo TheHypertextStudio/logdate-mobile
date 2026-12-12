@@ -448,7 +448,9 @@ internal fun OperationFailureCard(
                 Column {
                     TextButton(
                         onClick = contactSupport,
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onErrorContainer),
+                        colors =
+                            ButtonDefaults
+                                .textButtonColors(contentColor = MaterialTheme.colorScheme.onErrorContainer),
                         contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
                         shapes = ButtonDefaults.shapes(),
                     ) {

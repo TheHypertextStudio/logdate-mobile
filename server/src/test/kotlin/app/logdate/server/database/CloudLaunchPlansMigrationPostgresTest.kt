@@ -63,8 +63,24 @@ class CloudLaunchPlansMigrationPostgresTest {
                         }
                     assertEquals(
                         listOf(
-                            listOf("cloud", "LogDate Cloud", "standard", 50 * GIB, null, null, """{"email_verification":true}"""),
-                            listOf("cloud_plus", "LogDate Cloud Plus", "pro", 250 * GIB, null, 50 * GIB, """{"email_verification":true}"""),
+                            listOf(
+                                "cloud",
+                                "LogDate Cloud",
+                                "standard",
+                                50 * GIB,
+                                null,
+                                null,
+                                """{"email_verification":true}""",
+                            ),
+                            listOf(
+                                "cloud_plus",
+                                "LogDate Cloud Plus",
+                                "pro",
+                                250 * GIB,
+                                null,
+                                50 * GIB,
+                                """{"email_verification":true}""",
+                            ),
                         ),
                         plans,
                         "the catalog holds exactly the two launch plans, and only Plus sells storage past what it includes",
@@ -77,7 +93,9 @@ class CloudLaunchPlansMigrationPostgresTest {
                 executeQuery("SELECT id::text FROM accounts WHERE cloud_beta_member").use { rows ->
                     val members = buildSet { while (rows.next()) add(rows.getString(1)) }
                     assertEquals(
-                        setOf(neverSubscribed, onFree, onStandard, onPro, createdByOlderServer).map { it.toString() }.toSet(),
+                        setOf(neverSubscribed, onFree, onStandard, onPro, createdByOlderServer)
+                            .map { it.toString() }
+                            .toSet(),
                         members,
                         "every account that existed before the launch plans is a beta member, and so is one an older server adds",
                     )

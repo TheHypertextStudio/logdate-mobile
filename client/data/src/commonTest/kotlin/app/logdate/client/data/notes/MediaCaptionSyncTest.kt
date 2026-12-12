@@ -30,7 +30,9 @@ class MediaCaptionSyncTest {
 
     @Test fun `removing a photo caption on the phone clears its synced copy`() =
         runTest {
-            val note = JournalNote.Image(creationTimestamp = at, lastUpdated = at, mediaRef = "photo.jpg", caption = "old caption")
+            val note =
+                JournalNote
+                    .Image(creationTimestamp = at, lastUpdated = at, mediaRef = "photo.jpg", caption = "old caption")
             repository.createFromSync(note)
             repository.createFromSync(note.copy(caption = ""))
             assertEquals("", (repository.getNoteById(note.uid) as JournalNote.Image).caption)
@@ -38,7 +40,9 @@ class MediaCaptionSyncTest {
 
     @Test fun `removing a video caption on the phone clears its synced copy`() =
         runTest {
-            val note = JournalNote.Video(creationTimestamp = at, lastUpdated = at, mediaRef = "video.mp4", caption = "old caption")
+            val note =
+                JournalNote
+                    .Video(creationTimestamp = at, lastUpdated = at, mediaRef = "video.mp4", caption = "old caption")
             repository.createFromSync(note)
             repository.createFromSync(note.copy(caption = ""))
             assertEquals("", (repository.getNoteById(note.uid) as JournalNote.Video).caption)

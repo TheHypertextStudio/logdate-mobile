@@ -312,7 +312,10 @@ class HomeWorkspaceE2ETest {
         val time = Instant.parse("2026-09-29T10:00:00Z")
         val cafe = SemanticPlace("cafe", "Mothership Coffee", 36.1662, -115.1431)
         val library = SemanticPlace("library", "Las Vegas Library", 36.1624, -115.1452)
-        val visits = listOf(cafe, library).map { PlaceVisit(it.id, time, time, listOf(it.id), it.latitude, it.longitude, true, it) }
+        val visits =
+            listOf(cafe, library).map {
+                PlaceVisit(it.id, time, time, listOf(it.id), it.latitude, it.longitude, true, it)
+            }
         compose.setContent {
             LogDateTheme {
                 WorkspaceScaffold(
@@ -322,7 +325,14 @@ class HomeWorkspaceE2ETest {
                     onSearch = {},
                 ) {
                     WorkspaceSupportingSheet("Two places in your day", focus = {
-                        HumanHistoryMap(visits, selected.value, { selected.value = it }, Modifier.fillMaxSize(), {}, "fixture-day")
+                        HumanHistoryMap(
+                            visits,
+                            selected.value,
+                            { selected.value = it },
+                            Modifier.fillMaxSize(),
+                            {},
+                            "fixture-day",
+                        )
                     }, supporting = { androidx.compose.material3.Text("Mothership Coffee") })
                 }
             }
@@ -344,7 +354,9 @@ class HomeWorkspaceE2ETest {
             compose.onNodeWithText("Full view").performClick()
             compose.onNodeWithText("Show map").performClick()
         }
-        compose.onNodeWithTag("history-native-map").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Map loaded"))
+        compose
+            .onNodeWithTag("history-native-map")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Map loaded"))
     }
 
     @Test fun unavailableMapKeepsHistoryBrowsableAndRestoresTheMapContext() {
@@ -412,7 +424,8 @@ class HomeWorkspaceE2ETest {
             runCatching {
                 File(directory).mkdirs()
                 device.takeScreenshot(File(directory, "$prefix.png"))
-                File(directory, "$prefix-semantics.txt").writeText(compose.onRoot(useUnmergedTree = true).printToString())
+                File(directory, "$prefix-semantics.txt")
+                    .writeText(compose.onRoot(useUnmergedTree = true).printToString())
                 val logs =
                     device
                         .executeShellCommand(

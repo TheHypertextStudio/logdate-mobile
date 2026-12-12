@@ -92,7 +92,10 @@ class DefaultCaptureModeSettingsTest {
             val selected = mutableStateOf(EntryStartMode.CAMERA)
             setContent {
                 LogDateTheme(dynamicColor = false) {
-                    DefaultCaptureModeSettingsSection(DefaultCaptureModeState.Ready(selected.value), { selected.value = it })
+                    DefaultCaptureModeSettingsSection(
+                        DefaultCaptureModeState.Ready(selected.value),
+                        { selected.value = it },
+                    )
                 }
             }
             for ((label, mode) in listOf(
@@ -102,7 +105,11 @@ class DefaultCaptureModeSettingsTest {
                 "Audio" to EntryStartMode.AUDIO,
                 "Gallery" to EntryStartMode.GALLERY,
             )) {
-                assertEquals(1, onAllNodesWithText(label).fetchSemanticsNodes().size, "Only one preference row for $label")
+                assertEquals(
+                    1,
+                    onAllNodesWithText(label).fetchSemanticsNodes().size,
+                    "Only one preference row for $label",
+                )
                 onNodeWithText(label).assertIsDisplayed().performClick().assertIsSelected()
                 assertEquals(mode, selected.value)
             }
@@ -113,7 +120,10 @@ class DefaultCaptureModeSettingsTest {
         runDesktopComposeUiTest(width = 411, height = 1600) {
             val state = mutableStateOf(DefaultCaptureModeState.Ready(EntryStartMode.TEXT, saveFailed = true))
             setContent {
-                CompositionLocalProvider(LocalDensity provides Density(1f, 2f), LocalLayoutDirection provides LayoutDirection.Rtl) {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(1f, 2f),
+                    LocalLayoutDirection provides LayoutDirection.Rtl,
+                ) {
                     LogDateTheme(dynamicColor = false, darkTheme = true) {
                         Column { DefaultCaptureModeSettingsSection(state.value, {}) }
                     }
@@ -131,7 +141,8 @@ private fun saveSettingsPreview(
     root: SemanticsNodeInteraction,
     name: String,
 ) {
-    val output = File(System.getenv("DISK_JANITOR_ARTIFACT_ROOT") ?: "build/reports", "settings-capture-mode").apply { mkdirs() }
+    val output =
+        File(System.getenv("DISK_JANITOR_ARTIFACT_ROOT") ?: "build/reports", "settings-capture-mode").apply { mkdirs() }
     root.captureToImage().asSkiaBitmap().use { bitmap ->
         Image.makeFromBitmap(bitmap).use { image ->
             checkNotNull(image.encodeToData()).use { data -> File(output, "$name.png").writeBytes(data.bytes) }

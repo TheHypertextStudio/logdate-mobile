@@ -21,7 +21,11 @@ class WatchRemovalRecovery(
 ) {
     suspend fun restore() {
         val state = lock.state()
-        if (state == "wiping" || state?.startsWith("wiping:") == true || state?.startsWith("wiping-revoked:") == true) schedule()
+        if (state == "wiping" || state?.startsWith("wiping:") == true ||
+            state?.startsWith("wiping-revoked:") == true
+        ) {
+            schedule()
+        }
     }
 
     suspend fun finish(): Boolean {

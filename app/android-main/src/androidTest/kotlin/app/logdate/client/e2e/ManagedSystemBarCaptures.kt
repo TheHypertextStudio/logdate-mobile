@@ -29,7 +29,10 @@ internal class ManagedSystemBarCaptures(
     fun captureGestureAndThreeButtonBars() {
         var gestureBottom = 0
         for (navigation in listOf("gestural", "threebutton")) {
-            device.executeShellCommand("cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.$navigation")
+            device
+                .executeShellCommand(
+                    "cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.$navigation",
+                )
             var bottom = 0
             var top = 0
             var samples = 0
@@ -52,10 +55,22 @@ internal class ManagedSystemBarCaptures(
                         top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
                     }
                     // This API34 fixture does not expose the non-clickable gesture handle in its accessibility windows.
-                    val resources = if (navigation == "threebutton") listOf("back", "home", "recent_apps") else emptyList()
-                    val controls = resources.mapNotNull { device.findObject(By.res("com.android.systemui", it))?.visibleBounds }
+                    val resources =
+                        if (navigation ==
+                            "threebutton"
+                        ) {
+                            listOf("back", "home", "recent_apps")
+                        } else {
+                            emptyList()
+                        }
+                    val controls =
+                        resources.mapNotNull { device.findObject(By.res("com.android.systemui", it))?.visibleBounds }
                     val correctInsets = if (navigation == "threebutton") bottom > gestureBottom else bottom > 0
-                    if (!correctInsets || controls.size != resources.size || controls.any { it.isEmpty }) return@waitUntil false
+                    if (!correctInsets || controls.size != resources.size ||
+                        controls.any { it.isEmpty }
+                    ) {
+                        return@waitUntil false
+                    }
                     check(device.takeScreenshot(screenshot))
                     val bitmap = checkNotNull(BitmapFactory.decodeFile(screenshot.absolutePath))
                     try {
@@ -87,7 +102,8 @@ internal class ManagedSystemBarCaptures(
                 if (navigation == "gestural") gestureBottom = bottom
             } finally {
                 device.dumpWindowHierarchy(File(output, "$navigation-system-ui.xml"))
-                File(output, "$navigation-capture-readiness.txt").writeText("samples=$samples top=$top bottom=$bottom\n")
+                File(output, "$navigation-capture-readiness.txt")
+                    .writeText("samples=$samples top=$top bottom=$bottom\n")
             }
         }
     }
@@ -102,7 +118,8 @@ internal class ManagedSystemBarCaptures(
         val ink =
             BooleanArray(regionWidth * bottomInset) { index ->
                 colorDifference(
-                    bitmap.getPixel(regionLeft + index % regionWidth, bitmap.height - bottomInset + index / regionWidth),
+                    bitmap
+                        .getPixel(regionLeft + index % regionWidth, bitmap.height - bottomInset + index / regionWidth),
                     background,
                 ) > 48
             }

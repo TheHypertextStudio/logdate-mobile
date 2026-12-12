@@ -22,7 +22,11 @@ internal class PostgreSQLIdentityAdoptionBrowserCancellation(
         verifier: String,
         now: Instant,
     ): IdentityAdoptionOutcome<IdentityAdoptionBrowserCancellation> {
-        if (!attemptId.matches(Regex("[A-Za-z0-9_-]{43}")) || !verifier.matches(Regex("[A-Za-z0-9._~-]{43,128}"))) return refused()
+        if (!attemptId.matches(Regex("[A-Za-z0-9_-]{43}")) ||
+            !verifier.matches(Regex("[A-Za-z0-9._~-]{43,128}"))
+        ) {
+            return refused()
+        }
         val attemptKey = identityAdoptionBrowserHash(attemptId)
         val challenge =
             Base64.getUrlEncoder().withoutPadding().encodeToString(
@@ -36,7 +40,9 @@ internal class PostgreSQLIdentityAdoptionBrowserCancellation(
                     it.setObject(1, binding.accountId.toJavaUUID())
                     it.executeQuery().use { rows -> rows.next() }
                 }
-            if (!account || !identityAdoptionSourceEligible(binding.accountId, binding.sourceDid, binding.sourceEpoch)) {
+            if (!account ||
+                !identityAdoptionSourceEligible(binding.accountId, binding.sourceDid, binding.sourceEpoch)
+            ) {
                 return@blueskyTransaction IdentityAdoptionOutcome.Refused(IdentityAdoptionRefusal.SOURCE_INELIGIBLE)
             }
             val saved = browser(binding, attemptKey, proofHash) ?: return@blueskyTransaction refused()

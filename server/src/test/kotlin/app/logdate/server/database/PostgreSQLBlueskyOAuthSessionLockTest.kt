@@ -28,7 +28,8 @@ class PostgreSQLBlueskyOAuthSessionLockTest {
         withBlueskyOAuthDatabase { source ->
             localTestPostgresDataSource(source.jdbcUrl).use { lockSource ->
                 lockSource.maximumPoolSize = 2
-                val locks = listOf(PostgreSQLBlueskyOAuthSessionLock(lockSource), PostgreSQLBlueskyOAuthSessionLock(lockSource))
+                val locks =
+                    listOf(PostgreSQLBlueskyOAuthSessionLock(lockSource), PostgreSQLBlueskyOAuthSessionLock(lockSource))
                 val sessions = PostgreSQLBlueskyOAuthSessionStore(source, AtRestKeyCipher("fixture-lock-test-key"))
                 sessions.save(session())
                 val active = AtomicInteger()
@@ -42,7 +43,11 @@ class PostgreSQLBlueskyOAuthSessionLockTest {
                                     try {
                                         val previous = requireNotNull(sessions.get(DID))
                                         delay(25)
-                                        sessions.save(previous.copy(accessToken = (previous.accessToken.toInt() + 1).toString()))
+                                        sessions
+                                            .save(
+                                                previous
+                                                    .copy(accessToken = (previous.accessToken.toInt() + 1).toString()),
+                                            )
                                     } finally {
                                         active.decrementAndGet()
                                     }

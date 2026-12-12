@@ -31,13 +31,18 @@ internal fun Route.atprotoAppPasswordRoutes(
         get("", { hidden = true }) {
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")
             val account = resolveIdentityApiAccount(call, accounts, tokens) ?: return@get
-            call.respond(AppPasswordList(store.list(account.id).map { AppPasswordSummary(it.id, it.name, it.createdAt) }))
+            call
+                .respond(
+                    AppPasswordList(store.list(account.id).map { AppPasswordSummary(it.id, it.name, it.createdAt) }),
+                )
         }
         post("/review", { hidden = true }) {
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")
             val account = resolveIdentityApiAccount(call, accounts, tokens) ?: return@post
             val did =
-                account.did?.takeIf { it == account.publicIdentityDid && account.isActive && account.moderation == null }
+                account.did?.takeIf {
+                    it == account.publicIdentityDid && account.isActive && account.moderation == null
+                }
                     ?: return@post call.appPasswordUnavailable()
             val name =
                 call.receive<AppPasswordReviewInput>().name.validAppPasswordName()
@@ -50,7 +55,9 @@ internal fun Route.atprotoAppPasswordRoutes(
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")
             val account = resolveIdentityApiAccount(call, accounts, tokens) ?: return@post
             val did =
-                account.did?.takeIf { it == account.publicIdentityDid && account.isActive && account.moderation == null }
+                account.did?.takeIf {
+                    it == account.publicIdentityDid && account.isActive && account.moderation == null
+                }
                     ?: return@post call.appPasswordUnavailable()
             val input = call.receive<AppPasswordCreateInput>()
             val name = input.name.validAppPasswordName() ?: return@post call.appPasswordUnavailable()
@@ -84,7 +91,11 @@ internal fun appPasswordBinding(
 }
 
 private suspend fun ApplicationCall.appPasswordUnavailable() =
-    respondIdentityApiError(HttpStatusCode.Conflict, "APP_PASSWORD_UNAVAILABLE", "This app password couldn’t be created.")
+    respondIdentityApiError(
+        HttpStatusCode.Conflict,
+        "APP_PASSWORD_UNAVAILABLE",
+        "This app password couldn’t be created.",
+    )
 
 @Serializable
 private data class AppPasswordReviewInput(

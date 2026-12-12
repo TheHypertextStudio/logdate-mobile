@@ -55,8 +55,14 @@ class ArchivePickerCancellationE2ETest {
                 fixture.model.selectFile()
                 fixture.registry.deliver(Activity.RESULT_OK, Uri.parse("content://synthetic.archive/blocked.zip"))
             }
-            assertTrue(fixture.resolver.entered.await(3, TimeUnit.SECONDS), "The actual launcher must reach the provider boundary")
-            assertFalse(fixture.resolver.calledOnMain.get(), "Provider access must not block ActivityResult delivery on Main")
+            assertTrue(
+                fixture.resolver.entered.await(3, TimeUnit.SECONDS),
+                "The actual launcher must reach the provider boundary",
+            )
+            assertFalse(
+                fixture.resolver.calledOnMain.get(),
+                "Provider access must not block ActivityResult delivery on Main",
+            )
             main { fixture.model.cancelRestore() }
             fixture.resolver.release.countDown()
             assertTrue(fixture.resolver.returned.await(3, TimeUnit.SECONDS))
@@ -118,7 +124,10 @@ class ArchivePickerCancellationE2ETest {
             main {
                 val picker =
                     registry.register("archive-restore", ActivityResultContracts.StartActivityForResult()) { result ->
-                        launcher.onRestoreSourceSelected(if (result.resultCode == Activity.RESULT_OK) result.data?.data else null)
+                        launcher
+                            .onRestoreSourceSelected(
+                                if (result.resultCode == Activity.RESULT_OK) result.data?.data else null,
+                            )
                     }
                 launcher.setupActivityResultLauncher(picker)
                 model = UserDataRestoreViewModel(launcher, PreviewArchiveUseCase())

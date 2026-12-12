@@ -20,7 +20,10 @@ class JournalDraftRecoveryIntentTest {
             repository.saveDraft(draft)
             metadata.enqueuePending(draft.id.toString(), EntityType.DRAFT, PendingOperation.DELETE)
             JournalDraftPersistence(repository, metadata, { it }, {}).ensureRecoveryQueued(draft.id, null)
-            assertEquals(listOf(PendingOperation.DELETE), metadata.getPendingUploads(EntityType.DRAFT).map { it.operation })
+            assertEquals(
+                listOf(PendingOperation.DELETE),
+                metadata.getPendingUploads(EntityType.DRAFT).map { it.operation },
+            )
         }
 
     @Test
@@ -50,7 +53,10 @@ class JournalDraftRecoveryIntentTest {
             assertEquals(emptyList(), metadata.getPendingUploads(EntityType.DRAFT))
             kotlin.test.assertTrue(persistence.compareAndSet(imported.id, null, imported, null))
             assertEquals(imported, repository.getDraft(imported.id))
-            assertEquals(listOf(imported.id.toString()), metadata.getPendingUploads(EntityType.DRAFT).map { it.entityId })
+            assertEquals(
+                listOf(imported.id.toString()),
+                metadata.getPendingUploads(EntityType.DRAFT).map { it.entityId },
+            )
             persistence.ensureRecoveryQueued(imported.id, null)
             assertEquals(1, metadata.getPendingUploads(EntityType.DRAFT).size)
         }

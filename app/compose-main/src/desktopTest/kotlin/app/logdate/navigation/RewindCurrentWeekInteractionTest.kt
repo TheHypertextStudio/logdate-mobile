@@ -71,7 +71,8 @@ class RewindCurrentWeekInteractionTest {
             onNodeWithText("Play Rewind").assertIsDisplayed()
             assertEquals(1, updates)
             runOnUiThread { state.value = state.value.copy(isRefreshing = false, refreshFailed = true) }
-            onNodeWithText("Couldn't include the latest memories. Your saved Rewind is still available.").assertIsDisplayed()
+            onNodeWithText("Couldn't include the latest memories. Your saved Rewind is still available.")
+                .assertIsDisplayed()
             onNodeWithText("Play Rewind").assertIsDisplayed()
             onNodeWithText("Play Rewind").performClick()
             assertEquals(state.value.mostRecentRewind.rewindId, opened)
@@ -118,14 +119,19 @@ class RewindCurrentWeekInteractionTest {
                                             startDate = LocalDate(2026, 10, 19),
                                             endDate = LocalDate(2026, 10, 25),
                                             message = "",
-                                            memories = listOf(RewindSceneMemory.Writing("We spent Saturday on the trail.")),
+                                            memories =
+                                                listOf(
+                                                    RewindSceneMemory.Writing("We spent Saturday on the trail."),
+                                                ),
                                         ),
                                     ),
                             ),
                             onOpenRewind = { opened = it },
                             selectedPeriod = RewindOverviewPeriod.ThisWeek,
                             onSelectPeriod = {},
-                            modifier = Modifier.size(if (narrow.value) 411.dp else 1280.dp, if (narrow.value) 891.dp else 800.dp),
+                            modifier =
+                                Modifier
+                                    .size(if (narrow.value) 411.dp else 1280.dp, if (narrow.value) 891.dp else 800.dp),
                         )
                     }
                 }
@@ -194,8 +200,10 @@ class RewindCurrentWeekInteractionTest {
                                             highlightedQuote = "I took the long way home and stopped by the park.",
                                             memories =
                                                 listOf(
-                                                    RewindSceneMemory.Writing("I took the long way home and stopped by the park."),
-                                                    RewindSceneMemory.Writing("A slower start. The walk was worth keeping."),
+                                                    RewindSceneMemory
+                                                        .Writing("I took the long way home and stopped by the park."),
+                                                    RewindSceneMemory
+                                                        .Writing("A slower start. The walk was worth keeping."),
                                                 ),
                                         ),
                                 )
@@ -246,12 +254,17 @@ class RewindCurrentWeekInteractionTest {
                     memories =
                         listOf(
                             RewindSceneMemory.Visual(
-                                File("../android-main/src/debug/res/drawable/workspace_sample_photo.jpg").toURI().toString(),
+                                File("../android-main/src/debug/res/drawable/workspace_sample_photo.jpg")
+                                    .toURI()
+                                    .toString(),
                             ),
                             RewindSceneMemory.Writing("I took the long way home and stopped by the park."),
                             RewindSceneMemory.Recording(42000, "A few thoughts from the walk home."),
                         ),
-                    heroImageUri = File("../android-main/src/debug/res/drawable/workspace_sample_photo.jpg").toURI().toString(),
+                    heroImageUri =
+                        File("../android-main/src/debug/res/drawable/workspace_sample_photo.jpg")
+                            .toURI()
+                            .toString(),
                 ),
         )
 }

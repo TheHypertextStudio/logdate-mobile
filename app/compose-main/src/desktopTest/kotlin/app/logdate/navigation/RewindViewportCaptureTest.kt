@@ -74,7 +74,8 @@ class RewindViewportCaptureTest {
 
     @Test fun landscapeTabletReadingWidth() = capture("tablet-landscape-reading", 1280, 800, reading = true)
 
-    @Test fun shortWindowLongCaptionKeepsContrastAtSceneEdges() = capture("short-window-long-caption", 411, 480, scrollToEnd = true)
+    @Test fun shortWindowLongCaptionKeepsContrastAtSceneEdges() =
+        capture("short-window-long-caption", 411, 480, scrollToEnd = true)
 
     @Test fun normalMobileAudioWidth() = capture("normal-mobile-audio", 411, 891, reading = true, audio = true)
 
@@ -82,7 +83,8 @@ class RewindViewportCaptureTest {
 
     @Test fun landscapeTabletAudioWidth() = capture("tablet-landscape-audio", 1280, 800, reading = true, audio = true)
 
-    @Test fun tallVideoMemoryFitsBelowChrome() = capture("portrait-video-memory", 411, 891, scrollToEnd = true, portraitVideo = true)
+    @Test fun tallVideoMemoryFitsBelowChrome() =
+        capture("portrait-video-memory", 411, 891, scrollToEnd = true, portraitVideo = true)
 
     @Test fun tabletTallVideoMemoryFitsBelowChrome() =
         capture("tablet-portrait-video-memory", 1280, 800, scrollToEnd = true, portraitVideo = true)
@@ -119,7 +121,10 @@ class RewindViewportCaptureTest {
 
             fun assertClippedCorner() {
                 val pixels = onRoot().captureToImage().toPixelMap()
-                assertEquals(Color.Black.toArgb(), pixels[initialBounds.left.toInt() + 1, initialBounds.top.toInt() + 1].toArgb())
+                assertEquals(
+                    Color.Black.toArgb(),
+                    pixels[initialBounds.left.toInt() + 1, initialBounds.top.toInt() + 1].toArgb(),
+                )
             }
             assertClippedCorner()
             for (next in listOf(RewindMemoryLoadState.Ready, RewindMemoryLoadState.Unavailable)) {
@@ -158,7 +163,11 @@ class RewindViewportCaptureTest {
                 pixels[x + 3, y].toArgb(),
                 "Clip the decoded bitmap with the uncaptioned memory's 24dp shape",
             )
-            assertEquals(Color.White.toArgb(), pixels[x + 30, y].toArgb(), "The bitmap must still reach the flat part of the lower edge")
+            assertEquals(
+                Color.White.toArgb(),
+                pixels[x + 30, y].toArgb(),
+                "The bitmap must still reach the flat part of the lower edge",
+            )
         }
 
     @Test fun delayedPortraitKeepsTheActualFrameStable() =
@@ -178,7 +187,12 @@ class RewindViewportCaptureTest {
                     LocalAsyncImagePreviewHandler provides handler,
                 ) {
                     LogDateTheme(dynamicColor = false) {
-                        ImageNotePanel("fixture://delayed-portrait", "A portrait memory", "Tuesday", memoryId = "delayed-portrait")
+                        ImageNotePanel(
+                            "fixture://delayed-portrait",
+                            "A portrait memory",
+                            "Tuesday",
+                            memoryId = "delayed-portrait",
+                        )
                     }
                 }
             }
@@ -206,7 +220,8 @@ class RewindViewportCaptureTest {
             )
         }
 
-    @Test fun shortPortraitKeepsCaptionReadable() = capture("short-portrait-memory", 411, 400, scrollToEnd = true, portraitVideo = true)
+    @Test fun shortPortraitKeepsCaptionReadable() =
+        capture("short-portrait-memory", 411, 400, scrollToEnd = true, portraitVideo = true)
 
     @Test fun firstEntryKeepsBackgroundAtSceneEdges() =
         runDesktopComposeUiTest(width = 411, height = 891) {
@@ -302,7 +317,9 @@ class RewindViewportCaptureTest {
                                         "## A quiet walk\n\nRoom to **remember** the afternoon." +
                                             if (scrollToEnd) {
                                                 "\n\n" +
-                                                    (1..20).joinToString("\n\n") { "Remembering moment $it on the walk home." } +
+                                                    (1..20).joinToString("\n\n") {
+                                                        "Remembering moment $it on the walk home."
+                                                    } +
                                                     "\n\nLast detail"
                                             } else {
                                                 ""
@@ -332,10 +349,14 @@ class RewindViewportCaptureTest {
                 "The whole memory must stay inside its scene: memory=$memory scene=$scene",
             )
             assertTrue(
-                memory.left > scene.left && memory.right < scene.right && memory.top > scene.top && memory.bottom < scene.bottom,
+                memory.left > scene.left && memory.right < scene.right && memory.top > scene.top &&
+                    memory.bottom < scene.bottom,
                 "Visible scene background must surround the whole memory",
             )
-            assertTrue(kotlin.math.abs(memory.center.x - scene.center.x) <= 1f, "Center the whole memory, not only its text")
+            assertTrue(
+                kotlin.math.abs(memory.center.x - scene.center.x) <= 1f,
+                "Center the whole memory, not only its text",
+            )
         }
         assertEquals(minOf(width, 1200).toFloat(), scene.width)
         assertEquals(height.toFloat(), scene.height)
@@ -345,16 +366,28 @@ class RewindViewportCaptureTest {
             assertTrue(toggle.top >= transcript.bottom, "Transcript actions must not overlap its text")
         }
         val readable = onAllNodes(hasScrollAction()).fetchSemanticsNodes().maxBy { it.boundsInRoot.width }.boundsInRoot
-        assertTrue(readable.width <= if (reading) 600f else 760f, "Memory content needs its own Apple-aligned maximum: $readable")
-        assertTrue(kotlin.math.abs(readable.center.x - scene.center.x) <= 1f, "Memory content must be centered inside its scene")
+        assertTrue(
+            readable.width <= if (reading) 600f else 760f,
+            "Memory content needs its own Apple-aligned maximum: $readable",
+        )
+        assertTrue(
+            kotlin.math.abs(readable.center.x - scene.center.x) <= 1f,
+            "Memory content must be centered inside its scene",
+        )
         if (!reading) {
             val media =
                 onNode(
                     hasContentDescription(if (portraitVideo) "Tuesday" else "A quiet walk", substring = true),
                 ).fetchSemanticsNode().boundsInRoot
-            assertTrue(media.width <= 760f, "Media memory must keep its own maximum, independently from the scene: $media")
+            assertTrue(
+                media.width <= 760f,
+                "Media memory must keep its own maximum, independently from the scene: $media",
+            )
             val date = onNodeWithText("Tuesday").fetchSemanticsNode().boundsInRoot
-            assertTrue(date.bottom <= media.top, "Media must fit below metadata without overdraw: date=$date media=$media")
+            assertTrue(
+                date.bottom <= media.top,
+                "Media must fit below metadata without overdraw: date=$date media=$media",
+            )
             if (portraitVideo) {
                 val videoLabel = onNodeWithText("Video still").fetchSemanticsNode().boundsInRoot
                 val close = onNode(hasContentDescription("Close rewind")).fetchSemanticsNode().boundsInRoot
@@ -372,7 +405,11 @@ class RewindViewportCaptureTest {
             x: Int,
             y: Int,
         ) = pixels[memoryShape.left.toInt() + x, memoryShape.top.toInt() + y].toArgb()
-        assertEquals(Color.Black.toArgb(), framePixel(1, 1), "Clip the background and content at the complete memory's corner")
+        assertEquals(
+            Color.Black.toArgb(),
+            framePixel(1, 1),
+            "Clip the background and content at the complete memory's corner",
+        )
         assertEquals(
             if (reading) Color.Black.toArgb() else Color(0xFF1A1A1A).toArgb(),
             framePixel(3, 3),
@@ -384,8 +421,12 @@ class RewindViewportCaptureTest {
             pixels[edgeX, height / 2].toArgb(),
             "The scene backdrop must surround the whole bounded memory surface",
         )
-        val linkContrast = (darkColorScheme().primary.luminance() + 0.05f) / (pixels[edgeX, height - 2].luminance() + 0.05f)
-        assertTrue(linkContrast >= 4.5f, "Shared Markdown links need 4.5:1 contrast against the image caption: $linkContrast")
+        val linkContrast =
+            (darkColorScheme().primary.luminance() + 0.05f) / (pixels[edgeX, height - 2].luminance() + 0.05f)
+        assertTrue(
+            linkContrast >= 4.5f,
+            "Shared Markdown links need 4.5:1 contrast against the image caption: $linkContrast",
+        )
         for (y in height / 2 + 1 until height) {
             assertTrue(
                 kotlin.math.abs(pixels[edgeX, y].red - pixels[edgeX, y - 1].red) < 0.04f,

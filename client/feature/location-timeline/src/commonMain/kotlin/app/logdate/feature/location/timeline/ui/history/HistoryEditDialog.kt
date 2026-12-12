@@ -88,8 +88,14 @@ internal fun HistoryEditDialog(
     var arrivalDate by remember(item?.id) { mutableStateOf(initialStart.date) }
     var departureDate by remember(item?.id) { mutableStateOf(initialEnd.date) }
     val is24Hour = currentHourCycle() == HourCycle.TwentyFourHour
-    val startTimePicker = rememberTimePickerState(initialHour = initialStart.hour, initialMinute = initialStart.minute, is24Hour = is24Hour)
-    val endTimePicker = rememberTimePickerState(initialHour = initialEnd.hour, initialMinute = initialEnd.minute, is24Hour = is24Hour)
+    val startTimePicker =
+        rememberTimePickerState(
+            initialHour = initialStart.hour,
+            initialMinute = initialStart.minute,
+            is24Hour = is24Hour,
+        )
+    val endTimePicker =
+        rememberTimePickerState(initialHour = initialEnd.hour, initialMinute = initialEnd.minute, is24Hour = is24Hour)
     var useTimeInput by remember { mutableStateOf(false) }
     var place by remember(item?.id) { mutableStateOf(visit?.place) }
     var showMapPicker by remember(item?.id) { mutableStateOf(places.isEmpty() || action == HistoryEditAction.AddVisit) }
@@ -160,7 +166,12 @@ internal fun HistoryEditDialog(
                 }
             }
 
-            Presence(value = action.takeIf { it == HistoryEditAction.ChangeTime || it == HistoryEditAction.AddVisit }) { timeAction ->
+            Presence(
+                value =
+                    action.takeIf {
+                        it == HistoryEditAction.ChangeTime || it == HistoryEditAction.AddVisit
+                    },
+            ) { timeAction ->
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                     HistoryTimeEditSection(
                         timeAction,
@@ -199,7 +210,11 @@ internal fun HistoryEditDialog(
                             place = selected
                             name = selected.name
                             selectedCategory = selected.category ?: selectedCategory
-                            if (selected.radiusMeters > 0.0) radiusMeters = selected.radiusMeters.toFloat().coerceIn(30f, 500f)
+                            if (selected.radiusMeters >
+                                0.0
+                            ) {
+                                radiusMeters = selected.radiusMeters.toFloat().coerceIn(30f, 500f)
+                            }
                             showMapPicker = false
                         },
                         filteredSaved = filteredSaved,
@@ -215,11 +230,18 @@ internal fun HistoryEditDialog(
             }
 
             Presence(value = errorRes) { error ->
-                Text(stringResource(error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(error),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
 
             Presence(visible = action != HistoryEditAction.ChangeActivity) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.End)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.End),
+                ) {
                     TextButton(onClick = onDismiss) { Text(stringResource(Res.string.history_cancel)) }
                     Button(onClick = {
                         if (action == HistoryEditAction.ChangePlace) {
@@ -248,8 +270,12 @@ internal fun HistoryEditDialog(
                             }
                             onDismiss()
                         } else {
-                            val first = LocalDateTime(arrivalDate, LocalTime(startTimePicker.hour, startTimePicker.minute)).toInstant(zone)
-                            val last = LocalDateTime(departureDate, LocalTime(endTimePicker.hour, endTimePicker.minute)).toInstant(zone)
+                            val first =
+                                LocalDateTime(arrivalDate, LocalTime(startTimePicker.hour, startTimePicker.minute))
+                                    .toInstant(zone)
+                            val last =
+                                LocalDateTime(departureDate, LocalTime(endTimePicker.hour, endTimePicker.minute))
+                                    .toInstant(zone)
                             if (last < first) {
                                 errorRes = Res.string.history_error_departure_order
                                 return@Button

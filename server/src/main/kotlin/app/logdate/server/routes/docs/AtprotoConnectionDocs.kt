@@ -28,8 +28,10 @@ import io.ktor.http.HttpStatusCode
 internal object AtprotoConnectionDocs {
     private val decision = "A".repeat(43)
     private val challenge = "B".repeat(43)
-    private val connected = AtprotoConnectionSnapshot(AtprotoConnectionState.CONNECTED, 1, "2026-10-26T00:00:00Z", true, true)
-    private val options = PasskeyAuthenticationOptions(challenge = challenge, rpId = "logdate.app", allowCredentials = listOf("AQ"))
+    private val connected =
+        AtprotoConnectionSnapshot(AtprotoConnectionState.CONNECTED, 1, "2026-10-26T00:00:00Z", true, true)
+    private val options =
+        PasskeyAuthenticationOptions(challenge = challenge, rpId = "logdate.app", allowCredentials = listOf("AQ"))
     private val credential =
         PasskeyAssertionResponse(
             "AQ",
@@ -64,7 +66,10 @@ internal object AtprotoConnectionDocs {
         )
         request { jsonBody(AtprotoReconnectStartRequest(challenge), "The originating app's S256 challenge.") }
         response {
-            ok("Open the pinned provider authorization URL.", BlueskyStartResponse(decision, "https://auth.example.com/authorize"))
+            ok(
+                "Open the pinned provider authorization URL.",
+                BlueskyStartResponse(decision, "https://auth.example.com/authorize"),
+            )
             failures()
         }
     }
@@ -76,7 +81,12 @@ internal object AtprotoConnectionDocs {
             "Finish account reconnection",
             "Consumes only an account and DID-bound reconnect proof. Returns actual authorization status without issuing a LogDate session or journal keys.",
         )
-        request { jsonBody(AtprotoReconnectCompleteRequest(decision, "v".repeat(64)), "The browser return and originating app verifier.") }
+        request {
+            jsonBody(
+                AtprotoReconnectCompleteRequest(decision, "v".repeat(64)),
+                "The browser return and originating app verifier.",
+            )
+        }
         response {
             ok("Current connection evidence after the callback.", connected)
             failures()
@@ -116,7 +126,12 @@ internal object AtprotoConnectionDocs {
             "Confirms a fresh action passkey and ends only the observed grant. A completed receipt can be retried for 24 hours without " +
                 "revoking a newer grant. Local completion is independent of remote confirmation. Journals and the LogDate session remain available.",
         )
-        request { jsonBody(AtprotoDisconnectRequest(decision, challenge, credential), "The decision and its platform passkey assertion.") }
+        request {
+            jsonBody(
+                AtprotoDisconnectRequest(decision, challenge, credential),
+                "The decision and its platform passkey assertion.",
+            )
+        }
         response {
             ok(
                 "The original completion receipt alongside current connection state.",
@@ -145,7 +160,11 @@ internal object AtprotoConnectionDocs {
         )
         apiError(
             HttpStatusCode.Forbidden,
-            ErrorCase("DEVICE_SCOPE_DENIED", "Sync-only devices cannot manage this connection.", "A linked device cannot do this"),
+            ErrorCase(
+                "DEVICE_SCOPE_DENIED",
+                "Sync-only devices cannot manage this connection.",
+                "A linked device cannot do this",
+            ),
             ErrorCase(
                 "CONNECTION_PROOF_INVALID",
                 "The assertion is not a valid proof for this action.",
@@ -170,7 +189,10 @@ internal object AtprotoConnectionDocs {
                 "Keep a usable sign-in method before disconnecting",
             ),
         )
-        apiError(HttpStatusCode.PayloadTooLarge, ErrorCase("INVALID_REQUEST", "JSON exceeds 64 KiB.", "Request body is too large"))
+        apiError(
+            HttpStatusCode.PayloadTooLarge,
+            ErrorCase("INVALID_REQUEST", "JSON exceeds 64 KiB.", "Request body is too large"),
+        )
         code(HttpStatusCode.TooManyRequests) {
             description = "RATE_LIMIT_EXCEEDED: more than ten requests per account and operation in one minute."
             header<Int>("Retry-After") { description = "Seconds before another attempt." }

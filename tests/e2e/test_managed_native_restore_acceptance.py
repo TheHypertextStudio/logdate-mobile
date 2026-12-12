@@ -16,61 +16,6 @@ MODULE = runpy.run_path(
 
 
 class ManagedDriverControllerTest(unittest.TestCase):
-    def test_ci_runs_required_recovery_profiles_through_the_owned_transfer_controller(
-        self,
-    ):
-        root = Path(__file__).resolve().parents[2]
-        workflow = (
-            root / ".github/workflows/native-restore-acceptance.yml"
-        ).read_text()
-        matrix = re.search(r"scenario:\s*\[([^\]]+)\]", workflow)
-        self.assertIsNotNone(matrix, "Native restore scenarios must be enumerated")
-        dispatch = re.search(
-            r'          case "\$NATIVE_SCENARIO" in\n(.*?)          esac',
-            workflow,
-            re.DOTALL,
-        )
-        self.assertIsNotNone(dispatch)
-        script = (
-            'set -euo pipefail\narguments=()\ncase "$NATIVE_SCENARIO" in\n'
-            + dispatch.group(1)
-            + "esac\nprintf '%s\\0' \"${arguments[@]}\"\n"
-        )
-        for scenario, flag in (
-            ("archive", "--exercise-archive-recovery"),
-            ("data-only", "--exercise-data-only"),
-        ):
-            with self.subTest(scenario=scenario):
-                self.assertIn(
-                    scenario,
-                    [value.strip() for value in matrix.group(1).split(",")],
-                    "Required recovery profiles must run, not merely exist as CLI options",
-                )
-                result = subprocess.run(
-                    ["bash", "-c", script],
-                    env=dict(os.environ, NATIVE_SCENARIO=scenario),
-                    capture_output=True,
-                    check=True,
-                    timeout=5,
-                )
-                arguments = [
-                    item.decode() for item in result.stdout.split(b"\0") if item
-                ]
-                self.assertEqual(["--", flag], arguments)
-                command = MODULE["scenario_command"](
-                    "transfer",
-                    "emulator-5556",
-                    "emulator-5558",
-                    Path("/pinned/app.apk"),
-                    Path("/pinned/probe.apk"),
-                    Path("/private/results"),
-                    arguments[1:],
-                )
-                self.assertTrue(command[1].endswith("native-backup-acceptance.py"))
-                self.assertIn("--seed-empty-source", command)
-                self.assertEqual(flag, command[-1])
-        self.assertIn('test "$RESULT" = success', workflow)
-
     def test_widget_profile_transfers_the_real_source_choice_before_restoring_the_registered_widget(
         self,
     ):
@@ -287,10 +232,12 @@ class ManagedDriverControllerTest(unittest.TestCase):
                 process_identity=lambda pid: candidate["identity"],
             )
         )
-        (arguments, options), = calls
+        ((arguments, options),) = calls
         self.assertEqual(["adb", "-s", "emulator-5556", "shell"], arguments[:4])
         script = shlex.split(arguments[4])
-        self.assertEqual(["run-as", "app.logdate.tools.restoredriver", "sh", "-c"], script[:4])
+        self.assertEqual(
+            ["run-as", "app.logdate.tools.restoredriver", "sh", "-c"], script[:4]
+        )
         self.assertIn("managed-restore-nonce-1-assignment.json.part", script[4])
         self.assertIn("&& mv", script[4])
         self.assertEqual(

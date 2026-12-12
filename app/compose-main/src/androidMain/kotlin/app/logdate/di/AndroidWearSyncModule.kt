@@ -146,7 +146,12 @@ internal val androidWearSyncModule: Module =
         }
 
         single<CoroutineDispatcher>(watchConnectionIoDispatcherQualifier) { Dispatchers.IO }
-        single { WatchPresenceRegistration(androidContext(), get<FeatureFlagStore>().observe(FeatureFlag.WATCH_EXPERIENCE_V2)) }
+        single {
+            WatchPresenceRegistration(
+                androidContext(),
+                get<FeatureFlagStore>().observe(FeatureFlag.WATCH_EXPERIENCE_V2),
+            )
+        }
         single {
             app.logdate.client.watch
                 .WatchAssociationBindings(get())
@@ -180,7 +185,10 @@ internal val androidWearSyncModule: Module =
         }
         single<WatchSetupCoordinator> {
             val peers = get<PhoneDeliveryPeers>()
-            DefaultWatchSetupCoordinator(get(), verifiedReady = { state -> state.nodeId?.let { peers.current(it) } != null })
+            DefaultWatchSetupCoordinator(
+                get(),
+                verifiedReady = { state -> state.nodeId?.let { peers.current(it) } != null },
+            )
         }
 
         // Watch connection manager for Wear OS settings

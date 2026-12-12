@@ -45,7 +45,10 @@ internal fun scheduleWidgetLifecycle(
         val payload = retainedEvent?.let { Json.encodeToString(it) }
         val work =
             if (Build.VERSION.SDK_INT >= 34) {
-                JobWorkItem.Builder().setExtras(PersistableBundle().apply { payload?.let { putString("event", it) } }).build()
+                JobWorkItem
+                    .Builder()
+                    .setExtras(PersistableBundle().apply { payload?.let { putString("event", it) } })
+                    .build()
             } else {
                 JobWorkItem(Intent().apply { payload?.let { putExtra("event", it) } })
             }
@@ -99,7 +102,9 @@ class WidgetLifecycleJobService : JobService() {
                     }
                     runWidgetLifecycleQueue(
                         prepare = {
-                            check(GlobalContext.getOrNull() != null) { "The restricted restore process cannot run widget services" }
+                            check(GlobalContext.getOrNull() != null) {
+                                "The restricted restore process cannot run widget services"
+                            }
                             check(PostRestoreDetector(this@WidgetLifecycleJobService).isNativeRestoreDeliveryComplete())
                             reconcileInbox()
                         },
@@ -173,7 +178,10 @@ class WidgetLifecycleJobService : JobService() {
                                         if (resultCode == Activity.RESULT_OK && resultData == event.id) {
                                             completion.resume(Unit)
                                         } else {
-                                            completion.resumeWithException(IOException("The widget runtime did not acknowledge delivery"))
+                                            completion
+                                                .resumeWithException(
+                                                    IOException("The widget runtime did not acknowledge delivery"),
+                                                )
                                         }
                                     }
                                 }
@@ -200,6 +208,10 @@ class WidgetLifecycleRestartReceiver : BroadcastReceiver() {
         context: Context,
         intent: Intent,
     ) {
-        if (intent.action in setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED)) resumeWidgetLifecycle(context)
+        if (intent.action in
+            setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED)
+        ) {
+            resumeWidgetLifecycle(context)
+        }
     }
 }

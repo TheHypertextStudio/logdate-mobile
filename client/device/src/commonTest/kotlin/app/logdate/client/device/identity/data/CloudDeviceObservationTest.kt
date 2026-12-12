@@ -145,7 +145,15 @@ class CloudDeviceObservationTest {
             val cache = FakeSecureStorage()
             val sessions = sessions(cache)
             var calls = 0
-            client { if (++calls == 1) respond(json) else respond("", HttpStatusCode.ServiceUnavailable) }.use { client ->
+            client {
+                if (++calls ==
+                    1
+                ) {
+                    respond(json)
+                } else {
+                    respond("", HttpStatusCode.ServiceUnavailable)
+                }
+            }.use { client ->
                 val events = mutableListOf<DeviceListObservation>()
                 val manager = manager(CloudDeviceRepository(AccountDeviceApi(client, sessions), sessions, cache))
                 backgroundScope.launch(

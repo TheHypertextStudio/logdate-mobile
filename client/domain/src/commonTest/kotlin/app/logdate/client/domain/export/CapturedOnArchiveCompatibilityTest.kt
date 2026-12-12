@@ -71,7 +71,8 @@ class CapturedOnArchiveCompatibilityTest : ArchiveExportFixture() {
         val archive = InMemoryArchiveContainer()
         useCase().export(options = ArchiveExportOptions(), container = archive).toList()
         val files = archive.paths.associateWith(archive::bytes).toMutableMap()
-        files[ArchiveLayout.NOTES.value] = editNotes(archive.text(ArchiveLayout.NOTES.value), editNote).encodeToByteArray()
+        files[ArchiveLayout.NOTES.value] =
+            editNotes(archive.text(ArchiveLayout.NOTES.value), editNote).encodeToByteArray()
         sealArchiveIntegrityFixture(files)
         val bundle = RestoreArchiveReader.readBytes(files.keys, files::get)
         val notes = RoundTripJournalNotesRepository()

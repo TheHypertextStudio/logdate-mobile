@@ -1,7 +1,7 @@
-import UIKit
 import BackgroundTasks
-import UserNotifications
 import ComposeApp
+import UIKit
+import UserNotifications
 
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     private let syncTaskIdentifier = "studio.hypertext.apps.logdate.sync.refresh"
@@ -26,7 +26,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         open url: URL,
         options: [UIApplication.OpenURLOptionsKey: Any] = [:]
     ) -> Bool {
-        return IosDeepLinksKt.HandleIosDeepLink(urlString: url.absoluteString)
+        IosDeepLinksKt.HandleIosDeepLink(urlString: url.absoluteString)
     }
 
     func application(
@@ -46,7 +46,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
-        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions)
+            -> Void
     ) {
         // Show banner + sound + list while the app is foreground; mirrors the iOS 14+ default.
         completionHandler([.banner, .list, .sound])
@@ -95,9 +96,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 
     private func registerBackgroundTasks() {
-        BGTaskScheduler.shared.register(forTaskWithIdentifier: syncTaskIdentifier, using: nil) { task in
-            self.handleAppRefresh(task: task as! BGAppRefreshTask)
-        }
+        BGTaskScheduler.shared
+            .register(forTaskWithIdentifier: syncTaskIdentifier, using: nil) { task in
+                self.handleAppRefresh(task: task as! BGAppRefreshTask)
+            }
     }
 
     private func handleAppRefresh(task: BGAppRefreshTask) {

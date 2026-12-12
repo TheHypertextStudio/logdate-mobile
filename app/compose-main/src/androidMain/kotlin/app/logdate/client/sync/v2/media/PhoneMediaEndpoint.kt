@@ -29,13 +29,17 @@ class PhoneMediaEndpoint(
         if (payload.size > 8192) return null
         return when (path) {
             WearMediaPaths.INFO -> {
-                val request = (WearJson.decode(payload, 1, PhoneMediaInfoRequest.serializer()) as? Decoded.Supported)?.value ?: return null
+                val request =
+                    (WearJson.decode(payload, 1, PhoneMediaInfoRequest.serializer()) as? Decoded.Supported)?.value
+                        ?: return null
                 if (request.schema != 1) return null
                 server.describe(node, request)?.let { WearJson.encodeToBytes(PhoneMediaDescriptor.serializer(), it) }
             }
 
             WearMediaPaths.RANGE -> {
-                val request = (WearJson.decode(payload, 1, PhoneMediaRangeRequest.serializer()) as? Decoded.Supported)?.value ?: return null
+                val request =
+                    (WearJson.decode(payload, 1, PhoneMediaRangeRequest.serializer()) as? Decoded.Supported)?.value
+                        ?: return null
                 if (request.schema != 1) return null
                 server.prepare(node, request)?.let { WearJson.encodeToBytes(PhoneMediaRangeTicket.serializer(), it) }
             }

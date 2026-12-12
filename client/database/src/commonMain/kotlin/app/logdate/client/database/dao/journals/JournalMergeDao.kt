@@ -17,13 +17,17 @@ interface JournalMergeDao {
         sourceId: Uuid,
     ): JournalMergeEntity?
 
-    @Query("SELECT * FROM journal_merges WHERE ownerId = :ownerId AND serverOrigin = :origin ORDER BY createdAt, sourceId")
+    @Query(
+        "SELECT * FROM journal_merges WHERE ownerId = :ownerId AND serverOrigin = :origin ORDER BY createdAt, sourceId",
+    )
     suspend fun all(
         ownerId: String,
         origin: String,
     ): List<JournalMergeEntity>
 
-    @Query("SELECT * FROM journal_merges WHERE ownerId = :ownerId AND serverOrigin = :origin ORDER BY createdAt, sourceId")
+    @Query(
+        "SELECT * FROM journal_merges WHERE ownerId = :ownerId AND serverOrigin = :origin ORDER BY createdAt, sourceId",
+    )
     fun observe(
         ownerId: String,
         origin: String,

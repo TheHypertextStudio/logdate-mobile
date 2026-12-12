@@ -40,10 +40,15 @@ internal fun AccountLoadingRegion(
             if (shownFailed) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     Text(stringResource(Res.string.data_state_account_failed), color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.data_state_retry)) }
+                    TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
+                        Text(stringResource(Res.string.data_state_retry))
+                    }
                 }
             } else {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
                     LoadingIndicator(Modifier.size(20.dp))
                     Text(stringResource(Res.string.data_state_account_loading))
                 }
@@ -68,7 +73,10 @@ internal fun QuotaSettingsRegion(
                     }
 
                     is QuotaAvailability.Loading -> {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        ) {
                             LoadingIndicator(Modifier.size(20.dp))
                             Text(stringResource(Res.string.data_state_quota_loading))
                         }
@@ -76,7 +84,10 @@ internal fun QuotaSettingsRegion(
 
                     is QuotaAvailability.Unavailable -> {
                         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                            Text(stringResource(Res.string.data_state_quota_failed), color = MaterialTheme.colorScheme.error)
+                            Text(
+                                stringResource(Res.string.data_state_quota_failed),
+                                color = MaterialTheme.colorScheme.error,
+                            )
                             TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
                                 Text(stringResource(Res.string.data_state_retry))
                             }

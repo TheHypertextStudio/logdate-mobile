@@ -67,7 +67,10 @@ class SignInMethodsViewModelTest {
         runTest {
             val repository = SignInFakeAccountRepository(passkeys = listOf(passkey(nickname = "LogDate")))
 
-            val state = assertIs<SignInMethodsUiState.Loaded>(signInViewModel(repository, defaultPasskeyName = "LogDate").state.value)
+            val state =
+                assertIs<SignInMethodsUiState.Loaded>(
+                    signInViewModel(repository, defaultPasskeyName = "LogDate").state.value,
+                )
 
             assertNull(state.passkeys.single().deviceName)
         }
@@ -131,7 +134,10 @@ class SignInMethodsViewModelTest {
             repository.addPasskeyResult = Result.success(passkey(credentialId = "cred-b", nickname = "Pixel 9"))
             viewModel.addPasskey()
 
-            assertEquals(listOf(SignInMethodsEvent.PasskeyAdded(deviceName = "Pixel 9")), viewModel.notices.value.map { it.event })
+            assertEquals(
+                listOf(SignInMethodsEvent.PasskeyAdded(deviceName = "Pixel 9")),
+                viewModel.notices.value.map { it.event },
+            )
             val state = assertIs<SignInMethodsUiState.Loaded>(viewModel.state.value)
             assertEquals(listOf("cred-a", "cred-b"), state.passkeys.map { it.credentialId })
             assertFalse(state.isAddingPasskey)
@@ -178,7 +184,8 @@ class SignInMethodsViewModelTest {
 
             val state =
                 assertIs<SignInMethodsUiState.Loaded>(
-                    signInViewModel(repository, passkeyManager = SignInFakePasskeyManager(supported = false)).state.value,
+                    signInViewModel(repository, passkeyManager = SignInFakePasskeyManager(supported = false))
+                        .state.value,
                 )
 
             assertFalse(state.canAddPasskey)
@@ -188,7 +195,9 @@ class SignInMethodsViewModelTest {
     fun `removing a passkey announces it and refreshes the list`() =
         runTest {
             val repository =
-                SignInFakeAccountRepository(passkeys = listOf(passkey(credentialId = "cred-a"), passkey(credentialId = "cred-b")))
+                SignInFakeAccountRepository(
+                    passkeys = listOf(passkey(credentialId = "cred-a"), passkey(credentialId = "cred-b")),
+                )
             val viewModel = signInViewModel(repository)
 
             viewModel.removePasskey("cred-a")

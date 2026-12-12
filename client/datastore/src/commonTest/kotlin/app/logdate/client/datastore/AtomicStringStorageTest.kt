@@ -20,7 +20,10 @@ class AtomicStringStorageTest {
             val storage = DataStoreKeyValueStorage(backend)
             storage.updateStringsOrThrow(mapOf("owner" to "remote", "bound" to "true"))
             assertEquals(1, backend.commits)
-            assertEquals(mapOf("owner" to "remote", "bound" to "true"), storage.getStringsOrThrow(setOf("owner", "bound")))
+            assertEquals(
+                mapOf("owner" to "remote", "bound" to "true"),
+                storage.getStringsOrThrow(setOf("owner", "bound")),
+            )
             assertEquals(1, backend.reads)
         }
 
@@ -35,7 +38,10 @@ class AtomicStringStorageTest {
             assertNull(backend.peek("bound"))
             assertEquals(0, backend.commits)
             val reopened = DataStoreKeyValueStorage(backend)
-            assertEquals(mapOf("owner" to "local", "bound" to null), reopened.getStringsOrThrow(setOf("owner", "bound")))
+            assertEquals(
+                mapOf("owner" to "local", "bound" to null),
+                reopened.getStringsOrThrow(setOf("owner", "bound")),
+            )
         }
 
     @Test
@@ -59,7 +65,10 @@ class AtomicStringStorageTest {
             val storage = PrefixedKeyValueStorage(DataStoreKeyValueStorage(backend), "journal.")
             storage.updateStringsOrThrow(mapOf("owner" to "remote", "bound" to "true"))
             assertEquals(1, backend.commits)
-            assertEquals(mapOf("owner" to "remote", "bound" to "true"), storage.getStringsOrThrow(setOf("owner", "bound")))
+            assertEquals(
+                mapOf("owner" to "remote", "bound" to "true"),
+                storage.getStringsOrThrow(setOf("owner", "bound")),
+            )
             assertEquals(1, backend.reads)
             assertEquals("local", backend.peek("owner"))
             assertEquals("remote", backend.peek("journal.owner"))
@@ -136,7 +145,11 @@ class AtomicStringStorageTest {
 
         override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
             val candidate = transform(state)
-            if (rejectBound && candidate[stringPreferencesKey("bound")] == "true") error("Synthetic binding commit failure")
+            if (rejectBound &&
+                candidate[stringPreferencesKey("bound")] == "true"
+            ) {
+                error("Synthetic binding commit failure")
+            }
             state = candidate
             commits++
             return state

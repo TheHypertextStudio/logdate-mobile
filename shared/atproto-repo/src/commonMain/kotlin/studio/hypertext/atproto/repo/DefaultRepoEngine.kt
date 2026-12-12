@@ -77,7 +77,9 @@ public class DefaultRepoEngine(
     ): Result<RepoListPage> =
         runCatching {
             val snapshot = loadSnapshot(repo)
-            val (pageEntries, hasMore) = snapshot.tree.page(collection, cursor, reverse, limit.coerceIn(1, MAX_PAGE_SIZE))
+            val (pageEntries, hasMore) =
+                snapshot.tree
+                    .page(collection, cursor, reverse, limit.coerceIn(1, MAX_PAGE_SIZE))
             val blocks = blockStore.readBlocks(pageEntries.map(MerkleSearchTreeEntry::cid)).getOrThrow()
             check(blocks.size == pageEntries.size) { "Block store returned an incomplete batch" }
             RepoListPage(
@@ -91,7 +93,10 @@ public class DefaultRepoEngine(
                                     recordKey = entry.recordKey,
                                 ).uri,
                             cid = entry.cid.toString(),
-                            value = DagCborCodec.decode(requireNotNull(block) { "Missing record block ${entry.cid}" }.bytes).jsonObject,
+                            value =
+                                DagCborCodec
+                                    .decode(requireNotNull(block) { "Missing record block ${entry.cid}" }.bytes)
+                                    .jsonObject,
                         )
                     },
                 cursor =
@@ -290,8 +295,13 @@ public class DefaultRepoEngine(
             val commits =
                 if (storedCommits.none { it.cid == head.commitCid }) {
                     val block =
-                        requireNotNull(blockStore.readBlock(head.commitCid).getOrThrow()) { "Missing head commit ${head.commitCid}" }
-                    val recovered = requireNotNull(CarCodec.decodeSignedCommitBlock(block)) { "Invalid head commit ${head.commitCid}" }
+                        requireNotNull(blockStore.readBlock(head.commitCid).getOrThrow()) {
+                            "Missing head commit ${head.commitCid}"
+                        }
+                    val recovered =
+                        requireNotNull(CarCodec.decodeSignedCommitBlock(block)) {
+                            "Invalid head commit ${head.commitCid}"
+                        }
                     (storedCommits + recovered).sortedBy { it.commit.revision }
                 } else {
                     storedCommits
@@ -307,7 +317,10 @@ public class DefaultRepoEngine(
                 } else {
                     val previousCommit = commits.lastOrNull { commit -> commit.commit.revision == since.toLong() }
                     previousCommit?.let { commit ->
-                        val previousTree = MerkleSearchTree.fromBlocks(commit.commit.root) { cid -> blockStore.readBlock(cid).getOrThrow() }
+                        val previousTree =
+                            MerkleSearchTree.fromBlocks(commit.commit.root) { cid ->
+                                blockStore.readBlock(cid).getOrThrow()
+                            }
                         reachableBlocks(previousTree, commit.cid).mapTo(linkedSetOf(), RepoBlock::cid)
                     } ?: emptySet()
                 }
@@ -359,7 +372,8 @@ public class DefaultRepoEngine(
             // Only the head has to verify against the account's current key: older commits may be
             // signed by a key the account has since rotated away from. The signature covers the
             // stored bytes without `sig`, whatever encoding they were written with.
-            val unsignedHead = DagCborCodec.encode(JsonObject(signedCommits.getValue(headCommit.cid) - COMMIT_SIGNATURE_FIELD))
+            val unsignedHead =
+                DagCborCodec.encode(JsonObject(signedCommits.getValue(headCommit.cid) - COMMIT_SIGNATURE_FIELD))
             require(
                 signer.verify(headCommit.commit, unsignedHead, headCommit.signature),
             ) { "Invalid commit signature for ${headCommit.cid}" }
@@ -367,7 +381,9 @@ public class DefaultRepoEngine(
             // each at the depth its hash gives it. Rebuilding the tree from its entries and comparing
             // roots checks both, since only the canonical shape produces the same root.
             val importedTree =
-                MerkleSearchTree.fromBlocks(head.root) { cid -> providedBlocks[cid] ?: blockStore.readBlock(cid).getOrThrow() }
+                MerkleSearchTree.fromBlocks(head.root) { cid ->
+                    providedBlocks[cid] ?: blockStore.readBlock(cid).getOrThrow()
+                }
             require(importedTree.rootCid() == head.root) {
                 "Record tree ${head.root} is not in the canonical shape for its entries"
             }
@@ -399,12 +415,14 @@ public class DefaultRepoEngine(
         }
 
     private suspend fun loadSnapshot(repo: AtprotoDid): RepoSnapshot {
-        val head = blockStore.readHead(repo).getOrThrow() ?: return RepoSnapshot(head = null, tree = MerkleSearchTree.empty())
+        val head =
+            blockStore.readHead(repo).getOrThrow() ?: return RepoSnapshot(head = null, tree = MerkleSearchTree.empty())
         recentTrees[repo]?.takeIf { it.rootCid() == head.root }?.let { return RepoSnapshot(head = head, tree = it) }
         // Only MST nodes reachable from the current head are needed here. listBlocks loads every
         // historic record, tree, and commit block for the repo into memory on every read/write;
         // that grows without bound as backups accumulate and can exhaust the server container.
-        val tree = MerkleSearchTree.fromBlocks(head.root, trusted = true) { cid -> blockStore.readBlock(cid).getOrThrow() }
+        val tree =
+            MerkleSearchTree.fromBlocks(head.root, trusted = true) { cid -> blockStore.readBlock(cid).getOrThrow() }
         remember(repo, tree)
         return RepoSnapshot(head = head, tree = tree)
     }
@@ -466,7 +484,9 @@ public class DefaultRepoEngine(
         // Recorded only after the head moved, so the history never lists a commit that lost the
         // race for the head. Exports read the head's commit block directly, so a failure here
         // leaves the repository readable and exportable.
-        blockStore.appendCommit(repo, SignedRepoCommit(cid = commitCid, commit = commit, signature = signature)).getOrThrow()
+        blockStore
+            .appendCommit(repo, SignedRepoCommit(cid = commitCid, commit = commit, signature = signature))
+            .getOrThrow()
         remember(repo, changes.tree)
         return head
     }
@@ -502,14 +522,16 @@ public class DefaultRepoEngine(
         commitCid: Cid,
     ): List<RepoBlock> {
         val blocks = linkedMapOf<Cid, RepoBlock>()
-        val commitBlock = requireNotNull(blockStore.readBlock(commitCid).getOrThrow()) { "Missing commit block $commitCid" }
+        val commitBlock =
+            requireNotNull(blockStore.readBlock(commitCid).getOrThrow()) { "Missing commit block $commitCid" }
         blocks[commitBlock.cid] = commitBlock
         val graph = tree.toBlockGraph()
         graph.blocks.forEach { block ->
             blocks[block.cid] = block
         }
         tree.entries().forEach { entry ->
-            val leafBlock = requireNotNull(blockStore.readBlock(entry.cid).getOrThrow()) { "Missing record block ${entry.cid}" }
+            val leafBlock =
+                requireNotNull(blockStore.readBlock(entry.cid).getOrThrow()) { "Missing record block ${entry.cid}" }
             blocks[leafBlock.cid] = leafBlock
         }
         return blocks.values.toList()

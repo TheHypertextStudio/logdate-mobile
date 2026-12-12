@@ -78,8 +78,12 @@ class TidTest {
 
     @Test
     fun `rejects clock identifiers outside ten bits and times before the epoch`() {
-        assertFailsWith<IllegalArgumentException> { Tid.fromInstant(Instant.parse("2026-01-01T00:00:00Z"), clockId = 1024) }
-        assertFailsWith<IllegalArgumentException> { Tid.fromInstant(Instant.parse("2026-01-01T00:00:00Z"), clockId = -1) }
+        assertFailsWith<IllegalArgumentException> {
+            Tid.fromInstant(Instant.parse("2026-01-01T00:00:00Z"), clockId = 1024)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            Tid.fromInstant(Instant.parse("2026-01-01T00:00:00Z"), clockId = -1)
+        }
         assertFailsWith<IllegalArgumentException> { Tid.fromInstant(Instant.parse("1969-12-31T23:59:59Z")) }
     }
 }

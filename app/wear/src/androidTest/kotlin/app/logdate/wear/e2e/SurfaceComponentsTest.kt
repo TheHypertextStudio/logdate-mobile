@@ -38,16 +38,24 @@ class SurfaceComponentsTest {
     fun the_new_app_retires_the_surfaces_it_replaces() {
         components.apply(newAppOn = true)
 
-        SurfaceCatalog.CURRENT_APP_ONLY.forEach { assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state(it), it) }
-        SurfaceCatalog.NEW_APP_ONLY.forEach { assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, state(it), it) }
+        SurfaceCatalog.CURRENT_APP_ONLY.forEach {
+            assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state(it), it)
+        }
+        SurfaceCatalog.NEW_APP_ONLY.forEach {
+            assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, state(it), it)
+        }
     }
 
     @Test
     fun the_current_app_offers_its_own_surfaces() {
         components.apply(newAppOn = false)
 
-        SurfaceCatalog.CURRENT_APP_ONLY.forEach { assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, state(it), it) }
-        SurfaceCatalog.NEW_APP_ONLY.forEach { assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state(it), it) }
+        SurfaceCatalog.CURRENT_APP_ONLY.forEach {
+            assertEquals(PackageManager.COMPONENT_ENABLED_STATE_ENABLED, state(it), it)
+        }
+        SurfaceCatalog.NEW_APP_ONLY.forEach {
+            assertEquals(PackageManager.COMPONENT_ENABLED_STATE_DISABLED, state(it), it)
+        }
     }
 
     private fun state(className: String): Int =

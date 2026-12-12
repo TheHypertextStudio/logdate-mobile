@@ -30,7 +30,10 @@ class WatchStatusTest {
 
     @Test
     fun `an unlinked watch still reports a send that failed`() {
-        assertEquals(WatchStatus.SendFailing(3), watchStatusOf(status(pending = 3, errors = true), phone, linked = false))
+        assertEquals(
+            WatchStatus.SendFailing(3),
+            watchStatusOf(status(pending = 3, errors = true), phone, linked = false),
+        )
     }
 
     @Test
@@ -49,7 +52,10 @@ class WatchStatusTest {
         val needsLink = status(pending = 0, paused = SyncPausedReason.NEEDS_DEVICE_LINK)
 
         assertEquals(WatchStatus.NeedsDeviceLink, watchStatusOf(needsLink, phone))
-        assertEquals(WatchStatus.NeedsDeviceLink, watchStatusOf(needsLink.copy(pendingUploads = 3, hasErrors = true), null))
+        assertEquals(
+            WatchStatus.NeedsDeviceLink,
+            watchStatusOf(needsLink.copy(pendingUploads = 3, hasErrors = true), null),
+        )
     }
 
     @Test
@@ -62,13 +68,19 @@ class WatchStatusTest {
 
     @Test
     fun `a backup in progress or with nothing waiting is not reported as failing`() {
-        assertEquals(WatchStatus.Healthy, watchStatusOf(status(pending = 2, errors = true, syncing = true, error = cloudError), phone))
+        assertEquals(
+            WatchStatus.Healthy,
+            watchStatusOf(status(pending = 2, errors = true, syncing = true, error = cloudError), phone),
+        )
         assertEquals(WatchStatus.Healthy, watchStatusOf(status(pending = 0, errors = true, error = cloudError), phone))
     }
 
     @Test
     fun `other pauses leave the status to what is waiting`() {
-        assertEquals(WatchStatus.WaitingForPhone(1), watchStatusOf(status(pending = 1, paused = SyncPausedReason.OFFLINE), null))
+        assertEquals(
+            WatchStatus.WaitingForPhone(1),
+            watchStatusOf(status(pending = 1, paused = SyncPausedReason.OFFLINE), null),
+        )
     }
 
     private val cloudError = SyncError(SyncErrorType.SERVER_ERROR, "The server rejected the capture")

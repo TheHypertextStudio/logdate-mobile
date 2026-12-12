@@ -55,7 +55,10 @@ class PublicRepoDownloadLimitsTest {
                     h.access,
                     h.identity,
                     blobService = null,
-                    downloads = PublicRepoDownloadLimits(repositories = RateLimitPolicy(maxRequests = 2, windowSeconds = 60)),
+                    downloads =
+                        PublicRepoDownloadLimits(
+                            repositories = RateLimitPolicy(maxRequests = 2, windowSeconds = 60),
+                        ),
                 )
             installLimitedGetRepo(reads)
             val alice = h.createAccount("alice")
@@ -75,7 +78,12 @@ class PublicRepoDownloadLimitsTest {
             val h = FirehoseHarness().also { it.install(this) }
             val slots = TransferSlots(TransferLimits(downloads = 1))
             installLimitedGetRepo(
-                PublicRepoReads(h.access, h.identity, blobService = null, downloads = PublicRepoDownloadLimits(transfers = slots)),
+                PublicRepoReads(
+                    h.access,
+                    h.identity,
+                    blobService = null,
+                    downloads = PublicRepoDownloadLimits(transfers = slots),
+                ),
             )
             val alice = h.createAccount("alice")
             h.put(client, alice, profile, "self", profileRecord())

@@ -19,9 +19,10 @@ class AppShortcutRouteTest {
 
     @Test
     fun `shortcuts that only work in the editor or on Home open no screen of their own`() {
-        (AppKeyboardShortcut.inScope(AppShortcutScope.Editor) + AppKeyboardShortcut.inScope(AppShortcutScope.Home)).forEach { shortcut ->
-            assertNull(shortcut.appRoute(), "$shortcut should be handled where it is scoped")
-        }
+        (AppKeyboardShortcut.inScope(AppShortcutScope.Editor) + AppKeyboardShortcut.inScope(AppShortcutScope.Home))
+            .forEach { shortcut ->
+                assertNull(shortcut.appRoute(), "$shortcut should be handled where it is scoped")
+            }
     }
 
     @Test

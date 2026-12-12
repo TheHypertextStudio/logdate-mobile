@@ -15,7 +15,11 @@ class PhoneReminderPreflight(
         if (!current.enabled) return PhoneReminderOutcome.SKIPPED
         if (current.audience.isBlank()) return PhoneReminderOutcome.HELD
         val day = clock.now().toStreakDay(current.zone, current.dayStartHour)
-        if (history.latest()?.toStreakDay(current.zone, current.dayStartHour) == day) return PhoneReminderOutcome.SKIPPED
+        if (history.latest()?.toStreakDay(current.zone, current.dayStartHour) ==
+            day
+        ) {
+            return PhoneReminderOutcome.SKIPPED
+        }
         if (!budget.available(day)) return PhoneReminderOutcome.HELD
         return null
     }

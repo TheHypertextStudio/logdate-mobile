@@ -45,7 +45,9 @@ class ArchiveSchemaValidationTest {
             is JsonObject -> {
                 val children = element.mapValues { strict(it.value) }
                 val isObjectSchema = (element["type"] as? JsonPrimitive)?.content == "object" && "properties" in element
-                JsonObject(if (isObjectSchema) children + ("additionalProperties" to JsonPrimitive(false)) else children)
+                JsonObject(
+                    if (isObjectSchema) children + ("additionalProperties" to JsonPrimitive(false)) else children,
+                )
             }
 
             else -> {
@@ -75,7 +77,11 @@ class ArchiveSchemaValidationTest {
 
         cases.forEach { (schemaPath, instance) ->
             assertEquals(emptyList(), errors(schemaPath, instance), "$schemaPath rejects its own sample")
-            assertEquals(emptyList(), errors(schemaPath, instance, strict = true), "$schemaPath forgot a field the DTO writes")
+            assertEquals(
+                emptyList(),
+                errors(schemaPath, instance, strict = true),
+                "$schemaPath forgot a field the DTO writes",
+            )
         }
     }
 
@@ -84,7 +90,11 @@ class ArchiveSchemaValidationTest {
         assertEquals(8, ArchiveSchemas.files.size)
         ArchiveSchemas.files.forEach { (path, text) ->
             val schema = Json.parseToJsonElement(text) as JsonObject
-            assertEquals("https://json-schema.org/draft/2020-12/schema", (schema.getValue("\$schema") as JsonPrimitive).content, "$path")
+            assertEquals(
+                "https://json-schema.org/draft/2020-12/schema",
+                (schema.getValue("\$schema") as JsonPrimitive).content,
+                "$path",
+            )
         }
     }
 
@@ -100,7 +110,12 @@ class ArchiveSchemaValidationTest {
 
     @Test
     fun `an included media file without a path is rejected`() {
-        val note = validNote.replace("\"journalIds\"", "\"media\":{\"status\":\"included\",\"mediaType\":\"image/jpeg\"},\"journalIds\"")
+        val note =
+            validNote
+                .replace(
+                    "\"journalIds\"",
+                    "\"media\":{\"status\":\"included\",\"mediaType\":\"image/jpeg\"},\"journalIds\"",
+                )
 
         assertTrue(errors(ArchiveLayout.SCHEMA_NOTES, noteFile(note)).isNotEmpty())
     }
@@ -143,7 +158,9 @@ class ArchiveSchemaValidationTest {
         assertTrue(
             errors(
                 ArchiveLayout.SCHEMA_NOTES,
-                noteFile(validNote.replace("0b6c1d2e-3f4a-4b5c-8d6e-7f8091a2b3c4", "0B6C1D2E-3F4A-4B5C-8D6E-7F8091A2B3C4")),
+                noteFile(
+                    validNote.replace("0b6c1d2e-3f4a-4b5c-8d6e-7f8091a2b3c4", "0B6C1D2E-3F4A-4B5C-8D6E-7F8091A2B3C4"),
+                ),
             ).isNotEmpty(),
         )
     }
@@ -153,19 +170,24 @@ class ArchiveSchemaValidationTest {
         assertTrue(
             errors(
                 ArchiveLayout.SCHEMA_NOTES,
-                noteFile(validNote.replace("2026-09-18T03:30:05Z\",\"updatedAt", "2026-09-17T21:30:05-06:00\",\"updatedAt")),
+                noteFile(
+                    validNote.replace("2026-09-18T03:30:05Z\",\"updatedAt", "2026-09-17T21:30:05-06:00\",\"updatedAt"),
+                ),
             ).isNotEmpty(),
         )
     }
 
     @Test
     fun `an unknown note type is rejected`() {
-        assertTrue(errors(ArchiveLayout.SCHEMA_NOTES, noteFile(validNote.replace("\"text\"", "\"podcast\""))).isNotEmpty())
+        assertTrue(
+            errors(ArchiveLayout.SCHEMA_NOTES, noteFile(validNote.replace("\"text\"", "\"podcast\""))).isNotEmpty(),
+        )
     }
 
     @Test
     fun `a location outside the globe is rejected`() {
-        val note = validNote.replace("\"journalIds\"", "\"location\":{\"latitude\":91.0,\"longitude\":0.0},\"journalIds\"")
+        val note =
+            validNote.replace("\"journalIds\"", "\"location\":{\"latitude\":91.0,\"longitude\":0.0},\"journalIds\"")
 
         assertTrue(errors(ArchiveLayout.SCHEMA_NOTES, noteFile(note)).isNotEmpty())
     }
@@ -188,7 +210,8 @@ class ArchiveSchemaValidationTest {
 
     @Test
     fun `the earlier 2 0 manifest remains readable`() {
-        val manifest = json(ArchiveManifest.serializer(), ArchiveSamples.manifest.copy(schemaVersion = ExportSchemaVersion.V2_0))
+        val manifest =
+            json(ArchiveManifest.serializer(), ArchiveSamples.manifest.copy(schemaVersion = ExportSchemaVersion.V2_0))
 
         assertEquals(emptyList(), errors(ArchiveLayout.SCHEMA_MANIFEST, manifest))
     }
@@ -202,7 +225,8 @@ class ArchiveSchemaValidationTest {
 
     @Test
     fun `a manifest from the 1 x line is not a 2 x manifest`() {
-        val manifest = json(ArchiveManifest.serializer(), ArchiveSamples.manifest.copy(schemaVersion = ExportSchemaVersion.V1_2))
+        val manifest =
+            json(ArchiveManifest.serializer(), ArchiveSamples.manifest.copy(schemaVersion = ExportSchemaVersion.V1_2))
 
         assertTrue(errors(ArchiveLayout.SCHEMA_MANIFEST, manifest).isNotEmpty())
     }

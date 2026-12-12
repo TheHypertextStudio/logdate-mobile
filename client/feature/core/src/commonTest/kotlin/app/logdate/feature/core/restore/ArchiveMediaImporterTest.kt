@@ -17,7 +17,8 @@ class ArchiveMediaImporterTest {
         runTest {
             val media = InMemoryMediaManager()
             val original = media.saveMedia(MediaPayload("original.jpg", "image/jpeg", 3, byteArrayOf(1, 2, 3)))
-            val references = StoredMediaReferences { if (it == original) "logdate-media://library/original.jpg" else it }
+            val references =
+                StoredMediaReferences { if (it == original) "logdate-media://library/original.jpg" else it }
             val importer = createArchiveMediaImporter(media, references, { true }, { null })
             assertNull(importer.importMedia("media/corrupt.jpg"))
             assertTrue(importer.isAvailable(original))
@@ -30,7 +31,8 @@ class ArchiveMediaImporterTest {
                 object : InMemoryMediaManager() {
                     override suspend fun exists(mediaId: String) = true
 
-                    override suspend fun openMedia(uri: String): MediaFileSource = error("Synthetic interrupted original")
+                    override suspend fun openMedia(uri: String): MediaFileSource =
+                        error("Synthetic interrupted original")
                 }
             val importer = createArchiveMediaImporter(media, StoredMediaReferences.Unchanged, { false }, { null })
             assertFalse(importer.isAvailable("logdate-media://library/missing.jpg"))
@@ -42,7 +44,8 @@ class ArchiveMediaImporterTest {
         runTest {
             val media = InMemoryMediaManager()
             val original = media.saveMedia(MediaPayload("original.jpg", "image/jpeg", 1, byteArrayOf(1)))
-            val references = StoredMediaReferences { if (it == original) "logdate-media://library/original.jpg" else it }
+            val references =
+                StoredMediaReferences { if (it == original) "logdate-media://library/original.jpg" else it }
             var copied = false
             val importer =
                 createArchiveMediaImporter(media, references, { true }, {

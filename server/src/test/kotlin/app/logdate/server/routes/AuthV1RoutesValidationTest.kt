@@ -285,7 +285,11 @@ class AuthV1RoutesValidationTest {
             assertEquals(HttpStatusCode.Unauthorized, failed.status)
 
             coEvery { webAuthnService.verifyAuthentication(any(), any()) } returns
-                WebAuthnPasskeyService.AuthenticationResult(success = true, userId = Uuid.random(), credentialId = "cred")
+                WebAuthnPasskeyService.AuthenticationResult(
+                    success = true,
+                    userId = Uuid.random(),
+                    credentialId = "cred",
+                )
 
             val missingAccount =
                 client.post("/api/v1/auth/signin/passkey/complete") {

@@ -49,32 +49,57 @@ class SpaceMigrationChecksTest {
     @Test
     fun `entries that never reached the server stop the move`() =
         runTest {
-            val error = assertFailsWith<MigrationMismatchException> { comparison(setOf("a", "lost")).compare(inventory(setOf("a"))) }
+            val error =
+                assertFailsWith<MigrationMismatchException> {
+                    comparison(setOf("a", "lost")).compare(inventory(setOf("a")))
+                }
             assertEquals(JournalMoveProblem.NotOnServer(JournalDataKind.ENTRIES, 1), error.problem)
         }
 
     @Test
     fun `a kind this device doesn't sync stops the move only when the account has some`() =
         runTest {
-            val notSynced = LegacyKindCheck(LegacyRecordKinds.MOMENTS, JournalDataKind.MOMENTS, { emptySet() }, syncedHere = { false })
+            val notSynced =
+                LegacyKindCheck(
+                    LegacyRecordKinds.MOMENTS,
+                    JournalDataKind.MOMENTS,
+                    { emptySet() },
+                    syncedHere = { false },
+                )
             LegacyComparison(listOf(notSynced)) { emptyList() }
-                .compare(LegacyInventory("w", listOf(LegacyKindInventory(LegacyRecordKinds.MOMENTS, 0, digestOf(emptySet())))))
+                .compare(
+                    LegacyInventory(
+                        "w",
+                        listOf(LegacyKindInventory(LegacyRecordKinds.MOMENTS, 0, digestOf(emptySet()))),
+                    ),
+                )
             val error =
                 assertFailsWith<MigrationMismatchException> {
                     LegacyComparison(listOf(notSynced)) { emptyList() }
-                        .compare(LegacyInventory("w", listOf(LegacyKindInventory(LegacyRecordKinds.MOMENTS, 1, digestOf(setOf("m"))))))
+                        .compare(
+                            LegacyInventory(
+                                "w",
+                                listOf(LegacyKindInventory(LegacyRecordKinds.MOMENTS, 1, digestOf(setOf("m")))),
+                            ),
+                        )
                 }
             assertEquals(JournalMoveProblem.NotSyncedHere(JournalDataKind.MOMENTS), error.problem)
         }
 
     @Test
     fun `server refusals become problems a person can act on`() {
-        assertEquals(JournalMoveProblem.AnotherDeviceMoving, problemOf(CloudApiException(SpaceMigrationErrorCodes.HELD_ELSEWHERE, "held")))
+        assertEquals(
+            JournalMoveProblem.AnotherDeviceMoving,
+            problemOf(CloudApiException(SpaceMigrationErrorCodes.HELD_ELSEWHERE, "held")),
+        )
         assertEquals(
             JournalMoveProblem.SwitchBackWindowClosed,
             problemOf(CloudApiException(SpaceMigrationErrorCodes.WINDOW_CLOSED, "closed")),
         )
-        assertEquals(JournalMoveProblem.StorageFull, problemOf(CloudApiException("QUOTA_EXCEEDED", "full", statusCode = 402)))
+        assertEquals(
+            JournalMoveProblem.StorageFull,
+            problemOf(CloudApiException("QUOTA_EXCEEDED", "full", statusCode = 402)),
+        )
         assertEquals(JournalMoveProblem.Offline, problemOf(CloudApiException("SERVER_BUSY", "busy", statusCode = 503)))
         assertEquals(
             JournalMoveProblem.ServerRefused("SPACE_MIGRATION_LEGACY_CHANGED"),
@@ -131,7 +156,14 @@ class SpaceMigrationChecksTest {
         onList: () -> Unit = {},
     ): LegacyComparison =
         LegacyComparison(
-            listOf(LegacyKindCheck(LegacyRecordKinds.ENTRIES, JournalDataKind.ENTRIES, { local }, waitingCreates = { waitingCreates })),
+            listOf(
+                LegacyKindCheck(
+                    LegacyRecordKinds.ENTRIES,
+                    JournalDataKind.ENTRIES,
+                    { local },
+                    waitingCreates = { waitingCreates },
+                ),
+            ),
         ) { kind ->
             onList()
             assertEquals(LegacyRecordKinds.ENTRIES, kind)
@@ -142,7 +174,10 @@ class SpaceMigrationChecksTest {
 
     private fun inventory(ids: Set<String>): LegacyInventory {
         serverIds = ids
-        return LegacyInventory("watermark", listOf(LegacyKindInventory(LegacyRecordKinds.ENTRIES, ids.size, digestOf(ids))))
+        return LegacyInventory(
+            "watermark",
+            listOf(LegacyKindInventory(LegacyRecordKinds.ENTRIES, ids.size, digestOf(ids))),
+        )
     }
 
     private fun digestOf(ids: Set<String>): String = sha256Hex(SpaceMigrationDigests.idsText(ids))

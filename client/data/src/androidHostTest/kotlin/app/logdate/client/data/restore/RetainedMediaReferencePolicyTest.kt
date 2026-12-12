@@ -54,7 +54,9 @@ class RetainedMediaReferencePolicyTest {
     @Test
     fun `already applied prefix does not replay media imports before late pending row`() =
         runTest {
-            val entry = RetainedJournalMergeCheckpoint.Entry("generation", "note", "source", "1".repeat(64), "target", applied = true)
+            val entry =
+                RetainedJournalMergeCheckpoint
+                    .Entry("generation", "note", "source", "1".repeat(64), "target", applied = true)
             var imports = 0
             repeat(500) { index ->
                 val reference = if (index == 499) retainedUnavailableMediaReference(ORIGINAL) else RECOVERED
@@ -62,7 +64,9 @@ class RetainedMediaReferencePolicyTest {
             }
             assertEquals(1, imports)
             assertFalse(
-                shouldReimportRetainedMedia(entry, entry.sourceSha256, false, listOf(ORIGINAL)) { error("Deleted target is preserved") },
+                shouldReimportRetainedMedia(entry, entry.sourceSha256, false, listOf(ORIGINAL)) {
+                    error("Deleted target is preserved")
+                },
             )
             assertTrue(shouldReimportRetainedMedia(entry, entry.sourceSha256, true, listOf(ORIGINAL)) { false })
             assertTrue(shouldReimportRetainedMedia(null, entry.sourceSha256, true, listOf(ORIGINAL)) { true })
@@ -71,7 +75,9 @@ class RetainedMediaReferencePolicyTest {
     @Test
     fun `draft remains eligible until each separately arriving asset is available`() =
         runTest {
-            val entry = RetainedJournalMergeCheckpoint.Entry("generation", "draft", "source", "1".repeat(64), "target", applied = true)
+            val entry =
+                RetainedJournalMergeCheckpoint
+                    .Entry("generation", "draft", "source", "1".repeat(64), "target", applied = true)
             assertTrue(
                 shouldReimportRetainedMedia(
                     entry,
@@ -82,7 +88,9 @@ class RetainedMediaReferencePolicyTest {
                     true
                 },
             )
-            assertFalse(shouldReimportRetainedMedia(entry, entry.sourceSha256, true, listOf(RECOVERED, ORIGINAL)) { true })
+            assertFalse(
+                shouldReimportRetainedMedia(entry, entry.sourceSha256, true, listOf(RECOVERED, ORIGINAL)) { true },
+            )
         }
 
     private companion object {

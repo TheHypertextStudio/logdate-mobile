@@ -98,8 +98,12 @@ internal fun JournalPresentedMedia(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.mediaScrim)))
-                                    .padding(16.dp),
+                                    .background(
+                                        Brush
+                                            .verticalGradient(
+                                                listOf(Color.Transparent, MaterialTheme.colorScheme.mediaScrim),
+                                            ),
+                                    ).padding(16.dp),
                         )
                     }
                 }

@@ -51,7 +51,10 @@ class SyncAuthorizationAndOpsPolicyTest {
                             mediaStorage = null,
                             metrics = SyncMetricsRegistry(),
                             collectionsRepository = syncRepository.asLogDateCollectionsRepository(),
-                            mediaBlobRepository = syncRepository.asLogDateMediaRepository().asLogDateMediaBlobRepository(),
+                            mediaBlobRepository =
+                                syncRepository
+                                    .asLogDateMediaRepository()
+                                    .asLogDateMediaBlobRepository(),
                             backupRepository = syncRepository.asLogDateBackupRepository(),
                         )
                     }
@@ -59,7 +62,10 @@ class SyncAuthorizationAndOpsPolicyTest {
                         syncRoutes(
                             metrics = SyncMetricsRegistry(),
                             collectionsRepository = defaultSyncRepository.asLogDateCollectionsRepository(),
-                            mediaBlobRepository = defaultSyncRepository.asLogDateMediaRepository().asLogDateMediaBlobRepository(),
+                            mediaBlobRepository =
+                                defaultSyncRepository
+                                    .asLogDateMediaRepository()
+                                    .asLogDateMediaBlobRepository(),
                             backupRepository = defaultSyncRepository.asLogDateBackupRepository(),
                         )
                     }

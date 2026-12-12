@@ -126,7 +126,10 @@ class CloudAccountWelcomeSettingsTest {
                         onSignIn = {},
                         onBack = {},
                         serverSelectionState =
-                            ServerSelectionState(selectedPreset = ServerPreset.CUSTOM, customServerUrl = "https://notes.example.org/"),
+                            ServerSelectionState(
+                                selectedPreset = ServerPreset.CUSTOM,
+                                customServerUrl = "https://notes.example.org/",
+                            ),
                     )
                 }
             }
@@ -185,7 +188,10 @@ class CloudAccountWelcomeSettingsTest {
                     LogDateTheme(dynamicColor = false, darkTheme = false) {
                         CloudAccountHostingContent(
                             serverSelectionState =
-                                ServerSelectionState(selectedPreset = ServerPreset.CUSTOM, customServerUrl = "journal.example.com"),
+                                ServerSelectionState(
+                                    selectedPreset = ServerPreset.CUSTOM,
+                                    customServerUrl = "journal.example.com",
+                                ),
                             onSelectServerPreset = {},
                             onCustomServerUrlChange = {},
                             onShowCustomServerInfo = {},

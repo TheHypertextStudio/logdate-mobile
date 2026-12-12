@@ -57,7 +57,11 @@ class DeviceEnrollmentApiClientTest {
                     assertEquals(HttpMethod.Post, request.method)
                     assertEquals("/api/v1/device-enrollments/$id/session", request.url.encodedPath)
                     assertEquals("Bearer phone-access", request.headers[HttpHeaders.Authorization])
-                    respond("""{"accessToken":"new-access","refreshToken":"new-refresh"}""", HttpStatusCode.OK, jsonHeaders)
+                    respond(
+                        """{"accessToken":"new-access","refreshToken":"new-refresh"}""",
+                        HttpStatusCode.OK,
+                        jsonHeaders,
+                    )
                 }
 
             val tokens = client.createDeviceSession(id, "phone-access").getOrThrow()
@@ -72,7 +76,11 @@ class DeviceEnrollmentApiClientTest {
         runTest {
             val client =
                 client {
-                    respond("""{"code":"NOT_FOUND","message":"Enrollment unavailable"}""", HttpStatusCode.NotFound, jsonHeaders)
+                    respond(
+                        """{"code":"NOT_FOUND","message":"Enrollment unavailable"}""",
+                        HttpStatusCode.NotFound,
+                        jsonHeaders,
+                    )
                 }
 
             val failure = client.createDeviceSession(id, "phone-access").exceptionOrNull()

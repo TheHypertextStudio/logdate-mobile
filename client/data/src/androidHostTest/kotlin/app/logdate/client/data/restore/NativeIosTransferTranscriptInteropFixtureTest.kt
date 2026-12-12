@@ -99,11 +99,20 @@ class NativeIosTransferTranscriptInteropFixtureTest {
                         revision = 1,
                         status = TranscriptDocumentStatus.REFINING,
                         language = "en-US",
-                        segments = listOf(TranscriptSegment("segment-0", "And then", 0, 200, source = TranscriptSource.LOCAL_LIVE)),
+                        segments =
+                            listOf(
+                                TranscriptSegment("segment-0", "And then", 0, 200, source = TranscriptSource.LOCAL_LIVE),
+                            ),
                     )
                 val rows =
                     listOf(
-                        row(Uuid.parse("88888888-8888-8888-8888-888888888888"), notes[0], TranscriptionStatus.COMPLETED, final, timestamp),
+                        row(
+                            Uuid.parse("88888888-8888-8888-8888-888888888888"),
+                            notes[0],
+                            TranscriptionStatus.COMPLETED,
+                            final,
+                            timestamp,
+                        ),
                         row(WORK_ID, notes[1], TranscriptionStatus.IN_PROGRESS, partial, timestamp),
                     )
                 val carried = NativeArchive3Transcripts.carry(notes, rows)
@@ -111,7 +120,15 @@ class NativeIosTransferTranscriptInteropFixtureTest {
                 NativeArchive3SnapshotWriter.write(
                     NativeArchive3SnapshotInput(
                         exportedAt = timestamp.toString(),
-                        journals = listOf(Journal(id = journalId, title = "December", created = timestamp, lastUpdated = timestamp)),
+                        journals =
+                            listOf(
+                                Journal(
+                                    id = journalId,
+                                    title = "December",
+                                    created = timestamp,
+                                    lastUpdated = timestamp,
+                                ),
+                            ),
                         notes = carried.notes,
                         journalIdsByNote = recordings.keys.associateWith { listOf(journalId) },
                         drafts = emptyList(),
@@ -121,7 +138,11 @@ class NativeIosTransferTranscriptInteropFixtureTest {
                         originals =
                             notes.map { note ->
                                 val bytes = recordings.getValue(note.uid)
-                                NativeArchive3Original(note.mediaRef, bytes.size.toLong(), bytes.toByteString().sha256().hex()) {
+                                NativeArchive3Original(
+                                    note.mediaRef,
+                                    bytes.size.toLong(),
+                                    bytes.toByteString().sha256().hex(),
+                                ) {
                                     Buffer().write(bytes)
                                 }
                             },
@@ -221,7 +242,9 @@ class NativeIosTransferTranscriptInteropFixtureTest {
             .putShort(2)
             .putShort(16)
         buffer.put("data".encodeToByteArray()).putInt(samples * 2)
-        repeat(samples) { index -> buffer.putShort((Math.sin(2 * Math.PI * frequency * index / rate) * 8_000).toInt().toShort()) }
+        repeat(samples) { index ->
+            buffer.putShort((Math.sin(2 * Math.PI * frequency * index / rate) * 8_000).toInt().toShort())
+        }
         return buffer.array()
     }
 

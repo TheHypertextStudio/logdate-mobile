@@ -86,7 +86,10 @@ class LocalFirstDraftSyncSaveTest {
             selected = DraftStorageScope("owner-b", "https://server.example")
             assertTrue(repository.getAllDrafts().isEmpty())
             selected = first
-            assertEquals(listOf(legacy), LocalFirstDraftRepository(storage, Json, currentScope = { selected }).getAllDrafts())
+            assertEquals(
+                listOf(legacy),
+                LocalFirstDraftRepository(storage, Json, currentScope = { selected }).getAllDrafts(),
+            )
         }
 
     @Test
@@ -103,7 +106,10 @@ class LocalFirstDraftSyncSaveTest {
             selected = DraftStorageScope("owner-b", "https://server.example")
             assertTrue(LocalFirstDraftRepository(storage, Json, currentScope = { selected }).getAllDrafts().isEmpty())
             selected = first
-            assertEquals(listOf(legacy), LocalFirstDraftRepository(storage, Json, currentScope = { selected }).getAllDrafts())
+            assertEquals(
+                listOf(legacy),
+                LocalFirstDraftRepository(storage, Json, currentScope = { selected }).getAllDrafts(),
+            )
         }
 
     @Test
@@ -112,7 +118,8 @@ class LocalFirstDraftSyncSaveTest {
             val storage = StringStorage()
             val first = DraftStorageScope("owner-a", "https://server.example")
             val scope = MutableStateFlow<DraftStorageScope?>(first)
-            val repository = LocalFirstDraftRepository(storage, Json, currentScope = { scope.value }, scopeChanges = scope)
+            val repository =
+                LocalFirstDraftRepository(storage, Json, currentScope = { scope.value }, scopeChanges = scope)
             val seen = mutableListOf<List<EditorDraft>>()
             backgroundScope.launch { repository.allDrafts.collect { seen += it } }
             runCurrent()
@@ -135,7 +142,11 @@ class LocalFirstDraftSyncSaveTest {
             val first = DraftStorageScope("owner-a", "https://server.example")
             var selected = first
             storage.onPut = { key ->
-                if (key == "editor_drafts_legacy_owner") selected = DraftStorageScope("owner-b", "https://server.example")
+                if (key ==
+                    "editor_drafts_legacy_owner"
+                ) {
+                    selected = DraftStorageScope("owner-b", "https://server.example")
+                }
             }
             val repository = LocalFirstDraftRepository(storage, Json, currentScope = { selected })
 

@@ -80,6 +80,11 @@ internal fun EditorState.hasLiveCamera(): Boolean {
 
 internal fun CapturePlace.toNoteLocation(): NoteLocation =
     NoteLocation(
-        coordinates = NoteCoordinates(location.latitude, location.longitude, location.altitude.value.takeIf { it != 0.0 }),
+        coordinates =
+            NoteCoordinates(
+                location.latitude,
+                location.longitude,
+                location.altitude.value.takeIf { it != 0.0 },
+            ),
         place = savedPlaceId?.let { NotePlace(it, name) },
     )

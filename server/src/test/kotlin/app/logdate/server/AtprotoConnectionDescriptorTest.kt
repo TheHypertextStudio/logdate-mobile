@@ -23,8 +23,14 @@ class AtprotoConnectionDescriptorTest {
 
     @Test
     fun `incomplete account key or journal support grants no connection capability`() {
-        assertFalse(descriptor(connection = true, signIn = true, keys = false).protocolFeatures.contains("atprotoConnectionV1"))
-        assertFalse(descriptor(connection = true, signIn = true, space = false).protocolFeatures.contains("atprotoConnectionV1"))
+        assertFalse(
+            descriptor(connection = true, signIn = true, keys = false).protocolFeatures.contains("atprotoConnectionV1"),
+        )
+        assertFalse(
+            descriptor(connection = true, signIn = true, space = false)
+                .protocolFeatures
+                .contains("atprotoConnectionV1"),
+        )
     }
 
     private fun descriptor(

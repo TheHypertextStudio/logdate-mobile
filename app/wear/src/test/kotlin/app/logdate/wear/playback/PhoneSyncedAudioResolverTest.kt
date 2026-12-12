@@ -55,8 +55,17 @@ class PhoneSyncedAudioResolverTest {
             coEvery { dataLayerClient.downloadAudioFromPhone(any(), any(), any()) } throws
                 kotlinx.coroutines.CancellationException("superseded")
             val at = Instant.fromEpochMilliseconds(1_760_000_000_000L)
-            val note = JournalNote.Audio(mediaRef = "/phone/missing.m4a", durationMs = 1000L, creationTimestamp = at, lastUpdated = at)
-            kotlin.test.assertFailsWith<kotlinx.coroutines.CancellationException> { buildResolver().resolvePlayableUri(note) }
+            val note =
+                JournalNote
+                    .Audio(
+                        mediaRef = "/phone/missing.m4a",
+                        durationMs = 1000L,
+                        creationTimestamp = at,
+                        lastUpdated = at,
+                    )
+            kotlin.test.assertFailsWith<kotlinx.coroutines.CancellationException> {
+                buildResolver().resolvePlayableUri(note)
+            }
         }
 
     @After
@@ -123,7 +132,8 @@ class PhoneSyncedAudioResolverTest {
         runTest {
             val noteId = Uuid.random()
 
-            val pulled = buildResolver().resolvePlayableUri(audioNote(noteId, "content://phone/audio/$noteId.m4a")).getOrThrow()
+            val pulled =
+                buildResolver().resolvePlayableUri(audioNote(noteId, "content://phone/audio/$noteId.m4a")).getOrThrow()
 
             assertEquals(null, mediaFiles.refFor(pulled))
             assertEquals(pulled, mediaFiles.storedReference(pulled))

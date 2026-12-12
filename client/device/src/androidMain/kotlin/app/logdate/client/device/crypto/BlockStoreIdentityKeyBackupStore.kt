@@ -100,7 +100,10 @@ class BlockStoreIdentityKeyBackupStore(
     }
 
     override suspend fun writeAccountIdentity(identity: AccountIdentityBackup) {
-        require(identity.key.size == 32 && identity.accountId.isNotBlank() && (identity.mediaKey == null || identity.mediaKey.size == 32))
+        require(
+            identity.key.size == 32 && identity.accountId.isNotBlank() &&
+                (identity.mediaKey == null || identity.mediaKey.size == 32),
+        )
         val material = identity.accountId.encodeToByteArray() + identity.key + (identity.mediaKey ?: byteArrayOf())
         write(
             StoredRoot(
@@ -137,7 +140,10 @@ class BlockStoreIdentityKeyBackupStore(
             check(record.version == VERSION) { "Unsupported mirror version" }
             val material =
                 if (record.phrase != null) {
-                    check(record.accountId == null && record.key == null && record.mediaKey == null && record.phrase.isNotBlank())
+                    check(
+                        record.accountId == null && record.key == null && record.mediaKey == null &&
+                            record.phrase.isNotBlank(),
+                    )
                     record.phrase.encodeToByteArray()
                 } else {
                     val accountId = checkNotNull(record.accountId).also { check(it.isNotBlank()) }
@@ -145,14 +151,17 @@ class BlockStoreIdentityKeyBackupStore(
                     val media = record.mediaKey?.let { Base64.decode(it) }?.also { check(it.size == 32) }
                     accountId.encodeToByteArray() + key + (media ?: byteArrayOf())
                 }
-            check(MessageDigest.isEqual(Base64.decode(record.checksum), Base64.decode(checksum(material)))) { "Mirror checksum mismatch" }
+            check(MessageDigest.isEqual(Base64.decode(record.checksum), Base64.decode(checksum(material)))) {
+                "Mirror checksum mismatch"
+            }
             record
         } catch (_: Exception) {
             throw IllegalStateException("The identity backup mirror could not be read")
         }
     }
 
-    private fun checksum(material: ByteArray): String = Base64.encode(MessageDigest.getInstance("SHA-256").digest(material))
+    private fun checksum(material: ByteArray): String =
+        Base64.encode(MessageDigest.getInstance("SHA-256").digest(material))
 
     private companion object {
         const val KEY = "app.logdate.identity.root.v1"

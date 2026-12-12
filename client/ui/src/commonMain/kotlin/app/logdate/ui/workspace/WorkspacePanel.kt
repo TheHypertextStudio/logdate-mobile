@@ -49,9 +49,18 @@ fun panelShape(
     placement: PanelPlacement,
 ): CornerBasedShape =
     when (placement) {
-        PanelPlacement.Floating -> base
-        PanelPlacement.EdgeAttached, PanelPlacement.Lower -> base.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp))
-        PanelPlacement.Upper -> base.copy(topStart = CornerSize(0.dp), topEnd = CornerSize(0.dp))
+        PanelPlacement.Floating -> {
+            base
+        }
+
+        PanelPlacement.EdgeAttached, PanelPlacement.Lower -> {
+            base
+                .copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp))
+        }
+
+        PanelPlacement.Upper -> {
+            base.copy(topStart = CornerSize(0.dp), topEnd = CornerSize(0.dp))
+        }
     }
 
 @Composable
@@ -73,7 +82,9 @@ fun WorkspacePanel(
     if (containment == PanelContainment.Collection) {
         BoxWithConstraints(modifier.fillMaxSize()) {
             val info = PanelLayoutInfo(role, placement, maxWidth, maxHeight)
-            CompositionLocalProvider(LocalPanelLayoutInfo provides info, LocalPanelFramed provides true) { content(info) }
+            CompositionLocalProvider(LocalPanelLayoutInfo provides info, LocalPanelFramed provides true) {
+                content(info)
+            }
         }
         return
     }
@@ -85,7 +96,9 @@ fun WorkspacePanel(
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val info = PanelLayoutInfo(role, placement, maxWidth, maxHeight)
-            CompositionLocalProvider(LocalPanelLayoutInfo provides info, LocalPanelFramed provides true) { content(info) }
+            CompositionLocalProvider(LocalPanelLayoutInfo provides info, LocalPanelFramed provides true) {
+                content(info)
+            }
         }
     }
 }
@@ -117,7 +130,11 @@ fun PanelHeader(
                     modifier = Modifier.semantics { heading() },
                 )
                 Presence(value = subtitle) { shown ->
-                    Text(shown, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        shown,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }

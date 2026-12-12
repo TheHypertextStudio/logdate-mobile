@@ -24,6 +24,7 @@ enum class CalendarImportFailure {
     ;
 
     companion object {
-        fun fromPreference(stored: String?): CalendarImportFailure? = stored?.let { value -> runCatching { valueOf(value) }.getOrNull() }
+        fun fromPreference(stored: String?): CalendarImportFailure? =
+            stored?.let { value -> runCatching { valueOf(value) }.getOrNull() }
     }
 }

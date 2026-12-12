@@ -93,7 +93,11 @@ class PreferredEntryLaunchTest {
             val vm = createViewModel()
             val block = HandwritingBlockUiState()
             vm.mutableEditorState.value =
-                EditorState(blocks = listOf(block), expandedBlockId = block.id, draftState = DraftState.Active(Uuid.random()))
+                EditorState(
+                    blocks = listOf(block),
+                    expandedBlockId = block.id,
+                    draftState = DraftState.Active(Uuid.random()),
+                )
             vm.initializePreferredEntryMode(EntryStartMode.CAMERA)
             advanceUntilIdle()
             assertEquals(listOf(block), vm.editorState.value.blocks)
@@ -177,7 +181,9 @@ class PreferredEntryLaunchTest {
         return JournalNote.Text(creationTimestamp = now, lastUpdated = now, content = content)
     }
 
-    private fun createViewModel(entryDraftRepository: FakeEntryDraftRepository = FakeEntryDraftRepository()): EntryEditorViewModel {
+    private fun createViewModel(
+        entryDraftRepository: FakeEntryDraftRepository = FakeEntryDraftRepository(),
+    ): EntryEditorViewModel {
         val journalRepository = FakeJournalRepository()
 
         val locationProvider = FakeClientLocationProvider()

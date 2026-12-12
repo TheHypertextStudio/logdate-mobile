@@ -33,7 +33,13 @@ class RetainedJournalDraftScopeTest {
     @Test
     fun `anonymous source never enters bound destination through account adoption`() {
         assertFalse(source().matchesDraftRecoveryScope(source(true), DraftRecoveryScope(owner, origin)))
-        assertFalse(source().matchesDraftRecoveryScope(source(true).copy(ownerId = otherOwner), DraftRecoveryScope(otherOwner, origin)))
+        assertFalse(
+            source()
+                .matchesDraftRecoveryScope(
+                    source(true).copy(ownerId = otherOwner),
+                    DraftRecoveryScope(otherOwner, origin),
+                ),
+        )
     }
 
     @Test
@@ -45,8 +51,12 @@ class RetainedJournalDraftScopeTest {
 
     @Test
     fun `unknown or different source origin stays in custody`() {
-        assertFalse(source().matchesDraftRecoveryScope(source().copy(backendOrigin = "https://other.example"), anonymous()))
-        assertFalse(source().copy(backendOrigin = "").matchesDraftRecoveryScope(source().copy(backendOrigin = ""), anonymous()))
+        assertFalse(
+            source().matchesDraftRecoveryScope(source().copy(backendOrigin = "https://other.example"), anonymous()),
+        )
+        assertFalse(
+            source().copy(backendOrigin = "").matchesDraftRecoveryScope(source().copy(backendOrigin = ""), anonymous()),
+        )
         assertNull(source().copy(backendOrigin = "").retainedDraftStorageKey())
     }
 
@@ -71,7 +81,13 @@ class RetainedJournalDraftScopeTest {
     @Test
     fun `bound drafts keep their existing owner and raw storage origin key`() {
         val bound = source(true).copy(draftStorageOrigin = "https://CLOUD.EXAMPLE:443")
-        assertTrue(bound.matchesDraftRecoveryScope(source(true), DraftRecoveryScope(owner.uppercase(), "https://CLOUD.EXAMPLE:443/")))
+        assertTrue(
+            bound
+                .matchesDraftRecoveryScope(
+                    source(true),
+                    DraftRecoveryScope(owner.uppercase(), "https://CLOUD.EXAMPLE:443/"),
+                ),
+        )
         val raw = bound.draftStorageOrigin
         assertEquals("editor_drafts_scope_${owner.length}:$owner:${raw.length}:$raw", bound.retainedDraftStorageKey())
         assertFalse(bound.matchesDraftRecoveryScope(source(true), anonymous()))
@@ -122,9 +138,14 @@ class RetainedJournalDraftScopeTest {
         listOf(
             ArchiveDraftStorageState(appliedRecoveries = setOf("prior-recovery")),
             ArchiveDraftStorageState(localDeletionIds = setOf(owner)),
-            ArchiveDraftStorageState(custodyCopies = listOf(DraftCustodyCopy("source", owner, "fingerprint", otherOwner))),
             ArchiveDraftStorageState(
-                pendingMutations = listOf(DraftMutationReceipt("receipt", owner, UploadScope(owner, origin), "UPDATE", emptyList())),
+                custodyCopies = listOf(DraftCustodyCopy("source", owner, "fingerprint", otherOwner)),
+            ),
+            ArchiveDraftStorageState(
+                pendingMutations =
+                    listOf(
+                        DraftMutationReceipt("receipt", owner, UploadScope(owner, origin), "UPDATE", emptyList()),
+                    ),
             ),
         )
 }

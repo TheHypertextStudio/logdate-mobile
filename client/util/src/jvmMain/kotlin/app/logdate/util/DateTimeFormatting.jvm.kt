@@ -60,7 +60,9 @@ internal actual fun platformFormatClockTime(
     val locale = Locale.getDefault()
     val formatter =
         clockFormatters.getOrPut(locale to hourCycle) {
-            val pattern = DatePatterns.withHourCycle(localizedPattern(null, FormatStyle.SHORT, locale), hourCycle, locale.language)
+            val pattern =
+                DatePatterns
+                    .withHourCycle(localizedPattern(null, FormatStyle.SHORT, locale), hourCycle, locale.language)
             DateTimeFormatter.ofPattern(pattern, locale)
         }
     return java.time.LocalTime

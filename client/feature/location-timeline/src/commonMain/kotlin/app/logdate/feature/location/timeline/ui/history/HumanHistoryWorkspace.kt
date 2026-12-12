@@ -143,15 +143,34 @@ internal fun HumanHistoryWorkspace(
         },
         headerActions = if (state.detailVisible || supportingDetail != null) ({}) else toolbarActions,
         summaryDetail = state.daySummary?.asString()?.takeIf { state.tab == HistoryTab.Day },
-        supportingContextKey = if (supportingDetail != null) "place" else state.selectedItemId.takeIf { state.detailVisible },
+        supportingContextKey =
+            if (supportingDetail !=
+                null
+            ) {
+                "place"
+            } else {
+                state.selectedItemId.takeIf { state.detailVisible }
+            },
         focus = { mapContent(Modifier.fillMaxSize()) },
         supporting = {
             val supportingMode =
                 when {
-                    supportingDetail != null -> HistorySupportingMode.Place(supportingDetail)
-                    state.detailVisible && state.selectedItem != null -> HistorySupportingMode.Detail(state.selectedItem!!)
-                    state.tab == HistoryTab.Places -> HistorySupportingMode.Places
-                    else -> HistorySupportingMode.Day
+                    supportingDetail != null -> {
+                        HistorySupportingMode.Place(supportingDetail)
+                    }
+
+                    state.detailVisible && state.selectedItem != null -> {
+                        HistorySupportingMode
+                            .Detail(state.selectedItem!!)
+                    }
+
+                    state.tab == HistoryTab.Places -> {
+                        HistorySupportingMode.Places
+                    }
+
+                    else -> {
+                        HistorySupportingMode.Day
+                    }
                 }
             ContentSwap(targetState = supportingMode, contentKey = { it::class }, label = "HistorySupporting") { mode ->
                 when (mode) {
@@ -183,7 +202,13 @@ internal fun HumanHistoryWorkspace(
                                     actions.onReplayPlaying?.invoke(false)
                                 },
                                 modifier = Modifier.padding(horizontal = Spacing.lg),
-                            ) { Text(stringResource(if (replayVisible) Res.string.history_close_replay else Res.string.history_replay)) }
+                            ) {
+                                Text(
+                                    stringResource(
+                                        if (replayVisible) Res.string.history_close_replay else Res.string.history_replay,
+                                    ),
+                                )
+                            }
                             Presence(visible = replayVisible) { HistoryReplay(state, actions) }
                         }
                     }
@@ -201,7 +226,10 @@ private fun HistoryRecovery(
     Presence(value = state.recoveryMessage) { message ->
         PanelGroup(Modifier.fillMaxWidth().padding(Spacing.lg)) {
             Text(message.asString())
-            val recoverAction = state.recoveryActionLabel?.let { label -> actions.onRecover?.let { onRecover -> label to onRecover } }
+            val recoverAction =
+                state.recoveryActionLabel?.let { label ->
+                    actions.onRecover?.let { onRecover -> label to onRecover }
+                }
             Presence(value = recoverAction) { (label, onRecover) ->
                 TextButton(onClick = onRecover) { Text(label.asString()) }
             }

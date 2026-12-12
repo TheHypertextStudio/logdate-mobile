@@ -189,7 +189,10 @@ class RepoCommitChangeTest {
             assertEquals(stored.commit.root, loaded.commit.root)
             assertEquals(stored.commit.prev, loaded.commit.prev)
             assertEquals(stored.commit.revision, loaded.commit.revision)
-            assertTrue(runCatching { RepoCommitChanges.loadCommit(store, Cid.sha256(DAG_CBOR_CODEC, byteArrayOf(1))) }.isFailure)
+            assertTrue(
+                runCatching { RepoCommitChanges.loadCommit(store, Cid.sha256(DAG_CBOR_CODEC, byteArrayOf(1))) }
+                    .isFailure,
+            )
         }
 
     @Test
@@ -200,7 +203,10 @@ class RepoCommitChangeTest {
             engine.putRecord(recordId(profile, "self"), value("one")).getOrThrow()
             engine.putRecord(recordId(profile, "self"), value("two")).getOrThrow()
             val commits = store.listCommits(repo).getOrThrow()
-            val orphan = commits.last().let { it.copy(commit = it.commit.copy(prev = Cid.sha256(DAG_CBOR_CODEC, byteArrayOf(0)))) }
+            val orphan =
+                commits.last().let {
+                    it.copy(commit = it.commit.copy(prev = Cid.sha256(DAG_CBOR_CODEC, byteArrayOf(0))))
+                }
 
             val result = RepoCommitChanges.read(store, orphan)
 

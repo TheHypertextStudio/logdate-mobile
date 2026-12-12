@@ -75,7 +75,10 @@ class MediaResolver(
             if (request.reference in resolved) continue
             val outcome = resolveOne(request)
             resolved[request.reference] = outcome
-            if (outcome is ResolvedMedia.Included) files += MediaResolution.IncludedFile(request.reference, outcome.path, outcome.type)
+            if (outcome is ResolvedMedia.Included) {
+                files +=
+                    MediaResolution.IncludedFile(request.reference, outcome.path, outcome.type)
+            }
         }
         return MediaResolution(resolved, files)
     }

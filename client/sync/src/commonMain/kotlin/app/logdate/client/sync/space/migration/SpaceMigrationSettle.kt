@@ -76,5 +76,9 @@ internal suspend fun settleAfterSwitch(
     MovedMediaRefs(env.deps.checkpoints, env.legacyRefs, scope).adoptSpaceReferences(env.mediaOwners())
     env.refreshAccount()
     env.rebase(scope)
-    env.deps.checkpoints.save(scope, checkpoint.copy(stage = SpaceMigrationStage.SWITCHED, switchedAtSeq = switchedAtSeq, settled = true))
+    env.deps.checkpoints
+        .save(
+            scope,
+            checkpoint.copy(stage = SpaceMigrationStage.SWITCHED, switchedAtSeq = switchedAtSeq, settled = true),
+        )
 }

@@ -22,7 +22,10 @@ class OpeningArrangementTest {
         assertTrue(scene.pieces.size in 6..8, "${scene.pieces.size} pieces on a phone")
         val reach = scene.reach()
         assertTrue(reach.left <= 8f && reach.right >= PHONE.width - 8f, "pieces stop short of the edges: $reach")
-        assertTrue(reach.height >= PHONE.height * 0.7f, "pieces cover only ${reach.height} of ${PHONE.height} in height")
+        assertTrue(
+            reach.height >= PHONE.height * 0.7f,
+            "pieces cover only ${reach.height} of ${PHONE.height} in height",
+        )
         assertEquals(5, scene.kinds(), "kinds of piece on a phone")
         assertEquals(1, scene.pieces.count { it.piece.content is StampContent }, "dates on the table")
     }
@@ -47,7 +50,10 @@ class OpeningArrangementTest {
         val endSide = scene.pieces.count { it.loose.center.x > third * 2 }
         assertTrue(startSide >= 3 && endSide >= 3, "sides hold $startSide and $endSide pieces")
         val reach = scene.reach()
-        assertTrue(reach.width >= TABLET_WIDE.width * 0.95f && reach.height >= TABLET_WIDE.height * 0.9f, "pieces reach only $reach")
+        assertTrue(
+            reach.width >= TABLET_WIDE.width * 0.95f && reach.height >= TABLET_WIDE.height * 0.9f,
+            "pieces reach only $reach",
+        )
         val phone = arrangeOpening(PHONE, PHONE_WORDS, PHONE_ACTIONS)
         assertTrue(scene.largest() > phone.largest(), "a tablet's largest piece is no larger than a phone's")
     }
@@ -58,7 +64,10 @@ class OpeningArrangementTest {
 
         assertTrue(scene.pieces.size in 10..15, "${scene.pieces.size} pieces on an upright tablet")
         val reach = scene.reach()
-        assertTrue(reach.width >= TABLET_TALL.width * 0.95f && reach.height >= TABLET_TALL.height * 0.85f, "pieces reach only $reach")
+        assertTrue(
+            reach.width >= TABLET_TALL.width * 0.95f && reach.height >= TABLET_TALL.height * 0.85f,
+            "pieces reach only $reach",
+        )
     }
 
     @Test
@@ -66,8 +75,14 @@ class OpeningArrangementTest {
         SCREENS.forEach { (canvas, words, actions) ->
             val scene = arrangeOpening(canvas, words, actions)
             scene.pieces.forEach { placed ->
-                assertTrue(!placed.box(placed.loose).overlaps(words), "${placed.piece.id} lies over the words on $canvas")
-                assertTrue(!placed.box(placed.loose).overlaps(actions), "${placed.piece.id} lies over the actions on $canvas")
+                assertTrue(
+                    !placed.box(placed.loose).overlaps(words),
+                    "${placed.piece.id} lies over the words on $canvas",
+                )
+                assertTrue(
+                    !placed.box(placed.loose).overlaps(actions),
+                    "${placed.piece.id} lies over the actions on $canvas",
+                )
             }
             scene.page?.let { page ->
                 assertTrue(!page.bounds.overlaps(words), "today's page lies over the words on $canvas")
@@ -83,7 +98,10 @@ class OpeningArrangementTest {
                 val box = placed.box(placed.loose)
                 val seen = box.intersect(Rect(Offset.Zero, canvas))
                 val share = (seen.width.coerceAtLeast(0f) * seen.height.coerceAtLeast(0f)) / (box.width * box.height)
-                assertTrue(share >= 0.55f, "${placed.piece.id} shows only ${(share * 100).toInt()}% of itself on $canvas")
+                assertTrue(
+                    share >= 0.55f,
+                    "${placed.piece.id} shows only ${(share * 100).toInt()}% of itself on $canvas",
+                )
             }
         }
     }
@@ -108,7 +126,9 @@ class OpeningArrangementTest {
                 )
             }
             boxes.forEachIndexed { index, box ->
-                boxes.drop(index + 1).forEach { other -> assertTrue(!box.overlaps(other), "pieces overlap on the page on $canvas") }
+                boxes.drop(index + 1).forEach { other ->
+                    assertTrue(!box.overlaps(other), "pieces overlap on the page on $canvas")
+                }
             }
         }
     }
@@ -121,7 +141,12 @@ class OpeningArrangementTest {
             val others = scene.pieces.filter { it.filed == null }
 
             others.forEach { placed ->
-                if (placed.stays) assertTrue(!placed.box(placed.loose).overlaps(page), "${placed.piece.id} stays under the page on $canvas")
+                if (placed.stays) {
+                    assertTrue(
+                        !placed.box(placed.loose).overlaps(page),
+                        "${placed.piece.id} stays under the page on $canvas",
+                    )
+                }
             }
             assertTrue(others.any { it.stays }, "tidying empties the table on $canvas")
         }
@@ -160,14 +185,23 @@ class OpeningArrangementTest {
                 scene.pieces.filter { it.piece.content !is PrintContent }.forEach { placed ->
                     val box = placed.box(placed.loose)
                     assertTrue(box.top >= bar, "${placed.piece.id} lies under a $bar bar on $canvas")
-                    assertTrue(!box.overlaps(words), "${placed.piece.id} lies over the words under a $bar bar on $canvas")
+                    assertTrue(
+                        !box.overlaps(words),
+                        "${placed.piece.id} lies over the words under a $bar bar on $canvas",
+                    )
                 }
                 val without = arrangeOpening(canvas, words, actions).pieces.size
-                assertTrue(scene.pieces.size >= without, "a $bar bar leaves ${scene.pieces.size} of $without pieces on $canvas")
+                assertTrue(
+                    scene.pieces.size >= without,
+                    "a $bar bar leaves ${scene.pieces.size} of $without pieces on $canvas",
+                )
             }
         }
         val phone = arrangeOpening(PHONE, PHONE_WORDS, PHONE_ACTIONS, systemTop = 24f)
-        assertTrue(phone.pieces.any { it.piece.content is PrintContent && it.box(it.loose).top < 0f }, "no photo hangs off the top")
+        assertTrue(
+            phone.pieces.any { it.piece.content is PrintContent && it.box(it.loose).top < 0f },
+            "no photo hangs off the top",
+        )
         val note = phone.pieces.first { it.piece.id == "note-nana" }
         assertTrue(note.loose.scale >= 0.7f, "the note under the bar is drawn at ${note.loose.scale}")
     }
@@ -183,7 +217,12 @@ class OpeningArrangementTest {
 
     private fun OpeningArrangement.reach(): Rect {
         val boxes = pieces.map { it.box(it.loose) }
-        return Rect(boxes.minOf { it.left }, boxes.minOf { it.top }, boxes.maxOf { it.right }, boxes.maxOf { it.bottom })
+        return Rect(
+            boxes.minOf { it.left },
+            boxes.minOf { it.top },
+            boxes.maxOf { it.right },
+            boxes.maxOf { it.bottom },
+        )
     }
 
     private fun OpeningArrangement.kinds() = pieces.map { it.piece.content::class }.toSet().size

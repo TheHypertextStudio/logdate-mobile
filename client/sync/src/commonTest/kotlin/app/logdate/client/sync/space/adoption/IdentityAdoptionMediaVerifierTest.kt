@@ -55,7 +55,9 @@ class IdentityAdoptionMediaVerifierTest {
         runTest {
             val bytes = legacyLdce1Encrypt(key, "synthetic legacy media".encodeToByteArray())
             val expected = evidence(bytes)
-            val actual = IdentityAdoptionMediaVerifier.verify(expected, key, { MeasuredSource(bytes) }, { MeasuredSource(bytes) })
+            val actual =
+                IdentityAdoptionMediaVerifier
+                    .verify(expected, key, { MeasuredSource(bytes) }, { MeasuredSource(bytes) })
             assertEquals(expected, actual)
         }
 
@@ -79,7 +81,8 @@ class IdentityAdoptionMediaVerifierTest {
             val bytes = encrypt("first".encodeToByteArray())
             val different = encrypt("other".encodeToByteArray())
             assertFailsWith<IdentityAdoptionException> {
-                IdentityAdoptionMediaVerifier.verify(evidence(bytes), key, { MeasuredSource(bytes) }, { MeasuredSource(different) })
+                IdentityAdoptionMediaVerifier
+                    .verify(evidence(bytes), key, { MeasuredSource(bytes) }, { MeasuredSource(different) })
             }
         }
 
@@ -88,7 +91,8 @@ class IdentityAdoptionMediaVerifierTest {
         runTest {
             for (bytes in listOf("plain text".encodeToByteArray(), "LDCE9unsupported".encodeToByteArray())) {
                 assertFailsWith<IdentityAdoptionException> {
-                    IdentityAdoptionMediaVerifier.verify(evidence(bytes), key, { MeasuredSource(bytes) }, { MeasuredSource(bytes) })
+                    IdentityAdoptionMediaVerifier
+                        .verify(evidence(bytes), key, { MeasuredSource(bytes) }, { MeasuredSource(bytes) })
                 }
             }
         }
@@ -100,7 +104,8 @@ class IdentityAdoptionMediaVerifierTest {
             val damaged = bytes.copyOf().also { it[it.lastIndex] = (it.last().toInt() xor 1).toByte() }
             for (bad in listOf(damaged, bytes.copyOf(43 + 2 * (64 * 1024 + 16)))) {
                 assertFailsWith<IdentityAdoptionException> {
-                    IdentityAdoptionMediaVerifier.verify(evidence(bad), key, { MeasuredSource(bad) }, { MeasuredSource(bad) })
+                    IdentityAdoptionMediaVerifier
+                        .verify(evidence(bad), key, { MeasuredSource(bad) }, { MeasuredSource(bad) })
                 }
             }
         }

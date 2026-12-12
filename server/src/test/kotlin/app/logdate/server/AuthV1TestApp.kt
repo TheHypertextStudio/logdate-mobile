@@ -119,7 +119,8 @@ fun TestApplicationBuilder.configureAuthV1TestApp(
     identityRepository: AccountIdentityRepository = InMemoryAccountIdentityRepository(),
     sessionManager: SessionManager = InMemorySessionManager(),
     webAuthnPasskeyService: WebAuthnPasskeyService = WebAuthnPasskeyService(),
-    restoreCredentialService: RestoreCredentialService = RestoreCredentialService(InMemoryRestoreCredentialRepository()),
+    restoreCredentialService: RestoreCredentialService =
+        RestoreCredentialService(InMemoryRestoreCredentialRepository()),
     metrics: AuthMetricsRegistry = AuthMetricsRegistry(),
     googleIdTokenVerifier: GoogleIdTokenVerifier? = null,
     googleClaimsByToken: Map<String, GoogleIdTokenClaims> = emptyMap(),
@@ -145,7 +146,8 @@ fun TestApplicationBuilder.configureAuthV1TestApp(
 ): AuthV1TestEnvironment {
     val googleVerifier: GoogleIdTokenVerifier = googleIdTokenVerifier ?: FakeGoogleIdTokenVerifier(googleClaimsByToken)
     val verifier = accessTokenVerifier ?: AccessTokenVerifier(tokenService, DeviceSessionGuard.Disabled)
-    val newAccountStorageMode = ServerDescriptorConfig(personalSpaceEnabled = personalSpaceEnabled).newAccountStorageMode
+    val newAccountStorageMode =
+        ServerDescriptorConfig(personalSpaceEnabled = personalSpaceEnabled).newAccountStorageMode
     val signingKeyService = SigningKeyService(InMemorySigningKeyRepository(), "test-signing-key-kek")
     val atprotoPasswordService = AtprotoPasswordService(InMemoryAtprotoPasswordCredentialRepository())
     val atprotoSessionTokenService = AtprotoSessionTokenService(InMemoryAtprotoSessionRepository(), secret = "test")

@@ -371,7 +371,8 @@ private const val SAMPLE_PHOTO_URI = "android.resource://studio.hypertext.logdat
 @Composable
 private fun CameraInEntryFrame(content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val image = remember { BitmapFactory.decodeResource(context.resources, R.drawable.workspace_sample_photo).asImage() }
+    val image =
+        remember { BitmapFactory.decodeResource(context.resources, R.drawable.workspace_sample_photo).asImage() }
     val handler = remember(image) { AsyncImagePreviewHandler { image } }
     ScreenshotTheme {
         CompositionLocalProvider(LocalAsyncImagePreviewHandler provides handler) { content() }

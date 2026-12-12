@@ -153,7 +153,8 @@ class AndroidCameraCaptureManager(
                 val cameraSelection =
                     deviceSelection.cameraSelectionFor(
                         provider = provider,
-                        preferredDeviceId = _state.value.cameraSelection.selectedDeviceId ?: deviceSelection.preferredCameraDeviceId(),
+                        preferredDeviceId =
+                            _state.value.cameraSelection.selectedDeviceId ?: deviceSelection.preferredCameraDeviceId(),
                         fallbackFacing = facing,
                     )
                 val selectedDeviceId = cameraSelection.selectedDeviceId
@@ -238,14 +239,24 @@ class AndroidCameraCaptureManager(
             val provider =
                 cameraProvider ?: run {
                     _state.update {
-                        it.copy(error = CameraCaptureError.Unknown(Res.string.capture_state_camera_provider_not_ready.toUiText()))
+                        it
+                            .copy(
+                                error =
+                                    CameraCaptureError
+                                        .Unknown(Res.string.capture_state_camera_provider_not_ready.toUiText()),
+                            )
                     }
                     return@withContext
                 }
             val owner =
                 lifecycleOwner ?: run {
                     _state.update {
-                        it.copy(error = CameraCaptureError.Unknown(Res.string.capture_state_lifecycle_owner_not_ready.toUiText()))
+                        it
+                            .copy(
+                                error =
+                                    CameraCaptureError
+                                        .Unknown(Res.string.capture_state_lifecycle_owner_not_ready.toUiText()),
+                            )
                     }
                     return@withContext
                 }
@@ -307,14 +318,24 @@ class AndroidCameraCaptureManager(
             val provider =
                 cameraProvider ?: run {
                     _state.update {
-                        it.copy(error = CameraCaptureError.Unknown(Res.string.capture_state_camera_provider_not_ready.toUiText()))
+                        it
+                            .copy(
+                                error =
+                                    CameraCaptureError
+                                        .Unknown(Res.string.capture_state_camera_provider_not_ready.toUiText()),
+                            )
                     }
                     return@withContext
                 }
             val owner =
                 lifecycleOwner ?: run {
                     _state.update {
-                        it.copy(error = CameraCaptureError.Unknown(Res.string.capture_state_lifecycle_owner_not_ready.toUiText()))
+                        it
+                            .copy(
+                                error =
+                                    CameraCaptureError
+                                        .Unknown(Res.string.capture_state_lifecycle_owner_not_ready.toUiText()),
+                            )
                     }
                     return@withContext
                 }

@@ -59,7 +59,11 @@ class FocusedEditorLayoutTest {
             setContent {
                 MaterialTheme {
                     ImageBlockEditor(
-                        ImageBlockUiState(uri = "sample", caption = "Our campsite", presentation = PhotoPresentation.Framed),
+                        ImageBlockUiState(
+                            uri = "sample",
+                            caption = "Our campsite",
+                            presentation = PhotoPresentation.Framed,
+                        ),
                         onBlockUpdated = {},
                         onDeleteRequested = {},
                         previewImagePainter = ColorPainter(Color.Green),
@@ -130,7 +134,11 @@ class FocusedEditorLayoutTest {
                 MaterialTheme {
                     Column(Modifier.fillMaxWidth()) {
                         ImageBlockEditor(
-                            ImageBlockUiState(uri = "sample", caption = "Our campsite", presentation = PhotoPresentation.Framed),
+                            ImageBlockUiState(
+                                uri = "sample",
+                                caption = "Our campsite",
+                                presentation = PhotoPresentation.Framed,
+                            ),
                             {},
                             {},
                             previewImagePainter = BitmapPainter(ImageBitmap(400, 300)),
@@ -150,7 +158,11 @@ class FocusedEditorLayoutTest {
                 MaterialTheme {
                     Column(Modifier.fillMaxWidth()) {
                         ImageBlockEditor(
-                            ImageBlockUiState(uri = "sample", caption = "Our campsite", presentation = PhotoPresentation.EdgeToEdge),
+                            ImageBlockUiState(
+                                uri = "sample",
+                                caption = "Our campsite",
+                                presentation = PhotoPresentation.EdgeToEdge,
+                            ),
                             {},
                             {},
                             previewImagePainter = BitmapPainter(ImageBitmap(300, 600)),
@@ -180,8 +192,14 @@ class FocusedEditorLayoutTest {
             val caption = onNodeWithText("Our campsite").getBoundsInRoot()
             assertTrue((photo.right - photo.left) <= 640.dp)
             assertTrue((caption.right - caption.left) <= (photo.right - photo.left))
-            assertTrue(caption.top >= photo.top && caption.bottom <= photo.bottom, "caption $caption must lie on the photo $photo")
-            assertTrue(photo.bottom - caption.bottom <= 32.dp, "caption $caption must sit at the bottom of the photo $photo")
+            assertTrue(
+                caption.top >= photo.top && caption.bottom <= photo.bottom,
+                "caption $caption must lie on the photo $photo",
+            )
+            assertTrue(
+                photo.bottom - caption.bottom <= 32.dp,
+                "caption $caption must sit at the bottom of the photo $photo",
+            )
             assertTrue(caption.left >= photo.left && caption.left - photo.left <= 24.dp)
         }
 
@@ -191,7 +209,11 @@ class FocusedEditorLayoutTest {
             setContent {
                 MaterialTheme {
                     ImageBlockEditor(
-                        ImageBlockUiState(uri = "sample", caption = "Our campsite", presentation = PhotoPresentation.Framed),
+                        ImageBlockUiState(
+                            uri = "sample",
+                            caption = "Our campsite",
+                            presentation = PhotoPresentation.Framed,
+                        ),
                         {},
                         {},
                         previewImagePainter = BitmapPainter(ImageBitmap(400, 300)),

@@ -598,7 +598,8 @@ class CloudAccountOnboardingViewModel(
         quiet: Boolean = false,
     ): Job = viewModelScope.launch { serverSelection.confirm(nextStep, quiet) }
 
-    private fun quietCheckFailed(): Boolean = _uiState.value.serverSelectionState.validationState is ServerValidationState.Error
+    private fun quietCheckFailed(): Boolean =
+        _uiState.value.serverSelectionState.validationState is ServerValidationState.Error
 
     private fun validateInputs(): Boolean {
         val currentState = _uiState.value

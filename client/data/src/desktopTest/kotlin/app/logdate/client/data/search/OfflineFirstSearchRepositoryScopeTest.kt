@@ -107,7 +107,8 @@ class OfflineFirstSearchRepositoryScopeTest {
         runTest {
             seed()
 
-            val results = repository.searchScoped("sam", SearchScope(contentTypes = setOf(SearchContentType.TEXT_NOTE))).first()
+            val results =
+                repository.searchScoped("sam", SearchScope(contentTypes = setOf(SearchContentType.TEXT_NOTE))).first()
 
             assertEquals(setOf(linkedNote, unlinkedNote), results.uids())
         }
@@ -117,7 +118,8 @@ class OfflineFirstSearchRepositoryScopeTest {
         runTest {
             seed()
 
-            val results = repository.searchScoped("sam", SearchScope(contentTypes = setOf(SearchContentType.PERSON))).first()
+            val results =
+                repository.searchScoped("sam", SearchScope(contentTypes = setOf(SearchContentType.PERSON))).first()
 
             assertEquals(setOf(samId), results.uids())
         }
@@ -163,7 +165,8 @@ class OfflineFirstSearchRepositoryScopeTest {
         runTest {
             seed()
 
-            val facets = repository.observeFacets("sam", SearchScope(contentTypes = setOf(SearchContentType.PERSON))).first()
+            val facets =
+                repository.observeFacets("sam", SearchScope(contentTypes = setOf(SearchContentType.PERSON))).first()
 
             assertEquals(mapOf(SearchContentType.TEXT_NOTE to 2, SearchContentType.PERSON to 1), facets.byType)
             assertEquals(emptyMap(), facets.byPerson)
@@ -200,15 +203,39 @@ class OfflineFirstSearchRepositoryScopeTest {
 
     private suspend fun seed() {
         database.placeDao().insert(
-            PlaceEntity(id = lakeId, name = "Lake Mead", latitude = 36.0, longitude = -114.7, created = created, lastUpdated = created),
+            PlaceEntity(
+                id = lakeId,
+                name = "Lake Mead",
+                latitude = 36.0,
+                longitude = -114.7,
+                created = created,
+                lastUpdated = created,
+            ),
         )
-        database.personDao().insert(PersonEntity(id = samId, name = "Sam", origin = "MANUAL", created = created, lastUpdated = created))
-        database.personDao().insert(PersonEntity(id = mayaId, name = "Maya", origin = "MANUAL", created = created, lastUpdated = created))
+        database
+            .personDao()
+            .insert(PersonEntity(id = samId, name = "Sam", origin = "MANUAL", created = created, lastUpdated = created))
+        database
+            .personDao()
+            .insert(
+                PersonEntity(id = mayaId, name = "Maya", origin = "MANUAL", created = created, lastUpdated = created),
+            )
         database.textNoteDao().addNote(
-            TextNoteEntity(content = "A day out with Sam", uid = linkedNote, created = created, lastUpdated = created, placeId = lakeId),
+            TextNoteEntity(
+                content = "A day out with Sam",
+                uid = linkedNote,
+                created = created,
+                lastUpdated = created,
+                placeId = lakeId,
+            ),
         )
         database.textNoteDao().addNote(
-            TextNoteEntity(content = "Sam texted about dinner", uid = unlinkedNote, created = created, lastUpdated = created),
+            TextNoteEntity(
+                content = "Sam texted about dinner",
+                uid = unlinkedNote,
+                created = created,
+                lastUpdated = created,
+            ),
         )
         database.personLinkDao().insertAll(
             listOf(

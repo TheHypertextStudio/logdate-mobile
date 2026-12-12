@@ -83,7 +83,9 @@ class PlaceResolutionCache(
         mutex.withLock {
             val now = clock.now()
             val memoryHit = cache[key]
-            if (memoryHit != null && now < memoryHit.expiresAt && !shouldBypass(memoryHit.result, bypassCachedCommercial)) {
+            if (memoryHit != null && now < memoryHit.expiresAt &&
+                !shouldBypass(memoryHit.result, bypassCachedCommercial)
+            ) {
                 // Re-insert for true access-order LRU eviction.
                 cache.remove(key)
                 cache[key] = memoryHit
@@ -123,11 +125,19 @@ class PlaceResolutionCache(
                     isOvernightResidential = isOvernightResidential,
                 )
             val resolvedAt = clock.now()
-            val expiresAt = if (result is PlaceResolutionResult.UnknownLocation) resolvedAt + negativeTtl else resolvedAt + ttl
+            val expiresAt =
+                if (result is PlaceResolutionResult.UnknownLocation) {
+                    resolvedAt + negativeTtl
+                } else {
+                    resolvedAt +
+                        ttl
+                }
             val entry = CacheEntry(result, resolvedAt, expiresAt)
             mutex.withLock {
                 if (result !is PlaceResolutionResult.UserDefinedPlace) putMemoryLocked(key, entry)
-                if (result is PlaceResolutionResult.ExternalSuggestion || result is PlaceResolutionResult.CoarseLocation) {
+                if (result is PlaceResolutionResult.ExternalSuggestion ||
+                    result is PlaceResolutionResult.CoarseLocation
+                ) {
                     persistEntry(key, result, resolvedAt, expiresAt)
                 }
                 inFlight.remove(key)

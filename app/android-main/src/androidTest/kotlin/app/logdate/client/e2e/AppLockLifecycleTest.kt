@@ -369,7 +369,9 @@ class AppLockLifecycleTest {
         folder.mkdirs()
         val bitmap = instrumentation.uiAutomation.takeScreenshot()
         try {
-            File(folder, "$name.png").outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            File(folder, "$name.png").outputStream().use {
+                bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+            }
         } finally {
             bitmap.recycle()
         }

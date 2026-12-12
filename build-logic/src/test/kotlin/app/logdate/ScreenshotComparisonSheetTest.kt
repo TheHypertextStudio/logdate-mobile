@@ -104,7 +104,8 @@ class ScreenshotComparisonSheetTest {
         val tiles =
             ScreenshotComparisonSheet.tilesFor(
                 listOf(
-                    ScreenshotCoverage.Requirement.AndroidPreview("privacy", "app/flows/Flow20_01_Privacy.kt", "S01_Privacy"),
+                    ScreenshotCoverage.Requirement
+                        .AndroidPreview("privacy", "app/flows/Flow20_01_Privacy.kt", "S01_Privacy"),
                     ScreenshotCoverage.Requirement.DesktopScene("privacy", "privacy-settings"),
                     ScreenshotCoverage.Requirement.SystemCapture("privacy", "docs/shade.png"),
                     ScreenshotCoverage.Requirement.SystemCapture("privacy", "docs/evidence.txt"),
@@ -113,7 +114,12 @@ class ScreenshotComparisonSheetTest {
             )
 
         assertEquals(
-            listOf("Android S01_Privacy: Phone", "Android S01_Privacy: RTL", "Desktop privacy-settings: phone", "System docs/shade.png"),
+            listOf(
+                "Android S01_Privacy: Phone",
+                "Android S01_Privacy: RTL",
+                "Desktop privacy-settings: phone",
+                "System docs/shade.png",
+            ),
             tiles.map { it.label },
         )
     }

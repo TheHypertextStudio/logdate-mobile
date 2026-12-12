@@ -32,7 +32,8 @@ class PlcPublicationWorkerTest {
             coEvery { directory.getAuditLog(did) } returns Result.failure(IOException("no response"))
 
             val outcome =
-                PlcPublicationWorker(directory).advance(review, markAttempt = { fail("unexpected send") }, confirm = { fail() })
+                PlcPublicationWorker(directory)
+                    .advance(review, markAttempt = { fail("unexpected send") }, confirm = { fail() })
 
             assertEquals(PlcPublicationOutcome.Pending, outcome)
             coVerify(exactly = 0) { directory.submit(did, any()) }
@@ -84,7 +85,8 @@ class PlcPublicationWorkerTest {
             every { review.reconcile(audit) } returns PlcPublicationProgress.Confirmed
             every { review.matchesDocument(document) } returns false
 
-            val outcome = PlcPublicationWorker(directory).advance(review, markAttempt = { fail() }, confirm = { fail() })
+            val outcome =
+                PlcPublicationWorker(directory).advance(review, markAttempt = { fail() }, confirm = { fail() })
 
             assertEquals(PlcPublicationOutcome.Conflict, outcome)
             coVerify(exactly = 0) { directory.submit(did, any()) }
@@ -93,7 +95,8 @@ class PlcPublicationWorkerTest {
     @Test
     fun `a revoked claim cannot send even after the directory answers`() =
         runTest {
-            coEvery { directory.getAuditLog(did) } returns Result.failure(PlcDirectoryException("missing", statusCode = 404))
+            coEvery { directory.getAuditLog(did) } returns
+                Result.failure(PlcDirectoryException("missing", statusCode = 404))
             every { review.reconcile(emptyList()) } returns PlcPublicationProgress.Next(operation)
 
             val outcome = PlcPublicationWorker(directory).advance(review, markAttempt = { false }, confirm = { fail() })

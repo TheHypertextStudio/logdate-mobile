@@ -230,7 +230,10 @@ class OfflineFirstRewindRepository(
     private suspend fun List<RewindEntity>.toDomainModels(): List<Rewind> {
         val contentByRewind = cachedRewindDao.getContentForRewinds(map { it.uid })
         return map { entity ->
-            entity.toDomainModel(contentByRewind[entity.uid] ?: StoredRewindContent(emptyList(), emptyList(), emptyList()))
+            entity
+                .toDomainModel(
+                    contentByRewind[entity.uid] ?: StoredRewindContent(emptyList(), emptyList(), emptyList()),
+                )
         }
     }
 

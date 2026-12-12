@@ -86,12 +86,16 @@ class ReconstructLocationDayTest {
                     point(3, .004, TravelMode.VEHICLE),
                 ),
             )
-        assertEquals(listOf(TravelMode.WALKING, TravelMode.VEHICLE), items.filterIsInstance<JourneyLeg>().map { it.mode })
+        assertEquals(
+            listOf(TravelMode.WALKING, TravelMode.VEHICLE),
+            items.filterIsInstance<JourneyLeg>().map { it.mode },
+        )
     }
 
     @Test
     fun `duplicates and input ordering do not change identities`() {
-        val evidence = jitteryStay(Random(7), from = 0.minutes, until = 60.minutes) + stayAt(9_000.0, 75.minutes, 120.minutes)
+        val evidence =
+            jitteryStay(Random(7), from = 0.minutes, until = 60.minutes) + stayAt(9_000.0, 75.minutes, 120.minutes)
         assertEquals(reconstruct(evidence), reconstruct(evidence.shuffled(Random(3)) + evidence.first()))
     }
 
@@ -112,7 +116,8 @@ class ReconstructLocationDayTest {
     fun `returning to a place after a real trip is a separate visit`() {
         val items =
             reconstruct(
-                stayAt(0.0, 0.minutes, 6.minutes) + stayAt(1_100.0, 8.minutes, 14.minutes) + stayAt(0.0, 16.minutes, 22.minutes),
+                stayAt(0.0, 0.minutes, 6.minutes) + stayAt(1_100.0, 8.minutes, 14.minutes) +
+                    stayAt(0.0, 16.minutes, 22.minutes),
             )
         val visits = items.filterIsInstance<PlaceVisit>()
         assertEquals(3, visits.size)
@@ -129,13 +134,21 @@ class ReconstructLocationDayTest {
         val corrected =
             ApplyHistoryEdits()(
                 items,
-                listOf(HistoryCorrection("edit", connector.evidenceIds.first(), HistoryField.END, (base + 8.minutes).toString())),
+                listOf(
+                    HistoryCorrection(
+                        "edit",
+                        connector.evidenceIds.first(),
+                        HistoryField.END,
+                        (base + 8.minutes).toString(),
+                    ),
+                ),
                 emptyList(),
             )
         assertEquals(visits, corrected.filterIsInstance<PlaceVisit>())
         assertEquals(base + 8.minutes, corrected.filterIsInstance<JourneyLeg>().single().end)
         assertTrue(connector.evidenceIds.none { id -> visits.any { id in it.evidenceIds } })
-        val otherDevice = reconstruct(evidence.map { it.copy(deviceId = "tablet") }).filterIsInstance<JourneyLeg>().single()
+        val otherDevice =
+            reconstruct(evidence.map { it.copy(deviceId = "tablet") }).filterIsInstance<JourneyLeg>().single()
         assertTrue(connector.evidenceIds.none { it in otherDevice.evidenceIds })
         assertEquals(connector, reconstruct(evidence.reversed()).filterIsInstance<JourneyLeg>().single())
     }
@@ -158,7 +171,9 @@ class ReconstructLocationDayTest {
     fun `speed noise while still does not invent movement`() {
         val samples =
             jitteryStay(Random(11), from = 0.minutes, until = 30.minutes, every = 1.minutes, accuracies = 10..20)
-                .mapIndexed { index, sample -> if (index % 3 == 0) sample.copy(speedMetersPerSecond = 1.5f) else sample }
+                .mapIndexed { index, sample ->
+                    if (index % 3 == 0) sample.copy(speedMetersPerSecond = 1.5f) else sample
+                }
         assertTrue((reconstruct(samples).single() as PlaceVisit).confirmedStay)
     }
 
@@ -177,8 +192,10 @@ class ReconstructLocationDayTest {
     @Test
     fun `a recording made only of unrated fixes still shows stays and trips`() {
         val unrated =
-            (stayAt(0.0, 0.minutes, 10.minutes) + drive(10.minutes, 15.minutes, fromMeters = 0.0) + stayAt(3_000.0, 15.minutes, 25.minutes))
-                .map { it.copy(accuracyMeters = null) }
+            (
+                stayAt(0.0, 0.minutes, 10.minutes) + drive(10.minutes, 15.minutes, fromMeters = 0.0) +
+                    stayAt(3_000.0, 15.minutes, 25.minutes)
+            ).map { it.copy(accuracyMeters = null) }
         val items = reconstruct(unrated)
         assertEquals(listOf(PlaceVisit::class, JourneyLeg::class, PlaceVisit::class), items.map { it::class })
         assertTrue(items.filterIsInstance<PlaceVisit>().all { it.confirmedStay })
@@ -186,7 +203,10 @@ class ReconstructLocationDayTest {
 
     @Test
     fun `unrated fixes shape a recording when they make up most of it`() {
-        val unrated = (stayAt(0.0, 0.minutes, 30.minutes) + stayAt(2_000.0, 40.minutes, 70.minutes)).map { it.copy(accuracyMeters = null) }
+        val unrated =
+            (stayAt(0.0, 0.minutes, 30.minutes) + stayAt(2_000.0, 40.minutes, 70.minutes)).map {
+                it.copy(accuracyMeters = null)
+            }
         val rated = listOf(sample("rated", 15.minutes, accuracy = 20f))
         val visits = reconstruct(unrated + rated).filterIsInstance<PlaceVisit>()
         assertEquals(2, visits.size)
@@ -270,7 +290,13 @@ class ReconstructLocationDayTest {
     fun `a brief drift away is absorbed into the stay`() {
         val samples =
             stayAt(0.0, 0.minutes, 40.minutes).map {
-                if (it.timestamp in (base + 20.minutes)..(base + 22.minutes)) it.moved(northMeters = 250.0, accuracy = 20f) else it
+                if (it.timestamp in
+                    (base + 20.minutes)..(base + 22.minutes)
+                ) {
+                    it.moved(northMeters = 250.0, accuracy = 20f)
+                } else {
+                    it
+                }
             }
         assertEquals(1, reconstruct(samples).filterIsInstance<PlaceVisit>().size)
         assertTrue(reconstruct(samples).none { it is JourneyLeg })
@@ -280,7 +306,13 @@ class ReconstructLocationDayTest {
     fun `a longer drift that never leaves the neighborhood joins the stays on either side`() {
         val samples =
             stayAt(0.0, 0.minutes, 60.minutes).map {
-                if (it.timestamp in (base + 20.minutes)..(base + 28.minutes)) it.moved(northMeters = 200.0, accuracy = 20f) else it
+                if (it.timestamp in
+                    (base + 20.minutes)..(base + 28.minutes)
+                ) {
+                    it.moved(northMeters = 200.0, accuracy = 20f)
+                } else {
+                    it
+                }
             }
         val items = reconstruct(samples)
         assertTrue((items.single() as PlaceVisit).confirmedStay)
@@ -289,7 +321,8 @@ class ReconstructLocationDayTest {
     @Test
     fun `a drive between two places is one journey`() {
         val samples =
-            stayAt(0.0, 0.minutes, 30.minutes) + drive(30.minutes, 45.minutes, fromMeters = 0.0) + stayAt(9_000.0, 45.minutes, 75.minutes)
+            stayAt(0.0, 0.minutes, 30.minutes) + drive(30.minutes, 45.minutes, fromMeters = 0.0) +
+                stayAt(9_000.0, 45.minutes, 75.minutes)
         val items = reconstruct(samples)
         assertEquals(listOf(PlaceVisit::class, JourneyLeg::class, PlaceVisit::class), items.map { it::class })
         assertEquals(TravelMode.VEHICLE, (items[1] as JourneyLeg).mode)
@@ -311,9 +344,19 @@ class ReconstructLocationDayTest {
     fun `a traffic jam is not a visit`() {
         val jam =
             (0..36).map {
-                sample("jam-$it", 10.minutes + (it * 10).seconds, northMeters = 6_000.0 + it, speed = 0.5f, mode = TravelMode.VEHICLE)
+                sample(
+                    "jam-$it",
+                    10.minutes + (it * 10).seconds,
+                    northMeters = 6_000.0 + it,
+                    speed = 0.5f,
+                    mode = TravelMode.VEHICLE,
+                )
             }
-        val items = reconstruct(drive(0.minutes, 10.minutes, fromMeters = 0.0) + jam + drive(16.minutes, 25.minutes, fromMeters = 6_036.0))
+        val items =
+            reconstruct(
+                drive(0.minutes, 10.minutes, fromMeters = 0.0) + jam +
+                    drive(16.minutes, 25.minutes, fromMeters = 6_036.0),
+            )
         assertTrue(items.none { it is PlaceVisit })
     }
 
@@ -386,8 +429,14 @@ class ReconstructLocationDayTest {
         every: Duration = 1.minutes,
     ) = generateSequence(from) { it + every }
         .takeWhile { it <= until }
-        .map { sample("stay-${northMeters.toInt()}-${it.inWholeSeconds}", it, northMeters = northMeters, mode = TravelMode.STILL) }
-        .toList()
+        .map {
+            sample(
+                "stay-${northMeters.toInt()}-${it.inWholeSeconds}",
+                it,
+                northMeters = northMeters,
+                mode = TravelMode.STILL,
+            )
+        }.toList()
 
     /** Fixes scattered the way a balanced-power (Wi-Fi) fix scatters: within about the reported accuracy. */
     private fun jitteryStay(
@@ -431,7 +480,8 @@ class ReconstructLocationDayTest {
             "${it::class.simpleName} ${(it.start - base).inWholeMinutes}-${(it.end - base).inWholeMinutes}m (${it.evidenceIds.size} samples)"
         }
 
-    private fun distanceFromHome(visit: PlaceVisit) = geographicDistance(visit.latitude, visit.longitude, HOME_LATITUDE, HOME_LONGITUDE)
+    private fun distanceFromHome(visit: PlaceVisit) =
+        geographicDistance(visit.latitude, visit.longitude, HOME_LATITUDE, HOME_LONGITUDE)
 
     private fun Random.gaussian(): Double {
         val u = nextDouble().coerceAtLeast(1e-9)

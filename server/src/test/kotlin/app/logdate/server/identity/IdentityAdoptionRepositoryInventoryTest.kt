@@ -39,13 +39,19 @@ class IdentityAdoptionRepositoryInventoryTest {
         runBlocking {
             val f = fixture()
             val result = f.inventory()
-            assertEquals(listOf("future.example.record", "studio.hypertext.logdate.content"), result.records.map { it.collection })
+            assertEquals(
+                listOf("future.example.record", "studio.hypertext.logdate.content"),
+                result.records.map { it.collection },
+            )
             assertEquals(f.blocks.keys, result.blocks.map { it.cid }.toSet())
             val byCid = result.blocks.associate { it.cid to it.roles }
             assertTrue(IdentityAdoptionRepositoryRole.HISTORICAL_RECORD in byCid.getValue(f.oldRecord))
             assertTrue(IdentityAdoptionRepositoryRole.CURRENT_RECORD in byCid.getValue(f.newRecord))
             assertEquals(setOf(IdentityAdoptionRepositoryRole.UNREFERENCED), byCid.getValue(f.unreferenced))
-            assertEquals(setOf(IdentityAdoptionRepositoryRole.UNREFERENCED, IdentityAdoptionRepositoryRole.RAW), byCid.getValue(f.raw))
+            assertEquals(
+                setOf(IdentityAdoptionRepositoryRole.UNREFERENCED, IdentityAdoptionRepositoryRole.RAW),
+                byCid.getValue(f.raw),
+            )
             assertTrue(result.blocks.any { IdentityAdoptionRepositoryRole.CURRENT_NODE in it.roles })
             assertTrue(result.blocks.any { IdentityAdoptionRepositoryRole.HISTORICAL_COMMIT in it.roles })
         }
@@ -57,7 +63,10 @@ class IdentityAdoptionRepositoryInventoryTest {
             assertTrue(history.records.isEmpty())
             assertEquals(f.blocks.size, history.blocks.size)
             assertTrue(history.blocks.any { IdentityAdoptionRepositoryRole.HISTORICAL_RECORD in it.roles })
-            val empty = IdentityAdoptionRepositoryAuditor.inventory(DID, null, emptyList(), emptyList()) { error("No block to load") }
+            val empty =
+                IdentityAdoptionRepositoryAuditor.inventory(DID, null, emptyList(), emptyList()) {
+                    error("No block to load")
+                }
             assertTrue(empty.records.isEmpty() && empty.blocks.isEmpty())
         }
 
@@ -116,10 +125,17 @@ class IdentityAdoptionRepositoryInventoryTest {
             val first = f.commits.first()
             refused {
                 f.inventory(
-                    commits = listOf(first.copy(commit = first.commit.copy(root = Cid.require(f.newRecord)))) + f.commits.drop(1),
+                    commits =
+                        listOf(first.copy(commit = first.commit.copy(root = Cid.require(f.newRecord)))) +
+                            f.commits.drop(1),
                 )
             }
-            refused { f.inventory(commits = listOf(first.copy(commit = first.commit.copy(recordCount = 999))) + f.commits.drop(1)) }
+            refused {
+                f
+                    .inventory(
+                        commits = listOf(first.copy(commit = first.commit.copy(recordCount = 999))) + f.commits.drop(1),
+                    )
+            }
             refused { f.inventory(commits = listOf(first.copy(signature = "tampered")) + f.commits.drop(1)) }
         }
 
@@ -182,7 +198,8 @@ class IdentityAdoptionRepositoryInventoryTest {
         val blocks =
             value.getValue("blocks").jsonArray.associate { entry ->
                 val row = entry.jsonObject
-                row.getValue("cid").jsonPrimitive.content to Base64.getUrlDecoder().decode(row.getValue("bytes").jsonPrimitive.content)
+                row.getValue("cid").jsonPrimitive.content to
+                    Base64.getUrlDecoder().decode(row.getValue("bytes").jsonPrimitive.content)
             }
         val actual = IdentityAdoptionRepositoryAuditor.inventory(DID, head, commits, blocks.keys.toList(), blocks::get)
         val encoded =

@@ -52,7 +52,8 @@ class WatchCompanionNativeVisualTest {
                     )
         }
 
-    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>(ComposeUiTestConfig(effectContext = systemMotionScale))
+    @get:Rule val compose =
+        createAndroidComposeRule<ComponentActivity>(ComposeUiTestConfig(effectContext = systemMotionScale))
 
     @Test(timeout = 120_000)
     fun todayPreviewRendersTheNativeTileWithoutPhoneActions() {
@@ -72,10 +73,15 @@ class WatchCompanionNativeVisualTest {
             text: String,
         ): Boolean =
             (view is android.widget.TextView && view.text.toString() == text) ||
-                (view is android.view.ViewGroup && (0 until view.childCount).any { containsText(view.getChildAt(it), text) })
+                (
+                    view is android.view.ViewGroup &&
+                        (0 until view.childCount).any { containsText(view.getChildAt(it), text) }
+                )
         compose.waitUntil(30_000) {
             var rendered = false
-            instrumentation.runOnMainSync { rendered = containsText(compose.activity.window.decorView, "7 moments today") }
+            instrumentation.runOnMainSync {
+                rendered = containsText(compose.activity.window.decorView, "7 moments today")
+            }
             rendered
         }
         instrumentation.runOnMainSync {
@@ -83,7 +89,9 @@ class WatchCompanionNativeVisualTest {
         }
         // The tile is a read-only illustration, so native clickable descendants are excluded from TalkBack.
         compose.onNodeWithText("Record").assertDoesNotExist()
-        compose.runOnIdle { preview.value = TodayTilePresentation("Today", "8 moments today", "A later moment", "Record") }
+        compose.runOnIdle {
+            preview.value = TodayTilePresentation("Today", "8 moments today", "A later moment", "Record")
+        }
         compose.waitUntil(30_000) {
             var replaced = false
             instrumentation.runOnMainSync {
@@ -124,7 +132,14 @@ class WatchCompanionNativeVisualTest {
                 val context = LocalContext.current
                 LogDateTheme(darkTheme = dark.value, dynamicColor = true) {
                     val primary = MaterialTheme.colorScheme.primary
-                    val expected = if (dark.value) dynamicDarkColorScheme(context).primary else dynamicLightColorScheme(context).primary
+                    val expected =
+                        if (dark.value) {
+                            dynamicDarkColorScheme(context).primary
+                        } else {
+                            dynamicLightColorScheme(
+                                context,
+                            ).primary
+                        }
                     SideEffect {
                         actualPrimary.value = primary
                         expectedPrimary.value = expected
@@ -133,7 +148,9 @@ class WatchCompanionNativeVisualTest {
                         val scale = coroutineContext[MotionDurationScale]
                         snapshotFlow { scale?.scaleFactor }.collect { observedMotion.value = it }
                     }
-                    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, textScale.value)) {
+                    CompositionLocalProvider(
+                        LocalDensity provides Density(LocalDensity.current.density, textScale.value),
+                    ) {
                         WatchCompanionPage(
                             WatchStatus.Ready("Pixel Watch", true),
                             null,

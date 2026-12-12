@@ -425,7 +425,9 @@ fun A111_DataSettingsExportProgressBookPosture() {
                 onBack = {},
                 quotaUsage = auditStorageQuota,
                 isQuotaAvailable = true,
-                exportState = ExportState.Exporting(progressPercent = 62, message = "Packaging entries and attachments".toUiText()),
+                exportState =
+                    ExportState
+                        .Exporting(progressPercent = 62, message = "Packaging entries and attachments".toUiText()),
                 isExportSheetVisible = true,
                 onShowExportOptions = {},
                 onUpdateExportOptions = {},

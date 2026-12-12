@@ -100,7 +100,9 @@ class DraftManager(
             if (block is AudioBlockUiState) {
                 val base = block.toPendingMediaRecord(position)
                 val record =
-                    if (base != null && block.captureState is AudioCaptureState.Recording && base.filePath != null && hasActiveRecording) {
+                    if (base != null && block.captureState is AudioCaptureState.Recording && base.filePath != null &&
+                        hasActiveRecording
+                    ) {
                         base.copy(recordingOwnerId = activeOwner, checkpointAt = checkpointAt)
                     } else {
                         base
@@ -291,7 +293,14 @@ private fun CameraBlockUiState.toPendingMediaRecord(position: Int): PendingMedia
     val path = pendingFilePath ?: return null
     return PendingMediaRecord(
         blockId = id,
-        mediaType = if (mediaType == CapturedMediaType.PHOTO) PendingMediaType.CAMERA_PHOTO else PendingMediaType.CAMERA_VIDEO,
+        mediaType =
+            if (mediaType ==
+                CapturedMediaType.PHOTO
+            ) {
+                PendingMediaType.CAMERA_PHOTO
+            } else {
+                PendingMediaType.CAMERA_VIDEO
+            },
         createdAt = timestamp,
         filePath = path,
         timeZoneId = timeZoneId,
@@ -328,7 +337,14 @@ private fun PendingMediaRecord.toBlock(): EntryBlockUiState? =
                 timestamp = createdAt,
                 pendingFilePath = filePath,
                 caption = caption,
-                mediaType = if (mediaType == PendingMediaType.CAMERA_PHOTO) CapturedMediaType.PHOTO else CapturedMediaType.VIDEO,
+                mediaType =
+                    if (mediaType ==
+                        PendingMediaType.CAMERA_PHOTO
+                    ) {
+                        CapturedMediaType.PHOTO
+                    } else {
+                        CapturedMediaType.VIDEO
+                    },
                 timeZoneId = timeZoneId,
             )
         }

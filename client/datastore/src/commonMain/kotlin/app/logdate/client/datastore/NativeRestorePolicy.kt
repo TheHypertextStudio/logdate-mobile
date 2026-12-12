@@ -22,7 +22,9 @@ class NativeRestorePolicy(
     suspend fun canRestore(origin: String): Boolean = allows(decision(origin))
 
     private fun key(origin: String): String =
-        "native.restore.authorization.${Base64.UrlSafe.encode(origin.trim().trimEnd('/').encodeToByteArray()).trimEnd('=')}"
+        "native.restore.authorization.${Base64.UrlSafe.encode(origin.trim().trimEnd('/').encodeToByteArray()).trimEnd(
+            '=',
+        )}"
 
     companion object {
         fun allows(decision: String?): Boolean {

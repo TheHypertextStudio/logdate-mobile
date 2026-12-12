@@ -123,7 +123,9 @@ interface SearchDetailsDao {
     suspend fun placeNames(ids: List<String>): List<PlaceNameRow>
 
     /** The coordinates of each place. */
-    @Query("SELECT id AS id, latitude AS latitude, longitude AS longitude FROM places WHERE id IN (:ids) AND deleted_at IS NULL")
+    @Query(
+        "SELECT id AS id, latitude AS latitude, longitude AS longitude FROM places WHERE id IN (:ids) AND deleted_at IS NULL",
+    )
     suspend fun placeDetails(ids: List<String>): List<PlaceDetailRow>
 }
 

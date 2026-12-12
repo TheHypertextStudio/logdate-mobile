@@ -53,9 +53,19 @@ class CloudRecoveryPhraseAccountProof(
         val cloud =
             try {
                 when (spaceRoute?.invoke() ?: SpaceRoute.Legacy) {
-                    SpaceRoute.Legacy -> cloudProof(session.accessToken, fingerprint, key)
-                    SpaceRoute.Space -> spaceProof(binding?.origin, session.accessToken, session.accountId, key)
-                    is SpaceRoute.Blocked -> throw RecoveryPhraseVerificationException(RecoveryPhraseVerificationReason.UNAVAILABLE)
+                    SpaceRoute.Legacy -> {
+                        cloudProof(session.accessToken, fingerprint, key)
+                    }
+
+                    SpaceRoute.Space -> {
+                        spaceProof(binding?.origin, session.accessToken, session.accountId, key)
+                    }
+
+                    is SpaceRoute.Blocked -> {
+                        throw RecoveryPhraseVerificationException(
+                            RecoveryPhraseVerificationReason.UNAVAILABLE,
+                        )
+                    }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -63,10 +73,23 @@ class CloudRecoveryPhraseAccountProof(
                 throw RecoveryPhraseVerificationException(RecoveryPhraseVerificationReason.UNAVAILABLE, error)
             }
         when (cloud) {
-            CloudProof.MATCH -> Unit
-            CloudProof.MISMATCH -> throw RecoveryPhraseVerificationException(RecoveryPhraseVerificationReason.MISMATCH)
-            CloudProof.INCONCLUSIVE -> throw RecoveryPhraseVerificationException(RecoveryPhraseVerificationReason.NO_PROOF)
-            CloudProof.NO_SAMPLE -> throw RecoveryPhraseVerificationException(RecoveryPhraseVerificationReason.NO_PROOF)
+            CloudProof.MATCH -> {
+                Unit
+            }
+
+            CloudProof.MISMATCH -> {
+                throw RecoveryPhraseVerificationException(RecoveryPhraseVerificationReason.MISMATCH)
+            }
+
+            CloudProof.INCONCLUSIVE -> {
+                throw RecoveryPhraseVerificationException(
+                    RecoveryPhraseVerificationReason.NO_PROOF,
+                )
+            }
+
+            CloudProof.NO_SAMPLE -> {
+                throw RecoveryPhraseVerificationException(RecoveryPhraseVerificationReason.NO_PROOF)
+            }
         }
         val currentBinding = sessionStorage.getOriginBoundSession()
         val current = currentBinding?.session ?: sessionStorage.getSession()
@@ -85,7 +108,8 @@ class CloudRecoveryPhraseAccountProof(
         key: ByteArray,
     ): CloudProof {
         val did = accountDid?.invoke(accountId) ?: return CloudProof.INCONCLUSIVE
-        val home = spaceDataHomes?.open(origin ?: return CloudProof.INCONCLUSIVE, token) ?: return CloudProof.INCONCLUSIVE
+        val home =
+            spaceDataHomes?.open(origin ?: return CloudProof.INCONCLUSIVE, token) ?: return CloudProof.INCONCLUSIVE
         val space = SpaceRef.personal(did)
         val keys = SealingKeys.personal(key)
         var cursor = 0L
@@ -223,7 +247,11 @@ class CloudRecoveryPhraseAccountProof(
                     else -> CloudProof.NO_SAMPLE
                 }
             }
-            if (page.lastTimestamp <= cursor) throw RecoveryPhraseVerificationException(RecoveryPhraseVerificationReason.UNAVAILABLE)
+            if (page.lastTimestamp <=
+                cursor
+            ) {
+                throw RecoveryPhraseVerificationException(RecoveryPhraseVerificationReason.UNAVAILABLE)
+            }
             cursor = page.lastTimestamp
         }
         throw RecoveryPhraseVerificationException(RecoveryPhraseVerificationReason.UNAVAILABLE)
@@ -240,7 +268,8 @@ class CloudRecoveryPhraseAccountProof(
                 try {
                     val body = Json.parseToJsonElement(value.removePrefix("LDSE2:")).jsonObject
                     val recorded = body["fp"]?.jsonPrimitive?.content ?: return CloudProof.INCONCLUSIVE
-                    val envelope = Json.decodeFromJsonElement<EncryptedEnvelope>(body["env"] ?: return CloudProof.INCONCLUSIVE)
+                    val envelope =
+                        Json.decodeFromJsonElement<EncryptedEnvelope>(body["env"] ?: return CloudProof.INCONCLUSIVE)
                     recorded to envelope
                 } catch (_: Exception) {
                     null

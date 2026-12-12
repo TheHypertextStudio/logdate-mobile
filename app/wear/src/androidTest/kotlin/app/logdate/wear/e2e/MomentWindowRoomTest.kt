@@ -155,7 +155,9 @@ class MomentWindowRoomTest {
             val current = pending(f.mark.id)
             assertEquals(PendingOperation.DELETE, current.operation)
             assertNotEquals(original.operationId, current.operationId)
-            assertFalse(metadata.settleIfCurrent(EntityType.MOMENT, original, Instant.fromEpochMilliseconds(deletedAt), 7))
+            assertFalse(
+                metadata.settleIfCurrent(EntityType.MOMENT, original, Instant.fromEpochMilliseconds(deletedAt), 7),
+            )
             assertFalse(f.applier.onItem(f.item))
             assertNull(repository.getMark(f.mark.id))
             assertTrue(f.applier.onTombstone(deletion))
@@ -172,7 +174,9 @@ class MomentWindowRoomTest {
                     WearPaths.windowTombstone(RecordKind.MOMENT, f.mark.id, f.peer),
                     WindowTombstoneDataMap.toDataMap(at, f.peer, 2) + ("deletedAt" to at.toString()),
                 )
-            assertNotNull(f.applier.reconcile(f.peer, f.response.copy(members = emptyList(), revision = 2), listOf(deletion)))
+            assertNotNull(
+                f.applier.reconcile(f.peer, f.response.copy(members = emptyList(), revision = 2), listOf(deletion)),
+            )
             assertNull(repository.getMark(f.mark.id))
             assertEquals(PendingOperation.DELETE, pending(f.mark.id).operation)
         }
@@ -340,7 +344,8 @@ class MomentWindowRoomTest {
         return Fixture(mark, peer, members, applier, item, response)
     }
 
-    private suspend fun pending(id: Uuid) = metadata.getPendingUploads(EntityType.MOMENT).single { it.entityId == id.toString() }
+    private suspend fun pending(id: Uuid) =
+        metadata.getPendingUploads(EntityType.MOMENT).single { it.entityId == id.toString() }
 
     private data class Fixture(
         val mark: MarkedMomentEntity,

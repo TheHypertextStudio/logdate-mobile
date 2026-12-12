@@ -235,7 +235,8 @@ dependencies {
 // The AppFunctions compiler writes the assistant actions' schema (logdate_app_functions.xml) as an
 // asset. The multiplatform Android library does not package KSP assets by itself, so add them.
 val appFunctionAssets = layout.buildDirectory.dir("generated/ksp/android/androidMain/resources/assets")
-extensions.getByType(com.android.build.api.variant.KotlinMultiplatformAndroidComponentsExtension::class.java).let { components ->
+extensions.getByType(com.android.build.api.variant.KotlinMultiplatformAndroidComponentsExtension::class.java).let {
+    components ->
     components.onVariants(components.selector().all()) { variant ->
         variant.sources.assets?.addStaticSourceDirectory(appFunctionAssets.get().asFile.absolutePath)
     }
@@ -291,7 +292,8 @@ tasks.register("validateDesktopScreenshotTest") {
 
 tasks.register<Test>("updateDesktopScreenshotTest") {
     group = "verification"
-    description = "Update Desktop screenshot baselines for app/compose-main. Without a scene filter, baselines that still pass are kept."
+    description =
+        "Update Desktop screenshot baselines for app/compose-main. Without a scene filter, baselines that still pass are kept."
 
     val desktopTest = tasks.named<Test>("desktopTest").get()
     testClassesDirs = desktopTest.testClassesDirs

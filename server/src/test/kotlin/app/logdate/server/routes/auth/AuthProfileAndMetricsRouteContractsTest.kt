@@ -66,7 +66,8 @@ class AuthProfileAndMetricsRouteContractsTest {
             every { tokenService.validateAccessToken("access-ok") } returns accountId.toString()
             every { tokenService.validateRefreshToken(any()) } throws IllegalStateException("refresh-boom")
             every { tokenService.decodeAccessToken(any()) } returns null
-            every { tokenService.decodeAccessToken("access-ok") } returns AccessTokenClaims.full(accountId.toString(), account.did)
+            every { tokenService.decodeAccessToken("access-ok") } returns
+                AccessTokenClaims.full(accountId.toString(), account.did)
             every { tokenService.decodeRefreshToken(any()) } returns null
             coEvery { webAuthn.getPasskeysForUser(any()) } returns emptyList()
             coEvery { accountRepository.usernameExists("taken_username") } returns true
@@ -137,7 +138,8 @@ class AuthProfileAndMetricsRouteContractsTest {
             val missingAccountId = Uuid.random().toString()
             every { tokenService.validateAccessToken("missing-account") } returns missingAccountId
             every { tokenService.decodeAccessToken(any()) } returns null
-            every { tokenService.decodeAccessToken("access-ok") } returns AccessTokenClaims.full(accountId.toString(), account.did)
+            every { tokenService.decodeAccessToken("access-ok") } returns
+                AccessTokenClaims.full(accountId.toString(), account.did)
             every { tokenService.decodeRefreshToken(any()) } returns null
             every { tokenService.decodeAccessToken("missing-account") } returns AccessTokenClaims.full(missingAccountId)
             every { metrics.snapshot() } throws IllegalStateException("metrics-boom")
@@ -225,12 +227,14 @@ class AuthProfileAndMetricsRouteContractsTest {
             every { tokenService.validateAccessToken("access-good") } returns accountId.toString()
             every { tokenService.validateAccessToken("invalid-token") } returns null
             every { tokenService.decodeAccessToken(any()) } returns null
-            every { tokenService.decodeAccessToken("access-good") } returns AccessTokenClaims.full(accountId.toString(), account.did)
+            every { tokenService.decodeAccessToken("access-good") } returns
+                AccessTokenClaims.full(accountId.toString(), account.did)
             every { tokenService.decodeRefreshToken(any()) } returns null
 
             val webAuthn = mockk<WebAuthnPasskeyService>(relaxed = true)
             coEvery { webAuthn.getPasskeysForUser(any()) } returns emptyList()
-            coEvery { webAuthn.credentialBelongsToUser(any(), any()) } throws IllegalStateException("delete-passkey-boom")
+            coEvery { webAuthn.credentialBelongsToUser(any(), any()) } throws
+                IllegalStateException("delete-passkey-boom")
 
             configureAuthV1TestApp(
                 accountRepository = accountRepository,

@@ -11,7 +11,9 @@ import app.logdate.client.domain.export.archive.ArchiveRole
 import app.logdate.client.domain.export.archive.support.ArchiveSamples
 import okio.ByteString.Companion.toByteString
 
-internal fun archiveIntegrityFixture(version: ExportSchemaVersion = ExportSchemaVersion.V2_1): MutableMap<String, ByteArray> {
+internal fun archiveIntegrityFixture(
+    version: ExportSchemaVersion = ExportSchemaVersion.V2_1,
+): MutableMap<String, ByteArray> {
     val contents =
         listOf(
             ArchiveContent(ArchiveRole.JOURNALS, ArchivePath.of("data/journals.json"), "application/json"),

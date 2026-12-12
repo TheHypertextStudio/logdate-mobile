@@ -61,7 +61,9 @@ class PlaceJourneyRecordMapperTest {
 
     @Test
     fun `journeys the record can't hold are refused`() {
-        assertFailsWith<SpaceRecordMappingException> { mapper.toRecord(journey.copy(end = Instant.parse("2026-10-19T09:00:00Z"))) }
+        assertFailsWith<SpaceRecordMappingException> {
+            mapper.toRecord(journey.copy(end = Instant.parse("2026-10-19T09:00:00Z")))
+        }
         assertFailsWith<SpaceRecordMappingException> { mapper.toRecord(journey.copy(distanceMeters = -1)) }
         assertFailsWith<SpaceRecordMappingException> { mapper.toRecord(journey.copy(fromVisitId = "not a key")) }
         assertFailsWith<SpaceRecordMappingException> { mapper.rkeyOf(journey.copy(id = "Journey-1")) }
@@ -72,9 +74,16 @@ class PlaceJourneyRecordMapperTest {
         val record = mapper.toRecord(journey)
 
         assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord(journey.id, record.with("mode", "teleport")) }
-        assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord(journey.id, record.with("endsAt", "2026-10-19T09:00:00Z")) }
-        assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord(journey.id, record.with("\$type", "app.logdate.place.visit")) }
-        val wrongRef = JsonObject(mapOf("collection" to JsonPrimitive("app.logdate.place.place"), "rkey" to JsonPrimitive("home")))
-        assertFailsWith<SpaceRecordMappingException> { mapper.fromRecord(journey.id, JsonObject(record + ("from" to wrongRef))) }
+        assertFailsWith<SpaceRecordMappingException> {
+            mapper.fromRecord(journey.id, record.with("endsAt", "2026-10-19T09:00:00Z"))
+        }
+        assertFailsWith<SpaceRecordMappingException> {
+            mapper.fromRecord(journey.id, record.with("\$type", "app.logdate.place.visit"))
+        }
+        val wrongRef =
+            JsonObject(mapOf("collection" to JsonPrimitive("app.logdate.place.place"), "rkey" to JsonPrimitive("home")))
+        assertFailsWith<SpaceRecordMappingException> {
+            mapper.fromRecord(journey.id, JsonObject(record + ("from" to wrongRef)))
+        }
     }
 }

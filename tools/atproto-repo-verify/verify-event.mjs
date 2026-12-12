@@ -14,7 +14,7 @@
 // and that undoing the ops on the new tree gives back the previous tree (the "inductive" check). On
 // success it prints a JSON summary and exits 0. On any failure it prints the reason to stderr and
 // exits 1.
-import { readFile } from "node:fs/promises";
+import { readFile } from 'node:fs/promises';
 import {
   def,
   MemoryBlockstore,
@@ -23,11 +23,13 @@ import {
   readCarWithRoot,
   verifyCommitSig,
   verifyDiffCar,
-} from "@atproto/repo";
+} from '@atproto/repo';
 
 const [previousCarPath, eventCarPath, opsPath, did, didKey, prevData] = process.argv.slice(2);
 if (!previousCarPath || !eventCarPath || !opsPath || !did || !didKey || !prevData) {
-  console.error("usage: node verify-event.mjs <previous-repo-car|-> <event-car> <ops-json> <did> <did:key> <prev-data|->");
+  console.error(
+    'usage: node verify-event.mjs <previous-repo-car|-> <event-car> <ops-json> <did> <did:key> <prev-data|->',
+  );
   process.exit(2);
 }
 
@@ -36,11 +38,11 @@ const fail = (message) => {
 };
 
 async function verify() {
-  const ops = JSON.parse(await readFile(opsPath, "utf8"));
+  const ops = JSON.parse(await readFile(opsPath, 'utf8'));
   const eventCarBytes = await readFile(eventCarPath);
 
   let previousRepo = null;
-  if (previousCarPath !== "-") {
+  if (previousCarPath !== '-') {
     const previous = await readCarWithRoot(await readFile(previousCarPath));
     previousRepo = await Repo.load(new MemoryBlockstore(previous.blocks), previous.root);
   }
@@ -52,49 +54,62 @@ async function verify() {
   const storage = new MemoryBlockstore(event.blocks);
   const commit = await storage.readObj(event.root, def.commit);
   if (commit.did !== did) fail(`commit names ${commit.did}, not ${did}`);
-  if (!(await verifyCommitSig(commit, didKey))) fail("commit signature does not verify");
+  if (!(await verifyCommitSig(commit, didKey))) fail('commit signature does not verify');
 
   // The changes the reference implementation reads must be exactly the ones the event announces.
   const seen = diff.writes
     .map((write) => ({
       action: write.action,
       path: `${write.collection}/${write.rkey}`,
-      cid: write.action === "delete" ? null : write.cid.toString(),
+      cid: write.action === 'delete' ? null : write.cid.toString(),
     }))
     .sort((a, b) => a.path.localeCompare(b.path));
   const claimed = ops
     .map((op) => ({ action: op.action, path: op.path, cid: op.cid ?? null }))
     .sort((a, b) => a.path.localeCompare(b.path));
   if (JSON.stringify(seen) !== JSON.stringify(claimed)) {
-    fail(`ops do not match the blocks: blocks say ${JSON.stringify(seen)}, event says ${JSON.stringify(claimed)}`);
+    fail(
+      `ops do not match the blocks: blocks say ${JSON.stringify(seen)}, event says ${JSON.stringify(claimed)}`,
+    );
   }
 
   // Undo the ops on the new tree. A relay does this to learn the tree the commit started from, and
   // checks it against `prevData`.
   let tree = await MST.load(storage, commit.data);
   for (const op of ops) {
-    if (op.action === "create") {
+    if (op.action === 'create') {
       tree = await tree.delete(op.path);
       continue;
     }
     // The CID an update or delete replaced is in the previous tree, which is also where it is checked.
     const replaced = previousRepo ? await previousRepo.data.get(op.path) : null;
     if (!replaced || replaced.toString() !== op.prev) {
-      fail(`${op.path} had ${replaced?.toString() ?? "no record"} before the commit, but the event says ${op.prev}`);
+      fail(
+        `${op.path} had ${replaced?.toString() ?? 'no record'} before the commit, but the event says ${op.prev}`,
+      );
     }
-    if (op.action === "update") {
+    if (op.action === 'update') {
       tree = await tree.update(op.path, replaced);
-    } else if (op.action === "delete") {
+    } else if (op.action === 'delete') {
       tree = await tree.add(op.path, replaced);
     } else {
       fail(`unknown op action ${op.action}`);
     }
   }
   const inverted = (await tree.getPointer()).toString();
-  const expected = prevData === "-" ? (await (await MST.create(new MemoryBlockstore())).getPointer()).toString() : prevData;
-  if (inverted !== expected) fail(`undoing the ops gives tree ${inverted}, but prevData is ${expected}`);
+  const expected =
+    prevData === '-'
+      ? (await (await MST.create(new MemoryBlockstore())).getPointer()).toString()
+      : prevData;
+  if (inverted !== expected)
+    fail(`undoing the ops gives tree ${inverted}, but prevData is ${expected}`);
 
-  return { commit: event.root.toString(), rev: commit.rev, ops: ops.length, blocks: event.blocks.size };
+  return {
+    commit: event.root.toString(),
+    rev: commit.rev,
+    ops: ops.length,
+    blocks: event.blocks.size,
+  };
 }
 
 try {

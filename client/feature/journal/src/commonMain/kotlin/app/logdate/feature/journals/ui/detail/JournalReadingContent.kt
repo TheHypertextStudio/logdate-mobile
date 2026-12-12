@@ -114,8 +114,12 @@ internal fun JournalReadingLayout(
     val fontScale = LocalDensity.current.fontScale
     BoxWithConstraints(modifier.fillMaxSize().then(originModifier), contentAlignment = AbsoluteAlignment.TopLeft) {
         val split = journalReadingSplit(maxWidth, maxHeight, foldable.relativeTo(origin))
-        val leading = (split as? FoldableSplitLayout.Vertical)?.let { if (direction == LayoutDirection.Rtl) it.rightPane else it.leftPane }
-        val canSplit = contextVisible != false && journalReadingContextFits(maxWidth, maxHeight, fontScale, direction, split)
+        val leading =
+            (split as? FoldableSplitLayout.Vertical)?.let {
+                if (direction == LayoutDirection.Rtl) it.rightPane else it.leftPane
+            }
+        val canSplit =
+            contextVisible != false && journalReadingContextFits(maxWidth, maxHeight, fontScale, direction, split)
         val singleRegion =
             if (canSplit) {
                 null
@@ -145,7 +149,8 @@ private fun journalReadingSplit(
     foldable: FoldableLayoutInfo,
 ): FoldableSplitLayout {
     val hinge = foldable.hinge?.bounds
-    val intersects = hinge != null && hinge.right > 0.dp && hinge.left < width && hinge.bottom > 0.dp && hinge.top < height
+    val intersects =
+        hinge != null && hinge.right > 0.dp && hinge.left < width && hinge.bottom > 0.dp && hinge.top < height
     return if (intersects) calculateFoldableSplitLayout(width, height, foldable, 0.dp, 0.dp) else FoldableSplitLayout.None
 }
 

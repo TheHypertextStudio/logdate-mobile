@@ -53,12 +53,17 @@ class StandardLocationTrackerBatchTest {
 
                     override suspend fun hasBoundOwner() = true
                 }
-            val tracker = StandardLocationTracker(provider, repository, "device", canonicalOwnerProvider = ownerProvider)
+            val tracker =
+                StandardLocationTracker(provider, repository, "device", canonicalOwnerProvider = ownerProvider)
 
             tracker
                 .logLocations(
                     (1..3).map { index ->
-                        LocationReading(location, Instant.fromEpochMilliseconds(index * 1000L), mapOf("accuracyMeters" to index.toFloat()))
+                        LocationReading(
+                            location,
+                            Instant.fromEpochMilliseconds(index * 1000L),
+                            mapOf("accuracyMeters" to index.toFloat()),
+                        )
                     },
                 ).getOrThrow()
 

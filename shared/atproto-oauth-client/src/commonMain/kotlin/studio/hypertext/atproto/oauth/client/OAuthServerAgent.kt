@@ -132,7 +132,10 @@ internal class OAuthServerAgent(
             val response = send(endpointName, url, parameters, nonce)
             response.nonce?.let { nonces.put(url, it) }
             if (response.status in 200..299) {
-                val body = response.body.takeIf { it.isNotBlank() }?.let { parseObject(endpointName, response.status, it) }
+                val body =
+                    response.body.takeIf { it.isNotBlank() }?.let {
+                        parseObject(endpointName, response.status, it)
+                    }
                 return PostResult(response.status, response.nonce, body ?: JsonObject(emptyMap()))
             }
             val error = runCatching { json.parseToJsonElement(response.body).jsonObject }.getOrNull()
@@ -203,7 +206,12 @@ internal class OAuthServerAgent(
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: ResponseTooLargeException) {
-            throw OAuthServerResponseException(endpointName, null, null, "the response is larger than ${exception.limit} bytes")
+            throw OAuthServerResponseException(
+                endpointName,
+                null,
+                null,
+                "the response is larger than ${exception.limit} bytes",
+            )
         } catch (exception: Exception) {
             throw OAuthServerResponseException(endpointName, null, null, "request failed", exception)
         }
@@ -234,7 +242,8 @@ internal class OAuthServerAgent(
         val sub = body.string("sub") ?: throw OAuthInvalidTokenResponseException("sub is missing")
         val expiresIn =
             body["expires_in"]?.let { value ->
-                (value as? JsonPrimitive)?.longOrNull ?: throw OAuthInvalidTokenResponseException("expires_in is not a number")
+                (value as? JsonPrimitive)?.longOrNull
+                    ?: throw OAuthInvalidTokenResponseException("expires_in is not a number")
             }
         return TokenResponse(
             accessToken = accessToken,
@@ -246,7 +255,8 @@ internal class OAuthServerAgent(
     }
 }
 
-private fun JsonObject.string(name: String): String? = (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+private fun JsonObject.string(name: String): String? =
+    (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
 
 /**
  * Shortens server-supplied text for an exception message and drops control characters, so a

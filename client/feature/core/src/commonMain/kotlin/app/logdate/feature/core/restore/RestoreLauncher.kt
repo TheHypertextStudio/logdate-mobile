@@ -241,6 +241,12 @@ fun RestoreResult.toSummary(source: String): RestoreSummary =
         mediaImported = mediaImported,
         warnings = warnings,
         integrityMismatches = integrityMismatches,
-        unavailableOriginals = unavailableMedia.count { it.role == app.logdate.client.domain.restore.RecoveryMediaRole.ORIGINAL },
-        unavailablePreviews = unavailableMedia.count { it.role == app.logdate.client.domain.restore.RecoveryMediaRole.THUMBNAIL },
+        unavailableOriginals =
+            unavailableMedia.count {
+                it.role == app.logdate.client.domain.restore.RecoveryMediaRole.ORIGINAL
+            },
+        unavailablePreviews =
+            unavailableMedia.count {
+                it.role == app.logdate.client.domain.restore.RecoveryMediaRole.THUMBNAIL
+            },
     )

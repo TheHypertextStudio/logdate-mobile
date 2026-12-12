@@ -56,8 +56,13 @@ class WatchRecordIngestorV2Test {
         runTest {
             coEvery { notes.getNoteById(text.uid) } returns text
             val peer = PeerDeliveryContext(LinkWire.encodeKey(ByteArray(32)), "phone", "watch", LinkMode.PAIR)
-            val envelope = NoteEnvelopeBody.envelope(text, RecordOrigin.WATCH, DeliveryPriority.URGENT).copy(context = peer)
-            ingestor.onRecord(WearPaths.watchRecord(RecordKind.NOTE, text.uid), EnvelopeDataMap.toDataMap(envelope, sentAt = 1))
+            val envelope =
+                NoteEnvelopeBody.envelope(text, RecordOrigin.WATCH, DeliveryPriority.URGENT).copy(context = peer)
+            ingestor
+                .onRecord(
+                    WearPaths.watchRecord(RecordKind.NOTE, text.uid),
+                    EnvelopeDataMap.toDataMap(envelope, sentAt = 1),
+                )
             assertTrue(stored.isEmpty())
             assertTrue(acknowledged.isEmpty())
             assertTrue(rejected.isEmpty())
@@ -67,7 +72,8 @@ class WatchRecordIngestorV2Test {
     fun `the unbound ingestion API cannot adopt scoped audio`() =
         runTest {
             val peer = PeerDeliveryContext(LinkWire.encodeKey(ByteArray(32)), "phone", "watch", LinkMode.PAIR)
-            ingestor.onMedia(WearPaths.recordMedia(RecordKind.NOTE, text.uid, peer), ByteArrayInputStream(byteArrayOf(1)))
+            ingestor
+                .onMedia(WearPaths.recordMedia(RecordKind.NOTE, text.uid, peer), ByteArrayInputStream(byteArrayOf(1)))
             assertTrue(audio.isEmpty())
             assertTrue(acknowledged.isEmpty())
             assertTrue(rejected.isEmpty())
@@ -95,11 +101,19 @@ class WatchRecordIngestorV2Test {
                     lastUpdated = Instant.fromEpochMilliseconds(5),
                 )
             val media = MediaRef(sha256 = "ab".repeat(32), sizeBytes = 42, mimeType = "audio/mp4")
-            val envelope = NoteEnvelopeBody.envelope(recording, RecordOrigin.WATCH, DeliveryPriority.URGENT, media = listOf(media))
+            val envelope =
+                NoteEnvelopeBody.envelope(recording, RecordOrigin.WATCH, DeliveryPriority.URGENT, media = listOf(media))
 
-            ingestor.onRecord(WearPaths.watchRecord(RecordKind.NOTE, recording.uid), EnvelopeDataMap.toDataMap(envelope, sentAt = 1))
+            ingestor
+                .onRecord(
+                    WearPaths.watchRecord(RecordKind.NOTE, recording.uid),
+                    EnvelopeDataMap.toDataMap(envelope, sentAt = 1),
+                )
 
-            assertEquals(AudioFileDigest(sizeBytes = 42, sha256Hex = "ab".repeat(32)), NoteDataMapper.audioDigest(stored.single()))
+            assertEquals(
+                AudioFileDigest(sizeBytes = 42, sha256Hex = "ab".repeat(32)),
+                NoteDataMapper.audioDigest(stored.single()),
+            )
             assertTrue(acknowledged.isEmpty())
         }
 
@@ -127,7 +141,8 @@ class WatchRecordIngestorV2Test {
                     body = JsonObject(emptyMap()),
                 )
 
-            ingestor.onRecord(WearPaths.watchRecord(RecordKind.MOMENT, id), EnvelopeDataMap.toDataMap(moment, sentAt = 1))
+            ingestor
+                .onRecord(WearPaths.watchRecord(RecordKind.MOMENT, id), EnvelopeDataMap.toDataMap(moment, sentAt = 1))
 
             assertEquals(listOf(RecordKind.MOMENT to id.toString()), rejected)
         }
@@ -144,7 +159,11 @@ class WatchRecordIngestorV2Test {
                     body = JsonPrimitive("x"),
                 )
 
-            ingestor.onRecord(WearPaths.watchRecord(RecordKind.NOTE, text.uid), EnvelopeDataMap.toDataMap(broken, sentAt = 1))
+            ingestor
+                .onRecord(
+                    WearPaths.watchRecord(RecordKind.NOTE, text.uid),
+                    EnvelopeDataMap.toDataMap(broken, sentAt = 1),
+                )
 
             assertEquals(listOf(RecordKind.NOTE to text.uid.toString()), rejected)
             assertTrue(stored.isEmpty())
@@ -171,8 +190,15 @@ class WatchRecordIngestorV2Test {
     fun `a body id that differs from its envelope is rejected`() =
         runTest {
             coEvery { notes.getNoteById(any()) } returns text
-            val wrong = NoteEnvelopeBody.envelope(text, RecordOrigin.WATCH, DeliveryPriority.URGENT).copy(id = Uuid.random().toString())
-            ingestor.onRecord(WearPaths.watchRecord(RecordKind.NOTE, Uuid.parse(wrong.id)), EnvelopeDataMap.toDataMap(wrong, 1))
+            val wrong =
+                NoteEnvelopeBody
+                    .envelope(text, RecordOrigin.WATCH, DeliveryPriority.URGENT)
+                    .copy(id = Uuid.random().toString())
+            ingestor
+                .onRecord(
+                    WearPaths.watchRecord(RecordKind.NOTE, Uuid.parse(wrong.id)),
+                    EnvelopeDataMap.toDataMap(wrong, 1),
+                )
             assertTrue(stored.isEmpty())
             assertEquals(listOf(RecordKind.NOTE to wrong.id), rejected)
         }
@@ -181,7 +207,8 @@ class WatchRecordIngestorV2Test {
     fun `a body version that differs from its envelope is rejected`() =
         runTest {
             coEvery { notes.getNoteById(text.uid) } returns text
-            val wrong = NoteEnvelopeBody.envelope(text, RecordOrigin.WATCH, DeliveryPriority.URGENT).copy(contentVersion = 6)
+            val wrong =
+                NoteEnvelopeBody.envelope(text, RecordOrigin.WATCH, DeliveryPriority.URGENT).copy(contentVersion = 6)
             ingestor.onRecord(WearPaths.watchRecord(RecordKind.NOTE, text.uid), EnvelopeDataMap.toDataMap(wrong, 1))
             assertTrue(stored.isEmpty())
             assertEquals(listOf(RecordKind.NOTE to text.uid.toString()), rejected)
@@ -231,5 +258,6 @@ class WatchRecordIngestorV2Test {
         }
 
     private fun dataMap(note: JournalNote) =
-        EnvelopeDataMap.toDataMap(NoteEnvelopeBody.envelope(note, RecordOrigin.WATCH, DeliveryPriority.URGENT), sentAt = 1)
+        EnvelopeDataMap
+            .toDataMap(NoteEnvelopeBody.envelope(note, RecordOrigin.WATCH, DeliveryPriority.URGENT), sentAt = 1)
 }

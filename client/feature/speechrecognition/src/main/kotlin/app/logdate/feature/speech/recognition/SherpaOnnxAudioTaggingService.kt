@@ -135,7 +135,10 @@ class SherpaOnnxAudioTaggingService(
                         mergeDetection(cumulative, event.name, event.prob, startMs, durationMs)
                     }
                     producedWindow = true
-                    emit(AudioTaggingResult.Success(cumulative.values.sortedByDescending { it.confidence }, window.isFinal))
+                    emit(
+                        AudioTaggingResult
+                            .Success(cumulative.values.sortedByDescending { it.confidence }, window.isFinal),
+                    )
                 }
                 audioDecoder.decodeMono16kHz(audioUri).collect { chunk ->
                     for (window in windows.append(chunk)) process(window)

@@ -30,7 +30,8 @@ class LegacyLocalCoverageTest {
             val metadata = fakeSyncMetadataService()
             val api =
                 fakeCloudApiClient().apply {
-                    getContentChangesResponse = Result.success(ContentChangesResponse(emptyList(), emptyList(), 500, hasMore = true))
+                    getContentChangesResponse =
+                        Result.success(ContentChangesResponse(emptyList(), emptyList(), 500, hasMore = true))
                 }
             val marker = InMemoryFirstSyncEnqueueStore().apply { markAuditedLegacyScope(scope.owner, scope.origin) }
             val manager =
@@ -59,7 +60,10 @@ class LegacyLocalCoverageTest {
             inbox.stage(
                 "NOTE",
                 500,
-                listOf(WireDownload(cloud.toString(), 10, false, "wire"), WireDownload(deleted.toString(), 11, true, "")),
+                listOf(
+                    WireDownload(cloud.toString(), 10, false, "wire"),
+                    WireDownload(deleted.toString(), 11, true, ""),
+                ),
             )
             val notes = FakeJournalNotesRepository()
             val date = Instant.fromEpochMilliseconds(123)

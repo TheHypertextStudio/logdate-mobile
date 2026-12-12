@@ -50,7 +50,11 @@ class ServerAccountRefreshTest {
 
             val result = sync.fullSync()
 
-            assertEquals("getAccountInfo", api.methodCalls.firstOrNull(), "calls ${api.methodCalls}, errors ${result.errors}")
+            assertEquals(
+                "getAccountInfo",
+                api.methodCalls.firstOrNull(),
+                "calls ${api.methodCalls}, errors ${result.errors}",
+            )
             assertTrue(result.errors.none { "account could not be read" in it.message }, "${result.errors}")
             val saved = store.read()
             assertEquals("did:plc:owner", saved?.did)
@@ -92,7 +96,8 @@ class ServerAccountRefreshTest {
     fun `a server that describes a different account is not believed`() =
         runTest {
             signIn()
-            val api = AccountApi(Result.success(account("5f0c3a52-0000-4000-8000-000000000009", AccountStorageMode.LEGACY)))
+            val api =
+                AccountApi(Result.success(account("5f0c3a52-0000-4000-8000-000000000009", AccountStorageMode.LEGACY)))
             val sync = testDefaultSyncManager(sessionStorage = sessions, cloudApiClient = api, serverAccounts = store)
 
             val refreshed = sync.refreshServerAccount()
@@ -110,7 +115,11 @@ class ServerAccountRefreshTest {
             assertEquals(AccountStorageMode.LEGACY, modes.currentMode())
 
             sessions.currentOrigin = "https://other.logdate.test"
-            assertEquals(AccountStorageMode.UNRECOGNIZED, modes.currentMode(), "another server's answer is not this one's")
+            assertEquals(
+                AccountStorageMode.UNRECOGNIZED,
+                modes.currentMode(),
+                "another server's answer is not this one's",
+            )
 
             sessions.clearSession()
             assertNull(modes.currentMode(), "no one is signed in")
