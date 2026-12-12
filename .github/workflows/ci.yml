@@ -123,6 +123,10 @@ jobs:
           node-version: 24
 
       - name: Run tests
+        id: unit-tests
+        # The step limit is below the job limit so a hang ends here and the next step can
+        # capture what the JVMs were doing, instead of a cancellation that loses it.
+        timeout-minutes: 45
         # JVM/Android and multiplatform modules need both aggregates. Server/client e2e
         # tests belong to their dedicated job rather than running twice. The iOS and
         # Wasm test targets run in the multiplatform job. Compiling them here grew the
@@ -130,7 +134,7 @@ jobs:
         # a runner that runs out of memory is shut down with no error from Gradle.
         # The server's coverage floor is checked here, where its database tests run.
         run: |
-          ./gradlew test allTests :server:jacocoTestCoverageVerification --continue \
+          scripts/ci/with-resource-log.sh ./gradlew test allTests :server:jacocoTestCoverageVerification --continue \
             -x :integration:server-client-e2e:test \
             -x iosSimulatorArm64Test -x wasmJsTest -x wasmJsBrowserTest
         env:
@@ -138,6 +142,15 @@ jobs:
           DATABASE_USER: test
           DATABASE_PASSWORD: test
           REDIS_URL: redis://localhost:6379
+
+      - name: Show what the JVMs were doing
+        if: ${{ failure() || cancelled() }}
+        run: |
+          for pid in $(pgrep java || true); do
+            echo "::group::java $pid $(tr '\0' ' ' < /proc/$pid/cmdline | cut -c1-160)"
+            jstack "$pid" 2>&1 | head -n 250 || true
+            echo "::endgroup::"
+          done
 
       - name: Upload unit-test reports
         if: ${{ failure() }}
