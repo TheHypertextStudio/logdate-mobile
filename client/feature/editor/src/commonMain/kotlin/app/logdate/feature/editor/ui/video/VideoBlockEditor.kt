@@ -1,7 +1,11 @@
 package app.logdate.feature.editor.ui.video
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -12,15 +16,22 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.logdate.feature.editor.ui.common.DeleteMediaButton
+import app.logdate.feature.editor.ui.common.MediaFrameDefaults
 import app.logdate.feature.editor.ui.common.MediaOverlayCaptionArea
+import app.logdate.feature.editor.ui.common.OverlayCaptionField
 import app.logdate.feature.editor.ui.editor.VideoBlockUiState
 import app.logdate.feature.editor.ui.formatMediaDuration
+import app.logdate.feature.editor.ui.image.MediaActionsMenu
+import app.logdate.shared.model.PhotoPresentation
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.theme.mediaPaper
+import app.logdate.ui.theme.onMediaPaper
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.delete_video
 import org.jetbrains.compose.resources.stringResource
@@ -64,7 +75,9 @@ fun VideoBlockEditor(
 }
 
 /**
- * Displays a video with playback controls and caption editing.
+ * Displays a video with playback controls and caption editing, in one of the two looks every photo
+ * and video has: framed, on paper with the caption below, or edge to edge with the caption over the
+ * bottom of the clip, where the player keeps no controls.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -74,21 +87,98 @@ private fun VideoDisplayContent(
     onDeleteRequested: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .padding(8.dp)
-                .clip(RoundedCornerShape(8.dp)),
-    ) {
-        VideoPlayerContent(
-            uri = block.uri ?: "",
-            modifier = Modifier.fillMaxSize(),
-        )
+    val onCaptionChanged: (String) -> Unit = { onBlockUpdated(block.copy(caption = it)) }
+    // The player sizes itself to the clip, so each mode hugs the clip instead of filling the screen.
+    ContentSwap(
+        targetState = block.presentation,
+        modifier = modifier.fillMaxSize().padding(8.dp),
+        contentAlignment = Alignment.Center,
+    ) { presentation ->
+        when (presentation) {
+            PhotoPresentation.EdgeToEdge -> {
+                Box(Modifier.clip(MediaFrameDefaults.edgeToEdgeShape)) {
+                    VideoPlayerArea(block, onBlockUpdated, onDeleteRequested)
+                    // The caption spans the clip without widening it.
+                    Box(Modifier.matchParentSize()) {
+                        MediaOverlayCaptionArea(
+                            caption = block.caption,
+                            onCaptionChanged = onCaptionChanged,
+                            modifier = Modifier.align(Alignment.BottomStart),
+                        )
+                    }
+                }
+            }
 
-        DeleteMediaButton(
-            onClick = onDeleteRequested,
-            contentDescription = stringResource(Res.string.delete_video),
+            PhotoPresentation.Framed -> {
+                FramedVideo(
+                    player = { VideoPlayerArea(block, onBlockUpdated, onDeleteRequested) },
+                    caption = {
+                        OverlayCaptionField(
+                            caption = block.caption,
+                            onCaptionChanged = onCaptionChanged,
+                            color = MaterialTheme.colorScheme.onMediaPaper,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                        )
+                    },
+                    modifier =
+                        Modifier
+                            .background(MaterialTheme.colorScheme.mediaPaper, RoundedCornerShape(MediaFrameDefaults.PaperCorner))
+                            .padding(
+                                start = MediaFrameDefaults.PaperBorder,
+                                top = MediaFrameDefaults.PaperBorder,
+                                end = MediaFrameDefaults.PaperBorder,
+                            ),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * A print of a clip: the player at its own size, with the caption on the paper beneath it, as wide as
+ * the clip. The caption keeps [MediaFrameDefaults.CaptionSpace] of the height, so a tall clip never
+ * pushes it off screen.
+ */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun FramedVideo(
+    player: @Composable () -> Unit,
+    caption: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Layout(contents = listOf(player, caption), modifier = modifier) { (playerMeasurables, captionMeasurables), constraints ->
+        val captionSpace = MediaFrameDefaults.CaptionSpace.roundToPx()
+        val playerHeight =
+            if (constraints.hasBoundedHeight) (constraints.maxHeight - captionSpace).coerceAtLeast(0) else Constraints.Infinity
+        val clip = playerMeasurables.single().measure(Constraints(maxWidth = constraints.maxWidth, maxHeight = playerHeight))
+        val text =
+            captionMeasurables.single().measure(
+                Constraints(minWidth = clip.width, maxWidth = clip.width, minHeight = captionSpace, maxHeight = captionSpace),
+            )
+        layout(clip.width, clip.height + text.height) {
+            clip.placeRelative(0, 0)
+            text.placeRelative(0, clip.height)
+        }
+    }
+}
+
+/** The player with its actions on the top corner and its length on the bottom corner. */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun VideoPlayerArea(
+    block: VideoBlockUiState,
+    onBlockUpdated: (VideoBlockUiState) -> Unit,
+    onDeleteRequested: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier) {
+        VideoPlayerContent(uri = block.uri ?: "")
+
+        MediaActionsMenu(
+            presentation = block.presentation,
+            onPresentationChange = { onBlockUpdated(block.copy(presentation = it)) },
+            deleteLabel = stringResource(Res.string.delete_video),
+            onDeleteRequested = onDeleteRequested,
             modifier = Modifier.align(Alignment.TopEnd),
         )
 
@@ -98,9 +188,7 @@ private fun VideoDisplayContent(
             axis = PresenceAxis.None,
         ) { duration ->
             Surface(
-                modifier =
-                    Modifier
-                        .padding(8.dp),
+                modifier = Modifier.padding(8.dp),
                 shape = RoundedCornerShape(4.dp),
                 color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.7f),
             ) {
@@ -112,12 +200,6 @@ private fun VideoDisplayContent(
                 )
             }
         }
-
-        MediaOverlayCaptionArea(
-            caption = block.caption,
-            onCaptionChanged = { onBlockUpdated(block.copy(caption = it)) },
-            modifier = Modifier.align(Alignment.BottomStart),
-        )
     }
 }
 

@@ -4,8 +4,6 @@ import android.app.Application
 import app.logdate.client.activity.PhoneActivityAwareness
 import app.logdate.client.ambient.AmbientPromptScheduler
 import app.logdate.client.ambient.AmbientPromptSchedulingObserver
-import app.logdate.client.bubble.NewEntryBubbleNotifier
-import app.logdate.client.bubble.RecordingBubbleNotifier
 import app.logdate.client.calendar.CalendarImportScheduler
 import app.logdate.client.data.account.RestoreCredentialLifecycle
 import app.logdate.client.data.notes.StoredMediaReferenceMigrationLauncher
@@ -91,8 +89,6 @@ internal class AndroidApplicationRuntime(
             resolve<PlatformComponentToggler>().start(resolve<CoroutineScope>())
             resolve<RecordVoiceTileUpdater>().start(resolve<CoroutineScope>())
             resolve<RecordingWindowTracker>().start(application, resolve<CoroutineScope>())
-            resolve<RecordingBubbleNotifier>().start(resolve<CoroutineScope>())
-            resolve<NewEntryBubbleNotifier>().start(resolve<CoroutineScope>())
             resolve<LiveUpdatesSwitch>()
             resolve<RecordingBubbleSwitch>()
         }

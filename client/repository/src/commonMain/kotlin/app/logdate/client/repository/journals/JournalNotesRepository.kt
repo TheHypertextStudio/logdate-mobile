@@ -428,6 +428,9 @@ sealed class JournalNote(
          */
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val durationMs: Long? = null,
+        /** Framed or edge to edge, like a photo. Left out of the note's JSON while edge to edge. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val presentation: PhotoPresentation = PhotoPresentation.EdgeToEdge,
     ) : JournalNote(NoteType.VIDEO)
 
     @Serializable

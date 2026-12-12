@@ -164,6 +164,15 @@
           "maxLength": 1000000,
           "maxGraphemes": 100000,
           "description": "What the person wrote about the video, in markdown."
+        },
+        "presentation": {
+          "type": "string",
+          "maxLength": 32,
+          "knownValues": [
+            "edgeToEdge",
+            "framed"
+          ],
+          "description": "How the video is framed. Defaults to edgeToEdge."
         }
       }
     },

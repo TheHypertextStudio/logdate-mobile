@@ -168,9 +168,24 @@ class EntryGeometryContractTest {
                 val save = onNodeWithContentDescription("Save entry").getUnclippedBoundsInRoot()
                 val close = onNodeWithContentDescription("Close").getUnclippedBoundsInRoot()
                 assertTrue(chooser.right - chooser.left >= 48.dp, "Narrow header must retain a usable chooser: $chooser")
+                // Centered on the header whenever it fits there; otherwise it keeps its whole label and
+                // sits as close to the center as the actions allow.
+                val half = (chooser.right - chooser.left) / 2
+                val center = (header.left + header.right) / 2
+                val fitsCentered =
+                    if (direction == LayoutDirection.Ltr) {
+                        center - half >= close.right && center + half <= save.left
+                    } else {
+                        center - half >= save.right && center + half <= close.left
+                    }
+                val nearSide = if (direction == LayoutDirection.Ltr) save.left - chooser.right else chooser.left - save.right
                 assertTrue(
-                    abs((chooser.left + chooser.right).value - (header.left + header.right).value) <= 1f,
-                    "Chooser must center on header, not remaining space: $chooser in $header",
+                    if (fitsCentered) {
+                        abs((chooser.left + chooser.right).value - (header.left + header.right).value) <= 1f
+                    } else {
+                        nearSide <= 9.dp
+                    },
+                    "Chooser must center on header when it fits, else stay beside the actions: $chooser in $header",
                 )
                 assertTrue(
                     if (direction == LayoutDirection.Ltr) {

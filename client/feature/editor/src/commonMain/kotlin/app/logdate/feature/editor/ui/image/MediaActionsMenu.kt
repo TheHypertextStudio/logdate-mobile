@@ -17,7 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import app.logdate.feature.editor.ui.editor.ImageBlockUiState
 import app.logdate.shared.model.PhotoPresentation
 import app.logdate.ui.common.DropdownMenu
 import app.logdate.ui.motion.Presence
@@ -26,7 +25,6 @@ import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.mediaScrim
 import app.logdate.ui.theme.onMediaScrim
 import logdate.client.feature.editor.generated.resources.Res
-import logdate.client.feature.editor.generated.resources.delete_image
 import logdate.client.feature.editor.generated.resources.more_options
 import logdate.client.feature.editor.generated.resources.photo_edge_to_edge
 import logdate.client.feature.editor.generated.resources.photo_framed
@@ -34,9 +32,10 @@ import org.jetbrains.compose.resources.stringResource
 
 @Suppress("ktlint:standard:function-naming")
 @Composable
-internal fun PhotoActionsMenu(
-    block: ImageBlockUiState,
-    onBlockUpdated: (ImageBlockUiState) -> Unit,
+internal fun MediaActionsMenu(
+    presentation: PhotoPresentation,
+    onPresentationChange: (PhotoPresentation) -> Unit,
+    deleteLabel: String,
     onDeleteRequested: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -54,14 +53,12 @@ internal fun PhotoActionsMenu(
             Icon(PlatformIcons.more(), stringResource(Res.string.more_options))
         }
         DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-            PhotoPresentation.entries.forEach { presentation ->
+            PhotoPresentation.entries.forEach { choice ->
                 DropdownMenuItem(
                     text = {
                         Text(
                             stringResource(
-                                if (presentation ==
-                                    PhotoPresentation.Framed
-                                ) {
+                                if (choice == PhotoPresentation.Framed) {
                                     Res.string.photo_framed
                                 } else {
                                     Res.string.photo_edge_to_edge
@@ -70,19 +67,19 @@ internal fun PhotoActionsMenu(
                         )
                     },
                     trailingIcon = {
-                        Presence(visible = block.presentation == presentation, axis = PresenceAxis.None) {
+                        Presence(visible = presentation == choice, axis = PresenceAxis.None) {
                             Icon(PlatformIcons.check(), contentDescription = null)
                         }
                     },
                     onClick = {
-                        onBlockUpdated(block.copy(presentation = presentation))
+                        onPresentationChange(choice)
                         expanded = false
                     },
                 )
             }
             HorizontalDivider()
             DropdownMenuItem(
-                text = { Text(stringResource(Res.string.delete_image)) },
+                text = { Text(deleteLabel) },
                 leadingIcon = { Icon(PlatformIcons.delete(), contentDescription = null) },
                 onClick = {
                     expanded = false

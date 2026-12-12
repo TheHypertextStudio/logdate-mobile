@@ -497,27 +497,11 @@
         </service>
 
         <!--
-            Floating recorder bubble. Both components are declared disabled and enabled by
-            PlatformComponentToggler while the RECORDING_BUBBLE flag is on. A bubble's activity must
-            be embeddable, resizable, and open a new document each time.
+            Entry bubble: the new-entry flow's own entry point, separate from MainActivity. An entry in
+            progress floats here in any mode, a running recording included. Declared disabled and
+            enabled by PlatformComponentToggler while RECORDING_BUBBLE is on. A bubble's activity
+            must be embeddable, resizable, and open a new document each time.
             See docs/reference/android/os-integration/bubbles.md.
-        -->
-        <activity
-      android:name="app.logdate.client.bubble.RecordingBubbleActivity"
-      android:allowEmbedded="true"
-      android:documentLaunchMode="always"
-      android:enabled="false"
-      android:excludeFromRecents="true"
-      android:exported="false"
-      android:label="@string/recorder_bubble_title"
-      android:resizeableActivity="true"
-      android:theme="@style/Theme.LogDate"
-    />
-
-        <!--
-            Floating new entry: its own entry point, separate from MainActivity, hosting every entry
-            mode. FloatNewEntryActivity posts the bubble from the "Floating entry" launcher shortcut
-            and closes. Both are enabled by PlatformComponentToggler while RECORDING_BUBBLE is on.
         -->
         <activity
       android:name="app.logdate.client.bubble.NewEntryBubbleActivity"
@@ -527,20 +511,10 @@
       android:enabled="false"
       android:excludeFromRecents="true"
       android:exported="false"
-      android:label="@string/new_entry_bubble_title"
+      android:label="@string/entry_bubble_title"
       android:resizeableActivity="true"
       android:theme="@style/Theme.LogDate"
       android:windowSoftInputMode="adjustResize"
-    />
-        <activity
-      android:name="app.logdate.client.bubble.FloatNewEntryActivity"
-      android:enabled="false"
-      android:excludeFromRecents="true"
-      android:exported="true"
-      android:label="@string/new_entry_bubble_title"
-      android:noHistory="true"
-      android:taskAffinity=""
-      android:theme="@android:style/Theme.Translucent.NoTitleBar"
     />
 
         <!--

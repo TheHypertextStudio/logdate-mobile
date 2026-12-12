@@ -147,28 +147,16 @@ internal fun VideoEntryCard(
         onRemoveFromJournal = onRemoveFromJournal,
         modifier = modifier,
         cardModifier = cardModifier,
+        contentPadding = 0.dp,
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(AspectRatios.RATIO_16_9)
-                    .clip(RoundedCornerShape(Spacing.sm)),
-        ) {
-            NoteMediaImage(
-                mediaRef = entry.mediaRef,
-                kind = NoteMediaKind.Video,
-                contentDescription = entry.caption.ifBlank { stringResource(Res.string.video_note) },
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-        Presence(visible = entry.caption.isNotBlank()) {
-            Text(
-                text = entry.caption,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = Spacing.sm),
-            )
-        }
+        JournalPresentedMedia(
+            mediaRef = entry.mediaRef,
+            kind = NoteMediaKind.Video,
+            caption = entry.caption,
+            contentDescription = entry.caption.ifBlank { stringResource(Res.string.video_note) },
+            presentation = entry.presentation,
+            edgeToEdgeRatio = AspectRatios.RATIO_16_9,
+        )
     }
 }
 

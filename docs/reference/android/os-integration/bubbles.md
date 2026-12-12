@@ -1,6 +1,6 @@
 # Bubbles
 
-Status: the recording bubble is on by default, behind `RECORDING_BUBBLE`, and verified on Android 16
+Status: the entry bubble is on by default, behind `RECORDING_BUBBLE`, and verified on Android 16
 and 17 emulators. App Bubble readiness
 ships without a flag and is verified on Android 17.
 
@@ -21,24 +21,18 @@ LogDate uses both kinds:
 
 - **App Bubble readiness.** Because people can bubble any app, Home and the editor must work in a
   bubble-sized window, and resizing must not restart them.
-- **The recording bubble.** A floating recorder shows a voice entry as it records, with Pause or
-  Resume and Finish, while the person uses another app.
+- **The entry bubble.** An entry in progress floats over other apps in its own window, in whatever
+  mode it is in: writing, voice (the recording keeps going), photo or video.
 
 ## What the person sees
 
 - **Bubbling LogDate:** the timeline and the editor fit in the bubble. Nothing important is clipped,
   and controls stay reachable.
-- **Floating a recording:** while recording, a **Float** action appears on the recording
-  notification. Tapping it floats the recorder as a bubble. Expanded, the bubble shows:
-  - "Recording" or "Paused", with a button that opens LogDate;
-  - the live transcript, when the bubble is tall enough (320dp or more);
-  - the waveform and the elapsed time;
-  - Pause or Resume, and Finish, which saves the recording to its entry.
-
-  A Float action in the editor's voice block is planned.
-- **Floating a new entry:** the "Floating entry" launcher shortcut floats a new entry as a bubble.
-  It is a whole new entry in a small window: write, record, take a photo or video, and switch with
-  the dock. Saving or leaving it closes the bubble.
+- **Floating an entry:** **Float** in the entry's options menu, or on the recording notification
+  while recording, moves the entry in progress into a bubble. The same entry continues there, with
+  everything already in it, and the main app's copy closes. The bubble is the whole entry in a small
+  window: write, record, take a photo or video, and switch with the dock. Saving or leaving it closes
+  the bubble. There is no launcher shortcut for it.
 
 Captured on Android 17 emulators (`./run screenshots:os`):
 
@@ -50,8 +44,8 @@ Captured on Android 17 emulators (`./run screenshots:os`):
 | --- | --- |
 | ![LogDate Home in an Android 17 App Bubble](../../../screenshots/android-os-integration/bubbles/app-bubble--phone-api37.png) | ![The recorder bubble open from the Bubble Bar on a tablet](../../../screenshots/android-os-integration/bubbles/recorder-expanded--tablet-api37.png) |
 
-The recorder's own layout, in every preview configuration and the 360×480dp bubble window, is the
-Lane 1 reference set `Flow20_03_RecorderBubbleScreenshots.kt`.
+The captures above predate the entry bubble, which now shows the entry itself; re-record them with
+`./run screenshots:os`.
 
 ## How it works
 
@@ -63,55 +57,45 @@ Lane 1 reference set `Flow20_03_RecorderBubbleScreenshots.kt`.
 - Layouts are checked at bubble sizes, about 360×480dp and 320×400dp. The `Bubble` configuration in
   `@OsIntegrationPreviewMatrix` renders every OS-integration scene at that size.
 
-### The recording bubble
+### The entry bubble
 
 A notification bubble must belong to a **conversation**: a notification with `MessagingStyle`, linked
-to a long-lived sharing shortcut with a `Person`. LogDate's recorder is not a conversation, so the
-design has to work within that rule:
+to a long-lived sharing shortcut with a `Person`. An entry is not a conversation, so the design works
+within that rule:
 
-1. **A long-lived shortcut.** LogDate publishes a long-lived "Voice recorder" shortcut, with a
-   `Person` of the same name, when the person taps Float. It is removed when the recording ends.
-2. **A separate bubble notification.** "Float" posts a second notification with:
-   - `MessagingStyle`, linked to that shortcut;
-   - `BubbleMetadata` pointing at `RecordingBubbleActivity`;
-   - `setAutoExpandBubble(true)`, so it opens right away;
-   - `setSuppressNotification(true)`, so no duplicate shade entry appears.
-3. **The recorder activity.** `RecordingBubbleActivity` is declared with
-   `android:allowEmbedded="true"`, `android:resizeableActivity="true"`, and
-   `android:documentLaunchMode="always"`, which bubbles require. It draws `RecorderBubbleContent`
-   (editor module) from the recorder's live streams, combined by `recorderBubbleStates`. Pause,
-   Resume, and Finish send the recording service the same actions as the notification's buttons, so
-   the bubble and the notification can never disagree.
+1. **One window for entries.** `NewEntryBubbleActivity` is the new-entry flow's own entry point,
+   separate from `MainActivity` and the multi-window `EditorActivity`. It hosts `NewEntryFlow` with
+   the draft the bubble intent names (`EXTRA_BUBBLE_DRAFT_ID`), or an empty entry in the mode it
+   names (`EXTRA_BUBBLE_LAUNCH_MODE`). It is declared with `android:allowEmbedded="true"`,
+   `android:resizeableActivity="true"`, and `android:documentLaunchMode="always"`, which bubbles
+   require, and closes the bubble on Back or save.
+2. **Floating.** `NewEntryBubbleNotifier` (app/compose-main androidMain, `client/bubble/`) is the
+   app's `EntryFloater` (editor `navigation/`). `MainActivity` provides it through
+   `LocalEntryFloater` while `RECORDING_BUBBLE` is on, which shows **Float** in the entry options.
+   Float saves the entry as a draft, then the notifier publishes a long-lived "New entry" shortcut
+   with a `Person` and posts a `MessagingStyle` notification whose `BubbleMetadata` opens that draft,
+   with `setAutoExpandBubble(true)` and `setSuppressNotification(true)`. Closing the bubble removes
+   the notification and the shortcut, so nothing stays in the launcher.
+3. **One copy of the entry.** The notifier announces each floated draft on `EntryFloater.floated`;
+   an editor showing that draft leaves without asking, so the entry is never open in two places.
+4. **Recordings.** The recording notification's Float action sends a broadcast to
+   `FloatRecorderReceiver`, which floats the recording's draft. The recording service keeps running
+   while the editor changes windows, and the bubble's editor reattaches to it
+   (`AudioViewModel.attachToRecording`).
 
 The recording keeps its own foreground-service notification. That notification is a
 [Live Update](live-updates.md), and a Live Update cannot use `MessagingStyle`, which is why the bubble
 needs a notification of its own.
 
-`RecordingBubbleNotifier` (app/compose-main androidMain, `client/bubble/`) posts and removes the
-bubble. It watches the recorder and dismisses the bubble whenever a recording ends, however it ended.
-Closing the bubble never stops or discards a recording.
-
-The Float action lives in the media module, which cannot depend on the app. It reads
-`RecordingBubbleSwitch` (client/notifications) to decide whether to show the action, and sends a
-broadcast to `FloatRecorderReceiver` by class name. The app binds `FlagRecordingBubbleSwitch`, which
+The Float action on the recording notification lives in the media module, which cannot depend on
+the app. It reads `RecordingBubbleSwitch` (client/notifications) to decide whether to show the
+action, and sends the broadcast by class name. The app binds `FlagRecordingBubbleSwitch`, which
 follows the flag.
 
 Where the person has not allowed bubbles, Android shows the same notification in the shade as a
-conversation, with the system's bubble button. The bubble's notification uses its own channel,
+conversation, with the system's bubble button. Where LogDate's notifications are off, the entry opens
+in the same window as a regular one instead. The bubble's notification uses its own channel,
 "Floating entries", which allows bubbles.
-
-### The floating entry
-
-The floating entry has its own entry point, `NewEntryBubbleActivity`, separate from `MainActivity`
-and the multi-window `EditorActivity`. It hosts `NewEntryFlow` with the mode the bubble intent names
-(`EXTRA_BUBBLE_LAUNCH_MODE`, else the person's usual one) and closes the bubble on Back or save.
-
-`NewEntryBubbleNotifier` keeps a long-lived "Floating entry" shortcut published while
-`RECORDING_BUBBLE` is on; that shortcut is both the launcher action and the conversation the bubble
-belongs to. The shortcut opens `FloatNewEntryActivity`, an invisible trampoline that posts the
-bubble notification and finishes, because only the app can post a bubble. Both notifications share
-the "Floating entries" channel. A running recording cannot move into a floating entry: the
-recording belongs to the editor that started it, so the recorder bubble stays the way to float one.
 
 ### Spike result
 
@@ -123,16 +107,16 @@ for LogDate first (`cmd notification set_bubbles`), as a person would in setting
 ## Flag and rollout
 
 - App Bubble readiness: no flag.
-- Recording bubble and floating entry: `RECORDING_BUBBLE`, on by default. `RecordingBubbleActivity`,
-  `FloatRecorderReceiver`, `NewEntryBubbleActivity` and `FloatNewEntryActivity` are declared disabled and enabled by `PlatformComponentToggler` while the
-  flag is on. Turning it off in Settings > Advanced > Developer tools > Feature previews removes the
-  Float action from the recording notification.
+- Entry bubble: `RECORDING_BUBBLE`, on by default. `NewEntryBubbleActivity` and
+  `FloatRecorderReceiver` are declared disabled and enabled by `PlatformComponentToggler` while the
+  flag is on. Turning it off in Settings > Advanced > Developer tools > Feature previews removes
+  Float from the entry options and the recording notification.
 
 ## Privacy
 
-The bubble shows the live transcript of the recording in progress, the same text the editor shows
-while recording. It never shows other entries. A collapsed bubble shows only the recorder icon, and
-bubbles do not appear on the lock screen.
+The bubble shows only the entry that was floated, the same content the editor showed. It never shows
+other entries. A collapsed bubble shows only the new-entry icon, and bubbles do not appear on the
+lock screen.
 
 ## Telling a bubble from any other window
 
@@ -140,23 +124,21 @@ Android 17 has one public way for an activity to learn it is in a bubble, `Activ
 
 | Bubble | Phone | Tablet | `isLaunchedFromBubble()` |
 | --- | --- | --- | --- |
-| The recorder, opened by LogDate through a notification | 395 × 480 dp, multi-window | 412 × 668 dp, multi-window | true |
+| An entry, opened by LogDate through a notification (measured with the earlier recorder) | 395 × 480 dp, multi-window | 412 × 668 dp, multi-window | true |
 | The whole app, bubbled by the person from the launcher | 395 × 718 dp, multi-window | 412 × 650 dp, multi-window | false |
 
 So a screen LogDate opens as a bubble can lay itself out for a bubble with certainty. A launcher bubble of the whole app looks to `MainActivity` like any compact multi-window window, split screen included, so Home can respond only to the window it is given. `OsSurfaceScreenshotsTest#appBubble` and `#recordingBubble` record these facts each run in `bubbles/app-bubble-window--*.txt` and `bubbles/recorder-window--*.txt`.
 
 ## How to test
 
-- `RecorderBubbleStatesTest` (editor, common) covers mapping the recorder's streams: neutral
-  starting values, the waveform window, and following pause and transcript changes.
-- `NewEntryBubbleNotifierTest` (app, host test) covers the floating entry's bubble intent, mode,
-  shortcut and dismissal.
+- `FloatEntryTest` (editor, desktop) covers Float saving the entry and handing its draft over, and
+  an editor leaving when its draft floats from elsewhere.
+- `NewEntryBubbleNotifierTest` (app, host test) covers the bubble intent, draft and mode, the
+  regular-window fallback, and removing the bubble and its shortcut.
 - `PlatformComponentTogglerTest` covers enabling the bubble components with the flag.
 - On an API 37 emulator, long-press the LogDate icon and choose Bubble.
 
 ## Updating screenshots
 
-- The recorder UI is a Lane 1 reference: `Flow20_03_RecorderBubbleScreenshots.kt`, recording and
-  paused, in every `@OsIntegrationPreviewMatrix` configuration plus the 360×480dp bubble window.
 - The real bubbles and the Bubble Bar are Lane 2 captures, recorded with `./run screenshots:os`.
   They land in `docs/screenshots/android-os-integration/bubbles/`.

@@ -36,6 +36,10 @@ import app.logdate.ui.notes.NoteMediaKind
 import app.logdate.ui.notes.ProportionalNoteMedia
 import app.logdate.ui.provenance.CaptureTimeLabel
 import app.logdate.ui.theme.Spacing
+import app.logdate.ui.theme.mediaPaper
+import app.logdate.ui.theme.mediaScrim
+import app.logdate.ui.theme.onMediaPaper
+import app.logdate.ui.theme.onMediaScrim
 import app.logdate.ui.timeline.AudioNoteUiState
 import app.logdate.ui.timeline.ImageNoteUiState
 import app.logdate.ui.timeline.JournalBadgeRow
@@ -157,50 +161,20 @@ private fun ImageNoteSnippet(uiState: ImageNoteUiState) {
             capturedDuring = uiState.capturedDuring,
         )
 
-        Surface(
-            shape = MaterialTheme.shapes.small,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            modifier = Modifier.fillMaxWidth().noteDragSource(uiState.noteId.toString()),
-        ) {
-            ContentSwap(
-                targetState = uiState,
-                contentKey = { it.presentation == PhotoPresentation.Framed },
-                label = "ImageNotePresentation",
-            ) { shown ->
-                if (shown.presentation == PhotoPresentation.Framed) {
-                    Column(Modifier.background(Color.White).padding(12.dp)) {
-                        ProportionalNoteMedia(
-                            mediaRef = shown.uri,
-                            kind = NoteMediaKind.Photo,
-                            maxHeight = TimelineMediaMaxHeight,
-                            contentDescription = shown.caption,
-                            contentScale = ContentScale.Fit,
-                        )
-                        Presence(value = shown.caption.takeIf { it.isNotBlank() }) { caption ->
-                            Text(
-                                caption,
-                                color = Color.Black,
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(top = 16.dp, bottom = 12.dp),
-                            )
-                        }
-                    }
-                } else {
-                    Box {
-                        ProportionalNoteMedia(
-                            mediaRef = shown.uri,
-                            kind = NoteMediaKind.Photo,
-                            maxHeight = TimelineMediaMaxHeight,
-                            contentDescription =
-                                stringResource(
-                                    Res.string.cd_photo_from_date,
-                                    shown.timestamp.toReadableDateShort(),
-                                ),
-                        )
-                        CaptionOverlay(shown.caption)
-                    }
-                }
-            }
+        PresentedNoteMedia(
+            noteId = uiState.noteId.toString(),
+            presentation = uiState.presentation,
+            caption = uiState.caption,
+        ) { framed ->
+            ProportionalNoteMedia(
+                mediaRef = uiState.uri,
+                kind = NoteMediaKind.Photo,
+                maxHeight = TimelineMediaMaxHeight,
+                contentDescription =
+                    uiState.caption.takeIf { framed && it.isNotBlank() }
+                        ?: stringResource(Res.string.cd_photo_from_date, uiState.timestamp.toReadableDateShort()),
+                contentScale = if (framed) ContentScale.Fit else ContentScale.Crop,
+            )
         }
     }
 }
@@ -216,20 +190,61 @@ private fun VideoNoteSnippet(uiState: VideoNoteUiState) {
             capturedDuring = uiState.capturedDuring,
         )
 
-        Surface(
-            shape = MaterialTheme.shapes.small,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            modifier = Modifier.fillMaxWidth().noteDragSource(uiState.noteId.toString()),
+        PresentedNoteMedia(
+            noteId = uiState.noteId.toString(),
+            presentation = uiState.presentation,
+            caption = uiState.caption,
         ) {
-            Box {
-                ProportionalNoteMedia(
-                    mediaRef = uiState.thumbnailUri ?: uiState.uri,
-                    kind = NoteMediaKind.Video,
-                    maxHeight = TimelineMediaMaxHeight,
-                    contentDescription = stringResource(Res.string.video_recording),
-                    initialRatio = AspectRatios.WIDESCREEN,
-                )
-                CaptionOverlay(uiState.caption)
+            ProportionalNoteMedia(
+                mediaRef = uiState.thumbnailUri ?: uiState.uri,
+                kind = NoteMediaKind.Video,
+                maxHeight = TimelineMediaMaxHeight,
+                contentDescription = stringResource(Res.string.video_recording),
+                initialRatio = AspectRatios.WIDESCREEN,
+            )
+        }
+    }
+}
+
+/**
+ * A photo or video in one of its two looks: framed, a print with the caption on the paper under the
+ * picture, or edge to edge, with the caption over the bottom of the picture.
+ */
+@Composable
+private fun PresentedNoteMedia(
+    noteId: String,
+    presentation: PhotoPresentation,
+    caption: String,
+    media: @Composable (framed: Boolean) -> Unit,
+) {
+    // A print keeps paper's small corners; edge-to-edge media takes the large shape.
+    Surface(
+        shape = if (presentation == PhotoPresentation.EdgeToEdge) MaterialTheme.shapes.large else MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth().noteDragSource(noteId),
+    ) {
+        ContentSwap(targetState = presentation, label = "NoteMediaPresentation") { shown ->
+            when (shown) {
+                PhotoPresentation.Framed -> {
+                    Column(Modifier.background(MaterialTheme.colorScheme.mediaPaper).padding(12.dp)) {
+                        media(true)
+                        Presence(value = caption.takeIf { it.isNotBlank() }) { text ->
+                            Text(
+                                text,
+                                color = MaterialTheme.colorScheme.onMediaPaper,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(top = 16.dp, bottom = 12.dp),
+                            )
+                        }
+                    }
+                }
+
+                PhotoPresentation.EdgeToEdge -> {
+                    Box {
+                        media(false)
+                        CaptionOverlay(caption)
+                    }
+                }
             }
         }
     }
@@ -249,13 +264,13 @@ private fun BoxScope.CaptionOverlay(caption: String) {
                     .fillMaxWidth()
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f)),
+                            colors = listOf(Color.Transparent, MaterialTheme.colorScheme.mediaScrim),
                         ),
                     ).padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             Text(
                 text = shownCaption,
-                color = Color.White,
+                color = MaterialTheme.colorScheme.onMediaScrim,
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

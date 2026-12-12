@@ -163,6 +163,7 @@ class NoteEntryMapper(
                         media = mediaOf(note.mediaRef, owner),
                         caption = note.caption.ifEmpty { null },
                         durationMs = note.durationMs?.also { requireDuration(it, owner) },
+                        presentation = note.presentation.takeIf { it == PhotoPresentation.Framed }?.let(::presentationValue),
                     ),
                 )
             }
@@ -293,6 +294,7 @@ class NoteEntryMapper(
             mediaRef = localUriOf(block.media, context.uid),
             caption = block.caption.orEmpty(),
             durationMs = block.durationMs,
+            presentation = photoPresentationOf(block.presentation),
             location = context.location,
             timeZoneId = context.timeZoneId,
             capturedOn = context.capturedOn,

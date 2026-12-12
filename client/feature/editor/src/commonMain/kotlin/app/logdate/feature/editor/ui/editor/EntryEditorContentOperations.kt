@@ -259,6 +259,7 @@ internal fun EntryEditorViewModel.applyBlockChanges(
                 caption = changed(existing.caption, updated.caption, base.caption),
                 durationMs = changed(existing.durationMs, updated.durationMs, base.durationMs),
                 noteLocation = changed(existing.noteLocation, updated.noteLocation, base.noteLocation),
+                presentation = changed(existing.presentation, updated.presentation, base.presentation),
             )
         }
 

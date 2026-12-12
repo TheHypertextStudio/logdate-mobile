@@ -52,4 +52,7 @@ data class VideoNoteEntity(
     override val capturedDuring: String? = null,
     @ColumnInfo(name = "location_metadata")
     override val locationMetadata: String? = null,
+    /** "Framed" or "EdgeToEdge", the same values a photo stores. */
+    @ColumnInfo(defaultValue = "'EdgeToEdge'")
+    val presentation: String = "EdgeToEdge",
 ) : GenericNoteData()

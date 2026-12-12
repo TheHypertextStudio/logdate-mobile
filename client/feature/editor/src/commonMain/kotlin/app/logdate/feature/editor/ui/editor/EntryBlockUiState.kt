@@ -139,6 +139,7 @@ data class VideoBlockUiState(
     override val timeZoneId: String? = SystemCaptureTimeZone.currentTimeZoneId(),
     /** Where the media was captured, as saved with the note: coordinates and, when known, the person's place. */
     val noteLocation: NoteLocation? = null,
+    val presentation: PhotoPresentation = PhotoPresentation.EdgeToEdge,
 ) : MediaBlockUiState {
     override fun hasContent(): Boolean = uri != null
 
@@ -191,19 +192,21 @@ data class AudioBlockUiState(
     fun isPersistable(): Boolean = captureState is AudioCaptureState.Ready
 }
 
-/** How a photo block is shown, chosen or taken; null for anything that isn't a photo. */
-internal val EntryBlockUiState.photoPresentation: PhotoPresentation?
+/** How a photo or video block is shown, framed or edge to edge; null for anything that isn't visual media. */
+internal val EntryBlockUiState.mediaPresentation: PhotoPresentation?
     get() =
         when (this) {
             is ImageBlockUiState -> presentation
-            is CameraBlockUiState -> presentation.takeIf { mediaType == CapturedMediaType.PHOTO }
+            is VideoBlockUiState -> presentation
+            is CameraBlockUiState -> presentation
             else -> null
         }
 
-/** This block shown in [presentation], when it is a photo. */
-internal fun EntryBlockUiState.withPhotoPresentation(presentation: PhotoPresentation): EntryBlockUiState =
+/** This block shown in [presentation], when it is a photo or a video. */
+internal fun EntryBlockUiState.withMediaPresentation(presentation: PhotoPresentation): EntryBlockUiState =
     when (this) {
         is ImageBlockUiState -> copy(presentation = presentation)
+        is VideoBlockUiState -> copy(presentation = presentation)
         is CameraBlockUiState -> copy(presentation = presentation)
         else -> this
     }

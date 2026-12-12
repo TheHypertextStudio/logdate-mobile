@@ -78,7 +78,13 @@ fun ImageBlockEditor(
                                 Modifier.fillMaxSize(),
                                 onAspectRatioLoaded = { photoRatio = it },
                             )
-                            PhotoActionsMenu(image, onBlockUpdated, onDeleteRequested, Modifier.align(Alignment.TopEnd))
+                            MediaActionsMenu(
+                                presentation = image.presentation,
+                                onPresentationChange = { onBlockUpdated(image.copy(presentation = it)) },
+                                deleteLabel = stringResource(Res.string.delete_image),
+                                onDeleteRequested = onDeleteRequested,
+                                modifier = Modifier.align(Alignment.TopEnd),
+                            )
                         },
                         editor = { color -> PhotoEditingControls(image, onBlockUpdated, captionColor = color) },
                     )

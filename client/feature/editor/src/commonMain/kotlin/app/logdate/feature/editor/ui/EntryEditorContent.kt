@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import app.logdate.client.text.resolve
+import app.logdate.feature.editor.navigation.LocalEntryFloater
 import app.logdate.feature.editor.ui.content.blockType
 import app.logdate.feature.editor.ui.content.entryDayContext
 import app.logdate.feature.editor.ui.dialog.DraftsBottomSheet
@@ -48,6 +49,7 @@ import app.logdate.feature.editor.ui.dialog.alert.ConfirmEntryExitDialog
 import app.logdate.feature.editor.ui.drop.EntryKeyboardContentReceiver
 import app.logdate.feature.editor.ui.drop.entryDropTarget
 import app.logdate.feature.editor.ui.drop.entryPasteTarget
+import app.logdate.feature.editor.ui.editor.DraftState
 import app.logdate.feature.editor.ui.editor.EditorAudioCaptureStartGate
 import app.logdate.feature.editor.ui.editor.EditorBackgroundSaveEffect
 import app.logdate.feature.editor.ui.editor.EditorExitReason
@@ -190,6 +192,34 @@ fun EntryEditorContent(
                     onNavigateBack()
                 }
             }
+        }
+    }
+
+    val floater = LocalEntryFloater.current
+    val floatEntry: (() -> Unit)? =
+        floater?.let { windows ->
+            {
+                if (!isExitDraftSaving) {
+                    isExitDraftSaving = true
+                    scope.launch {
+                        val floated =
+                            if (viewModel.editorState.value.leavesUntouchedOnBack()) {
+                                windows.float(draftId = null)
+                            } else {
+                                viewModel.saveAsDraft(viewModel.editorState.value) &&
+                                    windows.float((viewModel.editorState.value.draftState as? DraftState.Active)?.id)
+                            }
+                        isExitDraftSaving = false
+                        if (floated) onNavigateBack()
+                    }
+                }
+            }
+        }
+    // The entry moved into a floating window from elsewhere, such as the recording notification: it
+    // continues there, so this copy leaves without asking anything.
+    LaunchedEffect(floater) {
+        floater?.floated?.collect { floatedDraft ->
+            if ((viewModel.editorState.value.draftState as? DraftState.Active)?.id == floatedDraft) onNavigateBack()
         }
     }
 
@@ -401,6 +431,7 @@ fun EntryEditorContent(
                             onBack = handleEditorBack,
                             onReturnToEntry = returnOrLeave,
                             onShowDrafts = { showDraftsDialog = true },
+                            onFloat = floatEntry,
                             onSave = {
                                 viewModel.saveEntry(viewModel.editorState.value)
                             },

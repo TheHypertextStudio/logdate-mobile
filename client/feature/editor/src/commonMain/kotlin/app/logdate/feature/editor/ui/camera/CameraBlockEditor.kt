@@ -25,12 +25,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import app.logdate.feature.editor.ui.common.DeleteMediaButton
 import app.logdate.feature.editor.ui.common.MediaFrame
 import app.logdate.feature.editor.ui.editor.CameraBlockUiState
 import app.logdate.feature.editor.ui.editor.ImageBlockUiState
 import app.logdate.feature.editor.ui.formatMediaDuration
-import app.logdate.feature.editor.ui.image.PhotoActionsMenu
+import app.logdate.feature.editor.ui.image.MediaActionsMenu
 import app.logdate.feature.editor.ui.image.PhotoEditingControls
 import app.logdate.shared.model.PhotoPresentation
 import app.logdate.ui.motion.ContentSwap
@@ -149,8 +148,7 @@ private fun CapturedMediaContent(
             loadedRatio > 0f -> loadedRatio
             else -> LOADING_RATIO
         }
-    // A video keeps no saved mode yet, so a captured clip stays edge to edge.
-    val presentation = if (block.mediaType == CapturedMediaType.VIDEO) PhotoPresentation.EdgeToEdge else block.presentation
+    val presentation = block.presentation
     val asPhoto = ImageBlockUiState(id = block.id, uri = block.uri, caption = block.caption, presentation = presentation)
     val toCamera: (ImageBlockUiState) -> Unit = { onBlockUpdated(block.copy(caption = it.caption, presentation = it.presentation)) }
     Box(modifier.fillMaxSize()) {
@@ -205,18 +203,14 @@ private fun CapturedMediaContent(
                     }
                 }
             }
-            // The shot's actions sit on its top corner, the same as on a chosen photo.
-            ContentSwap(targetState = block.mediaType, modifier = Modifier.align(Alignment.TopEnd)) { type ->
-                when (type) {
-                    CapturedMediaType.PHOTO -> {
-                        PhotoActionsMenu(asPhoto, toCamera, onDiscardMedia)
-                    }
-
-                    CapturedMediaType.VIDEO -> {
-                        DeleteMediaButton(onClick = onDiscardMedia, contentDescription = stringResource(Res.string.delete_media))
-                    }
-                }
-            }
+            // The shot's actions sit on its top corner, the same as on a chosen photo or clip.
+            MediaActionsMenu(
+                presentation = presentation,
+                onPresentationChange = { onBlockUpdated(block.copy(presentation = it)) },
+                deleteLabel = stringResource(Res.string.delete_media),
+                onDeleteRequested = onDiscardMedia,
+                modifier = Modifier.align(Alignment.TopEnd),
+            )
         }
     }
 }

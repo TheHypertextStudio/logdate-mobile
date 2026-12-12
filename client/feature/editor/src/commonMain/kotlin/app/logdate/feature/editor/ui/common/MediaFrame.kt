@@ -13,10 +13,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -86,7 +89,13 @@ internal fun MediaFrame(
                     val width = if (unbounded) maxWidth else minOf(maxWidth, maxHeight * ratio)
                     // The caption never covers more than the lower half of the picture; past that it scrolls.
                     val captionMax = minOf(MediaFrameDefaults.CaptionMax, width / ratio / 2)
-                    Box(Modifier.width(width).aspectRatio(ratio).testTag(MediaFrameDefaults.EDGE_TO_EDGE_TAG)) {
+                    Box(
+                        Modifier
+                            .width(width)
+                            .aspectRatio(ratio)
+                            .clip(MediaFrameDefaults.edgeToEdgeShape)
+                            .testTag(MediaFrameDefaults.EDGE_TO_EDGE_TAG),
+                    ) {
                         Box(Modifier.matchParentSize().testTag(MediaFrameDefaults.MEDIA_TAG), content = media)
                         Box(
                             Modifier
@@ -114,6 +123,11 @@ internal object MediaFrameDefaults {
     val CaptionMax = 120.dp
     val PaperBorder = 12.dp
     val PaperCorner = 4.dp
+
+    /** Edge-to-edge media is clipped to the theme's large shape, like any other large surface. */
+    val edgeToEdgeShape: Shape
+        @Composable @ReadOnlyComposable
+        get() = MaterialTheme.shapes.large
     const val LOADING_RATIO = 4f / 3f
     const val FRAMED_TAG = "media_frame_framed"
     const val EDGE_TO_EDGE_TAG = "media_frame_edge_to_edge"

@@ -51,6 +51,7 @@ internal fun ExportNote.toJournalNote(
                     lastUpdated = updatedAt,
                     mediaRef = resolvedMediaRef ?: return null,
                     caption = caption.orEmpty(),
+                    presentation = PhotoPresentation.entries.firstOrNull { it.name == photoPresentation } ?: PhotoPresentation.EdgeToEdge,
                     timeZoneId = timeZone,
                     syncVersion = syncVersion,
                     location = location,

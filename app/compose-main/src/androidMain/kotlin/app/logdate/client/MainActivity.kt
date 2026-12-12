@@ -11,6 +11,7 @@ import android.view.KeyboardShortcutGroup
 import android.view.Menu
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,9 +23,12 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation3.runtime.NavKey
 import app.logdate.client.activity.PhoneActivityAwareness
+import app.logdate.client.bubble.NewEntryBubbleNotifier
 import app.logdate.client.database.DatabaseStartupMonitor
 import app.logdate.client.database.DatabaseStartupState
 import app.logdate.client.datastore.SessionStorage
+import app.logdate.client.datastore.featureflags.FeatureFlag
+import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.client.device.restore.PostRestoreDetector
 import app.logdate.client.device.restore.retainedJournalWorkspace
 import app.logdate.client.domain.dayboundary.DayBoundarySettingsRepository
@@ -67,6 +71,7 @@ import app.logdate.feature.core.settings.navigation.DataSettingsRoute
 import app.logdate.feature.core.settings.navigation.SignInMethodsRoute
 import app.logdate.feature.core.settings.updates.AppUpdateCheckTrigger
 import app.logdate.feature.editor.navigation.EntryEditorRoute
+import app.logdate.feature.editor.navigation.LocalEntryFloater
 import app.logdate.feature.onboarding.flow.OnboardingDeviceStateRepository
 import app.logdate.navigation.AccountBrowserReturn
 import app.logdate.navigation.LogDateNavDisplay
@@ -105,6 +110,8 @@ class MainActivity : FragmentActivity() {
     private val databaseStartupMonitor: DatabaseStartupMonitor by inject()
     private val homeScreenPins: HomeScreenPins by inject()
     private val recorder: AudioRecordingManager by inject()
+    private val entryBubbles: NewEntryBubbleNotifier by inject()
+    private val featureFlags: FeatureFlagStore by inject()
     private val recordingWindows: RecordingWindowTracker by inject()
     private val postRestoreDetector: PostRestoreDetector by inject()
     private val playInAppUpdateControllerDependency = inject<PlayInAppUpdateController>()
@@ -219,9 +226,12 @@ class MainActivity : FragmentActivity() {
 
         setContent {
             val state = appUiState as? GlobalAppUiLoadedState
+            val bubblesOn by remember { featureFlags.observe(FeatureFlag.RECORDING_BUBBLE) }
+                .collectAsState(initial = FeatureFlag.RECORDING_BUBBLE.defaultEnabled)
             if (state != null) {
                 CompositionLocalProvider(
                     LocalEditorWindows provides remember { editorWindows() },
+                    LocalEntryFloater provides entryBubbles.takeIf { bubblesOn },
                     LocalHomeScreenPins provides homeScreenPins,
                     LocalAccountConnectionProvider provides { AndroidAccountConnection() },
                 ) {

@@ -20,6 +20,8 @@
     <string name="entry_page_sample_journal">Everyday</string>
     <string name="entry_page_block_focus">Block focus</string>
     <string name="entry_page_return_to_entry">Return to entry</string>
+    <!-- Entry options item that moves the entry into a floating bubble over other apps. -->
+    <string name="entry_page_float">Float</string>
     <string name="entry_page_drafts_count">Drafts (%1$d)</string>
     <string name="entry_page_editing_memory">Editing memory</string>
     <string name="entry_page_draft_saving">Saving draft…</string>
