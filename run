@@ -7,15 +7,25 @@ root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 repo='TheHypertextStudio/release-engineering'
 channel='v1'
 fail() { printf '%s\n' "studio: $*" >&2; exit 1; }
-command -v python3 >/dev/null 2>&1 || fail 'Python 3.11 or newer is required.'
-python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' || fail 'Python 3.11 or newer is required.'
+# The engine runs on the Python minor version studio/toolchains.json pins, and
+# tests/test_hooks.py keeps this value equal to that pin. Git hooks enter here
+# too, so an older python3 earlier on PATH never runs them.
+want='3.14'
+python=''
+for candidate in "python$want" python3; do
+    if "$candidate" -c 'import sys; sys.exit("%d.%d" % sys.version_info[:2] != sys.argv[1])' "$want" >/dev/null 2>&1; then
+        python=$candidate
+        break
+    fi
+done
+[ -n "$python" ] || fail "Python $want is required. Install it from https://www.python.org/downloads/ or with: brew install python@$want"
 # CI resolves v1 to one commit per run and hands every job that engine, so a
 # tag move in the middle of a run cannot mix two standards.
-if [ -n "${STUDIO_ENGINE:-}" ]; then exec python3 "$STUDIO_ENGINE" --root "$root" "$@"; fi
+if [ -n "${STUDIO_ENGINE:-}" ]; then exec "$python" "$STUDIO_ENGINE" --root "$root" "$@"; fi
 cache="${XDG_CACHE_HOME:-${HOME:?HOME is required}/.cache}/hypertext-studio/release-engineering/$channel"
 engine="$cache/studio.pyz"
 sums="$cache/SHA256SUMS"
-digest() { python3 -c 'import hashlib,sys; print(hashlib.file_digest(sys.stdin.buffer,"sha256").hexdigest())' < "$1"; }
+digest() { "$python" -c 'import hashlib,sys; print(hashlib.file_digest(sys.stdin.buffer,"sha256").hexdigest())' < "$1"; }
 expected() { awk '$2 == "studio.pyz" {print $1}' "$1"; }
 verified() { [ -f "$engine" ] && [ -f "$sums" ] && [ "$(digest "$engine")" = "$(expected "$sums")" ]; }
 fetch() {
@@ -46,4 +56,4 @@ if [ "${1:-}" = setup ] || ! verified || [ -n "$(find "$sums" -mtime +0 2>/dev/n
     refresh || printf '%s\n' 'studio: could not reach the v1 release; using the cached engine.' >&2
 fi
 verified || fail 'Engine cache is missing or corrupt, and the v1 release is unreachable.'
-exec python3 "$engine" --root "$root" "$@"
+exec "$python" "$engine" --root "$root" "$@"
