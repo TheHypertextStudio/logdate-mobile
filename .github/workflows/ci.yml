@@ -210,9 +210,10 @@ jobs:
 
   multiplatform-tests:
     name: iOS compile and Wasm tests
-    needs: [route, changes]
+    needs: [changes]
     if: ${{ needs.changes.outputs.code == 'true' }}
-    runs-on: ${{ needs.route.outputs.linux == 'studio' && fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}') || 'ubuntu-latest' }}
+    # Studio platform gap: Kotlin/Native has no Linux ARM64 host build.
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Check out repository
@@ -405,11 +406,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ github.token }}
         run: ./run setup --only test-deps --non-interactive
 
-      - name: Lint setup scripts
-        run: |
-          command -v shellcheck >/dev/null || brew install shellcheck
-          shellcheck -x -e SC1091 run scripts/lib/*.sh scripts/setup/*.sh scripts/setup/steps/*.sh
-
+      # Setup script shellcheck runs in workflow-lint on Linux, where shellcheck is preinstalled.
       - name: Run script tests
         run: ./scripts/tests/run-all.sh
 
@@ -512,6 +509,8 @@ jobs:
           sparse-checkout: |
             .github
             scripts/ci
+            scripts/lib
+            scripts/setup
 
       # A pinned release, checked against its published SHA-256, for each runner the route job can pick.
       - name: Install actionlint
@@ -555,6 +554,9 @@ jobs:
           actionlint -shellcheck "$(command -v shellcheck)" \
             -format '{{range $err := .}}::error file={{$err.Filepath}},line={{$err.Line}},col={{$err.Column}},title=actionlint {{$err.Kind}}::{{$err.Message}}\n{{end}}'
 
+      - name: Lint setup scripts
+        run: shellcheck -x -e SC1091 run scripts/lib/*.sh scripts/setup/*.sh scripts/setup/steps/*.sh
+
       - name: Test the shared CI scripts
         run: python3 -B -m unittest scripts/ci/tests/test_studio_route.py scripts/ci/tests/test_warnings_gate.py scripts/ci/tests/test_macrobenchmark_summary.py scripts/ci/tests/test_ci_changes.py scripts/ci/tests/test_restore_main_alert.py
 
@@ -592,7 +594,19 @@ jobs:
   required:
     name: required
     if: ${{ always() }}
-    needs: [route, changes, test, multiplatform-tests, e2e-tests, lint, scripts, android-release, restore, workflow-lint]
+    needs:
+      [
+        route,
+        changes,
+        test,
+        multiplatform-tests,
+        e2e-tests,
+        lint,
+        scripts,
+        android-release,
+        restore,
+        workflow-lint,
+      ]
     runs-on: ${{ needs.route.outputs.linux == 'studio' && fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}') || 'ubuntu-24.04' }}
     timeout-minutes: 5
     permissions:
