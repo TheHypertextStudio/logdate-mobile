@@ -16,6 +16,7 @@ public data class IdentityAdoptionCommitments(
 
 /** Keyed commitments keep local edits out of manifests, including unkeyed plaintext hashes. */
 public object IdentityAdoptionLocalCommitments {
+    @Suppress(names = ["unused"]) // Kept: exercised by IdentityAdoptionManifestTest until the adoption client lands.
     public suspend fun make(
         keys: SealingKeys,
         pending: List<JsonElement>,
