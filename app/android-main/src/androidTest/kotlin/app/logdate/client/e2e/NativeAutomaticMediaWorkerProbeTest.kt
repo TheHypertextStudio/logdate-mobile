@@ -79,13 +79,13 @@ class NativeAutomaticMediaWorkerProbeTest {
                     if (stage != "verify") {
                         val expected = if (mode == "restricted") DataUsageMode.Restricted else DataUsageMode.Conservative
                         withTimeout(30_000) { koin.get<DataUsagePolicy>().policy.first { it == expected } }
-                        if (mode == "metered") {
-                            withTimeout(60_000) {
-                                WorkManager
-                                    .getInstance(context)
-                                    .getWorkInfosForUniqueWorkFlow(AndroidLogDateSyncWorker.WORK_NAME_IMMEDIATE_SYNC)
-                                    .first { work -> work.none { !it.state.isFinished } }
-                            }
+                        // Drain startup sync work in every mode so priorWorkIds only captures finished
+                        // work and never claims the in-flight worker that recovers the missing media.
+                        withTimeout(60_000) {
+                            WorkManager
+                                .getInstance(context)
+                                .getWorkInfosForUniqueWorkFlow(AndroidLogDateSyncWorker.WORK_NAME_IMMEDIATE_SYNC)
+                                .first { work -> work.none { !it.state.isFinished } }
                         }
                         originals.prepareMissingOriginal(marker, scope)
                         if (mode == "metered") {
@@ -192,7 +192,7 @@ class NativeAutomaticMediaWorkerProbeTest {
                 .put("inboxState", row?.state)
                 .put("inboxReason", row?.reason)
                 .put("attempts", row?.attempts)
-                .put("retryInMillis", row?.nextAttemptAt?.minus(System.currentTimeMillis()))
+                .put("retryInMillis", row?.nextAttemptAt?.takeIf { it > 0L }?.minus(System.currentTimeMillis()))
                 .put("networkPolicy", koin.get<DataUsagePolicy>().currentMode().toString())
                 .put("pendingDownloads", status.pendingDownloads)
                 .put("requestState", status.requestState.toString())
