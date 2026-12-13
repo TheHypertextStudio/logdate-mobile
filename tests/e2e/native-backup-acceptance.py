@@ -44,6 +44,7 @@ INSTRUMENTATION_TIMEOUT_SECONDS = 600
 # every attempt while the LogDate servers are unreachable.
 RUNTIME_ONLY_PREFERENCES = {
     "android_platform_search_index_generation",
+    "android_platform_search_schema_version",
     "sync_last_error_type",
     "sync_last_error_message",
 }

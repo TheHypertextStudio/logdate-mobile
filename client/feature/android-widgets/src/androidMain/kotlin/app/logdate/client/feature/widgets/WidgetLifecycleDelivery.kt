@@ -56,6 +56,20 @@ internal const val WIDGET_INGRESS_PROCESS = ":widget_ingress"
 
 internal fun widgetLifecycleInbox(context: Context) = WidgetLifecycleInbox(File(context.noBackupFilesDir, "widget-lifecycle"))
 
+private fun widgetRenderPendingMarker(context: Context): File = File(context.noBackupFilesDir, "widget-render-pending")
+
+internal fun markWidgetRenderPending(context: Context) {
+    val marker = widgetRenderPendingMarker(context)
+    marker.parentFile?.mkdirs()
+    if (!marker.exists()) marker.createNewFile()
+}
+
+internal fun clearWidgetRenderPending(context: Context) {
+    widgetRenderPendingMarker(context).delete()
+}
+
+internal fun hasPendingWidgetRender(context: Context): Boolean = widgetRenderPendingMarker(context).isFile
+
 internal fun widgetRuntimeAction(
     context: Context,
     receiver: String,
@@ -200,7 +214,13 @@ internal fun applyPendingWidgetSettings(
 
 /** Reuses pending installation-local work after process death, reboot, and application upgrades. */
 fun resumeWidgetLifecycle(context: Context) {
-    if (widgetLifecycleInbox(context).pending().isNotEmpty()) scheduleWidgetLifecycle(context)
+    if (widgetLifecycleInbox(context).pending().isNotEmpty()) {
+        scheduleWidgetLifecycle(context)
+    } else if (hasPendingWidgetRender(context)) {
+        // Glance's SessionWorker drops updates when a process dies before composition starts,
+        // so re-enqueue a refresh if the previous refresh never reached provideContent.
+        enqueueWidgetRefresh(context)
+    }
 }
 
 /** Startup replay retains application ownership without blocking the caller on durable inbox IO. */

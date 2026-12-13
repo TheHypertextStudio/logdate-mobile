@@ -93,4 +93,46 @@ class WidgetLifecycleStartupTest {
             root.deleteRecursively()
         }
     }
+
+    @Test
+    fun `startup enqueues widget refresh when an interrupted render marker remains pending`() {
+        val root = Files.createTempDirectory("widget-render-pending").toFile()
+        val base = RuntimeEnvironment.getApplication()
+        val context =
+            object : ContextWrapper(base) {
+                override fun getNoBackupFilesDir(): File = root
+            }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            markWidgetRenderPending(context)
+            runBlocking { withTimeout(5_000) { resumeWidgetLifecycle(context, scope).join() } }
+            val pending = WidgetLifecycleInbox(File(root, "widget-lifecycle")).pending()
+            assertEquals(listOf(WIDGET_REFRESH_ACTION), pending.map { it.event.action })
+            assertTrue(context.getSystemService(JobScheduler::class.java).allPendingJobs.isNotEmpty())
+        } finally {
+            scope.cancel()
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `startup stays idle after widget render marker is cleared`() {
+        val root = Files.createTempDirectory("widget-render-cleared").toFile()
+        val base = RuntimeEnvironment.getApplication()
+        val context =
+            object : ContextWrapper(base) {
+                override fun getNoBackupFilesDir(): File = root
+            }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            markWidgetRenderPending(context)
+            clearWidgetRenderPending(context)
+            runBlocking { withTimeout(5_000) { resumeWidgetLifecycle(context, scope).join() } }
+            assertTrue(WidgetLifecycleInbox(File(root, "widget-lifecycle")).pending().isEmpty())
+            assertTrue(context.getSystemService(JobScheduler::class.java).allPendingJobs.isEmpty())
+        } finally {
+            scope.cancel()
+            root.deleteRecursively()
+        }
+    }
 }

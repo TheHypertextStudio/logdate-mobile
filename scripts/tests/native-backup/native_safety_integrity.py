@@ -115,11 +115,15 @@ class NativeIntegritySafety:
             return bytes([(number << 3) | 2, len(value)]) + value
 
         def preference(name, value):
-            return field(1, field(1, name.encode()) + field(2, field(5, value.encode())))
+            return field(
+                1, field(1, name.encode()) + field(2, field(5, value.encode()))
+            )
 
         before = preference("theme", "dark")
         after_failed_sync = preference("sync_last_error_type", "NETWORK") + before
-        changed_setting = preference("sync_last_error_type", "NETWORK") + preference("theme", "light")
+        changed_setting = preference("sync_last_error_type", "NETWORK") + preference(
+            "theme", "light"
+        )
 
         self.assertEqual(
             HARNESS.canonical_preferences(before),
@@ -158,3 +162,52 @@ class NativeIntegritySafety:
                 self.assertRaisesRegex(ValueError, "invalid DataStore preferences"),
             ):
                 HARNESS.canonical_preferences(field(1, entry))
+
+    def test_preference_snapshot_ignores_and_validates_runtime_schema_version(self):
+        def field(number, value):
+            tag = bytes([(number << 3) | 2])
+            return tag + bytes([len(value)]) + value
+
+        def string_preference(name, value):
+            return field(1, name.encode()) + field(2, field(5, value.encode()))
+
+        def int_preference(name, value):
+            return field(1, name.encode()) + field(2, bytes([0x18, value]))
+
+        before = field(1, string_preference("theme", "dark"))
+        with_schema_v1 = before + field(
+            1, int_preference("android_platform_search_schema_version", 1)
+        )
+        with_schema_v2 = (
+            field(1, int_preference("android_platform_search_schema_version", 2))
+            + before
+        )
+        changed_setting = field(
+            1, int_preference("android_platform_search_schema_version", 2)
+        ) + field(1, string_preference("theme", "light"))
+
+        self.assertEqual(
+            HARNESS.canonical_preferences(before),
+            HARNESS.canonical_preferences(with_schema_v1),
+        )
+        self.assertEqual(
+            HARNESS.canonical_preferences(with_schema_v1),
+            HARNESS.canonical_preferences(with_schema_v2),
+        )
+        self.assertEqual(
+            {"added": [], "removed": [], "changed": []},
+            HARNESS.preference_changes(before, with_schema_v1),
+        )
+        self.assertNotEqual(
+            HARNESS.canonical_preferences(before),
+            HARNESS.canonical_preferences(changed_setting),
+        )
+
+        invalid_type = field(
+            1, string_preference("android_platform_search_schema_version", "1")
+        )
+        with self.assertRaisesRegex(
+            ValueError,
+            "invalid DataStore preferences: runtime schema version has invalid type",
+        ):
+            HARNESS.canonical_preferences(invalid_type)
