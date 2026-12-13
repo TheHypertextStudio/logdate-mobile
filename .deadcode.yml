@@ -65,6 +65,7 @@ entry_points:
   - 'app.logdate.CoverageReportsPlugin'
   - 'app.logdate.LogDateReleasePlugin'
   - 'app.logdate.DeadCodeGatePlugin'
+  - 'app.logdate.ComposeVisibilityPlugin'
   # Registered by implementationClass in shared/atproto-lexicon-gradle-plugin/build.gradle.kts.
   - 'studio.hypertext.atproto.lexicon.gradle.LexiconModelsPlugin'
   # Called from iosApp/iosApp/AppDelegate.swift and iosApp/iosApp/ContentView.swift.
@@ -97,10 +98,39 @@ entry_points:
   # First-run setup reuses the phone activity linking offer when activity awareness moves there;
   # PhoneActivityOnboardingOfferTest renders it until then.
   - 'app.logdate.feature.core.activity.PhoneActivityOnboardingOffer'
+  # Staged Atmosphere identity adoption schema, server helpers, and shared verifiers tested ahead
+  # of wiring the user-facing adoption flow.
+  - 'app.logdate.server.database.RetiredIdentityDidsTable'
+  - 'app.logdate.server.database.IdentityAdoptionReservationsTable'
+  - 'app.logdate.server.database.RetiredAccountIdsTable'
+  - 'app.logdate.server.database.PostgreSQLIdentityAdoptionStaging'
+  - 'app.logdate.server.database.LegacyObjectDeletionsTable'
+  - 'app.logdate.server.database.ObjectUploadIntentsTable'
+  - 'app.logdate.space.adoption.IdentityAdoptionConverter'
+  - 'app.logdate.space.adoption.IdentityAdoptionCommitments'
+  - 'app.logdate.space.adoption.IdentityAdoptionLocalCommitments'
+  - 'app.logdate.space.adoption.IdentityAdoptionRecordVerifier'
+  # Staged/test-only UI and repository surfaces retained for active feature tracks.
+  - 'app.logdate.wear.v2.theme.PolygonShape'
+  - 'app.logdate.feature.core.settings.ui.settingsCategoryTitle'
+  - 'app.logdate.feature.editor.navigation.newEntryRequest'
+  - 'app.logdate.client.repository.user.RemoteUserAccountRepository'
 retain_patterns:
   # SearchDeadCode 0.21.0 reports a parameter with "debug" in its name as debug-only code, even when
   # the function reads it; selectOnboardingTestFixture in app/compose-main reads this one.
   - 'isDebuggable'
+  # Member declarations kept for multi-window editor state, PSI checks, draft delegation,
+  # repository/verifier APIs, and staged identity-adoption schema columns where entry_points
+  # cannot match members.
+  - 'instanceId'
+  - 'isStatementPosition'
+  - 'cleanupExpired'
+  - 'purgeIdentityEpoch'
+  - 'currentUser'
+  - 'retiredAt'
+  - 'settledAt'
+  - 'reseal'
+  - 'verifyTombstone'
 detection:
   # Only declarations nothing reaches (DC001) and sealed variants nothing creates (DC008) fail the
   # gate: the compiler and detekt report unused locals, parameters and imports. The lint command turns
