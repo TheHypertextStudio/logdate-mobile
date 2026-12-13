@@ -146,7 +146,7 @@
   >Add your birthday if you want it shown on your personal timeline. You can change or remove it later.</string>
     <string name="onboarding_birthday_set">Set my birthday</string>
     <string name="onboarding_birthday_set_label">Birthday</string>
-    <string name="onboarding_birthday_card_rewind_title">Your date, your choice</string>
+    <string name="onboarding_birthday_card_rewind_title">Change it anytime</string>
     <string
     name="onboarding_birthday_card_rewind_description"
   >Your birthday is optional and stays editable in Settings.</string>
@@ -169,7 +169,7 @@
     <string name="onboarding_recommendations_card_recall_title">Remember your past</string>
     <string
     name="onboarding_recommendations_card_recall_description"
-  >On this day last year, something happened. LogDate brings it back for you to rediscover.</string>
+  >See photos, notes, and voice notes from this day in past years.</string>
     <string name="onboarding_recommendations_keep_on">Keep suggestions on</string>
     <string name="onboarding_recommendations_turn_off">Turn off</string>
     <string
@@ -209,7 +209,7 @@
     <string name="onboarding_day_boundaries_not_now">Not now</string>
 
     <!-- Location screen -->
-    <string name="onboarding_location_title">Your places, your timeline</string>
+    <string name="onboarding_location_title">Places on your timeline</string>
     <string
     name="onboarding_location_body"
   >Remember where each memory happened.</string>
@@ -315,8 +315,10 @@
     <string name="onboarding_opening_title">Meet LogDate.</string>
     <string name="onboarding_opening_description">A home for your memories.</string>
     <string name="onboarding_opening_overview_action">See how it works</string>
-    <string name="onboarding_opening_overview_title">Add it today.\nFind it later.</string>
-    <string name="onboarding_opening_overview_description">It all goes under its day.</string>
+    <string name="onboarding_opening_overview_title">One page\nfor each day.</string>
+    <string
+    name="onboarding_opening_overview_description"
+  >Save photos, notes, and voice notes together so you can revisit any day.</string>
     <string name="onboarding_opening_continue">Add your first memory</string>
     <string name="onboarding_opening_back">Back</string>
     <string
