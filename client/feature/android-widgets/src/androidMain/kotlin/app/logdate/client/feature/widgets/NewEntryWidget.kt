@@ -1,6 +1,7 @@
 package app.logdate.client.feature.widgets
 
 import android.content.Context
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
@@ -25,7 +26,10 @@ class NewEntryWidget(
     ) {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         val shape = WidgetInstanceSettings(context).photoShape(appWidgetId)
-        provideContent { OnThisDayWidgetContent(currentState<OnThisDayWidgetState>(), photoShape = shape) }
+        provideContent {
+            SideEffect { clearWidgetRenderPending(context) }
+            OnThisDayWidgetContent(currentState<OnThisDayWidgetState>(), photoShape = shape)
+        }
     }
 
     override suspend fun providePreview(

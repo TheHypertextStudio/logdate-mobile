@@ -48,6 +48,11 @@ class OnThisDayWidgetRefreshWorker(
                     refreshFixedMemoryWidgets(manager, instanceSettings),
                     refreshNewEntryWidgets(manager, instanceSettings),
                 ).any { it }
+            val hasWidgets =
+                manager.getGlanceIds(OnThisDayWidget::class.java).isNotEmpty() ||
+                    manager.getGlanceIds(FixedMemoryWidget::class.java).isNotEmpty() ||
+                    manager.getGlanceIds(NewEntryWidget::class.java).isNotEmpty()
+            if (!hasWidgets) clearWidgetRenderPending(context)
             publishWidgetPreviews(context)
             if (failed) Result.retry() else Result.success()
         } catch (e: Exception) {
@@ -62,7 +67,8 @@ class OnThisDayWidgetRefreshWorker(
         try {
             val settings = memoriesSettingsRepository.getSettings()
             var failed = false
-            manager.getGlanceIds(OnThisDayWidget::class.java).forEach { glanceId ->
+            val recallIds = manager.getGlanceIds(OnThisDayWidget::class.java)
+            recallIds.forEach { glanceId ->
                 try {
                     val appWidgetId = manager.getAppWidgetId(glanceId)
                     instanceSettings.ensureRecallDefaults(appWidgetId, settings.recallMode, settings.widgetContentTypes)
@@ -90,7 +96,10 @@ class OnThisDayWidgetRefreshWorker(
                     Napier.w("Unable to refresh a Memories widget", error)
                 }
             }
-            OnThisDayWidget().updateAll(context)
+            if (recallIds.isNotEmpty()) {
+                markWidgetRenderPending(context)
+                OnThisDayWidget().updateAll(context)
+            }
             failed
         } catch (error: Exception) {
             Napier.w("Unable to refresh Memories widgets", error)
@@ -103,7 +112,8 @@ class OnThisDayWidgetRefreshWorker(
     ): Boolean =
         try {
             var failed = false
-            manager.getGlanceIds(FixedMemoryWidget::class.java).forEach { glanceId ->
+            val fixedIds = manager.getGlanceIds(FixedMemoryWidget::class.java)
+            fixedIds.forEach { glanceId ->
                 try {
                     val noteId = instanceSettings.chosenNoteId(manager.getAppWidgetId(glanceId))
                     val state =
@@ -128,7 +138,10 @@ class OnThisDayWidgetRefreshWorker(
                     Napier.w("Unable to refresh a pinned memory widget", error)
                 }
             }
-            FixedMemoryWidget().updateAll(context)
+            if (fixedIds.isNotEmpty()) {
+                markWidgetRenderPending(context)
+                FixedMemoryWidget().updateAll(context)
+            }
             failed
         } catch (error: Exception) {
             Napier.w("Unable to refresh pinned memory widgets", error)
@@ -172,6 +185,7 @@ class OnThisDayWidgetRefreshWorker(
                         Napier.w("Unable to refresh a New Entry widget", error)
                     }
                 }
+                markWidgetRenderPending(context)
                 NewEntryWidget().updateAll(context)
             }
             failed

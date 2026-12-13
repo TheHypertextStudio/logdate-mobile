@@ -1,6 +1,7 @@
 package app.logdate.client.feature.widgets
 
 import android.content.Context
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
@@ -37,6 +38,7 @@ class OnThisDayWidget(
         id: GlanceId,
     ) {
         provideContent {
+            SideEffect { clearWidgetRenderPending(context) }
             val state = currentState<OnThisDayWidgetState>()
             OnThisDayWidgetContent(state)
         }

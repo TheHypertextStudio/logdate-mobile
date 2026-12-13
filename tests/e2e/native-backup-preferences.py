@@ -108,6 +108,10 @@ def canonical_preferences(h, data, allowed_names=None, excluded_names=()):
                 raise ValueError(
                     "invalid DataStore preferences: runtime generation has invalid type"
                 )
+            if name == "android_platform_search_schema_version" and value_type != 3:
+                raise ValueError(
+                    "invalid DataStore preferences: runtime schema version has invalid type"
+                )
             if (
                 name not in h.RUNTIME_ONLY_PREFERENCES
                 and name not in excluded_names

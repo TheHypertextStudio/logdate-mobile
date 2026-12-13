@@ -1,6 +1,7 @@
 package app.logdate.client.feature.widgets
 
 import android.content.Context
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
@@ -25,7 +26,10 @@ class FixedMemoryWidget(
         id: GlanceId,
     ) {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
-        provideContent { OnThisDayWidgetContent(currentState<OnThisDayWidgetState>(), appWidgetId) }
+        provideContent {
+            SideEffect { clearWidgetRenderPending(context) }
+            OnThisDayWidgetContent(currentState<OnThisDayWidgetState>(), appWidgetId)
+        }
     }
 
     override suspend fun providePreview(
