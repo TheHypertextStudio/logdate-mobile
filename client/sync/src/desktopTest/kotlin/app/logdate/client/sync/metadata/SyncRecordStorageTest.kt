@@ -86,4 +86,24 @@ class SyncRecordStorageTest {
                 storage.getStringsOrThrow(setOf("media_upload_intent_v1_a", "media_receipt_required_v1_a", "missing")),
             )
         }
+
+    @Test
+    fun `first-time migration scans legacy preferences once`() =
+        withDatabase { open ->
+            val backing = InMemoryKeyValueStorage()
+            backing.values += mapOf("sync_media_ref_photo-1" to "ref-1", "theme" to "dark")
+            var prefixScans = 0
+            val countingPreferences =
+                object : app.logdate.client.datastore.KeyValueStorage by backing {
+                    override suspend fun entriesWithPrefixesOrThrow(prefixes: Set<String>): Map<String, String> {
+                        prefixScans++
+                        return backing.entriesWithPrefixesOrThrow(prefixes)
+                    }
+                }
+            val storage = SyncRecordStorage(open().syncRecordDao(), countingPreferences)
+
+            assertEquals("ref-1", storage.getStringOrThrow("sync_media_ref_photo-1"))
+            assertEquals(1, prefixScans)
+            assertEquals(mapOf("theme" to "dark"), backing.values)
+        }
 }

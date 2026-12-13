@@ -169,15 +169,19 @@ class SyncRecordStorage(
         if (ready) return
         readiness.withLock {
             if (ready) return
-            if (dao.get(IMPORT_MARKER) == null) {
-                val records = legacy.entriesWithPrefixesOrThrow(LEGACY_PREFIXES)
-                if (dao.importOnce(IMPORT_MARKER, records)) {
-                    Napier.i("Moved ${records.size} sync records out of preferences", tag = TAG)
+            val importedKeys =
+                if (dao.get(IMPORT_MARKER) == null) {
+                    val records = legacy.entriesWithPrefixesOrThrow(LEGACY_PREFIXES)
+                    if (dao.importOnce(IMPORT_MARKER, records)) {
+                        Napier.i("Moved ${records.size} sync records out of preferences", tag = TAG)
+                    }
+                    records.keys
+                } else {
+                    null
                 }
-            }
             try {
-                val leftovers = legacy.entriesWithPrefixesOrThrow(LEGACY_PREFIXES).keys
-                legacy.removeAllOrThrow(leftovers)
+                val leftovers = importedKeys ?: legacy.entriesWithPrefixesOrThrow(LEGACY_PREFIXES).keys
+                if (leftovers.isNotEmpty()) legacy.removeAllOrThrow(leftovers)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

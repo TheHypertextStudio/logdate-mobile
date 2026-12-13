@@ -12,10 +12,12 @@ import kotlin.test.assertTrue
 class DiagnosticHistoryTest {
     private class Storage : DiagnosticStorage {
         var data: String? = null
+        var writes = 0
 
         override suspend fun read() = data
 
         override suspend fun write(value: String) {
+            writes++
             data = value
         }
 
@@ -217,6 +219,20 @@ class DiagnosticHistoryTest {
             assertEquals(199, report.events.last().attemptCount)
             assertTrue(report.droppedEvents > 0)
             assertTrue(storage.data!!.encodeToByteArray().size <= 1024)
+        }
+
+    @Test
+    fun `a history exceeding maxEvents trims without keeping excess events after load`() =
+        runTest {
+            val storage = Storage()
+            val large = DiagnosticHistory(storage, { 1L }, maxBytes = 64 * 1024, maxEvents = 10_000)
+            repeat(50) { large.append(SyncDiagnosticEvent(DiagnosticPhase.FETCH, DiagnosticOutcome.FAILED, attemptCount = it)) }
+            val writesBefore = storage.writes
+            val report = DiagnosticHistory(storage, { 2L }, maxBytes = 64 * 1024, maxEvents = 10).report()
+
+            assertEquals((40 until 50).toList(), report.events.map { it.attemptCount })
+            assertEquals(40, report.droppedEvents)
+            assertEquals(writesBefore + 1, storage.writes)
         }
 
     @Test
