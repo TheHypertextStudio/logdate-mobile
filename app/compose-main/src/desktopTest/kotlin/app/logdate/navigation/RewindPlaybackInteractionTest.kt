@@ -27,10 +27,13 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.logdate.client.text.toUiText
+import app.logdate.feature.rewind.ui.RewindDetailUiState
 import app.logdate.feature.rewind.ui.RewindPanelUiState
 import app.logdate.feature.rewind.ui.SubtitledRewindPanelUiState
+import app.logdate.feature.rewind.ui.TextNoteRewindPanelUiState
 import app.logdate.feature.rewind.ui.detail.AudioNotePanel
 import app.logdate.feature.rewind.ui.detail.ImageNotePanel
+import app.logdate.feature.rewind.ui.detail.RewindDetailScreenContent
 import app.logdate.feature.rewind.ui.detail.RewindStoryView
 import app.logdate.ui.foldable.FoldableHingeBounds
 import app.logdate.ui.foldable.FoldableHingeInfo
@@ -219,6 +222,76 @@ class RewindPlaybackInteractionTest {
             mainClock.advanceTimeBy(6000)
             onNodeWithText("Second moment").assertIsDisplayed()
         }
+
+    @Test fun chaptersOverlayJumpsDirectlyToSelectedPanel() =
+        runDesktopComposeUiTest(width = 411, height = 891) {
+            val noteOne = textPanel("00000000-0000-0000-0000-000000000011", "Signed lease on Hawthorne")
+            val noteTwo = textPanel("00000000-0000-0000-0000-000000000012", "Walked to Laurelhurst Park")
+            val noteThree = textPanel("00000000-0000-0000-0000-000000000013", "Cooked dinner after unpacking")
+            setContent {
+                LogDateTheme {
+                    RewindDetailScreenContent(
+                        uiState = RewindDetailUiState.Success(listOf(noteOne, noteTwo, noteThree)),
+                        onExitRewind = {},
+                        externalPause = true,
+                    )
+                }
+            }
+
+            onNodeWithText("Signed lease on Hawthorne").assertIsDisplayed()
+            onNodeWithContentDescription("Chapters").performClick()
+            onNodeWithText("03").assertIsDisplayed()
+            onNodeWithText("Cooked dinner after unpacking").performClick()
+            onNodeWithText("Cooked dinner after unpacking").assertIsDisplayed()
+        }
+
+    @Test fun inspectSheetHidesMemoryAndUndoRestoresIt() =
+        runDesktopComposeUiTest(width = 411, height = 891) {
+            val hiddenId = Uuid.parse("00000000-0000-0000-0000-000000000021")
+            val noteOne = textPanel(hiddenId.toString(), "Missed the morning train in rain")
+            val noteTwo = textPanel("00000000-0000-0000-0000-000000000022", "Met Sam at Division Co-op")
+            val recordedHides = mutableListOf<Uuid>()
+            val undoVisible = mutableStateOf(false)
+            var undoClicks = 0
+
+            setContent {
+                LogDateTheme {
+                    RewindDetailScreenContent(
+                        uiState = RewindDetailUiState.Success(listOf(noteOne, noteTwo)),
+                        onExitRewind = {},
+                        externalPause = true,
+                        onHideSource = { id ->
+                            recordedHides += id
+                            undoVisible.value = true
+                        },
+                        undoHideVisible = undoVisible.value,
+                        onUndoHide = {
+                            undoClicks++
+                            undoVisible.value = false
+                        },
+                    )
+                }
+            }
+
+            onNodeWithContentDescription("Inspect entry").performClick()
+            onNodeWithText("Hide from this Rewind").performClick()
+            assertEquals(listOf(hiddenId), recordedHides)
+
+            onNodeWithText("Removed from this Rewind").assertIsDisplayed()
+            onNodeWithText("Undo").performClick()
+            assertEquals(1, undoClicks)
+        }
+
+    private fun textPanel(
+        id: String,
+        body: String,
+    ): TextNoteRewindPanelUiState =
+        TextNoteRewindPanelUiState(
+            sourceId = Uuid.parse(id),
+            timestamp = Instant.parse("2026-09-24T15:00:00Z"),
+            content = body,
+            dateFormatted = "Thursday, September 24".toUiText(),
+        )
 
     @Composable
     private fun Story(
