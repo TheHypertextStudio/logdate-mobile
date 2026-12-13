@@ -15,6 +15,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 VERSION = 1
 MARKER = re.compile(r"<!-- prod-health:v1 fingerprint=(\S+) -->")
 STATE = re.compile(r"<!-- prod-health:state (\{.*?\}) -->")
+FIXED_IN = re.compile(r"<!-- prod-health:fixed-in (\S+) -->")
 LABEL = "prod-health"
 # Kinds whose "version" is a day, not an app version: they refresh and reopen but never comment.
 QUIET_KINDS = {"rate", "anomaly", "watcher"}

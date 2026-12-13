@@ -7,6 +7,7 @@ import json
 from typing import Any, Callable, Dict, Iterable, List
 
 from .model import (
+    FIXED_IN,
     GITHUB_API,
     LABEL,
     MARKER,
@@ -102,6 +103,28 @@ class GitHub:
             return {"number": 0}
         return self._request(method, path, body)
 
+    def fixed_in(self, number: int, issue_body: str, old_state: Dict[str, Any]) -> str:
+        """Newest version declared as fixing a closed issue in its state, body, or comments."""
+        candidates: List[str] = []
+        if isinstance(old_state.get("fixed_in"), str) and old_state["fixed_in"]:
+            candidates.append(old_state["fixed_in"])
+        candidates.extend(FIXED_IN.findall(issue_body))
+        page = 1
+        while True:
+            batch = self._request(
+                "GET", f"/issues/{number}/comments?per_page=100&page={page}"
+            )
+            for comment in batch:
+                candidates.extend(FIXED_IN.findall(comment.get("body") or ""))
+            if len(batch) < 100:
+                break
+            page += 1
+        best = ""
+        for candidate in candidates:
+            if _newer(candidate, best):
+                best = candidate
+        return best
+
 
 def sync(
     findings: List[Finding], github: GitHub, now: dt.datetime, max_new: int
@@ -166,6 +189,10 @@ def sync(
         number = issue["number"]
         if issue.get("state") == "closed":
             if version_changed:
+                floor = github.fixed_in(number, issue.get("body") or "", old_state)
+                # Stay closed for delayed reports from builds older than the version carrying the fix.
+                if floor and _newer(floor, finding.version):
+                    continue
                 github.write(
                     "PATCH",
                     f"/issues/{number}",
