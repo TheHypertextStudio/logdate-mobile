@@ -113,6 +113,11 @@ play {
 }
 
 dependencies {
+    constraints {
+        // androidx.navigationevent 1.1.x throws if OnBackInvoked dispatches progress after input detachment.
+        implementation(libs.androidx.navigationevent)
+        implementation(libs.androidx.navigationevent.compose)
+    }
     // Core library desugaring for health-connect
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(libs.androidx.profileinstaller)

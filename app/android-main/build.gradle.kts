@@ -394,6 +394,11 @@ tasks.matching { it.name == "publishReleaseBundle" }.configureEach {
 }
 
 dependencies {
+    constraints {
+        // androidx.navigationevent 1.1.x throws if OnBackInvoked dispatches progress after input detachment.
+        implementation(libs.androidx.navigationevent)
+        implementation(libs.androidx.navigationevent.compose)
+    }
     implementation(projects.app.composeMain)
     implementation(projects.client.location)
     implementation(libs.androidx.profileinstaller)
