@@ -75,4 +75,19 @@ class FileDiagnosticStorageTest {
                 root.deleteRecursively()
             }
         }
+
+    @Test
+    fun `reading an oversized history file deletes it and clears storage for the next read`() =
+        runTest {
+            val root = Files.createTempDirectory("logdate-diagnostics-test").toFile()
+            try {
+                File(root, "history.json").writeText("a".repeat(2 * 1024 * 1024 + 1))
+                val storage = FileDiagnosticStorage(Path(root.path)) { }
+                assertFailsWith<IllegalStateException> { storage.read() }
+                assertTrue(!File(root, "history.json").exists())
+                assertEquals(null, storage.read())
+            } finally {
+                root.deleteRecursively()
+            }
+        }
 }

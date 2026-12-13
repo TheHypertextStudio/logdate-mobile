@@ -163,9 +163,13 @@ class DiagnosticHistory(
                     StoredDiagnostic(nowMillis(), it.event.copy(outcome = DiagnosticOutcome.INTERRUPTED))
                 }
             val recovered = stored.copy(events = retained + interrupted)
-            history = recovered
-            val oversized = recovered.events.size > maxEvents || utf8Size(json.encodeToString(recovered)) > maxBytes
-            if (retained.size != stored.events.size || interrupted.isNotEmpty() || oversized) persistSafely(recovered)
+            val (limited, encoded) = bounded(recovered)
+            history = limited
+            val changed =
+                retained.size != stored.events.size ||
+                    interrupted.isNotEmpty() ||
+                    limited.events.size != recovered.events.size
+            if (changed) writeEncodedSafely(limited, encoded)
             requireNotNull(history)
         }
     }
@@ -215,6 +219,13 @@ class DiagnosticHistory(
 
     private suspend fun persistSafely(value: StoredHistory) {
         val (limited, encoded) = bounded(value)
+        writeEncodedSafely(limited, encoded)
+    }
+
+    private suspend fun writeEncodedSafely(
+        limited: StoredHistory,
+        encoded: String,
+    ) {
         history = limited
         try {
             storage.write(encoded)
@@ -242,7 +253,7 @@ class DiagnosticHistory(
         const val RETENTION_MS = 7 * 24 * 60 * 60 * 1000L
 
         /** The most an older, larger history can hold; reading it once lets it be trimmed instead of lost. */
-        const val MAX_READ_CHARS = 10 * 1024 * 1024
+        const val MAX_READ_CHARS = 2 * 1024 * 1024
     }
 }
 

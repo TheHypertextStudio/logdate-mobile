@@ -21,6 +21,11 @@ class FileDiagnosticStorage(
         mutex.withLock {
             removeAbandonedWrites()
             if (!SystemFileSystem.exists(history)) return@withLock null
+            val size = SystemFileSystem.metadataOrNull(history)?.size
+            if (size != null && size > MAX_BYTES) {
+                SystemFileSystem.delete(history, mustExist = false)
+                error("Diagnostic history exceeds limit")
+            }
             SystemFileSystem.source(history).use { source ->
                 val buffer = Buffer()
                 while (buffer.size <= MAX_BYTES) {
@@ -28,7 +33,10 @@ class FileDiagnosticStorage(
                     if (count == -1L) break
                     check(count > 0) { "Diagnostic storage unavailable" }
                 }
-                require(buffer.size <= MAX_BYTES) { "Diagnostic history exceeds limit" }
+                if (buffer.size > MAX_BYTES) {
+                    SystemFileSystem.delete(history, mustExist = false)
+                    error("Diagnostic history exceeds limit")
+                }
                 buffer.readString()
             }
         }
@@ -69,6 +77,6 @@ class FileDiagnosticStorage(
 
     private companion object {
         val PENDING_NAME = Regex("history-[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.pending")
-        const val MAX_BYTES = 10L * 1024 * 1024
+        const val MAX_BYTES = 2L * 1024 * 1024
     }
 }
