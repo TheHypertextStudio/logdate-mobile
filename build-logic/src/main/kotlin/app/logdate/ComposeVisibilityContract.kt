@@ -220,7 +220,7 @@ object ComposeVisibilityContract {
             }
         }
 
-        // A return that leaves a composable or a navigation entry before it emits anything draws an empty frame
+        // A return that leaves a screen composable or a navigation entry before it emits anything draws an empty frame
         // for as long as its condition holds: `state ?: return` or `if (id != requested) return@taggedEntry`.
         // The screen shows nothing, not even its loading state, and every gate above passes.
         PsiTreeUtil.findChildrenOfType(file, KtReturnExpression::class.java).forEach { exit ->
@@ -287,9 +287,16 @@ object ComposeVisibilityContract {
         return false
     }
 
+    /**
+     * The body of a composable that stands for a whole screen, named `*Screen` or `*Route`. Smaller composables,
+     * such as an optional settings row that draws nothing without data, may return early: the screen around
+     * them still draws.
+     */
     private fun composableBody(function: KtNamedFunction): KtBlockExpression? =
         function.bodyBlockExpression?.takeIf {
-            function.annotationEntries.any { entry -> entry.shortName?.asString() == "Composable" }
+            val name = function.name.orEmpty()
+            (name.endsWith("Screen") || name.endsWith("Route")) &&
+                function.annotationEntries.any { entry -> entry.shortName?.asString() == "Composable" }
         }
 
     private val spacedContainers = setOf("Column", "Row", "FlowRow", "FlowColumn")
