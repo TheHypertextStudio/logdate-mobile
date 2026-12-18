@@ -59,7 +59,7 @@ class WeekNarrativeSynthesizer(
     private val ioDispatcher: CoroutineDispatcher = platformIODispatcher,
 ) {
     internal companion object {
-        private const val SYSTEM_PROMPT = """
+        private const val BASE_SYSTEM_PROMPT = """
 You are a narrative intelligence system that understands life stories from journal entries.
 
 Analyze the provided week's content and identify the STORY of the week.
@@ -262,7 +262,9 @@ Example for tough week:
 
 Respond ONLY with valid JSON in this format. No additional text."""
 
-        internal const val PROMPT_VERSION = "narrative-v4-curation"
+        private const val SYSTEM_PROMPT = BASE_SYSTEM_PROMPT + RewindPromptGuardrails.GROUNDING_RULES
+
+        internal const val PROMPT_VERSION = "narrative-v5-grounded"
         internal const val SCHEMA_VERSION = "week-narrative-json-v4"
         internal const val TEMPLATE_ID = "week-narrative"
         internal const val CACHE_TTL_SECONDS = 60L * 60L * 24L * 30L

@@ -19,6 +19,9 @@ data class RewindStatsSummary(
     val counters: List<Counter>,
     val highlights: List<Highlight>,
     val accentSeed: Int = 0,
+    val photoUris: List<String> = emptyList(),
+    val closingNote: String? = null,
+    val annualEdition: Boolean = false,
 ) {
     data class Counter(
         val label: String,

@@ -9,13 +9,17 @@ import app.logdate.client.media.storage.MediaClaimFence
 import app.logdate.client.repository.rewind.RewindRepository
 import app.logdate.client.util.platformDataDispatcher
 import app.logdate.shared.model.ActivityType
+import app.logdate.shared.model.DatedExcerpt
 import app.logdate.shared.model.HighlightedQuote
 import app.logdate.shared.model.LocationSummary
 import app.logdate.shared.model.MapPoint
+import app.logdate.shared.model.MediaGroupItem
+import app.logdate.shared.model.PeriodBucket
 import app.logdate.shared.model.ReflectionPrompt
 import app.logdate.shared.model.Rewind
 import app.logdate.shared.model.RewindContent
 import app.logdate.shared.model.RewindMetadata
+import app.logdate.shared.model.RewindSocialPreset
 import app.logdate.shared.model.TopListItem
 import app.logdate.shared.model.TopListKind
 import app.logdate.shared.model.WeatherContext
@@ -48,7 +52,7 @@ class OfflineFirstRewindRepository(
     private val ioDispatcher: CoroutineDispatcher = platformDataDispatcher,
     private val mediaClaimFence: MediaClaimFence = MediaClaimFence.Disabled,
 ) : RewindRepository {
-    private val contentJson = Json { ignoreUnknownKeys = true }
+    private val contentJson = rewindContentJson
 
     /**
      * Retrieves all rewinds that have been generated.
@@ -201,6 +205,44 @@ class OfflineFirstRewindRepository(
         uid: Uuid,
         signal: String,
     ): Unit =
+        updateMetadata(uid) { current ->
+            current.copy(milestones = listOf(signal) + current.milestones, hasDomainMetadata = true)
+        }.also { Napier.d("Tagged rewind $uid as milestone: $signal") }
+
+    override suspend fun hideContentFromRewind(
+        rewindId: Uuid,
+        sourceId: Uuid,
+    ) {
+        val target = sourceId.toString()
+        updateMetadata(rewindId) { current ->
+            if (target in current.hiddenSourceIds) current else current.copy(hiddenSourceIds = current.hiddenSourceIds + target)
+        }
+    }
+
+    override suspend fun unhideContentFromRewind(
+        rewindId: Uuid,
+        sourceId: Uuid,
+    ) {
+        val target = sourceId.toString()
+        updateMetadata(rewindId) { current ->
+            current.copy(hiddenSourceIds = current.hiddenSourceIds.filterNot { it == target })
+        }
+    }
+
+    override suspend fun saveClosingNote(
+        rewindId: Uuid,
+        note: String?,
+    ) {
+        val cleaned = note?.trim()?.takeIf { it.isNotEmpty() }
+        updateMetadata(rewindId) { current ->
+            current.copy(closingNote = cleaned)
+        }
+    }
+
+    private suspend fun updateMetadata(
+        uid: Uuid,
+        transform: (SerializableRewindMetadata) -> SerializableRewindMetadata,
+    ): Unit =
         withContext(ioDispatcher) {
             // Update the existing row in place. REPLACE would delete it first and
             // cascade into panels and replies even though only metadata changed.
@@ -210,18 +252,15 @@ class OfflineFirstRewindRepository(
                     runCatching { contentJson.decodeFromString<SerializableRewindMetadata>(json) }
                         .getOrNull()
                 }
-            val updated =
-                metadataObject?.let {
-                    it.copy(milestones = listOf(signal) + it.milestones, hasDomainMetadata = true)
-                } ?: SerializableRewindMetadata(
-                    detectedActivities = emptyList(),
-                    locationSummary = null,
-                    milestones = listOf(signal),
-                    peopleHighlighted = emptyList(),
-                )
-            val encoded = contentJson.encodeToString(updated)
+                    ?: SerializableRewindMetadata(
+                        detectedActivities = emptyList(),
+                        locationSummary = null,
+                        milestones = emptyList(),
+                        peopleHighlighted = emptyList(),
+                        hasDomainMetadata = false,
+                    )
+            val encoded = contentJson.encodeToString(transform(metadataObject))
             cachedRewindDao.updateRewind(rewind.copy(metadata = encoded))
-            Napier.d("Tagged rewind $uid as milestone: $signal")
         }
 
     /**
@@ -255,6 +294,17 @@ class OfflineFirstRewindRepository(
             }
         val orderedContent = restorePanelOrder(content, storedMetadata?.panelOrder.orEmpty())
         val rewindMetadata = storedMetadata?.takeIf { it.hasDomainMetadata }?.toDomainModel()
+        val hiddenIds =
+            storedMetadata
+                ?.hiddenSourceIds
+                ?.mapNotNull { raw -> runCatching { Uuid.parse(raw) }.getOrNull() }
+                ?.toSet()
+                ?: emptySet()
+        val preset =
+            storedMetadata
+                ?.socialPreset
+                ?.let { name -> runCatching { RewindSocialPreset.valueOf(name) }.getOrNull() }
+                ?: RewindSocialPreset.STANDARD
 
         return Rewind(
             uid = uid,
@@ -268,6 +318,9 @@ class OfflineFirstRewindRepository(
             isViewed = isViewed,
             firstViewedAt = firstViewedAt,
             viewCount = viewCount,
+            hiddenSourceIds = hiddenIds,
+            closingNote = storedMetadata?.closingNote,
+            socialPreset = preset,
         )
     }
 
@@ -300,7 +353,13 @@ class OfflineFirstRewindRepository(
             firstViewedAt = firstViewedAt,
             viewCount = viewCount,
             metadata =
-                if (metadata == null && content.isEmpty()) {
+                if (
+                    metadata == null &&
+                    content.isEmpty() &&
+                    hiddenSourceIds.isEmpty() &&
+                    closingNote == null &&
+                    socialPreset == RewindSocialPreset.STANDARD
+                ) {
                     null
                 } else {
                     val stored =
@@ -312,516 +371,14 @@ class OfflineFirstRewindRepository(
                                 peopleHighlighted = emptyList(),
                                 hasDomainMetadata = false,
                             )
-                    contentJson.encodeToString(stored.copy(panelOrder = content.map { it.sourceId.toString() }))
+                    contentJson.encodeToString(
+                        stored.copy(
+                            panelOrder = content.map { it.sourceId.toString() },
+                            hiddenSourceIds = hiddenSourceIds.map { it.toString() },
+                            closingNote = closingNote,
+                            socialPreset = socialPreset.name.takeIf { socialPreset != RewindSocialPreset.STANDARD },
+                        ),
+                    )
                 },
         )
-
-    /**
-     * Converts a RewindTextContentEntity to a domain RewindContent entry.
-     */
-    private fun RewindTextContentEntity.toDomainModel(): RewindContent =
-        when {
-            content.startsWith(NARRATIVE_PREFIX) -> {
-                runCatching {
-                    contentJson.decodeFromString<NarrativeContextPayload>(
-                        content.removePrefix(NARRATIVE_PREFIX),
-                    )
-                }.map { payload ->
-                    RewindContent.NarrativeContext(
-                        timestamp = timestamp,
-                        sourceId = sourceId,
-                        contextText = payload.contextText,
-                        backgroundImage = payload.backgroundImage,
-                    )
-                }.getOrElse {
-                    Napier.w("Failed to decode narrative context payload for rewind text content", it)
-                    RewindContent.TextNote(
-                        timestamp = timestamp,
-                        sourceId = sourceId,
-                        content = content,
-                    )
-                }
-            }
-
-            content.startsWith(TRANSITION_PREFIX) -> {
-                runCatching {
-                    contentJson.decodeFromString<TransitionPayload>(
-                        content.removePrefix(TRANSITION_PREFIX),
-                    )
-                }.map { payload ->
-                    RewindContent.Transition(
-                        timestamp = timestamp,
-                        sourceId = sourceId,
-                        transitionText = payload.transitionText,
-                    )
-                }.getOrElse {
-                    Napier.w("Failed to decode transition payload for rewind text content", it)
-                    RewindContent.TextNote(
-                        timestamp = timestamp,
-                        sourceId = sourceId,
-                        content = content,
-                    )
-                }
-            }
-
-            content.startsWith(MAP_PANEL_PREFIX) -> {
-                runCatching {
-                    contentJson.decodeFromString<MapPanelPayload>(
-                        content.removePrefix(MAP_PANEL_PREFIX),
-                    )
-                }.map { payload ->
-                    RewindContent.MapPanel(
-                        timestamp = timestamp,
-                        sourceId = sourceId,
-                        locationPath = payload.locationPath,
-                    )
-                }.getOrElse {
-                    Napier.w("Failed to decode map panel payload for rewind text content", it)
-                    RewindContent.TextNote(
-                        timestamp = timestamp,
-                        sourceId = sourceId,
-                        content = content,
-                    )
-                }
-            }
-
-            content.startsWith(WEATHER_PANEL_PREFIX) -> {
-                runCatching {
-                    contentJson.decodeFromString<WeatherPanelPayload>(
-                        content.removePrefix(WEATHER_PANEL_PREFIX),
-                    )
-                }.map { payload ->
-                    RewindContent.WeatherPanel(
-                        timestamp = timestamp,
-                        sourceId = sourceId,
-                        weather = payload.weather,
-                    )
-                }.getOrElse {
-                    Napier.w("Failed to decode weather panel payload for rewind text content", it)
-                    RewindContent.TextNote(
-                        timestamp = timestamp,
-                        sourceId = sourceId,
-                        content = content,
-                    )
-                }
-            }
-
-            content.startsWith(PERSONALITY_CARD_PREFIX) -> {
-                runCatching {
-                    contentJson.decodeFromString<PersonalityCardPayload>(
-                        content.removePrefix(PERSONALITY_CARD_PREFIX),
-                    )
-                }.map { payload ->
-                    RewindContent.PersonalityCard(
-                        timestamp = timestamp,
-                        sourceId = sourceId,
-                        stats =
-                            WeekStatsSnapshot(
-                                photoCount = payload.photoCount,
-                                textNoteCount = payload.textNoteCount,
-                                distinctLocations = payload.distinctLocations,
-                                distinctPeople = payload.distinctPeople,
-                                newPlaces = payload.newPlaces,
-                                audioNoteCount = payload.audioNoteCount,
-                            ),
-                        dominantActivity = payload.dominantActivity,
-                    )
-                }.getOrElse {
-                    Napier.w("Failed to decode personality card payload for rewind text content", it)
-                    RewindContent.TextNote(
-                        timestamp = timestamp,
-                        sourceId = sourceId,
-                        content = content,
-                    )
-                }
-            }
-
-            content.startsWith(TOP_LIST_PREFIX) -> {
-                runCatching {
-                    contentJson.decodeFromString<TopListPayload>(
-                        content.removePrefix(TOP_LIST_PREFIX),
-                    )
-                }.map { payload ->
-                    RewindContent.TopList(
-                        timestamp = timestamp,
-                        sourceId = sourceId,
-                        kind = payload.kind,
-                        items =
-                            payload.items.map { item ->
-                                TopListItem(
-                                    label = item.label,
-                                    subtitle = item.subtitle,
-                                    count = item.count,
-                                    sourceId = item.sourceId?.let { Uuid.parse(it) },
-                                )
-                            },
-                    )
-                }.getOrElse {
-                    Napier.w("Failed to decode top list payload for rewind text content", it)
-                    RewindContent.TextNote(
-                        timestamp = timestamp,
-                        sourceId = sourceId,
-                        content = content,
-                    )
-                }
-            }
-
-            content.startsWith(AUDIO_NOTE_PREFIX) -> {
-                runCatching {
-                    contentJson.decodeFromString<AudioNotePayload>(
-                        content.removePrefix(AUDIO_NOTE_PREFIX),
-                    )
-                }.map { payload ->
-                    RewindContent.AudioNote(
-                        timestamp = timestamp,
-                        sourceId = sourceId,
-                        uri = payload.uri,
-                        durationMs = payload.durationMs,
-                        transcriptionText = payload.transcriptionText,
-                        caption = payload.caption,
-                    )
-                }.getOrElse {
-                    Napier.w("Failed to decode audio note payload for rewind text content", it)
-                    RewindContent.TextNote(
-                        timestamp = timestamp,
-                        sourceId = sourceId,
-                        content = content,
-                    )
-                }
-            }
-
-            else -> {
-                RewindContent.TextNote(
-                    timestamp = timestamp,
-                    sourceId = sourceId,
-                    content = content,
-                )
-            }
-        }
-
-    /**
-     * Converts a RewindImageContentEntity to a domain Image.
-     */
-    private fun RewindImageContentEntity.toDomainModel(): RewindContent.Image =
-        RewindContent.Image(
-            timestamp = timestamp,
-            sourceId = sourceId,
-            uri = uri,
-            caption = caption,
-        )
-
-    /**
-     * Converts a RewindVideoContentEntity to a domain Video.
-     */
-    private fun RewindVideoContentEntity.toDomainModel(): RewindContent.Video =
-        RewindContent.Video(
-            timestamp = timestamp,
-            sourceId = sourceId,
-            uri = uri,
-            caption = caption,
-            duration = Duration.parse(duration),
-        )
-
-    /**
-     * Separates RewindContent items by type and converts to appropriate entities.
-     */
-    private fun List<RewindContent>.toEntities(
-        rewindId: Uuid,
-    ): Triple<
-        List<RewindTextContentEntity>,
-        List<RewindImageContentEntity>,
-        List<RewindVideoContentEntity>,
-    > {
-        val textEntities = mutableListOf<RewindTextContentEntity>()
-        val imageEntities = mutableListOf<RewindImageContentEntity>()
-        val videoEntities = mutableListOf<RewindVideoContentEntity>()
-
-        forEach { content ->
-            when (content) {
-                is RewindContent.TextNote -> textEntities.add(content.toTextEntity(rewindId))
-                is RewindContent.Image -> imageEntities.add(content.toImageEntity(rewindId))
-                is RewindContent.Video -> videoEntities.add(content.toVideoEntity(rewindId))
-                is RewindContent.NarrativeContext -> textEntities.add(content.toNarrativeEntity(rewindId))
-                is RewindContent.Transition -> textEntities.add(content.toTransitionEntity(rewindId))
-                is RewindContent.MapPanel -> textEntities.add(content.toMapPanelEntity(rewindId))
-                is RewindContent.WeatherPanel -> textEntities.add(content.toWeatherPanelEntity(rewindId))
-                is RewindContent.PersonalityCard -> textEntities.add(content.toPersonalityCardEntity(rewindId))
-                is RewindContent.TopList -> textEntities.add(content.toTopListEntity(rewindId))
-                is RewindContent.AudioNote -> textEntities.add(content.toAudioNoteEntity(rewindId))
-            }
-        }
-
-        return Triple(textEntities, imageEntities, videoEntities)
-    }
-
-    /**
-     * Converts a TextNote to a RewindTextContentEntity.
-     */
-    private fun RewindContent.TextNote.toTextEntity(rewindId: Uuid): RewindTextContentEntity =
-        RewindTextContentEntity(
-            id = sourceId,
-            rewindId = rewindId,
-            sourceId = sourceId,
-            timestamp = timestamp,
-            content = content,
-        )
-
-    private fun RewindContent.NarrativeContext.toNarrativeEntity(rewindId: Uuid): RewindTextContentEntity {
-        val payload = NarrativeContextPayload(contextText = contextText, backgroundImage = backgroundImage)
-        return RewindTextContentEntity(
-            id = sourceId,
-            rewindId = rewindId,
-            sourceId = sourceId,
-            timestamp = timestamp,
-            content = NARRATIVE_PREFIX + contentJson.encodeToString(payload),
-        )
-    }
-
-    private fun RewindContent.Transition.toTransitionEntity(rewindId: Uuid): RewindTextContentEntity {
-        val payload = TransitionPayload(transitionText = transitionText)
-        return RewindTextContentEntity(
-            id = sourceId,
-            rewindId = rewindId,
-            sourceId = sourceId,
-            timestamp = timestamp,
-            content = TRANSITION_PREFIX + contentJson.encodeToString(payload),
-        )
-    }
-
-    private fun RewindContent.MapPanel.toMapPanelEntity(rewindId: Uuid): RewindTextContentEntity {
-        val payload = MapPanelPayload(locationPath = locationPath)
-        return RewindTextContentEntity(
-            id = sourceId,
-            rewindId = rewindId,
-            sourceId = sourceId,
-            timestamp = timestamp,
-            content = MAP_PANEL_PREFIX + contentJson.encodeToString(payload),
-        )
-    }
-
-    private fun RewindContent.WeatherPanel.toWeatherPanelEntity(rewindId: Uuid): RewindTextContentEntity {
-        val payload = WeatherPanelPayload(weather = weather)
-        return RewindTextContentEntity(
-            id = sourceId,
-            rewindId = rewindId,
-            sourceId = sourceId,
-            timestamp = timestamp,
-            content = WEATHER_PANEL_PREFIX + contentJson.encodeToString(payload),
-        )
-    }
-
-    private fun RewindContent.PersonalityCard.toPersonalityCardEntity(rewindId: Uuid): RewindTextContentEntity {
-        val payload =
-            PersonalityCardPayload(
-                photoCount = stats.photoCount,
-                textNoteCount = stats.textNoteCount,
-                distinctLocations = stats.distinctLocations,
-                distinctPeople = stats.distinctPeople,
-                newPlaces = stats.newPlaces,
-                dominantActivity = dominantActivity,
-                audioNoteCount = stats.audioNoteCount,
-            )
-        return RewindTextContentEntity(
-            id = sourceId,
-            rewindId = rewindId,
-            sourceId = sourceId,
-            timestamp = timestamp,
-            content = PERSONALITY_CARD_PREFIX + contentJson.encodeToString(payload),
-        )
-    }
-
-    private fun RewindContent.TopList.toTopListEntity(rewindId: Uuid): RewindTextContentEntity {
-        val payload =
-            TopListPayload(
-                kind = kind,
-                items =
-                    items.map { item ->
-                        SerializableTopListItem(
-                            label = item.label,
-                            subtitle = item.subtitle,
-                            count = item.count,
-                            sourceId = item.sourceId?.toString(),
-                        )
-                    },
-            )
-        return RewindTextContentEntity(
-            id = sourceId,
-            rewindId = rewindId,
-            sourceId = sourceId,
-            timestamp = timestamp,
-            content = TOP_LIST_PREFIX + contentJson.encodeToString(payload),
-        )
-    }
-
-    private fun RewindContent.AudioNote.toAudioNoteEntity(rewindId: Uuid): RewindTextContentEntity {
-        val payload =
-            AudioNotePayload(
-                uri = uri,
-                durationMs = durationMs,
-                transcriptionText = transcriptionText,
-                caption = caption,
-            )
-        return RewindTextContentEntity(
-            id = sourceId,
-            rewindId = rewindId,
-            sourceId = sourceId,
-            timestamp = timestamp,
-            content = AUDIO_NOTE_PREFIX + contentJson.encodeToString(payload),
-        )
-    }
-
-    /**
-     * Converts an Image to a RewindImageContentEntity.
-     */
-    private fun RewindContent.Image.toImageEntity(rewindId: Uuid): RewindImageContentEntity =
-        RewindImageContentEntity(
-            id = sourceId,
-            rewindId = rewindId,
-            sourceId = sourceId,
-            timestamp = timestamp,
-            uri = uri,
-            caption = caption,
-        )
-
-    /**
-     * Converts a Video to a RewindVideoContentEntity.
-     */
-    private fun RewindContent.Video.toVideoEntity(rewindId: Uuid): RewindVideoContentEntity =
-        RewindVideoContentEntity(
-            id = sourceId,
-            rewindId = rewindId,
-            sourceId = sourceId,
-            timestamp = timestamp,
-            uri = uri,
-            caption = caption,
-            duration = duration.toString(),
-        )
-
-    @Serializable
-    private data class NarrativeContextPayload(
-        val contextText: String,
-        val backgroundImage: String?,
-    )
-
-    @Serializable
-    private data class TransitionPayload(
-        val transitionText: String,
-    )
-
-    @Serializable
-    private data class MapPanelPayload(
-        val locationPath: List<MapPoint>,
-    )
-
-    @Serializable
-    private data class WeatherPanelPayload(
-        val weather: WeatherContext,
-    )
-
-    @Serializable
-    private data class PersonalityCardPayload(
-        val photoCount: Int,
-        val textNoteCount: Int,
-        val distinctLocations: Int,
-        val distinctPeople: Int,
-        val newPlaces: Int,
-        val dominantActivity: ActivityType,
-        val audioNoteCount: Int = 0,
-    )
-
-    @Serializable
-    private data class AudioNotePayload(
-        val uri: String,
-        val durationMs: Long,
-        val transcriptionText: String?,
-        val caption: String?,
-    )
-
-    @Serializable
-    private data class TopListPayload(
-        val kind: TopListKind,
-        val items: List<SerializableTopListItem>,
-    )
-
-    @Serializable
-    private data class SerializableTopListItem(
-        val label: String,
-        val subtitle: String?,
-        val count: Int?,
-        val sourceId: String?,
-    )
-
-    @Serializable
-    private data class SerializableRewindMetadata(
-        val detectedActivities: List<String>,
-        val locationSummary: SerializableLocationSummary?,
-        val milestones: List<String>,
-        val peopleHighlighted: List<String>,
-        val reflectionPrompts: List<ReflectionPrompt> = emptyList(),
-        val highlightedQuotes: List<HighlightedQuote> = emptyList(),
-        val weatherContext: WeatherContext? = null,
-        val locationPath: List<MapPoint> = emptyList(),
-        val panelOrder: List<String> = emptyList(),
-        val hasDomainMetadata: Boolean = true,
-    ) {
-        fun toDomainModel(): RewindMetadata =
-            RewindMetadata(
-                detectedActivities =
-                    detectedActivities.mapNotNull { name ->
-                        runCatching { ActivityType.valueOf(name) }.getOrNull()
-                    },
-                locationSummary =
-                    locationSummary?.let {
-                        LocationSummary(
-                            distinctLocations = it.distinctLocations,
-                            newPlaces = it.newPlaces,
-                            primaryLocation = it.primaryLocation,
-                        )
-                    },
-                milestones = milestones,
-                peopleHighlighted = peopleHighlighted,
-                reflectionPrompts = reflectionPrompts,
-                highlightedQuotes = highlightedQuotes,
-                weatherContext = weatherContext,
-                locationPath = locationPath,
-            )
-
-        companion object {
-            fun fromDomainModel(metadata: RewindMetadata): SerializableRewindMetadata =
-                SerializableRewindMetadata(
-                    detectedActivities = metadata.detectedActivities.map { it.name },
-                    locationSummary =
-                        metadata.locationSummary?.let {
-                            SerializableLocationSummary(
-                                distinctLocations = it.distinctLocations,
-                                newPlaces = it.newPlaces,
-                                primaryLocation = it.primaryLocation,
-                            )
-                        },
-                    milestones = metadata.milestones,
-                    peopleHighlighted = metadata.peopleHighlighted,
-                    reflectionPrompts = metadata.reflectionPrompts,
-                    highlightedQuotes = metadata.highlightedQuotes,
-                    weatherContext = metadata.weatherContext,
-                    locationPath = metadata.locationPath,
-                )
-        }
-    }
-
-    @Serializable
-    private data class SerializableLocationSummary(
-        val distinctLocations: Int,
-        val newPlaces: Int,
-        val primaryLocation: String?,
-    )
-
-    private companion object {
-        private const val NARRATIVE_PREFIX = "LD_NARRATIVE:"
-        private const val TRANSITION_PREFIX = "LD_TRANSITION:"
-        private const val MAP_PANEL_PREFIX = "LD_MAP_PANEL:"
-        private const val WEATHER_PANEL_PREFIX = "LD_WEATHER_PANEL:"
-        private const val PERSONALITY_CARD_PREFIX = "LD_PERSONALITY_CARD:"
-        private const val TOP_LIST_PREFIX = "LD_TOP_LIST:"
-        private const val AUDIO_NOTE_PREFIX = "LD_AUDIO_NOTE:"
-    }
 }
