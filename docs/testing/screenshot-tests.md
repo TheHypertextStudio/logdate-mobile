@@ -647,8 +647,9 @@ gh workflow run screenshot-test.yml --ref <branch> -f record=true
 ```
 
 Every lane runs its update task instead of validating, and `Commit recorded references` commits the
-new and changed references to the branch in one commit. It never writes to `main`. Pull the branch,
-open the changed references and check them before the pull request merges. A local
+new and changed references to the branch in one commit. It never writes to `main`. GitHub starts no
+checks for a commit the workflow pushes, so the pull request's required checks run on your next push.
+Pull the branch, open the changed references and check them before the pull request merges. A local
 `updateDebugScreenshotTest` run is still useful for checking a rendering while you work, but don't
 commit references recorded on a Mac.
 
