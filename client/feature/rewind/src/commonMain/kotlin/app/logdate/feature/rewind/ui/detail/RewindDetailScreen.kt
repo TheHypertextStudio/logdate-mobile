@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,6 +37,7 @@ import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.navigation.ROUTE_LOADING_TAG
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.toReadableDateShort
 import kotlinx.coroutines.launch
@@ -320,7 +322,8 @@ fun RewindDetailScreenContent(
  */
 @Composable
 fun RewindLoadingScreen(modifier: Modifier = Modifier) {
-    RewindMemoryStage(modifier) { availableHeight ->
+    // The shared route loading tag lets route checks tell a Rewind that is still loading from a blank screen.
+    RewindMemoryStage(modifier.testTag(ROUTE_LOADING_TAG)) { availableHeight ->
         RewindMemoryFrame(
             "rewind-story",
             RewindMemoryLoadState.Loading,
