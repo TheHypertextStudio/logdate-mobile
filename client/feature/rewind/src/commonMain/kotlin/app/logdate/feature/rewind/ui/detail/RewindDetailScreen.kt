@@ -2,11 +2,14 @@
 
 package app.logdate.feature.rewind.ui.detail
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -16,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -28,7 +32,9 @@ import app.logdate.feature.rewind.ui.RewindPanelUiState
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.theme.Spacing
 import app.logdate.util.toReadableDateShort
 import kotlinx.coroutines.launch
 import logdate.client.feature.rewind.generated.resources.Res
@@ -36,7 +42,9 @@ import logdate.client.feature.rewind.generated.resources.delete_rewind_dialog_ca
 import logdate.client.feature.rewind.generated.resources.delete_rewind_dialog_confirm
 import logdate.client.feature.rewind.generated.resources.delete_rewind_dialog_message
 import logdate.client.feature.rewind.generated.resources.delete_rewind_dialog_title
+import logdate.client.feature.rewind.generated.resources.rewind_detail_close
 import logdate.client.feature.rewind.generated.resources.rewind_detail_load_failed
+import logdate.client.feature.rewind.generated.resources.rewind_detail_not_found
 import logdate.client.feature.rewind.generated.resources.share_rewind_chooser_title
 import logdate.client.feature.rewind.generated.resources.share_rewind_panel_caption
 import logdate.client.feature.rewind.generated.resources.share_rewind_panel_text_template
@@ -49,10 +57,12 @@ import logdate.client.feature.rewind.generated.resources.share_rewind_stats_labe
 import logdate.client.feature.rewind.generated.resources.share_rewind_stats_label_photos
 import logdate.client.feature.rewind.generated.resources.share_rewind_stats_subtitle_template
 import logdate.client.feature.rewind.generated.resources.share_rewind_stats_text_template
+import logdate.client.ui.generated.resources.common_try_again
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.uuid.Uuid
+import logdate.client.ui.generated.resources.Res as UiRes
 
 /**
  * The main screen to interact with a Rewind in an immersive, full-screen Instagram Stories-like interface.
@@ -151,6 +161,7 @@ fun RewindDetailScreen(
         onDeleteRewind = viewModel::onDeleteRequested,
         audioPlaybackState = audioPlaybackState,
         onToggleAudioPlayback = viewModel::toggleAudioPlayback,
+        onRetry = viewModel::retry,
     )
 
     (replySheetState as? ReflectionReplySheetState.Open)?.let { openSheet ->
@@ -204,6 +215,7 @@ fun RewindDetailScreen(
  * @param onShareRewindStats Invoked when the user shares the overall rewind summary
  * @param onReplyToPrompt Invoked when the user replies to a reflection prompt panel
  * @param onDeleteRewind Invoked when the user confirms deletion from the chrome
+ * @param onRetry Reads the Rewind again after it failed or took too long to load
  */
 @Composable
 fun RewindDetailScreenContent(
@@ -220,6 +232,7 @@ fun RewindDetailScreenContent(
     onDeleteRewind: (() -> Unit)? = null,
     audioPlaybackState: AudioPanelPlaybackUiState = AudioPanelPlaybackUiState(),
     onToggleAudioPlayback: (Uuid, String) -> Unit = { _, _ -> },
+    onRetry: () -> Unit = {},
 ) {
     var showPostViewingSheet by rememberSaveable { mutableStateOf(false) }
     var restartKey by rememberSaveable { mutableStateOf(0) }
@@ -257,9 +270,18 @@ fun RewindDetailScreenContent(
 
             is RewindDetailUiState.Error -> {
                 RewindErrorScreen(
-                    message = stringResource(Res.string.rewind_detail_load_failed),
+                    message =
+                        stringResource(
+                            if (currentState == RewindDetailUiState.Error.NotFound) {
+                                Res.string.rewind_detail_not_found
+                            } else {
+                                Res.string.rewind_detail_load_failed
+                            },
+                        ),
                     onExit = onExitRewind,
                     modifier = modifier.fillMaxSize(),
+                    // Only a failed or slow load can succeed on a second read.
+                    onRetry = onRetry.takeIf { currentState == RewindDetailUiState.Error.LoadingFailed },
                 )
             }
         }
@@ -308,31 +330,49 @@ fun RewindLoadingScreen(modifier: Modifier = Modifier) {
 }
 
 /**
- * Error screen displayed when rewind data fails to load or an error occurs.
+ * Error screen displayed when a Rewind is missing, fails to load, or takes too long.
  *
- * Provides a user-friendly error message with an option to exit back to the
- * rewind overview. Uses consistent black background for visual continuity.
+ * Shows the message on the memory frame with a way out, plus Try again when a second read
+ * can help.
  *
  * @param message Error message to display to the user
  * @param onExit Callback invoked when user chooses to exit
  * @param modifier Modifier for customizing the error screen container
+ * @param onRetry Reads the Rewind again; null hides Try again
  */
 @Composable
 fun RewindErrorScreen(
     message: String,
     onExit: () -> Unit,
     modifier: Modifier = Modifier,
+    onRetry: (() -> Unit)? = null,
 ) {
-    RewindMemoryStage(modifier.clickable { onExit() }) { availableHeight ->
-        RewindMemoryFrame(
-            "rewind-story",
-            RewindMemoryLoadState.Unavailable,
-            Modifier
-                .widthIn(
-                    max = RewindReadingMaxWidth,
-                ).fillMaxWidth()
-                .heightIn(min = minOf(240.dp, availableHeight), max = availableHeight),
-            errorMessage = message,
-        ) { }
+    RewindMemoryStage(modifier) { availableHeight ->
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
+            RewindMemoryFrame(
+                "rewind-story",
+                RewindMemoryLoadState.Unavailable,
+                Modifier
+                    .widthIn(
+                        max = RewindReadingMaxWidth,
+                    ).fillMaxWidth()
+                    .heightIn(min = minOf(240.dp, availableHeight - ERROR_ACTIONS_HEIGHT), max = availableHeight - ERROR_ACTIONS_HEIGHT),
+                errorMessage = message,
+            ) { }
+            Row(horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
+                TextButton(onClick = onExit) {
+                    Text(stringResource(Res.string.rewind_detail_close), color = Color.White)
+                }
+                Presence(value = onRetry, axis = PresenceAxis.Horizontal) { retry ->
+                    FilledTonalButton(onClick = retry) { Text(stringResource(UiRes.string.common_try_again)) }
+                }
+            }
+        }
     }
 }
+
+/** Room under the frame for the Close and Try again row. */
+private val ERROR_ACTIONS_HEIGHT = 56.dp

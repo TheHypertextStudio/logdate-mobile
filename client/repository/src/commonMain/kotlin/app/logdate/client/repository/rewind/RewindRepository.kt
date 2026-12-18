@@ -15,9 +15,12 @@ interface RewindRepository {
     fun getAllRewinds(): Flow<List<Rewind>>
 
     /**
-     * Retrieves a Rewind by its unique identifier.
+     * Retrieves a Rewind by its unique identifier, emitting null while none has that id.
+     *
+     * A Rewind can be deleted or regenerated under a new id while a screen still holds the old
+     * one, so a missing id is an expected state for callers to show, not a failure.
      */
-    fun getRewind(uid: Uuid): Flow<Rewind>
+    fun getRewind(uid: Uuid): Flow<Rewind?>
 
     /**
      * Retrieves a Rewind for a given time period.

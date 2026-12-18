@@ -64,14 +64,12 @@ class OfflineFirstRewindRepository(
      * Retrieves a rewind by its unique identifier.
      *
      * @param uid The unique identifier of the rewind to retrieve
-     * @return Flow emitting the rewind if found
+     * @return Flow emitting the rewind, or null while no rewind has this id
      */
-    override fun getRewind(uid: Uuid): Flow<Rewind> =
+    override fun getRewind(uid: Uuid): Flow<Rewind?> =
         cachedRewindDao
             .getRewindById(uid)
-            .map { rewindEntity ->
-                rewindEntity.toDomainModel()
-            }
+            .map { rewindEntity -> rewindEntity?.toDomainModel() }
 
     /**
      * Retrieves a rewind for a given time period.

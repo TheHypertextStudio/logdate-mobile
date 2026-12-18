@@ -74,7 +74,7 @@ class GenerateAnnualRewindUseCaseTest {
 private class EmptyFlowAnnualRewindRepository : RewindRepository {
     override fun getAllRewinds(): Flow<List<Rewind>> = flowOf(emptyList())
 
-    override fun getRewind(uid: Uuid): Flow<Rewind> = flowOf(dummyRewind())
+    override fun getRewind(uid: Uuid): Flow<Rewind?> = flowOf(dummyRewind())
 
     override fun getRewindBetween(
         start: Instant,

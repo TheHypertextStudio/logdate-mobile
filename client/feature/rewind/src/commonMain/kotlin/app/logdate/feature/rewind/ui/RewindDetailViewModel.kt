@@ -45,7 +45,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.firstOrNull
@@ -53,6 +52,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
@@ -197,46 +197,35 @@ class RewindDetailViewModel(
      */
     val deletePromptVisible: StateFlow<Boolean> = deletePromptVisibleFlow.asStateFlow()
 
+    private val loadAttempt = MutableStateFlow(0)
+
     val uiState: StateFlow<RewindDetailUiState> =
-        rewindIdState
+        combine(rewindIdState, loadAttempt) { rewindId, _ -> rewindId }
             .flatMapLatest { rewindId ->
                 if (rewindId == null) {
-                    // Return a specific RewindNotSelected error state when rewindId is null
                     flowOf(RewindDetailUiState.Error.RewindNotSelected)
                 } else {
-                    // The detail screen needs three things in lockstep: the rewind itself, any
-                    // typed replies the user has saved against its prompts, and the global
-                    // toggle that decides whether reply chrome should appear at all. Combine
-                    // them so the panel list rebuilds the moment any of them change.
-                    val rewindFlow = getRewindUseCase(rewindId)
-                    val panels =
-                        combine(
-                            rewindFlow,
-                            observeReflectionPromptResponses(rewindId),
-                            preferences.observeRewindReflectionRepliesEnabled(),
-                        ) { rewind, responses, repliesEnabled ->
-                            // Cache the raw rewind so stats summary share can read its metadata
-                            // without re-fetching.
-                            latestRewind.value = rewind
-                            val panels = transformRewindToStoryPanels(rewind, responses, repliesEnabled)
-
-                            if (panels.isEmpty()) {
-                                RewindDetailUiState.Error.EmptyContent
-                            } else {
-                                RewindDetailUiState.Success(panels = panels)
-                            }
-                        }.flowOn(Dispatchers.Default)
-                    combine(panels, rewindFlow.cachedWaveforms()) { state, waveforms -> state.withWaveforms(waveforms) }
-                        .catch { e ->
-                            Napier.e("Error loading rewind", e)
-                            emit(RewindDetailUiState.Error.LoadingFailed)
-                        }
+                    // Panels rebuild when the Rewind, the person's saved replies, or the global
+                    // replies toggle changes.
+                    rewindDetailStates(
+                        rewind = getRewindUseCase(rewindId).onEach { latestRewind.value = it },
+                        responses = observeReflectionPromptResponses(rewindId),
+                        repliesEnabled = preferences.observeRewindReflectionRepliesEnabled(),
+                        panelsFor = { loaded, replies, showReplies -> transformRewindToStoryPanels(loaded, replies, showReplies) },
+                        waveformsFor = { rewinds -> rewinds.cachedWaveforms() },
+                        panelContext = Dispatchers.Default,
+                    )
                 }
             }.stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(5000),
                 RewindDetailUiState.Loading,
             )
+
+    /** Reads the open Rewind again after it failed or took too long to load. */
+    fun retry() {
+        loadAttempt.value++
+    }
 
     /**
      * Reads the cached waveform of each recording in the Rewind together, after its panels already

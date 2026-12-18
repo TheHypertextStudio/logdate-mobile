@@ -411,7 +411,7 @@ private class RecordingRewindRepository : RewindRepository {
 
     override fun getAllRewinds(): Flow<List<Rewind>> = flowOf(emptyList())
 
-    override fun getRewind(uid: Uuid): Flow<Rewind> = flowOf(savedRewind ?: error("No rewind saved"))
+    override fun getRewind(uid: Uuid): Flow<Rewind?> = flowOf(savedRewind ?: error("No rewind saved"))
 
     override fun getRewindBetween(
         start: Instant,

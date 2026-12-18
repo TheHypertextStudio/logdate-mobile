@@ -32,12 +32,19 @@ sealed interface RewindDetailUiState {
         data object RewindNotSelected : Error
 
         /**
+         * Error when no Rewind has the requested id, because it was deleted or regenerated
+         * under a new id after the screen was opened.
+         */
+        data object NotFound : Error
+
+        /**
          * Error when the rewind exists but has no content to display.
          */
         data object EmptyContent : Error
 
         /**
-         * Error when the rewind could not be loaded due to a general error.
+         * Error when the rewind could not be loaded, or took too long to load. Retrying can
+         * recover from it.
          */
         data object LoadingFailed : Error
     }
