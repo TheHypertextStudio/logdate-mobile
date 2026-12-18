@@ -178,7 +178,7 @@ config_dir="${1#-chdir=}"
 private_parent="$(dirname "$config_dir")"
 [[ "$config_dir" != "$SOURCE_TF_DIR" ]] || exit 96
 [[ "$private_parent" == "$(dirname "$TF_DATA_DIR")" ]] || exit 97
-[[ "$(stat -f '%Lp' "$private_parent" 2>/dev/null || stat -c '%a' "$private_parent")" == "700" ]] || exit 99
+[[ "$(stat -c '%a' "$private_parent" 2>/dev/null || stat -f '%Lp' "$private_parent")" == "700" ]] || exit 99
 [[ -f "$config_dir/versions.tf" && -f "$config_dir/variables.tf" ]] || exit 100
 printf '%s\n' "$TF_DATA_DIR" >>"$LOG_DIR/data-dirs.log"
 printf '%s\n' "$config_dir" >>"$LOG_DIR/config-dirs.log"

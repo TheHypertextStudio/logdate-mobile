@@ -25,7 +25,10 @@ git -C "$root" read-tree HEAD
 git -C "$root" update-index --add --cacheinfo "100644,$blob,lexicons/published.json"
 tree="$(git -C "$root" write-tree)"
 unset GIT_INDEX_FILE
-base="$(git -C "$root" commit-tree "$tree" -p HEAD -m "lexicon breaking-change test base")"
+# A fixed identity, so the commit doesn't depend on the machine's Git configuration.
+base="$(GIT_AUTHOR_NAME=lexicon-test GIT_AUTHOR_EMAIL=lexicon-test@invalid \
+    GIT_COMMITTER_NAME=lexicon-test GIT_COMMITTER_EMAIL=lexicon-test@invalid \
+    git -C "$root" commit-tree "$tree" -p HEAD -m "lexicon breaking-change test base")"
 
 export GIT_DIR
 GIT_DIR="$(git -C "$root" rev-parse --absolute-git-dir)"

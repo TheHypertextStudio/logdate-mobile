@@ -12,7 +12,7 @@
 #   ./scripts/sync-firebase-configs.sh android-all      # both Android flavors
 #   ./scripts/sync-firebase-configs.sh all              # everything
 #
-# Validates the file before upload (jq for JSON, plutil for plist), refuses
+# Validates the file before upload (jq for JSON, Python plistlib for plist), refuses
 # to upload garbage. Idempotent — re-running with a newer file rotates the
 # secret in place. Requires `gh` CLI authenticated against the LogDateApp
 # repo (this script always sets secrets for the repo `gh` resolves from

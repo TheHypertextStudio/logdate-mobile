@@ -500,7 +500,7 @@ config_dir="${1#-chdir=}"
 ! grep -Rq 'DIRTY_WORKTREE_POISON' "$config_dir" || { printf 'dirty worktree configuration was copied\n' >"$LOG_DIR/preflight-failure.log"; exit 93; }
 config_files="$(find "$config_dir" -maxdepth 1 -type f -print | sed 's#.*/##' | sort | tr '\n' ' ')"
 [[ "$config_files" == ".terraform.lock.hcl contract-locals.tf ${EXPECTED_ENVIRONMENT}.tfvars variables.tf " ]] || { printf 'unexpected isolated inputs: %s\n' "$config_files" >"$LOG_DIR/preflight-failure.log"; exit 93; }
-mode="$(stat -f '%Lp' "$TF_DATA_DIR" 2>/dev/null || stat -c '%a' "$TF_DATA_DIR")"
+mode="$(stat -c '%a' "$TF_DATA_DIR" 2>/dev/null || stat -f '%Lp' "$TF_DATA_DIR")"
 [[ "$mode" == "700" ]] || exit 94
 printf '%s\n' "$TF_DATA_DIR" >>"$LOG_DIR/data-dirs.log"
 {
@@ -512,7 +512,8 @@ printf '%s\n' "$TF_DATA_DIR" >>"$LOG_DIR/data-dirs.log"
 
 case "${2:-}" in
     init)
-        [[ "$#" == "4" && "$3" == "-backend=false" && "$4" == "-input=false" ]]
+        # Init runs offline against an empty private plugin directory.
+        [[ "$#" == "5" && "$3" == "-backend=false" && "$4" == "-input=false" && "$5" == -plugin-dir=* ]]
         printf '# private lockfile rewrite\n' >"$config_dir/.terraform.lock.hcl"
         if [[ "${FAIL_TERRAFORM_INIT:-false}" == "true" ]]; then
             printf '%s\n' "${CREDENTIAL_SENTINEL:?}" >&2
@@ -525,7 +526,7 @@ case "${2:-}" in
         state_path="${3#-state=}"
         [[ ! -e "$state_path" ]] || exit 95
         [[ "$(dirname "$state_path")" == "$(dirname "$TF_DATA_DIR")" ]] || exit 96
-        state_parent_mode="$(stat -f '%Lp' "$(dirname "$state_path")" 2>/dev/null || stat -c '%a' "$(dirname "$state_path")")"
+        state_parent_mode="$(stat -c '%a' "$(dirname "$state_path")" 2>/dev/null || stat -f '%Lp' "$(dirname "$state_path")")"
         [[ "$state_parent_mode" == "700" ]] || exit 97
         printf '%s\n' "$state_path" >>"$LOG_DIR/state-paths.log"
         printf 'private-console-state\n' >"$state_path"

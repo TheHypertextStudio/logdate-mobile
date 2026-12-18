@@ -46,11 +46,32 @@ add_debug_client() {
 write_ios_config() {
     local path="$1" project_id="$2" app_id="$3" bundle_id="$4"
     rm -f "$path"
-    plutil -create xml1 "$path"
-    plutil -insert PROJECT_ID -string "$project_id" "$path"
-    plutil -insert GOOGLE_APP_ID -string "$app_id" "$path"
-    plutil -insert BUNDLE_ID -string "$bundle_id" "$path"
-    plutil -insert API_KEY -string "test-key" "$path"
+    python3 - "$path" "$project_id" "$app_id" "$bundle_id" <<'PY'
+import plistlib, sys
+path, project_id, app_id, bundle_id = sys.argv[1:5]
+with open(path, "wb") as handle:
+    plistlib.dump({"PROJECT_ID": project_id, "GOOGLE_APP_ID": app_id, "BUNDLE_ID": bundle_id, "API_KEY": "test-key"}, handle)
+PY
+}
+
+# Fixture plists are written and edited with Python's plistlib, which works on macOS and Linux.
+plist_set() {
+    python3 - "$@" <<'PY'
+import plistlib, sys
+path, key = sys.argv[1:3]
+with open(path, "rb") as handle:
+    data = plistlib.load(handle)
+if len(sys.argv) > 3:
+    data[key] = sys.argv[3]
+else:
+    data.pop(key, None)
+with open(path, "wb") as handle:
+    plistlib.dump(data, handle)
+PY
+}
+
+plist_bundle_id() {
+    python3 -c 'import plistlib, sys; print(plistlib.load(open(sys.argv[1], "rb"))["BUNDLE_ID"])' "$1"
 }
 
 assert_rejected() {
@@ -90,7 +111,7 @@ write_ios_config \
     "logdate" \
     "1:216887423795:ios:0000000000000000000000" \
     "studio.hypertext.apps.logdate"
-[[ "$(plutil -extract BUNDLE_ID raw -o - "$ios_config")" == "studio.hypertext.apps.logdate" ]] \
+[[ "$(plist_bundle_id "$ios_config")" == "studio.hypertext.apps.logdate" ]] \
     || fail "expected initial iOS fixture bundle"
 pass
 "$VALIDATOR" ios "$ios_config"
@@ -141,7 +162,7 @@ write_ios_config \
     "logdate" \
     "1:216887423795:ios:0000000000000000000000" \
     "co.reasonabletech.logdate"
-[[ "$(plutil -extract BUNDLE_ID raw -o - "$ios_config")" == "co.reasonabletech.logdate" ]] \
+[[ "$(plist_bundle_id "$ios_config")" == "co.reasonabletech.logdate" ]] \
     || fail "expected rewritten iOS fixture to replace the bundle"
 pass
 assert_rejected "expected iOS bundle studio.hypertext.apps.logdate" "$VALIDATOR" ios "$ios_config"
@@ -151,28 +172,11 @@ write_ios_config \
     "logdate" \
     "1:216887423795:ios:0000000000000000000000" \
     "studio.hypertext.apps.logdate"
-[[ "$(plutil -extract BUNDLE_ID raw -o - "$ios_config")" == "studio.hypertext.apps.logdate" ]] \
+[[ "$(plist_bundle_id "$ios_config")" == "studio.hypertext.apps.logdate" ]] \
     || fail "expected rewritten iOS fixture to restore the bundle"
 pass
-plutil -remove API_KEY "$ios_config"
+plist_set "$ios_config" API_KEY
 assert_rejected "missing API_KEY" "$VALIDATOR" ios "$ios_config"
-
-# Older plutil versions can write a missing-key diagnostic to stdout on failure.
-# Diagnostics must never satisfy a required Firebase configuration field.
-legacy_plutil="$TEMP_DIR/legacy-plutil"
-mkdir -p "$legacy_plutil"
-cat >"$legacy_plutil/plutil" <<'SH'
-#!/usr/bin/env bash
-if [[ "$1" == "-extract" && "$2" == "API_KEY" ]]; then
-    printf 'Could not extract value, error: No value at that key path or invalid key path: API_KEY\n'
-    exit 1
-fi
-exec "$LOGDATE_TEST_REAL_PLUTIL" "$@"
-SH
-chmod +x "$legacy_plutil/plutil"
-assert_rejected "missing API_KEY" \
-    env PATH="$legacy_plutil:$PATH" LOGDATE_TEST_REAL_PLUTIL="$(command -v plutil)" \
-    "$VALIDATOR" ios "$ios_config"
 
 write_ios_config \
     "$ios_config" \
@@ -186,7 +190,7 @@ assert_rejected "expected Firebase app" \
     "$VALIDATOR" ios "$ios_config"
 
 # A legacy registration must not be relabelled with the new bundle ID.
-plutil -replace GOOGLE_APP_ID -string "1:216887423795:ios:35aa0348aa4f6fcb8ec446" "$ios_config"
+plist_set "$ios_config" GOOGLE_APP_ID "1:216887423795:ios:35aa0348aa4f6fcb8ec446"
 assert_rejected "retired iOS Firebase app" \
     env LOGDATE_FIREBASE_IOS_APP_ID="1:216887423795:ios:35aa0348aa4f6fcb8ec446" \
     "$VALIDATOR" ios "$ios_config"
