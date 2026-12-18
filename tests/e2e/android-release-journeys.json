@@ -15,6 +15,15 @@
       "elsewhere": ""
     },
     {
+      "id": "every-screen",
+      "title": "Every screen",
+      "classes": [
+        "app.logdate.client.e2e.RouteSmokeCoverageTest",
+        "app.logdate.client.e2e.RouteSmokeE2ETest"
+      ],
+      "elsewhere": ""
+    },
+    {
       "id": "journal-media",
       "title": "Journal media",
       "classes": [

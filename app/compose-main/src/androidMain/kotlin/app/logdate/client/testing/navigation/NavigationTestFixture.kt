@@ -25,7 +25,7 @@ private const val NAVIGATION_TEST_DESTINATION_EXTRA = "app.logdate.client.testin
 
 /** Maps the test-only destination extra to the matching navigation key. */
 fun Intent.readNavigationTestDestination(): NavKey? =
-    when (getStringExtra(NAVIGATION_TEST_DESTINATION_EXTRA) ?: ActivityLaunchTestOverrides.navigationDestination?.name) {
+    ActivityLaunchTestOverrides.navKey ?: when (getStringExtra(NAVIGATION_TEST_DESTINATION_EXTRA) ?: ActivityLaunchTestOverrides.navigationDestination?.name) {
         NavigationTestDestination.EntryEditor.name -> EntryEditorRoute()
         NavigationTestDestination.SettingsOverview.name -> SettingsRoute()
         NavigationTestDestination.Devices.name -> DevicesRoute()

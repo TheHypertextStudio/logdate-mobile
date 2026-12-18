@@ -118,6 +118,9 @@ checks below still need their own evidence.
 
 - **First use.** A fresh offline install opens the production editor, and a saved entry appears on
   Home after a restart. An interrupted edit resumes a durable draft. No account is needed.
+- **Every screen.** Each registered destination, opened cold, shows content or its loading,
+  not-found or error state within 3 seconds and does not crash. A destination with no smoke case
+  fails the run.
 - **Journal media.** Text, audio, photo, and video entries can be created, reopened, edited, deleted,
   exported, and restored. Missing media and a denied permission show a recoverable error.
 - **Photo import.** The import is offered after the first entry. Only the selected photos become
