@@ -81,7 +81,7 @@ class RewindDetailLoadTest {
         }
 
     @Test
-    fun `a Rewind still loading after ten seconds offers a retry, and still shows if it arrives later`() =
+    fun `a Rewind still loading after ten seconds offers a retry and still shows if it arrives later`() =
         runTest {
             val stored = MutableStateFlow<Rewind?>(null)
             // The query has not answered yet: nothing is emitted until the Rewind arrives.
@@ -157,7 +157,7 @@ class RewindDetailLoadTest {
         }
 
     @Test
-    fun `a period still generating keeps loading, then shows the new Rewind`() =
+    fun `a period still generating keeps loading and then shows the new Rewind`() =
         runTest {
             val generated = rewind.copy(uid = Uuid.random())
             val period = MutableStateFlow<RewindQueryResult>(RewindQueryResult.Generating)
