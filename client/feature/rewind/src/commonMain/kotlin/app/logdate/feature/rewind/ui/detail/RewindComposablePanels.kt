@@ -44,6 +44,16 @@ import app.logdate.shared.model.PeriodBucket
 import app.logdate.shared.model.TopListItem
 import app.logdate.shared.model.TopListKind
 import coil3.compose.AsyncImage
+import logdate.client.feature.rewind.generated.resources.Res
+import logdate.client.feature.rewind.generated.resources.rewind_breakdown_hint
+import logdate.client.feature.rewind.generated.resources.rewind_breakdown_voice_memos
+import logdate.client.feature.rewind.generated.resources.rewind_state_count_entries
+import logdate.client.feature.rewind.generated.resources.rewind_state_count_photos
+import logdate.client.feature.rewind.generated.resources.rewind_top_people_heading
+import logdate.client.feature.rewind.generated.resources.rewind_top_places_heading
+import logdate.client.feature.rewind.generated.resources.rewind_top_quotes_heading
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 private val PaperBackground = Color(0xFFFFF3E6)
 private val StationeryPrint = Color(0xFFF9F1E5)
@@ -101,14 +111,14 @@ internal fun PeriodBreakdownPanel(
                 color = PlumInk,
                 fontWeight = FontWeight.SemiBold,
             )
-            if (!subtitle.isNullOrBlank()) {
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MutedPlumInk,
-                )
-            }
+            // The sequencer leaves the hint unset so the reader sees it in their own language.
+            val hint = subtitle?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.rewind_breakdown_hint)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = hint,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MutedPlumInk,
+            )
             Spacer(Modifier.height(24.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -164,13 +174,25 @@ internal fun PeriodBreakdownPanel(
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     if (selected.entryCount > 0) {
-                        Text("${selected.entryCount} entries", style = MaterialTheme.typography.labelMedium, color = MutedPlumInk)
+                        Text(
+                            pluralStringResource(Res.plurals.rewind_state_count_entries, selected.entryCount, selected.entryCount),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MutedPlumInk,
+                        )
                     }
                     if (selected.photoCount > 0) {
-                        Text("${selected.photoCount} photos", style = MaterialTheme.typography.labelMedium, color = MutedPlumInk)
+                        Text(
+                            pluralStringResource(Res.plurals.rewind_state_count_photos, selected.photoCount, selected.photoCount),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MutedPlumInk,
+                        )
                     }
                     if (selected.audioCount > 0) {
-                        Text("${selected.audioCount} voice memos", style = MaterialTheme.typography.labelMedium, color = MutedPlumInk)
+                        Text(
+                            pluralStringResource(Res.plurals.rewind_breakdown_voice_memos, selected.audioCount, selected.audioCount),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MutedPlumInk,
+                        )
                     }
                 }
                 Spacer(Modifier.height(10.dp))
@@ -310,9 +332,9 @@ internal fun TopListPanel(
 ) {
     val heading =
         when (kind) {
-            TopListKind.PEOPLE -> "The people who showed up"
-            TopListKind.PLACES -> "Places you returned to"
-            TopListKind.QUOTES -> "Lines worth keeping"
+            TopListKind.PEOPLE -> stringResource(Res.string.rewind_top_people_heading)
+            TopListKind.PLACES -> stringResource(Res.string.rewind_top_places_heading)
+            TopListKind.QUOTES -> stringResource(Res.string.rewind_top_quotes_heading)
         }
     Column(
         verticalArrangement = Arrangement.Center,

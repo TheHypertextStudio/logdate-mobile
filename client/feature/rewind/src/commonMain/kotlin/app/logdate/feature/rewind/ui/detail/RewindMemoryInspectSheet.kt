@@ -48,6 +48,7 @@ import coil3.compose.AsyncImage
 import logdate.client.feature.rewind.generated.resources.Res
 import logdate.client.feature.rewind.generated.resources.rewind_hide_from_story
 import logdate.client.feature.rewind.generated.resources.rewind_inspect_memory
+import logdate.client.feature.rewind.generated.resources.rewind_inspect_voice_memo
 import logdate.client.feature.rewind.generated.resources.rewind_zoom_label
 import org.jetbrains.compose.resources.stringResource
 import kotlin.uuid.Uuid
@@ -136,7 +137,10 @@ internal fun RewindMemoryInspectSheet(
                     }
 
                     is AudioNoteRewindPanelUiState -> {
-                        Text(panel.transcriptionText ?: "Voice memo", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            panel.transcriptionText ?: stringResource(Res.string.rewind_inspect_voice_memo),
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
                     }
 
                     is NarrativeContextRewindPanelUiState -> {

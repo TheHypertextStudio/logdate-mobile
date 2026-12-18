@@ -34,7 +34,9 @@ import androidx.compose.ui.unit.dp
 import app.logdate.feature.rewind.ui.RewindPanelUiState
 import app.logdate.shared.model.RewindSurfaceTone
 import logdate.client.feature.rewind.generated.resources.Res
+import logdate.client.feature.rewind.generated.resources.rewind_chapter_fallback_title
 import logdate.client.feature.rewind.generated.resources.rewind_chapters
+import logdate.client.feature.rewind.generated.resources.rewind_chapters_close
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -69,7 +71,7 @@ internal fun RewindChaptersOverlay(
                     fontWeight = FontWeight.SemiBold,
                 )
                 TextButton(onClick = onDismiss) {
-                    Text("Close", color = Color(0xFFFFF3E6))
+                    Text(stringResource(Res.string.rewind_chapters_close), color = Color(0xFFFFF3E6))
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -108,7 +110,7 @@ internal fun RewindChaptersOverlay(
                             color = indexColor,
                         )
                         Text(
-                            text = panel.chapterTitle.ifBlank { "Panel ${index + 1}" },
+                            text = panel.chapterTitle.ifBlank { stringResource(Res.string.rewind_chapter_fallback_title, index + 1) },
                             style = MaterialTheme.typography.titleMedium,
                             color = titleColor,
                             maxLines = 4,

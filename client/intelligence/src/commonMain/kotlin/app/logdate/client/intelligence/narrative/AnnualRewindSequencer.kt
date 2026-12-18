@@ -67,7 +67,6 @@ class AnnualRewindSequencer {
                     timestamp = earliest,
                     sourceId = Uuid.random(),
                     heading = "$year, month by month",
-                    subtitle = "Select any month to inspect what happened and read a line from that week.",
                     buckets = monthlyBuckets,
                 ),
             )
