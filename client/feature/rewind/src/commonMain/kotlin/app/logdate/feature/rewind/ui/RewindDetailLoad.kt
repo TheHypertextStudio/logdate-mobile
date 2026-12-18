@@ -120,7 +120,7 @@ internal fun rewindByIdOrPeriod(
         if (found != null) {
             flowOf(found)
         } else {
-            byPeriod.transform { result ->
+            byPeriod.transform<RewindQueryResult, Rewind?> { result ->
                 when (result) {
                     is RewindQueryResult.Success -> emit(result.rewind)
                     RewindQueryResult.Generating -> Unit
