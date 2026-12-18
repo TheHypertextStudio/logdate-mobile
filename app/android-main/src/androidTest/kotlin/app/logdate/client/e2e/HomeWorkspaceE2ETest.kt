@@ -150,7 +150,7 @@ class HomeWorkspaceE2ETest {
                         "rewind",
                         {},
                         onSearch = {},
-                    ) { RewindScreenContent(state, { opened = it }) }
+                    ) { RewindScreenContent(state, { opened = it.id }) }
                 }
             }
         }

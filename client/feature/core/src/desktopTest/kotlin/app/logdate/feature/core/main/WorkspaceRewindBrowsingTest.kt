@@ -52,7 +52,7 @@ class WorkspaceRewindBrowsingTest {
             setContent {
                 LogDateTheme {
                     CompositionLocalProvider(LocalReduceMotionOverride provides true) {
-                        RewindScreenContent(state, { opened = it })
+                        RewindScreenContent(state, { opened = it.id })
                     }
                 }
             }
