@@ -38,11 +38,17 @@ on:
       - '.github/workflows/screenshot-test.yml'
       - 'scripts/ci/screenshot-build-cache.gradle.kts'
       - 'scripts/tests/ci/test-acceptance-parallelism.py'
+  # Run by hand on a branch with `record` set to re-record the references on Linux, the host every
+  # lane renders on, and commit them to that branch (docs/testing/screenshot-tests.md).
   workflow_dispatch:
+    inputs:
+      record:
+        description: Re-record the Android, Wear and desktop references and commit them to this branch
+        type: boolean
+        default: false
 
-# A newer push to the same pull request, or closing it, makes the older run moot, and every
-# lane holds a scarce macOS runner. The organization shares five macOS runners across all of
-# its repositories, so a lane left running for a merged pull request delays every other one.
+# A newer push to the same pull request, or closing it, makes the older run moot, so its lanes
+# stop instead of holding runners.
 # Runs on main are never cancelled once they start, so each merged change gets its own
 # screenshot result.
 # A pull request run is grouped by its number, not its ref: an event that arrives after the pull
@@ -91,8 +97,8 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Fit Gradle memory to the runner
-        # macOS runners have about 7 GB of memory, which cannot hold the local defaults: an
-        # 8 GB Gradle daemon, a 6 GB Kotlin daemon and a 12 GB preview renderer. The renderer
+        # Hosted runners have far less memory than a development machine and cannot hold the local
+        # defaults: an 8 GB Gradle daemon, a 6 GB Kotlin daemon and a 12 GB preview renderer. The renderer
         # also keeps native memory for every preview until its process exits, and it was
         # killed partway through the previews. CI compiles first, stops both daemons, and then
         # renders with a smaller heap in a fresh renderer for each preview class.
@@ -184,8 +190,8 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Fit Gradle memory to the runner
-        # macOS runners have about 7 GB of memory, which cannot hold the local defaults: an
-        # 8 GB Gradle daemon, a 6 GB Kotlin daemon and a 12 GB preview renderer. The renderer
+        # Hosted runners have far less memory than a development machine and cannot hold the local
+        # defaults: an 8 GB Gradle daemon, a 6 GB Kotlin daemon and a 12 GB preview renderer. The renderer
         # also keeps native memory for every preview until its process exits, and it was
         # killed partway through the previews. CI compiles first, stops both daemons, and then
         # renders with a smaller heap in a fresh renderer for each preview class.
@@ -221,7 +227,7 @@ jobs:
           pkill -f KotlinCompileDaemon || true
 
       - name: Validate ${{ matrix.platform }} screenshots
-        # Headroom above the slowest shard (34 minutes); a hosted macOS runner varies by about 50%.
+        # Headroom above the slowest shard (34 minutes on macOS); hosted runners vary by about 50%.
         timeout-minutes: 50
         env:
           # Fixture instants were recorded in this zone; keep date/time labels reproducible.
@@ -229,11 +235,25 @@ jobs:
           JAVA_TOOL_OPTIONS: -Duser.timezone=America/Los_Angeles
           SCREENSHOT_INCLUDE: ${{ matrix.include }}
           SCREENSHOT_EXCLUDE: ${{ matrix.exclude }}
+          SCREENSHOT_TASK: ${{ inputs.record && 'update' || 'validate' }}
         run: |
           shard_args=()
           if [ -n "$SCREENSHOT_INCLUDE" ]; then shard_args+=("-Plogdate.screenshotTest.include=$SCREENSHOT_INCLUDE"); fi
           if [ -n "$SCREENSHOT_EXCLUDE" ]; then shard_args+=("-Plogdate.screenshotTest.exclude=$SCREENSHOT_EXCLUDE"); fi
-          ./gradlew :app:${{ matrix.module }}:validateDebugScreenshotTest --continue "${shard_args[@]}" --init-script scripts/ci/screenshot-build-cache.gradle.kts --build-cache
+          ./gradlew ":app:${{ matrix.module }}:${SCREENSHOT_TASK}DebugScreenshotTest" --continue "${shard_args[@]}" --init-script scripts/ci/screenshot-build-cache.gradle.kts --build-cache
+
+      - name: Collect recorded references
+        if: inputs.record
+        run: scripts/ci/collect-screenshot-references.sh "references-${{ matrix.module }}-${{ matrix.shard }}.tar" app/${{ matrix.module }}/src/screenshotTestDebug/reference
+
+      - name: Upload recorded references
+        if: inputs.record
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: references-${{ matrix.module }}-${{ matrix.shard }}
+          path: references-${{ matrix.module }}-${{ matrix.shard }}.tar
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Upload ${{ matrix.platform }} screenshot reports
         if: always()
@@ -278,8 +298,8 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Fit Gradle memory to the runner
-        # macOS runners have about 7 GB of memory, which cannot hold the local defaults: an
-        # 8 GB Gradle daemon, a 6 GB Kotlin daemon and a 12 GB preview renderer. The renderer
+        # Hosted runners have far less memory than a development machine and cannot hold the local
+        # defaults: an 8 GB Gradle daemon, a 6 GB Kotlin daemon and a 12 GB preview renderer. The renderer
         # also keeps native memory for every preview until its process exits, and it was
         # killed partway through the previews. CI compiles first, stops both daemons, and then
         # renders with a smaller heap in a fresh renderer for each preview class.
@@ -309,11 +329,25 @@ jobs:
           JAVA_TOOL_OPTIONS: -Duser.timezone=America/Los_Angeles
           SCREENSHOT_INCLUDE: ''
           SCREENSHOT_EXCLUDE: ''
+          SCREENSHOT_TASK: ${{ inputs.record && 'update' || 'validate' }}
         run: |
           shard_args=()
           if [ -n "$SCREENSHOT_INCLUDE" ]; then shard_args+=("-Plogdate.screenshotTest.include=$SCREENSHOT_INCLUDE"); fi
           if [ -n "$SCREENSHOT_EXCLUDE" ]; then shard_args+=("-Plogdate.screenshotTest.exclude=$SCREENSHOT_EXCLUDE"); fi
-          ./gradlew :app:wear:validateDebugScreenshotTest --continue "${shard_args[@]}"
+          ./gradlew ":app:wear:${SCREENSHOT_TASK}DebugScreenshotTest" --continue "${shard_args[@]}"
+
+      - name: Collect recorded references
+        if: inputs.record
+        run: scripts/ci/collect-screenshot-references.sh references-wear.tar app/wear/src/screenshotTestDebug/reference
+
+      - name: Upload recorded references
+        if: inputs.record
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: references-wear
+          path: references-wear.tar
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Upload Wear screenshot reports
         if: always()
@@ -363,7 +397,21 @@ jobs:
           LOGDATE_REQUIRE_DESKTOP_SCREENSHOTS: 'true'
           TZ: America/Los_Angeles
           JAVA_TOOL_OPTIONS: -Duser.timezone=America/Los_Angeles
-        run: xvfb-run --auto-servernum ./gradlew validateDesktopScreenshots --continue
+          SCREENSHOT_TASK: ${{ inputs.record && 'updateDesktopScreenshots' || 'validateDesktopScreenshots' }}
+        run: xvfb-run --auto-servernum ./gradlew "$SCREENSHOT_TASK" --continue
+
+      - name: Collect recorded references
+        if: inputs.record
+        run: scripts/ci/collect-screenshot-references.sh references-desktop.tar app/compose-main/src/desktopTest/reference
+
+      - name: Upload recorded references
+        if: inputs.record
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: references-desktop
+          path: references-desktop.tar
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Upload Desktop screenshot reports
         if: failure()
@@ -373,12 +421,56 @@ jobs:
           path: app/compose-main/build/reports/desktopScreenshotTest/
           retention-days: 14
 
+  # Commits the references the lanes above recorded, in one commit, to the branch the run started
+  # on. It never writes to main.
+  commit-references:
+    name: Commit recorded references
+    if: inputs.record && github.ref != 'refs/heads/main'
+    needs: [android-wear-screenshots, wear-screenshots, desktop-screenshots]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the branch
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Download recorded references
+        uses: actions/download-artifact@v8.0.1
+        with:
+          pattern: references-*
+          path: ${{ runner.temp }}/references
+          merge-multiple: true
+
+      - name: Commit and push
+        env:
+          REFERENCES: ${{ runner.temp }}/references
+        run: |
+          for archive in "$REFERENCES"/*.tar; do tar -xf "$archive"; done
+          git add app/android-main/src/screenshotTestDebug/reference app/wear/src/screenshotTestDebug/reference \
+            app/compose-main/src/desktopTest/reference
+          if git diff --cached --quiet; then
+            echo "Every reference already matches its Linux render."
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -F - <<'MSG'
+          chore(dx): Record screenshot references on Linux
+
+          Re-recorded by the Screenshot Tests workflow on hosted Linux, the
+          host every Android, Wear and desktop lane renders on.
+          MSG
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
   ios-screenshot-validation:
     name: iOS screenshot lane
     # Runs only when started by hand. The lane has run past its 60-minute limit on nearly every
     # run since 2026-11-20, which held a shared macOS runner for an hour without a result. Bring it
     # back to pull requests once it finishes inside its limit.
-    if: github.event_name == 'workflow_dispatch'
+    # A run that records references skips it, since it has no references to record.
+    if: github.event_name == 'workflow_dispatch' && !inputs.record
     runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-macos","labels":["self-hosted","macOS","ARM64","studio-macos"]}' || '"xcode-27"') }}
     timeout-minutes: 60
     steps:

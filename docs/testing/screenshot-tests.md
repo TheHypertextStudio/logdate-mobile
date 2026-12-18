@@ -628,16 +628,33 @@ when it is marked ready for review. A UI change that alters a rendering therefor
 `main`'s screenshot run red until its references are re-recorded; re-record them in the same pull
 request when you know a rendering changes. It runs three jobs:
 
-| Job                         | Runner                                                                                          | Command                                                          |
-| --------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `android-wear-screenshots`  | macOS with JetBrains JDK 21 (phone and Wear, matching the committed references' rendering host) | `./gradlew :app:<module>:validateDebugScreenshotTest --continue` |
-| `desktop-screenshots`       | macOS                                                                                           | `./gradlew validateDesktopScreenshots --continue`                |
-| `ios-screenshot-validation` | macOS                                                                                           | `./gradlew validateIosScreenshots --continue`                    |
+| Job                         | Runner                                                      | Command                                                          |
+| --------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------- |
+| `android-wear-screenshots`  | Linux (`ubuntu-latest`) with JetBrains JDK 21               | `./gradlew :app:<module>:validateDebugScreenshotTest --continue` |
+| `wear-screenshots`          | Linux (`ubuntu-latest`) with JetBrains JDK 21               | `./gradlew :app:wear:validateDebugScreenshotTest --continue`     |
+| `desktop-screenshots`       | Linux (`ubuntu-latest`) on a virtual display (`xvfb-run`)   | `./gradlew validateDesktopScreenshots --continue`                |
+| `ios-screenshot-validation` | macOS                                                       | `./gradlew validateIosScreenshots --continue`                    |
+
+### Recording references on Linux
+
+Android, Wear and desktop references are rendered on Linux, the host every lane above uses. Text
+rasterization differs between macOS and Linux, so a reference recorded on a Mac fails in CI. To
+record or re-record references, push your branch and start the Screenshot Tests workflow on it with
+`record` set:
+
+```bash
+gh workflow run screenshot-test.yml --ref <branch> -f record=true
+```
+
+Every lane runs its update task instead of validating, and `Commit recorded references` commits the
+new and changed references to the branch in one commit. It never writes to `main`. Pull the branch,
+open the changed references and check them before the pull request merges. A local
+`updateDebugScreenshotTest` run is still useful for checking a rendering while you work, but don't
+commit references recorded on a Mac.
 
 The iOS lane runs only when the workflow is started by hand (`workflow_dispatch`), because it has been
 running past its 60-minute limit. Closing or merging a pull request cancels that pull request's
-screenshot run: the organization's macOS runners are shared, and a run left going for a merged pull
-request delays every other repository's macOS jobs.
+screenshot run, so a merged pull request doesn't hold runners.
 
 Android rendering results, XML, and HTML diagnostics upload even when validation fails; the runner change does not relax image thresholds or regenerate baselines. Each job uploads its results (rendered images and diffs) as a build artifact. When a job fails,
 download the artifact and compare the `diffs/` images with the references.
