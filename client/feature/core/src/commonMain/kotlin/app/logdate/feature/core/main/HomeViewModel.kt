@@ -18,6 +18,7 @@ import app.logdate.client.domain.timeline.Timeline
 import app.logdate.client.domain.timeline.TimelineDay
 import app.logdate.client.domain.timeline.TimelinePage
 import app.logdate.client.domain.timeline.TimelinePageRequest
+import app.logdate.client.domain.timeline.TimelineSummaryUnavailableReason
 import app.logdate.client.domain.timeline.retainAvailableTimelineSummaries
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
@@ -50,7 +51,11 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -261,8 +266,13 @@ class HomeViewModel(
             eventsEnabled,
         ) { selectedDayDate, selectedNotes, timelineDays, membershipMap, eventsOn ->
             val day = selectedDayDate ?: return@combine null
-            val timelineDay = timelineDays.find { timelineEntry -> timelineEntry.date == day } ?: return@combine null
-            val notes = selectedNotes?.takeIf { it.date == day }?.notes ?: timelineDay.entries
+            val dayNotes = selectedNotes?.takeIf { it.date == day }?.notes
+            // A day outside the loaded timeline pages, or one with nothing in it, still opens from its own notes.
+            val timelineDay =
+                timelineDays.find { timelineEntry -> timelineEntry.date == day }
+                    ?: dayNotes?.let { standaloneDay(date = day, notes = it) }
+                    ?: return@combine null
+            val notes = dayNotes ?: timelineDay.entries
             timelineDay.toHomeTimelineUiState(
                 overrideNotes = notes,
                 membershipMap = membershipMap,
@@ -556,6 +566,22 @@ private data class HomeTimelineVisualState(
     val selectedDay: TimelineDayUiState?,
     val suggestion: TimelineSuggestionBlock?,
 )
+
+/** A day the timeline pages have not loaded, built from its notes alone; it has no summary to show. */
+private fun standaloneDay(
+    date: LocalDate,
+    notes: List<JournalNote>,
+): TimelineDay {
+    val zone = TimeZone.currentSystemDefault()
+    return TimelineDay(
+        start = date.atStartOfDayIn(zone),
+        end = date.plus(1, DateTimeUnit.DAY).atStartOfDayIn(zone),
+        tldr = "",
+        date = date,
+        entries = notes,
+        summaryUnavailableReason = TimelineSummaryUnavailableReason.UNAVAILABLE,
+    )
+}
 
 private data class SelectedDayNotes(
     val date: LocalDate,

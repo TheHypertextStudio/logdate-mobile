@@ -6,8 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import app.logdate.ui.motion.Presence
-import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.navigation.RouteContent
+import app.logdate.ui.navigation.RouteLoad
 import kotlinx.datetime.LocalDate
 import kotlin.uuid.Uuid
 
@@ -31,7 +31,12 @@ internal fun TimelineDetailEntry(
     LaunchedEffect(date) { viewModel.selectDay(date) }
     val uiState by viewModel.uiState.collectAsState()
     val transcriptionState by viewModel.transcriptionState.collectAsState()
-    Presence(value = uiState.selectedDay, axis = PresenceAxis.None) { selected ->
+    val load =
+        uiState.selectedDay
+            ?.takeIf { it.date == date }
+            ?.let { RouteLoad.Ready(it) }
+            ?: RouteLoad.Loading
+    RouteContent(load = load, route = "TimelineDetail", onBack = onClose) { selected ->
         LaunchedEffect(selected) {
             viewModel.updateVisibleAudioNoteIds(
                 selected.notes

@@ -77,6 +77,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration
@@ -267,6 +268,24 @@ class HomeViewModelTest {
                 model.uiState.value.selectedDay
                     ?.date,
             )
+        }
+
+    @Test
+    fun `a day the timeline has not loaded still opens`() =
+        runTest {
+            val notes = FakeJournalNotesRepository(generateSequentialDayNotes(2))
+            val model = createViewModel(notes)
+            backgroundScope.launch { model.uiState.collect() }
+            advanceUntilIdle()
+            val unloaded = LocalDate(2001, 2, 3)
+            assertTrue(model.uiState.value.items.none { it.date == unloaded })
+
+            model.selectDay(unloaded)
+            advanceUntilIdle()
+
+            val opened = assertNotNull(model.uiState.value.selectedDay)
+            assertEquals(unloaded, opened.date)
+            assertTrue(opened.notes.isEmpty())
         }
 
     @BeforeTest
