@@ -38,7 +38,7 @@ sealed interface PostcardViewerUiState {
  * Postcard once the stickers it places are resolved and follows later changes to either.
  */
 class PostcardViewerViewModel(
-    postcardId: Uuid,
+    private val postcardId: Uuid,
     postcardRepository: PostcardRepository,
     stickerRepository: StickerRepository,
 ) : ViewModel() {
