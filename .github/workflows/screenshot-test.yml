@@ -58,7 +58,7 @@ jobs:
   android-screenshot-compile:
     name: Compile shared Android screenshot inputs
     if: github.event.action != 'closed'
-    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-macos","labels":["self-hosted","macOS","ARM64","studio-macos"]}' || '"xcode-27"') }}
+    runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
       LOGDATE_CI_BUILD_CACHE_DIR: ${{ github.workspace }}/ci-screenshot-build-cache
@@ -123,8 +123,8 @@ jobs:
 
   android-wear-screenshots:
     name: ${{ matrix.platform }} screenshots${{ matrix.shard && format(' ({0})', matrix.shard) || '' }}
-    # Match the rendering host used for the committed pixel-exact references.
-    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-macos","labels":["self-hosted","macOS","ARM64","studio-macos"]}' || '"xcode-27"') }}
+    # Committed references are rendered on Linux, the host every lane here uses.
+    runs-on: ubuntu-latest
     needs: [android-screenshot-compile]
     env:
       LOGDATE_CI_BUILD_CACHE_DIR: ${{ github.workspace }}/ci-screenshot-build-cache
@@ -249,7 +249,7 @@ jobs:
   wear-screenshots:
     name: Wear screenshots
     if: github.event.action != 'closed'
-    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-macos","labels":["self-hosted","macOS","ARM64","studio-macos"]}' || '"xcode-27"') }}
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - name: Check out repository
@@ -329,8 +329,8 @@ jobs:
   desktop-screenshots:
     name: Desktop screenshots
     if: github.event.action != 'closed'
-    # Desktop references use macOS 27 text rasterization.
-    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-macos","labels":["self-hosted","macOS","ARM64","studio-macos"]}' || '"xcode-27"') }}
+    # Desktop references use Linux text rasterization on a virtual display.
+    runs-on: ubuntu-latest
     # Cold compilation and rendering need independent budgets; leave time for setup/reports.
     timeout-minutes: 60
     steps:
@@ -363,7 +363,7 @@ jobs:
           LOGDATE_REQUIRE_DESKTOP_SCREENSHOTS: 'true'
           TZ: America/Los_Angeles
           JAVA_TOOL_OPTIONS: -Duser.timezone=America/Los_Angeles
-        run: ./gradlew validateDesktopScreenshots --continue
+        run: xvfb-run --auto-servernum ./gradlew validateDesktopScreenshots --continue
 
       - name: Upload Desktop screenshot reports
         if: failure()
