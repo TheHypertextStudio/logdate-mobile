@@ -85,4 +85,28 @@ class ComposeVisibilityContractTest {
         )
         assertTrue(rules("@Composable fun A() { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Title(); Body() } }").isEmpty())
     }
+
+    @Test
+    fun earlyReturnsThatSkipUiAreBanned() {
+        assertEquals(
+            listOf("early-return"),
+            rules("@Composable fun AScreen(vm: Vm) { val state by vm.state.collectAsState(); val loaded = state ?: return; Content(loaded) }"),
+        )
+        assertEquals(
+            listOf("early-return"),
+            rules("fun EntryProviderScope<NavKey>.a() { taggedEntry<R> { route -> val id = load(); if (id != route.id) return@taggedEntry; Screen(id) } }"),
+        )
+        assertEquals(
+            listOf("early-return"),
+            rules("fun EntryProviderScope<NavKey>.a() { entry<R> { route -> if (route.id == null) return@entry; Screen(route.id) } }"),
+        )
+    }
+
+    @Test
+    fun returnsThatLeaveWorkOrDrawNothingAfterPass() {
+        assertTrue(rules("@Composable fun A(id: Id?) { LaunchedEffect(id) { if (id == null) return@LaunchedEffect; load(id) }; Content() }").isEmpty())
+        assertTrue(rules("fun parse(text: String): Int? { if (text.isEmpty()) return null; return text.toInt() }").isEmpty())
+        assertTrue(rules("@Composable fun A(id: Id?) { Content(); if (id == null) return; track(id) }").isEmpty())
+        assertTrue(rules("@Composable fun A(on: Boolean): Color { if (on) return Red; return Blue }").isEmpty())
+    }
 }
