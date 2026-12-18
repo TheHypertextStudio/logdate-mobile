@@ -36,7 +36,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.uuid.Uuid
 
-/** Run with smokeDevicesGroupDebugAndroidTest; physical devices are never a target. */
+/** Run with smokeDevicesGroupDebugAndroidTest. */
 @RunWith(AndroidJUnit4::class)
 class HumanLocationHistoryE2ETest {
     @get:Rule

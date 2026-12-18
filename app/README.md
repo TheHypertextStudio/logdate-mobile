@@ -23,7 +23,8 @@ Each application module provides the platform-specific entry points, navigation 
 adb -s emulator-5554 install -r app/android-main/build/outputs/apk/debug/*.apk
 ```
 
-Never install on a physical device; see the Android device safety rules in `CLAUDE.md`.
+Installing on a physical device is fine; see "Android devices" in `AGENTS.md` for the rule on
+erasing app data.
 
 ### Wear OS App
 ```bash

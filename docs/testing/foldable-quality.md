@@ -129,4 +129,4 @@ person with a physical foldable, and a screenshot or recording of the result:
 
 Screenshot-only or emulator-only coverage of these is not proof that they work on a device.
 
-Tests never run on a physical Android device; the hardware checks above are performed by a person with a foldable.
+The hardware checks above need a physical foldable, run by a person or by an agent over ADB.

@@ -303,8 +303,8 @@ adb shell dumpsys activity recents
 adb shell dumpsys activity | grep "EditorActivity"
 adb shell dumpsys package studio.hypertext.logdate
 
-# App management. `pm clear` and `pm uninstall` are developer-only for LogDate packages --
-# they destroy real journals, and scripts/block-device-wipe.sh blocks them. Force-stop instead.
+# App management. `pm clear` and `pm uninstall` destroy journals; run them only on an emulator or a
+# device listed in LOGDATE_TEST_DEVICE_SERIALS. Force-stop instead elsewhere.
 adb shell am force-stop studio.hypertext.logdate
 adb shell pm list packages | grep logdate
 

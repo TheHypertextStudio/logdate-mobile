@@ -40,9 +40,8 @@ Use deterministic reruns for trend runs:
 
 ## Safety Rules
 
-- Never run benchmark commands against connected physical devices.
-- `managed*Benchmark` tasks are mapped to managed-device group tasks and should not use connected devices by default.
-- If a connected-device run is explicitly requested, it must be approved in advance for this repository context and documented in the run ticket.
+- `managed*Benchmark` tasks are mapped to managed-device group tasks and are the default.
+- Connected-device benchmark runs are allowed on a named test device (`ANDROID_SERIAL`); record the device in the run ticket, because results are only comparable on the same hardware.
 
 This repository's Android agent workflow must not target connected non-emulator devices for benchmark runs unless an explicit override is approved by the repo owner.
 

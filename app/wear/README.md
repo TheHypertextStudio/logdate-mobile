@@ -61,9 +61,9 @@ destroy them. Never uninstall LogDate or clear its data on a device to fix a set
 
 ### Installing a debug pair by hand
 
-These steps are for a person installing their own debug builds on their own devices. Automated
-tooling in this repository must not run them against physical hardware; see
-[Build and emulator validation](#build-and-emulator-validation).
+A person or an agent can follow these steps on physical devices. Do not uninstall or clear data on
+a device that is not listed in `LOGDATE_TEST_DEVICE_SERIALS`; see "Android devices" in
+[`AGENTS.md`](../../AGENTS.md).
 
 1. Pair the watch with the phone through the system's own watch setup, if it is not already. The
    Wear Data Layer only connects a watch to the phone it is paired with.
@@ -448,9 +448,9 @@ Use Android Studio Device Manager's Pair Wearable flow and verify the actual pee
 connection diagnostics. An AVD named “Paired Watch” or a saved Android Studio association does not
 prove that the running phone and watch are paired. Preserve retained AVD data and credentials.
 
-Repository policy forbids automated installs, instrumentation, and other device commands against
-physical hardware. Hardware acceptance is performed by the user using Play internal builds. Do not
-uninstall or clear LogDate data to troubleshoot setup. Controlled fixture instrumentation can replace
+Automated installs and instrumentation may run on physical hardware. Hardware acceptance of the
+shipped pairing uses Play internal builds. Do not uninstall or clear LogDate data to troubleshoot
+setup, except on a device listed in `LOGDATE_TEST_DEVICE_SERIALS`. Controlled fixture instrumentation can replace
 link/session state; run it on managed devices, not the retained pair used for end-to-end acceptance.
 
 Visual tests cover small/large round screens; the consolidated phone/watch matrix also covers

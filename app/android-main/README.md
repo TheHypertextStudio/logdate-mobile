@@ -81,8 +81,8 @@ adb devices
 adb -s emulator-5554 install -r app/android-main/build/outputs/apk/debug/*.apk
 ```
 
-Never install on, uninstall from, or clear data on a physical device. A physical phone may hold the
-user's real journal under `studio.hypertext.logdate`.
+Uninstall or clear data only on an emulator or a device listed in `LOGDATE_TEST_DEVICE_SERIALS`. A
+personal phone may hold the user's real journal under `studio.hypertext.logdate`.
 
 ## Testing
 

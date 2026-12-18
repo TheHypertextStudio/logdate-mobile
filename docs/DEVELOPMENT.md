@@ -117,9 +117,10 @@ Start the local services first, then run the part of LogDate you are working on.
 
 ### Run the Android app
 
-Run the Android app on an **emulator**. `./run android` installs on whatever device `adb` selects,
-so name the emulator explicitly with `ANDROID_SERIAL`. Agents must never install on, test on, or
-run `adb` against a physical Android device; see "Android Device Safety" in [AGENTS.md](../AGENTS.md).
+Run the Android app on an emulator or a test device. `./run android` installs on whatever device
+`adb` selects, so name the target explicitly with `ANDROID_SERIAL`. Physical devices are allowed;
+commands that erase app data are limited to emulators and devices listed in
+`LOGDATE_TEST_DEVICE_SERIALS`. See "Android devices" in [AGENTS.md](../AGENTS.md).
 
 ```bash
 adb devices                                  # find the emulator serial, such as emulator-5554

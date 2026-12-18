@@ -2,8 +2,9 @@
 
 Use paired emulators for repeatable transport and retained-data scenarios, and your own phone/watch
 for actual microphone, speaker, Bluetooth, worn-state, battery, and background acceptance. Hardware
-dogfood uses Play internal testing on both devices. Agent-driven physical-device commands are
-forbidden; do not uninstall or clear retained LogDate data.
+dogfood uses Play internal testing on both devices. Agents may run commands on physical devices,
+but do not uninstall or clear retained LogDate data on a device outside
+`LOGDATE_TEST_DEVICE_SERIALS`.
 
 ## Before you start
 
