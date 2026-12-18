@@ -166,7 +166,7 @@ class RewindDetailLoadTest {
                 rewindByIdOrPeriod(byId = flowOf(null), byPeriod = period).collect { shown += it }
             }
 
-            assertEquals(emptyList(), shown)
+            assertEquals(emptyList<Rewind?>(), shown)
 
             period.value = RewindQueryResult.Success(generated)
             runCurrent()
