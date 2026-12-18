@@ -46,5 +46,5 @@ module's `README.md`; start with [`app/README.md`](../app/README.md) and the mod
   checklist row, and the module README in the same commit.
 - **Show, don't describe.** Embed committed screenshots instead of describing what a screen looks
   like.
-- **Write commands that run.** Use `./run` commands where they exist. Every device command must
-  target an emulator or a Gradle Managed Device, never a physical device.
+- **Write commands that run.** Use `./run` commands where they exist. Every device command names
+  its target, and commands that erase app data target an emulator or a listed test device.

@@ -192,39 +192,26 @@ For the shared policy and configuration-only Gradle check, see Hypertext Studio
 `product-standards/docs/repository-standards.md`, **Background automation**, and
 `product-standards/docs/product-standards.md`, **Background automation and foreground focus**.
 
-### Android Device Safety
+### Android devices
 
-Physical Android devices are forbidden test and deployment targets for agent-driven work in this
-repository.
+Agents may run Android work on physical devices as well as emulators: `adb` commands, installs,
+instrumentation, `connected*AndroidTest` tasks, and debugging over wireless ADB. The owner keeps a
+dedicated test phone for this, and a physical device is the right target when a bug needs real
+hardware.
 
-- Never run `./gradlew :app:android-main:connectedDebugAndroidTest`. This task is forbidden in this
-  repository, regardless of target selection, and must not be used as a shortcut for emulator or
-  device validation.
-- Never run `connected*AndroidTest`, `install*`, `adb install`, `adb shell am instrument`,
-  `adb uninstall`, `adb shell pm clear`, or any other `adb` command against a physical device.
-- Never suggest or run app-data-destructive commands for any LogDate package — the current
-  `studio.hypertext.logdate` and the retired `co.reasonabletech.logdate`, which may still be
-  installed with real data (for example `adb uninstall`, `adb shell pm uninstall`,
-  `adb shell pm clear`, `adb shell cmd package uninstall`,
-  `adb shell rm -rf /data/data/studio.hypertext.logdate`, or Gradle `uninstall*` tasks).
-- Use Gradle Managed Devices for every Android device run: instrumentation tests, UI tests,
-  screenshots, benchmarks, and manual validation, as the Studio device testing standard requires.
-  The devices and groups are listed in [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md#devices).
-  Never create a hand-made emulator.
-- If Android instrumentation coverage is needed, use an emulator-only or Gradle Managed Device task
-  such as `:app:android-main:smokeDevicesGroupDebugAndroidTest` instead of
-  `:app:android-main:connectedDebugAndroidTest`.
-- Before any Android command that could talk to a device, verify the target is safe. A safe target
-  is:
-  - a Gradle Managed Device started by Gradle for the current task.
-- If any connected target is a physical device, do not use it. Stop immediately and either:
-  - run the task on an emulator,
-  - run the task on a Gradle Managed Device, or
-  - ask the developer to disconnect the physical device before proceeding.
-- Convenience is irrelevant here. If there is any uncertainty about the target device type, treat it
-  as unsafe and do not run the command.
-- A user must explicitly override this in the current conversation before any physical-device
-  interaction is allowed. Repository defaults forbid it.
+Data on the owner's personal phones is still protected, because a phone can hold a real journal
+under `studio.hypertext.logdate` or the retired `co.reasonabletech.logdate`. Commands that erase an
+installed app or its data run only on an emulator or on a device whose serial is listed in
+`LOGDATE_TEST_DEVICE_SERIALS` (comma- or space-separated). These commands include `adb uninstall`,
+`pm clear`, `pm uninstall`, `cmd package clear`, `rm` under `/data/data`, Gradle `uninstall*` tasks,
+and `connected*AndroidTest`, which uninstalls the app when it finishes.
+
+- Name the target with `adb -s <serial>` or `ANDROID_SERIAL` whenever more than one device is
+  connected, and always for a command that erases data.
+- Prefer Gradle Managed Devices for repeatable runs: CI-equivalent instrumentation, screenshot
+  references, and benchmarks. The devices and groups are listed in
+  [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md#devices). Never create a hand-made emulator.
+- `.codex/hooks/block_unsafe_android_commands.py` enforces the erase rule.
 
 ## Key References
 

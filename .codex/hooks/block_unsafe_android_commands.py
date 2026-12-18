@@ -1,24 +1,31 @@
 #!/usr/bin/env python3
 
-"""Allow scoped diagnostics; physical devices still require explicit user consent."""
+"""Allow Android device work, but erase app data only on emulators and listed test devices."""
 
 import json
+import os
 import re
 import shlex
 import sys
 from pathlib import Path
 
 
-PACKAGES = {"studio.hypertext.logdate", "co.reasonabletech.logdate"}
 GRADLE_BASENAMES = {"gradle", "gradlew"}
 SHELL_BASENAMES = {"sh", "bash", "zsh"}
 CONNECTED_TEST_TASK = re.compile(r"(^|:)connected[\w-]*AndroidTest$")
-INSTALL_TASK = re.compile(r"(^|:)(install|uninstall)[A-Z][\w-]*$")
+UNINSTALL_TASK = re.compile(r"(^|:)uninstall[A-Z][\w-]*$")
 SEPARATORS = {"\n", ";", "&&", "||", "|", "&", "(", ")"}
-DEVICE_REASON = (
-    "Only device inventory and explicitly selected, read-only LogDate diagnostics are allowed. "
-    "Physical-device diagnostics require the user's explicit consent. "
-    "Installs, resets, instrumentation, and arbitrary device shell commands are blocked."
+TEST_DEVICES_VARIABLE = "LOGDATE_TEST_DEVICE_SERIALS"
+EMULATOR_SERIAL = re.compile(r"emulator-[0-9]+")
+# Commands that erase installed apps or their data. Other device commands are allowed anywhere.
+WIPE = re.compile(
+    r"\buninstall\b|\b(pm|cmd\s+package)\s+clear\b|\brm\b[^;|&]*(logdate|/data/(data|user))",
+    re.IGNORECASE,
+)
+WIPE_REASON = (
+    "This command can erase an installed app or its data. Run it only against an emulator or a "
+    f"device listed in {TEST_DEVICES_VARIABLE} (for example the sacrificial test phone), selected "
+    "with adb -s <serial> or ANDROID_SERIAL. A personal phone may hold a real journal."
 )
 HEREDOC = re.compile(
     r"(?m)^(?P<header>[^\n]*?)<<(?P<tabs>-?)[ \t]*"
@@ -52,62 +59,56 @@ def tokenize(command: str) -> list[str]:
     return tokens
 
 
-def read_only_adb(args: list[str]) -> bool:
-    if args in (["devices"], ["devices", "-l"]):
+def disposable(serial: str | None, environment: dict[str, str]) -> bool:
+    if not serial:
+        return False
+    if EMULATOR_SERIAL.fullmatch(serial):
         return True
-    if len(args) < 4 or args[0] != "-s" or not re.fullmatch(r"[\w.:-]+", args[1]):
-        return False
-    args = args[2:]
-    if args[0] == "shell":
-        # adb concatenates shell arguments remotely; reject all shell syntax.
-        if any(not re.fullmatch(r"[\w.-]+", arg) for arg in args[1:]):
-            return False
-        if len(args) == 3 and args[1] == "pidof":
-            return args[2] in PACKAGES
-        return len(args) == 4 and args[1] == "dumpsys" and args[2] in {
-            "package", "jobscheduler"
-        } and args[3] in PACKAGES
-    if args[0] != "logcat" or "-d" not in args:
-        return False
-    options = args[1:]
-    has_pid = False
-    while options:
-        option, *options = options
-        if option == "-d":
-            continue
-        if re.fullmatch(r"--pid=[1-9][0-9]*", option):
-            has_pid = True
-            continue
-        if option in {"--pid", "-t", "-v"} and options:
-            value, *options = options
-            if option == "-v" and value in {"brief", "threadtime", "time", "raw"}:
-                continue
-            if option in {"--pid", "-t"} and re.fullmatch(r"[1-9][0-9]*", value):
-                has_pid = has_pid or option == "--pid"
-                continue
-        return False
-    return has_pid
+    listed = environment.get(TEST_DEVICES_VARIABLE, "")
+    return serial in re.split(r"[\s,]+", listed.strip()) if listed.strip() else False
+
+
+def adb_reason(args: list[str], environment: dict[str, str]) -> str | None:
+    if not WIPE.search(" ".join(args)):
+        return None
+    serial = environment.get("ANDROID_SERIAL")
+    if args[:1] == ["-e"]:
+        return None
+    if args[:1] in (["-d"], ["-t"]):
+        return WIPE_REASON
+    if len(args) > 1 and args[0] == "-s":
+        serial = args[1]
+    return None if disposable(serial, environment) else WIPE_REASON
+
+
+def gradle_reason(args: list[str], environment: dict[str, str]) -> str | None:
+    # Connected test tasks uninstall the app under test when they finish.
+    if not any(CONNECTED_TEST_TASK.search(arg) or UNINSTALL_TASK.search(arg) for arg in args):
+        return None
+    return None if disposable(environment.get("ANDROID_SERIAL"), environment) else WIPE_REASON
 
 
 def command_reason(tokens: list[str], cwd: Path, depth: int) -> str | None:
     if not tokens:
         return None
+    environment = dict(os.environ)
     while tokens and (tokens[0] in {"command", "exec", "env"} or re.fullmatch(
         r"[A-Za-z_][A-Za-z_0-9]*=[^;]*", tokens[0]
     )):
+        if "=" in tokens[0]:
+            name, value = tokens[0].split("=", 1)
+            environment[name] = value
         tokens = tokens[1:]
     if not tokens:
         return None
     executable = Path(tokens[0]).name
     args = tokens[1:]
     if executable == "adb":
-        return None if read_only_adb(args) else DEVICE_REASON
+        return adb_reason(args, environment)
     if executable == "fastboot":
         return "Fastboot commands are blocked for LogDate."
-    if executable in GRADLE_BASENAMES and any(
-        CONNECTED_TEST_TASK.search(arg) or INSTALL_TASK.search(arg) for arg in args
-    ):
-        return "Connected Android tests and Gradle install/uninstall tasks are blocked; use a Gradle Managed Device."
+    if executable in GRADLE_BASENAMES:
+        return gradle_reason(args, environment)
     if executable in SHELL_BASENAMES:
         if args and "c" in args[0].lstrip("-") and args[0].startswith("-") and len(args) > 1:
             return check_command(args[1], cwd, depth + 1)
