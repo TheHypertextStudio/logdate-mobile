@@ -17,9 +17,11 @@ data class JournalContentPickerRoute(
 /** Registers the existing-content picker as a nested journal route. */
 fun EntryProviderScope<NavKey>.journalContentPickerEntry(onBack: () -> Unit) {
     taggedEntry<JournalContentPickerRoute> { route ->
-        JournalContentPickerScreen(
-            journalId = Uuid.parse(route.journalId),
-            onBack = onBack,
-        )
+        JournalRouteContent(requestedId = Uuid.parse(route.journalId), route = "JournalContentPicker", onBack = onBack) { journalId ->
+            JournalContentPickerScreen(
+                journalId = journalId,
+                onBack = onBack,
+            )
+        }
     }
 }

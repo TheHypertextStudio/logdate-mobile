@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -24,6 +25,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
 /**
@@ -159,19 +161,16 @@ class OfflineFirstJournalRepositoryTest {
         }
 
     /**
-     * Verifies that attempting to observe a non-existent journal by ID throws an exception.
-     *
-     * Expected behavior: The repository should throw a [NoSuchElementException] when trying to
-     * observe a journal with an ID that doesn't exist in the database.
+     * Observing a journal that doesn't exist emits nothing instead of failing, so a screen whose
+     * journal was deleted keeps its last state until it navigates away. Journal routes show the
+     * not-found state before such a screen opens.
      */
     @Test
-    fun `observe journal by id throws when journal not found`() =
+    fun `observing a missing journal emits nothing instead of failing`() =
         runTest(testDispatcher) {
             val nonExistentId = Uuid.random()
 
-            assertFailsWith<NoSuchElementException> {
-                repository.observeJournalById(nonExistentId).first()
-            }
+            assertNull(withTimeoutOrNull(1.seconds) { repository.observeJournalById(nonExistentId).first() })
         }
 
     /**

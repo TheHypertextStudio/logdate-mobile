@@ -15,10 +15,7 @@ class FakeJournalDao : JournalDao {
     private val journals = mutableMapOf<Uuid, JournalEntity>()
     private val journalsFlow = MutableStateFlow<List<JournalEntity>>(emptyList())
 
-    override fun observeJournalById(id: Uuid): Flow<JournalEntity> =
-        journalsFlow.map { journals ->
-            journals.find { it.id == id } ?: throw NoSuchElementException("Journal with ID $id not found")
-        }
+    override fun observeJournalById(id: Uuid): Flow<JournalEntity?> = journalsFlow.map { journals -> journals.find { it.id == id } }
 
     override suspend fun getJournalById(id: Uuid): JournalEntity? = journals[id]
 

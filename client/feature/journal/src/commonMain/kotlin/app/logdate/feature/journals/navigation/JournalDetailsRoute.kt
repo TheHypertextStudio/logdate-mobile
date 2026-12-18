@@ -1,5 +1,6 @@
 package app.logdate.feature.journals.navigation
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,18 +48,9 @@ fun EntryProviderScope<NavKey>.journalDetailsEntry(
     taggedEntry<JournalDetailsRoute>(metadata = { route ->
         ActivityPresentation.Detail("journals", childContext = "journal:${route.journalId}").asMetadata()
     }) { route ->
-        val journalRepository: JournalRepository = koinInject()
         val requestedId = Uuid.parse(route.journalId)
         var attempt by remember { mutableIntStateOf(0) }
-        val destination by produceState<RouteLoad<Uuid>>(RouteLoad.Loading, requestedId, journalRepository, attempt) {
-            value = RouteLoad.Loading
-            journalRepository
-                .observeJournalRouteDestination(requestedId)
-                .catch { error ->
-                    Napier.e(error) { "Couldn't resolve journal $requestedId" }
-                    emit(JournalRouteDestination.Failed)
-                }.collect { value = it.toRouteLoad() }
-        }
+        val destination = rememberJournalRouteLoad(requestedId, attempt)
         val redirectTarget = (destination as? RouteLoad.Ready)?.value?.takeIf { it != requestedId }
         LaunchedEffect(redirectTarget) {
             redirectTarget?.let { onJournalRedirected(requestedId, it) }
@@ -97,6 +89,9 @@ internal sealed interface JournalRouteDestination {
     /** The journal was merged into one that has not downloaded yet. */
     data object AwaitingDestination : JournalRouteDestination
 
+    /** No journal has the requested id: it was deleted, or never existed on this device. */
+    data object Missing : JournalRouteDestination
+
     /** Resolving the journal failed. */
     data object Failed : JournalRouteDestination
 }
@@ -105,6 +100,7 @@ private fun JournalRouteDestination.toRouteLoad(): RouteLoad<Uuid> =
     when (this) {
         is JournalRouteDestination.Found -> RouteLoad.Ready(journalId)
         JournalRouteDestination.AwaitingDestination -> RouteLoad.Loading
+        JournalRouteDestination.Missing -> RouteLoad.NotFound
         JournalRouteDestination.Failed -> RouteLoad.Failed
     }
 
@@ -112,12 +108,13 @@ internal fun JournalRepository.observeJournalRouteDestination(requestedId: Uuid)
     allJournalsObserved
         .map { journals ->
             val resolved = resolveJournalId(requestedId)
-            // The requested journal is shown as is; its screen handles a deletion. A merge redirect is followed once
-            // its destination has downloaded; until then the route keeps loading, and times out into a retry.
-            if (resolved == requestedId || journals.any { it.id == resolved }) {
-                JournalRouteDestination.Found(resolved)
-            } else {
-                JournalRouteDestination.AwaitingDestination
+            val present = journals.any { it.id == resolved }
+            // A merge redirect is followed once its destination has downloaded; until then the route keeps
+            // loading, and times out into a retry.
+            when {
+                present -> JournalRouteDestination.Found(resolved)
+                resolved == requestedId -> JournalRouteDestination.Missing
+                else -> JournalRouteDestination.AwaitingDestination
             }
         }.distinctUntilChanged()
 
@@ -127,4 +124,55 @@ fun MutableList<NavKey>.redirectJournalDetail(
 ) {
     val sourceIndex = indexOfLast { it is JournalDetailsRoute && it.journalId == sourceId.toString() }
     if (sourceIndex >= 0) this[sourceIndex] = JournalDetailsRoute(destinationId)
+}
+
+/**
+ * Whether a journal route can open: the journal to show, still loading, missing or failed. Every
+ * journal route opens through this, so a link to a deleted or unknown journal shows a not-found
+ * state instead of crashing the screen that reads it.
+ *
+ * Once a journal has opened, its own screen handles the journal being deleted (it navigates away),
+ * so a later Missing doesn't replace that screen.
+ */
+@Composable
+internal fun rememberJournalRouteLoad(
+    requestedId: Uuid,
+    attempt: Int,
+): RouteLoad<Uuid> {
+    val journalRepository: JournalRepository = koinInject()
+    val load by produceState<RouteLoad<Uuid>>(RouteLoad.Loading, requestedId, journalRepository, attempt) {
+        value = RouteLoad.Loading
+        var opened = false
+        journalRepository
+            .observeJournalRouteDestination(requestedId)
+            .catch { error ->
+                Napier.e(error) { "Couldn't resolve journal $requestedId" }
+                emit(JournalRouteDestination.Failed)
+            }.collect { destination ->
+                if (destination is JournalRouteDestination.Found) opened = true
+                if (!(opened && destination == JournalRouteDestination.Missing)) value = destination.toRouteLoad()
+            }
+    }
+    return load
+}
+
+/**
+ * Shows a journal route's [content] for the journal it names, following a merge to the journal
+ * that replaced it, or the shared loading, not-found and retry states.
+ */
+@Composable
+internal fun JournalRouteContent(
+    requestedId: Uuid,
+    route: String,
+    onBack: () -> Unit,
+    content: @Composable (journalId: Uuid) -> Unit,
+) {
+    var attempt by remember { mutableIntStateOf(0) }
+    RouteContent(
+        load = rememberJournalRouteLoad(requestedId, attempt),
+        route = route,
+        onBack = onBack,
+        onRetry = { attempt++ },
+        content = content,
+    )
 }

@@ -82,4 +82,21 @@ class JournalDetailRedirectTest {
             )
             collector.cancel()
         }
+
+    @Test
+    fun `a journal that does not exist reads as missing instead of opening its screen`() =
+        runTest {
+            val other = Journal(title = "Travel")
+            val repository =
+                object : JournalRepository by FakeDetailJournalRepository() {
+                    override val allJournalsObserved = MutableStateFlow(listOf(other))
+
+                    override suspend fun resolveJournalId(journalId: Uuid) = journalId
+                }
+            val observed = mutableListOf<JournalRouteDestination>()
+            val collector = launch { repository.observeJournalRouteDestination(Uuid.random()).collect(observed::add) }
+            advanceUntilIdle()
+            assertEquals(listOf<JournalRouteDestination>(JournalRouteDestination.Missing), observed)
+            collector.cancel()
+        }
 }

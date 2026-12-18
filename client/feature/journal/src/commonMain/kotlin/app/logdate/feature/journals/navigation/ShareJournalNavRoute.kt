@@ -21,9 +21,11 @@ data class ShareJournalRoute(
 /** Registers the share-journal entry. */
 fun EntryProviderScope<NavKey>.shareJournalEntry(onBack: () -> Unit) {
     taggedEntry<ShareJournalRoute> { route ->
-        ShareJournalScreen(
-            journalId = route.journalId,
-            onGoBack = onBack,
-        )
+        JournalRouteContent(requestedId = Uuid.parse(route.journalId), route = "ShareJournal", onBack = onBack) { journalId ->
+            ShareJournalScreen(
+                journalId = journalId.toString(),
+                onGoBack = onBack,
+            )
+        }
     }
 }
