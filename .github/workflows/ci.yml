@@ -378,10 +378,11 @@ jobs:
     permissions:
       contents: read
       packages: read
-    # The scripts target developer Macs and use macOS tools (plutil, BSD stat).
-    needs: [route, changes]
+    # The scripts run on developer Macs and on Linux CI, so they avoid macOS-only tools (plutil, BSD
+    # stat) and this job runs on Linux, keeping the shared macOS runners for Apple builds.
+    needs: [changes]
     if: ${{ needs.changes.outputs.code == 'true' }}
-    runs-on: ${{ needs.route.outputs.macos == 'studio' && fromJSON('{"group":"studio-macos","labels":["self-hosted","macOS","ARM64","studio-macos"]}') || 'macos-15' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Check out repository
@@ -399,7 +400,12 @@ jobs:
           distribution: jetbrains
           java-version: '21.0.10+1163.108'
           java-package: jdk
-          architecture: aarch64
+
+      # The AT Protocol reference tools need Node.js 22 or newer.
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
 
       - name: Install script test dependencies
         env:

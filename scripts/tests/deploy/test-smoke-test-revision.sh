@@ -754,7 +754,7 @@ assert_nonzero() {
 
 assert_mode_600() {
     local file="$1"
-    assert_equals "600" "$(stat -f '%Lp' "$file")"
+    assert_equals "600" "$(stat -c '%a' "$file" 2>/dev/null || stat -f '%Lp' "$file")"
 }
 
 assert_request_before() {

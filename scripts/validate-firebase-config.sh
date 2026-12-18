@@ -64,11 +64,19 @@ validate_android_debug_client() {
         || die "$path is missing API key for $ANDROID_PACKAGE_DEBUG."
 }
 
+# Python's plistlib reads plists on macOS and Linux alike; plutil exists only on macOS.
 plist_value() {
-    local value
-    if value="$(plutil -extract "$2" raw -o - "$1" 2>/dev/null)"; then
-        printf '%s' "$value"
-    fi
+    python3 - "$1" "$2" 2>/dev/null <<'PY' || true
+import plistlib, sys
+with open(sys.argv[1], "rb") as handle:
+    value = plistlib.load(handle).get(sys.argv[2])
+if isinstance(value, str):
+    sys.stdout.write(value)
+PY
+}
+
+plist_is_valid() {
+    python3 -c 'import plistlib, sys; plistlib.load(open(sys.argv[1], "rb"))' "$1" >/dev/null 2>&1
 }
 
 validate_ios() {
@@ -81,7 +89,7 @@ validate_ios() {
     [[ "$expected_app_id" != "1:216887423795:ios:35aa0348aa4f6fcb8ec446" ]] \
         || die "LOGDATE_FIREBASE_IOS_APP_ID points to the retired iOS Firebase app; register $IOS_BUNDLE first."
 
-    plutil -lint "$path" >/dev/null 2>&1 || die "$path is not a valid plist."
+    plist_is_valid "$path" || die "$path is not a valid plist."
     project="$(plist_value "$path" PROJECT_ID)"
     bundle="$(plist_value "$path" BUNDLE_ID)"
     app_id="$(plist_value "$path" GOOGLE_APP_ID)"

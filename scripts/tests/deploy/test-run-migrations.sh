@@ -141,7 +141,7 @@ for arg in "$@"; do
 done
 
 [[ -n "$env_file" && -f "$env_file" ]] || { echo "missing env file" >&2; exit 1; }
-mode="$(stat -f '%Lp' "$env_file" 2>/dev/null || stat -c '%a' "$env_file")"
+mode="$(stat -c '%a' "$env_file" 2>/dev/null || stat -f '%Lp' "$env_file")"
 [[ "$mode" == "600" ]] || { echo "env file mode was $mode" >&2; exit 1; }
 printf '%s\n' "$env_file" >>"$LOG_DIR/env-paths.log"
 

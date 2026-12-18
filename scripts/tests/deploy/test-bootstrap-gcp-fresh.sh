@@ -214,7 +214,7 @@ case "$1 $2" in
             secret_name="$4"
             data_file="$(flag_value "--data-file=" "$@")"
             [[ -n "$data_file" && -f "$data_file" ]] || exit 1
-            data_mode="$(stat -f '%Lp' "$data_file" 2>/dev/null || stat -c '%a' "$data_file")"
+            data_mode="$(stat -c '%a' "$data_file" 2>/dev/null || stat -f '%Lp' "$data_file")"
             [[ "$data_mode" == "600" ]] || exit 1
             cp "$data_file" "$LOG_DIR/secret-$secret_name"
             printf '1' >"$LOG_DIR/secret-version-$secret_name"
@@ -462,7 +462,7 @@ config_file="$(flag_value --config "$@")"
     echo "Unexpected curl invocation" >&2
     exit 1
 }
-config_mode="$(stat -f '%Lp' "$config_file" 2>/dev/null || stat -c '%a' "$config_file")"
+config_mode="$(stat -c '%a' "$config_file" 2>/dev/null || stat -f '%Lp' "$config_file")"
 [[ "$config_mode" == "600" ]] || exit 1
 
 {
@@ -492,8 +492,8 @@ body_file="${body_arg#@}"
 
 if [[ "$url" == https://sqladmin.googleapis.com/sql/v1beta4/projects/*/instances/*/users* ]]; then
     [[ -f "$header_file" && -f "$body_file" ]] || exit 1
-    header_mode="$(stat -f '%Lp' "$header_file" 2>/dev/null || stat -c '%a' "$header_file")"
-    body_mode="$(stat -f '%Lp' "$body_file" 2>/dev/null || stat -c '%a' "$body_file")"
+    header_mode="$(stat -c '%a' "$header_file" 2>/dev/null || stat -f '%Lp' "$header_file")"
+    body_mode="$(stat -c '%a' "$body_file" 2>/dev/null || stat -f '%Lp' "$body_file")"
     [[ "$header_mode" == "600" && "$body_mode" == "600" ]] || exit 1
     printf '%s\n%s\n%s\n%s\n%s\n' \
         "$config_file" \

@@ -29,11 +29,8 @@ fail() {
 
 private_file_mode() {
     local path="$1"
-    if stat -f '%Lp' "$path" >/dev/null 2>&1; then
-        stat -f '%Lp' "$path"
-    else
-        stat -c '%a' "$path"
-    fi
+    # GNU first: GNU `stat -f` succeeds with filesystem data instead of failing.
+    stat -c '%a' "$path" 2>/dev/null || stat -f '%Lp' "$path"
 }
 
 require_private_file() {
