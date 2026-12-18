@@ -112,7 +112,11 @@
   >Your Rewind couldn&apos;t be finished. Try again.</string>
     <string
     name="rewind_detail_load_failed"
-  >This Rewind couldn&apos;t be loaded. Try again later.</string>
+  >This Rewind didn&apos;t open.</string>
+    <string
+    name="rewind_detail_not_found"
+  >This Rewind isn&apos;t here anymore.</string>
+    <string name="rewind_detail_close">Close</string>
     <string
     name="rewind_current_week_generating"
   >Putting your week together...</string>

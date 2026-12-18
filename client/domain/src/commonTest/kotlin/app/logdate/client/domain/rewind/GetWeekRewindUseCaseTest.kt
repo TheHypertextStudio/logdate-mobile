@@ -335,7 +335,7 @@ class GetWeekRewindUseCaseTest {
 
         override fun getAllRewinds(): Flow<List<Rewind>> = flowOf(emptyList())
 
-        override fun getRewind(uid: Uuid): Flow<Rewind> =
+        override fun getRewind(uid: Uuid): Flow<Rewind?> =
             flowOf(
                 rewindForPeriod ?: buildFallbackRewind(uid),
             )

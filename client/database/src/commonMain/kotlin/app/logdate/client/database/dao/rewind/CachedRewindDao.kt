@@ -36,10 +36,11 @@ interface CachedRewindDao {
      * Retrieves a rewind by its unique identifier.
      *
      * @param uid The unique identifier of the rewind to retrieve
-     * @return Flow emitting the rewind if found
+     * @return Flow emitting the rewind, or null while no row has this id (it was deleted,
+     *   regenerated under a new id, or never existed)
      */
     @Query("SELECT * FROM rewinds WHERE ${RewindConstants.COLUMN_UID} = :uid")
-    fun getRewindById(uid: Uuid): Flow<RewindEntity>
+    fun getRewindById(uid: Uuid): Flow<RewindEntity?>
 
     /**
      * Retrieves a rewind for a given time period.

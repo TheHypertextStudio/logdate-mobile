@@ -380,7 +380,7 @@ class GetRewindUseCaseTest {
 
         override fun getAllRewinds(): Flow<List<Rewind>> = flowOf(emptyList())
 
-        override fun getRewind(uid: Uuid): Flow<Rewind> = flowOf(buildFallbackRewind())
+        override fun getRewind(uid: Uuid): Flow<Rewind?> = flowOf(buildFallbackRewind())
 
         override suspend fun isRewindAvailable(
             start: Instant,

@@ -21,6 +21,7 @@ import app.logdate.shared.model.WeatherContext
 import app.logdate.shared.model.WeekStatsSnapshot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -136,7 +137,7 @@ class OfflineFirstRewindRepositoryMetadataTest {
                 )
 
             repository.saveRewind(rewind)
-            val retrieved = repository.getRewind(rewind.uid).first()
+            val retrieved = repository.getRewind(rewind.uid).filterNotNull().first()
 
             assertNotNull(retrieved.metadata)
             assertEquals(listOf(ActivityType.TRAVEL, ActivityType.SOCIAL), retrieved.metadata!!.detectedActivities)
@@ -167,7 +168,7 @@ class OfflineFirstRewindRepositoryMetadataTest {
                 )
 
             repository.saveRewind(rewind)
-            val retrieved = repository.getRewind(rewind.uid).first()
+            val retrieved = repository.getRewind(rewind.uid).filterNotNull().first()
 
             assertNull(retrieved.metadata)
         }
@@ -199,7 +200,7 @@ class OfflineFirstRewindRepositoryMetadataTest {
                 )
 
             repository.saveRewind(rewind)
-            val retrieved = repository.getRewind(rewind.uid).first()
+            val retrieved = repository.getRewind(rewind.uid).filterNotNull().first()
 
             assertNotNull(retrieved.metadata)
             assertNull(retrieved.metadata!!.locationSummary)
@@ -296,7 +297,7 @@ class OfflineFirstRewindRepositoryMetadataTest {
                 )
 
             repository.saveRewind(rewind)
-            val retrieved = repository.getRewind(rewind.uid).first()
+            val retrieved = repository.getRewind(rewind.uid).filterNotNull().first()
 
             assertEquals(4, retrieved.content.size)
 
@@ -344,7 +345,7 @@ class OfflineFirstRewindRepositoryMetadataTest {
                 )
 
             repository.saveRewind(rewind)
-            val retrieved = repository.getRewind(rewind.uid).first()
+            val retrieved = repository.getRewind(rewind.uid).filterNotNull().first()
 
             assertEquals(rewind.content.map { it.sourceId }, retrieved.content.map { it.sourceId })
             assertNull(retrieved.metadata)
@@ -374,10 +375,10 @@ class OfflineFirstRewindRepositoryMetadataTest {
 
             repository.replaceRewind(original.uid, original.copy(title = "Refreshed"))
 
-            assertEquals(original.uid, repository.getRewind(original.uid).first().uid)
-            assertEquals("Refreshed", repository.getRewind(original.uid).first().title)
-            assertEquals(true, repository.getRewind(original.uid).first().isViewed)
-            assertEquals(2, repository.getRewind(original.uid).first().viewCount)
+            assertEquals(original.uid, repository.getRewind(original.uid).filterNotNull().first().uid)
+            assertEquals("Refreshed", repository.getRewind(original.uid).filterNotNull().first().title)
+            assertEquals(true, repository.getRewind(original.uid).filterNotNull().first().isViewed)
+            assertEquals(2, repository.getRewind(original.uid).filterNotNull().first().viewCount)
             assertEquals(true, dao.hasAttachedReply(original.uid))
         }
 
@@ -407,6 +408,7 @@ class OfflineFirstRewindRepositoryMetadataTest {
                 listOf(note.sourceId),
                 repository
                     .getRewind(rewind.uid)
+                    .filterNotNull()
                     .first()
                     .content
                     .map { it.sourceId },
@@ -432,7 +434,7 @@ private class FakeCachedRewindDao(
 
     override fun getAllRewinds(): Flow<List<RewindEntity>> = rewinds
 
-    override fun getRewindById(uid: Uuid): Flow<RewindEntity> = rewinds.map { list -> list.first { it.uid == uid } }
+    override fun getRewindById(uid: Uuid): Flow<RewindEntity?> = rewinds.map { list -> list.firstOrNull { it.uid == uid } }
 
     override fun getRewindForPeriod(
         start: Instant,

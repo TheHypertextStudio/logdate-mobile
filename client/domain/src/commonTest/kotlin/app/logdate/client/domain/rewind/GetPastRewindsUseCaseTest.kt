@@ -200,7 +200,7 @@ class GetPastRewindsUseCaseTest {
             return flowOf(allRewinds)
         }
 
-        override fun getRewind(uid: Uuid): Flow<Rewind> = flowOf(createTestRewind("Single rewind"))
+        override fun getRewind(uid: Uuid): Flow<Rewind?> = flowOf(createTestRewind("Single rewind"))
 
         override fun getRewindBetween(
             start: Instant,
