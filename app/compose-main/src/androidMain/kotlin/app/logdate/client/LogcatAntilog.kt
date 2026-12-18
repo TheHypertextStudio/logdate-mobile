@@ -16,6 +16,11 @@ import io.github.aakira.napier.LogLevel
  * Warnings and errors are kept in release builds because a release install that fails is
  * otherwise undiagnosable on-device: Crashlytics receives the breadcrumb, but nothing reaches
  * `adb logcat`. Lower levels stay debug-only so release logging stays quiet.
+ *
+ * Messages are redacted to fixed codes because they can carry journal content. On a debuggable build, a developer
+ * can see the original message and stack trace on a test device by opting in with
+ * `adb shell setprop log.tag.LogDateRaw VERBOSE`. The opt-in is per device and off by default, so a debug build on
+ * a phone holding a real journal still logs only codes.
  */
 class LogcatAntilog(
     private val isDebuggable: Boolean,
@@ -29,7 +34,21 @@ class LogcatAntilog(
         message: String?,
     ) {
         privateSink.log(priority, tag, throwable, message)
+        if (isDebuggable && Log.isLoggable(RAW_TAG, Log.VERBOSE)) {
+            val trace = throwable?.let { "\n${Log.getStackTraceString(it)}" }.orEmpty()
+            Log.println(priority.toLogPriority(), RAW_TAG, "${tag ?: DEFAULT_TAG}: ${message.orEmpty()}$trace")
+        }
     }
+
+    private fun LogLevel.toLogPriority(): Int =
+        when (this) {
+            LogLevel.VERBOSE -> Log.VERBOSE
+            LogLevel.DEBUG -> Log.DEBUG
+            LogLevel.INFO -> Log.INFO
+            LogLevel.WARNING -> Log.WARN
+            LogLevel.ERROR -> Log.ERROR
+            LogLevel.ASSERT -> Log.ASSERT
+        }
 
     private fun writeSafeLog(
         priority: LogLevel,
@@ -48,5 +67,8 @@ class LogcatAntilog(
 
     private companion object {
         const val DEFAULT_TAG = "LogDate"
+
+        /** Tag for unredacted debug logs, enabled per device with `setprop log.tag.LogDateRaw VERBOSE`. */
+        const val RAW_TAG = "LogDateRaw"
     }
 }
