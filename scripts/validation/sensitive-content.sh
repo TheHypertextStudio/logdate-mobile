@@ -25,10 +25,11 @@ SENSITIVE_PATH_PATTERNS=(
 )
 
 # Paths mentioning secrets (in any directory or file name) are flagged unless
-# the file is code or docs: `sync-secrets.sh` is a script, `secrets/prod.json`
-# and `secrets.yaml` hold data.
+# the file is code or docs: `sync-secrets.sh` and a GitHub Actions workflow are
+# code, `secrets/prod.json` and `secrets.yaml` hold data. The content scan still
+# reads every added line of a workflow.
 SENSITIVE_NAME_PATTERN='(secret|apikey)'
-CODE_OR_DOC_EXTENSION='\.(sh|bash|py|kt|kts|java|swift|md)$'
+CODE_OR_DOC_EXTENSION='(\.(sh|bash|py|kt|kts|java|swift|md)|^\.github/workflows/[^/]+\.ya?ml)$'
 
 SECRET_CONTENT_PATTERNS=(
     'AKIA[0-9A-Z]{16}'
