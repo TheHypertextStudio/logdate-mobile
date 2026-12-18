@@ -64,7 +64,7 @@ class NativeWorkflowSafety:
             "enrollment",
         ):
             self.assertIn(f"{scenario})", workflow)
-        self.assertIn("needs: [route, changes, native-transfer-scenarios]", workflow)
+        self.assertIn("needs: [changes, native-transfer-scenarios]", workflow)
         self.assertIn('test "$RESULT" = success', workflow)
 
     def test_native_restore_workflow_runs_separate_gms_d2d_test_mode(self):
@@ -120,8 +120,13 @@ class NativeWorkflowSafety:
         self.assertIn("--no-hidden-api-checks", driver)
         self.assertIn("requireAttestedApks()", driver)
         # The nested suite starts only after its APKs are verified and the post-boot CPU storm ends.
-        self.assertLess(driver.index("cmd package compile -m verify"), driver.index("automation.shell(command)"))
-        self.assertLess(driver.index("awaitQuietCpu()"), driver.index("automation.shell(command)"))
+        self.assertLess(
+            driver.index("cmd package compile -m verify"),
+            driver.index("automation.shell(command)"),
+        )
+        self.assertLess(
+            driver.index("awaitQuietCpu()"), driver.index("automation.shell(command)")
+        )
         self.assertIn("native-modern-callback-driver-cases.json", runner)
         self.assertIn("native-modern-callback-cases.json", runner)
         self.assertIn("--managed-results", runner)

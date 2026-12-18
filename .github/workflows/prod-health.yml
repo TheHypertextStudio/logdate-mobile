@@ -23,18 +23,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  route:
-    uses: ./.github/workflows/studio-route.yml
-    permissions:
-      actions: read
-      contents: read
-
   watch:
     name: Watch Play crashes, ANRs and vitals
-    needs: [route]
     # A fork's pull request gets no credentials, so it has nothing to read.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ${{ needs.route.outputs.linux == 'studio' && fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}') || 'ubuntu-latest' }}
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     # Scheduled and manual runs use the same environment as Play publishing, which the identity
     # federation admits. A pull request's dry run has none, so its token step is expected to fail.
     environment: ${{ github.event_name != 'pull_request' && 'production' || '' }}

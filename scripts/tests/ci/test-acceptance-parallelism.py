@@ -36,7 +36,7 @@ class AcceptanceParallelismTest(unittest.TestCase):
         self.assertIn(":app:android-main:compileDebugScreenshotTestKotlin", producer)
         self.assertIn("actions/upload-artifact@", producer)
         shards = job(self.screenshots, "android-wear-screenshots")
-        self.assertRegex(shards, r"needs: \[route, android-screenshot-compile\]")
+        self.assertRegex(shards, r"needs: \[android-screenshot-compile\]")
         self.assertIn("actions/download-artifact@", shards)
         self.assertIn("validateDebugScreenshotTest --continue", shards)
         # The last shard excludes exactly what the others include, so no preview goes unvalidated.
@@ -65,8 +65,8 @@ class AcceptanceParallelismTest(unittest.TestCase):
         self.assertIn(":app:compose-main:compileTestKotlinDesktop", compile_step)
         self.assertIn("./gradlew validateDesktopScreenshots --continue", validation)
         self.assertIn("LOGDATE_REQUIRE_DESKTOP_SCREENSHOTS: 'true'", validation)
-        # The Studio route job may choose studio-macos; the hosted fallback stays Xcode 27.
-        self.assertIn("|| 'xcode-27' }}", body)
+        # The shared selector picks studio-macos for a private repository and Xcode 27 otherwise.
+        self.assertIn("|| '\"xcode-27\"') }}", body)
         compile_budget = int(
             re.search(r"timeout-minutes: (\d+)", compile_step).group(1)
         )
@@ -133,8 +133,11 @@ class AcceptanceParallelismTest(unittest.TestCase):
         aggregate = job(self.native, "native-transfer")
         # It reports even when scenarios fail; it skips only where the restore workflow skipped a
         # pull request that is a draft or doesn't edit the harness.
-        self.assertIn("if: ${{ always() && (github.event_name != 'pull_request' || needs.changes.outputs.harness == 'true') }}", aggregate)
-        self.assertIn("needs: [route, changes, native-transfer-scenarios]", aggregate)
+        self.assertIn(
+            "if: ${{ always() && (github.event_name != 'pull_request' || needs.changes.outputs.harness == 'true') }}",
+            aggregate,
+        )
+        self.assertIn("needs: [changes, native-transfer-scenarios]", aggregate)
         self.assertIn('test "$RESULT" = success', aggregate)
 
     def test_managed_oracles_and_lifecycle_cannot_be_replaced_by_raw_emulators(self):
