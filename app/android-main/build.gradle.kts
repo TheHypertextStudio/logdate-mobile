@@ -457,6 +457,8 @@ dependencies {
     androidTestImplementation(projects.client.feature.editor)
     androidTestImplementation(projects.client.feature.events)
     androidTestImplementation(projects.client.feature.journal)
+    androidTestImplementation(projects.client.feature.library)
+    androidTestImplementation(libs.kotlinx.serialization.json)
     androidTestImplementation(projects.client.feature.postcards)
     androidTestImplementation(projects.client.feature.timeline)
     androidTestImplementation(projects.client.feature.locationTimeline)
