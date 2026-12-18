@@ -11,6 +11,7 @@ import app.logdate.client.domain.rewind.GetPastRewindsUseCase
 import app.logdate.client.domain.rewind.GetWeekRewindUseCase
 import app.logdate.client.domain.rewind.RefreshCurrentWeekRewindUseCase
 import app.logdate.client.domain.rewind.RewindParams
+import app.logdate.client.domain.rewind.rewindPeriodLastInstant
 import app.logdate.client.domain.rewind.RewindQueryResult
 import app.logdate.client.intelligence.milestones.MilestoneKind
 import app.logdate.client.intelligence.milestones.parseMilestoneSignal
@@ -35,7 +36,6 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Duration.Companion.nanoseconds
 
 /** Presents the selected week, saved history and explicit current-week updates. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -271,7 +271,7 @@ internal fun Rewind.cardSummary(zone: TimeZone = TimeZone.currentSystemDefault()
     }
     return RewindCardSummary(
         start = startDate.toLocalDateTime(zone).date,
-        end = (endDate - 1.nanoseconds).toLocalDateTime(zone).date,
+        end = rewindPeriodLastInstant(startDate, endDate).toLocalDateTime(zone).date,
         photoCount = photos,
         textCount = texts,
         audioCount = recordings,
