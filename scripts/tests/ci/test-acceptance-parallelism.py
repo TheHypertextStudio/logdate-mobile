@@ -38,7 +38,9 @@ class AcceptanceParallelismTest(unittest.TestCase):
         shards = job(self.screenshots, "android-wear-screenshots")
         self.assertRegex(shards, r"needs: \[android-screenshot-compile\]")
         self.assertIn("actions/download-artifact@", shards)
-        self.assertIn("validateDebugScreenshotTest --continue", shards)
+        # Shards validate unless the run was started by hand to record references.
+        self.assertIn("SCREENSHOT_TASK: ${{ inputs.record && 'update' || 'validate' }}", shards)
+        self.assertIn('${SCREENSHOT_TASK}DebugScreenshotTest" --continue', shards)
         # The last shard excludes exactly what the others include, so no preview goes unvalidated.
         includes = [
             pattern
@@ -63,10 +65,14 @@ class AcceptanceParallelismTest(unittest.TestCase):
         compile_step = step(body, "Compile Desktop screenshot tests")
         validation = step(body, "Validate Desktop screenshots")
         self.assertIn(":app:compose-main:compileTestKotlinDesktop", compile_step)
-        self.assertIn("./gradlew validateDesktopScreenshots --continue", validation)
+        self.assertIn(
+            "SCREENSHOT_TASK: ${{ inputs.record && 'updateDesktopScreenshots' || 'validateDesktopScreenshots' }}",
+            validation,
+        )
+        self.assertIn('xvfb-run --auto-servernum ./gradlew "$SCREENSHOT_TASK" --continue', validation)
         self.assertIn("LOGDATE_REQUIRE_DESKTOP_SCREENSHOTS: 'true'", validation)
-        # The shared selector picks studio-macos for a private repository and Xcode 27 otherwise.
-        self.assertIn("|| '\"xcode-27\"') }}", body)
+        # References are rendered on Linux, so desktop validation runs there too.
+        self.assertIn("runs-on: ubuntu-latest", body)
         compile_budget = int(
             re.search(r"timeout-minutes: (\d+)", compile_step).group(1)
         )
