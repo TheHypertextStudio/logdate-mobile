@@ -85,6 +85,7 @@ import app.logdate.feature.journals.navigation.journalEntries
 import app.logdate.feature.journals.navigation.navigateToNoteDetail
 import app.logdate.feature.journals.navigation.redirectJournalDetail
 import app.logdate.feature.journals.navigation.replaceNoteDetail
+import app.logdate.feature.journals.navigation.openCreatedJournal
 import app.logdate.feature.journals.navigation.selectJournal
 import app.logdate.feature.journals.navigation.selectJournalNote
 import app.logdate.feature.library.navigation.LibraryOverviewRoute
@@ -341,6 +342,7 @@ fun LogDateNavDisplay(
                                     journalEntries(
                                         onOpenJournal = { backStack.selectJournal(it) },
                                         onCreateJournal = { backStack.add(JournalCreationRoute()) },
+                                        onJournalCreated = { backStack.openCreatedJournal(it) },
                                         onBack = { backStack.removeLastOrNull() },
                                         onJournalDeleted = {
                                             backStack.clear()

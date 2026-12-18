@@ -13,6 +13,15 @@ fun MutableList<NavKey>.selectJournal(journalId: Uuid) {
     }
 }
 
+/**
+ * Opens a journal the person just created in place of the creation form. Leaving the form on the stack made Back
+ * return to it, and the form, still marked created, opened the journal again, so Back never left the journal.
+ */
+fun MutableList<NavKey>.openCreatedJournal(journalId: Uuid) {
+    if (lastOrNull() is JournalCreationRoute) removeAt(lastIndex)
+    selectJournal(journalId)
+}
+
 /** Replaces only the selected note belonging to the retained source journal. */
 fun MutableList<NavKey>.selectJournalNote(
     noteId: Uuid,
