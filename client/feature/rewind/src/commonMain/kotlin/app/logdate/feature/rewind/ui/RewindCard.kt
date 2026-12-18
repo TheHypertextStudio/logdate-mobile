@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import app.logdate.client.domain.rewind.RewindParams
 import app.logdate.ui.common.focusableWithRing
 import app.logdate.ui.theme.LogDateTheme
 import app.logdate.ui.theme.Spacing
@@ -70,15 +71,17 @@ import kotlin.uuid.Uuid
  * @param onOpenRewind Callback invoked when the card is tapped
  * @param modifier Modifier for customizing card appearance and behavior
  * @param isReady Whether the rewind is fully processed and viewable
+ * @param period The period the card shows, so a regenerated Rewind still opens
  */
 @Composable
 internal fun RewindCard(
     id: Uuid,
     label: String,
     title: String,
-    onOpenRewind: RewindOpenCallback, // TODO: Make generic id-less callback
+    onOpenRewind: RewindOpenCallback,
     modifier: Modifier = Modifier,
     isReady: Boolean = false,
+    period: RewindParams? = null,
 ) {
     Column(
         modifier =
@@ -89,7 +92,7 @@ internal fun RewindCard(
                     MaterialTheme.shapes.medium,
                 ).padding(Spacing.lg)
                 .focusableWithRing()
-                .clickable(isReady) { onOpenRewind(id) },
+                .clickable(isReady) { onOpenRewind(RewindOpenRequest(id, period)) },
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
         horizontalAlignment = Alignment.Start,
     ) {
@@ -250,7 +253,18 @@ private fun RewindCardPlaceholderPreview() {
  * - Loading of specific rewind data
  * - Error handling for invalid or missing rewind IDs
  *
- * @param rewindId The unique identifier of the rewind to open
+ * @param request The Rewind to open: its id, and the period its card showed
  */
-@OptIn(ExperimentalUuidApi::class)
-typealias RewindOpenCallback = (rewindId: Uuid) -> Unit
+typealias RewindOpenCallback = (request: RewindOpenRequest) -> Unit
+
+/**
+ * A request to open a Rewind from a card.
+ *
+ * @property id The Rewind the card showed
+ * @property period The period the card showed. When the Rewind was regenerated under a new id
+ *   after the card read it, the detail screen opens the Rewind for this period instead.
+ */
+data class RewindOpenRequest(
+    val id: Uuid,
+    val period: RewindParams? = null,
+)

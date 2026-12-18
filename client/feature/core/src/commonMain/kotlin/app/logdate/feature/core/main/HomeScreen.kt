@@ -31,6 +31,7 @@ import app.logdate.feature.journals.ui.JournalClickCallback
 import app.logdate.feature.journals.ui.JournalListItemUiState
 import app.logdate.feature.journals.ui.JournalsOverviewScreen
 import app.logdate.feature.journals.ui.JournalsOverviewViewModel
+import app.logdate.feature.rewind.ui.RewindOpenCallback
 import app.logdate.feature.rewind.ui.RewindOverviewScreen
 import app.logdate.ui.audio.TranscriptionProvider
 import app.logdate.ui.keyboard.AppKeyboardShortcut
@@ -60,7 +61,7 @@ fun HomeScreen(
     onOpenJournal: JournalClickCallback,
     onCreateJournal: () -> Unit,
     onBrowseJournals: () -> Unit,
-    onOpenRewind: (Uuid) -> Unit,
+    onOpenRewind: RewindOpenCallback,
     onOpenSettings: () -> Unit = {},
     onOpenSearch: () -> Unit = {},
     onOpenDraft: (draftId: String) -> Unit = {},

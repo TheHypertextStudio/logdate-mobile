@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.rewind.ui.RewindOpenCallback
+import app.logdate.feature.rewind.ui.RewindOpenRequest
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -50,7 +51,7 @@ fun PastRewindCard(
             )
         } else {
             Surface(
-                onClick = { onOpenRewind(shown.uid) },
+                onClick = { onOpenRewind(RewindOpenRequest(shown.uid, shown.period)) },
                 color = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 shape = MaterialTheme.shapes.large,
@@ -90,7 +91,7 @@ private fun MilestoneRewindCard(
     modifier: Modifier = Modifier.Companion,
 ) {
     Surface(
-        onClick = { onOpenRewind(history.uid) },
+        onClick = { onOpenRewind(RewindOpenRequest(history.uid, history.period)) },
         color = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
         // Asymmetric corners — distinct from the symmetric weekly card.
