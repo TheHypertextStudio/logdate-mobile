@@ -1,5 +1,6 @@
 package app.logdate.feature.rewind.ui.overview
 
+import app.logdate.client.domain.rewind.RewindParams
 import app.logdate.shared.model.ActivityType
 import kotlinx.datetime.LocalDate
 import kotlin.uuid.Uuid
@@ -45,6 +46,8 @@ data class RewindHistoryUiState(
     /** The week's dominant activity, driving the type badge and the accent-color fallback. */
     val dominantActivity: ActivityType? = null,
     val memories: List<RewindSceneMemory> = emptyList(),
+    /** The exact period of the Rewind, used to find it again if its id changes. */
+    val period: RewindParams? = null,
 )
 
 fun List<RewindHistoryUiState>.forWeeklyLaunch(): List<RewindHistoryUiState> =

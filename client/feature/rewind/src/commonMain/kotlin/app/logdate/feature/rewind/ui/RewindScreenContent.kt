@@ -588,7 +588,7 @@ private fun RewindCoverContent(
     Card(
         onClick = {
             if (rewind.rewindAvailable) {
-                onOpenRewind(rewind.rewindId)
+                onOpenRewind(RewindOpenRequest(rewind.rewindId, rewind.period))
             }
         },
         modifier =
@@ -1054,4 +1054,5 @@ private fun RewindHistoryUiState.toPreview(): RewindPreviewUiState =
         dominantActivity = dominantActivity,
         memories = memories,
         milestone = milestone,
+        period = period,
     )

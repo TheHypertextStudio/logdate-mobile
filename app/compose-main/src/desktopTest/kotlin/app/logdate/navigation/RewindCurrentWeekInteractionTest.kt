@@ -51,7 +51,7 @@ class RewindCurrentWeekInteractionTest {
                 LogDateTheme {
                     RewindScreenContent(
                         state.value,
-                        onOpenRewind = { opened = it },
+                        onOpenRewind = { opened = it.id },
                         selectedPeriod = period.value,
                         onSelectPeriod = { period.value = it },
                         onRefreshCurrentWeek = {
@@ -122,7 +122,7 @@ class RewindCurrentWeekInteractionTest {
                                         ),
                                     ),
                             ),
-                            onOpenRewind = { opened = it },
+                            onOpenRewind = { opened = it.id },
                             selectedPeriod = RewindOverviewPeriod.ThisWeek,
                             onSelectPeriod = {},
                             modifier = Modifier.size(if (narrow.value) 411.dp else 1280.dp, if (narrow.value) 891.dp else 800.dp),

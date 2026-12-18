@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.logdate.feature.rewind.ui.RewindOpenCallback
+import app.logdate.feature.rewind.ui.RewindOpenRequest
 import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
 import app.logdate.feature.rewind.ui.overview.RewindSceneMemory
 import app.logdate.ui.common.formatting.LocalToday
@@ -128,7 +129,7 @@ internal fun RewindWeekScene(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
-                        RewindPlayButton(playLabel) { onOpenRewind(rewind.rewindId) }
+                        RewindPlayButton(playLabel) { onOpenRewind(RewindOpenRequest(rewind.rewindId, rewind.period)) }
                     }
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -139,7 +140,7 @@ internal fun RewindWeekScene(
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        RewindPlayButton(playLabel) { onOpenRewind(rewind.rewindId) }
+                        RewindPlayButton(playLabel) { onOpenRewind(RewindOpenRequest(rewind.rewindId, rewind.period)) }
                     }
                 }
             }
@@ -258,7 +259,7 @@ private fun RewindMemoryComposition(
                             clip = true
                         }.then(
                             if (front) {
-                                Modifier.clickable(onClickLabel = playLabel) { onOpenRewind(rewind.rewindId) }
+                                Modifier.clickable(onClickLabel = playLabel) { onOpenRewind(RewindOpenRequest(rewind.rewindId, rewind.period)) }
                             } else {
                                 Modifier.clearAndSetSemantics {}
                             },

@@ -10,6 +10,7 @@ import app.logdate.client.domain.rewind.GetCurrentWeekRewindUseCase
 import app.logdate.client.domain.rewind.GetPastRewindsUseCase
 import app.logdate.client.domain.rewind.GetWeekRewindUseCase
 import app.logdate.client.domain.rewind.RefreshCurrentWeekRewindUseCase
+import app.logdate.client.domain.rewind.RewindParams
 import app.logdate.client.domain.rewind.RewindQueryResult
 import app.logdate.client.intelligence.milestones.MilestoneKind
 import app.logdate.client.intelligence.milestones.parseMilestoneSignal
@@ -101,6 +102,7 @@ class RewindOverviewViewModel(
                             highlightedQuote = summary.highlightedQuote,
                             dominantActivity = rewind.metadata?.detectedActivities?.firstOrNull(),
                             memories = rewind.content.toSceneMemories(),
+                            period = RewindParams(rewind.startDate, rewind.endDate),
                         )
                     }.forWeeklyLaunch()
             }.flowOn(Dispatchers.Default)
@@ -148,6 +150,7 @@ class RewindOverviewViewModel(
                                 highlightedQuote = summary.highlightedQuote,
                                 dominantActivity = rewind.metadata?.detectedActivities?.firstOrNull(),
                                 memories = rewind.content.toSceneMemories(),
+                                period = RewindParams(rewind.startDate, rewind.endDate),
                             ),
                     )
                 }

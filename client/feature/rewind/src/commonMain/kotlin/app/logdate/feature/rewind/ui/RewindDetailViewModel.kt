@@ -9,6 +9,7 @@ import app.logdate.client.domain.rewind.DeleteRewindUseCase
 import app.logdate.client.domain.rewind.GetRewindUseCase
 import app.logdate.client.domain.rewind.MarkRewindViewedUseCase
 import app.logdate.client.domain.rewind.ObserveReflectionPromptResponsesUseCase
+import app.logdate.client.domain.rewind.RewindParams
 import app.logdate.client.domain.rewind.SaveReflectionPromptResponseUseCase
 import app.logdate.client.media.audio.AudioPlaybackManager
 import app.logdate.client.sharing.RewindQuote
@@ -47,7 +48,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -148,7 +150,7 @@ class RewindDetailViewModel(
     private val audioPlaybackManager: AudioPlaybackManager,
     private val waveformStorage: WaveformStorage,
 ) : ViewModel() {
-    private val rewindIdState = MutableStateFlow<Uuid?>(null)
+    private val requestState = MutableStateFlow<RewindRequest?>(null)
     private val latestRewind = MutableStateFlow<Rewind?>(null)
 
     private val audioPlaybackStateFlow = MutableStateFlow(AudioPanelPlaybackUiState())
@@ -200,16 +202,20 @@ class RewindDetailViewModel(
     private val loadAttempt = MutableStateFlow(0)
 
     val uiState: StateFlow<RewindDetailUiState> =
-        combine(rewindIdState, loadAttempt) { rewindId, _ -> rewindId }
-            .flatMapLatest { rewindId ->
-                if (rewindId == null) {
+        combine(requestState, loadAttempt) { request, _ -> request }
+            .flatMapLatest { request ->
+                if (request == null) {
                     flowOf(RewindDetailUiState.Error.RewindNotSelected)
                 } else {
                     // Panels rebuild when the Rewind, the person's saved replies, or the global
                     // replies toggle changes.
                     rewindDetailStates(
-                        rewind = getRewindUseCase(rewindId).onEach { latestRewind.value = it },
-                        responses = observeReflectionPromptResponses(rewindId),
+                        rewind =
+                            rewindByIdOrPeriod(
+                                byId = getRewindUseCase(request.id),
+                                byPeriod = request.period?.let { getRewindUseCase(it) },
+                            ).onEach { latestRewind.value = it },
+                        responsesFor = { shownId -> observeReflectionPromptResponses(shownId) },
                         repliesEnabled = preferences.observeRewindReflectionRepliesEnabled(),
                         panelsFor = { loaded, replies, showReplies -> transformRewindToStoryPanels(loaded, replies, showReplies) },
                         waveformsFor = { rewinds -> rewinds.cachedWaveforms() },
@@ -255,27 +261,39 @@ class RewindDetailViewModel(
         }
 
     /**
-     * Loads rewind data for the specified ID and records that the user opened it.
+     * Loads a Rewind and records that the user opened it.
      *
      * Also captures a one-shot [isFirstView] flag from the pre-write viewed state, so
      * the detail screen's first-view celebration doesn't race against the DB write.
      *
      * @param rewindId The unique identifier of the rewind to load
+     * @param period The period the opening card showed. When no Rewind has [rewindId] any
+     *   more, the Rewind for this period opens instead, generated if needed.
      */
-    fun loadRewind(rewindId: Uuid) {
-        // Reset the one-shot first-view flag synchronously so navigating to a new
-        // rewind can't briefly display the stale value from the previous rewind.
+    fun loadRewind(
+        rewindId: Uuid,
+        period: RewindParams? = null,
+    ) {
+        val request = RewindRequest(rewindId, period)
+        if (requestState.value == request) return
+        // Reset the one-shot first-view flag and the previous Rewind synchronously so
+        // navigating to a new rewind can't briefly display stale values.
         isFirstViewFlow.value = false
-        rewindIdState.value = rewindId
+        latestRewind.value = null
+        requestState.value = request
         viewModelScope.launch {
-            // Snapshot the viewed state before the DB write so the UI can show
-            // the first-view celebration without racing against the Flow emission.
-            // A short timeout guards against Room flows that don't emit promptly.
-            val rewind = withTimeoutOrNull(1_500) { getRewindUseCase(rewindId).firstOrNull() }
-            isFirstViewFlow.value = rewind?.isViewed == false
-            markRewindViewed(rewindId)
+            // The viewed flag is read from the Rewind's first emission, before the write
+            // below, so the celebration doesn't race the database. A late Rewind (one being
+            // generated for its period) skips the celebration but is still marked viewed.
+            val shown = withTimeoutOrNull(FIRST_VIEW_WAIT_MILLIS) { latestRewind.filterNotNull().first() }
+            isFirstViewFlow.value = shown?.isViewed == false
+            markRewindViewed((shown ?: latestRewind.filterNotNull().first()).uid)
         }
     }
+
+    /** The open Rewind's id: the one shown, which a period lookup can change from the requested one. */
+    private val shownRewindId: Uuid?
+        get() = latestRewind.value?.uid ?: requestState.value?.id
 
     /**
      * Called by the story view after it has consumed the first-view signal (played
@@ -785,7 +803,7 @@ class RewindDetailViewModel(
     fun onReplySubmitted(text: String) {
         val state = replySheetStateFlow.value
         if (state !is ReflectionReplySheetState.Open) return
-        val rewindId = rewindIdState.value ?: return
+        val rewindId = shownRewindId ?: return
         viewModelScope.launch {
             try {
                 saveReflectionPromptResponse(rewindId, state.prompt, text)
@@ -821,7 +839,7 @@ class RewindDetailViewModel(
      * "should we exit now" timing.
      */
     fun onDeleteConfirmed(onDeleted: () -> Unit) {
-        val rewindId = rewindIdState.value ?: return
+        val rewindId = shownRewindId ?: return
         viewModelScope.launch {
             try {
                 deleteRewindUseCase(rewindId)
@@ -871,3 +889,12 @@ internal fun RewindDetailUiState.withWaveforms(waveforms: Map<String, List<Float
             },
     )
 }
+
+/** The Rewind a screen asked for: its id, and the period its card showed, when known. */
+private data class RewindRequest(
+    val id: Uuid,
+    val period: RewindParams?,
+)
+
+/** How long the first-view celebration waits for the Rewind before it is skipped. */
+private const val FIRST_VIEW_WAIT_MILLIS = 1_500L

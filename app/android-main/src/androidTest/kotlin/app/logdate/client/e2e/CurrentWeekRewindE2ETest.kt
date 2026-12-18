@@ -111,7 +111,7 @@ class CurrentWeekRewindE2ETest {
                 compose.setContent {
                     LogDateTheme {
                         RewindOverviewScreen(
-                            onOpenRewind = { opened = it },
+                            onOpenRewind = { opened = it.id },
                             modifier = Modifier.safeDrawingPadding(),
                         )
                     }

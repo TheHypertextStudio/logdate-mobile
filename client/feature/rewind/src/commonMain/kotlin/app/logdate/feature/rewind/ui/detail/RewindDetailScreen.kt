@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.logdate.client.domain.rewind.RewindParams
 import app.logdate.feature.rewind.ui.AudioPanelPlaybackUiState
 import app.logdate.feature.rewind.ui.ReflectionPromptRewindPanelUiState
 import app.logdate.feature.rewind.ui.RewindDetailUiState
@@ -86,6 +87,8 @@ import logdate.client.ui.generated.resources.Res as UiRes
  * @param rewindId Unique identifier of the rewind to display
  * @param onExitRewind Callback invoked when user exits the rewind view
  * @param viewModel ViewModel managing rewind data and state
+ * @param period The period the opening card showed; opens that period's Rewind when
+ *   [rewindId] no longer exists
  */
 @Composable
 fun RewindDetailScreen(
@@ -93,11 +96,12 @@ fun RewindDetailScreen(
     onExitRewind: () -> Unit,
     viewModel: RewindDetailViewModel = koinViewModel(),
     modifier: Modifier = Modifier,
+    period: RewindParams? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(rewindId) {
-        viewModel.loadRewind(rewindId)
+    LaunchedEffect(rewindId, period) {
+        viewModel.loadRewind(rewindId, period)
     }
 
     val coroutineScope = rememberCoroutineScope()

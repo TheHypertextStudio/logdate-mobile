@@ -1,11 +1,14 @@
 package app.logdate.feature.rewind.ui
 
+import app.logdate.client.domain.rewind.RewindQueryResult
 import app.logdate.client.text.UiText
 import app.logdate.shared.model.Rewind
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -127,6 +130,89 @@ class RewindDetailLoadTest {
             assertEquals(RewindDetailUiState.Error.LoadingFailed, states.last())
         }
 
+    @Test
+    fun `a card whose Rewind was regenerated opens the Rewind for its period`() =
+        runTest {
+            val regenerated = rewind.copy(uid = Uuid.random())
+
+            val shown =
+                rewindByIdOrPeriod(
+                    byId = flowOf(null),
+                    byPeriod = flowOf(RewindQueryResult.Success(regenerated)),
+                ).first()
+
+            assertEquals(regenerated, shown)
+        }
+
+    @Test
+    fun `a Rewind found by id never runs the period lookup`() =
+        runTest {
+            var periodLookups = 0
+            val byPeriod = flowOf<RewindQueryResult>(RewindQueryResult.NoneAvailable).onStart { periodLookups++ }
+
+            val shown = rewindByIdOrPeriod(byId = flowOf(rewind), byPeriod = byPeriod).first()
+
+            assertEquals(rewind, shown)
+            assertEquals(0, periodLookups)
+        }
+
+    @Test
+    fun `a period still generating keeps loading, then shows the new Rewind`() =
+        runTest {
+            val generated = rewind.copy(uid = Uuid.random())
+            val period = MutableStateFlow<RewindQueryResult>(RewindQueryResult.Generating)
+            val shown = mutableListOf<Rewind?>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                rewindByIdOrPeriod(byId = flowOf(null), byPeriod = period).collect { shown += it }
+            }
+
+            assertEquals(emptyList(), shown)
+
+            period.value = RewindQueryResult.Success(generated)
+            runCurrent()
+
+            assertEquals(listOf<Rewind?>(generated), shown)
+        }
+
+    @Test
+    fun `a period with nothing to show reads as not found`() =
+        runTest {
+            val states =
+                collect(
+                    rewind = rewindByIdOrPeriod(byId = flowOf(null), byPeriod = flowOf(RewindQueryResult.NoneAvailable)),
+                )
+
+            assertEquals(RewindDetailUiState.Error.NotFound, states.last())
+        }
+
+    @Test
+    fun `a failed generation for the period offers a retry`() =
+        runTest {
+            val states =
+                collect(
+                    rewind = rewindByIdOrPeriod(byId = flowOf(null), byPeriod = flowOf(RewindQueryResult.Failed)),
+                )
+
+            assertEquals(RewindDetailUiState.Error.LoadingFailed, states.last())
+        }
+
+    @Test
+    fun `repeated misses by id start the period lookup once`() =
+        runTest {
+            var periodLookups = 0
+            val byId = MutableSharedFlow<Rewind?>(replay = 1)
+            val byPeriod = flowOf<RewindQueryResult>(RewindQueryResult.Generating).onStart { periodLookups++ }
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                rewindByIdOrPeriod(byId = byId, byPeriod = byPeriod).collect {}
+            }
+
+            // Room re-emits on every change to the Rewinds table, such as the generated Rewind being saved.
+            repeat(3) { byId.emit(null) }
+            runCurrent()
+
+            assertEquals(1, periodLookups)
+        }
+
     private fun TestScope.collect(
         rewind: Flow<Rewind?>,
         panels: List<RewindPanelUiState> = listOf(titlePanel),
@@ -136,7 +222,7 @@ class RewindDetailLoadTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             rewindDetailStates(
                 rewind = rewind,
-                responses = flowOf(Unit),
+                responsesFor = { flowOf(Unit) },
                 repliesEnabled = flowOf(true),
                 panelsFor = { _, _, _ -> panels },
                 waveformsFor = waveforms,
