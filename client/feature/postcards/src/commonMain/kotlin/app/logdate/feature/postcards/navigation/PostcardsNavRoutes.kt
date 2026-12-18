@@ -3,6 +3,7 @@ package app.logdate.feature.postcards.navigation
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import app.logdate.feature.postcards.ui.CanvasEditorScreen
+import app.logdate.feature.postcards.ui.PostcardEditorTarget
 import app.logdate.feature.postcards.ui.PostcardViewerScreen
 import app.logdate.feature.postcards.ui.PostcardsCollectionScreen
 import app.logdate.ui.navigation.taggedEntry
@@ -15,11 +16,7 @@ import kotlin.uuid.Uuid
 @Serializable
 data object PostcardsCollectionRoute : NavKey
 
-/**
- * Open the canvas editor for a new or existing postcard. The optional `postcardId` is read
- * back out of `SavedStateHandle` by `CanvasEditorViewModel` (the property name must match
- * the ViewModel's `savedStateHandle.get<String>("postcardId")` lookup).
- */
+/** Open the canvas editor for a new postcard, or for the existing one named by `postcardId`. */
 @Serializable
 data class PostcardEditorRoute(
     val postcardId: String? = null,
@@ -58,8 +55,9 @@ fun EntryProviderScope<NavKey>.postcardEditorEntry(
     onSaved: () -> Unit,
     onToggleFullscreen: (() -> Unit)? = null,
 ) {
-    taggedEntry<PostcardEditorRoute> {
+    taggedEntry<PostcardEditorRoute> { route ->
         CanvasEditorScreen(
+            target = PostcardEditorTarget(postcardId = route.postcardId?.let(Uuid::parse)),
             onNavigateBack = onNavigateBack,
             onSaved = onSaved,
             onToggleFullscreen = onToggleFullscreen,
@@ -78,8 +76,9 @@ fun EntryProviderScope<NavKey>.postcardViewerEntry(
     onSaveToFiles: ((String) -> Unit)? = null,
     onPrint: ((String) -> Unit)? = null,
 ) {
-    taggedEntry<PostcardViewerRoute> {
+    taggedEntry<PostcardViewerRoute> { route ->
         PostcardViewerScreen(
+            postcardId = Uuid.parse(route.postcardId),
             onNavigateBack = onNavigateBack,
             onEditPostcard = onEditPostcard,
             onShareUri = onShareUri,

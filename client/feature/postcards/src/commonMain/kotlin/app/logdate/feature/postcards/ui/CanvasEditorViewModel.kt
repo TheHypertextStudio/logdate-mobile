@@ -1,6 +1,5 @@
 package app.logdate.feature.postcards.ui
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.logdate.client.repository.media.IndexedMedia
@@ -87,25 +86,28 @@ data class StickerShelfItem(
 )
 
 /**
+ * What the canvas editor opens: an existing Postcard when [postcardId] is set, otherwise a new
+ * one, optionally started from the moment [sourceMomentRef].
+ */
+data class PostcardEditorTarget(
+    val postcardId: Uuid? = null,
+    val sourceMomentRef: Uuid? = null,
+)
+
+/**
  * ViewModel for the canvas editor screen.
  *
  * Manages the document state, undo/redo history, tool selection, and shelf content.
  */
 class CanvasEditorViewModel(
-    savedStateHandle: SavedStateHandle,
+    target: PostcardEditorTarget,
     private val postcardRepository: PostcardRepository,
     private val stickerRepository: StickerRepository,
     private val indexedMediaRepository: IndexedMediaRepository,
 ) : ViewModel() {
-    private val postcardId: Uuid? =
-        savedStateHandle
-            .get<String>("postcardId")
-            ?.let { Uuid.parse(it) }
+    private val postcardId: Uuid? = target.postcardId
 
-    private val sourceMomentRef: Uuid? =
-        savedStateHandle
-            .get<String>("sourceMomentRef")
-            ?.let { Uuid.parse(it) }
+    private val sourceMomentRef: Uuid? = target.sourceMomentRef
 
     private val json = PostcardDocument.json
 

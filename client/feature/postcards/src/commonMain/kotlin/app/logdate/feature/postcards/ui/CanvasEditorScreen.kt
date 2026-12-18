@@ -94,6 +94,7 @@ import logdate.client.ui.generated.resources.common_save
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 import logdate.client.ui.generated.resources.Res as UiRes
 
 /**
@@ -106,7 +107,12 @@ import logdate.client.ui.generated.resources.Res as UiRes
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CanvasEditorScreen(
-    viewModel: CanvasEditorViewModel = koinViewModel(),
+    target: PostcardEditorTarget = PostcardEditorTarget(),
+    viewModel: CanvasEditorViewModel =
+        koinViewModel(
+            key = "CanvasEditor-${target.postcardId ?: "new"}",
+            parameters = { parametersOf(target) },
+        ),
     onNavigateBack: () -> Unit = {},
     onSaved: () -> Unit = {},
     onToggleFullscreen: (() -> Unit)? = null,
