@@ -108,5 +108,8 @@ class ComposeVisibilityContractTest {
         assertTrue(rules("fun parse(text: String): Int? { if (text.isEmpty()) return null; return text.toInt() }").isEmpty())
         assertTrue(rules("@Composable fun A(id: Id?) { Content(); if (id == null) return; track(id) }").isEmpty())
         assertTrue(rules("@Composable fun A(on: Boolean): Color { if (on) return Red; return Blue }").isEmpty())
+        assertTrue(
+            rules("@Composable fun A(slot: (() -> Unit)?) { @StaticBranch(StaticBranchReason.OptionalSlot) if (slot == null) return; Slot(slot) }").isEmpty(),
+        )
     }
 }

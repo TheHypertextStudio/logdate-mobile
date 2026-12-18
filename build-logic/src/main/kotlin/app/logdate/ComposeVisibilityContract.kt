@@ -228,7 +228,7 @@ object ComposeVisibilityContract {
             val statement = scope.statements.firstOrNull { PsiTreeUtil.isAncestor(it, exit, false) } ?: return@forEach
             val later = scope.statements.dropWhile { it != statement }.drop(1)
             if (later.none { emits(it) }) return@forEach
-            if (isExempt(statement)) return@forEach
+            if (isExempt(statement) || isStaticBranch(exit, statement)) return@forEach
             findings += Finding(functionName(exit), "early-return", normalize(statement.text.lineSequence().first()), lineOf(exit))
         }
 
@@ -271,6 +271,20 @@ object ComposeVisibilityContract {
         // An unlabeled return inside a lambda leaves the enclosing function only when the lambda is inline; inside
         // an entry lambda it is a compile error, so the enclosing named function is the scope either way.
         return PsiTreeUtil.getParentOfType(exit, KtNamedFunction::class.java)?.let(::composableBody)
+    }
+
+    /** True when [exit] sits in a branch marked `@StaticBranch`, whose condition never changes on screen. */
+    private fun isStaticBranch(
+        exit: KtReturnExpression,
+        statement: KtExpression,
+    ): Boolean {
+        var element: PsiElement? = exit
+        while (element != null && element != statement.parent) {
+            val annotated = element as? KtAnnotatedExpression
+            if (annotated?.annotationEntries?.any { it.shortName?.asString() == "StaticBranch" } == true) return true
+            element = element.parent
+        }
+        return false
     }
 
     private fun composableBody(function: KtNamedFunction): KtBlockExpression? =
