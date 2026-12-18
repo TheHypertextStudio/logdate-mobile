@@ -10,7 +10,9 @@ import androidx.compose.runtime.produceState
 import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.client.repository.journals.JournalMergeOperation
 import app.logdate.shared.config.LogDateConfigRepository
+import app.logdate.ui.GenericLoadingScreen
 import app.logdate.ui.common.PlatformBackHandler
+import app.logdate.ui.motion.ContentSwap
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.uuid.Uuid
@@ -45,18 +47,24 @@ fun JournalMergeScreen(
         }
     }
     PlatformBackHandler(enabled = state.stage != JournalMergeStage.Picker || state.editingSelection, onBack = back)
-    if (enabled != true) return
-    JournalMergePresentation(state, onJournalMerged) { presented, onSettled ->
-        JournalMergeScreenContent(
-            state = presented,
-            onBack = back,
-            onQueryChange = viewModel::updateQuery,
-            onChoose = viewModel::choose,
-            onChangeDestination = { viewModel.changeDestination() },
-            onChangeSource = viewModel::changeSource,
-            onConfirm = viewModel::confirm,
-            onCancel = onBack,
-            onMergeAnimationFinished = onSettled,
-        )
+    // Merging is behind a flag that loads asynchronously; show a loading state, never an empty screen, until it does.
+    ContentSwap(targetState = enabled == true) { available ->
+        when (available) {
+            false -> GenericLoadingScreen()
+            true ->
+                JournalMergePresentation(state, onJournalMerged) { presented, onSettled ->
+                    JournalMergeScreenContent(
+                        state = presented,
+                        onBack = back,
+                        onQueryChange = viewModel::updateQuery,
+                        onChoose = viewModel::choose,
+                        onChangeDestination = { viewModel.changeDestination() },
+                        onChangeSource = viewModel::changeSource,
+                        onConfirm = viewModel::confirm,
+                        onCancel = onBack,
+                        onMergeAnimationFinished = onSettled,
+                    )
+                }
+        }
     }
 }
