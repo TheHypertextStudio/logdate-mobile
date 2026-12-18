@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -52,9 +53,9 @@ fun WearRemoteCameraScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
-    if (uiState.navigateBack) {
-        onNavigateBack()
-        return
+    // Navigate from an effect so the screen keeps drawing its last state while it leaves, instead of a blank frame.
+    LaunchedEffect(uiState.navigateBack) {
+        if (uiState.navigateBack) onNavigateBack()
     }
 
     ContentSwap(targetState = uiState, contentKey = { it.phase }) { state ->

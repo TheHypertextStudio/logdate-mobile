@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,6 +33,7 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.Card
+import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.IconButton
 import androidx.wear.compose.material3.IconButtonDefaults
@@ -74,18 +76,25 @@ fun WearDayDetailScreen(
     val detail by viewModel.selectedDayState.collectAsState()
     val playbackState by viewModel.playbackState.collectAsState()
     val outputState by viewModel.audioOutputState.collectAsState()
-    val dayDetail = detail ?: return
-
-    WearDayDetailContent(
-        detail = dayDetail,
-        playbackState = playbackState,
-        audioOutputState = outputState,
-        onToggleNote = viewModel::toggleNote,
-        onOpenTextEntry = onOpenTextEntry,
-        onChooseOutput = { outputPicker.open() },
-        canChooseOutput = outputPicker.route != OutputPickerRoute.NONE,
-    )
+    // Until the day loads, show a progress ring rather than an empty screen.
+    ContentSwap(targetState = detail, contentKey = { it != null }) { shown ->
+        when (val loaded = shown) {
+            null -> CircularProgressIndicator(modifier = Modifier.fillMaxSize().padding(WAITING_RING_INSET))
+            else ->
+                WearDayDetailContent(
+                    detail = loaded,
+                    playbackState = playbackState,
+                    audioOutputState = outputState,
+                    onToggleNote = viewModel::toggleNote,
+                    onOpenTextEntry = onOpenTextEntry,
+                    onChooseOutput = { outputPicker.open() },
+                    canChooseOutput = outputPicker.route != OutputPickerRoute.NONE,
+                )
+        }
+    }
 }
+
+private val WAITING_RING_INSET = 24.dp
 
 @Composable
 internal fun WearDayDetailContent(
