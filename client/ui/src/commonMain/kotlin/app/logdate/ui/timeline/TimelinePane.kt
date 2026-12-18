@@ -23,6 +23,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -112,7 +113,11 @@ fun TimelinePane(
                     onRecordVoice = onRecordVoice,
                     onSignInToRestoreAccount = onSignInToRestoreAccount,
                 )
-                ScrollToTopButton(listState, Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.lg))
+                ScrollToTopButton(
+                    listState = listState,
+                    newestDayKey = uiState.items.firstOrNull()?.date?.toString(),
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.lg),
+                )
             }
         }
     }
@@ -121,12 +126,18 @@ fun TimelinePane(
 @Composable
 internal fun ScrollToTopButton(
     listState: LazyListState,
+    newestDayKey: Any?,
     modifier: Modifier = Modifier,
 ) {
     val panelCoroutineScope = rememberCoroutineScope()
+    val currentNewestDayKey by rememberUpdatedState(newestDayKey)
     val showScrollToTop by remember {
         derivedStateOf {
-            listState.firstVisibleItemIndex > 0
+            isNewestDayScrolledAway(
+                firstVisibleItemIndex = listState.firstVisibleItemIndex,
+                visibleItemKeys = listState.layoutInfo.visibleItemsInfo.map { it.key },
+                newestDayKey = currentNewestDayKey,
+            )
         }
     }
 
@@ -154,6 +165,17 @@ internal fun ScrollToTopButton(
         }
     }
 }
+
+/**
+ * Whether "Back to today" should show: the list has moved and the newest day's content is no
+ * longer on screen. Its sticky header stays pinned while the day scrolls, so only the content
+ * item tells whether the newest day can still be seen.
+ */
+internal fun isNewestDayScrolledAway(
+    firstVisibleItemIndex: Int,
+    visibleItemKeys: List<Any>,
+    newestDayKey: Any?,
+): Boolean = firstVisibleItemIndex > 0 && (newestDayKey == null || newestDayKey !in visibleItemKeys)
 
 @Preview
 @Composable
