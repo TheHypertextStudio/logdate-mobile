@@ -106,10 +106,12 @@ class ComposeVisibilityContractTest {
     fun returnsThatLeaveWorkOrDrawNothingAfterPass() {
         assertTrue(rules("@Composable fun A(id: Id?) { LaunchedEffect(id) { if (id == null) return@LaunchedEffect; load(id) }; Content() }").isEmpty())
         assertTrue(rules("fun parse(text: String): Int? { if (text.isEmpty()) return null; return text.toInt() }").isEmpty())
-        assertTrue(rules("@Composable fun A(id: Id?) { Content(); if (id == null) return; track(id) }").isEmpty())
+        assertTrue(rules("@Composable fun AScreen(id: Id?) { Content(); if (id == null) return; track(id) }").isEmpty())
         assertTrue(rules("@Composable fun A(on: Boolean): Color { if (on) return Red; return Blue }").isEmpty())
+        assertTrue(rules("@Composable fun OptionalRow(label: String?) { if (label == null) return; Text(label) }").isEmpty())
+        assertEquals(listOf("early-return"), rules("@Composable fun JournalRoute(id: Id?) { if (id == null) return; Journal(id) }"))
         assertTrue(
-            rules("@Composable fun A(slot: (() -> Unit)?) { @StaticBranch(StaticBranchReason.OptionalSlot) if (slot == null) return; Slot(slot) }").isEmpty(),
+            rules("@Composable fun AScreen(slot: (() -> Unit)?) { @StaticBranch(StaticBranchReason.OptionalSlot) if (slot == null) return; Slot(slot) }").isEmpty(),
         )
     }
 }
