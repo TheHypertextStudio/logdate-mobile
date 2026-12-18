@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlin.time.Clock
@@ -85,9 +86,11 @@ class OfflineFirstJournalRepository(
                 journals.filter { resolveJournalId(it.id) == it.id }.map { it.toModel() }
             }
 
+    // Journal routes show a missing journal before its screen opens, so a journal deleted while open
+    // leaves that screen on its last state until it navigates away, instead of failing the query.
     override fun observeJournalById(id: Uuid): Flow<Journal> =
         flow {
-            emitAll(journalDao.observeJournalById(resolveJournalId(id)).map { it.toModel() })
+            emitAll(journalDao.observeJournalById(resolveJournalId(id)).mapNotNull { it?.toModel() })
         }
 
     override suspend fun getJournalById(id: Uuid): Journal? =

@@ -20,10 +20,12 @@ fun EntryProviderScope<NavKey>.journalSettingsEntry(
     onJournalDeleted: () -> Unit,
 ) {
     taggedEntry<JournalSettingsRoute> { route ->
-        JournalSettingsScreen(
-            journalId = Uuid.parse(route.journalId),
-            onGoBack = onBack,
-            onJournalDeleted = onJournalDeleted,
-        )
+        JournalRouteContent(requestedId = Uuid.parse(route.journalId), route = "JournalSettings", onBack = onBack) { journalId ->
+            JournalSettingsScreen(
+                journalId = journalId,
+                onGoBack = onBack,
+                onJournalDeleted = onJournalDeleted,
+            )
+        }
     }
 }

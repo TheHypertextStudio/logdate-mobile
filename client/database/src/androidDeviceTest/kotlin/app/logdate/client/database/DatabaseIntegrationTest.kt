@@ -258,7 +258,7 @@ class DatabaseIntegrationTest {
 
             // Verify data integrity
             val retrievedJournal = journalDao.observeJournalById(journal.id).first()
-            assertEquals(journal.title, retrievedJournal.title)
+            assertEquals(journal.title, retrievedJournal?.title)
 
             val retrievedTextNote = textNoteDao.getNoteOneOff(textNote.uid)
             assertEquals(textNote.content, retrievedTextNote.content)

@@ -16,8 +16,9 @@ import kotlin.uuid.Uuid
  */
 @Dao
 interface JournalDao {
+    /** Emits the journal, or null while none has [id] (deleted, or never on this device). */
     @Query("SELECT * FROM journals WHERE id = :id")
-    fun observeJournalById(id: Uuid): Flow<JournalEntity>
+    fun observeJournalById(id: Uuid): Flow<JournalEntity?>
 
     @Query("SELECT * FROM journals WHERE id = :id")
     suspend fun getJournalById(id: Uuid): JournalEntity?
