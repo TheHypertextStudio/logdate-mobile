@@ -16,8 +16,8 @@ import kotlin.test.assertEquals
 class RouteSmokeCoverageTest {
     @Test
     fun everyRegisteredDestinationHasASmokeCase() {
-        val registered = registeredDestinations().map { it.qualifiedName }.toSortedSet()
-        val covered = RouteSmokeCases.all.map { it::class.qualifiedName }.toSortedSet()
+        val registered = registeredDestinations().mapNotNull { it.qualifiedName }.toSortedSet()
+        val covered = RouteSmokeCases.all.mapNotNull { it::class.qualifiedName }.toSortedSet()
         assertEquals(registered, covered, "Add each missing destination to RouteSmokeCases")
     }
 
