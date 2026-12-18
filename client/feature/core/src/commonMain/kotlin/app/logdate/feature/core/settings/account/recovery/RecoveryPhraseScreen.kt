@@ -33,7 +33,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +52,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.ui.common.SettingsAction
 import app.logdate.ui.common.SettingsActionStatus
+import app.logdate.ui.common.rememberActionFeedback
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -64,10 +64,6 @@ import app.logdate.ui.platform.PlatformPredictiveBackHandler
 import app.logdate.ui.platform.plainTextClipEntry
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.theme.Spacing
-import io.github.aakira.napier.Napier
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.recovery_phrase_about
 import logdate.client.feature.core.generated.resources.recovery_phrase_auth_unavailable
@@ -431,40 +427,20 @@ private fun CopyPhraseAction(
     onCopy: (suspend (List<String>) -> Unit)?,
 ) {
     val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
-    var status by remember(words) { mutableStateOf(SettingsActionStatus.IDLE) }
-    LaunchedEffect(status) {
-        if (status == SettingsActionStatus.SUCCEEDED) {
-            delay(2500)
-            status = SettingsActionStatus.IDLE
-        }
-    }
+    val feedback = rememberActionFeedback(key = words)
     SettingsAction(
         label = stringResource(Res.string.recovery_phrase_copy),
         busyLabel = stringResource(Res.string.recovery_phrase_copying),
         successLabel = stringResource(Res.string.recovery_phrase_copied),
         error = stringResource(Res.string.recovery_phrase_copy_failed),
-        status = status,
+        status = feedback.status,
         icon = Icons.Outlined.ContentCopy,
         onClick = {
-            if (status != SettingsActionStatus.BUSY) {
-                status = SettingsActionStatus.BUSY
-                scope.launch {
-                    try {
-                        if (onCopy !=
-                            null
-                        ) {
-                            onCopy(words)
-                        } else {
-                            clipboard.setClipEntry(plainTextClipEntry(words.joinToString(" "), sensitive = true))
-                        }
-                        status = SettingsActionStatus.SUCCEEDED
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (_: Exception) {
-                        Napier.w("Could not copy the recovery phrase")
-                        status = SettingsActionStatus.FAILED
-                    }
+            feedback.run {
+                if (onCopy != null) {
+                    onCopy(words)
+                } else {
+                    clipboard.setClipEntry(plainTextClipEntry(words.joinToString(" "), sensitive = true))
                 }
             }
         },
