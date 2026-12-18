@@ -10,6 +10,7 @@ import app.logdate.client.domain.rewind.GetRewindUseCase
 import app.logdate.client.domain.rewind.MarkRewindViewedUseCase
 import app.logdate.client.domain.rewind.ObserveReflectionPromptResponsesUseCase
 import app.logdate.client.domain.rewind.RewindParams
+import app.logdate.client.domain.rewind.rewindPeriodLastInstant
 import app.logdate.client.domain.rewind.SaveReflectionPromptResponseUseCase
 import app.logdate.client.media.audio.AudioPlaybackManager
 import app.logdate.client.sharing.RewindQuote
@@ -708,7 +709,7 @@ class RewindDetailViewModel(
         endDate: Instant,
     ): UiText {
         val startLocal = startDate.toLocalDateTime(TimeZone.currentSystemDefault())
-        val endLocal = endDate.toLocalDateTime(TimeZone.currentSystemDefault())
+        val endLocal = rewindPeriodLastInstant(startDate, endDate).toLocalDateTime(TimeZone.currentSystemDefault())
 
         if (startLocal.month == endLocal.month && startLocal.year == endLocal.year) {
             return Res.string.rewind_state_date_range_same_month.toUiText(

@@ -59,7 +59,7 @@ class GenerateRewindTitleUseCase(
     ): RewindTitleInfo {
         val timezone = TimeZone.currentSystemDefault()
         val startDate = startTime.toLocalDateTime(timezone).date
-        val endDate = endTime.toLocalDateTime(timezone).date
+        val endDate = rewindPeriodLastInstant(startTime, endTime).toLocalDateTime(timezone).date
 
         val title =
             if (startDate == endDate) {

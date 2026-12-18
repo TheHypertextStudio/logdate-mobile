@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.client.domain.rewind.RewindParams
+import app.logdate.client.domain.rewind.rewindPeriodLastInstant
 import app.logdate.feature.rewind.ui.AudioPanelPlaybackUiState
 import app.logdate.feature.rewind.ui.ReflectionPromptRewindPanelUiState
 import app.logdate.feature.rewind.ui.RewindDetailUiState
@@ -138,7 +139,7 @@ fun RewindDetailScreen(
                                 getString(
                                     Res.string.share_rewind_stats_subtitle_template,
                                     rewind.startDate.toReadableDateShort(),
-                                    rewind.endDate.toReadableDateShort(),
+                                    rewindPeriodLastInstant(rewind.startDate, rewind.endDate).toReadableDateShort(),
                                 ),
                             entriesLabel = getString(Res.string.share_rewind_stats_label_entries),
                             photosLabel = getString(Res.string.share_rewind_stats_label_photos),
