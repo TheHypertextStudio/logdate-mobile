@@ -14,6 +14,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,6 +41,7 @@ import logdate.client.feature.timeline.generated.resources.Res
 import logdate.client.feature.timeline.generated.resources.cd_back_to_your_days
 import logdate.client.feature.timeline.generated.resources.decorate
 import logdate.client.feature.timeline.generated.resources.rewind
+import logdate.client.feature.timeline.generated.resources.timeline_day_nothing_saved
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
@@ -140,6 +143,12 @@ private fun TimelineDayDetailList(
 ) {
     val summaryNotice = uiState.summaryNotice?.let { notice -> stringResource(notice) }
     val summary = uiState.summary.ifEmpty { summaryNotice.orEmpty() }
+    val nothingSaved =
+        uiState.summary.isBlank() &&
+            people.isEmpty() &&
+            uiState.notes.isEmpty() &&
+            uiState.events.isEmpty() &&
+            resolvedVisitedLocations.isEmpty()
 
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
@@ -147,7 +156,16 @@ private fun TimelineDayDetailList(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
-        if (summary.isNotBlank()) {
+        if (nothingSaved) {
+            // A day with nothing in it says so, instead of showing a missing summary over an empty page.
+            item(contentType = "empty") {
+                Text(
+                    text = stringResource(Res.string.timeline_day_nothing_saved),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else if (summary.isNotBlank()) {
             item(
                 contentType = "tldr",
             ) {

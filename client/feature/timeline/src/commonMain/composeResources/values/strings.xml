@@ -72,4 +72,5 @@
     <string name="mark_edit_caption">Edit caption</string>
     <string name="mark_more_actions">Options</string>
     <string name="mark_photo_suggestions">Photos from this moment</string>
+    <string name="timeline_day_nothing_saved">Nothing was saved on this day.</string>
 </resources>
