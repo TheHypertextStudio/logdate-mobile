@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.logdate.client.domain.assistants.DeviceAssistantAccess
 import app.logdate.client.repository.assistants.AssistantContentScope
 import app.logdate.shared.model.Journal
+import app.logdate.ui.navigation.RouteLoad
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,19 +25,23 @@ class AndroidAssistantsViewModel(
     private val saveAccess: suspend (DeviceAssistantAccess) -> Unit,
     journals: Flow<List<Journal>>,
 ) : ViewModel() {
-    /** Null until the saved access and the journals have loaded. */
-    val state: StateFlow<AndroidAssistantsUiState?> =
+    /** Loading until the saved access and the journals have loaded, so the screen always has something to draw. */
+    val state: StateFlow<RouteLoad<AndroidAssistantsUiState>> =
         combine(access, journals) { allowed, all ->
-            AndroidAssistantsUiState(
-                journals = all.map { AssistantJournalOption(it.id, it.title) },
-                access = allowed.toSelection(),
+            RouteLoad.Ready(
+                AndroidAssistantsUiState(
+                    journals = all.map { AssistantJournalOption(it.id, it.title) },
+                    access = allowed.toSelection(),
+                ),
             )
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_SHARING_AFTER_MILLIS), RouteLoad.Loading)
 
     fun setAccess(selection: AssistantAccessSelection) {
         viewModelScope.launch { saveAccess(selection.toDeviceAccess()) }
     }
 }
+
+private const val STOP_SHARING_AFTER_MILLIS = 5_000L
 
 internal fun DeviceAssistantAccess.toSelection() =
     AssistantAccessSelection(capabilities, contentScope.journalIds, contentScope.includeUnfiled)
