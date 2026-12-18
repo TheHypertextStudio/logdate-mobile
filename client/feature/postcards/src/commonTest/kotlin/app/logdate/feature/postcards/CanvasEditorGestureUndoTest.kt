@@ -1,11 +1,11 @@
 package app.logdate.feature.postcards
 
-import androidx.lifecycle.SavedStateHandle
 import app.logdate.feature.postcards.fakes.FakeIndexedMediaRepository
 import app.logdate.feature.postcards.fakes.FakePostcardRepository
 import app.logdate.feature.postcards.fakes.FakeStickerRepository
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.ui.CanvasEditorViewModel
+import app.logdate.feature.postcards.ui.PostcardEditorTarget
 import app.logdate.feature.postcards.ui.ShelfPhoto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -84,7 +84,7 @@ class CanvasEditorGestureUndoTest {
 
     private fun newEditor(): CanvasEditorViewModel =
         CanvasEditorViewModel(
-            savedStateHandle = SavedStateHandle(),
+            target = PostcardEditorTarget(),
             postcardRepository = FakePostcardRepository(),
             stickerRepository = FakeStickerRepository(),
             indexedMediaRepository = FakeIndexedMediaRepository(),

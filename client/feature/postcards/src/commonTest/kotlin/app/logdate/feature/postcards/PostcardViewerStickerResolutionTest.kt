@@ -1,6 +1,5 @@
 package app.logdate.feature.postcards
 
-import androidx.lifecycle.SavedStateHandle
 import app.logdate.client.repository.postcards.Postcard
 import app.logdate.client.repository.stickers.Sticker
 import app.logdate.feature.postcards.fakes.FakePostcardRepository
@@ -97,7 +96,7 @@ class PostcardViewerStickerResolutionTest {
         stickers: FakeStickerRepository,
     ): PostcardViewerViewModel =
         PostcardViewerViewModel(
-            savedStateHandle = SavedStateHandle(mapOf("postcardId" to document.id.toString())),
+            postcardId = document.id,
             postcardRepository = FakePostcardRepository(listOf(document.toPostcard())),
             stickerRepository = stickers,
         )

@@ -1,6 +1,5 @@
 package app.logdate.feature.postcards.ui
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.logdate.client.repository.postcards.Postcard
@@ -39,16 +38,10 @@ sealed interface PostcardViewerUiState {
  * Postcard once the stickers it places are resolved and follows later changes to either.
  */
 class PostcardViewerViewModel(
-    savedStateHandle: SavedStateHandle,
+    postcardId: Uuid,
     postcardRepository: PostcardRepository,
     stickerRepository: StickerRepository,
 ) : ViewModel() {
-    private val postcardId: Uuid =
-        savedStateHandle
-            .get<String>("postcardId")
-            ?.let { Uuid.parse(it) }
-            ?: error("postcardId is required")
-
     val uiState: StateFlow<PostcardViewerUiState> =
         combine(
             postcardRepository.observePostcard(postcardId),

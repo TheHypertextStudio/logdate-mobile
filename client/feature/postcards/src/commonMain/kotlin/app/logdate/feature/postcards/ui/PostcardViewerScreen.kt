@@ -43,6 +43,7 @@ import logdate.client.ui.generated.resources.common_edit
 import logdate.client.ui.generated.resources.common_share
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 import kotlin.uuid.Uuid
 import logdate.client.ui.generated.resources.Res as UiRes
 
@@ -55,7 +56,12 @@ import logdate.client.ui.generated.resources.Res as UiRes
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PostcardViewerScreen(
-    viewModel: PostcardViewerViewModel = koinViewModel(),
+    postcardId: Uuid,
+    viewModel: PostcardViewerViewModel =
+        koinViewModel(
+            key = "PostcardViewer-$postcardId",
+            parameters = { parametersOf(postcardId) },
+        ),
     exportViewModel: ExportViewModel = koinViewModel(),
     onNavigateBack: () -> Unit = {},
     onEditPostcard: (Uuid) -> Unit = {},
