@@ -225,4 +225,15 @@
     <string name="rewind_zoom_label">Zoom</string>
     <string name="rewind_closing_note_hint">Add one honest line for your keepsake</string>
     <string name="rewind_closing_note_save">Keep</string>
+    <string name="rewind_breakdown_hint">Select any month to inspect what happened and read a line from that week.</string>
+    <string name="rewind_chapters_close">Close</string>
+    <string name="rewind_chapter_fallback_title">Panel %1$d</string>
+    <string name="rewind_top_people_heading">The people who showed up</string>
+    <string name="rewind_top_places_heading">Places you returned to</string>
+    <string name="rewind_top_quotes_heading">Lines worth keeping</string>
+    <string name="rewind_inspect_voice_memo">Voice memo</string>
+    <plurals name="rewind_breakdown_voice_memos">
+        <item quantity="one">%1$d voice memo</item>
+        <item quantity="other">%1$d voice memos</item>
+    </plurals>
 </resources>
