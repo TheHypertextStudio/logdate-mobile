@@ -101,7 +101,6 @@ import app.logdate.feature.postcards.navigation.PostcardEditorRoute
 import app.logdate.feature.postcards.navigation.PostcardViewerRoute
 import app.logdate.feature.postcards.navigation.PostcardsCollectionRoute
 import app.logdate.feature.rewind.navigation.RewindDetailRoute
-import app.logdate.feature.rewind.navigation.RewindOverviewRoute
 import app.logdate.navigation.OnboardingFirstEntryRoute
 import app.logdate.navigation.TimelineDetailRoute
 
@@ -164,6 +163,7 @@ internal object RouteSmokeCases {
             LocationAdvancedRoute,
             LocationIntervalRoute,
             LocationSettingsRoute,
+            LocationTimelineRoute,
             LocationTrackingOptionsRoute,
             MediaDetailRoute(id = MISSING_ID),
             MemoriesSettingsRoute,
@@ -192,8 +192,8 @@ internal object RouteSmokeCases {
             ResetAppSettingsRoute,
             ResetSettingsRoute,
             RewindDetailRoute(id = MISSING_ID),
-            RewindOverviewRoute,
             RewindSettingsRoute,
+            SearchRoute(),
             SettingsRoute(),
             ShareJournalRoute(journalId = MISSING_ID),
             SignIn,

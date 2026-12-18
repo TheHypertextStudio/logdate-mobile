@@ -18,14 +18,6 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /**
- * A route corresponding to the Rewind overview screen.
- *
- * Here, a user can view a list of past rewinds and select one to view.
- */
-@Serializable
-data object RewindOverviewRoute : NavKey
-
-/**
  * A route corresponding to the Rewind detail screen.
  *
  * Here, a user can interact with a Rewind.
