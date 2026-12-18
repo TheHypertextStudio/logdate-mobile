@@ -102,6 +102,8 @@ import app.logdate.feature.postcards.navigation.PostcardViewerRoute
 import app.logdate.feature.postcards.navigation.PostcardsCollectionRoute
 import app.logdate.feature.rewind.navigation.RewindDetailRoute
 import app.logdate.feature.rewind.navigation.RewindOverviewRoute
+import app.logdate.navigation.OnboardingFirstEntryRoute
+import app.logdate.navigation.TimelineDetailRoute
 
 /**
  * One instance of every destination registered in `appNavSavedStateConfiguration`, for [RouteSmokeE2ETest].
@@ -112,7 +114,6 @@ import app.logdate.feature.rewind.navigation.RewindOverviewRoute
  */
 internal object RouteSmokeCases {
     const val MISSING_ID = "00000000-0000-4000-8000-00000000dead"
-    private const val RECOVERY_WORD_COUNT = 12
 
     val all: List<NavKey> =
         listOf(
@@ -185,7 +186,7 @@ internal object RouteSmokeCases {
             PrivacySettingsRoute,
             ProfileRoute,
             RecommendationSettingsRoute,
-            RecoveryPhrase(words = List(RECOVERY_WORD_COUNT) { "word" }),
+            RecoveryPhrase,
             RecoveryPhraseEntrySettingsRoute,
             RecoveryPhraseRoute,
             ResetAppSettingsRoute,
