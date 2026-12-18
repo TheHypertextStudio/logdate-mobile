@@ -4,10 +4,12 @@ import app.logdate.client.domain.assistants.DeviceAssistantAccess
 import app.logdate.client.repository.assistants.AssistantCapability
 import app.logdate.client.repository.assistants.AssistantContentScope
 import app.logdate.shared.model.Journal
+import app.logdate.ui.navigation.RouteLoad
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -43,10 +45,23 @@ class AndroidAssistantsViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private suspend fun AndroidAssistantsViewModel.loaded() = state.filterIsInstance<RouteLoad.Ready<AndroidAssistantsUiState>>().first().value
+
+    @Test
+    fun `the screen has a loading state before access and journals arrive`() {
+        val waiting =
+            AndroidAssistantsViewModel(
+                access = MutableStateFlow(DeviceAssistantAccess()),
+                saveAccess = {},
+                journals = emptyFlow(),
+            )
+        assertEquals(RouteLoad.Loading, waiting.state.value)
+    }
+
     @Test
     fun `everything starts off with the person's journals to choose from`() =
         runTest {
-            val state = model.state.filterNotNull().first()
+            val state = model.loaded()
             assertEquals(listOf(AssistantJournalOption(travel.id, "Travel")), state.journals)
             assertEquals(AssistantAccessSelection(), state.access)
         }
@@ -54,7 +69,7 @@ class AndroidAssistantsViewModelTest {
     @Test
     fun `what the person turns on is saved and shown`() =
         runTest {
-            model.state.filterNotNull().first()
+            model.loaded()
             model.setAccess(
                 AssistantAccessSelection(
                     capabilities = setOf(AssistantCapability.READ_MEMORIES, AssistantCapability.START_CAPTURE),
@@ -68,7 +83,7 @@ class AndroidAssistantsViewModelTest {
                 ),
                 saved.value,
             )
-            val shown = model.state.filterNotNull().first()
+            val shown = model.loaded()
             assertEquals(setOf(travel.id), shown.access.journalIds)
         }
 }
