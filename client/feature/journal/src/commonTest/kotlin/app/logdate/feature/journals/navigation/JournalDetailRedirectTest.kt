@@ -46,7 +46,7 @@ class JournalDetailRedirectTest {
             canonical = destination.id
             journals.value = listOf(destination)
             advanceUntilIdle()
-            assertEquals(listOf(JournalRouteDestination.Found(source.id), JournalRouteDestination.Found(destination.id)), observed)
+            assertEquals(listOf<JournalRouteDestination>(JournalRouteDestination.Found(source.id), JournalRouteDestination.Found(destination.id)), observed)
             collector.cancel()
         }
 
@@ -69,11 +69,11 @@ class JournalDetailRedirectTest {
             canonical = destination.id
             journals.value = emptyList()
             advanceUntilIdle()
-            assertEquals(listOf(JournalRouteDestination.Found(source.id), JournalRouteDestination.AwaitingDestination), observed)
+            assertEquals(listOf<JournalRouteDestination>(JournalRouteDestination.Found(source.id), JournalRouteDestination.AwaitingDestination), observed)
             journals.value = listOf(destination)
             advanceUntilIdle()
             assertEquals(
-                listOf(
+                listOf<JournalRouteDestination>(
                     JournalRouteDestination.Found(source.id),
                     JournalRouteDestination.AwaitingDestination,
                     JournalRouteDestination.Found(destination.id),
