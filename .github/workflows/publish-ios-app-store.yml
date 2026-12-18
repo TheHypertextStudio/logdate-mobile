@@ -21,12 +21,6 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  route:
-    uses: ./.github/workflows/studio-route.yml
-    permissions:
-      actions: read
-      contents: read
-
   publish-internal:
     name: Upload to TestFlight Internal
     if: >
@@ -35,8 +29,7 @@ jobs:
         (github.event_name == 'push' && github.ref == 'refs/heads/main')
         || github.event_name == 'workflow_dispatch'
       )
-    needs: [route]
-    runs-on: ${{ needs.route.outputs.macos == 'studio' && fromJSON('{"group":"studio-macos","labels":["self-hosted","macOS","ARM64","studio-macos"]}') || 'macos-latest' }}
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-macos","labels":["self-hosted","macOS","ARM64","studio-macos"]}' || '"xcode-27"') }}
     timeout-minutes: 60
     permissions:
       contents: read
@@ -133,8 +126,7 @@ jobs:
       vars.LOGDATE_IOS_PRODUCTION_PUBLISH_ENABLED == 'true'
       && startsWith(github.ref, 'refs/tags/ios-v')
     environment: ios-production
-    needs: [route]
-    runs-on: ${{ needs.route.outputs.macos == 'studio' && fromJSON('{"group":"studio-macos","labels":["self-hosted","macOS","ARM64","studio-macos"]}') || 'macos-latest' }}
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-macos","labels":["self-hosted","macOS","ARM64","studio-macos"]}' || '"xcode-27"') }}
     timeout-minutes: 90
     permissions:
       contents: write

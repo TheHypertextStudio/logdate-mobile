@@ -18,9 +18,9 @@ permissions:
 # A newer push to the same pull request makes the older run moot, so it cancels it. A push to main
 # never cancels the run in progress: merges land every few minutes and native restore takes over an
 # hour, so cancelling left no main commit with a finished run. A newer push still replaces a run
-# that is only waiting, so main runs one commit at a time and skips the commits in between. The
-# Studio runner watchdog (docs/ci.md) moves a job that waits on an offline pool to hosted runners,
-# so one stuck job can't hold main's runs behind it. A pull request run is grouped by its number, not
+# that is only waiting, so main runs one commit at a time and skips the commits in between. A
+# public repository's jobs start on hosted runners and never wait on a pool (docs/ci.md), so one
+# stuck job can't hold main's runs behind it. A pull request run is grouped by its number, not
 # its ref: an event that arrives after the pull request merged reports main as its ref, and would
 # otherwise join main's group and cancel main's run. Merge queue runs never cancel each other.
 concurrency:
@@ -28,12 +28,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  route:
-    uses: ./.github/workflows/studio-route.yml
-    permissions:
-      actions: read
-      contents: read
-
   # Decides which tiers this run needs (logdate-web docs/ci.md, "Tiered checks"). A pull request runs
   # the fast gate; the merge queue and main add the shrunk release build and, when restore-related
   # code changed, native restore acceptance. A pull request that changes nothing but Markdown and
@@ -274,9 +268,9 @@ jobs:
 
   e2e-tests:
     name: Server / client e2e
-    needs: [route, changes]
+    needs: [changes]
     if: ${{ needs.changes.outputs.code == 'true' }}
-    runs-on: ${{ needs.route.outputs.linux == 'studio' && fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}') || 'ubuntu-latest' }}
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     timeout-minutes: 15
     steps:
       - name: Check out repository
@@ -503,9 +497,9 @@ jobs:
   # (logdate-web docs/ci.md, "Warnings fail CI").
   workflow-lint:
     name: Workflow lint
-    needs: [route, changes]
+    needs: [changes]
     if: ${{ needs.changes.outputs.code == 'true' }}
-    runs-on: ${{ needs.route.outputs.linux == 'studio' && fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}') || 'ubuntu-24.04' }}
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     timeout-minutes: 10
     steps:
       - name: Check out the workflows and CI scripts
@@ -518,7 +512,7 @@ jobs:
             scripts/lib
             scripts/setup
 
-      # A pinned release, checked against its published SHA-256, for each runner the route job can pick.
+      # A pinned release, checked against its published SHA-256, for each runner the selector can pick.
       - name: Install actionlint
         env:
           ACTIONLINT_VERSION: 1.7.12
@@ -564,16 +558,16 @@ jobs:
         run: shellcheck -x -e SC1091 run scripts/lib/*.sh scripts/setup/*.sh scripts/setup/steps/*.sh
 
       - name: Test the shared CI scripts
-        run: python3 -B -m unittest scripts/ci/tests/test_studio_route.py scripts/ci/tests/test_warnings_gate.py scripts/ci/tests/test_macrobenchmark_summary.py scripts/ci/tests/test_ci_changes.py scripts/ci/tests/test_restore_main_alert.py
+        run: python3 -B -m unittest scripts/ci/tests/test_warnings_gate.py scripts/ci/tests/test_macrobenchmark_summary.py scripts/ci/tests/test_ci_changes.py scripts/ci/tests/test_restore_main_alert.py
 
   # Restore acceptance is out of the merge queue while it fails on main (ci-changes.py,
   # RESTORE_GATES_QUEUE), so a main failure keeps one issue open instead of passing unnoticed. Not a
   # gating job: `required` doesn't need it.
   restore-alert:
     name: Report restore acceptance on main
-    needs: [route, restore]
+    needs: [restore]
     if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && (needs.restore.result == 'success' || needs.restore.result == 'failure') }}
-    runs-on: ${{ needs.route.outputs.linux == 'studio' && fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}') || 'ubuntu-24.04' }}
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -602,7 +596,6 @@ jobs:
     if: ${{ always() }}
     needs:
       [
-        route,
         changes,
         test,
         multiplatform-tests,
@@ -613,7 +606,7 @@ jobs:
         restore,
         workflow-lint,
       ]
-    runs-on: ${{ needs.route.outputs.linux == 'studio' && fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}') || 'ubuntu-24.04' }}
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     timeout-minutes: 5
     permissions:
       actions: read
@@ -633,7 +626,7 @@ jobs:
           failed="$(jq -r --arg code "$CODE" --arg heavy "$HEAVY" --arg restore "$RESTORE" 'to_entries[]
             | select(.value.result != "success")
             | select(.value.result != "skipped"
-                or .key == "changes" or .key == "route"
+                or .key == "changes"
                 or (.key == "android-release" and $heavy == "true")
                 or (.key == "restore" and $restore == "true")
                 or (.key != "android-release" and .key != "restore" and $code != "false"))

@@ -64,14 +64,6 @@ jobs:
           REPOSITORY: ${{ github.repository }}
         run: python3 -B scripts/ci/ci-changes.py
 
-  route:
-    needs: [changes]
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.harness == 'true') }}
-    uses: ./.github/workflows/studio-route.yml
-    permissions:
-      actions: read
-      contents: read
-
   native-apks:
     name: Compile shared managed acceptance inputs
     needs: [changes]
@@ -651,8 +643,8 @@ jobs:
   native-transfer:
     name: Exercise Android native restore and quota on emulators
     if: ${{ always() && (github.event_name != 'pull_request' || needs.changes.outputs.harness == 'true') }}
-    needs: [route, changes, native-transfer-scenarios]
-    runs-on: ${{ needs.route.outputs.linux == 'studio' && fromJSON('{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}') || 'ubuntu-latest' }}
+    needs: [changes, native-transfer-scenarios]
+    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     steps:
       - name: Require every native restore scenario
         env:
