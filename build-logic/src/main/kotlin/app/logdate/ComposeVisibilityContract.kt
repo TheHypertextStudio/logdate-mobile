@@ -23,6 +23,7 @@ import org.jetbrains.kotlin.psi.KtIfExpression
 import org.jetbrains.kotlin.psi.KtLambdaArgument
 import org.jetbrains.kotlin.psi.KtLambdaExpression
 import org.jetbrains.kotlin.psi.KtNamedFunction
+import org.jetbrains.kotlin.psi.KtReturnExpression
 import org.jetbrains.kotlin.psi.KtPsiFactory
 import org.jetbrains.kotlin.psi.KtSafeQualifiedExpression
 import org.jetbrains.kotlin.psi.KtValueArgument
@@ -219,6 +220,18 @@ object ComposeVisibilityContract {
             }
         }
 
+        // A return that leaves a composable or a navigation entry before it emits anything draws an empty frame
+        // for as long as its condition holds: `state ?: return` or `if (id != requested) return@taggedEntry`.
+        // The screen shows nothing, not even its loading state, and every gate above passes.
+        PsiTreeUtil.findChildrenOfType(file, KtReturnExpression::class.java).forEach { exit ->
+            val scope = returnScope(exit) ?: return@forEach
+            val statement = scope.statements.firstOrNull { PsiTreeUtil.isAncestor(it, exit, false) } ?: return@forEach
+            val later = scope.statements.dropWhile { it != statement }.drop(1)
+            if (later.none { emits(it) }) return@forEach
+            if (isExempt(statement)) return@forEach
+            findings += Finding(functionName(exit), "early-return", normalize(statement.text.lineSequence().first()), lineOf(exit))
+        }
+
         // An annotated branch is not a bare statement, so the scans above skip it. Each needs a named reason.
         val exemptions =
             PsiTreeUtil.findChildrenOfType(file, KtAnnotatedExpression::class.java).mapNotNull { annotated ->
@@ -234,6 +247,36 @@ object ComposeVisibilityContract {
             }
         return Report(findings.sortedBy { it.line }, exemptions)
     }
+
+    /** Calls whose content lambda is a navigation entry's body: a route that returns early there draws nothing. */
+    private val entryHosts = setOf("entry", "taggedEntry")
+
+    /**
+     * The block that [exit] leaves, when that block draws UI: the body of a `@Composable` function for a plain
+     * `return`, or a navigation entry's content lambda for `return@entry`. Returns from other lambdas, such as
+     * `return@LaunchedEffect`, leave work rather than UI and are ignored.
+     */
+    private fun returnScope(exit: KtReturnExpression): KtBlockExpression? {
+        val label = exit.getLabelName()
+        if (label != null) {
+            var lambda = PsiTreeUtil.getParentOfType(exit, KtLambdaExpression::class.java)
+            while (lambda != null) {
+                val host = hostCall(lambda)?.calleeExpression?.text?.substringAfterLast('.')
+                if (host == label) return lambda.bodyExpression.takeIf { host in entryHosts }
+                lambda = PsiTreeUtil.getParentOfType(lambda, KtLambdaExpression::class.java)
+            }
+            val function = PsiTreeUtil.getParentOfType(exit, KtNamedFunction::class.java)
+            return function?.takeIf { it.name == label }?.let(::composableBody)
+        }
+        // An unlabeled return inside a lambda leaves the enclosing function only when the lambda is inline; inside
+        // an entry lambda it is a compile error, so the enclosing named function is the scope either way.
+        return PsiTreeUtil.getParentOfType(exit, KtNamedFunction::class.java)?.let(::composableBody)
+    }
+
+    private fun composableBody(function: KtNamedFunction): KtBlockExpression? =
+        function.bodyBlockExpression?.takeIf {
+            function.annotationEntries.any { entry -> entry.shortName?.asString() == "Composable" }
+        }
 
     private val spacedContainers = setOf("Column", "Row", "FlowRow", "FlowColumn")
 
