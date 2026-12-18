@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -38,8 +40,15 @@ import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.theme.Spacing
+import logdate.client.ui.generated.resources.Res
+import logdate.client.ui.generated.resources.common_try_again
+import org.jetbrains.compose.resources.stringResource
 
-/** Presentation only: the caller owns work, results, and localized feedback. */
+/**
+ * Presentation only: the caller owns work, results, and localized feedback. [rememberActionFeedback] runs the work
+ * and drives this status for a button whose action has no other visible result: done shows a check and
+ * [successLabel], then resets; failed offers [retryLabel].
+ */
 enum class SettingsActionStatus {
     IDLE,
     BUSY,
@@ -57,6 +66,7 @@ fun SettingsAction(
     successLabel: String = label,
     error: String? = null,
     icon: ImageVector? = null,
+    retryLabel: String = stringResource(Res.string.common_try_again),
 ) {
     val reduceMotion by rememberSystemReduceMotion()
     val duration = if (reduceMotion) 0 else 160
@@ -65,15 +75,21 @@ fun SettingsAction(
         verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
     ) {
         Button(onClick = onClick, enabled = status != SettingsActionStatus.BUSY, modifier = Modifier.fillMaxWidth()) {
-            val busy = status == SettingsActionStatus.BUSY
-            // The leading slot holds the icon, or the indicator while busy; it leaves when neither applies.
-            Presence(visible = busy || icon != null, axis = PresenceAxis.Horizontal) {
+            val leading =
+                when (status) {
+                    SettingsActionStatus.BUSY -> ActionLeading.Busy
+                    SettingsActionStatus.SUCCEEDED -> ActionLeading.Done
+                    else -> if (icon != null) ActionLeading.Icon else ActionLeading.None
+                }
+            // The leading slot holds the icon, the indicator while busy, or a check once done; it leaves when none applies.
+            Presence(visible = leading != ActionLeading.None, axis = PresenceAxis.Horizontal) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    ContentSwap(targetState = busy, label = "Settings action leading") { working ->
-                        if (working) {
-                            LoadingIndicator(modifier = Modifier.size(18.dp))
-                        } else if (icon != null) {
-                            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+                    ContentSwap(targetState = leading, label = "Settings action leading") { shown ->
+                        when (shown) {
+                            ActionLeading.Busy -> LoadingIndicator(modifier = Modifier.size(18.dp))
+                            ActionLeading.Done -> Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                            ActionLeading.Icon, ActionLeading.None ->
+                                Icon(icon ?: Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                         }
                     }
                     Spacer(Modifier.width(Spacing.sm))
@@ -84,7 +100,8 @@ fun SettingsAction(
                     when (status) {
                         SettingsActionStatus.BUSY -> busyLabel
                         SettingsActionStatus.SUCCEEDED -> successLabel
-                        else -> label
+                        SettingsActionStatus.FAILED -> retryLabel
+                        SettingsActionStatus.IDLE -> label
                     },
                 transitionSpec = {
                     (fadeIn(tween(duration)) togetherWith fadeOut(tween(duration)))
@@ -105,3 +122,5 @@ fun SettingsAction(
         }
     }
 }
+
+private enum class ActionLeading { None, Icon, Busy, Done }
