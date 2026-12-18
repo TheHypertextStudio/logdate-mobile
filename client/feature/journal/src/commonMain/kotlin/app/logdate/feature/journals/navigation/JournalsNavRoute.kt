@@ -38,6 +38,7 @@ fun EntryProviderScope<NavKey>.journalEntries(
     onCreateJournal: () -> Unit,
     onBack: () -> Unit,
     onJournalDeleted: () -> Unit,
+    onJournalCreated: (Uuid) -> Unit,
     onOpenNote: (noteId: Uuid, journalId: Uuid) -> Unit,
     onOpenEditorForJournal: (Uuid) -> Unit,
     onOpenContentPickerForJournal: (Uuid) -> Unit,
@@ -67,7 +68,7 @@ fun EntryProviderScope<NavKey>.journalEntries(
     )
     journalCreationEntry(
         onBack = onBack,
-        onJournalCreated = onOpenJournal,
+        onJournalCreated = onJournalCreated,
     )
     journalSettingsEntry(
         onBack = onBack,

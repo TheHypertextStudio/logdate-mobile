@@ -23,6 +23,15 @@ class JournalSelectionNavigationTest {
     }
 
     @Test
+    fun aCreatedJournalReplacesItsCreationFormSoBackLeavesIt() {
+        val stack = mutableListOf<NavKey>(Caller, JournalsOverviewRoute, JournalCreationRoute())
+        stack.openCreatedJournal(journalA)
+        assertEquals(listOf<NavKey>(Caller, JournalsOverviewRoute, JournalDetailsRoute(journalA)), stack)
+        stack.removeAt(stack.lastIndex)
+        assertEquals(listOf<NavKey>(Caller, JournalsOverviewRoute), stack)
+    }
+
+    @Test
     fun firstJournalSelectionPreservesTheCaller() {
         val stack = mutableListOf<NavKey>(Caller, JournalsOverviewRoute)
         stack.selectJournal(journalA)
