@@ -40,13 +40,13 @@ class JournalDetailRedirectTest {
 
                     override suspend fun resolveJournalId(journalId: Uuid) = canonical
                 }
-            val observed = mutableListOf<Uuid?>()
+            val observed = mutableListOf<JournalRouteDestination>()
             val collector = launch { repository.observeJournalRouteDestination(source.id).collect(observed::add) }
             advanceUntilIdle()
             canonical = destination.id
             journals.value = listOf(destination)
             advanceUntilIdle()
-            assertEquals(listOf<Uuid?>(source.id, destination.id), observed)
+            assertEquals(listOf(JournalRouteDestination.Found(source.id), JournalRouteDestination.Found(destination.id)), observed)
             collector.cancel()
         }
 
@@ -63,16 +63,23 @@ class JournalDetailRedirectTest {
 
                     override suspend fun resolveJournalId(journalId: Uuid) = canonical
                 }
-            val observed = mutableListOf<Uuid?>()
+            val observed = mutableListOf<JournalRouteDestination>()
             val collector = launch { repository.observeJournalRouteDestination(source.id).collect(observed::add) }
             advanceUntilIdle()
             canonical = destination.id
             journals.value = emptyList()
             advanceUntilIdle()
-            assertEquals(listOf<Uuid?>(source.id, null), observed)
+            assertEquals(listOf(JournalRouteDestination.Found(source.id), JournalRouteDestination.AwaitingDestination), observed)
             journals.value = listOf(destination)
             advanceUntilIdle()
-            assertEquals(listOf<Uuid?>(source.id, null, destination.id), observed)
+            assertEquals(
+                listOf(
+                    JournalRouteDestination.Found(source.id),
+                    JournalRouteDestination.AwaitingDestination,
+                    JournalRouteDestination.Found(destination.id),
+                ),
+                observed,
+            )
             collector.cancel()
         }
 }
