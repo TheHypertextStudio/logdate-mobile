@@ -97,7 +97,7 @@ internal class FileTranscriptionScheduler(
                             store::updateTranscription,
                             service::transcribeAudioFile,
                             store,
-                            retryAllowed = ++attempts < 10,
+                            retryAllowed = ++attempts < TRANSCRIPTION_MAX_ATTEMPTS,
                         )
                     runner.run(noteId, audioUri) != TranscriptionWorkOutcome.Retry
                 }
@@ -139,3 +139,6 @@ internal class FileTranscriptionScheduler(
             count
         }
 }
+
+/** How many times a recording is tried before it is marked failed, on every platform. */
+const val TRANSCRIPTION_MAX_ATTEMPTS = 10
