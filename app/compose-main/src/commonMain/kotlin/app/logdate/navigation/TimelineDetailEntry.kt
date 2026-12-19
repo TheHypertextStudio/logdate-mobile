@@ -6,15 +6,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import app.logdate.feature.core.main.TimelineDayViewModel
 import app.logdate.ui.navigation.RouteContent
-import app.logdate.ui.navigation.RouteLoad
 import kotlinx.datetime.LocalDate
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 import kotlin.uuid.Uuid
 
 /**
- * Wraps the existing `TimelineDayDetailPanel` (which lives in client/feature/timeline) so the
- * NavDisplay entry stays small. Mirrors the legacy `TimelineDetailScreen` from the
- * androidx.navigation.compose graph.
+ * One opened day: its own [TimelineDayViewModel] reads that day alone and feeds the shared
+ * `TimelineDayDetailPanel`, so opening a day never starts a second home timeline.
  */
 @Composable
 internal fun TimelineDetailEntry(
@@ -25,17 +26,10 @@ internal fun TimelineDetailEntry(
     onOpenEvent: (eventId: String) -> Unit,
     onOpenNote: (Uuid) -> Unit,
 ) {
-    val viewModel: app.logdate.feature.core.main.HomeViewModel =
-        org.koin.compose.viewmodel
-            .koinViewModel()
-    LaunchedEffect(date) { viewModel.selectDay(date) }
-    val uiState by viewModel.uiState.collectAsState()
+    val viewModel: TimelineDayViewModel =
+        koinViewModel(key = "timeline-day-$date", parameters = { parametersOf(date) })
+    val load by viewModel.uiState.collectAsState()
     val transcriptionState by viewModel.transcriptionState.collectAsState()
-    val load =
-        uiState.selectedDay
-            ?.takeIf { it.date == date }
-            ?.let { RouteLoad.Ready(it) }
-            ?: RouteLoad.Loading
     RouteContent(load = load, route = "TimelineDetail", onBack = onClose) { selected ->
         LaunchedEffect(selected) {
             viewModel.updateVisibleAudioNoteIds(

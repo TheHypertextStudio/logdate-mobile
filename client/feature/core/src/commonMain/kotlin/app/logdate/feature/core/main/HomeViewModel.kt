@@ -2,9 +2,6 @@
 
 package app.logdate.feature.core.main
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.logdate.client.datastore.LogdatePreferencesDataSource
@@ -22,9 +19,7 @@ import app.logdate.client.domain.timeline.TimelineSummaryUnavailableReason
 import app.logdate.client.domain.timeline.retainAvailableTimelineSummaries
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
-import app.logdate.client.repository.transcription.TranscriptionData
 import app.logdate.client.repository.transcription.TranscriptionRepository
-import app.logdate.client.repository.transcription.TranscriptionStatus
 import app.logdate.client.repository.user.UserStateRepository
 import app.logdate.ui.audio.TranscriptionState
 import app.logdate.ui.timeline.HomeTimelineUiState
@@ -124,38 +119,10 @@ class HomeViewModel(
     private val isLoadingMore = MutableStateFlow(false)
     private val appendError = MutableStateFlow<String?>(null)
     private val hasLoadedRecentTimeline = MutableStateFlow(false)
-    private val visibleAudioNoteIds = MutableStateFlow<Set<Uuid>>(emptySet())
-    private val transcriptionCache = MutableStateFlow<Map<Uuid, TranscriptionData?>>(emptyMap())
-    private val autoRequestedNoteIds = mutableSetOf<Uuid>()
-
-    /**
-     * Snapshot state, so a composable that reads one note's transcript recomposes when the cache
-     * changes without the shared [TranscriptionState] itself changing identity for every reader.
-     */
-    private var transcriptionSnapshot by mutableStateOf<Map<Uuid, TranscriptionData?>>(emptyMap())
+    private val transcriptions = TimelineTranscriptions(transcriptionRepository, viewModelScope)
 
     /** One stable holder for the whole screen; its lookups read the latest transcripts. */
-    val transcriptionState: StateFlow<TranscriptionState> =
-        MutableStateFlow(
-            TranscriptionState(
-                requestTranscription = ::requestTranscription,
-                getTranscriptionText = { noteId ->
-                    transcriptionSnapshot[noteId]
-                        ?.text
-                        ?.trim()
-                        ?.takeIf(String::isNotEmpty)
-                },
-                isTranscriptionInProgress = { noteId ->
-                    transcriptionSnapshot[noteId]?.status == TranscriptionStatus.IN_PROGRESS
-                },
-                getTranscriptionError = { noteId ->
-                    transcriptionSnapshot[noteId]
-                        ?.takeIf { it.status == TranscriptionStatus.FAILED }
-                        ?.errorMessage
-                },
-                getTranscriptionStatus = { noteId -> transcriptionSnapshot[noteId]?.status },
-            ),
-        ).asStateFlow()
+    val transcriptionState: StateFlow<TranscriptionState> = transcriptions.state
 
     /**
      * Whether the Library tab should appear in the home navigation. Backed by the `library_enabled`
@@ -181,17 +148,6 @@ class HomeViewModel(
             false,
         )
 
-    init {
-        viewModelScope.launch {
-            visibleAudioNoteIds
-                .flatMapLatest(::observeVisibleTranscriptions)
-                .onEach { transcriptions ->
-                    transcriptionCache.value = transcriptions
-                    transcriptionSnapshot = transcriptions
-                    requestMissingVisibleTranscriptions(transcriptions)
-                }.collect {}
-        }
-    }
 
     private val recentTimelineState: StateFlow<Timeline> =
         recentTimelineFlow
@@ -439,7 +395,7 @@ class HomeViewModel(
     }
 
     fun updateVisibleAudioNoteIds(noteIds: Set<Uuid>) {
-        visibleAudioNoteIds.value = noteIds
+        transcriptions.updateVisibleAudioNoteIds(noteIds)
     }
 
     fun loadMoreOlder() {
@@ -478,69 +434,7 @@ class HomeViewModel(
             }
         }
     }
-
-    private fun observeVisibleTranscriptions(noteIds: Set<Uuid>): Flow<Map<Uuid, TranscriptionData?>> {
-        val sortedIds = noteIds.sorted()
-        if (sortedIds.isEmpty()) {
-            return flowOf(emptyMap())
-        }
-
-        return combine(
-            sortedIds.map { noteId ->
-                transcriptionRepository.observeTranscription(noteId).map { transcription ->
-                    noteId to transcription
-                }
-            },
-        ) { notePairs ->
-            notePairs.toMap()
-        }
-    }
-
-    private fun requestTranscription(noteId: Uuid) {
-        viewModelScope.launch {
-            transcriptionRepository.requestTranscription(noteId)
-        }
-    }
-
-    private fun requestMissingVisibleTranscriptions(transcriptions: Map<Uuid, TranscriptionData?>) {
-        val noteIdsToRequest =
-            autoRequestableTimelineTranscriptionIds(
-                visibleNoteIds = visibleAudioNoteIds.value,
-                transcriptions = transcriptions,
-                alreadyRequestedNoteIds = autoRequestedNoteIds,
-            )
-
-        noteIdsToRequest.forEach { noteId ->
-            autoRequestedNoteIds.add(noteId)
-            viewModelScope.launch {
-                val queued = transcriptionRepository.requestTranscription(noteId)
-                if (!queued) {
-                    autoRequestedNoteIds.remove(noteId)
-                }
-            }
-        }
-    }
 }
-
-private fun autoRequestableTimelineTranscriptionIds(
-    visibleNoteIds: Set<Uuid>,
-    transcriptions: Map<Uuid, TranscriptionData?>,
-    alreadyRequestedNoteIds: Set<Uuid>,
-): Set<Uuid> =
-    visibleNoteIds
-        .filterNot { noteId -> noteId in alreadyRequestedNoteIds }
-        .filter { noteId ->
-            when (transcriptions[noteId]?.status) {
-                null,
-                TranscriptionStatus.FAILED,
-                -> true
-
-                TranscriptionStatus.COMPLETED,
-                TranscriptionStatus.IN_PROGRESS,
-                TranscriptionStatus.PENDING,
-                -> false
-            }
-        }.toSet()
 
 private fun mergeTimelineDays(
     existing: List<TimelineDay>,
