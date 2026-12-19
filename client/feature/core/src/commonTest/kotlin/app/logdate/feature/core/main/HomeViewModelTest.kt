@@ -503,6 +503,52 @@ class HomeViewModelTest {
             collectionJob.cancel()
         }
 
+    @Test
+    fun `an opened day shows its notes first and then its summary`() =
+        runTest {
+            val at = Instant.parse("2026-03-31T18:00:00Z")
+            val notes = FakeJournalNotesRepository(listOf(textNote("Picnic", at)))
+            val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val model =
+                dayViewModel(notes) { date, entries, events ->
+                    gate.await()
+                    TimelineDay(start = at, end = at, tldr = "A picnic", date = date, events = events, entries = entries)
+                }
+            backgroundScope.launch { model.uiState.collect() }
+            runCurrent()
+            val first = assertIs<app.logdate.ui.navigation.RouteLoad.Ready<*>>(model.uiState.value)
+            assertEquals("", (first.value as app.logdate.ui.timeline.TimelineDayUiState).summary)
+            gate.complete(Unit)
+            advanceUntilIdle()
+            val ready = assertIs<app.logdate.ui.navigation.RouteLoad.Ready<*>>(model.uiState.value)
+            assertEquals("A picnic", (ready.value as app.logdate.ui.timeline.TimelineDayUiState).summary)
+        }
+
+    @Test
+    fun `an opened day with nothing saved is ready and empty`() =
+        runTest {
+            val model = dayViewModel(FakeJournalNotesRepository(emptyList())) { _, _, _ -> error("not summarised") }
+            backgroundScope.launch { model.uiState.collect() }
+            advanceUntilIdle()
+            val ready = assertIs<app.logdate.ui.navigation.RouteLoad.Ready<*>>(model.uiState.value)
+            assertTrue((ready.value as app.logdate.ui.timeline.TimelineDayUiState).notes.isEmpty())
+        }
+
+    private fun dayViewModel(
+        notes: FakeJournalNotesRepository,
+        build: TimelineDayBuilder,
+    ) = TimelineDayViewModel(
+        date = LocalDate(2026, 3, 31),
+        notesRepository = notes,
+        eventRepository = NoOpEventRepository,
+        buildDay = build,
+        getJournalMembership = GetJournalMembershipUseCase(FakeJournalContentRepository()),
+        linkNoteToEvent = LinkNoteToEventUseCase(NoOpEventRepository),
+        transcriptionRepository = FakeTranscriptionRepository(),
+        eventsEnabled = flowOf(false),
+        workContext = dispatcher,
+    )
+
     private suspend fun createViewModel(notesRepository: FakeJournalNotesRepository): HomeViewModel =
         createViewModel(notesRepository = notesRepository, journalContentRepository = FakeJournalContentRepository())
 

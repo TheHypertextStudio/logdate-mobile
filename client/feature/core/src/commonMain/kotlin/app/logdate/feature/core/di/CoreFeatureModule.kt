@@ -261,6 +261,18 @@ val coreFeatureModule: Module =
                 userStateRepository = get(),
             )
         }
+        viewModel { (date: kotlinx.datetime.LocalDate) ->
+            app.logdate.feature.core.main.TimelineDayViewModel(
+                date = date,
+                notesRepository = get(),
+                eventRepository = get(),
+                buildDay = get<app.logdate.client.domain.timeline.GetTimelineDayUseCase>(),
+                getJournalMembership = get(),
+                linkNoteToEvent = get(),
+                transcriptionRepository = get(),
+                eventsEnabled = get<app.logdate.client.datastore.LogdatePreferencesDataSource>().observeEventsEnabled(),
+            )
+        }
         viewModel { CloudAccountOnboardingViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
         viewModel { LocationSettingsViewModel(get()) }
         viewModel { MemoriesSettingsViewModel(get(), get(), get()) }
