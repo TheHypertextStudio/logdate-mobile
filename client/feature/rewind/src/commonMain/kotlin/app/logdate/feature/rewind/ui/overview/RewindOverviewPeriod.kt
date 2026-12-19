@@ -25,3 +25,11 @@ internal fun observeSelectedRewind(
         val query = if (period == RewindOverviewPeriod.ThisWeek) thisWeek() else previousWeek()
         query.map { period to it }.onStart { emit(period to RewindQueryResult.Generating) }
     }
+
+/** True when last week has no Rewind to show, so an overview the person has not steered opens this week instead. */
+internal fun lastWeekHandsOverToThisWeek(
+    period: RewindOverviewPeriod,
+    result: RewindQueryResult,
+): Boolean =
+    period == RewindOverviewPeriod.PreviousWeek &&
+        (result is RewindQueryResult.NoneAvailable || result is RewindQueryResult.Failed)

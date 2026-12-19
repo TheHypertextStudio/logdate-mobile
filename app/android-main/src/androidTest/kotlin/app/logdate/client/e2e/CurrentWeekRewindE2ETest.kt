@@ -119,7 +119,6 @@ class CurrentWeekRewindE2ETest {
                 compose.waitUntil(
                     timeoutMillis = 30_000,
                 ) { compose.onAllNodesWithText("This week so far").fetchSemanticsNodes().isNotEmpty() }
-                compose.onNodeWithText("This week so far").performClick()
                 compose.waitUntil(timeoutMillis = 30_000) { compose.onAllNodesWithText("Play Rewind").fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithText("Play Rewind").assertIsDisplayed()
                 compose.onNodeWithText("Play Rewind").performClick()

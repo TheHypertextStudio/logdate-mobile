@@ -12,11 +12,26 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RewindPeriodSelectionTest {
+    @Test
+    fun anEmptyLastWeekOpensThisWeekInstead() {
+        assertTrue(lastWeekHandsOverToThisWeek(RewindOverviewPeriod.PreviousWeek, RewindQueryResult.NoneAvailable))
+        assertTrue(lastWeekHandsOverToThisWeek(RewindOverviewPeriod.PreviousWeek, RewindQueryResult.Failed))
+    }
+
+    @Test
+    fun aLastWeekWithARewindOrStillPreparingStaysOpen() {
+        assertFalse(lastWeekHandsOverToThisWeek(RewindOverviewPeriod.PreviousWeek, RewindQueryResult.Success(rewind())))
+        assertFalse(lastWeekHandsOverToThisWeek(RewindOverviewPeriod.PreviousWeek, RewindQueryResult.Generating))
+        assertFalse(lastWeekHandsOverToThisWeek(RewindOverviewPeriod.ThisWeek, RewindQueryResult.NoneAvailable))
+    }
+
     @Test
     fun switchingWeeksDropsLateResultsFromThePreviousQuery() =
         runTest {
