@@ -2,12 +2,16 @@
 
 package app.logdate.navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import app.logdate.feature.core.main.TimelineDayViewModel
 import app.logdate.ui.navigation.RouteContent
+import app.logdate.ui.timeline.timelineDayBounds
 import kotlinx.datetime.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -30,25 +34,29 @@ internal fun TimelineDetailEntry(
         koinViewModel(key = "timeline-day-$date", parameters = { parametersOf(date) })
     val load by viewModel.uiState.collectAsState()
     val transcriptionState by viewModel.transcriptionState.collectAsState()
-    RouteContent(load = load, route = "TimelineDetail", onBack = onClose) { selected ->
-        LaunchedEffect(selected) {
-            viewModel.updateVisibleAudioNoteIds(
-                selected.notes
-                    .filterIsInstance<app.logdate.ui.timeline.AudioNoteUiState>()
-                    .map { note -> note.noteId }
-                    .toSet(),
-            )
-        }
-        app.logdate.ui.audio.TranscriptionProvider(transcriptionState) {
-            app.logdate.feature.timeline.ui.details.TimelineDayDetailPanel(
-                uiState = selected,
-                scrollToEntryId = scrollToEntryId,
-                onExit = onClose,
-                onOpenEvent = onOpenEvent,
-                onAttachNoteToEvent = viewModel::attachNoteToEvent,
-                onOpenLocations = onOpenLocations,
-                onNoteClick = onOpenNote,
-            )
+    // The bounds wrap the loading state too, so the day grows from the timeline before its
+    // entries have been read.
+    Box(Modifier.fillMaxSize().timelineDayBounds(date)) {
+        RouteContent(load = load, route = "TimelineDetail", onBack = onClose) { selected ->
+            LaunchedEffect(selected) {
+                viewModel.updateVisibleAudioNoteIds(
+                    selected.notes
+                        .filterIsInstance<app.logdate.ui.timeline.AudioNoteUiState>()
+                        .map { note -> note.noteId }
+                        .toSet(),
+                )
+            }
+            app.logdate.ui.audio.TranscriptionProvider(transcriptionState) {
+                app.logdate.feature.timeline.ui.details.TimelineDayDetailPanel(
+                    uiState = selected,
+                    scrollToEntryId = scrollToEntryId,
+                    onExit = onClose,
+                    onOpenEvent = onOpenEvent,
+                    onAttachNoteToEvent = viewModel::attachNoteToEvent,
+                    onOpenLocations = onOpenLocations,
+                    onNoteClick = onOpenNote,
+                )
+            }
         }
     }
 }

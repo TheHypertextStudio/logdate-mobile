@@ -58,6 +58,7 @@ import app.logdate.ui.timeline.TimelineDayUiState
 import app.logdate.ui.timeline.TimelineMediaItemUiState
 import app.logdate.ui.timeline.entryCount
 import app.logdate.ui.timeline.entryPreview
+import app.logdate.ui.timeline.timelineDayBounds
 import app.logdate.util.now
 import kotlinx.datetime.LocalDate
 import logdate.client.ui.generated.resources.Res
@@ -183,6 +184,7 @@ internal fun TimelineDayListItem(
         verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
         modifier =
             modifier
+                .timelineDayBounds(item.date)
                 .fillMaxWidth()
                 .padding(horizontal = Spacing.lg, vertical = Spacing.md),
     ) {
