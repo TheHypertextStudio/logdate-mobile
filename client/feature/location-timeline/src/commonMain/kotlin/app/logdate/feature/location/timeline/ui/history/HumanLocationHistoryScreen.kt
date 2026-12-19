@@ -15,6 +15,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -92,6 +93,7 @@ fun HumanLocationHistoryScreen(
             (access.captureStatus == LocationCaptureStatus.Stopped || access.captureStatus == LocationCaptureStatus.Failed)
     var mapReady by remember { mutableStateOf(false) }
     var calendar by remember { mutableStateOf(false) }
+    LaunchedEffect(calendar) { viewModel.setCalendarOpen(calendar) }
     var recording by remember { mutableStateOf(false) }
     var edit by remember { mutableStateOf<Pair<String?, HistoryEditAction>?>(null) }
     var reviewingChanges by remember { mutableStateOf(false) }

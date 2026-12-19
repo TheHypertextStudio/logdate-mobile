@@ -51,6 +51,11 @@ internal class HistorySummaryObserver(
             }
     }
 
+    fun stopCalendar() {
+        monthJob?.cancel()
+        monthJob = null
+    }
+
     fun observeCalendar(
         calendarMonth: LocalDate,
         zone: TimeZone,

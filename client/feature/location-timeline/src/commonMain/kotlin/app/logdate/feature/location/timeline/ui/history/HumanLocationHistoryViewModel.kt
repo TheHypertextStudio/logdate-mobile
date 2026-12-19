@@ -94,10 +94,25 @@ class HumanLocationHistoryViewModel(
     private val placeEnricher = HistoryVisitPlaceEnricher(history, placeResolution, viewModelScope)
     private val summaryObserver = HistorySummaryObserver(history, viewModelScope, mutableState)
 
+    // The day is read first. The week strip starts once that day has drawn, and the month only
+    // while the calendar is open, so three range queries no longer race the day on a large history.
+    private var weekObservedFor: LocalDate? = null
+    private var calendarOpen = false
+
     init {
         observe()
+    }
+
+    /** Starts or stops the month summaries the calendar sheet shows. */
+    fun setCalendarOpen(open: Boolean) {
+        calendarOpen = open
+        if (open) summaryObserver.observeCalendar(calendarMonth, currentZone()) else summaryObserver.stopCalendar()
+    }
+
+    private fun observeWeekOnce() {
+        if (weekObservedFor == date) return
+        weekObservedFor = date
         summaryObserver.observeWeek(date, currentZone())
-        summaryObserver.observeCalendar(calendarMonth, currentZone())
     }
 
     fun select(
@@ -143,8 +158,7 @@ class HumanLocationHistoryViewModel(
         savedState["historyTab"] = tab.name
         mutableState.update { it.copy(selectedItemId = null, detailVisible = false, tab = tab, selectedDate = value) }
         observe()
-        summaryObserver.observeWeek(date, currentZone())
-        summaryObserver.observeCalendar(calendarMonth, currentZone())
+        if (calendarOpen) summaryObserver.observeCalendar(calendarMonth, currentZone())
     }
 
     fun jumpToToday() =
@@ -416,12 +430,14 @@ class HumanLocationHistoryViewModel(
                     }.collect { (data, tracking, knownDevices) ->
                         mapSnapshotState.value = requestedKey to data
                         applySnapshot(data, tracking, knownDevices)
+                        observeWeekOnce()
                         if (state.value.tab == HistoryTab.Day) placeEnricher.enqueue(data, currentZone())
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
                     Napier.w("Could not read location history", error)
+                    observeWeekOnce()
                     showRetryRecovery(Res.string.history_partial_load_failed)
                 }
             }
