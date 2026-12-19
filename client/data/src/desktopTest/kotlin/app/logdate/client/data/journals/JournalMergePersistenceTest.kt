@@ -420,6 +420,49 @@ class JournalMergePersistenceTest {
             }
         }
 
+    @Test
+    fun `journal list appears before the session scope loads and hides merged journals`() =
+        runTest {
+            withDatabase { database ->
+                val a = journal("A")
+                val b = journal("B")
+                listOf(a, b).forEach { database.journalDao().create(it) }
+                val repo =
+                    OfflineFirstJournalRepository(
+                        database.journalDao(),
+                        FakeRemoteJournalDataSource(),
+                        FakeDraftRepository(),
+                        syncMetadataService = FakeSyncMetadataService(),
+                        database = database,
+                        mergeTransactionManager = RoomSyncTransactionManager(database),
+                        currentScope = { JournalMergeScope("owner", "server") },
+                        mergeScopeChanges = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(),
+                    )
+                val before =
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                        kotlinx.coroutines.withTimeout(5_000) { repo.allJournalsObserved.first() }
+                    }
+                assertEquals(setOf(a.id, b.id), before.map { it.id }.toSet())
+
+                assertIs<JournalMergeResult.Merged>(repo.merge(repo.previewMerge(a.id, b.id)!!, Uuid.random()))
+                val after =
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                        kotlinx.coroutines.withTimeout(5_000) { repo.allJournalsObserved.first() }
+                    }
+                assertEquals(listOf(b.id), after.map { it.id })
+            }
+        }
+
+    @Test
+    fun `a merge redirect cycle keeps the journal instead of failing`() {
+        val a = Uuid.random()
+        val b = Uuid.random()
+        val c = Uuid.random()
+        assertEquals(a, mapOf(a to b, b to a).resolveJournal(a))
+        assertEquals(c, mapOf(a to b, b to c).resolveJournal(a))
+        assertEquals(c, emptyMap<Uuid, Uuid>().resolveJournal(c))
+    }
+
     private suspend fun withDatabase(block: suspend (LogDateDatabase) -> Unit) {
         val file = Files.createTempFile("journal-merge", ".db")
         val database = getRoomDatabase(Room.databaseBuilder<LogDateDatabase>(file.toString()))
