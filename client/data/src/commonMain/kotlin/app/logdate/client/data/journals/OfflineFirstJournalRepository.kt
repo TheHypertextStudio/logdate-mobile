@@ -25,6 +25,7 @@ import app.logdate.client.sync.metadata.SyncMetadataService
 import app.logdate.client.util.platformDataDispatcher
 import app.logdate.shared.model.EditorDraft
 import app.logdate.shared.model.Journal
+import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -34,8 +35,10 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlin.time.Clock
@@ -64,7 +67,7 @@ class OfflineFirstJournalRepository(
     private val outbox get() = requireNotNull(database).syncMetadataDao()
     private val transactionManager get() = requireNotNull(mergeTransactionManager)
     private val mergeChanges: Flow<Unit>
-        get() = if (database == null) flowOf(Unit) else combine(mergeScopeChanges, merges.observeAll()) { _, _ -> }
+        get() = if (database == null) flowOf(Unit) else combine(mergeScopeChanges.onStart { emit(Unit) }, merges.observeAll()) { _, _ -> }
 
     private val syncDebouncer = SyncDebouncer(scope = externalScope) { syncManagerProvider().syncJournals() }
     private val draftSyncDebouncer = SyncDebouncer(scope = externalScope) { syncManagerProvider().syncDrafts() }
@@ -80,10 +83,22 @@ class OfflineFirstJournalRepository(
         )
     }
 
+    // One merge read per change, resolved in memory. Resolving each journal with its own query made
+    // the list wait on one database round trip per journal, and the scope sources start the flow
+    // at once so a session or server URL that has not loaded yet cannot hold the list back.
     override val allJournalsObserved: Flow<List<Journal>>
         get() =
-            combine(journalDao.observeAll(), mergeChanges) { journals, _ ->
-                journals.filter { resolveJournalId(it.id) == it.id }.map { it.toModel() }
+            if (database == null) {
+                journalDao.observeAll().map { journals -> journals.map { it.toModel() } }
+            } else {
+                combine(
+                    journalDao.observeAll(),
+                    merges.observeAll(),
+                    mergeScopeChanges.onStart { emit(Unit) },
+                ) { journals, allMerges, _ ->
+                    val redirects = allMerges.redirectsIn(currentScope())
+                    journals.filter { redirects.resolveJournal(it.id) == it.id }.map { it.toModel() }
+                }.flowOn(dispatcher)
             }
 
     // Journal routes show a missing journal before its screen opens, so a journal deleted while open
@@ -278,7 +293,7 @@ class OfflineFirstJournalRepository(
         val visited = mutableSetOf<Uuid>()
         var current = journalId
         while (true) {
-            check(visited.add(current)) { "Journal merge redirect cycle" }
+            if (!visited.add(current)) return journalId.also { Napier.w("Journal merge redirect cycle; keeping the journal as it is") }
             current = merges.find(scope.ownerId, scope.serverOrigin, current)?.destinationId ?: return current
         }
     }
@@ -503,5 +518,20 @@ class OfflineFirstJournalRepository(
             check(currentScope() == scope) { "Journal merge scope changed" }
             JournalMergeResult.Merged(updated.toOperation())
         }
+    }
+}
+
+private fun List<JournalMergeEntity>.redirectsIn(scope: JournalMergeScope): Map<Uuid, Uuid> =
+    asSequence()
+        .filter { it.ownerId == scope.ownerId && it.serverOrigin == scope.serverOrigin }
+        .associate { it.sourceId to it.destinationId }
+
+/** Follows merge redirects to the journal that now holds [journalId]; a cycle leaves the journal where it is. */
+internal fun Map<Uuid, Uuid>.resolveJournal(journalId: Uuid): Uuid {
+    val visited = mutableSetOf<Uuid>()
+    var current = journalId
+    while (true) {
+        if (!visited.add(current)) return journalId
+        current = this[current] ?: return current
     }
 }
