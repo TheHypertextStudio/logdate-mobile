@@ -95,7 +95,7 @@ internal suspend fun runAndroidTranscriptionWork(
             update = repository::updateTranscription,
             transcribe = { stored -> service.transcribeAudioFile(mediaFiles.filePath(stored) ?: stored) },
             repository = repository,
-            retryAllowed = attempt < 2,
+            retryAllowed = attempt + 1 < TRANSCRIPTION_MAX_ATTEMPTS,
         )
     return runner.run(noteId, audioUri)
 }

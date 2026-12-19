@@ -16,6 +16,7 @@ import logdate.client.ui.generated.resources.Res
 import logdate.client.ui.generated.resources.audio_transcribing
 import logdate.client.ui.generated.resources.audio_transcription_failed
 import logdate.client.ui.generated.resources.audio_transcription_no_speech
+import logdate.client.ui.generated.resources.audio_transcription_now
 import logdate.client.ui.generated.resources.audio_transcription_queued
 import logdate.client.ui.generated.resources.audio_transcription_retry
 import org.jetbrains.compose.resources.stringResource
@@ -48,9 +49,19 @@ internal fun AudioTranscriptStatus(
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
-            Presence(value = onRetry?.takeIf { status == TranscriptionStatus.FAILED }) { retry ->
-                TextButton(onClick = retry) { Text(stringResource(Res.string.audio_transcription_retry)) }
+            // A queued recording can be moved to the front; a failed one can be tried again.
+            val action = transcriptStatusAction(status)
+            Presence(value = onRetry?.let { retry -> action?.let { it to retry } }) { (shownAction, retry) ->
+                TextButton(onClick = retry) { Text(stringResource(shownAction)) }
             }
         }
     }
 }
+
+/** The button under a transcript's status, if any: start a queued one now, or retry a failed one. */
+internal fun transcriptStatusAction(status: TranscriptionStatus?) =
+    when (status) {
+        TranscriptionStatus.PENDING -> Res.string.audio_transcription_now
+        TranscriptionStatus.FAILED -> Res.string.audio_transcription_retry
+        else -> null
+    }
