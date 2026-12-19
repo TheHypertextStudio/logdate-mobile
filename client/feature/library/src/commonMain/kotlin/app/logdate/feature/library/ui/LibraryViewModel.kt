@@ -2,6 +2,7 @@ package app.logdate.feature.library.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.client.repository.media.IndexedMediaRepository
 import io.github.aakira.napier.Napier
@@ -12,8 +13,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.datetime.TimeZone
@@ -43,7 +46,10 @@ class LibraryViewModel(
             .flatMapLatest {
                 combine(
                     indexedMediaRepository.observeAllMedia(),
-                    notesRepository.allNotesObserved,
+                    // Text edits re-emit every note; only photo, video and audio notes change the Library.
+                    notesRepository.allNotesObserved
+                        .map { notes -> notes.filter(JournalNote::isLibraryMedia) }
+                        .distinctUntilChanged(),
                 ) { indexedMedia, notes ->
                     toUiState(buildLibraryMediaSources(indexedMedia, notes))
                 }.flowOn(workContext)

@@ -3,13 +3,8 @@
 
 package app.logdate.feature.library.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -19,6 +14,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,8 +31,6 @@ import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepMarkTone
 import app.logdate.ui.theme.Spacing
-import app.logdate.ui.workspace.PanelContainment
-import app.logdate.ui.workspace.WorkspacePanel
 import logdate.client.feature.library.generated.resources.Res
 import logdate.client.feature.library.generated.resources.library_empty_add_photos
 import logdate.client.feature.library.generated.resources.library_empty_body
@@ -55,9 +49,8 @@ const val LIBRARY_ADD_PHOTOS_TAG = "library_add_photos"
 /**
  * The main content surface for the library.
  *
- * Uses `surface` color so the panel sits visually above the shell background.
- * The same panel renders for all states (loading, empty, content) so layout is
- * consistent regardless of data availability.
+ * Draws inside the collection panel that [LibraryScreenContent] provides. Every state, loading
+ * included, fills the panel, so the Library is never an empty surface.
  */
 @Composable
 fun LibraryPanel(
@@ -67,79 +60,62 @@ fun LibraryPanel(
     modifier: Modifier = Modifier,
     onAddPhotos: (() -> Unit)? = null,
 ) {
-    BoxWithConstraints(modifier = modifier) {
-        WorkspacePanel(Modifier.fillMaxSize(), containment = PanelContainment.Collection) {
-            val showLoading = state is LibraryUiState.Loading
-            LibraryLoadingPlaceholder(isVisible = showLoading)
-            AnimatedVisibility(
-                visible = !showLoading,
-                enter = fadeIn(animationSpec = tween(200)),
-                exit = fadeOut(animationSpec = tween(200)),
-            ) {
-                ContentSwap(
-                    targetState = state,
+    // LibraryScreenContent already places this inside the collection panel; a second panel here
+    // nested its own bounds inside the first and added nothing the person could see.
+    ContentSwap(
+        targetState = state,
+        modifier = modifier,
+        contentKey = { it::class },
+    ) { shownState ->
+        when (shownState) {
+            is LibraryUiState.Loading -> {
+                LibraryLoading()
+            }
+
+            is LibraryUiState.PermissionRequired -> {
+                LibraryEmptyState(
+                    headline = stringResource(Res.string.library_permission_required_headline),
+                    body = stringResource(Res.string.library_permission_required_body),
+                )
+            }
+
+            is LibraryUiState.Empty -> {
+                LibraryEmptyState(
+                    headline = stringResource(Res.string.library_empty_headline),
+                    body = stringResource(Res.string.library_empty_body),
+                    onAddPhotos = onAddPhotos,
+                )
+            }
+
+            is LibraryUiState.Error -> {
+                LibraryEmptyState(
+                    headline = stringResource(Res.string.library_error_headline),
+                    body = stringResource(Res.string.library_error_body),
+                    onRetry = onRetry,
+                )
+            }
+
+            is LibraryUiState.Content -> {
+                MediaThumbnailGrid(
+                    groups = shownState.groups,
+                    onItemClick = onItemClick,
                     modifier = Modifier.fillMaxSize(),
-                    contentKey = { it::class },
-                ) { shownState ->
-                    when (shownState) {
-                        is LibraryUiState.Loading -> {
-                            // Handled by placeholder above
-                        }
-
-                        is LibraryUiState.PermissionRequired -> {
-                            LibraryEmptyState(
-                                headline = stringResource(Res.string.library_permission_required_headline),
-                                body = stringResource(Res.string.library_permission_required_body),
-                            )
-                        }
-
-                        is LibraryUiState.Empty -> {
-                            LibraryEmptyState(
-                                headline = stringResource(Res.string.library_empty_headline),
-                                body = stringResource(Res.string.library_empty_body),
-                                onAddPhotos = onAddPhotos,
-                            )
-                        }
-
-                        is LibraryUiState.Error -> {
-                            LibraryEmptyState(
-                                headline = stringResource(Res.string.library_error_headline),
-                                body = stringResource(Res.string.library_error_body),
-                                onRetry = onRetry,
-                            )
-                        }
-
-                        is LibraryUiState.Content -> {
-                            MediaThumbnailGrid(
-                                groups = shownState.groups,
-                                onItemClick = onItemClick,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-                    }
-                }
+                )
             }
         }
     }
 }
 
-/**
- * Placeholder shimmer shown while the library is loading.
- */
+/** Shown while the Library reads its media, so the panel is never empty and unexplained. */
 @Composable
-private fun LibraryLoadingPlaceholder(
-    isVisible: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    AnimatedVisibility(
-        visible = isVisible,
-        enter = fadeIn(),
-        exit = fadeOut(),
-        modifier = modifier,
-    ) {
-        // Empty for now — can be replaced with a shimmer grid
+private fun LibraryLoading() {
+    Box(Modifier.fillMaxSize().testTag(LIBRARY_LOADING_TAG), contentAlignment = Alignment.Center) {
+        LoadingIndicator()
     }
 }
+
+/** Test tag on the Library's loading state. */
+const val LIBRARY_LOADING_TAG = "library_loading"
 
 /**
  * Empty state with a friendly illustration and message, displayed inside the library panel.
