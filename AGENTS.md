@@ -280,6 +280,9 @@ Workspace search uses `WorkspaceAppBar` and `WorkspaceSearchBar` outside the pan
 Use `WorkspaceSearchScope` for a bounded contextual search in the single shared header (Your places),
 and release it on disposal; do not introduce a second panel field. Default search opens unified search.
 Keep search and account actions on one app-bar row, including compact screens and large text.
+On phones, where navigation is the short bar, the shell hides the app bar and navigation bar while
+the destination's content scrolls into itself and shows them again on any scroll back, at the top,
+or on a new destination (`WorkspaceChromeScroll`). Rails and wide layouts keep their chrome in place.
 Use `WorkspaceSectionSwitch` as a compact selector in the supporting panel header. Use the shared
 `WorkspaceSupportingSheet` header/actions slots; never put day/place modes in a separate row above
 the map or stretch them into full-width tabs. The Home destination label is Places; preserve its
