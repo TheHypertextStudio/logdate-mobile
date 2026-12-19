@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -60,13 +61,14 @@ class RewindOverviewViewModel(
     private val retryRevision = MutableStateFlow(0)
     private var refreshJob: Job? = null
     private var refreshRevision = 0
+    private var periodChosen = false
     private val selectedQuery =
         observeSelectedRewind(
             selectedPeriodState,
             retryRevision,
             getWeekRewindUseCase::invoke,
             getCurrentWeekRewindUseCase::invoke,
-        )
+        ).onEach { (period, result) -> openThisWeekWhenLastWeekIsEmpty(period, result) }
 
     private val pastRewinds: StateFlow<List<RewindHistoryUiState>> =
         getPastRewindsUseCase()
@@ -194,7 +196,23 @@ class RewindOverviewViewModel(
 
     val uiState: StateFlow<RewindOverviewScreenUiState> = rewindUiState
 
+    /**
+     * The overview opens on last week, but a journal whose memories all come from this week would
+     * otherwise land on an empty card. Until the person picks a week, an empty or failed last week
+     * hands the screen to this week.
+     */
+    private fun openThisWeekWhenLastWeekIsEmpty(
+        period: RewindOverviewPeriod,
+        result: RewindQueryResult,
+    ) {
+        if (!periodChosen && lastWeekHandsOverToThisWeek(period, result)) {
+            periodChosen = true
+            selectedPeriodState.value = RewindOverviewPeriod.ThisWeek
+        }
+    }
+
     fun selectPeriod(period: RewindOverviewPeriod) {
+        periodChosen = true
         if (period == selectedPeriodState.value) return
         refreshRevision++
         refreshJob?.cancel()
