@@ -11,9 +11,11 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
@@ -154,6 +156,10 @@ fun WorkspaceScaffold(
         val headerCreate = !rail
         val canvas = MaterialTheme.colorScheme.workspaceContainer(WorkspaceSurface.Canvas)
         val edge = bottomEdge ?: rememberWorkspaceBottomEdge(selected.key)
+        // On phones the app bar and navigation bar step aside while the content scrolls into
+        // itself and return on any scroll back, at the top, or on a new destination.
+        val chromeScroll = rememberWorkspaceChromeScroll(selected.key)
+        val chromeHidden = !rail && chromeScroll.hidden
         val reduceMotion = rememberSystemReduceMotion().value
         val barColor by animateColorAsState(
             MaterialTheme.colorScheme.workspaceContainer(if (edge.reached) WorkspaceSurface.Panel else WorkspaceSurface.Canvas),
@@ -190,7 +196,7 @@ fun WorkspaceScaffold(
                 if (appBarInCaption != null) WindowInsets.safeDrawing.exclude(WindowInsets.captionBar) else WindowInsets.safeDrawing,
             bottomBar = {
                 AnimatedVisibility(
-                    !rail,
+                    !rail && !chromeHidden,
                     enter = fadeIn(navigationMotion(reduceMotion)) + slideInVertically(navigationMotion(reduceMotion)) { it },
                     exit = fadeOut(navigationMotion(reduceMotion)) + slideOutVertically(navigationMotion(reduceMotion)) { it },
                 ) {
@@ -253,15 +259,27 @@ fun WorkspaceScaffold(
                         Column(Modifier.weight(1f).fillMaxHeight()) {
                             @StaticBranch(StaticBranchReason.LayoutStructure)
                             if (appBarInCaption == null) {
-                                @StaticBranch(StaticBranchReason.OptionalSlot)
-                                if (onSearch != null) {
-                                    WorkspaceAppBar(selected.title, onSearch, actions = headerActions)
-                                } else {
-                                    PanelHeader(selected.title, role = PanelHeaderRole.Destination, actions = headerActions)
+                                AnimatedVisibility(
+                                    !chromeHidden,
+                                    enter = fadeIn(navigationMotion(reduceMotion)) + expandVertically(navigationMotion(reduceMotion)),
+                                    exit = fadeOut(navigationMotion(reduceMotion)) + shrinkVertically(navigationMotion(reduceMotion)),
+                                ) {
+                                    @StaticBranch(StaticBranchReason.OptionalSlot)
+                                    if (onSearch != null) {
+                                        WorkspaceAppBar(selected.title, onSearch, actions = headerActions)
+                                    } else {
+                                        PanelHeader(selected.title, role = PanelHeaderRole.Destination, actions = headerActions)
+                                    }
                                 }
                             }
                             status()
-                            Box(Modifier.fillMaxWidth().weight(1f).nestedScroll(edge.connection)) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                                    .nestedScroll(edge.connection)
+                                    .nestedScroll(chromeScroll.connection),
+                            ) {
                                 val viewport: @Composable () -> Unit = {
                                     CompositionLocalProvider(LocalWorkspaceHosted provides true) {
                                         holder.SaveableStateProvider(selected.key) { content() }
