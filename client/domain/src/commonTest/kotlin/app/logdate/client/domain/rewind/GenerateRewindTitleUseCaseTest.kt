@@ -13,7 +13,7 @@ class GenerateRewindTitleUseCaseTest {
     private val generateTitle = GenerateRewindTitleUseCase(resolveText = resourceKeyText)
 
     @Test
-    fun `a week ending at midnight is titled with its last day, not the next one`() =
+    fun `a week ending at midnight is titled with its last day and not the next one`() =
         runTest {
             val start = LocalDate(2026, 12, 7).atStartOfDayIn(zone)
             val end = LocalDate(2026, 12, 14).atStartOfDayIn(zone)
