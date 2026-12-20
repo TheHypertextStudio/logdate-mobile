@@ -26,6 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.platform.PlatformSheet
 import logdate.client.feature.rewind.generated.resources.Res
 import logdate.client.feature.rewind.generated.resources.post_viewing_done
@@ -84,7 +86,7 @@ fun RewindPostViewingSheet(
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = PresenceArrangement.spacedBy(12.dp),
             modifier =
                 Modifier
                     .fillMaxWidth()
@@ -95,7 +97,10 @@ fun RewindPostViewingSheet(
                 text = stringResource(Res.string.post_viewing_title),
                 style = MaterialTheme.typography.titleLarge,
             )
-            if (closingNote is ClosingNoteEditor.Enabled) {
+            Presence(
+                value = closingNote as? ClosingNoteEditor.Enabled,
+                modifier = Modifier.fillMaxWidth(),
+            ) { editor ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -108,7 +113,7 @@ fun RewindPostViewingSheet(
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = { closingNote.onSave(noteDraft) }) {
+                    TextButton(onClick = { editor.onSave(noteDraft) }) {
                         Text(stringResource(Res.string.rewind_closing_note_save))
                     }
                 }
