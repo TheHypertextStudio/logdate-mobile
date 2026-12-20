@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -134,38 +133,38 @@ fun NarrativeContextPanel(
                         Presence(visible = excerpts.isNotEmpty()) {
                             Column {
                                 Spacer(Modifier.height(22.dp))
-                                HorizontalDivider(color = Color(0x28FFF3E6))
-                                excerpts.forEach { excerpt ->
-                                    Column(modifier = Modifier.padding(vertical = 14.dp)) {
-                                        Row(horizontalArrangement = PresenceArrangement.spacedBy(12.dp)) {
-                                            Text(
-                                                text = excerpt.dateLabel,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = Color(0xFFF1C4A3),
-                                            )
-                                            val meta =
-                                                listOf(excerpt.timeLabel, excerpt.placeLabel)
-                                                    .filter { it.isNotBlank() }
-                                                    .joinToString(", ")
-                                            Presence(
-                                                value = meta.takeIf { it.isNotBlank() },
-                                                axis = PresenceAxis.Horizontal,
-                                            ) { shownMeta ->
+                                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                    excerpts.forEach { excerpt ->
+                                        Column {
+                                            Row(horizontalArrangement = PresenceArrangement.spacedBy(12.dp)) {
                                                 Text(
-                                                    text = shownMeta,
+                                                    text = excerpt.dateLabel,
                                                     style = MaterialTheme.typography.labelMedium,
-                                                    color = Color(0x99FFF3E6),
+                                                    color = Color(0xFFF1C4A3),
                                                 )
+                                                val meta =
+                                                    listOf(excerpt.timeLabel, excerpt.placeLabel)
+                                                        .filter { it.isNotBlank() }
+                                                        .joinToString(", ")
+                                                Presence(
+                                                    value = meta.takeIf { it.isNotBlank() },
+                                                    axis = PresenceAxis.Horizontal,
+                                                ) { shownMeta ->
+                                                    Text(
+                                                        text = shownMeta,
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        color = Color(0x99FFF3E6),
+                                                    )
+                                                }
                                             }
+                                            Spacer(Modifier.height(6.dp))
+                                            Text(
+                                                text = "\u201C${excerpt.text}\u201D",
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                color = Color(0xE6FFF3E6),
+                                            )
                                         }
-                                        Spacer(Modifier.height(6.dp))
-                                        Text(
-                                            text = "\u201C${excerpt.text}\u201D",
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = Color(0xE6FFF3E6),
-                                        )
                                     }
-                                    HorizontalDivider(color = Color(0x28FFF3E6))
                                 }
                             }
                         }
