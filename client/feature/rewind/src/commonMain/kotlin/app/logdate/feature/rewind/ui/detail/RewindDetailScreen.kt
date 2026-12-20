@@ -373,7 +373,11 @@ fun RewindDetailScreenContent(
                             )
                         },
                     )
-                    if (overlay == RewindOverlay.Chapters) {
+                    Presence(
+                        visible = overlay == RewindOverlay.Chapters,
+                        axis = PresenceAxis.None,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
                         RewindChaptersOverlay(
                             panels = currentState.panels,
                             currentIndex = currentIndex,
@@ -385,12 +389,18 @@ fun RewindDetailScreenContent(
                             onDismiss = { overlay = RewindOverlay.None },
                         )
                     }
-                    if (curation is RewindCurationControls.Enabled && curation.undoState is UndoHideState.Available) {
+                    val activeUndoCuration =
+                        (curation as? RewindCurationControls.Enabled)
+                            ?.takeIf { it.undoState is UndoHideState.Available }
+                    Presence(
+                        value = activeUndoCuration,
+                        axis = PresenceAxis.None,
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
+                    ) { enabledCuration ->
                         Surface(
                             shape = RoundedCornerShape(999.dp),
                             color = Color(0xFF2B1A24),
                             shadowElevation = 8.dp,
-                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -401,7 +411,7 @@ fun RewindDetailScreenContent(
                                     text = stringResource(Res.string.rewind_hidden_snackbar),
                                     color = Color(0xFFFFF3E6),
                                 )
-                                TextButton(onClick = curation.onUndoHide) {
+                                TextButton(onClick = enabledCuration.onUndoHide) {
                                     Text(
                                         text = stringResource(Res.string.rewind_undo),
                                         color = Color(0xFFF1C4A3),

@@ -45,6 +45,9 @@ import app.logdate.feature.rewind.ui.TextNoteRewindPanelUiState
 import app.logdate.feature.rewind.ui.TopListRewindPanelUiState
 import app.logdate.shared.model.Transcript
 import app.logdate.ui.common.rememberControlledSliderState
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.platform.PlatformSheet
 import coil3.compose.AsyncImage
 import logdate.client.feature.rewind.generated.resources.Res
@@ -93,68 +96,90 @@ internal fun RewindMemoryInspectSheet(
             HorizontalDivider()
             Spacer(Modifier.height(16.dp))
             Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = PresenceArrangement.spacedBy(12.dp),
                 modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
             ) {
-                when (panel) {
-                    is ImageRewindPanelUiState -> {
-                        InspectablePhotoContent(
-                            imageUri = panel.imageUri,
-                            caption = panel.caption,
-                            zoom = zoom,
-                            onZoomChange = { zoom = it },
-                        )
-                    }
-
-                    is ImageNoteRewindPanelUiState -> {
-                        InspectablePhotoContent(
-                            imageUri = panel.imageUri,
-                            caption = panel.caption,
-                            zoom = zoom,
-                            onZoomChange = { zoom = it },
-                        )
-                    }
-
-                    is MediaGroupRewindPanelUiState -> {
-                        panel.items.forEach { item ->
-                            Text("${item.dateLabel} — ${item.placeLabel}", style = MaterialTheme.typography.labelMedium)
-                            Text(item.originalBody.ifBlank { item.quote }, style = MaterialTheme.typography.bodyLarge)
+                ContentSwap(
+                    targetState = panel,
+                    contentKey = { it::class },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { shownPanel ->
+                    when (shownPanel) {
+                        is ImageRewindPanelUiState -> {
+                            Column(verticalArrangement = PresenceArrangement.spacedBy(12.dp)) {
+                                InspectablePhotoContent(
+                                    imageUri = shownPanel.imageUri,
+                                    caption = shownPanel.caption,
+                                    zoom = zoom,
+                                    onZoomChange = { zoom = it },
+                                )
+                            }
                         }
-                    }
 
-                    is TextNoteRewindPanelUiState -> {
-                        Text(panel.content, style = MaterialTheme.typography.bodyLarge)
-                    }
-
-                    is AudioNoteRewindPanelUiState -> {
-                        Text(
-                            when (val transcript = panel.transcript) {
-                                is Transcript.Available -> transcript.text
-                                Transcript.Pending -> stringResource(Res.string.rewind_inspect_voice_memo)
-                            },
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
-
-                    is NarrativeContextRewindPanelUiState -> {
-                        Text(panel.contextText, style = MaterialTheme.typography.bodyLarge)
-                        panel.excerpts.forEach { excerpt ->
-                            Text("${excerpt.dateLabel}: ${excerpt.text}", style = MaterialTheme.typography.bodyMedium)
+                        is ImageNoteRewindPanelUiState -> {
+                            Column(verticalArrangement = PresenceArrangement.spacedBy(12.dp)) {
+                                InspectablePhotoContent(
+                                    imageUri = shownPanel.imageUri,
+                                    caption = shownPanel.caption,
+                                    zoom = zoom,
+                                    onZoomChange = { zoom = it },
+                                )
+                            }
                         }
-                    }
 
-                    is PeriodBreakdownRewindPanelUiState -> {
-                        panel.buckets.forEach { bucket ->
-                            Text("${bucket.label}: ${bucket.summary}", style = MaterialTheme.typography.bodyMedium)
+                        is MediaGroupRewindPanelUiState -> {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                shownPanel.items.forEach { item ->
+                                    Text("${item.dateLabel} — ${item.placeLabel}", style = MaterialTheme.typography.labelMedium)
+                                    Text(item.originalBody.ifBlank { item.quote }, style = MaterialTheme.typography.bodyLarge)
+                                }
+                            }
                         }
-                    }
 
-                    is TopListRewindPanelUiState -> {
-                        panel.items.forEach { item ->
+                        is TextNoteRewindPanelUiState -> {
+                            Text(shownPanel.content, style = MaterialTheme.typography.bodyLarge)
+                        }
+
+                        is AudioNoteRewindPanelUiState -> {
                             Text(
-                                listOf(item.label, item.supportingLabel, item.detail).filter { it.isNotBlank() }.joinToString(" — "),
-                                style = MaterialTheme.typography.bodyMedium,
+                                when (val transcript = shownPanel.transcript) {
+                                    is Transcript.Available -> transcript.text
+                                    Transcript.Pending -> stringResource(Res.string.rewind_inspect_voice_memo)
+                                },
+                                style = MaterialTheme.typography.bodyLarge,
                             )
+                        }
+
+                        is NarrativeContextRewindPanelUiState -> {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(shownPanel.contextText, style = MaterialTheme.typography.bodyLarge)
+                                shownPanel.excerpts.forEach { excerpt ->
+                                    Text("${excerpt.dateLabel}: ${excerpt.text}", style = MaterialTheme.typography.bodyMedium)
+                                }
+                            }
+                        }
+
+                        is PeriodBreakdownRewindPanelUiState -> {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                shownPanel.buckets.forEach { bucket ->
+                                    Text("${bucket.label}: ${bucket.summary}", style = MaterialTheme.typography.bodyMedium)
+                                }
+                            }
+                        }
+
+                        is TopListRewindPanelUiState -> {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                shownPanel.items.forEach { item ->
+                                    Text(
+                                        listOf(
+                                            item.label,
+                                            item.supportingLabel,
+                                            item.detail,
+                                        ).filter { it.isNotBlank() }.joinToString(" — "),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -211,7 +236,7 @@ private fun InspectablePhotoContent(
             modifier = Modifier.weight(1f),
         )
     }
-    if (caption.isNotBlank()) {
-        Text(caption, style = MaterialTheme.typography.bodyLarge)
+    Presence(value = caption.takeIf { it.isNotBlank() }) { shownCaption ->
+        Text(shownCaption, style = MaterialTheme.typography.bodyLarge)
     }
 }

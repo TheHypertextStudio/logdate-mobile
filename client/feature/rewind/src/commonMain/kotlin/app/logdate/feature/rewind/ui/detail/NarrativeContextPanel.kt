@@ -29,6 +29,9 @@ import androidx.compose.ui.unit.dp
 import app.logdate.feature.rewind.ui.PanelBackdrop
 import app.logdate.shared.model.DatedExcerpt
 import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import coil3.compose.AsyncImage
 
 /**
@@ -64,114 +67,146 @@ fun NarrativeContextPanel(
                 }
 
                 is PanelBackdrop.SolidColor -> {
-                    if (!hasRichContent) {
+                    Presence(
+                        visible = !hasRichContent,
+                        axis = PresenceAxis.None,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
                         Box(Modifier.fillMaxSize().background(Color(current.argb)))
                     }
                 }
 
                 PanelBackdrop.ThemeDefault -> {
-                    if (!hasRichContent) {
+                    Presence(
+                        visible = !hasRichContent,
+                        axis = PresenceAxis.None,
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
                         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary))
                     }
                 }
             }
         }
 
-        if (hasRichContent) {
-            Column(
-                verticalArrangement = Arrangement.Center,
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 24.dp, vertical = 72.dp),
-            ) {
-                Column(modifier = Modifier.widthIn(max = 780.dp).align(Alignment.CenterHorizontally).fillMaxWidth()) {
-                    if (dateRangeLabel.isNotBlank()) {
-                        Text(
-                            text = dateRangeLabel.uppercase(),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = Color(0xFFF1C4A3),
-                        )
-                        Spacer(Modifier.height(10.dp))
-                    }
-                    val lines = contextText.lines().filter { it.isNotBlank() }
-                    val heading = lines.firstOrNull().orEmpty()
-                    val body = lines.drop(1).joinToString("\n")
-                    Text(
-                        text = heading,
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = Color(0xFFFFF3E6),
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    if (body.isNotBlank()) {
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            text = body,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = Color(0xCCFFF3E6),
-                        )
-                    }
-                    if (excerpts.isNotEmpty()) {
-                        Spacer(Modifier.height(22.dp))
-                        HorizontalDivider(color = Color(0x28FFF3E6))
-                        excerpts.forEach { excerpt ->
-                            Column(modifier = Modifier.padding(vertical = 14.dp)) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Text(
-                                        text = excerpt.dateLabel,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = Color(0xFFF1C4A3),
-                                    )
-                                    val meta = listOf(excerpt.timeLabel, excerpt.placeLabel).filter { it.isNotBlank() }.joinToString(", ")
-                                    if (meta.isNotBlank()) {
-                                        Text(
-                                            text = meta,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = Color(0x99FFF3E6),
-                                        )
-                                    }
-                                }
-                                Spacer(Modifier.height(6.dp))
+        ContentSwap(
+            targetState = hasRichContent,
+            modifier = Modifier.fillMaxSize(),
+        ) { showRichContent ->
+            if (showRichContent) {
+                Column(
+                    verticalArrangement = Arrangement.Center,
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 24.dp, vertical = 72.dp),
+                ) {
+                    Column(modifier = Modifier.widthIn(max = 780.dp).align(Alignment.CenterHorizontally).fillMaxWidth()) {
+                        Presence(visible = dateRangeLabel.isNotBlank()) {
+                            Column {
                                 Text(
-                                    text = "\u201C${excerpt.text}\u201D",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = Color(0xE6FFF3E6),
-                                )
-                            }
-                            HorizontalDivider(color = Color(0x28FFF3E6))
-                        }
-                    }
-                    if (tally.isNotEmpty()) {
-                        Spacer(Modifier.height(18.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                            tally.forEach { stat ->
-                                Text(
-                                    text = stat,
+                                    text = dateRangeLabel.uppercase(),
                                     style = MaterialTheme.typography.labelLarge,
                                     color = Color(0xFFF1C4A3),
                                 )
+                                Spacer(Modifier.height(10.dp))
+                            }
+                        }
+                        val lines = contextText.lines().filter { it.isNotBlank() }
+                        val heading = lines.firstOrNull().orEmpty()
+                        val body = lines.drop(1).joinToString("\n")
+                        Text(
+                            text = heading,
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = Color(0xFFFFF3E6),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Presence(visible = body.isNotBlank()) {
+                            Column {
+                                Spacer(Modifier.height(10.dp))
+                                Text(
+                                    text = body,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = Color(0xCCFFF3E6),
+                                )
+                            }
+                        }
+                        Presence(visible = excerpts.isNotEmpty()) {
+                            Column {
+                                Spacer(Modifier.height(22.dp))
+                                HorizontalDivider(color = Color(0x28FFF3E6))
+                                excerpts.forEach { excerpt ->
+                                    Column(modifier = Modifier.padding(vertical = 14.dp)) {
+                                        Row(horizontalArrangement = PresenceArrangement.spacedBy(12.dp)) {
+                                            Text(
+                                                text = excerpt.dateLabel,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = Color(0xFFF1C4A3),
+                                            )
+                                            val meta =
+                                                listOf(excerpt.timeLabel, excerpt.placeLabel)
+                                                    .filter { it.isNotBlank() }
+                                                    .joinToString(", ")
+                                            Presence(
+                                                value = meta.takeIf { it.isNotBlank() },
+                                                axis = PresenceAxis.Horizontal,
+                                            ) { shownMeta ->
+                                                Text(
+                                                    text = shownMeta,
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = Color(0x99FFF3E6),
+                                                )
+                                            }
+                                        }
+                                        Spacer(Modifier.height(6.dp))
+                                        Text(
+                                            text = "\u201C${excerpt.text}\u201D",
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = Color(0xE6FFF3E6),
+                                        )
+                                    }
+                                    HorizontalDivider(color = Color(0x28FFF3E6))
+                                }
+                            }
+                        }
+                        Presence(visible = tally.isNotEmpty()) {
+                            Column {
+                                Spacer(Modifier.height(18.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                                    tally.forEach { stat ->
+                                        Text(
+                                            text = stat,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = Color(0xFFF1C4A3),
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
-            }
-        } else {
-            Box(
-                modifier =
-                    Modifier
-                        .padding(horizontal = 32.dp)
-                        .background(if (isPhoto) Color.Black.copy(alpha = 0.6f) else Color.Transparent)
-                        .padding(32.dp),
-            ) {
-                Text(
-                    text = contextText,
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = if (!isPhoto) MaterialTheme.colorScheme.onPrimary else Color.White,
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.Bold,
-                    lineHeight = MaterialTheme.typography.headlineLarge.lineHeight * 1.3f,
-                )
+            } else {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .padding(horizontal = 32.dp)
+                                .background(if (isPhoto) Color.Black.copy(alpha = 0.6f) else Color.Transparent)
+                                .padding(32.dp),
+                    ) {
+                        Text(
+                            text = contextText,
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = if (!isPhoto) MaterialTheme.colorScheme.onPrimary else Color.White,
+                            textAlign = TextAlign.Center,
+                            fontWeight = FontWeight.Bold,
+                            lineHeight = MaterialTheme.typography.headlineLarge.lineHeight * 1.3f,
+                        )
+                    }
+                }
             }
         }
     }

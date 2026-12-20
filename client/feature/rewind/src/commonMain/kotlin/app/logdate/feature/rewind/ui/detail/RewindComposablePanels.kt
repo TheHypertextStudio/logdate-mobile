@@ -43,6 +43,10 @@ import app.logdate.shared.model.MediaGroupItem
 import app.logdate.shared.model.PeriodBucket
 import app.logdate.shared.model.TopListEntry
 import app.logdate.shared.model.TopListKind
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import coil3.compose.AsyncImage
 import logdate.client.feature.rewind.generated.resources.Res
 import logdate.client.feature.rewind.generated.resources.rewind_breakdown_hint
@@ -153,7 +157,7 @@ internal fun PeriodBreakdownPanel(
             Spacer(Modifier.height(16.dp))
             Column(modifier = Modifier.animateContentSize()) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = PresenceArrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -162,9 +166,12 @@ internal fun PeriodBreakdownPanel(
                         color = PlumInk,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    if (selected.title.isNotBlank()) {
+                    Presence(
+                        value = selected.title.takeIf { it.isNotBlank() },
+                        axis = PresenceAxis.Horizontal,
+                    ) { shownTitle ->
                         Text(
-                            text = selected.title,
+                            text = shownTitle,
                             style = MaterialTheme.typography.labelLarge,
                             color = TerracottaAccent,
                             fontWeight = FontWeight.SemiBold,
@@ -172,22 +179,22 @@ internal fun PeriodBreakdownPanel(
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    if (selected.entryCount > 0) {
+                Row(horizontalArrangement = PresenceArrangement.spacedBy(16.dp)) {
+                    Presence(visible = selected.entryCount > 0, axis = PresenceAxis.Horizontal) {
                         Text(
                             pluralStringResource(Res.plurals.rewind_state_count_entries, selected.entryCount, selected.entryCount),
                             style = MaterialTheme.typography.labelMedium,
                             color = MutedPlumInk,
                         )
                     }
-                    if (selected.photoCount > 0) {
+                    Presence(visible = selected.photoCount > 0, axis = PresenceAxis.Horizontal) {
                         Text(
                             pluralStringResource(Res.plurals.rewind_state_count_photos, selected.photoCount, selected.photoCount),
                             style = MaterialTheme.typography.labelMedium,
                             color = MutedPlumInk,
                         )
                     }
-                    if (selected.audioCount > 0) {
+                    Presence(visible = selected.audioCount > 0, axis = PresenceAxis.Horizontal) {
                         Text(
                             pluralStringResource(Res.plurals.rewind_breakdown_voice_memos, selected.audioCount, selected.audioCount),
                             style = MaterialTheme.typography.labelMedium,
@@ -201,14 +208,16 @@ internal fun PeriodBreakdownPanel(
                     style = MaterialTheme.typography.bodyLarge,
                     color = PlumInk.copy(alpha = 0.9f),
                 )
-                if (selected.quote.isNotBlank()) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "\u201C${selected.quote}\u201D",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontStyle = FontStyle.Italic,
-                        color = MutedPlumInk,
-                    )
+                Presence(value = selected.quote.takeIf { it.isNotBlank() }) { shownQuote ->
+                    Column {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = "\u201C$shownQuote\u201D",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontStyle = FontStyle.Italic,
+                            color = MutedPlumInk,
+                        )
+                    }
                 }
             }
         }
@@ -237,33 +246,42 @@ internal fun MediaGroupPanel(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         ) {
-            if (wide) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
-                    modifier = Modifier.widthIn(max = 900.dp).fillMaxWidth(),
-                ) {
-                    items.forEach { item ->
-                        PrintCard(item = item, modifier = Modifier.weight(1f))
-                    }
-                }
-            } else {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
-                ) {
-                    items.forEach { item ->
-                        PrintCard(item = item, modifier = Modifier.fillMaxWidth())
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                ContentSwap(
+                    targetState = wide,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { isWide ->
+                    if (isWide) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(20.dp),
+                            modifier = Modifier.widthIn(max = 900.dp).fillMaxWidth(),
+                        ) {
+                            items.forEach { item ->
+                                PrintCard(item = item, modifier = Modifier.weight(1f))
+                            }
+                        }
+                    } else {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+                        ) {
+                            items.forEach { item ->
+                                PrintCard(item = item, modifier = Modifier.fillMaxWidth())
+                            }
+                        }
                     }
                 }
             }
-            if (caption.isNotBlank()) {
-                Spacer(Modifier.height(20.dp))
-                Text(
-                    text = caption,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = CreamInk.copy(alpha = 0.86f),
-                    modifier = Modifier.widthIn(max = 680.dp),
-                )
+            Presence(value = caption.takeIf { it.isNotBlank() }) { shownCaption ->
+                Column {
+                    Spacer(Modifier.height(20.dp))
+                    Text(
+                        text = shownCaption,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = CreamInk.copy(alpha = 0.86f),
+                        modifier = Modifier.widthIn(max = 680.dp),
+                    )
+                }
             }
         }
     }
@@ -307,15 +325,17 @@ private fun PrintCard(
                     color = MutedPlumInk,
                 )
             }
-            if (item.quote.isNotBlank()) {
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = item.quote,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = PlumInk.copy(alpha = 0.86f),
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            Presence(value = item.quote.takeIf { it.isNotBlank() }) { shownQuote ->
+                Column {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = shownQuote,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = PlumInk.copy(alpha = 0.86f),
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
@@ -357,7 +377,7 @@ internal fun TopListPanel(
             items.forEach { item ->
                 Column(modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = PresenceArrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
@@ -366,23 +386,27 @@ internal fun TopListPanel(
                             color = PlumInk,
                             fontWeight = FontWeight.SemiBold,
                         )
-                        val supportingLabel = item.supportingLabel
-                        if (supportingLabel.isNotBlank()) {
+                        Presence(
+                            value = item.supportingLabel.takeIf { it.isNotBlank() },
+                            axis = PresenceAxis.Horizontal,
+                        ) { shownSupportingLabel ->
                             Text(
-                                text = supportingLabel,
+                                text = shownSupportingLabel,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = TerracottaAccent,
                                 modifier = Modifier.alpha(0.95f),
                             )
                         }
                     }
-                    if (item.detail.isNotBlank()) {
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = item.detail,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MutedPlumInk,
-                        )
+                    Presence(value = item.detail.takeIf { it.isNotBlank() }) { shownDetail ->
+                        Column {
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = shownDetail,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MutedPlumInk,
+                            )
+                        }
                     }
                 }
                 HorizontalDivider(color = PlumInk.copy(alpha = 0.14f))
