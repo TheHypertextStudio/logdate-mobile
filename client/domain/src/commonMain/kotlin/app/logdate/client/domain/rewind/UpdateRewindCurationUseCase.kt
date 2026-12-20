@@ -22,6 +22,13 @@ class UpdateRewindCurationUseCase(
 
     suspend fun saveClosingNote(
         rewindId: Uuid,
-        note: String?,
-    ) = rewindRepository.saveClosingNote(rewindId = rewindId, note = note)
+        note: String,
+    ) {
+        val trimmed = note.trim()
+        if (trimmed.isEmpty()) {
+            rewindRepository.clearClosingNote(rewindId = rewindId)
+        } else {
+            rewindRepository.saveClosingNote(rewindId = rewindId, note = trimmed)
+        }
+    }
 }

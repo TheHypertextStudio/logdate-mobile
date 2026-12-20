@@ -3,6 +3,6 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>LongMethod:AndroidRewindPanelCardRenderer.kt:AndroidRewindPanelCardRenderer$private fun drawCard: Bitmap</ID>
-    <ID>LongMethod:IosRewindStatsSummaryRenderer.kt:IosRewindStatsSummaryRenderer$private fun drawCard: UIImage?</ID>
+    <ID>LongMethod:IosRewindStatsSummaryRenderer.kt:IosRewindStatsSummaryRenderer$private fun drawCard: Result&lt;UIImage></ID>
   </CurrentIssues>
 </SmellBaseline>

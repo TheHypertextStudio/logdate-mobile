@@ -38,8 +38,8 @@ class AndroidRewindStatsSummaryRenderer(
     private val context: Context,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : RewindStatsSummaryRenderer {
-    override suspend fun render(summary: RewindStatsSummary): String? {
-        if (summary.title.isBlank()) return null
+    override suspend fun render(summary: RewindStatsSummary): SummaryRenderResult {
+        if (summary.title.isBlank()) return SummaryRenderResult.EmptyContent
         return withContext(ioDispatcher) {
             runCatching {
                 val bitmap = drawCard(summary)
@@ -48,14 +48,18 @@ class AndroidRewindStatsSummaryRenderer(
                     bitmap.compress(ShareAssetFormats.ASSET_COMPRESS_FORMAT, ASSET_QUALITY, stream)
                 }
                 fileToShareUri(file).toString()
-            }.onFailure { error ->
-                Napier.w("Failed to render rewind stats summary card", error)
-            }.getOrNull()
+            }.fold(
+                onSuccess = { uri -> SummaryRenderResult.Rendered(uri) },
+                onFailure = { error ->
+                    Napier.w("Failed to render rewind stats summary card", error)
+                    SummaryRenderResult.Failed(error.message ?: error::class.simpleName ?: "Unknown render error")
+                },
+            )
         }
     }
 
     private fun drawCard(summary: RewindStatsSummary): Bitmap {
-        if (summary.photoUris.isNotEmpty() || summary.annualEdition || !summary.closingNote.isNullOrBlank()) {
+        if (summary.photoUris.isNotEmpty() || summary.annualEdition || summary.closingNote.isNotBlank()) {
             return drawContactSheetCard(summary)
         }
         val hue = accentHue(summary.accentSeed)
@@ -114,7 +118,7 @@ class AndroidRewindStatsSummaryRenderer(
         val width = (CARD_WIDTH - left - HORIZONTAL_PADDING).toInt()
         var cursor = drawSheetHeader(canvas, summary, left, width)
         cursor = drawPhotoGrid(canvas, summary.photoUris.take(SHEET_MAX_PHOTOS), left, cursor, width)
-        summary.closingNote?.takeIf { it.isNotBlank() }?.let { note ->
+        summary.closingNote.takeIf { it.isNotBlank() }?.let { note ->
             drawClosingNote(canvas, note, left, cursor, width)
         }
         val footerPaint =

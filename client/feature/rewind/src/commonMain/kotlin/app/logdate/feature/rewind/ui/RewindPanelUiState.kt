@@ -5,8 +5,9 @@ import app.logdate.shared.model.DatedExcerpt
 import app.logdate.shared.model.MediaGroupItem
 import app.logdate.shared.model.PeriodBucket
 import app.logdate.shared.model.RewindSurfaceTone
-import app.logdate.shared.model.TopListItem
+import app.logdate.shared.model.TopListEntry
 import app.logdate.shared.model.TopListKind
+import app.logdate.shared.model.Transcript
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -24,10 +25,13 @@ sealed interface RewindPanelUiState {
     /** Short title shown in the zoomed-out Chapters grid. */
     val chapterTitle: String
         get() = ""
+}
 
-    /** Source content identifier when this panel can be inspected or hidden. */
-    val inspectableSourceId: Uuid?
-        get() = null
+/**
+ * Marker interface for rewind panels tied to a journal source that can be inspected or hidden.
+ */
+sealed interface InspectableRewindPanel : RewindPanelUiState {
+    val sourceId: Uuid
 }
 
 /**
@@ -37,11 +41,11 @@ sealed interface RewindPanelUiState {
  * Ideal for introductory or concluding panels in a rewind story.
  *
  * @property text The main text content to display
- * @property background Background styling information
+ * @property backdrop Background styling information
  */
 data class BasicTextRewindPanelUiState(
     val text: String,
-    val background: RewindPanelBackgroundSpec = RewindPanelBackgroundSpec(),
+    val backdrop: PanelBackdrop = PanelBackdrop.ThemeDefault,
 ) : RewindPanelUiState
 
 /**
@@ -52,12 +56,12 @@ data class BasicTextRewindPanelUiState(
  *
  * @property title The primary headline text
  * @property subtitle The supporting descriptive text
- * @property backgroundUri Optional URI for a background image
+ * @property backdrop Background styling information
  */
 data class SubtitledRewindPanelUiState(
     val title: String,
     val subtitle: UiText,
-    val backgroundUri: String? = null,
+    val backdrop: PanelBackdrop = PanelBackdrop.ThemeDefault,
     val weatherChip: WeatherChipUiState? = null,
 ) : RewindPanelUiState {
     override val chapterTitle: String
@@ -105,14 +109,14 @@ enum class WeatherChipCategory {
  * @property statistic The numerical value to display prominently
  * @property units Units or label for the statistic (e.g., "steps", "miles")
  * @property description Additional context or interpretation of the statistic
- * @property background Background styling information
+ * @property backdrop Background styling information
  */
 data class BigStatisticRewindPanelUiState(
     val title: String,
     val statistic: String,
     val units: UiText,
     val description: UiText,
-    val background: RewindPanelBackgroundSpec = RewindPanelBackgroundSpec(),
+    val backdrop: PanelBackdrop = PanelBackdrop.ThemeDefault,
 ) : RewindPanelUiState
 
 /**
@@ -124,23 +128,17 @@ data class BigStatisticRewindPanelUiState(
  * @property timestamp When the note was created
  * @property content The text content from the journal note
  * @property dateFormatted Formatted date string showing when the note was created
- * @property background Background styling information
+ * @property backdrop Background styling information
  */
 data class TextNoteRewindPanelUiState(
-    val sourceId: Uuid,
+    override val sourceId: Uuid,
     val timestamp: Instant,
     val content: String,
     val dateFormatted: UiText,
-    val background: RewindPanelBackgroundSpec =
-        RewindPanelBackgroundSpec(
-            color = 0xFF1A1A1A, // Dark gray background by default
-        ),
-) : RewindPanelUiState {
+    val backdrop: PanelBackdrop = PanelBackdrop.SolidColor(0xFF1A1A1A),
+) : InspectableRewindPanel {
     override val chapterTitle: String
         get() = content.lineSequence().firstOrNull().orEmpty()
-
-    override val inspectableSourceId: Uuid
-        get() = sourceId
 }
 
 /**
@@ -151,29 +149,26 @@ data class TextNoteRewindPanelUiState(
  * @property sourceId Unique identifier of the original image
  * @property timestamp When the image was created
  * @property imageUri URI to the image resource
- * @property caption Optional caption text for the image
+ * @property caption Caption text for the image, empty when absent
  * @property dateFormatted Formatted date string showing when the image was captured
  */
 data class ImageRewindPanelUiState(
-    val sourceId: Uuid,
+    override val sourceId: Uuid,
     val timestamp: Instant,
     val imageUri: String,
-    val caption: String? = null,
+    val caption: String = "",
     val dateFormatted: UiText,
     val isVideoFrame: Boolean = false,
-) : RewindPanelUiState {
+) : InspectableRewindPanel {
     override val chapterTitle: String
-        get() = caption ?: ""
-
-    override val inspectableSourceId: Uuid
-        get() = sourceId
+        get() = caption
 }
 
 /**
  * UI state for a panel displaying an audio journal entry.
  *
- * Transcript text is null when the recording hadn't been transcribed yet by the time
- * this rewind was generated — the panel must render fine either way. [cachedAmplitudes]
+ * [transcript] is [Transcript.Pending] when the recording had not been transcribed yet by
+ * the time this rewind was generated — the panel must render fine either way. [cachedAmplitudes]
  * is null when no waveform data was ever cached for this recording (older entries
  * predate [app.logdate.ui.audio.WaveformStorage] or transcription is still pending);
  * the renderer reads the waveform from the recording in that case.
@@ -182,36 +177,36 @@ data class ImageRewindPanelUiState(
  * @property timestamp When the recording was made
  * @property uri Playable URI of the audio file
  * @property durationMs Recording length in milliseconds
- * @property transcriptionText The transcript, or null if not yet available
+ * @property transcript Available transcript text or [Transcript.Pending]
  * @property dateFormatted Formatted date string showing when the recording was made
  * @property cachedAmplitudes Cached waveform amplitudes (0.0–1.0), or null if uncached
  */
 data class AudioNoteRewindPanelUiState(
-    val sourceId: Uuid,
+    override val sourceId: Uuid,
     val timestamp: Instant,
     val uri: String,
     val durationMs: Long,
-    val transcriptionText: String?,
+    val transcript: Transcript = Transcript.Pending,
     val dateFormatted: UiText,
     val cachedAmplitudes: List<Float>? = null,
-) : RewindPanelUiState {
+) : InspectableRewindPanel {
     override val chapterTitle: String
-        get() = transcriptionText ?: ""
-
-    override val inspectableSourceId: Uuid
-        get() = sourceId
+        get() = transcript.textOrEmpty
 }
 
 /**
  * Playback state for the audio panel currently being listened to in a rewind story.
  *
- * At most one audio panel plays at a time. [playingSourceId] is null when nothing is
- * playing; [progress] is only meaningful while it's set.
+ * At most one audio panel plays at a time.
  */
-data class AudioPanelPlaybackUiState(
-    val playingSourceId: Uuid? = null,
-    val progress: Float = 0f,
-)
+sealed interface AudioPanelPlaybackUiState {
+    data object Idle : AudioPanelPlaybackUiState
+
+    data class Playing(
+        val sourceId: Uuid,
+        val progress: Float,
+    ) : AudioPanelPlaybackUiState
+}
 
 /**
  * UI state for a narrative context panel.
@@ -224,66 +219,57 @@ data class AudioPanelPlaybackUiState(
  * @property sourceId Unique identifier of the original content
  * @property timestamp When this narrative context was created
  * @property contextText The narrative text that sets the scene
- * @property backgroundImageUri Optional background image URI
+ * @property backdrop Background styling information
  */
 data class NarrativeContextRewindPanelUiState(
-    val sourceId: Uuid,
+    override val sourceId: Uuid,
     val timestamp: Instant,
     val contextText: String,
-    val backgroundImageUri: String? = null,
-    val dateRangeLabel: String? = null,
+    val backdrop: PanelBackdrop = PanelBackdrop.ThemeDefault,
+    val dateRangeLabel: String = "",
     val excerpts: List<DatedExcerpt> = emptyList(),
     val tally: List<String> = emptyList(),
-) : RewindPanelUiState {
+) : InspectableRewindPanel {
     override val chapterTitle: String
         get() = contextText.lineSequence().firstOrNull().orEmpty()
-
-    override val inspectableSourceId: Uuid
-        get() = sourceId
 }
 
 /**
  * Interactive warm-paper panel comparing sub-periods (months of a year or days of a week/trip).
  */
 data class PeriodBreakdownRewindPanelUiState(
-    val sourceId: Uuid,
+    override val sourceId: Uuid,
     val heading: String,
-    val subtitle: String? = null,
+    val subtitle: String = "",
     val buckets: List<PeriodBucket>,
-) : RewindPanelUiState {
+) : InspectableRewindPanel {
     override val surfaceTone: RewindSurfaceTone
         get() = RewindSurfaceTone.PAPER
 
     override val chapterTitle: String
         get() = heading
-
-    override val inspectableSourceId: Uuid
-        get() = sourceId
 }
 
 /**
  * Paired photographic print diptych rendered on the darkroom stage.
  */
 data class MediaGroupRewindPanelUiState(
-    val sourceId: Uuid,
-    val caption: String? = null,
+    override val sourceId: Uuid,
+    val caption: String = "",
     val items: List<MediaGroupItem>,
-) : RewindPanelUiState {
+) : InspectableRewindPanel {
     override val chapterTitle: String
-        get() = items.firstOrNull()?.title ?: caption.orEmpty()
-
-    override val inspectableSourceId: Uuid
-        get() = sourceId
+        get() = items.firstOrNull()?.title?.ifBlank { caption } ?: caption
 }
 
 /**
  * Warm-paper ranked list (people who showed up, top places, or sharp lines).
  */
 data class TopListRewindPanelUiState(
-    val sourceId: Uuid,
+    override val sourceId: Uuid,
     val kind: TopListKind,
-    val items: List<TopListItem>,
-) : RewindPanelUiState {
+    val items: List<TopListEntry>,
+) : InspectableRewindPanel {
     override val surfaceTone: RewindSurfaceTone
         get() = RewindSurfaceTone.PAPER
 
@@ -294,9 +280,6 @@ data class TopListRewindPanelUiState(
                 TopListKind.PLACES -> "Places returned to"
                 TopListKind.QUOTES -> "Lines from the year"
             }
-
-    override val inspectableSourceId: Uuid
-        get() = sourceId
 }
 
 /**
@@ -346,19 +329,38 @@ data class HighlightedQuoteRewindPanelUiState(
  * @property invitation The open-ended question the observation leads into.
  * @property accentSeed Used to vary background hue between prompts so consecutive prompt
  *   panels look distinct.
- * @property existingResponse What the user previously typed in reply, or null if no reply
- *   exists yet. Rendered as a quiet preview beneath the invitation when present.
- * @property repliesAllowed Whether reply chrome should be visible at all. Driven by a
- *   user preference; when false, the panel still renders the prompt itself but the
- *   existing-response preview and reply CTA are suppressed.
+ * @property replyState Whether replies are disabled, unanswered, or answered with saved text.
  */
 data class ReflectionPromptRewindPanelUiState(
     val observation: String,
     val invitation: String,
     val accentSeed: Int = 0,
-    val existingResponse: String? = null,
-    val repliesAllowed: Boolean = true,
+    val replyState: PromptReplyState = PromptReplyState.Unanswered,
 ) : RewindPanelUiState
+
+/**
+ * Reply availability and saved response state for a reflection prompt panel.
+ */
+sealed interface PromptReplyState {
+    data object Disabled : PromptReplyState
+
+    data object Unanswered : PromptReplyState
+
+    data class Answered(
+        val response: String,
+    ) : PromptReplyState
+}
+
+/**
+ * Undo banner state for the most recently hidden rewind source.
+ */
+sealed interface UndoHideState {
+    data object Hidden : UndoHideState
+
+    data class Available(
+        val sourceId: Uuid,
+    ) : UndoHideState
+}
 
 /**
  * UI state for a panel that visualizes where the user actually was during the rewind.
@@ -392,14 +394,15 @@ data class MapPanelPoint(
 
 /**
  * Background styling information for rewind panels.
- *
- * Defines the visual appearance of a panel's background, supporting either
- * solid colors or image backgrounds.
- *
- * @property color Optional hex color value, null for default theme color
- * @property uri Optional URI to an image resource for background
  */
-data class RewindPanelBackgroundSpec(
-    val color: Long? = null,
-    val uri: String? = null,
-)
+sealed interface PanelBackdrop {
+    data object ThemeDefault : PanelBackdrop
+
+    data class SolidColor(
+        val argb: Long,
+    ) : PanelBackdrop
+
+    data class Photo(
+        val uri: String,
+    ) : PanelBackdrop
+}

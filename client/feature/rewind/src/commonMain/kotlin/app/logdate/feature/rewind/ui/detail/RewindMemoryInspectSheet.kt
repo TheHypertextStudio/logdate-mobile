@@ -35,13 +35,15 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.rewind.ui.AudioNoteRewindPanelUiState
+import app.logdate.feature.rewind.ui.ImageNoteRewindPanelUiState
 import app.logdate.feature.rewind.ui.ImageRewindPanelUiState
+import app.logdate.feature.rewind.ui.InspectableRewindPanel
 import app.logdate.feature.rewind.ui.MediaGroupRewindPanelUiState
 import app.logdate.feature.rewind.ui.NarrativeContextRewindPanelUiState
 import app.logdate.feature.rewind.ui.PeriodBreakdownRewindPanelUiState
-import app.logdate.feature.rewind.ui.RewindPanelUiState
 import app.logdate.feature.rewind.ui.TextNoteRewindPanelUiState
 import app.logdate.feature.rewind.ui.TopListRewindPanelUiState
+import app.logdate.shared.model.Transcript
 import app.logdate.ui.common.rememberControlledSliderState
 import app.logdate.ui.platform.PlatformSheet
 import coil3.compose.AsyncImage
@@ -59,7 +61,7 @@ import kotlin.uuid.Uuid
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RewindMemoryInspectSheet(
-    panel: RewindPanelUiState,
+    panel: InspectableRewindPanel,
     onHideSource: (Uuid) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -69,7 +71,6 @@ internal fun RewindMemoryInspectSheet(
             initialValue = SheetValue.Hidden,
             enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
         )
-    val sourceId = panel.inspectableSourceId
     var zoom by remember(panel) { mutableFloatStateOf(1f) }
 
     PlatformSheet(
@@ -97,38 +98,27 @@ internal fun RewindMemoryInspectSheet(
             ) {
                 when (panel) {
                     is ImageRewindPanelUiState -> {
-                        Box(modifier = Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(8.dp))) {
-                            AsyncImage(
-                                model = panel.imageUri,
-                                contentDescription = panel.caption,
-                                contentScale = ContentScale.Fit,
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .height(260.dp)
-                                        .graphicsLayer(scaleX = zoom, scaleY = zoom),
-                            )
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Text(stringResource(Res.string.rewind_zoom_label), style = MaterialTheme.typography.labelMedium)
-                            Slider(
-                                state = rememberControlledSliderState(value = zoom, valueRange = 1f..2.5f),
-                                onValueChange = { zoom = it },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        if (!panel.caption.isNullOrBlank()) {
-                            Text(panel.caption, style = MaterialTheme.typography.bodyLarge)
-                        }
+                        InspectablePhotoContent(
+                            imageUri = panel.imageUri,
+                            caption = panel.caption,
+                            zoom = zoom,
+                            onZoomChange = { zoom = it },
+                        )
+                    }
+
+                    is ImageNoteRewindPanelUiState -> {
+                        InspectablePhotoContent(
+                            imageUri = panel.imageUri,
+                            caption = panel.caption,
+                            zoom = zoom,
+                            onZoomChange = { zoom = it },
+                        )
                     }
 
                     is MediaGroupRewindPanelUiState -> {
                         panel.items.forEach { item ->
-                            Text("${item.dateLabel} — ${item.placeLabel.orEmpty()}", style = MaterialTheme.typography.labelMedium)
-                            Text(item.originalBody ?: item.quote.orEmpty(), style = MaterialTheme.typography.bodyLarge)
+                            Text("${item.dateLabel} — ${item.placeLabel}", style = MaterialTheme.typography.labelMedium)
+                            Text(item.originalBody.ifBlank { item.quote }, style = MaterialTheme.typography.bodyLarge)
                         }
                     }
 
@@ -138,7 +128,10 @@ internal fun RewindMemoryInspectSheet(
 
                     is AudioNoteRewindPanelUiState -> {
                         Text(
-                            panel.transcriptionText ?: stringResource(Res.string.rewind_inspect_voice_memo),
+                            when (val transcript = panel.transcript) {
+                                is Transcript.Available -> transcript.text
+                                Transcript.Pending -> stringResource(Res.string.rewind_inspect_voice_memo)
+                            },
                             style = MaterialTheme.typography.bodyLarge,
                         )
                     }
@@ -159,35 +152,66 @@ internal fun RewindMemoryInspectSheet(
                     is TopListRewindPanelUiState -> {
                         panel.items.forEach { item ->
                             Text(
-                                listOfNotNull(item.label, item.subtitle, item.detail).joinToString(" — "),
+                                listOf(item.label, item.supportingLabel, item.detail).filter { it.isNotBlank() }.joinToString(" — "),
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }
                     }
-
-                    else -> {}
                 }
             }
-            if (sourceId != null) {
-                Spacer(Modifier.height(16.dp))
-                HorizontalDivider()
-                Row(
-                    horizontalArrangement = Arrangement.End,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            Spacer(Modifier.height(16.dp))
+            HorizontalDivider()
+            Row(
+                horizontalArrangement = Arrangement.End,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            ) {
+                TextButton(
+                    onClick = {
+                        onHideSource(panel.sourceId)
+                        onDismiss()
+                    },
                 ) {
-                    TextButton(
-                        onClick = {
-                            onHideSource(sourceId)
-                            onDismiss()
-                        },
-                    ) {
-                        Text(
-                            text = stringResource(Res.string.rewind_hide_from_story),
-                            color = Color(0xFFA85F4E),
-                        )
-                    }
+                    Text(
+                        text = stringResource(Res.string.rewind_hide_from_story),
+                        color = Color(0xFFA85F4E),
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun InspectablePhotoContent(
+    imageUri: String,
+    caption: String,
+    zoom: Float,
+    onZoomChange: (Float) -> Unit,
+) {
+    Box(modifier = Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(8.dp))) {
+        AsyncImage(
+            model = imageUri,
+            contentDescription = caption,
+            contentScale = ContentScale.Fit,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(260.dp)
+                    .graphicsLayer(scaleX = zoom, scaleY = zoom),
+        )
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(stringResource(Res.string.rewind_zoom_label), style = MaterialTheme.typography.labelMedium)
+        Slider(
+            state = rememberControlledSliderState(value = zoom, valueRange = 1f..2.5f),
+            onValueChange = onZoomChange,
+            modifier = Modifier.weight(1f),
+        )
+    }
+    if (caption.isNotBlank()) {
+        Text(caption, style = MaterialTheme.typography.bodyLarge)
     }
 }

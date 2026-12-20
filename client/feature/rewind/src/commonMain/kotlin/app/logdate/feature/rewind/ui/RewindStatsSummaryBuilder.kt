@@ -13,7 +13,7 @@ internal fun buildRewindStatsSummary(
     val visibleContent = rewind.content.filter { it.sourceId !in rewind.hiddenSourceIds }
     val textCount = visibleContent.count { it is RewindContent.TextNote }
     val photoCount = visibleContent.count { it is RewindContent.Image || it is RewindContent.Video }
-    val peopleCount = rewind.metadata?.peopleHighlighted?.size ?: 0
+    val peopleCount = rewind.metadata.peopleHighlighted.size
     val photoUris =
         visibleContent
             .flatMap { item ->
@@ -34,9 +34,8 @@ internal fun buildRewindStatsSummary(
 
     val highlights =
         buildList {
-            rewind.metadata
-                ?.detectedActivities
-                ?.firstOrNull()
+            rewind.metadata.detectedActivities
+                .firstOrNull()
                 ?.name
                 ?.let { activity ->
                     add(
@@ -46,11 +45,12 @@ internal fun buildRewindStatsSummary(
                         ),
                     )
                 }
-            rewind.metadata?.locationSummary?.primaryLocation?.let { location ->
+            val primaryLocation = rewind.metadata.locationSummary.primaryLocation
+            if (primaryLocation.isNotBlank()) {
                 add(
                     RewindStatsSummary.Highlight(
                         heading = request.locationHeadingLabel,
-                        value = location,
+                        value = primaryLocation,
                     ),
                 )
             }

@@ -75,7 +75,7 @@ class RewindScenePresentationE2ETest {
                                 "## A quiet walk\n\nRoom to **remember** the afternoon.",
                                 "Tuesday".toUiText(),
                             ),
-                            SubtitledRewindPanelUiState("Next moment", "Wednesday".toUiText(), null),
+                            SubtitledRewindPanelUiState("Next moment", "Wednesday".toUiText()),
                         ),
                     onExit = { exits++ },
                     externalPause = true,

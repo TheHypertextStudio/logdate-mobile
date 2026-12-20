@@ -32,6 +32,7 @@ import app.logdate.feature.rewind.ui.ImageRewindPanelUiState
 import app.logdate.feature.rewind.ui.LocationMapRewindPanelUiState
 import app.logdate.feature.rewind.ui.MediaGroupRewindPanelUiState
 import app.logdate.feature.rewind.ui.NarrativeContextRewindPanelUiState
+import app.logdate.feature.rewind.ui.PanelBackdrop
 import app.logdate.feature.rewind.ui.PeriodBreakdownRewindPanelUiState
 import app.logdate.feature.rewind.ui.ReflectionPromptRewindPanelUiState
 import app.logdate.feature.rewind.ui.RewindPanelUiState
@@ -75,7 +76,7 @@ import kotlin.uuid.Uuid
 fun RewindStoryContent(
     panel: RewindPanelUiState,
     modifier: Modifier = Modifier,
-    audioPlaybackState: AudioPanelPlaybackUiState = AudioPanelPlaybackUiState(),
+    audioPlaybackState: AudioPanelPlaybackUiState = AudioPanelPlaybackUiState.Idle,
     onToggleAudioPlayback: (Uuid, String) -> Unit = { _, _ -> },
 ) {
     ContentSwap(targetState = panel, contentKey = { it::class }) { shown ->
@@ -83,8 +84,7 @@ fun RewindStoryContent(
             is BasicTextRewindPanelUiState -> {
                 BasicTextPanel(
                     text = shown.text,
-                    backgroundColor = shown.background.color?.let { Color(it) } ?: MaterialTheme.colorScheme.primary,
-                    backgroundImageUri = shown.background.uri,
+                    backdrop = shown.backdrop,
                     modifier = modifier,
                 )
             }
@@ -93,7 +93,7 @@ fun RewindStoryContent(
                 SubtitledPanel(
                     title = shown.title,
                     subtitle = shown.subtitle.asString(),
-                    backgroundImageUri = shown.backgroundUri,
+                    backdrop = shown.backdrop,
                     weatherChip = shown.weatherChip,
                     modifier = modifier,
                 )
@@ -105,18 +105,26 @@ fun RewindStoryContent(
                     statistic = shown.statistic,
                     units = shown.units.asString(),
                     description = shown.description.asString(),
-                    backgroundColor = shown.background.color?.let { Color(it) } ?: MaterialTheme.colorScheme.primary,
-                    backgroundImageUri = shown.background.uri,
+                    backdrop = shown.backdrop,
                     modifier = modifier,
                 )
             }
 
             is TextNoteRewindPanelUiState -> {
+                val backgroundColor =
+                    when (val bg = shown.backdrop) {
+                        is PanelBackdrop.SolidColor -> Color(bg.argb)
+
+                        PanelBackdrop.ThemeDefault,
+                        is PanelBackdrop.Photo,
+                        -> Color(0xFF1A1A1A)
+                    }
+                val backgroundImageUri = (shown.backdrop as? PanelBackdrop.Photo)?.uri
                 TextNotePanel(
                     content = shown.content,
                     dateFormatted = shown.dateFormatted.asString(),
-                    backgroundColor = shown.background.color?.let { Color(it) } ?: Color(0xFF1A1A1A),
-                    backgroundImageUri = shown.background.uri,
+                    backgroundColor = backgroundColor,
+                    backgroundImageUri = backgroundImageUri,
                     modifier = modifier,
                     memoryId = shown.sourceId.toString(),
                 )
@@ -136,7 +144,7 @@ fun RewindStoryContent(
             is NarrativeContextRewindPanelUiState -> {
                 NarrativeContextPanel(
                     contextText = shown.contextText,
-                    backgroundImageUri = shown.backgroundImageUri,
+                    backdrop = shown.backdrop,
                     modifier = modifier,
                     dateRangeLabel = shown.dateRangeLabel,
                     excerpts = shown.excerpts,
@@ -191,7 +199,7 @@ fun RewindStoryContent(
                     invitation = shown.invitation,
                     accentSeed = shown.accentSeed,
                     modifier = modifier,
-                    existingResponse = shown.existingResponse?.takeIf { shown.repliesAllowed },
+                    replyState = shown.replyState,
                 )
             }
 
@@ -206,16 +214,18 @@ fun RewindStoryContent(
             }
 
             is AudioNoteRewindPanelUiState -> {
+                val activePlayback = audioPlaybackState as? AudioPanelPlaybackUiState.Playing
+                val isPlaying = activePlayback?.sourceId == shown.sourceId
                 AudioNotePanel(
                     sourceId = shown.sourceId,
                     uri = shown.uri,
                     durationMs = shown.durationMs,
-                    transcriptionText = shown.transcriptionText,
+                    transcript = shown.transcript,
                     dateFormatted = shown.dateFormatted.asString(),
                     recordedAt = shown.timestamp,
                     cachedAmplitudes = shown.cachedAmplitudes,
-                    isPlaying = audioPlaybackState.playingSourceId == shown.sourceId,
-                    playbackProgress = if (audioPlaybackState.playingSourceId == shown.sourceId) audioPlaybackState.progress else 0f,
+                    isPlaying = isPlaying,
+                    playbackProgress = if (isPlaying) activePlayback.progress else 0f,
                     onTogglePlayback = onToggleAudioPlayback,
                     modifier = modifier,
                 )
@@ -251,37 +261,49 @@ fun RewindStoryContent(
  * - **Padding**: Generous margins for comfortable reading
  *
  * @param text The main text content to display
- * @param backgroundColor Solid background color (used when no image provided)
- * @param backgroundImageUri Optional background image URI
+ * @param backdrop Panel background styling (theme default, solid color, or photo)
  * @param modifier Modifier for customizing the panel container
  */
 @Composable
 private fun BasicTextPanel(
     text: String,
-    backgroundColor: Color,
-    backgroundImageUri: String?,
+    backdrop: PanelBackdrop,
     modifier: Modifier = Modifier,
 ) {
+    val isPhoto = backdrop is PanelBackdrop.Photo
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
         // Background
-        ContentSwap(targetState = backgroundImageUri, modifier = Modifier.fillMaxSize(), contentKey = { it != null }) { imageUri ->
-            if (imageUri != null) {
-                AsyncImage(
-                    model = imageUri,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                )
-            } else {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .background(backgroundColor),
-                )
+        ContentSwap(targetState = backdrop, modifier = Modifier.fillMaxSize(), contentKey = { it is PanelBackdrop.Photo }) { current ->
+            when (current) {
+                is PanelBackdrop.Photo -> {
+                    AsyncImage(
+                        model = current.uri,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                    )
+                }
+
+                is PanelBackdrop.SolidColor -> {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .background(Color(current.argb)),
+                    )
+                }
+
+                PanelBackdrop.ThemeDefault -> {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.primary),
+                    )
+                }
             }
         }
 
@@ -296,9 +318,7 @@ private fun BasicTextPanel(
                 Modifier
                     .padding(24.dp)
                     .background(
-                        if (backgroundImageUri !=
-                            null
-                        ) {
+                        if (isPhoto) {
                             Color.Black.copy(alpha = 0.6f)
                         } else {
                             Color.Transparent
@@ -325,36 +345,50 @@ private fun BasicTextPanel(
  *
  * @param title Primary headline text
  * @param subtitle Supporting descriptive text
- * @param backgroundImageUri Optional background image URI
+ * @param backdrop Panel background styling (theme default, solid color, or photo)
  * @param modifier Modifier for customizing the panel container
  */
 @Composable
 private fun SubtitledPanel(
     title: String,
     subtitle: String,
-    backgroundImageUri: String?,
+    backdrop: PanelBackdrop,
     weatherChip: WeatherChipUiState?,
     modifier: Modifier = Modifier,
 ) {
+    val isPhoto = backdrop is PanelBackdrop.Photo
     Box(
         modifier = modifier.fillMaxSize(),
     ) {
         // Background
-        ContentSwap(targetState = backgroundImageUri, modifier = Modifier.fillMaxSize(), contentKey = { it != null }) { imageUri ->
-            if (imageUri != null) {
-                AsyncImage(
-                    model = imageUri,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                )
-            } else {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                )
+        ContentSwap(targetState = backdrop, modifier = Modifier.fillMaxSize(), contentKey = { it is PanelBackdrop.Photo }) { current ->
+            when (current) {
+                is PanelBackdrop.Photo -> {
+                    AsyncImage(
+                        model = current.uri,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                    )
+                }
+
+                is PanelBackdrop.SolidColor -> {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .background(Color(current.argb)),
+                    )
+                }
+
+                PanelBackdrop.ThemeDefault -> {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.primaryContainer),
+                    )
+                }
             }
         }
 
@@ -366,7 +400,7 @@ private fun SubtitledPanel(
                 Modifier
                     .align(Alignment.Center)
                     .padding(24.dp)
-                    .background(if (backgroundImageUri != null) Color.Black.copy(alpha = 0.6f) else Color.Transparent)
+                    .background(if (isPhoto) Color.Black.copy(alpha = 0.6f) else Color.Transparent)
                     .padding(16.dp),
         ) {
             Text(
@@ -421,8 +455,7 @@ private fun SubtitledPanel(
  * @param statistic The numerical value to display prominently
  * @param units Units or label for the statistic (e.g., "steps", "miles", "photos")
  * @param description Additional context or interpretation of the statistic
- * @param backgroundColor Solid background color (used when no image provided)
- * @param backgroundImageUri Optional background image URI
+ * @param backdrop Panel background styling (theme default, solid color, or photo)
  * @param modifier Modifier for customizing the panel container
  */
 @Composable
@@ -431,30 +464,43 @@ private fun StatisticPanel(
     statistic: String,
     units: String,
     description: String,
-    backgroundColor: Color,
-    backgroundImageUri: String?,
+    backdrop: PanelBackdrop,
     modifier: Modifier = Modifier,
 ) {
+    val isPhoto = backdrop is PanelBackdrop.Photo
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
         // Background
-        ContentSwap(targetState = backgroundImageUri, modifier = Modifier.fillMaxSize(), contentKey = { it != null }) { imageUri ->
-            if (imageUri != null) {
-                AsyncImage(
-                    model = imageUri,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                )
-            } else {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .background(backgroundColor),
-                )
+        ContentSwap(targetState = backdrop, modifier = Modifier.fillMaxSize(), contentKey = { it is PanelBackdrop.Photo }) { current ->
+            when (current) {
+                is PanelBackdrop.Photo -> {
+                    AsyncImage(
+                        model = current.uri,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                    )
+                }
+
+                is PanelBackdrop.SolidColor -> {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .background(Color(current.argb)),
+                    )
+                }
+
+                PanelBackdrop.ThemeDefault -> {
+                    Box(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .background(MaterialTheme.colorScheme.primary),
+                    )
+                }
             }
         }
 
@@ -466,9 +512,7 @@ private fun StatisticPanel(
                 Modifier
                     .padding(24.dp)
                     .background(
-                        if (backgroundImageUri !=
-                            null
-                        ) {
+                        if (isPhoto) {
                             Color.Black.copy(alpha = 0.6f)
                         } else {
                             Color.Transparent

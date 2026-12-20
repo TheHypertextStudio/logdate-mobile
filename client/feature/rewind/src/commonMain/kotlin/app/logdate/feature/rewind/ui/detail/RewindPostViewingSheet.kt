@@ -51,6 +51,15 @@ import org.jetbrains.compose.resources.stringResource
  *   swipe/scrim. The host should dismiss the sheet and exit the rewind.
  * @param modifier Modifier for the sheet container
  */
+sealed interface ClosingNoteEditor {
+    data object Disabled : ClosingNoteEditor
+
+    data class Enabled(
+        val initialNote: String,
+        val onSave: (String) -> Unit,
+    ) : ClosingNoteEditor
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RewindPostViewingSheet(
@@ -58,10 +67,10 @@ fun RewindPostViewingSheet(
     onWatchAgain: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    initialClosingNote: String = "",
-    onSaveClosingNote: ((String) -> Unit)? = null,
+    closingNote: ClosingNoteEditor = ClosingNoteEditor.Disabled,
 ) {
-    var noteDraft by rememberSaveable(initialClosingNote) { mutableStateOf(initialClosingNote) }
+    val initialNote = (closingNote as? ClosingNoteEditor.Enabled)?.initialNote.orEmpty()
+    var noteDraft by rememberSaveable(initialNote) { mutableStateOf(initialNote) }
     val sheetState =
         rememberBottomSheetState(
             initialValue = SheetValue.Hidden,
@@ -86,7 +95,7 @@ fun RewindPostViewingSheet(
                 text = stringResource(Res.string.post_viewing_title),
                 style = MaterialTheme.typography.titleLarge,
             )
-            if (onSaveClosingNote != null) {
+            if (closingNote is ClosingNoteEditor.Enabled) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -99,7 +108,7 @@ fun RewindPostViewingSheet(
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = { onSaveClosingNote(noteDraft) }) {
+                    TextButton(onClick = { closingNote.onSave(noteDraft) }) {
                         Text(stringResource(Res.string.rewind_closing_note_save))
                     }
                 }

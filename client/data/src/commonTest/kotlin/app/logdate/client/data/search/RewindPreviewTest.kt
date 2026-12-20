@@ -44,7 +44,7 @@ class RewindPreviewTest {
 
     @Test
     fun `a rewind without metadata previews with nothing to add`() {
-        val preview = rewind(null).toSearchPreview()
+        val preview = rewind(RewindMetadata.EMPTY).toSearchPreview()
 
         assertEquals(SearchResultPreview.Rewind(highlights = emptyList(), people = emptyList(), place = null), preview)
         assertNull(preview.place)
@@ -69,7 +69,7 @@ class RewindPreviewTest {
 
     private fun metadata(
         people: List<String> = emptyList(),
-        location: LocationSummary? = null,
+        location: LocationSummary = LocationSummary.EMPTY,
         quotes: List<HighlightedQuote> = emptyList(),
         milestones: List<String> = emptyList(),
     ) = RewindMetadata(
@@ -80,7 +80,7 @@ class RewindPreviewTest {
         highlightedQuotes = quotes,
     )
 
-    private fun rewind(metadata: RewindMetadata?) =
+    private fun rewind(metadata: RewindMetadata) =
         Rewind(
             uid = Uuid.random(),
             startDate = start,

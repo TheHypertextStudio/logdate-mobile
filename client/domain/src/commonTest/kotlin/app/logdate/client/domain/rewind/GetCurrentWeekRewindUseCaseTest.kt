@@ -1,6 +1,7 @@
 package app.logdate.client.domain.rewind
 
 import app.logdate.shared.model.Rewind
+import app.logdate.shared.model.RewindViewHistory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -118,7 +119,16 @@ class GetCurrentWeekRewindUseCaseTest {
 
             assertEquals(listOf(RewindParams(start, now)), calls)
             assertEquals(liveNow, assertIs<RewindQueryResult.Success>(results.last()).rewind.endDate)
-            saved.value = saved.value.map { it.copy(viewCount = 1) }
+            saved.value =
+                saved.value.map {
+                    it.copy(
+                        viewHistory =
+                            RewindViewHistory.Viewed(
+                                firstViewedAt = now,
+                                viewCount = 1,
+                            ),
+                    )
+                }
             assertEquals(1, calls.size)
             assertEquals(1, assertIs<RewindQueryResult.Success>(results.last()).rewind.viewCount)
         }

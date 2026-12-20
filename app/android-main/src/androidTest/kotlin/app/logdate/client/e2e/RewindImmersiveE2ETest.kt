@@ -40,6 +40,7 @@ import androidx.test.uiautomator.UiDevice
 import app.logdate.client.text.toUiText
 import app.logdate.feature.core.main.HomeRoute
 import app.logdate.feature.rewind.navigation.RewindDetailRoute
+import app.logdate.feature.rewind.ui.PanelBackdrop
 import app.logdate.feature.rewind.ui.RewindDetailUiState
 import app.logdate.feature.rewind.ui.SubtitledRewindPanelUiState
 import app.logdate.feature.rewind.ui.detail.RewindDetailScreenContent
@@ -202,9 +203,21 @@ class RewindImmersiveE2ETest {
                                         uiState =
                                             RewindDetailUiState.Success(
                                                 listOf(
-                                                    SubtitledRewindPanelUiState("First moment", "Monday".toUiText(), photo),
-                                                    SubtitledRewindPanelUiState("Second moment", "Tuesday".toUiText(), photo),
-                                                    SubtitledRewindPanelUiState("Third moment", "Wednesday".toUiText(), photo),
+                                                    SubtitledRewindPanelUiState(
+                                                        "First moment",
+                                                        "Monday".toUiText(),
+                                                        PanelBackdrop.Photo(photo),
+                                                    ),
+                                                    SubtitledRewindPanelUiState(
+                                                        "Second moment",
+                                                        "Tuesday".toUiText(),
+                                                        PanelBackdrop.Photo(photo),
+                                                    ),
+                                                    SubtitledRewindPanelUiState(
+                                                        "Third moment",
+                                                        "Wednesday".toUiText(),
+                                                        PanelBackdrop.Photo(photo),
+                                                    ),
                                                 ),
                                             ),
                                         onExitRewind = { backStack.removeLastOrNull() },

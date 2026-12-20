@@ -4,7 +4,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class RewindStatsSummaryTest {
@@ -20,9 +19,9 @@ class RewindStatsSummaryTest {
                 )
 
             assertFalse(summary.annualEdition)
-            assertNull(summary.closingNote)
+            assertEquals("", summary.closingNote)
             assertTrue(summary.photoUris.isEmpty())
-            assertNull(NoOpRewindStatsSummaryRenderer.render(summary))
+            assertEquals(SummaryRenderResult.Unsupported, NoOpRewindStatsSummaryRenderer.render(summary))
 
             val annual = summary.copy(annualEdition = true, closingNote = "Moved across town.")
             assertTrue(annual.annualEdition)

@@ -34,10 +34,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.client.domain.rewind.RewindParams
 import app.logdate.client.domain.rewind.rewindPeriodLastInstant
 import app.logdate.feature.rewind.ui.AudioPanelPlaybackUiState
-import app.logdate.feature.rewind.ui.ReflectionPromptRewindPanelUiState
+import app.logdate.feature.rewind.ui.InspectableRewindPanel
 import app.logdate.feature.rewind.ui.RewindDetailUiState
 import app.logdate.feature.rewind.ui.RewindDetailViewModel
 import app.logdate.feature.rewind.ui.RewindPanelUiState
+import app.logdate.feature.rewind.ui.UndoHideState
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -121,11 +122,15 @@ fun RewindDetailScreen(
     val deletePromptVisible by viewModel.deletePromptVisible.collectAsStateWithLifecycle()
     val isFirstView by viewModel.isFirstView.collectAsStateWithLifecycle()
     val audioPlaybackState by viewModel.audioPlaybackState.collectAsStateWithLifecycle()
-    val lastHiddenSourceId by viewModel.lastHiddenSourceId.collectAsStateWithLifecycle()
+    val undoHideState by viewModel.undoHideState.collectAsStateWithLifecycle()
 
     val onSharePanel: (RewindPanelUiState) -> Unit = { panel ->
         coroutineScope.launch {
-            val shareContent = panel.toShareContent() ?: return@launch
+            val shareContent =
+                when (val result = panel.toShareContent()) {
+                    PanelShareResult.NotShareable -> return@launch
+                    is PanelShareResult.Ready -> result.content
+                }
             val request =
                 RewindShareRequest(
                     text = getString(Res.string.share_rewind_panel_text_template, shareContent.text),
@@ -137,7 +142,7 @@ fun RewindDetailScreen(
         }
     }
 
-    val onShareRewindStats: (() -> Unit)? =
+    val shareRewindStats: (() -> Unit)? =
         currentRewind?.let { rewind ->
             {
                 coroutineScope.launch {
@@ -163,6 +168,18 @@ fun RewindDetailScreen(
             }
         }
 
+    val enabledActions =
+        buildSet {
+            add(RewindStoryActionKind.CHAPTERS)
+            add(RewindStoryActionKind.INSPECT_MEMORY)
+            add(RewindStoryActionKind.REPLY_TO_PROMPT)
+            if (shareRewindStats != null) {
+                add(RewindStoryActionKind.SHARE_STATS)
+            }
+            add(RewindStoryActionKind.SHARE_PANEL)
+            add(RewindStoryActionKind.DELETE_REWIND)
+        }
+
     RewindDetailScreenContent(
         uiState = uiState,
         onExitRewind = onExitRewind,
@@ -171,18 +188,33 @@ fun RewindDetailScreen(
         onFirstViewConsumed = viewModel::onFirstViewConsumed,
         externalPause = replySheetState is ReflectionReplySheetState.Open || deletePromptVisible,
         accentColor = currentRewind?.accentColor() ?: Color.White,
-        onSharePanel = onSharePanel,
-        onShareRewindStats = onShareRewindStats,
-        onReplyToPrompt = viewModel::onReplyRequested,
-        onDeleteRewind = viewModel::onDeleteRequested,
+        enabledActions = enabledActions,
+        onStoryEvent = { event ->
+            when (event) {
+                is RewindStoryEvent.SharePanel -> onSharePanel(event.panel)
+
+                RewindStoryEvent.ShareStats -> shareRewindStats?.invoke()
+
+                is RewindStoryEvent.ReplyToPrompt -> viewModel.onReplyRequested(event.panel)
+
+                RewindStoryEvent.DeleteRewind -> viewModel.onDeleteRequested()
+
+                RewindStoryEvent.OpenChapters,
+                is RewindStoryEvent.InspectPanel,
+                -> Unit
+            }
+        },
         audioPlaybackState = audioPlaybackState,
         onToggleAudioPlayback = viewModel::toggleAudioPlayback,
         onRetry = viewModel::retry,
-        onHideSource = viewModel::hideContent,
-        undoHideVisible = lastHiddenSourceId != null,
-        onUndoHide = viewModel::undoLastHide,
-        initialClosingNote = currentRewind?.closingNote.orEmpty(),
-        onSaveClosingNote = viewModel::saveClosingNote,
+        curation =
+            RewindCurationControls.Enabled(
+                onHideSource = viewModel::hideContent,
+                undoState = undoHideState,
+                onUndoHide = viewModel::undoLastHide,
+                initialClosingNote = currentRewind?.closingNote.orEmpty(),
+                onSaveClosingNote = viewModel::saveClosingNote,
+            ),
     )
 
     val openSheet = replySheetState as? ReflectionReplySheetState.Open
@@ -232,42 +264,64 @@ fun RewindDetailScreen(
  * @param externalPause Pauses the story when chrome outside this composable (reply
  *   sheet, delete dialog) is visible
  * @param accentColor Foreground tint applied to the story chrome
- * @param onSharePanel Invoked when the user shares an individual panel; null hides
- *   the share affordance
- * @param onShareRewindStats Invoked when the user shares the overall rewind summary
- * @param onReplyToPrompt Invoked when the user replies to a reflection prompt panel
- * @param onDeleteRewind Invoked when the user confirms deletion from the chrome
+ * @param enabledActions Set of story chrome actions enabled for this screen
+ * @param onStoryEvent Handler for story actions (share, reply, delete) that escape this composable
  * @param onRetry Reads the Rewind again after it failed or took too long to load
+ * @param curation Hide/undo/closing-note curation controls, or [RewindCurationControls.Disabled]
  */
+sealed interface RewindOverlay {
+    data object None : RewindOverlay
+
+    data object Chapters : RewindOverlay
+
+    data class Inspect(
+        val panel: InspectableRewindPanel,
+    ) : RewindOverlay
+
+    data object PostViewing : RewindOverlay
+}
+
+sealed interface RewindCurationControls {
+    data object Disabled : RewindCurationControls
+
+    data class Enabled(
+        val onHideSource: (Uuid) -> Unit,
+        val undoState: UndoHideState = UndoHideState.Hidden,
+        val onUndoHide: () -> Unit = {},
+        val initialClosingNote: String = "",
+        val onSaveClosingNote: (String) -> Unit = {},
+    ) : RewindCurationControls
+}
+
 @Composable
 fun RewindDetailScreenContent(
     uiState: RewindDetailUiState,
     onExitRewind: () -> Unit,
     modifier: Modifier = Modifier,
     isFirstView: Boolean = false,
-    onFirstViewConsumed: (() -> Unit)? = null,
+    onFirstViewConsumed: () -> Unit = {},
     externalPause: Boolean = false,
     accentColor: Color = Color.White,
-    onSharePanel: ((panel: RewindPanelUiState) -> Unit)? = null,
-    onShareRewindStats: (() -> Unit)? = null,
-    onReplyToPrompt: ((panel: ReflectionPromptRewindPanelUiState) -> Unit)? = null,
-    onDeleteRewind: (() -> Unit)? = null,
-    audioPlaybackState: AudioPanelPlaybackUiState = AudioPanelPlaybackUiState(),
+    enabledActions: Set<RewindStoryActionKind> = emptySet(),
+    onStoryEvent: (RewindStoryEvent) -> Unit = {},
+    audioPlaybackState: AudioPanelPlaybackUiState = AudioPanelPlaybackUiState.Idle,
     onToggleAudioPlayback: (Uuid, String) -> Unit = { _, _ -> },
     onRetry: () -> Unit = {},
-    onHideSource: ((Uuid) -> Unit)? = null,
-    undoHideVisible: Boolean = false,
-    onUndoHide: (() -> Unit)? = null,
-    initialClosingNote: String = "",
-    onSaveClosingNote: ((String) -> Unit)? = null,
+    curation: RewindCurationControls = RewindCurationControls.Disabled,
 ) {
-    var showPostViewingSheet by rememberSaveable { mutableStateOf(false) }
+    var overlay by remember { mutableStateOf<RewindOverlay>(RewindOverlay.None) }
     var restartKey by rememberSaveable { mutableStateOf(0) }
-    var chaptersOpen by rememberSaveable { mutableStateOf(false) }
-    var inspectedPanel by remember { mutableStateOf<RewindPanelUiState?>(null) }
     var currentIndex by rememberSaveable { mutableIntStateOf(0) }
-    var jumpTargetIndex by remember { mutableStateOf<Int?>(null) }
+    var jumpRequest by remember { mutableStateOf<PanelJumpRequest>(PanelJumpRequest.None) }
     var jumpNonce by remember { mutableIntStateOf(0) }
+    val storyActions =
+        buildSet {
+            addAll(enabledActions)
+            add(RewindStoryActionKind.CHAPTERS)
+            if (curation is RewindCurationControls.Enabled) {
+                add(RewindStoryActionKind.INSPECT_MEMORY)
+            }
+        }
 
     ContentSwap(targetState = uiState, contentKey = { it::class }) { currentState ->
         when (currentState) {
@@ -284,18 +338,33 @@ fun RewindDetailScreenContent(
                         isFirstView = isFirstView,
                         onFirstViewConsumed = onFirstViewConsumed,
                         restartKey = restartKey,
-                        externalPause = externalPause || showPostViewingSheet || chaptersOpen || inspectedPanel != null,
+                        externalPause = externalPause || overlay != RewindOverlay.None,
                         accentColor = accentColor,
-                        requestedPanelIndex = jumpTargetIndex,
-                        requestedPanelNonce = jumpNonce,
+                        jumpRequest = jumpRequest,
                         onCurrentIndexChange = { currentIndex = it },
-                        onOpenChapters = { chaptersOpen = true },
-                        onInspectPanel = if (onHideSource != null) { panel -> inspectedPanel = panel } else null,
-                        onComplete = { showPostViewingSheet = true },
-                        onSharePanel = onSharePanel,
-                        onShareRewindStats = onShareRewindStats,
-                        onReplyToPrompt = onReplyToPrompt,
-                        onDeleteRewind = onDeleteRewind,
+                        onComplete = { overlay = RewindOverlay.PostViewing },
+                        enabledActions = storyActions,
+                        onStoryEvent = { event ->
+                            when (event) {
+                                RewindStoryEvent.OpenChapters -> {
+                                    overlay = RewindOverlay.Chapters
+                                }
+
+                                is RewindStoryEvent.InspectPanel -> {
+                                    if (curation is RewindCurationControls.Enabled) {
+                                        overlay = RewindOverlay.Inspect(event.panel)
+                                    }
+                                }
+
+                                RewindStoryEvent.DeleteRewind,
+                                is RewindStoryEvent.ReplyToPrompt,
+                                is RewindStoryEvent.SharePanel,
+                                RewindStoryEvent.ShareStats,
+                                -> {
+                                    onStoryEvent(event)
+                                }
+                            }
+                        },
                         content = { panel ->
                             RewindStoryContent(
                                 panel = panel,
@@ -304,19 +373,19 @@ fun RewindDetailScreenContent(
                             )
                         },
                     )
-                    if (chaptersOpen) {
+                    if (overlay == RewindOverlay.Chapters) {
                         RewindChaptersOverlay(
                             panels = currentState.panels,
                             currentIndex = currentIndex,
                             onSelectPanel = { target ->
-                                jumpTargetIndex = target
                                 jumpNonce++
-                                chaptersOpen = false
+                                jumpRequest = PanelJumpRequest.To(index = target, nonce = jumpNonce)
+                                overlay = RewindOverlay.None
                             },
-                            onDismiss = { chaptersOpen = false },
+                            onDismiss = { overlay = RewindOverlay.None },
                         )
                     }
-                    if (undoHideVisible && onUndoHide != null) {
+                    if (curation is RewindCurationControls.Enabled && curation.undoState is UndoHideState.Available) {
                         Surface(
                             shape = RoundedCornerShape(999.dp),
                             color = Color(0xFF2B1A24),
@@ -332,7 +401,7 @@ fun RewindDetailScreenContent(
                                     text = stringResource(Res.string.rewind_hidden_snackbar),
                                     color = Color(0xFFFFF3E6),
                                 )
-                                TextButton(onClick = onUndoHide) {
+                                TextButton(onClick = curation.onUndoHide) {
                                     Text(
                                         text = stringResource(Res.string.rewind_undo),
                                         color = Color(0xFFF1C4A3),
@@ -342,12 +411,12 @@ fun RewindDetailScreenContent(
                         }
                     }
                 }
-                val activeInspect = inspectedPanel
-                if (activeInspect != null && onHideSource != null) {
+                val activeOverlay = overlay
+                if (activeOverlay is RewindOverlay.Inspect && curation is RewindCurationControls.Enabled) {
                     RewindMemoryInspectSheet(
-                        panel = activeInspect,
-                        onHideSource = onHideSource,
-                        onDismiss = { inspectedPanel = null },
+                        panel = activeOverlay.panel,
+                        onHideSource = curation.onHideSource,
+                        onDismiss = { overlay = RewindOverlay.None },
                     )
                 }
             }
@@ -365,28 +434,43 @@ fun RewindDetailScreenContent(
                     onExit = onExitRewind,
                     modifier = modifier.fillMaxSize(),
                     // Only a failed or slow load can succeed on a second read.
-                    onRetry = onRetry.takeIf { currentState == RewindDetailUiState.Error.LoadingFailed },
+                    canRetry = currentState == RewindDetailUiState.Error.LoadingFailed,
+                    onRetry = onRetry,
                 )
             }
         }
     }
 
-    if (showPostViewingSheet) {
+    if (overlay == RewindOverlay.PostViewing) {
+        val closingNoteEditor =
+            when (curation) {
+                RewindCurationControls.Disabled -> {
+                    ClosingNoteEditor.Disabled
+                }
+
+                is RewindCurationControls.Enabled -> {
+                    ClosingNoteEditor.Enabled(
+                        initialNote = curation.initialClosingNote,
+                        onSave = curation.onSaveClosingNote,
+                    )
+                }
+            }
         RewindPostViewingSheet(
             onShare = {
-                showPostViewingSheet = false
-                onShareRewindStats?.invoke()
+                overlay = RewindOverlay.None
+                if (RewindStoryActionKind.SHARE_STATS in enabledActions) {
+                    onStoryEvent(RewindStoryEvent.ShareStats)
+                }
             },
             onWatchAgain = {
-                showPostViewingSheet = false
+                overlay = RewindOverlay.None
                 restartKey++
             },
             onDismiss = {
-                showPostViewingSheet = false
+                overlay = RewindOverlay.None
                 onExitRewind()
             },
-            initialClosingNote = initialClosingNote,
-            onSaveClosingNote = onSaveClosingNote,
+            closingNote = closingNoteEditor,
         )
     }
 }
@@ -432,7 +516,8 @@ fun RewindErrorScreen(
     message: String,
     onExit: () -> Unit,
     modifier: Modifier = Modifier,
-    onRetry: (() -> Unit)? = null,
+    canRetry: Boolean = false,
+    onRetry: () -> Unit = {},
 ) {
     RewindMemoryStage(modifier) { availableHeight ->
         Column(
@@ -453,8 +538,8 @@ fun RewindErrorScreen(
                 TextButton(onClick = onExit) {
                     Text(stringResource(Res.string.rewind_detail_close), color = Color.White)
                 }
-                Presence(value = onRetry, axis = PresenceAxis.Horizontal) { retry ->
-                    FilledTonalButton(onClick = retry) { Text(stringResource(UiRes.string.common_try_again)) }
+                Presence(visible = canRetry, axis = PresenceAxis.Horizontal) {
+                    FilledTonalButton(onClick = onRetry) { Text(stringResource(UiRes.string.common_try_again)) }
                 }
             }
         }

@@ -20,8 +20,10 @@ import app.logdate.shared.model.Rewind
 import app.logdate.shared.model.RewindContent
 import app.logdate.shared.model.RewindMetadata
 import app.logdate.shared.model.RewindSocialPreset
-import app.logdate.shared.model.TopListItem
+import app.logdate.shared.model.TopListEntry
+import app.logdate.shared.model.TopListEntrySource
 import app.logdate.shared.model.TopListKind
+import app.logdate.shared.model.Transcript
 import app.logdate.shared.model.WeatherContext
 import app.logdate.shared.model.WeekStatsSnapshot
 import io.github.aakira.napier.Napier
@@ -40,7 +42,11 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 import app.logdate.client.database.dao.rewind.RewindContent as StoredRewindContent
 
-internal val rewindContentJson = Json { ignoreUnknownKeys = true }
+internal val rewindContentJson =
+    Json {
+        ignoreUnknownKeys = true
+        coerceInputValues = true
+    }
 
 private const val NARRATIVE_PREFIX = "LD_NARRATIVE:"
 private const val TRANSITION_PREFIX = "LD_TRANSITION:"
@@ -107,8 +113,8 @@ private fun RewindTextContentEntity.decodeNarrative(json: String): RewindContent
         timestamp = timestamp,
         sourceId = sourceId,
         contextText = payload.contextText,
-        backgroundImage = payload.backgroundImage,
-        dateRangeLabel = payload.dateRangeLabel,
+        backgroundImage = payload.backgroundImage.orEmpty(),
+        dateRangeLabel = payload.dateRangeLabel.orEmpty(),
         excerpts = payload.excerpts,
         tally = payload.tally,
     )
@@ -155,14 +161,47 @@ private fun RewindTextContentEntity.decodeTopList(json: String): RewindContent {
         kind = payload.kind,
         items =
             payload.items.map { item ->
-                TopListItem(
-                    label = item.label,
-                    subtitle = item.subtitle,
-                    count = item.count,
-                    sourceId = item.sourceId?.let { Uuid.parse(it) },
-                    detail = item.detail,
-                    mediaUri = item.mediaUri,
-                )
+                val source =
+                    item.sourceId
+                        ?.let { raw -> runCatching { Uuid.parse(raw) }.getOrNull() }
+                        ?.let { TopListEntrySource.Linked(it) }
+                        ?: TopListEntrySource.None
+                val count = item.count ?: 0
+                val subtitle = item.subtitle.orEmpty()
+                val detail = item.detail.orEmpty()
+                val mediaUri = item.mediaUri.orEmpty()
+                when (payload.kind) {
+                    TopListKind.PEOPLE -> {
+                        TopListEntry.Person(
+                            label = item.label,
+                            count = count,
+                            subtitle = subtitle,
+                            detail = detail,
+                            source = source,
+                            mediaUri = mediaUri,
+                        )
+                    }
+
+                    TopListKind.PLACES -> {
+                        TopListEntry.Place(
+                            label = item.label,
+                            count = count,
+                            subtitle = subtitle,
+                            detail = detail,
+                            source = source,
+                            mediaUri = mediaUri,
+                        )
+                    }
+
+                    TopListKind.QUOTES -> {
+                        TopListEntry.Quote(
+                            label = item.label,
+                            subtitle = subtitle,
+                            detail = detail,
+                            source = source,
+                        )
+                    }
+                }
             },
     )
 }
@@ -174,8 +213,8 @@ private fun RewindTextContentEntity.decodeAudio(json: String): RewindContent {
         sourceId = sourceId,
         uri = payload.uri,
         durationMs = payload.durationMs,
-        transcriptionText = payload.transcriptionText,
-        caption = payload.caption,
+        transcript = Transcript.fromRaw(payload.transcriptionText),
+        caption = payload.caption.orEmpty(),
     )
 }
 
@@ -185,7 +224,7 @@ private fun RewindTextContentEntity.decodePeriodBreakdown(json: String): RewindC
         timestamp = timestamp,
         sourceId = sourceId,
         heading = payload.heading,
-        subtitle = payload.subtitle,
+        subtitle = payload.subtitle.orEmpty(),
         buckets = payload.buckets,
     )
 }
@@ -195,17 +234,17 @@ private fun RewindTextContentEntity.decodeMediaGroup(json: String): RewindConten
     return RewindContent.MediaGroup(
         timestamp = timestamp,
         sourceId = sourceId,
-        caption = payload.caption,
+        caption = payload.caption.orEmpty(),
         items =
             payload.items.map { item ->
                 MediaGroupItem(
                     sourceId = Uuid.parse(item.sourceId),
                     uri = item.uri,
                     dateLabel = item.dateLabel,
-                    placeLabel = item.placeLabel,
-                    title = item.title,
-                    quote = item.quote,
-                    originalBody = item.originalBody,
+                    placeLabel = item.placeLabel.orEmpty(),
+                    title = item.title.orEmpty(),
+                    quote = item.quote.orEmpty(),
+                    originalBody = item.originalBody.orEmpty(),
                 )
             },
     )
@@ -219,7 +258,7 @@ internal fun RewindImageContentEntity.toDomainModel(): RewindContent.Image =
         timestamp = timestamp,
         sourceId = sourceId,
         uri = uri,
-        caption = caption,
+        caption = caption.orEmpty(),
     )
 
 /**
@@ -230,7 +269,7 @@ internal fun RewindVideoContentEntity.toDomainModel(): RewindContent.Video =
         timestamp = timestamp,
         sourceId = sourceId,
         uri = uri,
-        caption = caption,
+        caption = caption.orEmpty(),
         duration = Duration.parse(duration),
     )
 
@@ -284,8 +323,8 @@ internal fun RewindContent.NarrativeContext.toNarrativeEntity(rewindId: Uuid): R
     val payload =
         NarrativeContextPayload(
             contextText = contextText,
-            backgroundImage = backgroundImage,
-            dateRangeLabel = dateRangeLabel,
+            backgroundImage = backgroundImage.ifBlank { null },
+            dateRangeLabel = dateRangeLabel.ifBlank { null },
             excerpts = excerpts,
             tally = tally,
         )
@@ -357,14 +396,42 @@ internal fun RewindContent.TopList.toTopListEntity(rewindId: Uuid): RewindTextCo
             kind = kind,
             items =
                 items.map { item ->
-                    SerializableTopListItem(
-                        label = item.label,
-                        subtitle = item.subtitle,
-                        count = item.count,
-                        sourceId = item.sourceId?.toString(),
-                        detail = item.detail,
-                        mediaUri = item.mediaUri,
-                    )
+                    val sourceId = (item.source as? TopListEntrySource.Linked)?.sourceId?.toString()
+                    val detail = item.detail.ifBlank { null }
+                    when (item) {
+                        is TopListEntry.Person -> {
+                            SerializableTopListItem(
+                                label = item.label,
+                                subtitle = item.subtitle.ifBlank { null },
+                                count = item.count.takeIf { it > 0 },
+                                sourceId = sourceId,
+                                detail = detail,
+                                mediaUri = item.mediaUri.ifBlank { null },
+                            )
+                        }
+
+                        is TopListEntry.Place -> {
+                            SerializableTopListItem(
+                                label = item.label,
+                                subtitle = item.subtitle.ifBlank { null },
+                                count = item.count.takeIf { it > 0 },
+                                sourceId = sourceId,
+                                detail = detail,
+                                mediaUri = item.mediaUri.ifBlank { null },
+                            )
+                        }
+
+                        is TopListEntry.Quote -> {
+                            SerializableTopListItem(
+                                label = item.label,
+                                subtitle = item.subtitle.ifBlank { null },
+                                count = null,
+                                sourceId = sourceId,
+                                detail = detail,
+                                mediaUri = null,
+                            )
+                        }
+                    }
                 },
         )
     return RewindTextContentEntity(
@@ -380,7 +447,7 @@ internal fun RewindContent.PeriodBreakdown.toPeriodBreakdownEntity(rewindId: Uui
     val payload =
         PeriodBreakdownPayload(
             heading = heading,
-            subtitle = subtitle,
+            subtitle = subtitle.ifBlank { null },
             buckets = buckets,
         )
     return RewindTextContentEntity(
@@ -395,17 +462,17 @@ internal fun RewindContent.PeriodBreakdown.toPeriodBreakdownEntity(rewindId: Uui
 internal fun RewindContent.MediaGroup.toMediaGroupEntity(rewindId: Uuid): RewindTextContentEntity {
     val payload =
         MediaGroupPayload(
-            caption = caption,
+            caption = caption.ifBlank { null },
             items =
                 items.map { item ->
                     SerializableMediaGroupItem(
                         sourceId = item.sourceId.toString(),
                         uri = item.uri,
                         dateLabel = item.dateLabel,
-                        placeLabel = item.placeLabel,
-                        title = item.title,
-                        quote = item.quote,
-                        originalBody = item.originalBody,
+                        placeLabel = item.placeLabel.ifBlank { null },
+                        title = item.title.ifBlank { null },
+                        quote = item.quote.ifBlank { null },
+                        originalBody = item.originalBody.ifBlank { null },
                     )
                 },
         )
@@ -423,8 +490,8 @@ internal fun RewindContent.AudioNote.toAudioNoteEntity(rewindId: Uuid): RewindTe
         AudioNotePayload(
             uri = uri,
             durationMs = durationMs,
-            transcriptionText = transcriptionText,
-            caption = caption,
+            transcriptionText = transcript.textOrEmpty.ifBlank { null },
+            caption = caption.ifBlank { null },
         )
     return RewindTextContentEntity(
         id = sourceId,
@@ -445,7 +512,7 @@ internal fun RewindContent.Image.toImageEntity(rewindId: Uuid): RewindImageConte
         sourceId = sourceId,
         timestamp = timestamp,
         uri = uri,
-        caption = caption,
+        caption = caption.ifBlank { null },
     )
 
 /**
@@ -458,6 +525,6 @@ internal fun RewindContent.Video.toVideoEntity(rewindId: Uuid): RewindVideoConte
         sourceId = sourceId,
         timestamp = timestamp,
         uri = uri,
-        caption = caption,
+        caption = caption.ifBlank { null },
         duration = duration.toString(),
     )

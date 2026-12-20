@@ -6,6 +6,7 @@ import app.logdate.shared.model.NarrativeOrigin
 import app.logdate.shared.model.Rewind
 import app.logdate.shared.model.RewindContent
 import app.logdate.shared.model.RewindMetadata
+import app.logdate.shared.model.TopListEntry
 import app.logdate.shared.model.TopListKind
 import app.logdate.shared.model.YearChapter
 import app.logdate.shared.model.YearNarrative
@@ -31,7 +32,7 @@ class AnnualRewindSequencerTest {
                 label = "wk",
                 title = "Week",
                 content = emptyList(),
-                metadata = null,
+                metadata = RewindMetadata.EMPTY,
             ),
         )
 
@@ -164,7 +165,8 @@ class AnnualRewindSequencerTest {
         assertEquals(2, diptych.items.size)
         val people = assertIs<RewindContent.TopList>(panels.first { it is RewindContent.TopList })
         assertEquals(TopListKind.PEOPLE, people.kind)
-        assertEquals("Darius", people.items.first().label)
-        assertEquals(2, people.items.first().count)
+        val topPerson = assertIs<TopListEntry.Person>(people.items.first())
+        assertEquals("Darius", topPerson.label)
+        assertEquals(2, topPerson.count)
     }
 }

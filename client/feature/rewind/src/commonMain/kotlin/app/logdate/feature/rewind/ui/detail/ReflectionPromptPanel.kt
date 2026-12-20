@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.logdate.feature.rewind.ui.PromptReplyState
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import logdate.client.feature.rewind.generated.resources.Res
@@ -45,8 +46,16 @@ fun ReflectionPromptPanel(
     invitation: String,
     accentSeed: Int,
     modifier: Modifier = Modifier,
-    existingResponse: String? = null,
+    replyState: PromptReplyState = PromptReplyState.Disabled,
 ) {
+    val existingResponse =
+        when (replyState) {
+            is PromptReplyState.Answered -> replyState.response
+
+            PromptReplyState.Disabled,
+            PromptReplyState.Unanswered,
+            -> null
+        }
     Box(
         modifier = modifier.fillMaxSize().background(panelAccentBackground(accentSeed)),
         contentAlignment = Alignment.Center,
