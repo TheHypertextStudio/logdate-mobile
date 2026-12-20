@@ -44,7 +44,7 @@ private class RecordingCurationRepository : RewindRepository {
 
     override fun getAllRewinds(): Flow<List<Rewind>> = emptyFlow()
 
-    override fun getRewind(uid: Uuid): Flow<Rewind> = emptyFlow()
+    override fun getRewind(uid: Uuid): Flow<Rewind?> = emptyFlow()
 
     override fun getRewindBetween(
         start: Instant,

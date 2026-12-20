@@ -10,9 +10,9 @@ import app.logdate.client.domain.rewind.GetRewindUseCase
 import app.logdate.client.domain.rewind.MarkRewindViewedUseCase
 import app.logdate.client.domain.rewind.ObserveReflectionPromptResponsesUseCase
 import app.logdate.client.domain.rewind.RewindParams
-import app.logdate.client.domain.rewind.rewindPeriodLastInstant
 import app.logdate.client.domain.rewind.SaveReflectionPromptResponseUseCase
 import app.logdate.client.domain.rewind.UpdateRewindCurationUseCase
+import app.logdate.client.domain.rewind.rewindPeriodLastInstant
 import app.logdate.client.media.audio.AudioPlaybackManager
 import app.logdate.client.sharing.RewindQuote
 import app.logdate.client.sharing.RewindQuoteCardRenderer
@@ -773,7 +773,7 @@ class RewindDetailViewModel(
 
     /** Hides one panel source from this Rewind while keeping the original journal entry untouched. */
     fun hideContent(sourceId: Uuid) {
-        val rewindId = rewindIdState.value ?: return
+        val rewindId = shownRewindId ?: return
         lastHiddenSourceIdFlow.value = sourceId
         viewModelScope.launch {
             runCatching { updateRewindCuration.hide(rewindId, sourceId) }
@@ -783,7 +783,7 @@ class RewindDetailViewModel(
 
     /** Restores the most recently hidden source item back into this Rewind. */
     fun undoLastHide() {
-        val rewindId = rewindIdState.value ?: return
+        val rewindId = shownRewindId ?: return
         val sourceId = lastHiddenSourceIdFlow.value ?: return
         lastHiddenSourceIdFlow.value = null
         viewModelScope.launch {
@@ -794,7 +794,7 @@ class RewindDetailViewModel(
 
     /** Saves an optional closing line onto this Rewind's keepsake card. */
     fun saveClosingNote(note: String?) {
-        val rewindId = rewindIdState.value ?: return
+        val rewindId = shownRewindId ?: return
         viewModelScope.launch {
             runCatching { updateRewindCuration.saveClosingNote(rewindId, note) }
                 .onFailure { Napier.w("Failed to save rewind closing note", it) }
