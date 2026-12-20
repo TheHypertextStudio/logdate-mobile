@@ -23,24 +23,20 @@ class RewindCurationTest {
             useCase.hide(rewindId, sourceId)
             useCase.unhide(rewindId, sourceId)
             useCase.saveClosingNote(rewindId, "Kept the notes from the coast trip.")
-            useCase.saveClosingNote(rewindId, null)
+            useCase.saveClosingNote(rewindId, "")
 
             assertEquals(listOf(rewindId to sourceId), repository.hiddenCalls)
             assertEquals(listOf(rewindId to sourceId), repository.unhiddenCalls)
-            assertEquals(
-                listOf(
-                    rewindId to "Kept the notes from the coast trip.",
-                    rewindId to null,
-                ),
-                repository.noteCalls,
-            )
+            assertEquals(listOf(rewindId to "Kept the notes from the coast trip."), repository.noteCalls)
+            assertEquals(listOf(rewindId), repository.clearedNoteCalls)
         }
 }
 
 private class RecordingCurationRepository : RewindRepository {
     val hiddenCalls = mutableListOf<Pair<Uuid, Uuid>>()
     val unhiddenCalls = mutableListOf<Pair<Uuid, Uuid>>()
-    val noteCalls = mutableListOf<Pair<Uuid, String?>>()
+    val noteCalls = mutableListOf<Pair<Uuid, String>>()
+    val clearedNoteCalls = mutableListOf<Uuid>()
 
     override fun getAllRewinds(): Flow<List<Rewind>> = emptyFlow()
 
@@ -94,8 +90,12 @@ private class RecordingCurationRepository : RewindRepository {
 
     override suspend fun saveClosingNote(
         rewindId: Uuid,
-        note: String?,
+        note: String,
     ) {
         noteCalls += rewindId to note
+    }
+
+    override suspend fun clearClosingNote(rewindId: Uuid) {
+        clearedNoteCalls += rewindId
     }
 }

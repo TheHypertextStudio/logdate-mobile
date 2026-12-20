@@ -100,7 +100,7 @@ class LocalRewindStrategyTest {
             assertTrue(
                 imagePanels.all { panel -> media.any { it.uid == panel.sourceId && it.uri == panel.uri } },
             )
-            assertTrue(imagePanels.all { it.significanceScore != null })
+            assertTrue(imagePanels.all { it.significanceScore > 0f })
         }
 
     private fun screenshotPhoto(): IndexedMedia.Image =

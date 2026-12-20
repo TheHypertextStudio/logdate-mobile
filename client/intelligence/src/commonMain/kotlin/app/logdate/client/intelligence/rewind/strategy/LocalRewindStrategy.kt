@@ -167,9 +167,9 @@ class LocalRewindStrategy(
         )
     }
 
-    private fun buildLocationSummary(history: List<LocationHistoryItem>): LocationSummary? =
+    private fun buildLocationSummary(history: List<LocationHistoryItem>): LocationSummary =
         if (history.isEmpty()) {
-            null
+            LocationSummary.EMPTY
         } else {
             LocationSummary(
                 distinctLocations =
@@ -178,7 +178,7 @@ class LocalRewindStrategy(
                         .distinct()
                         .size,
                 newPlaces = 0,
-                primaryLocation = null,
+                primaryLocation = "",
             )
         }
 

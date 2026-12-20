@@ -31,10 +31,15 @@ import app.logdate.feature.rewind.ui.RewindDetailUiState
 import app.logdate.feature.rewind.ui.RewindPanelUiState
 import app.logdate.feature.rewind.ui.SubtitledRewindPanelUiState
 import app.logdate.feature.rewind.ui.TextNoteRewindPanelUiState
+import app.logdate.feature.rewind.ui.UndoHideState
 import app.logdate.feature.rewind.ui.detail.AudioNotePanel
 import app.logdate.feature.rewind.ui.detail.ImageNotePanel
+import app.logdate.feature.rewind.ui.detail.RewindCurationControls
 import app.logdate.feature.rewind.ui.detail.RewindDetailScreenContent
+import app.logdate.feature.rewind.ui.detail.RewindStoryActionKind
+import app.logdate.feature.rewind.ui.detail.RewindStoryEvent
 import app.logdate.feature.rewind.ui.detail.RewindStoryView
+import app.logdate.shared.model.Transcript
 import app.logdate.ui.foldable.FoldableHingeBounds
 import app.logdate.ui.foldable.FoldableHingeInfo
 import app.logdate.ui.foldable.FoldableHingeOrientation
@@ -60,7 +65,7 @@ class RewindPlaybackInteractionTest {
                             sourceId = Uuid.parse("00000000-0000-0000-0000-000000000001"),
                             uri = "fixture://audio",
                             durationMs = 42000,
-                            transcriptionText = "A peaceful afternoon on the walk home.",
+                            transcript = Transcript.Available("A peaceful afternoon on the walk home."),
                             dateFormatted = "Thursday, September 24",
                             recordedAt = Instant.parse("2026-09-24T15:00:00Z"),
                             cachedAmplitudes = listOf(0.2f, 0.8f),
@@ -108,7 +113,12 @@ class RewindPlaybackInteractionTest {
         runDesktopComposeUiTest(width = 411, height = 891) {
             setContent {
                 LogDateTheme {
-                    RewindStoryView(panels, onExit = {}, externalPause = true, onSharePanel = {}) {
+                    RewindStoryView(
+                        panels,
+                        onExit = {},
+                        externalPause = true,
+                        enabledActions = setOf(RewindStoryActionKind.SHARE_PANEL),
+                    ) {
                         ImageNotePanel("fixture://video-frame", "Afternoon outside", "Thursday", isVideoFrame = true)
                     }
                 }
@@ -128,9 +138,15 @@ class RewindPlaybackInteractionTest {
                         panels,
                         onExit = { exits++ },
                         externalPause = true,
-                        onSharePanel = { shares++ },
-                        onShareRewindStats = {},
-                        onDeleteRewind = {},
+                        enabledActions =
+                            setOf(
+                                RewindStoryActionKind.SHARE_PANEL,
+                                RewindStoryActionKind.SHARE_STATS,
+                                RewindStoryActionKind.DELETE_REWIND,
+                            ),
+                        onStoryEvent = { event ->
+                            if (event is RewindStoryEvent.SharePanel) shares++
+                        },
                     ) { Text((it as SubtitledRewindPanelUiState).title) }
                 }
             }
@@ -149,7 +165,16 @@ class RewindPlaybackInteractionTest {
             mainClock.autoAdvance = false
             setContent {
                 LogDateTheme {
-                    RewindStoryView(panels, onExit = {}, onSharePanel = {}, onShareRewindStats = {}, onDeleteRewind = {}) {
+                    RewindStoryView(
+                        panels,
+                        onExit = {},
+                        enabledActions =
+                            setOf(
+                                RewindStoryActionKind.SHARE_PANEL,
+                                RewindStoryActionKind.SHARE_STATS,
+                                RewindStoryActionKind.DELETE_REWIND,
+                            ),
+                    ) {
                         Text((it as SubtitledRewindPanelUiState).title)
                     }
                 }
@@ -251,7 +276,7 @@ class RewindPlaybackInteractionTest {
             val noteOne = textPanel(hiddenId.toString(), "Missed the morning train in rain")
             val noteTwo = textPanel("00000000-0000-0000-0000-000000000022", "Met Sam at Division Co-op")
             val recordedHides = mutableListOf<Uuid>()
-            val undoVisible = mutableStateOf(false)
+            val undoState = mutableStateOf<UndoHideState>(UndoHideState.Hidden)
             var undoClicks = 0
 
             setContent {
@@ -260,15 +285,18 @@ class RewindPlaybackInteractionTest {
                         uiState = RewindDetailUiState.Success(listOf(noteOne, noteTwo)),
                         onExitRewind = {},
                         externalPause = true,
-                        onHideSource = { id ->
-                            recordedHides += id
-                            undoVisible.value = true
-                        },
-                        undoHideVisible = undoVisible.value,
-                        onUndoHide = {
-                            undoClicks++
-                            undoVisible.value = false
-                        },
+                        curation =
+                            RewindCurationControls.Enabled(
+                                onHideSource = { id ->
+                                    recordedHides += id
+                                    undoState.value = UndoHideState.Available(id)
+                                },
+                                undoState = undoState.value,
+                                onUndoHide = {
+                                    undoClicks++
+                                    undoState.value = UndoHideState.Hidden
+                                },
+                            ),
                     )
                 }
             }
@@ -305,7 +333,10 @@ class RewindPlaybackInteractionTest {
                 modifier = Modifier.fillMaxSize(),
                 onExit = onExit,
                 externalPause = paused,
-                onSharePanel = onShare,
+                enabledActions = if (onShare != null) setOf(RewindStoryActionKind.SHARE_PANEL) else emptySet(),
+                onStoryEvent = { event ->
+                    if (event is RewindStoryEvent.SharePanel) onShare?.invoke(event.panel)
+                },
             ) { panel ->
                 Box(Modifier.fillMaxSize().testTag("moment")) {
                     Text((panel as SubtitledRewindPanelUiState).title)

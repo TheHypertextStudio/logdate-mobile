@@ -48,7 +48,7 @@ class RewindDetailLoadTest {
         SubtitledRewindPanelUiState(
             title = "A quiet week",
             subtitle = UiText.Raw("Nov 14"),
-            backgroundUri = null,
+            backdrop = PanelBackdrop.ThemeDefault,
         )
 
     @Test

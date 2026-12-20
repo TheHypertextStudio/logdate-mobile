@@ -2,7 +2,8 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>LargeClass:RewindDetailViewModel.kt:RewindDetailViewModel : ViewModel</ID>
     <ID>LongMethod:RewindDetailViewModel.kt:RewindDetailViewModel$private suspend fun transformRewindToStoryPanels: List&lt;RewindPanelUiState></ID>
-    <ID>LongMethod:RewindShareContent.kt:suspend fun RewindPanelUiState.toShareContent: RewindShareContent?</ID>
+    <ID>LongMethod:RewindShareContent.kt:suspend fun RewindPanelUiState.toShareContent: PanelShareResult</ID>
   </CurrentIssues>
 </SmellBaseline>

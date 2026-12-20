@@ -8,6 +8,7 @@ import app.logdate.shared.model.MapPoint
 import app.logdate.shared.model.PeriodBucket
 import app.logdate.shared.model.ReflectionPrompt
 import app.logdate.shared.model.RewindMetadata
+import app.logdate.shared.model.RewindSocialPreset
 import app.logdate.shared.model.TopListKind
 import app.logdate.shared.model.WeatherContext
 import kotlinx.serialization.Serializable
@@ -111,7 +112,7 @@ internal data class SerializableRewindMetadata(
     val panelOrder: List<String> = emptyList(),
     val hiddenSourceIds: List<String> = emptyList(),
     val closingNote: String? = null,
-    val socialPreset: String? = null,
+    val socialPreset: RewindSocialPreset = RewindSocialPreset.STANDARD,
     val hasDomainMetadata: Boolean = true,
 ) {
     fun toDomainModel(): RewindMetadata =
@@ -125,9 +126,9 @@ internal data class SerializableRewindMetadata(
                     LocationSummary(
                         distinctLocations = it.distinctLocations,
                         newPlaces = it.newPlaces,
-                        primaryLocation = it.primaryLocation,
+                        primaryLocation = it.primaryLocation.orEmpty(),
                     )
-                },
+                } ?: LocationSummary.EMPTY,
             milestones = milestones,
             peopleHighlighted = peopleHighlighted,
             reflectionPrompts = reflectionPrompts,
@@ -141,13 +142,15 @@ internal data class SerializableRewindMetadata(
             SerializableRewindMetadata(
                 detectedActivities = metadata.detectedActivities.map { it.name },
                 locationSummary =
-                    metadata.locationSummary?.let {
-                        SerializableLocationSummary(
-                            distinctLocations = it.distinctLocations,
-                            newPlaces = it.newPlaces,
-                            primaryLocation = it.primaryLocation,
-                        )
-                    },
+                    metadata.locationSummary
+                        .takeIf { it.hasLocations }
+                        ?.let {
+                            SerializableLocationSummary(
+                                distinctLocations = it.distinctLocations,
+                                newPlaces = it.newPlaces,
+                                primaryLocation = it.primaryLocation.ifBlank { null },
+                            )
+                        },
                 milestones = metadata.milestones,
                 peopleHighlighted = metadata.peopleHighlighted,
                 reflectionPrompts = metadata.reflectionPrompts,

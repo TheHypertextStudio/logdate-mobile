@@ -217,14 +217,12 @@ internal fun summarizeEntryTimes(
 }
 
 /** What a search preview shows of a rewind: its quoted lines and milestones, people and main place. */
-internal fun Rewind.toSearchPreview(): SearchResultPreview.Rewind {
-    val metadata = metadata
-    return SearchResultPreview.Rewind(
+internal fun Rewind.toSearchPreview(): SearchResultPreview.Rewind =
+    SearchResultPreview.Rewind(
         highlights =
-            (metadata?.highlightedQuotes.orEmpty().map { it.text } + metadata?.milestones.orEmpty())
+            (metadata.highlightedQuotes.map { it.text } + metadata.milestones)
                 .filter { it.isNotBlank() }
                 .take(REWIND_PREVIEW_HIGHLIGHTS),
-        people = metadata?.peopleHighlighted.orEmpty().filter { it.isNotBlank() },
-        place = metadata?.locationSummary?.primaryLocation?.takeIf { it.isNotBlank() },
+        people = metadata.peopleHighlighted.filter { it.isNotBlank() },
+        place = metadata.locationSummary.primaryLocation.takeIf { it.isNotBlank() },
     )
-}

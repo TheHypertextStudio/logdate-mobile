@@ -83,7 +83,7 @@ class RewindTransparentBarsE2ETest {
                     Uuid.parse("00000000-0000-0000-0000-000000000037"),
                     Instant.parse("2026-10-20T12:00:00Z"),
                     file.toURI().toString(),
-                    null,
+                    "",
                     "Tuesday".toUiText(),
                 )
         }

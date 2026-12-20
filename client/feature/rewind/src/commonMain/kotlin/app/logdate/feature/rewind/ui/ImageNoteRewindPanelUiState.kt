@@ -16,9 +16,9 @@ import kotlin.uuid.Uuid
  * @param dateFormatted The formatted date string for display (e.g., "Tuesday, Nov 19")
  */
 data class ImageNoteRewindPanelUiState(
-    val sourceId: Uuid,
+    override val sourceId: Uuid,
     val timestamp: Instant,
     val imageUri: String,
-    val caption: String? = null,
+    val caption: String = "",
     val dateFormatted: String,
-) : RewindPanelUiState
+) : InspectableRewindPanel

@@ -19,6 +19,7 @@ import app.logdate.client.sharing.RewindQuoteCardRenderer
 import app.logdate.client.sharing.RewindStatsSummary
 import app.logdate.client.sharing.RewindStatsSummaryRenderer
 import app.logdate.client.sharing.SharingLauncher
+import app.logdate.client.sharing.SummaryRenderResult
 import app.logdate.client.text.UiText
 import app.logdate.client.text.toUiText
 import app.logdate.feature.rewind.ui.detail.ReflectionReplySheetState
@@ -154,18 +155,18 @@ class RewindDetailViewModel(
     private val audioPlaybackManager: AudioPlaybackManager,
     private val waveformStorage: WaveformStorage,
 ) : ViewModel() {
-    private val requestState = MutableStateFlow<RewindRequest?>(null)
+    private val loadTargetState = MutableStateFlow<RewindLoadTarget>(RewindLoadTarget.Unselected)
     private val latestRewind = MutableStateFlow<Rewind?>(null)
-    private val lastHiddenSourceIdFlow = MutableStateFlow<Uuid?>(null)
+    private val undoHideStateFlow = MutableStateFlow<UndoHideState>(UndoHideState.Hidden)
 
-    /** Most recently hidden source ID when an undo banner can restore it. */
-    val lastHiddenSourceId: StateFlow<Uuid?> = lastHiddenSourceIdFlow.asStateFlow()
+    /** Undo banner state for the most recently hidden source ID. */
+    val undoHideState: StateFlow<UndoHideState> = undoHideStateFlow.asStateFlow()
 
-    private val audioPlaybackStateFlow = MutableStateFlow(AudioPanelPlaybackUiState())
+    private val audioPlaybackStateFlow = MutableStateFlow<AudioPanelPlaybackUiState>(AudioPanelPlaybackUiState.Idle)
 
     /**
-     * Playback progress for whichever audio-note panel is currently playing, or the
-     * default (nothing playing) state. At most one audio panel plays at a time — starting
+     * Playback progress for whichever audio-note panel is currently playing, or
+     * [AudioPanelPlaybackUiState.Idle]. At most one audio panel plays at a time — starting
      * a new one implicitly stops the previous.
      */
     val audioPlaybackState: StateFlow<AudioPanelPlaybackUiState> = audioPlaybackStateFlow.asStateFlow()
@@ -210,31 +211,46 @@ class RewindDetailViewModel(
     private val loadAttempt = MutableStateFlow(0)
 
     val uiState: StateFlow<RewindDetailUiState> =
-        combine(requestState, loadAttempt) { request, _ -> request }
-            .flatMapLatest { request ->
-                if (request == null) {
-                    flowOf(RewindDetailUiState.Error.RewindNotSelected)
-                } else {
-                    // Panels rebuild when the Rewind, the person's saved replies, or the global
-                    // replies toggle changes.
-                    rewindDetailStates(
-                        rewind =
-                            rewindByIdOrPeriod(
-                                byId = getRewindUseCase(request.id),
-                                byPeriod = request.period?.let { getRewindUseCase(it) },
-                            ).onEach { latestRewind.value = it },
-                        responsesFor = { shownId -> observeReflectionPromptResponses(shownId) },
-                        repliesEnabled = preferences.observeRewindReflectionRepliesEnabled(),
-                        panelsFor = { loaded, replies, showReplies -> transformRewindToStoryPanels(loaded, replies, showReplies) },
-                        waveformsFor = { rewinds -> rewinds.cachedWaveforms() },
-                        panelContext = Dispatchers.Default,
-                    )
+        combine(loadTargetState, loadAttempt) { target, _ -> target }
+            .flatMapLatest { target ->
+                when (target) {
+                    RewindLoadTarget.Unselected -> {
+                        flowOf(RewindDetailUiState.Error.RewindNotSelected)
+                    }
+
+                    is RewindLoadTarget.ById -> {
+                        detailStatesFor(
+                            rewind = getRewindUseCase(target.id),
+                        )
+                    }
+
+                    is RewindLoadTarget.ByIdOrPeriod -> {
+                        detailStatesFor(
+                            rewind =
+                                rewindByIdOrPeriod(
+                                    byId = getRewindUseCase(target.id),
+                                    byPeriod = getRewindUseCase(target.period),
+                                ),
+                        )
+                    }
                 }
             }.stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(5000),
                 RewindDetailUiState.Loading,
             )
+
+    private fun detailStatesFor(rewind: Flow<Rewind?>): Flow<RewindDetailUiState> =
+        // Panels rebuild when the Rewind, the person's saved replies, or the global
+        // replies toggle changes.
+        rewindDetailStates(
+            rewind = rewind.onEach { latestRewind.value = it },
+            responsesFor = { shownId -> observeReflectionPromptResponses(shownId) },
+            repliesEnabled = preferences.observeRewindReflectionRepliesEnabled(),
+            panelsFor = { loaded, replies, showReplies -> transformRewindToStoryPanels(loaded, replies, showReplies) },
+            waveformsFor = { rewinds -> rewinds.cachedWaveforms() },
+            panelContext = Dispatchers.Default,
+        )
 
     /** Reads the open Rewind again after it failed or took too long to load. */
     fun retry() {
@@ -282,13 +298,18 @@ class RewindDetailViewModel(
         rewindId: Uuid,
         period: RewindParams? = null,
     ) {
-        val request = RewindRequest(rewindId, period)
-        if (requestState.value == request) return
+        val target =
+            if (period == null) {
+                RewindLoadTarget.ById(rewindId)
+            } else {
+                RewindLoadTarget.ByIdOrPeriod(rewindId, period)
+            }
+        if (loadTargetState.value == target) return
         // Reset the one-shot first-view flag and the previous Rewind synchronously so
         // navigating to a new rewind can't briefly display stale values.
         isFirstViewFlow.value = false
         latestRewind.value = null
-        requestState.value = request
+        loadTargetState.value = target
         viewModelScope.launch {
             // The viewed flag is read from the Rewind's first emission, before the write
             // below, so the celebration doesn't race the database. A late Rewind (one being
@@ -301,7 +322,13 @@ class RewindDetailViewModel(
 
     /** The open Rewind's id: the one shown, which a period lookup can change from the requested one. */
     private val shownRewindId: Uuid?
-        get() = latestRewind.value?.uid ?: requestState.value?.id
+        get() =
+            latestRewind.value?.uid
+                ?: when (val target = loadTargetState.value) {
+                    RewindLoadTarget.Unselected -> null
+                    is RewindLoadTarget.ById -> target.id
+                    is RewindLoadTarget.ByIdOrPeriod -> target.id
+                }
 
     /**
      * Called by the story view after it has consumed the first-view signal (played
@@ -321,27 +348,27 @@ class RewindDetailViewModel(
         sourceId: Uuid,
         uri: String,
     ) {
-        val currentlyPlaying = audioPlaybackStateFlow.value.playingSourceId
-        if (currentlyPlaying == sourceId) {
+        val current = audioPlaybackStateFlow.value
+        if (current is AudioPanelPlaybackUiState.Playing && current.sourceId == sourceId) {
             audioPlaybackManager.pausePlayback()
-            audioPlaybackStateFlow.value = AudioPanelPlaybackUiState()
+            audioPlaybackStateFlow.value = AudioPanelPlaybackUiState.Idle
             return
         }
         audioPlaybackManager.startPlayback(
             uri = uri,
             onProgressUpdated = { progress ->
-                audioPlaybackStateFlow.value = AudioPanelPlaybackUiState(sourceId, progress)
+                audioPlaybackStateFlow.value = AudioPanelPlaybackUiState.Playing(sourceId, progress)
             },
             onPlaybackCompleted = {
-                audioPlaybackStateFlow.value = AudioPanelPlaybackUiState()
+                audioPlaybackStateFlow.value = AudioPanelPlaybackUiState.Idle
             },
         )
-        audioPlaybackStateFlow.value = AudioPanelPlaybackUiState(playingSourceId = sourceId)
+        audioPlaybackStateFlow.value = AudioPanelPlaybackUiState.Playing(sourceId = sourceId, progress = 0f)
     }
 
     override fun onCleared() {
         super.onCleared()
-        if (audioPlaybackStateFlow.value.playingSourceId != null) {
+        if (audioPlaybackStateFlow.value is AudioPanelPlaybackUiState.Playing) {
             audioPlaybackManager.stopPlayback()
         }
     }
@@ -364,7 +391,7 @@ class RewindDetailViewModel(
                 }
             sharingLauncher.shareContent(
                 text = request.text,
-                mediaUris = resolvedMedia?.let { listOf(it) } ?: emptyList(),
+                mediaUris = listOfNotNull(resolvedMedia),
                 title = request.title,
                 chooserTitle = request.chooserTitle,
             )
@@ -380,16 +407,35 @@ class RewindDetailViewModel(
      * Reads the cached latest [Rewind], hands it (along with the localized labels resolved by
      * the composable) to the [RewindStatsSummaryRenderer], and then launches the system share
      * sheet with whatever URI the renderer produces. Falls back to the request's plain text
-     * when the renderer is unavailable or returns null.
+     * when the renderer cannot produce an image.
      */
     fun shareRewindStats(request: RewindStatsShareRequest) {
         val rewind = latestRewind.value ?: return
         viewModelScope.launch {
             val summary = buildRewindStatsSummary(rewind, request)
-            val mediaUri = statsSummaryRenderer.render(summary)
+            val mediaUris =
+                when (val result = statsSummaryRenderer.render(summary)) {
+                    is SummaryRenderResult.Rendered -> {
+                        listOf(result.contentUri)
+                    }
+
+                    SummaryRenderResult.Unsupported -> {
+                        emptyList()
+                    }
+
+                    SummaryRenderResult.EmptyContent -> {
+                        Napier.w("Rewind stats summary renderer returned empty content for ${rewind.uid}")
+                        emptyList()
+                    }
+
+                    is SummaryRenderResult.Failed -> {
+                        Napier.w("Failed to render rewind stats summary: ${result.reason}")
+                        emptyList()
+                    }
+                }
             sharingLauncher.shareContent(
                 text = request.text,
-                mediaUris = mediaUri?.let { listOf(it) } ?: emptyList(),
+                mediaUris = mediaUris,
                 title = request.title,
                 chooserTitle = request.chooserTitle,
             )
@@ -422,7 +468,7 @@ class RewindDetailViewModel(
         val dateRange = formatDateRange(rewind.startDate, rewind.endDate)
         val textCount = visibleContent.count { it is RewindContent.TextNote }
         val photoCount = visibleContent.count { it is RewindContent.Image || it is RewindContent.Video }
-        val peopleCount = rewind.metadata?.peopleHighlighted?.size ?: 0
+        val peopleCount = rewind.metadata.peopleHighlighted.size
         val counts =
             buildList {
                 if (textCount > 0) add(Res.plurals.rewind_state_count_entries.toUiText(textCount, textCount))
@@ -433,19 +479,20 @@ class RewindDetailViewModel(
             SubtitledRewindPanelUiState(
                 title = rewind.title,
                 subtitle = titleSubtitle(dateRange, counts),
-                backgroundUri = null,
-                weatherChip = rewind.metadata?.weatherContext?.toChipUiState(),
+                backdrop = PanelBackdrop.ThemeDefault,
+                weatherChip = rewind.metadata.weatherContext?.toChipUiState(),
             ),
         )
 
         // 1b. Optional map panel — only when the rewind's path is geographically meaningful.
-        val mapPoints =
-            rewind.metadata
-                ?.locationPath
-                .orEmpty()
-                .map { it.toPanelPoint() }
+        val mapPoints = rewind.metadata.locationPath.map { it.toPanelPoint() }
         if (mapPoints.qualifiesForMapPanel()) {
-            val placeCount = rewind.metadata?.locationSummary?.distinctLocations ?: mapPoints.size
+            val placeCount =
+                if (rewind.metadata.locationSummary.hasLocations) {
+                    rewind.metadata.locationSummary.distinctLocations
+                } else {
+                    mapPoints.size
+                }
             panels.add(
                 LocationMapRewindPanelUiState(
                     points = mapPoints,
@@ -466,10 +513,7 @@ class RewindDetailViewModel(
                             timestamp = content.timestamp,
                             content = content.content,
                             dateFormatted = formatTimestamp(content.timestamp),
-                            background =
-                                RewindPanelBackgroundSpec(
-                                    color = 0xFF1A1A1A, // Dark gray background by default
-                                ),
+                            backdrop = PanelBackdrop.SolidColor(0xFF1A1A1A),
                         )
                     }
 
@@ -493,7 +537,7 @@ class RewindDetailViewModel(
                             timestamp = content.timestamp,
                             uri = content.uri,
                             durationMs = content.durationMs,
-                            transcriptionText = content.transcriptionText,
+                            transcript = content.transcript,
                             dateFormatted = formatTimestamp(content.timestamp),
                         )
                     }
@@ -503,7 +547,7 @@ class RewindDetailViewModel(
                             sourceId = content.sourceId,
                             timestamp = content.timestamp,
                             contextText = content.contextText,
-                            backgroundImageUri = content.backgroundImage,
+                            backdrop = content.backgroundImage.toPhotoBackdrop(),
                             dateRangeLabel = content.dateRangeLabel,
                             excerpts = content.excerpts,
                             tally = content.tally,
@@ -546,10 +590,7 @@ class RewindDetailViewModel(
                             statistic = content.stats.totalCount.toString(),
                             units = "".toUiText(),
                             description = "".toUiText(),
-                            background =
-                                RewindPanelBackgroundSpec(
-                                    color = 0xFF4CAF50, // Green
-                                ),
+                            backdrop = PanelBackdrop.SolidColor(0xFF4CAF50),
                         )
                     }
 
@@ -603,10 +644,7 @@ class RewindDetailViewModel(
                     statistic = textCount.toString(),
                     units = Res.plurals.rewind_state_units_entries.toUiText(textCount),
                     description = Res.plurals.rewind_state_wrote_this_week.toUiText(textCount, textCount),
-                    background =
-                        RewindPanelBackgroundSpec(
-                            color = 0xFF9C27B0, // Purple
-                        ),
+                    backdrop = PanelBackdrop.SolidColor(0xFF9C27B0),
                 ),
             )
         }
@@ -617,57 +655,54 @@ class RewindDetailViewModel(
                     statistic = photoCount.toString(),
                     units = Res.plurals.rewind_state_units_photos.toUiText(photoCount),
                     description = Res.plurals.rewind_state_captured_this_week.toUiText(photoCount, photoCount),
-                    background =
-                        RewindPanelBackgroundSpec(
-                            color = 0xFF2196F3, // Blue
-                        ),
+                    backdrop = PanelBackdrop.SolidColor(0xFF2196F3),
                 ),
             )
         }
 
         // 4. Beats the AI invented from the period's content: verbatim quotes first, then noticing prompts.
-        rewind.metadata?.let { metadata ->
-            val rewindSeed = rewind.uid.hashCode()
-            metadata.highlightedQuotes.forEachIndexed { index, quote ->
-                panels.add(
-                    HighlightedQuoteRewindPanelUiState(
-                        text = quote.text,
-                        whyItHits = quote.whyItHits,
-                        accentSeed = rewindSeed xor (QUOTE_SEED_OFFSET + index),
-                    ),
-                )
-            }
-            metadata.reflectionPrompts.forEachIndexed { index, prompt ->
-                val existingReply = responses[prompt.key]?.responseText
-                panels.add(
-                    ReflectionPromptRewindPanelUiState(
-                        observation = prompt.observation,
-                        invitation = prompt.invitation,
-                        accentSeed = rewindSeed xor (PROMPT_SEED_OFFSET + index),
-                        existingResponse = existingReply,
-                        repliesAllowed = repliesEnabled,
-                    ),
-                )
-            }
+        val metadata = rewind.metadata
+        val rewindSeed = rewind.uid.hashCode()
+        metadata.highlightedQuotes.forEachIndexed { index, quote ->
+            panels.add(
+                HighlightedQuoteRewindPanelUiState(
+                    text = quote.text,
+                    whyItHits = quote.whyItHits,
+                    accentSeed = rewindSeed xor (QUOTE_SEED_OFFSET + index),
+                ),
+            )
+        }
+        metadata.reflectionPrompts.forEachIndexed { index, prompt ->
+            val replyState =
+                if (!repliesEnabled) {
+                    PromptReplyState.Disabled
+                } else {
+                    val existingReply = responses[prompt.key]?.responseText
+                    if (existingReply.isNullOrBlank()) {
+                        PromptReplyState.Unanswered
+                    } else {
+                        PromptReplyState.Answered(existingReply)
+                    }
+                }
+            panels.add(
+                ReflectionPromptRewindPanelUiState(
+                    observation = prompt.observation,
+                    invitation = prompt.invitation,
+                    accentSeed = rewindSeed xor (PROMPT_SEED_OFFSET + index),
+                    replyState = replyState,
+                ),
+            )
         }
 
         // 5. Closing panel — use the AI-generated narrative when available so the
         // ending reads as a distillation of THIS specific week, not a canned template.
         val closingText =
-            rewind.metadata
-                ?.let {
-                    // The sequencer already used the opening sentence of the narrative;
-                    // the closing panel uses the last sentence(s) for a bookend effect.
-                    val sentences = (rewind.content.lastOrNull() as? RewindContent.NarrativeContext)?.contextText
-                    sentences ?: rewind.title
-                } ?: rewind.title
+            (rewind.content.lastOrNull() as? RewindContent.NarrativeContext)?.contextText
+                ?: rewind.title
         panels.add(
             BasicTextRewindPanelUiState(
                 text = closingText,
-                background =
-                    RewindPanelBackgroundSpec(
-                        color = 0xFFFF9800, // Orange
-                    ),
+                backdrop = PanelBackdrop.SolidColor(0xFFFF9800),
             ),
         )
 
@@ -774,7 +809,7 @@ class RewindDetailViewModel(
     /** Hides one panel source from this Rewind while keeping the original journal entry untouched. */
     fun hideContent(sourceId: Uuid) {
         val rewindId = shownRewindId ?: return
-        lastHiddenSourceIdFlow.value = sourceId
+        undoHideStateFlow.value = UndoHideState.Available(sourceId)
         viewModelScope.launch {
             runCatching { updateRewindCuration.hide(rewindId, sourceId) }
                 .onFailure { Napier.w("Failed to hide rewind content $sourceId", it) }
@@ -784,16 +819,17 @@ class RewindDetailViewModel(
     /** Restores the most recently hidden source item back into this Rewind. */
     fun undoLastHide() {
         val rewindId = shownRewindId ?: return
-        val sourceId = lastHiddenSourceIdFlow.value ?: return
-        lastHiddenSourceIdFlow.value = null
+        val current = undoHideStateFlow.value
+        if (current !is UndoHideState.Available) return
+        undoHideStateFlow.value = UndoHideState.Hidden
         viewModelScope.launch {
-            runCatching { updateRewindCuration.unhide(rewindId, sourceId) }
-                .onFailure { Napier.w("Failed to unhide rewind content $sourceId", it) }
+            runCatching { updateRewindCuration.unhide(rewindId, current.sourceId) }
+                .onFailure { Napier.w("Failed to unhide rewind content ${current.sourceId}", it) }
         }
     }
 
-    /** Saves an optional closing line onto this Rewind's keepsake card. */
-    fun saveClosingNote(note: String?) {
+    /** Saves a closing line onto this Rewind's keepsake card; an empty string clears it. */
+    fun saveClosingNote(note: String) {
         val rewindId = shownRewindId ?: return
         viewModelScope.launch {
             runCatching { updateRewindCuration.saveClosingNote(rewindId, note) }
@@ -811,7 +847,7 @@ class RewindDetailViewModel(
         replySheetStateFlow.value =
             ReflectionReplySheetState.Open(
                 prompt = prompt,
-                existing = panel.existingResponse,
+                existing = (panel.replyState as? PromptReplyState.Answered)?.response,
             )
     }
 
@@ -911,11 +947,21 @@ internal fun RewindDetailUiState.withWaveforms(waveforms: Map<String, List<Float
     )
 }
 
-/** The Rewind a screen asked for: its id, and the period its card showed, when known. */
-private data class RewindRequest(
-    val id: Uuid,
-    val period: RewindParams?,
-)
+private fun String.toPhotoBackdrop(): PanelBackdrop = if (isNotBlank()) PanelBackdrop.Photo(this) else PanelBackdrop.ThemeDefault
+
+/** Which Rewind a detail screen has asked to load. */
+private sealed interface RewindLoadTarget {
+    data object Unselected : RewindLoadTarget
+
+    data class ById(
+        val id: Uuid,
+    ) : RewindLoadTarget
+
+    data class ByIdOrPeriod(
+        val id: Uuid,
+        val period: RewindParams,
+    ) : RewindLoadTarget
+}
 
 /** How long the first-view celebration waits for the Rewind before it is skipped. */
 private const val FIRST_VIEW_WAIT_MILLIS = 1_500L

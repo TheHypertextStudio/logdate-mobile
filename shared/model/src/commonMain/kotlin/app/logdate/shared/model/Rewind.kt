@@ -48,19 +48,11 @@ data class Rewind(
      * Contains contextual information like detected activities, location insights,
      * milestones, and highlighted people from the time period.
      */
-    val metadata: RewindMetadata? = null,
+    val metadata: RewindMetadata = RewindMetadata.EMPTY,
     /**
-     * Whether this rewind has been opened and viewed at least once.
+     * Whether and how often this rewind has been opened and viewed.
      */
-    val isViewed: Boolean = false,
-    /**
-     * When the user first opened this rewind, or null if never viewed.
-     */
-    val firstViewedAt: Instant? = null,
-    /**
-     * How many times the user has opened this rewind.
-     */
-    val viewCount: Int = 0,
+    val viewHistory: RewindViewHistory = RewindViewHistory.Unviewed,
     /**
      * Source item identifiers explicitly hidden from this rewind by the user.
      *
@@ -70,13 +62,37 @@ data class Rewind(
     val hiddenSourceIds: Set<Uuid> = emptySet(),
     /**
      * Optional closing reflection saved onto the rewind's end keepsake card.
+     *
+     * Empty when no closing note has been saved.
      */
-    val closingNote: String? = null,
+    val closingNote: String = "",
     /**
      * Optional presentation/social framing preset layered on top of standard rewind primitives.
      */
     val socialPreset: RewindSocialPreset = RewindSocialPreset.STANDARD,
-)
+) {
+    val isViewed: Boolean
+        get() = viewHistory is RewindViewHistory.Viewed
+
+    val viewCount: Int
+        get() =
+            when (val history = viewHistory) {
+                RewindViewHistory.Unviewed -> 0
+                is RewindViewHistory.Viewed -> history.viewCount
+            }
+}
+
+/**
+ * View tracking state for a [Rewind].
+ */
+sealed interface RewindViewHistory {
+    data object Unviewed : RewindViewHistory
+
+    data class Viewed(
+        val firstViewedAt: Instant,
+        val viewCount: Int,
+    ) : RewindViewHistory
+}
 
 /**
  * Contrast surface for a rewind panel so chrome ink and progress indicators remain legible.
@@ -89,6 +105,7 @@ enum class RewindSurfaceTone {
 /**
  * Presentation preset for keepsakes and sharing without altering core rewind semantics.
  */
+@Serializable
 enum class RewindSocialPreset {
     STANDARD,
     ANNUAL_EDITION,
@@ -104,19 +121,19 @@ data class RewindMetadata(
     /**
      * Activities detected during the time period (e.g., travel, social, focused work).
      */
-    val detectedActivities: List<ActivityType>,
+    val detectedActivities: List<ActivityType> = emptyList(),
     /**
      * Summary of location-based insights for the period.
      */
-    val locationSummary: LocationSummary?,
+    val locationSummary: LocationSummary = LocationSummary.EMPTY,
     /**
      * Significant milestones or achievements detected.
      */
-    val milestones: List<String>,
+    val milestones: List<String> = emptyList(),
     /**
      * Names of people highlighted in this rewind.
      */
-    val peopleHighlighted: List<String>,
+    val peopleHighlighted: List<String> = emptyList(),
     /**
      * AI-invented noticing prompts the synthesizer drew from the period's actual content.
      *
@@ -149,7 +166,22 @@ data class RewindMetadata(
      * Capped at ~50 points so the metadata blob stays small.
      */
     val locationPath: List<MapPoint> = emptyList(),
-)
+) {
+    val isEmpty: Boolean
+        get() =
+            detectedActivities.isEmpty() &&
+                !locationSummary.hasLocations &&
+                milestones.isEmpty() &&
+                peopleHighlighted.isEmpty() &&
+                reflectionPrompts.isEmpty() &&
+                highlightedQuotes.isEmpty() &&
+                weatherContext == null &&
+                locationPath.isEmpty()
+
+    companion object {
+        val EMPTY = RewindMetadata()
+    }
+}
 
 /**
  * One geographic point on the rewind's location path.
@@ -208,6 +240,7 @@ enum class WeatherCategory {
 /**
  * Types of activities that can be detected in a time period.
  */
+@Serializable
 enum class ActivityType {
     /**
      * Significant travel or movement to new locations.
@@ -247,13 +280,22 @@ data class LocationSummary(
     /**
      * Number of distinct locations visited during the period.
      */
-    val distinctLocations: Int,
+    val distinctLocations: Int = 0,
     /**
      * Number of new places visited for the first time.
      */
-    val newPlaces: Int,
+    val newPlaces: Int = 0,
     /**
      * Name or description of the primary/most-visited location.
+     *
+     * Empty when no primary location was identified.
      */
-    val primaryLocation: String?,
-)
+    val primaryLocation: String = "",
+) {
+    val hasLocations: Boolean
+        get() = distinctLocations > 0 || newPlaces > 0 || primaryLocation.isNotBlank()
+
+    companion object {
+        val EMPTY = LocationSummary()
+    }
+}

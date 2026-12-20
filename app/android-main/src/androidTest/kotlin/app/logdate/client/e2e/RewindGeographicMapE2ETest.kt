@@ -160,7 +160,7 @@ class RewindGeographicMapE2ETest {
                                         "Where your week was".toUiText(),
                                         "Your recorded locations".toUiText(),
                                     ),
-                                    SubtitledRewindPanelUiState("Next moment", "Tuesday".toUiText(), null),
+                                    SubtitledRewindPanelUiState("Next moment", "Tuesday".toUiText()),
                                 ),
                             onExit = {},
                             externalPause = true,

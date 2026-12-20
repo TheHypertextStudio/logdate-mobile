@@ -5,6 +5,7 @@ import app.logdate.client.intelligence.availability.RewindAITier
 import app.logdate.client.intelligence.curation.CurationConfigProvider
 import app.logdate.client.intelligence.curation.RewindMediaCurator
 import app.logdate.client.intelligence.narrative.RewindSequencer
+import app.logdate.client.intelligence.narrative.WeatherLookup
 import app.logdate.client.intelligence.narrative.WeekNarrativeSynthesizer
 import app.logdate.client.intelligence.weather.WeatherFetchLocation
 import app.logdate.client.repository.location.LocationHistoryItem
@@ -34,6 +35,16 @@ class FullLLMRewindStrategy(
 
     override suspend fun produce(input: RewindInput): RewindStrategyOutput {
         val primaryLocation = computePrimaryLocation(input)
+        val weatherLookup =
+            if (primaryLocation != null) {
+                WeatherLookup.ForPeriod(
+                    location = primaryLocation,
+                    start = input.periodStart,
+                    end = input.periodEnd,
+                )
+            } else {
+                WeatherLookup.Unavailable
+            }
         val narrativeResult =
             narrativeSynthesizer.synthesize(
                 weekId = input.weekId,
@@ -41,9 +52,7 @@ class FullLLMRewindStrategy(
                 media = input.media,
                 audio = input.audioEntries,
                 people = input.people,
-                primaryLocation = primaryLocation,
-                periodStart = input.periodStart,
-                periodEnd = input.periodEnd,
+                weatherLookup = weatherLookup,
                 useCached = true,
             )
 
@@ -155,9 +164,9 @@ class FullLLMRewindStrategy(
         return WeatherFetchLocation(latitude = avgLat, longitude = avgLon)
     }
 
-    private fun buildLocationSummary(history: List<LocationHistoryItem>): LocationSummary? =
+    private fun buildLocationSummary(history: List<LocationHistoryItem>): LocationSummary =
         if (history.isEmpty()) {
-            null
+            LocationSummary.EMPTY
         } else {
             LocationSummary(
                 distinctLocations =
@@ -166,7 +175,7 @@ class FullLLMRewindStrategy(
                         .distinct()
                         .size,
                 newPlaces = 0,
-                primaryLocation = null,
+                primaryLocation = "",
             )
         }
 

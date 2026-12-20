@@ -45,6 +45,7 @@ import app.logdate.feature.rewind.ui.detail.RewindMemoryStage
 import app.logdate.feature.rewind.ui.detail.RewindRichMemoryText
 import app.logdate.feature.rewind.ui.detail.RewindStoryContent
 import app.logdate.feature.rewind.ui.detail.RewindStoryView
+import app.logdate.shared.model.Transcript
 import app.logdate.ui.theme.LogDateTheme
 import coil3.ColorImage
 import coil3.compose.AsyncImagePreviewHandler
@@ -221,7 +222,7 @@ class RewindViewportCaptureTest {
                                         Uuid.random(),
                                         Instant.parse("2026-10-20T12:00:00Z"),
                                         "fixture://entry",
-                                        null,
+                                        "",
                                         "Tuesday".toUiText(),
                                     ),
                                 ),
@@ -283,7 +284,7 @@ class RewindViewportCaptureTest {
                                         Instant.parse("2026-10-20T12:00:00Z"),
                                         "fixture://audio",
                                         42000,
-                                        "A quiet walk. Room to remember the afternoon.",
+                                        Transcript.Available("A quiet walk. Room to remember the afternoon."),
                                         "Tuesday".toUiText(),
                                         listOf(0.2f, 0.8f),
                                     )

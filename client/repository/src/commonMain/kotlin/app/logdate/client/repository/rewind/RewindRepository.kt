@@ -136,10 +136,17 @@ interface RewindRepository {
     ) {}
 
     /**
-     * Saves or clears the user's optional closing note on a rewind's keepsake card.
+     * Saves the user's closing note on a rewind's keepsake card.
+     *
+     * A blank note clears the stored note.
      */
     suspend fun saveClosingNote(
         rewindId: Uuid,
-        note: String?,
+        note: String,
     ) {}
+
+    /**
+     * Clears the user's closing note on a rewind's keepsake card.
+     */
+    suspend fun clearClosingNote(rewindId: Uuid) {}
 }

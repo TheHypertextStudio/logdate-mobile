@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
+import app.logdate.shared.model.Transcript
 import app.logdate.ui.audio.AudioWaveformComponent
 import app.logdate.ui.audio.rememberAudioContext
 import app.logdate.ui.motion.Presence
@@ -53,12 +54,12 @@ private val AUDIO_PANEL_BACKGROUND = Color(0xFF1A1A1A)
  *
  * Mirrors [TextNotePanel]'s flat reading surface
  * but swaps the quote body for a waveform, a play/pause control, and — when available —
- * the transcript. [transcriptionText] is frequently null: transcription is eventual, not
+ * the transcript. [transcript] is frequently [Transcript.Pending]: transcription is eventual, not
  * guaranteed by the time a rewind is generated, so the panel must read fine either way.
  *
  * @param uri Playable URI of the recording
  * @param durationMs Recording length in milliseconds
- * @param transcriptionText The transcript, or null if not yet available
+ * @param transcript The transcript availability state
  * @param dateFormatted Formatted date string showing when the recording was made
  * @param recordedAt When the recording was made
  * @param cachedAmplitudes Cached waveform amplitudes, or null when uncached. An uncached
@@ -73,7 +74,7 @@ fun AudioNotePanel(
     sourceId: Uuid,
     uri: String,
     durationMs: Long,
-    transcriptionText: String?,
+    transcript: Transcript,
     dateFormatted: String,
     recordedAt: Instant,
     cachedAmplitudes: List<Float>?,
@@ -82,7 +83,8 @@ fun AudioNotePanel(
     onTogglePlayback: (Uuid, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val hasTranscript = !transcriptionText.isNullOrBlank()
+    val transcriptText = (transcript as? Transcript.Available)?.text
+    val hasTranscript = !transcriptText.isNullOrBlank()
     // Read the waveform from the recording only when the rewind didn't carry one.
     val extracted = if (cachedAmplitudes.isNullOrEmpty()) rememberAudioContext(uri, durationMs, recordedAt)?.amplitudes else null
     val amplitudes = cachedAmplitudes?.takeIf { it.isNotEmpty() } ?: extracted.orEmpty()
@@ -110,7 +112,7 @@ fun AudioNotePanel(
                             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                                 TimelineTranscriptPreview(
                                     sourceId,
-                                    fallbackTranscript = transcriptionText,
+                                    fallbackTranscript = transcriptText,
                                     modifier = Modifier.fillMaxWidth(),
                                 )
                             }

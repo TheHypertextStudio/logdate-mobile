@@ -67,7 +67,7 @@ private fun aggregateTopThemes(
     max: Int,
 ): List<String> =
     weeklyRewinds
-        .flatMap { it.metadata?.detectedActivities ?: emptyList() }
+        .flatMap { it.metadata.detectedActivities }
         .map { it.name.lowercase() }
         .groupingBy { it }
         .eachCount()
@@ -87,7 +87,7 @@ private suspend fun buildQuarterChapters(
         val weeks = weeklyRewinds.subList(startIdx, endIdx)
         val chapterThemes =
             weeks
-                .flatMap { it.metadata?.detectedActivities ?: emptyList() }
+                .flatMap { it.metadata.detectedActivities }
                 .map { it.name.lowercase() }
                 .groupingBy { it }
                 .eachCount()

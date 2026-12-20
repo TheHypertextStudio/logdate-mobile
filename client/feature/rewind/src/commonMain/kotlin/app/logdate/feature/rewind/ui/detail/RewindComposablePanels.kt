@@ -41,7 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.shared.model.MediaGroupItem
 import app.logdate.shared.model.PeriodBucket
-import app.logdate.shared.model.TopListItem
+import app.logdate.shared.model.TopListEntry
 import app.logdate.shared.model.TopListKind
 import coil3.compose.AsyncImage
 import logdate.client.feature.rewind.generated.resources.Res
@@ -85,7 +85,7 @@ private val SpectrumPalette =
 @Composable
 internal fun PeriodBreakdownPanel(
     heading: String,
-    subtitle: String?,
+    subtitle: String,
     buckets: List<PeriodBucket>,
     modifier: Modifier = Modifier,
 ) {
@@ -112,7 +112,7 @@ internal fun PeriodBreakdownPanel(
                 fontWeight = FontWeight.SemiBold,
             )
             // The sequencer leaves the hint unset so the reader sees it in their own language.
-            val hint = subtitle?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.rewind_breakdown_hint)
+            val hint = subtitle.ifBlank { stringResource(Res.string.rewind_breakdown_hint) }
             Spacer(Modifier.height(6.dp))
             Text(
                 text = hint,
@@ -201,10 +201,10 @@ internal fun PeriodBreakdownPanel(
                     style = MaterialTheme.typography.bodyLarge,
                     color = PlumInk.copy(alpha = 0.9f),
                 )
-                selected.quote?.takeIf { it.isNotBlank() }?.let { quote ->
+                if (selected.quote.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "\u201C$quote\u201D",
+                        text = "\u201C${selected.quote}\u201D",
                         style = MaterialTheme.typography.bodyMedium,
                         fontStyle = FontStyle.Italic,
                         color = MutedPlumInk,
@@ -220,7 +220,7 @@ internal fun PeriodBreakdownPanel(
  */
 @Composable
 internal fun MediaGroupPanel(
-    caption: String?,
+    caption: String,
     items: List<MediaGroupItem>,
     modifier: Modifier = Modifier,
 ) {
@@ -256,7 +256,7 @@ internal fun MediaGroupPanel(
                     }
                 }
             }
-            if (!caption.isNullOrBlank()) {
+            if (caption.isNotBlank()) {
                 Spacer(Modifier.height(20.dp))
                 Text(
                     text = caption,
@@ -283,7 +283,7 @@ private fun PrintCard(
         Column(modifier = Modifier.padding(10.dp)) {
             AsyncImage(
                 model = item.uri,
-                contentDescription = item.placeLabel ?: item.title,
+                contentDescription = item.placeLabel.ifBlank { item.title },
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(2.dp)),
             )
@@ -293,7 +293,7 @@ private fun PrintCard(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
-                    text = item.placeLabel ?: item.title.orEmpty(),
+                    text = item.placeLabel.ifBlank { item.title },
                     style = MaterialTheme.typography.labelLarge,
                     color = PlumInk,
                     fontWeight = FontWeight.Medium,
@@ -307,10 +307,10 @@ private fun PrintCard(
                     color = MutedPlumInk,
                 )
             }
-            item.quote?.takeIf { it.isNotBlank() }?.let { quote ->
+            if (item.quote.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = quote,
+                    text = item.quote,
                     style = MaterialTheme.typography.bodyMedium,
                     color = PlumInk.copy(alpha = 0.86f),
                     maxLines = 3,
@@ -327,7 +327,7 @@ private fun PrintCard(
 @Composable
 internal fun TopListPanel(
     kind: TopListKind,
-    items: List<TopListItem>,
+    items: List<TopListEntry>,
     modifier: Modifier = Modifier,
 ) {
     val heading =
@@ -366,20 +366,20 @@ internal fun TopListPanel(
                             color = PlumInk,
                             fontWeight = FontWeight.SemiBold,
                         )
-                        val countLabel = item.subtitle ?: item.count?.toString()
-                        if (!countLabel.isNullOrBlank()) {
+                        val supportingLabel = item.supportingLabel
+                        if (supportingLabel.isNotBlank()) {
                             Text(
-                                text = countLabel,
+                                text = supportingLabel,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = TerracottaAccent,
                                 modifier = Modifier.alpha(0.95f),
                             )
                         }
                     }
-                    item.detail?.takeIf { it.isNotBlank() }?.let { detail ->
+                    if (item.detail.isNotBlank()) {
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = detail,
+                            text = item.detail,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MutedPlumInk,
                         )

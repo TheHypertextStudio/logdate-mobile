@@ -10,6 +10,7 @@ import app.logdate.feature.rewind.ui.ImageRewindPanelUiState
 import app.logdate.feature.rewind.ui.LocationMapRewindPanelUiState
 import app.logdate.feature.rewind.ui.MediaGroupRewindPanelUiState
 import app.logdate.feature.rewind.ui.NarrativeContextRewindPanelUiState
+import app.logdate.feature.rewind.ui.PanelBackdrop
 import app.logdate.feature.rewind.ui.PeriodBreakdownRewindPanelUiState
 import app.logdate.feature.rewind.ui.ReflectionPromptRewindPanelUiState
 import app.logdate.feature.rewind.ui.RewindPanelUiState
@@ -17,6 +18,7 @@ import app.logdate.feature.rewind.ui.SubtitledRewindPanelUiState
 import app.logdate.feature.rewind.ui.TextNoteRewindPanelUiState
 import app.logdate.feature.rewind.ui.TopListRewindPanelUiState
 import app.logdate.feature.rewind.ui.TransitionRewindPanelUiState
+import app.logdate.shared.model.Transcript
 
 /**
  * The visual half of a share — either an existing media file the panel already has, a quote
@@ -34,7 +36,7 @@ sealed interface RewindShareVisual {
      */
     data class Quote(
         val text: String,
-        val dateLabel: String? = null,
+        val dateLabel: String = "",
         val accentSeed: Int = 0,
     ) : RewindShareVisual
 
@@ -51,8 +53,16 @@ sealed interface RewindShareVisual {
 data class RewindShareContent(
     val text: String,
     val visual: RewindShareVisual = RewindShareVisual.None,
-    val dateFormatted: String? = null,
+    val dateFormatted: String = "",
 )
+
+sealed interface PanelShareResult {
+    data object NotShareable : PanelShareResult
+
+    data class Ready(
+        val content: RewindShareContent,
+    ) : PanelShareResult
+}
 
 /**
  * Everything the share path needs to launch a system share sheet for a single rewind panel.
@@ -90,112 +100,150 @@ data class RewindStatsShareRequest(
 )
 
 /**
- * Extracts shareable content from a rewind panel. Returns null when the panel has nothing
- * meaningful to share (e.g. a pure decorative big-stat card with empty fields).
+ * Extracts shareable content from a rewind panel. Returns [PanelShareResult.NotShareable] when the
+ * panel has nothing meaningful to share (e.g. a pure decorative big-stat card with empty fields).
  *
  * Suspends to put the panel's text into words for the share sheet, outside composition.
  */
-suspend fun RewindPanelUiState.toShareContent(): RewindShareContent? =
+suspend fun RewindPanelUiState.toShareContent(): PanelShareResult =
     when (this) {
         is TextNoteRewindPanelUiState -> {
             val date = dateFormatted.resolve()
-            RewindShareContent(
-                text = content,
-                visual =
-                    RewindShareVisual.Quote(
-                        text = content,
-                        dateLabel = date,
-                        accentSeed = sourceId.hashCode(),
-                    ),
-                dateFormatted = date,
+            PanelShareResult.Ready(
+                RewindShareContent(
+                    text = content,
+                    visual =
+                        RewindShareVisual.Quote(
+                            text = content,
+                            dateLabel = date,
+                            accentSeed = sourceId.hashCode(),
+                        ),
+                    dateFormatted = date,
+                ),
             )
         }
 
         is ImageRewindPanelUiState -> {
             val date = dateFormatted.resolve()
-            RewindShareContent(
-                text = caption ?: date,
-                visual = RewindShareVisual.ExistingMedia(imageUri),
-                dateFormatted = date,
+            PanelShareResult.Ready(
+                RewindShareContent(
+                    text = caption.ifBlank { date },
+                    visual = RewindShareVisual.ExistingMedia(imageUri),
+                    dateFormatted = date,
+                ),
             )
         }
 
         is ImageNoteRewindPanelUiState -> {
-            RewindShareContent(
-                text = caption ?: dateFormatted,
-                visual = RewindShareVisual.ExistingMedia(imageUri),
-                dateFormatted = dateFormatted,
+            PanelShareResult.Ready(
+                RewindShareContent(
+                    text = caption.ifBlank { dateFormatted },
+                    visual = RewindShareVisual.ExistingMedia(imageUri),
+                    dateFormatted = dateFormatted,
+                ),
             )
         }
 
         is NarrativeContextRewindPanelUiState -> {
-            RewindShareContent(
-                text = contextText,
-                visual =
-                    if (backgroundImageUri != null) {
-                        RewindShareVisual.ExistingMedia(backgroundImageUri)
-                    } else {
-                        RewindShareVisual.Quote(text = contextText, accentSeed = sourceId.hashCode())
-                    },
+            PanelShareResult.Ready(
+                RewindShareContent(
+                    text = contextText,
+                    visual =
+                        when (val bg = backdrop) {
+                            is PanelBackdrop.Photo -> RewindShareVisual.ExistingMedia(bg.uri)
+
+                            PanelBackdrop.ThemeDefault,
+                            is PanelBackdrop.SolidColor,
+                            -> RewindShareVisual.Quote(text = contextText, accentSeed = sourceId.hashCode())
+                        },
+                ),
             )
         }
 
         is TransitionRewindPanelUiState -> {
-            RewindShareContent(
-                text = transitionText,
-                visual = RewindShareVisual.Quote(text = transitionText, accentSeed = sourceId.hashCode()),
+            PanelShareResult.Ready(
+                RewindShareContent(
+                    text = transitionText,
+                    visual = RewindShareVisual.Quote(text = transitionText, accentSeed = sourceId.hashCode()),
+                ),
             )
         }
 
         is ReflectionPromptRewindPanelUiState -> {
-            RewindShareContent(
-                text = invitation,
-                visual = RewindShareVisual.Quote(text = invitation, accentSeed = accentSeed),
+            PanelShareResult.Ready(
+                RewindShareContent(
+                    text = invitation,
+                    visual = RewindShareVisual.Quote(text = invitation, accentSeed = accentSeed),
+                ),
             )
         }
 
         is HighlightedQuoteRewindPanelUiState -> {
-            RewindShareContent(
-                text = text,
-                visual = RewindShareVisual.Quote(text = text, accentSeed = accentSeed),
+            PanelShareResult.Ready(
+                RewindShareContent(
+                    text = text,
+                    visual = RewindShareVisual.Quote(text = text, accentSeed = accentSeed),
+                ),
             )
         }
 
         is SubtitledRewindPanelUiState -> {
-            RewindShareContent(
-                text = "$title — ${subtitle.resolve()}",
-                visual = backgroundUri?.let { RewindShareVisual.ExistingMedia(it) } ?: RewindShareVisual.None,
+            PanelShareResult.Ready(
+                RewindShareContent(
+                    text = "$title — ${subtitle.resolve()}",
+                    visual =
+                        when (val bg = backdrop) {
+                            is PanelBackdrop.Photo -> RewindShareVisual.ExistingMedia(bg.uri)
+
+                            PanelBackdrop.ThemeDefault,
+                            is PanelBackdrop.SolidColor,
+                            -> RewindShareVisual.None
+                        },
+                ),
             )
         }
 
         is BasicTextRewindPanelUiState -> {
-            text.takeIf { it.isNotBlank() }?.let {
-                RewindShareContent(text = it, visual = RewindShareVisual.Quote(text = it))
+            if (text.isBlank()) {
+                PanelShareResult.NotShareable
+            } else {
+                PanelShareResult.Ready(
+                    RewindShareContent(text = text, visual = RewindShareVisual.Quote(text = text)),
+                )
             }
         }
 
         is BigStatisticRewindPanelUiState -> {
             if (statistic.isBlank()) {
-                null
+                PanelShareResult.NotShareable
             } else {
                 val unitsText = units.resolve()
                 val unitsSuffix = if (unitsText.isNotBlank()) " $unitsText" else ""
-                RewindShareContent(text = "$title: $statistic$unitsSuffix — ${description.resolve()}")
+                PanelShareResult.Ready(
+                    RewindShareContent(text = "$title: $statistic$unitsSuffix — ${description.resolve()}"),
+                )
             }
         }
 
         is LocationMapRewindPanelUiState -> {
             // Location maps don't have a useful share format yet — sharing the canvas would
             // require rasterizing on demand. Skip the share path entirely until that ships.
-            null
+            PanelShareResult.NotShareable
         }
 
         is AudioNoteRewindPanelUiState -> {
             val date = dateFormatted.resolve()
-            RewindShareContent(
-                text = transcriptionText ?: date,
-                visual = RewindShareVisual.ExistingMedia(uri),
-                dateFormatted = date,
+            val text =
+                when (val t = transcript) {
+                    is Transcript.Available -> t.text
+                    Transcript.Pending -> date
+                }
+            PanelShareResult.Ready(
+                RewindShareContent(
+                    text = text,
+                    visual = RewindShareVisual.ExistingMedia(uri),
+                    dateFormatted = date,
+                ),
             )
         }
 
@@ -207,22 +255,33 @@ suspend fun RewindPanelUiState.toShareContent(): RewindShareContent? =
                 } else {
                     heading
                 }
-            RewindShareContent(text = text, visual = RewindShareVisual.Quote(text = text, accentSeed = sourceId.hashCode()))
+            PanelShareResult.Ready(
+                RewindShareContent(text = text, visual = RewindShareVisual.Quote(text = text, accentSeed = sourceId.hashCode())),
+            )
         }
 
         is MediaGroupRewindPanelUiState -> {
             val lead = items.firstOrNull()
-            RewindShareContent(
-                text = caption ?: lead?.quote ?: lead?.placeLabel ?: "",
-                visual = lead?.let { RewindShareVisual.ExistingMedia(it.uri) } ?: RewindShareVisual.None,
-                dateFormatted = lead?.dateLabel,
+            PanelShareResult.Ready(
+                RewindShareContent(
+                    text = caption.ifBlank { lead?.quote?.ifBlank { lead.placeLabel }.orEmpty() },
+                    visual = lead?.let { RewindShareVisual.ExistingMedia(it.uri) } ?: RewindShareVisual.None,
+                    dateFormatted = lead?.dateLabel.orEmpty(),
+                ),
             )
         }
 
         is TopListRewindPanelUiState -> {
-            val text = items.joinToString("\n") { item -> listOfNotNull(item.label, item.subtitle, item.detail).joinToString(" — ") }
-            text.takeIf { it.isNotBlank() }?.let {
-                RewindShareContent(text = it, visual = RewindShareVisual.Quote(text = it, accentSeed = sourceId.hashCode()))
+            val text =
+                items.joinToString("\n") { item ->
+                    listOf(item.label, item.supportingLabel, item.detail).filter { it.isNotBlank() }.joinToString(" — ")
+                }
+            if (text.isBlank()) {
+                PanelShareResult.NotShareable
+            } else {
+                PanelShareResult.Ready(
+                    RewindShareContent(text = text, visual = RewindShareVisual.Quote(text = text, accentSeed = sourceId.hashCode())),
+                )
             }
         }
     }

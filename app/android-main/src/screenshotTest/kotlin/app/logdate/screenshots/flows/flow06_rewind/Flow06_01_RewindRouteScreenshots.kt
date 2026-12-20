@@ -4,8 +4,8 @@ import androidx.compose.runtime.Composable
 import app.logdate.client.text.toUiText
 import app.logdate.feature.rewind.ui.BasicTextRewindPanelUiState
 import app.logdate.feature.rewind.ui.ImageRewindPanelUiState
+import app.logdate.feature.rewind.ui.PanelBackdrop
 import app.logdate.feature.rewind.ui.RewindDetailUiState
-import app.logdate.feature.rewind.ui.RewindPanelBackgroundSpec
 import app.logdate.feature.rewind.ui.SubtitledRewindPanelUiState
 import app.logdate.feature.rewind.ui.detail.RewindDetailScreenContent
 import app.logdate.screenshots.common.ScreenshotPreviewMatrix
@@ -63,7 +63,7 @@ fun S03_RewindDetailStory() {
                             ),
                             BasicTextRewindPanelUiState(
                                 text = "The work tightened up once the route inventory was real instead of inferred.",
-                                background = RewindPanelBackgroundSpec(color = 0xFF1A1A1A),
+                                backdrop = PanelBackdrop.SolidColor(0xFF1A1A1A),
                             ),
                         ),
                 ),

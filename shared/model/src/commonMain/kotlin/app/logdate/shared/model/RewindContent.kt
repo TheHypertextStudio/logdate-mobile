@@ -32,9 +32,9 @@ sealed class RewindContent {
      * - Media richness and clustering
      * - Temporal patterns and novelty
      *
-     * Null for content that hasn't been scored.
+     * Zero for content that hasn't been scored.
      */
-    abstract val significanceScore: Float?
+    open val significanceScore: Float = 0f
 
     /**
      * A text note in a Rewind.
@@ -43,7 +43,7 @@ sealed class RewindContent {
         override val timestamp: Instant,
         override val sourceId: Uuid,
         val content: String,
-        override val significanceScore: Float? = null,
+        override val significanceScore: Float = 0f,
     ) : RewindContent()
 
     /**
@@ -53,8 +53,8 @@ sealed class RewindContent {
         override val timestamp: Instant,
         override val sourceId: Uuid,
         val uri: String,
-        val caption: String? = null,
-        override val significanceScore: Float? = null,
+        val caption: String = "",
+        override val significanceScore: Float = 0f,
     ) : RewindContent()
 
     /**
@@ -64,15 +64,15 @@ sealed class RewindContent {
         override val timestamp: Instant,
         override val sourceId: Uuid,
         val uri: String,
-        val caption: String? = null,
+        val caption: String = "",
         val duration: Duration,
-        override val significanceScore: Float? = null,
+        override val significanceScore: Float = 0f,
     ) : RewindContent()
 
     /**
      * An audio journal entry in a Rewind.
      *
-     * [transcriptionText] is null when the transcript wasn't ready by the time this
+     * [transcript] is [Transcript.Pending] when the transcript wasn't ready by the time this
      * Rewind generated — transcription is eventual, not guaranteed. The panel this
      * renders as must not assume transcript text exists; playback (via [uri]) always
      * does.
@@ -82,9 +82,9 @@ sealed class RewindContent {
         override val sourceId: Uuid,
         val uri: String,
         val durationMs: Long,
-        val transcriptionText: String? = null,
-        val caption: String? = null,
-        override val significanceScore: Float? = null,
+        val transcript: Transcript = Transcript.Pending,
+        val caption: String = "",
+        override val significanceScore: Float = 0f,
     ) : RewindContent()
 
     /**
@@ -99,11 +99,11 @@ sealed class RewindContent {
         override val timestamp: Instant,
         override val sourceId: Uuid,
         val contextText: String,
-        val backgroundImage: String? = null,
-        val dateRangeLabel: String? = null,
+        val backgroundImage: String = "",
+        val dateRangeLabel: String = "",
         val excerpts: List<DatedExcerpt> = emptyList(),
         val tally: List<String> = emptyList(),
-        override val significanceScore: Float? = null,
+        override val significanceScore: Float = 0f,
     ) : RewindContent()
 
     /**
@@ -118,7 +118,7 @@ sealed class RewindContent {
         override val timestamp: Instant,
         override val sourceId: Uuid,
         val transitionText: String,
-        override val significanceScore: Float? = null,
+        override val significanceScore: Float = 0f,
     ) : RewindContent()
 
     /**
@@ -131,7 +131,7 @@ sealed class RewindContent {
         override val timestamp: Instant,
         override val sourceId: Uuid,
         val locationPath: List<MapPoint>,
-        override val significanceScore: Float? = null,
+        override val significanceScore: Float = 0f,
     ) : RewindContent()
 
     /**
@@ -142,7 +142,7 @@ sealed class RewindContent {
         override val timestamp: Instant,
         override val sourceId: Uuid,
         val weather: WeatherContext,
-        override val significanceScore: Float? = null,
+        override val significanceScore: Float = 0f,
     ) : RewindContent()
 
     /**
@@ -157,7 +157,7 @@ sealed class RewindContent {
         override val sourceId: Uuid,
         val stats: WeekStatsSnapshot,
         val dominantActivity: ActivityType,
-        override val significanceScore: Float? = null,
+        override val significanceScore: Float = 0f,
     ) : RewindContent()
 
     /**
@@ -170,8 +170,8 @@ sealed class RewindContent {
         override val timestamp: Instant,
         override val sourceId: Uuid,
         val kind: TopListKind,
-        val items: List<TopListItem>,
-        override val significanceScore: Float? = null,
+        val items: List<TopListEntry>,
+        override val significanceScore: Float = 0f,
     ) : RewindContent()
 
     /**
@@ -182,9 +182,9 @@ sealed class RewindContent {
         override val timestamp: Instant,
         override val sourceId: Uuid,
         val heading: String,
-        val subtitle: String? = null,
+        val subtitle: String = "",
         val buckets: List<PeriodBucket>,
-        override val significanceScore: Float? = null,
+        override val significanceScore: Float = 0f,
     ) : RewindContent()
 
     /**
@@ -193,10 +193,31 @@ sealed class RewindContent {
     data class MediaGroup(
         override val timestamp: Instant,
         override val sourceId: Uuid,
-        val caption: String? = null,
+        val caption: String = "",
         val items: List<MediaGroupItem>,
-        override val significanceScore: Float? = null,
+        override val significanceScore: Float = 0f,
     ) : RewindContent()
+}
+
+/**
+ * Availability state of an audio note transcript.
+ */
+sealed interface Transcript {
+    val textOrEmpty: String
+        get() = ""
+
+    data object Pending : Transcript
+
+    data class Available(
+        val text: String,
+    ) : Transcript {
+        override val textOrEmpty: String
+            get() = text
+    }
+
+    companion object {
+        fun fromRaw(raw: String?): Transcript = if (raw.isNullOrBlank()) Pending else Available(raw)
+    }
 }
 
 /**
@@ -205,8 +226,8 @@ sealed class RewindContent {
 @Serializable
 data class DatedExcerpt(
     val dateLabel: String,
-    val timeLabel: String? = null,
-    val placeLabel: String? = null,
+    val timeLabel: String = "",
+    val placeLabel: String = "",
     val text: String,
 )
 
@@ -219,7 +240,7 @@ data class PeriodBucket(
     val label: String,
     val title: String,
     val summary: String,
-    val quote: String? = null,
+    val quote: String = "",
     val entryCount: Int = 0,
     val photoCount: Int = 0,
     val audioCount: Int = 0,
@@ -233,10 +254,10 @@ data class MediaGroupItem(
     val sourceId: Uuid,
     val uri: String,
     val dateLabel: String,
-    val placeLabel: String? = null,
-    val title: String? = null,
-    val quote: String? = null,
-    val originalBody: String? = null,
+    val placeLabel: String = "",
+    val title: String = "",
+    val quote: String = "",
+    val originalBody: String = "",
 )
 
 /**
@@ -249,22 +270,64 @@ enum class TopListKind {
 }
 
 /**
- * One row in a [RewindContent.TopList].
- *
- * [label] is the primary display string (a name, a place, a verbatim quote line).
- * [subtitle] is optional supporting copy (e.g. "5 entries", "Friday at the bookshop").
- * [count] is the underlying tally when relevant — renderers can use it for bar widths
- * or rank emphasis. [sourceId] links back to the originating entry / place / person so
- * tapping the row can deep-link.
+ * Optional deep-link source for a [TopListEntry].
  */
-data class TopListItem(
-    val label: String,
-    val subtitle: String? = null,
-    val count: Int? = null,
-    val sourceId: Uuid? = null,
-    val detail: String? = null,
-    val mediaUri: String? = null,
-)
+sealed interface TopListEntrySource {
+    data object None : TopListEntrySource
+
+    data class Linked(
+        val sourceId: Uuid,
+    ) : TopListEntrySource
+}
+
+/**
+ * One row in a [RewindContent.TopList].
+ */
+sealed interface TopListEntry {
+    val label: String
+    val supportingLabel: String
+        get() = ""
+    val detail: String
+        get() = ""
+    val source: TopListEntrySource
+        get() = TopListEntrySource.None
+    val mediaUri: String
+        get() = ""
+
+    data class Person(
+        override val label: String,
+        val count: Int = 0,
+        val subtitle: String = "",
+        override val detail: String = "",
+        override val source: TopListEntrySource = TopListEntrySource.None,
+        override val mediaUri: String = "",
+    ) : TopListEntry {
+        override val supportingLabel: String
+            get() = subtitle.ifBlank { if (count > 0) count.toString() else "" }
+    }
+
+    data class Place(
+        override val label: String,
+        val count: Int = 0,
+        val subtitle: String = "",
+        override val detail: String = "",
+        override val source: TopListEntrySource = TopListEntrySource.None,
+        override val mediaUri: String = "",
+    ) : TopListEntry {
+        override val supportingLabel: String
+            get() = subtitle.ifBlank { if (count > 0) count.toString() else "" }
+    }
+
+    data class Quote(
+        override val label: String,
+        val subtitle: String = "",
+        override val detail: String = "",
+        override val source: TopListEntrySource = TopListEntrySource.None,
+    ) : TopListEntry {
+        override val supportingLabel: String
+            get() = subtitle
+    }
+}
 
 /**
  * Bag of headline numbers for a [RewindContent.PersonalityCard].

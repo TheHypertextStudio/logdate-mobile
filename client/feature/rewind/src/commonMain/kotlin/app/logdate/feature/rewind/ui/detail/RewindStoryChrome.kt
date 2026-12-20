@@ -40,6 +40,8 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import app.logdate.feature.rewind.ui.InspectableRewindPanel
+import app.logdate.feature.rewind.ui.PromptReplyState
 import app.logdate.feature.rewind.ui.ReflectionPromptRewindPanelUiState
 import app.logdate.feature.rewind.ui.RewindPanelUiState
 import app.logdate.shared.model.RewindSurfaceTone
@@ -59,6 +61,35 @@ import logdate.client.feature.rewind.generated.resources.share_rewind_panel
 import logdate.client.feature.rewind.generated.resources.share_rewind_stats
 import org.jetbrains.compose.resources.stringResource
 
+enum class RewindStoryActionKind {
+    CHAPTERS,
+    INSPECT_MEMORY,
+    REPLY_TO_PROMPT,
+    SHARE_STATS,
+    SHARE_PANEL,
+    DELETE_REWIND,
+}
+
+sealed interface RewindStoryEvent {
+    data object OpenChapters : RewindStoryEvent
+
+    data class InspectPanel(
+        val panel: InspectableRewindPanel,
+    ) : RewindStoryEvent
+
+    data class ReplyToPrompt(
+        val panel: ReflectionPromptRewindPanelUiState,
+    ) : RewindStoryEvent
+
+    data object ShareStats : RewindStoryEvent
+
+    data class SharePanel(
+        val panel: RewindPanelUiState,
+    ) : RewindStoryEvent
+
+    data object DeleteRewind : RewindStoryEvent
+}
+
 @Composable
 internal fun RewindStoryChrome(
     activePanel: RewindPanelUiState,
@@ -71,12 +102,8 @@ internal fun RewindStoryChrome(
     onMenuPauseChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     isIdle: Boolean = false,
-    onOpenChapters: (() -> Unit)? = null,
-    onInspectPanel: ((RewindPanelUiState) -> Unit)? = null,
-    onSharePanel: ((RewindPanelUiState) -> Unit)? = null,
-    onShareRewindStats: (() -> Unit)? = null,
-    onReplyToPrompt: ((ReflectionPromptRewindPanelUiState) -> Unit)? = null,
-    onDeleteRewind: (() -> Unit)? = null,
+    enabledActions: Set<RewindStoryActionKind> = emptySet(),
+    onStoryEvent: (RewindStoryEvent) -> Unit = {},
 ) {
     val isPaperSurface = activePanel.surfaceTone == RewindSurfaceTone.PAPER
     val chromeInk by animateColorAsState(
@@ -97,26 +124,30 @@ internal fun RewindStoryChrome(
     )
 
     val actions = mutableListOf<RewindChromeAction>()
-    if (onOpenChapters != null) {
+    if (RewindStoryActionKind.CHAPTERS in enabledActions) {
         val chaptersPainter = rememberVectorPainter(Icons.Rounded.GridView)
         actions +=
             RewindChromeAction(stringResource(Res.string.rewind_chapters), { chaptersPainter }) {
                 onPause()
-                onOpenChapters()
+                onStoryEvent(RewindStoryEvent.OpenChapters)
             }
     }
-    if (onInspectPanel != null && activePanel.inspectableSourceId != null) {
+    if (RewindStoryActionKind.INSPECT_MEMORY in enabledActions && activePanel is InspectableRewindPanel) {
         actions +=
             RewindChromeAction(stringResource(Res.string.rewind_inspect_memory), { PlatformIcons.info() }) {
                 onPause()
-                onInspectPanel(activePanel)
+                onStoryEvent(RewindStoryEvent.InspectPanel(activePanel))
             }
     }
-    if (onReplyToPrompt != null && activePanel is ReflectionPromptRewindPanelUiState && activePanel.repliesAllowed) {
+    if (
+        RewindStoryActionKind.REPLY_TO_PROMPT in enabledActions &&
+        activePanel is ReflectionPromptRewindPanelUiState &&
+        activePanel.replyState != PromptReplyState.Disabled
+    ) {
         actions +=
             RewindChromeAction(
                 stringResource(
-                    if (activePanel.existingResponse != null) {
+                    if (activePanel.replyState is PromptReplyState.Answered) {
                         Res.string.reflection_prompt_reply_edit
                     } else {
                         Res.string.reflection_prompt_reply
@@ -125,28 +156,28 @@ internal fun RewindStoryChrome(
                 { PlatformIcons.reply() },
             ) {
                 onPause()
-                onReplyToPrompt(activePanel)
+                onStoryEvent(RewindStoryEvent.ReplyToPrompt(activePanel))
             }
     }
-    if (onShareRewindStats != null) {
+    if (RewindStoryActionKind.SHARE_STATS in enabledActions) {
         actions +=
             RewindChromeAction(stringResource(Res.string.share_rewind_stats), { PlatformIcons.photoLibrary() }) {
                 onPause()
-                onShareRewindStats()
+                onStoryEvent(RewindStoryEvent.ShareStats)
             }
     }
-    if (onSharePanel != null) {
+    if (RewindStoryActionKind.SHARE_PANEL in enabledActions) {
         actions +=
             RewindChromeAction(stringResource(Res.string.share_rewind_panel), { PlatformIcons.share() }) {
                 onPause()
-                onSharePanel(activePanel)
+                onStoryEvent(RewindStoryEvent.SharePanel(activePanel))
             }
     }
-    if (onDeleteRewind != null) {
+    if (RewindStoryActionKind.DELETE_REWIND in enabledActions) {
         actions +=
             RewindChromeAction(stringResource(Res.string.delete_rewind), { PlatformIcons.delete() }) {
                 onPause()
-                onDeleteRewind()
+                onStoryEvent(RewindStoryEvent.DeleteRewind)
             }
     }
     BoxWithConstraints(modifier = modifier) {

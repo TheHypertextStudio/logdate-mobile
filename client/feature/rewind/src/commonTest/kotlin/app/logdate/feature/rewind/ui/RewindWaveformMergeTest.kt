@@ -1,6 +1,7 @@
 package app.logdate.feature.rewind.ui
 
 import app.logdate.client.text.UiText
+import app.logdate.shared.model.Transcript
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -15,7 +16,7 @@ class RewindWaveformMergeTest {
             timestamp = Instant.parse("2026-10-21T12:00:00Z"),
             uri = "file://walk.m4a",
             durationMs = 1_000,
-            transcriptionText = null,
+            transcript = Transcript.Pending,
             dateFormatted = UiText.Raw("Wednesday"),
         )
     private val call = walk.copy(sourceId = Uuid.random(), uri = "file://call.m4a")

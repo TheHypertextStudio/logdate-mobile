@@ -31,9 +31,6 @@ class LocalYearNarrativeTest {
             metadata =
                 RewindMetadata(
                     detectedActivities = activities,
-                    locationSummary = null,
-                    milestones = emptyList(),
-                    peopleHighlighted = emptyList(),
                 ),
         )
 

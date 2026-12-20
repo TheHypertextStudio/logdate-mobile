@@ -37,21 +37,40 @@ private const val SECTION_GAP = 64.0
 /**
  * iOS [RewindStatsSummaryRenderer] that draws the year/period stats into a 1080×1080 PNG.
  * Layout: title and subtitle at the top, a row of big-number counters in the middle, and a
- * stack of "heading: value" highlights at the bottom. Returns a `file://` URI to the saved
- * PNG, or null on failure.
+ * stack of "heading: value" highlights at the bottom. Returns a [SummaryRenderResult] with
+ * a `file://` URI to the saved PNG on success, or the reason rendering failed.
  */
 class IosRewindStatsSummaryRenderer : RewindStatsSummaryRenderer {
-    override suspend fun render(summary: RewindStatsSummary): String? =
-        withContext(Dispatchers.Main) {
-            val image = drawCard(summary) ?: return@withContext null
-            val pngData = UIImagePNGRepresentation(image) ?: return@withContext null
-            val targetUrl = createImportsUrl(extension = "png") ?: return@withContext null
-            val targetPath = targetUrl.path ?: return@withContext null
+    override suspend fun render(summary: RewindStatsSummary): SummaryRenderResult {
+        if (summary.title.isBlank()) return SummaryRenderResult.EmptyContent
+        return withContext(Dispatchers.Main) {
+            val image =
+                drawCard(summary).getOrElse { error ->
+                    return@withContext SummaryRenderResult.Failed(
+                        error.message ?: "Failed to draw rewind stats summary card",
+                    )
+                }
+            val pngData =
+                UIImagePNGRepresentation(image)
+                    ?: return@withContext SummaryRenderResult.Failed("Failed to encode rewind stats summary as PNG")
+            val targetUrl =
+                createImportsUrl(extension = "png")
+                    ?: return@withContext SummaryRenderResult.Failed("Failed to create output URL for rewind stats summary")
+            val targetPath =
+                targetUrl.path
+                    ?: return@withContext SummaryRenderResult.Failed("Output URL for rewind stats summary has no path")
             val ok = pngData.writeToFile(path = targetPath, atomically = true)
-            if (ok) targetUrl.absoluteString else null
+            if (!ok) {
+                return@withContext SummaryRenderResult.Failed("Failed to write rewind stats summary PNG to disk")
+            }
+            val absoluteString =
+                targetUrl.absoluteString
+                    ?: return@withContext SummaryRenderResult.Failed("Output URL for rewind stats summary has no URI string")
+            SummaryRenderResult.Rendered(absoluteString)
         }
+    }
 
-    private fun drawCard(summary: RewindStatsSummary): UIImage? {
+    private fun drawCard(summary: RewindStatsSummary): Result<UIImage> {
         UIGraphicsBeginImageContextWithOptions(
             size = CGSizeMake(CARD_SIZE, CARD_SIZE),
             opaque = true,
@@ -122,10 +141,13 @@ class IosRewindStatsSummaryRenderer : RewindStatsSummaryRenderer {
                 highlightTop += HIGHLIGHT_POINT_SIZE + 16.0
             }
 
-            return UIGraphicsGetImageFromCurrentImageContext()
+            val image =
+                UIGraphicsGetImageFromCurrentImageContext()
+                    ?: return Result.failure(IllegalStateException("Graphics context returned no image"))
+            return Result.success(image)
         } catch (t: Throwable) {
             Napier.w("Rewind stats summary render failed: ${t.message}")
-            return null
+            return Result.failure(t)
         } finally {
             UIGraphicsEndImageContext()
         }

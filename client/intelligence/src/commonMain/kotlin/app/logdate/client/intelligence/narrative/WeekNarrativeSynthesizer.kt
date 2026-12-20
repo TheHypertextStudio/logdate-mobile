@@ -50,6 +50,16 @@ import kotlin.time.Instant
  * - Beats: "Found hidden beach", "Taco truck tour"
  * - Narrative: "You explored the coast, found that beach, tried every taco truck"
  */
+sealed interface WeatherLookup {
+    data object Unavailable : WeatherLookup
+
+    data class ForPeriod(
+        val location: WeatherFetchLocation,
+        val start: Instant,
+        val end: Instant,
+    ) : WeatherLookup
+}
+
 class WeekNarrativeSynthesizer(
     private val generativeAICache: GenerativeAICache,
     private val genAIClient: GenerativeAIChatClient,
@@ -333,8 +343,8 @@ Respond ONLY with valid JSON in this format. No additional text."""
     /**
      * Synthesizes a narrative from a week's worth of content.
      *
-     * When [primaryLocation] is supplied AND a [HistoricalWeatherProvider] was injected,
-     * the synthesizer kicks off a weather fetch in parallel with the narrative path
+     * When [weatherLookup] is [WeatherLookup.ForPeriod] AND a [HistoricalWeatherProvider] was
+     * injected, the synthesizer kicks off a weather fetch in parallel with the narrative path
      * (LLM call or cache hit) and attaches the result to the returned [WeekNarrative].
      * Weather is best-effort: a failed fetch leaves `weatherContext` null and never
      * blocks narrative generation.
@@ -347,9 +357,7 @@ Respond ONLY with valid JSON in this format. No additional text."""
      *   timestamp and duration) so the model knows a moment happened there even when
      *   it can't be quoted.
      * @param people People mentioned across entries (from PeopleExtractor)
-     * @param primaryLocation Optional lat/lon for weather lookup; null skips the fetch.
-     * @param periodStart Optional period start, required for the weather lookup.
-     * @param periodEnd Optional period end, required for the weather lookup.
+     * @param weatherLookup Period and coordinates for weather lookup, or [WeatherLookup.Unavailable] to skip.
      * @param useCached Whether to use cached narrative if available
      * @return WeekNarrative capturing the story, or null if synthesis fails
      */
@@ -359,9 +367,7 @@ Respond ONLY with valid JSON in this format. No additional text."""
         media: List<IndexedMedia>,
         audio: List<AudioEntryWithTranscript> = emptyList(),
         people: List<Person> = emptyList(),
-        primaryLocation: WeatherFetchLocation? = null,
-        periodStart: Instant? = null,
-        periodEnd: Instant? = null,
+        weatherLookup: WeatherLookup = WeatherLookup.Unavailable,
         useCached: Boolean = true,
     ): AIResult<WeekNarrative> =
         withContext(ioDispatcher) {
@@ -370,22 +376,26 @@ Respond ONLY with valid JSON in this format. No additional text."""
                 // (cache or LLM) ends up running. Weather is best-effort, so we ask for it
                 // up front and merge whatever comes back into the result.
                 val weatherDeferred =
-                    if (primaryLocation != null && periodStart != null && periodEnd != null) {
-                        async {
-                            try {
-                                weatherProvider.fetch(
-                                    latitude = primaryLocation.latitude,
-                                    longitude = primaryLocation.longitude,
-                                    startInclusive = periodStart,
-                                    endInclusive = periodEnd,
-                                )
-                            } catch (e: Exception) {
-                                Napier.w("Weather fetch failed for $weekId", e)
-                                null
+                    when (weatherLookup) {
+                        is WeatherLookup.ForPeriod -> {
+                            async {
+                                try {
+                                    weatherProvider.fetch(
+                                        latitude = weatherLookup.location.latitude,
+                                        longitude = weatherLookup.location.longitude,
+                                        startInclusive = weatherLookup.start,
+                                        endInclusive = weatherLookup.end,
+                                    )
+                                } catch (e: Exception) {
+                                    Napier.w("Weather fetch failed for $weekId", e)
+                                    null
+                                }
                             }
                         }
-                    } else {
-                        null
+
+                        WeatherLookup.Unavailable -> {
+                            null
+                        }
                     }
 
                 val narrativeResult = synthesizeNarrative(weekId, textEntries, media, audio, people, useCached)

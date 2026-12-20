@@ -14,8 +14,10 @@ import app.logdate.shared.model.NarrativeOrigin
 import app.logdate.shared.model.Person
 import app.logdate.shared.model.RewindContent
 import app.logdate.shared.model.StoryBeat
-import app.logdate.shared.model.TopListItem
+import app.logdate.shared.model.TopListEntry
+import app.logdate.shared.model.TopListEntrySource
 import app.logdate.shared.model.TopListKind
+import app.logdate.shared.model.Transcript
 import app.logdate.shared.model.WeatherContext
 import app.logdate.shared.model.WeekNarrative
 import app.logdate.shared.model.WeekStatsSnapshot
@@ -159,7 +161,6 @@ class RewindSequencer(
                     timestamp = earliest,
                     sourceId = Uuid.random(),
                     contextText = openingText,
-                    backgroundImage = null,
                 )
             }
 
@@ -247,7 +248,7 @@ class RewindSequencer(
                         sourceId = entry.audio.uid,
                         uri = entry.audio.mediaRef,
                         durationMs = entry.audio.durationMs,
-                        transcriptionText = entry.transcriptionText,
+                        transcript = Transcript.fromRaw(entry.transcriptionText),
                     ),
                 )
             }
@@ -264,8 +265,8 @@ class RewindSequencer(
                             timestamp = m.timestamp,
                             sourceId = m.uid,
                             uri = m.uri,
-                            caption = m.caption,
-                            significanceScore = score,
+                            caption = m.caption.orEmpty(),
+                            significanceScore = score ?: 0f,
                         ),
                     )
                 }
@@ -276,9 +277,9 @@ class RewindSequencer(
                             timestamp = m.timestamp,
                             sourceId = m.uid,
                             uri = m.uri,
-                            caption = m.caption,
+                            caption = m.caption.orEmpty(),
                             duration = m.duration,
-                            significanceScore = score,
+                            significanceScore = score ?: 0f,
                         ),
                     )
                 }
@@ -294,7 +295,6 @@ class RewindSequencer(
                     timestamp = Instant.DISTANT_PAST,
                     sourceId = Uuid.random(),
                     contextText = beat.moment,
-                    backgroundImage = null,
                 ),
             )
         }
@@ -323,7 +323,7 @@ class RewindSequencer(
                     timestamp = Instant.DISTANT_PAST,
                     sourceId = Uuid.random(),
                     kind = TopListKind.PEOPLE,
-                    items = people.take(5).map { TopListItem(label = it.name) },
+                    items = people.take(5).map { TopListEntry.Person(label = it.name) },
                 ),
             )
         }
@@ -335,8 +335,16 @@ class RewindSequencer(
                     sourceId = Uuid.random(),
                     kind = TopListKind.QUOTES,
                     items =
-                        narrative.highlightedQuotes.take(4).map {
-                            TopListItem(label = it.text, subtitle = it.whyItHits)
+                        narrative.highlightedQuotes.take(4).map { quote ->
+                            val source =
+                                runCatching { Uuid.parse(quote.sourceEntryId) }
+                                    .map { TopListEntrySource.Linked(it) }
+                                    .getOrDefault(TopListEntrySource.None)
+                            TopListEntry.Quote(
+                                label = quote.text,
+                                subtitle = quote.whyItHits,
+                                source = source,
+                            )
                         },
                 ),
             )
@@ -359,7 +367,6 @@ class RewindSequencer(
             timestamp = latestTimestamp,
             sourceId = Uuid.random(),
             contextText = resolutionText,
-            backgroundImage = null,
         )
     }
 

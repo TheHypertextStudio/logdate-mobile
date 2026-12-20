@@ -18,8 +18,11 @@ import app.logdate.shared.model.Rewind
 import app.logdate.shared.model.RewindContent
 import app.logdate.shared.model.RewindMetadata
 import app.logdate.shared.model.RewindSocialPreset
-import app.logdate.shared.model.TopListItem
+import app.logdate.shared.model.RewindViewHistory
+import app.logdate.shared.model.TopListEntry
+import app.logdate.shared.model.TopListEntrySource
 import app.logdate.shared.model.TopListKind
+import app.logdate.shared.model.Transcript
 import app.logdate.shared.model.WeatherCategory
 import app.logdate.shared.model.WeatherContext
 import app.logdate.shared.model.WeekStatsSnapshot
@@ -33,8 +36,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -143,17 +145,16 @@ class OfflineFirstRewindRepositoryMetadataTest {
             repository.saveRewind(rewind)
             val retrieved = repository.getRewind(rewind.uid).filterNotNull().first()
 
-            assertNotNull(retrieved.metadata)
-            assertEquals(listOf(ActivityType.TRAVEL, ActivityType.SOCIAL), retrieved.metadata!!.detectedActivities)
-            assertEquals(4, retrieved.metadata!!.locationSummary?.distinctLocations)
-            assertEquals(1, retrieved.metadata!!.locationSummary?.newPlaces)
-            assertEquals("Tokyo", retrieved.metadata!!.locationSummary?.primaryLocation)
-            assertEquals(listOf("Found the hidden ramen shop"), retrieved.metadata!!.milestones)
-            assertEquals(listOf("Akira", "Yuki"), retrieved.metadata!!.peopleHighlighted)
+            assertEquals(listOf(ActivityType.TRAVEL, ActivityType.SOCIAL), retrieved.metadata.detectedActivities)
+            assertEquals(4, retrieved.metadata.locationSummary.distinctLocations)
+            assertEquals(1, retrieved.metadata.locationSummary.newPlaces)
+            assertEquals("Tokyo", retrieved.metadata.locationSummary.primaryLocation)
+            assertEquals(listOf("Found the hidden ramen shop"), retrieved.metadata.milestones)
+            assertEquals(listOf("Akira", "Yuki"), retrieved.metadata.peopleHighlighted)
         }
 
     @Test
-    fun `null metadata round-trips correctly`() =
+    fun `empty metadata round-trips correctly`() =
         runTest {
             val dao = FakeCachedRewindDao()
             val repository = OfflineFirstRewindRepository(dao, UnconfinedTestDispatcher(testScheduler))
@@ -168,17 +169,18 @@ class OfflineFirstRewindRepositoryMetadataTest {
                     label = "2025#02",
                     title = "Quiet week",
                     content = emptyList(),
-                    metadata = null,
+                    metadata = RewindMetadata.EMPTY,
                 )
 
             repository.saveRewind(rewind)
             val retrieved = repository.getRewind(rewind.uid).filterNotNull().first()
 
-            assertNull(retrieved.metadata)
+            assertTrue(retrieved.metadata.isEmpty)
+            assertEquals(RewindMetadata.EMPTY, retrieved.metadata)
         }
 
     @Test
-    fun `metadata with null location summary round-trips`() =
+    fun `metadata with empty location summary round-trips`() =
         runTest {
             val dao = FakeCachedRewindDao()
             val repository = OfflineFirstRewindRepository(dao, UnconfinedTestDispatcher(testScheduler))
@@ -187,7 +189,7 @@ class OfflineFirstRewindRepositoryMetadataTest {
             val metadata =
                 RewindMetadata(
                     detectedActivities = listOf(ActivityType.QUIET),
-                    locationSummary = null,
+                    locationSummary = LocationSummary.EMPTY,
                     milestones = emptyList(),
                     peopleHighlighted = emptyList(),
                 )
@@ -206,9 +208,8 @@ class OfflineFirstRewindRepositoryMetadataTest {
             repository.saveRewind(rewind)
             val retrieved = repository.getRewind(rewind.uid).filterNotNull().first()
 
-            assertNotNull(retrieved.metadata)
-            assertNull(retrieved.metadata!!.locationSummary)
-            assertEquals(listOf(ActivityType.QUIET), retrieved.metadata!!.detectedActivities)
+            assertEquals(LocationSummary.EMPTY, retrieved.metadata.locationSummary)
+            assertEquals(listOf(ActivityType.QUIET), retrieved.metadata.detectedActivities)
         }
 
     @Test
@@ -247,17 +248,17 @@ class OfflineFirstRewindRepositoryMetadataTest {
                 )
             val topListItems =
                 listOf(
-                    TopListItem(
+                    TopListEntry.Person(
                         label = "Maya",
                         subtitle = "4 entries",
                         count = 4,
-                        sourceId = topListSourceId,
+                        source = TopListEntrySource.Linked(topListSourceId),
                     ),
-                    TopListItem(
+                    TopListEntry.Person(
                         label = "Eli",
                         subtitle = "2 entries",
                         count = 2,
-                        sourceId = null,
+                        source = TopListEntrySource.None,
                     ),
                 )
             val rewind =
@@ -297,7 +298,7 @@ class OfflineFirstRewindRepositoryMetadataTest {
                                 significanceScore = 75f,
                             ),
                         ),
-                    metadata = null,
+                    metadata = RewindMetadata.EMPTY,
                 )
 
             repository.saveRewind(rewind)
@@ -333,7 +334,7 @@ class OfflineFirstRewindRepositoryMetadataTest {
                     WeekStatsSnapshot(1, 1, 0, 0),
                     ActivityType.MIXED,
                 )
-            val image = RewindContent.Image(now, Uuid.random(), "test://image", null)
+            val image = RewindContent.Image(now, Uuid.random(), "test://image", "")
             val transition = RewindContent.Transition(Instant.DISTANT_PAST, Uuid.random(), "And then")
             val note = RewindContent.TextNote(now, Uuid.random(), "A real moment")
             val rewind =
@@ -345,14 +346,14 @@ class OfflineFirstRewindRepositoryMetadataTest {
                     label = "2025#05",
                     title = "A week",
                     content = listOf(opening, image, transition, note),
-                    metadata = null,
+                    metadata = RewindMetadata.EMPTY,
                 )
 
             repository.saveRewind(rewind)
             val retrieved = repository.getRewind(rewind.uid).filterNotNull().first()
 
             assertEquals(rewind.content.map { it.sourceId }, retrieved.content.map { it.sourceId })
-            assertNull(retrieved.metadata)
+            assertTrue(retrieved.metadata.isEmpty)
         }
 
     @Test
@@ -370,9 +371,7 @@ class OfflineFirstRewindRepositoryMetadataTest {
                     label = "2025#06",
                     title = "Original",
                     content = emptyList(),
-                    isViewed = true,
-                    firstViewedAt = now,
-                    viewCount = 2,
+                    viewHistory = RewindViewHistory.Viewed(firstViewedAt = now, viewCount = 2),
                 )
             repository.saveRewind(original)
             dao.attachReply(original.uid)
@@ -549,8 +548,117 @@ class OfflineFirstRewindRepositoryMetadataTest {
             assertEquals(2, loadedGroup.items.size)
 
             repository.unhideContentFromRewind(rewind.uid, narrativeId)
+            repository.clearClosingNote(rewind.uid)
             loaded = repository.getRewind(rewind.uid).filterNotNull().first()
             assertEquals(emptySet(), loaded.hiddenSourceIds)
+            assertEquals("", loaded.closingNote)
+        }
+
+    @Test
+    fun `legacy stored metadata and panels with nulls decode cleanly`() =
+        runTest {
+            val dao = FakeCachedRewindDao()
+            val repository = OfflineFirstRewindRepository(dao, UnconfinedTestDispatcher(testScheduler))
+            val now = Instant.fromEpochMilliseconds(1_700_000_000_000L)
+            val rewindId = Uuid.random()
+            val audioId = Uuid.random()
+            val quoteSourceId = Uuid.random()
+            val narrativeId = Uuid.random()
+            val breakdownId = Uuid.random()
+            val quoteListId = Uuid.random()
+
+            dao.insertRewindWithContent(
+                rewind =
+                    RewindEntity(
+                        uid = rewindId,
+                        startDate = now,
+                        endDate = now,
+                        generationDate = now,
+                        label = "2025#08",
+                        title = "Legacy row",
+                        isViewed = true,
+                        firstViewedAt = null,
+                        viewCount = 0,
+                        metadata =
+                            """
+                            {
+                              "detectedActivities": ["TRAVEL"],
+                              "locationSummary": {"distinctLocations": 1, "newPlaces": 0, "primaryLocation": null},
+                              "milestones": [],
+                              "peopleHighlighted": [],
+                              "closingNote": null,
+                              "socialPreset": null,
+                              "hasDomainMetadata": true
+                            }
+                            """.trimIndent(),
+                    ),
+                textContent =
+                    listOf(
+                        RewindTextContentEntity(
+                            id = narrativeId,
+                            rewindId = rewindId,
+                            sourceId = narrativeId,
+                            timestamp = now,
+                            content =
+                                """LD_NARRATIVE:{"contextText":"Hello","backgroundImage":null,"dateRangeLabel":null,"excerpts":[{"dateLabel":"MON","timeLabel":null,"placeLabel":null,"text":"Line"}],"tally":[]}""",
+                        ),
+                        RewindTextContentEntity(
+                            id = audioId,
+                            rewindId = rewindId,
+                            sourceId = audioId,
+                            timestamp = now,
+                            content =
+                                """LD_AUDIO_NOTE:{"uri":"file:///memo.m4a","durationMs":1200,"transcriptionText":null,"caption":null}""",
+                        ),
+                        RewindTextContentEntity(
+                            id = breakdownId,
+                            rewindId = rewindId,
+                            sourceId = breakdownId,
+                            timestamp = now,
+                            content =
+                                """LD_PERIOD_BREAKDOWN:{"heading":"Week","subtitle":null,"buckets":[{"shortLabel":"M","label":"Mon","title":"Start","summary":"Quiet","quote":null}]}""",
+                        ),
+                        RewindTextContentEntity(
+                            id = quoteListId,
+                            rewindId = rewindId,
+                            sourceId = quoteListId,
+                            timestamp = now,
+                            content =
+                                """LD_TOP_LIST:{"kind":"QUOTES","items":[{"label":"Keep going","subtitle":null,"count":null,"sourceId":"$quoteSourceId"}]}""",
+                        ),
+                    ),
+                imageContent = emptyList(),
+                videoContent = emptyList(),
+            )
+
+            val loaded = repository.getRewind(rewindId).filterNotNull().first()
+            assertEquals(RewindViewHistory.Viewed(firstViewedAt = now, viewCount = 1), loaded.viewHistory)
+            assertEquals(RewindSocialPreset.STANDARD, loaded.socialPreset)
+            assertEquals("", loaded.closingNote)
+            assertEquals("", loaded.metadata.locationSummary.primaryLocation)
+
+            val narrative = assertIs<RewindContent.NarrativeContext>(loaded.content.first { it.sourceId == narrativeId })
+            assertEquals("", narrative.backgroundImage)
+            assertEquals("", narrative.dateRangeLabel)
+            assertEquals("", narrative.excerpts.single().timeLabel)
+            assertEquals("", narrative.excerpts.single().placeLabel)
+
+            val audio = assertIs<RewindContent.AudioNote>(loaded.content.first { it.sourceId == audioId })
+            assertEquals(Transcript.Pending, audio.transcript)
+            assertEquals("", audio.caption)
+
+            val breakdown = assertIs<RewindContent.PeriodBreakdown>(loaded.content.first { it.sourceId == breakdownId })
+            assertEquals("", breakdown.subtitle)
+            assertEquals("", breakdown.buckets.single().quote)
+
+            val quotes = assertIs<RewindContent.TopList>(loaded.content.first { it.sourceId == quoteListId })
+            assertEquals(
+                TopListEntry.Quote(
+                    label = "Keep going",
+                    source = TopListEntrySource.Linked(quoteSourceId),
+                ),
+                quotes.items.single(),
+            )
         }
 }
 

@@ -19,15 +19,18 @@ import app.logdate.client.text.toUiText
 import app.logdate.feature.rewind.navigation.RewindDetailRoute
 import app.logdate.feature.rewind.ui.AudioNoteRewindPanelUiState
 import app.logdate.feature.rewind.ui.ImageRewindPanelUiState
+import app.logdate.feature.rewind.ui.PanelBackdrop
 import app.logdate.feature.rewind.ui.RewindDetailUiState
 import app.logdate.feature.rewind.ui.RewindPanelUiState
 import app.logdate.feature.rewind.ui.SubtitledRewindPanelUiState
 import app.logdate.feature.rewind.ui.TextNoteRewindPanelUiState
 import app.logdate.feature.rewind.ui.detail.LocalRewindPreviewPainters
 import app.logdate.feature.rewind.ui.detail.RewindDetailScreenContent
+import app.logdate.feature.rewind.ui.detail.RewindStoryActionKind
 import app.logdate.navigation.rememberWorkspaceRouteDecorator
 import app.logdate.screenshots.common.ScreenshotTestData
 import app.logdate.screenshots.common.ScreenshotTheme
+import app.logdate.shared.model.Transcript
 import app.logdate.ui.foldable.FoldableHingeBounds
 import app.logdate.ui.foldable.FoldableHingeInfo
 import app.logdate.ui.foldable.FoldableHingeOrientation
@@ -48,7 +51,8 @@ import kotlin.uuid.Uuid
 private val rewindId = Uuid.parse("00000000-0000-0000-0000-000000000020")
 private val sampleTime = Instant.parse("2026-09-24T18:00:00Z")
 private const val PHOTO_URI = "android.resource://studio.hypertext.logdate.debug/drawable/workspace_sample_photo"
-private val cover = SubtitledRewindPanelUiState("A few quiet moments", "September 21–27, 2026".toUiText(), backgroundUri = PHOTO_URI)
+private val cover =
+    SubtitledRewindPanelUiState("A few quiet moments", "September 21–27, 2026".toUiText(), backdrop = PanelBackdrop.Photo(PHOTO_URI))
 private val photo =
     ImageRewindPanelUiState(rewindId, sampleTime, PHOTO_URI, "An afternoon outside", "Thursday, September 24".toUiText())
 
@@ -77,7 +81,7 @@ fun ImmersiveRewindAudio() =
             sampleTime,
             "fixture://afternoon-recording",
             42000L,
-            "A few thoughts from the walk home. I want to remember how peaceful this afternoon felt.",
+            Transcript.Available("A few thoughts from the walk home. I want to remember how peaceful this afternoon felt."),
             "Thursday, September 24".toUiText(),
             listOf(0.2f, 0.5f, 0.8f, 0.4f, 0.6f, 0.9f, 0.3f, 0.7f),
         ),
@@ -166,9 +170,12 @@ internal fun ImmersiveRewindScreenshot(
                                     uiState = RewindDetailUiState.Success(listOf(panel, cover, photo)),
                                     onExitRewind = {},
                                     externalPause = true,
-                                    onSharePanel = {},
-                                    onShareRewindStats = {},
-                                    onDeleteRewind = {},
+                                    enabledActions =
+                                        setOf(
+                                            RewindStoryActionKind.SHARE_PANEL,
+                                            RewindStoryActionKind.SHARE_STATS,
+                                            RewindStoryActionKind.DELETE_REWIND,
+                                        ),
                                 )
                             }
                         },

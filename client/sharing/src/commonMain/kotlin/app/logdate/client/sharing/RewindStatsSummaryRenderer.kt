@@ -12,6 +12,7 @@ package app.logdate.client.sharing
  * @property counters Numeric stats drawn as big-number blocks (entries, photos, people…).
  * @property highlights Short prose lines drawn beneath the counters (leading theme, where).
  * @property accentSeed Per-card hue seed so consecutive summaries don't look identical.
+ * @property closingNote Optional closing reflection line rendered on the card; empty when none is set.
  */
 data class RewindStatsSummary(
     val title: String,
@@ -20,7 +21,7 @@ data class RewindStatsSummary(
     val highlights: List<Highlight>,
     val accentSeed: Int = 0,
     val photoUris: List<String> = emptyList(),
-    val closingNote: String? = null,
+    val closingNote: String = "",
     val annualEdition: Boolean = false,
 ) {
     data class Counter(
@@ -35,21 +36,38 @@ data class RewindStatsSummary(
 }
 
 /**
+ * Outcome of rendering a [RewindStatsSummary] into a shareable media asset.
+ */
+sealed interface SummaryRenderResult {
+    data class Rendered(
+        val contentUri: String,
+    ) : SummaryRenderResult
+
+    data object Unsupported : SummaryRenderResult
+
+    data object EmptyContent : SummaryRenderResult
+
+    data class Failed(
+        val reason: String,
+    ) : SummaryRenderResult
+}
+
+/**
  * Renders a [RewindStatsSummary] as a styled bitmap that can be attached to a share intent.
  *
- * Mirrors the [RewindQuoteCardRenderer] pattern: implementations are platform-specific, the
- * result is a content URI string the platform's share sheet can attach as media, and null
- * means rendering is unavailable on this platform (or failed). Callers should fall back to
- * the plain-text share path on null.
+ * Mirrors the [RewindQuoteCardRenderer] pattern: implementations are platform-specific and
+ * return a [SummaryRenderResult] indicating either a content URI string the platform's share
+ * sheet can attach as media, or why no asset was produced. Callers should fall back to the
+ * plain-text share path when the result is not [SummaryRenderResult.Rendered].
  */
 interface RewindStatsSummaryRenderer {
-    suspend fun render(summary: RewindStatsSummary): String?
+    suspend fun render(summary: RewindStatsSummary): SummaryRenderResult
 }
 
 /**
  * No-op renderer for platforms that don't yet have a stats summary renderer. Always returns
- * null so callers fall back to the plain-text share path.
+ * [SummaryRenderResult.Unsupported] so callers fall back to the plain-text share path.
  */
 object NoOpRewindStatsSummaryRenderer : RewindStatsSummaryRenderer {
-    override suspend fun render(summary: RewindStatsSummary): String? = null
+    override suspend fun render(summary: RewindStatsSummary): SummaryRenderResult = SummaryRenderResult.Unsupported
 }

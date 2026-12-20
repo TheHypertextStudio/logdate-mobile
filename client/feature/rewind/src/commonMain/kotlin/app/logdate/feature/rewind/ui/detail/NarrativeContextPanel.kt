@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.logdate.feature.rewind.ui.PanelBackdrop
 import app.logdate.shared.model.DatedExcerpt
 import app.logdate.ui.motion.ContentSwap
 import coil3.compose.AsyncImage
@@ -38,28 +39,41 @@ import coil3.compose.AsyncImage
 @Composable
 fun NarrativeContextPanel(
     contextText: String,
-    backgroundImageUri: String?,
+    backdrop: PanelBackdrop,
     modifier: Modifier = Modifier,
-    dateRangeLabel: String? = null,
+    dateRangeLabel: String = "",
     excerpts: List<DatedExcerpt> = emptyList(),
     tally: List<String> = emptyList(),
 ) {
-    val hasRichContent = !dateRangeLabel.isNullOrBlank() || excerpts.isNotEmpty() || tally.isNotEmpty()
+    val isPhoto = backdrop is PanelBackdrop.Photo
+    val hasRichContent = dateRangeLabel.isNotBlank() || excerpts.isNotEmpty() || tally.isNotEmpty()
     Box(
         modifier = modifier.fillMaxSize().background(Color(0xFF1C1118)),
         contentAlignment = Alignment.Center,
     ) {
-        ContentSwap(targetState = backgroundImageUri, modifier = Modifier.fillMaxSize(), contentKey = { it != null }) { imageUri ->
-            if (imageUri != null) {
-                AsyncImage(
-                    model = imageUri,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                    alpha = if (hasRichContent) 0.28f else 1f,
-                )
-            } else if (!hasRichContent) {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary))
+        ContentSwap(targetState = backdrop, modifier = Modifier.fillMaxSize(), contentKey = { it is PanelBackdrop.Photo }) { current ->
+            when (current) {
+                is PanelBackdrop.Photo -> {
+                    AsyncImage(
+                        model = current.uri,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                        alpha = if (hasRichContent) 0.28f else 1f,
+                    )
+                }
+
+                is PanelBackdrop.SolidColor -> {
+                    if (!hasRichContent) {
+                        Box(Modifier.fillMaxSize().background(Color(current.argb)))
+                    }
+                }
+
+                PanelBackdrop.ThemeDefault -> {
+                    if (!hasRichContent) {
+                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary))
+                    }
+                }
             }
         }
 
@@ -73,7 +87,7 @@ fun NarrativeContextPanel(
                         .padding(horizontal = 24.dp, vertical = 72.dp),
             ) {
                 Column(modifier = Modifier.widthIn(max = 780.dp).align(Alignment.CenterHorizontally).fillMaxWidth()) {
-                    if (!dateRangeLabel.isNullOrBlank()) {
+                    if (dateRangeLabel.isNotBlank()) {
                         Text(
                             text = dateRangeLabel.uppercase(),
                             style = MaterialTheme.typography.labelLarge,
@@ -109,7 +123,7 @@ fun NarrativeContextPanel(
                                         style = MaterialTheme.typography.labelMedium,
                                         color = Color(0xFFF1C4A3),
                                     )
-                                    val meta = listOfNotNull(excerpt.timeLabel, excerpt.placeLabel).joinToString(", ")
+                                    val meta = listOf(excerpt.timeLabel, excerpt.placeLabel).filter { it.isNotBlank() }.joinToString(", ")
                                     if (meta.isNotBlank()) {
                                         Text(
                                             text = meta,
@@ -147,13 +161,13 @@ fun NarrativeContextPanel(
                 modifier =
                     Modifier
                         .padding(horizontal = 32.dp)
-                        .background(if (backgroundImageUri != null) Color.Black.copy(alpha = 0.6f) else Color.Transparent)
+                        .background(if (isPhoto) Color.Black.copy(alpha = 0.6f) else Color.Transparent)
                         .padding(32.dp),
             ) {
                 Text(
                     text = contextText,
                     style = MaterialTheme.typography.headlineLarge,
-                    color = if (backgroundImageUri == null) MaterialTheme.colorScheme.onPrimary else Color.White,
+                    color = if (!isPhoto) MaterialTheme.colorScheme.onPrimary else Color.White,
                     textAlign = TextAlign.Center,
                     fontWeight = FontWeight.Bold,
                     lineHeight = MaterialTheme.typography.headlineLarge.lineHeight * 1.3f,

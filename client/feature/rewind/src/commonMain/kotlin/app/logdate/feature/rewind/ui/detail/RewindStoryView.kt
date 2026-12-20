@@ -48,7 +48,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import app.logdate.feature.rewind.ui.ReflectionPromptRewindPanelUiState
+import app.logdate.feature.rewind.ui.InspectableRewindPanel
 import app.logdate.feature.rewind.ui.RewindPanelUiState
 import app.logdate.shared.model.RewindSurfaceTone
 import app.logdate.ui.platform.PlatformPredictiveBackHandler
@@ -100,36 +100,35 @@ import kotlin.math.abs
  * @param onComplete Invoked when the last panel finishes instead of [onExit]. When
  *   null, completion falls back to [onExit]. The host uses this to show a post-viewing
  *   sheet without popping the screen.
- * @param onSharePanel Callback invoked when the user taps share for the current panel
- * @param onShareRewindStats Callback invoked when the user taps share for the overall
- *   rewind summary card
- * @param onReplyToPrompt Callback invoked when the user taps reply on a reflection
- *   prompt panel
- * @param onDeleteRewind Callback invoked when the user requests deletion from the
- *   story chrome
+ * @param enabledActions Set of story chrome actions shown and wired for keyboard shortcuts
+ * @param onStoryEvent Callback invoked when the user triggers an enabled story action
  * @param content Composable content renderer for each panel
  */
+sealed interface PanelJumpRequest {
+    data object None : PanelJumpRequest
+
+    data class To(
+        val index: Int,
+        val nonce: Int,
+    ) : PanelJumpRequest
+}
+
 @Composable
 fun RewindStoryView(
     panels: List<RewindPanelUiState>,
     onExit: () -> Unit,
     modifier: Modifier = Modifier,
     isFirstView: Boolean = false,
-    onFirstViewConsumed: (() -> Unit)? = null,
+    onFirstViewConsumed: () -> Unit = {},
     restartKey: Int = 0,
     externalPause: Boolean = false,
     autoAdvanceDelayMs: Long = 5000L,
     accentColor: Color = Color.White,
-    requestedPanelIndex: Int? = null,
-    requestedPanelNonce: Int = 0,
-    onCurrentIndexChange: ((Int) -> Unit)? = null,
-    onOpenChapters: (() -> Unit)? = null,
-    onInspectPanel: ((panel: RewindPanelUiState) -> Unit)? = null,
-    onComplete: (() -> Unit)? = null,
-    onSharePanel: ((panel: RewindPanelUiState) -> Unit)? = null,
-    onShareRewindStats: (() -> Unit)? = null,
-    onReplyToPrompt: ((panel: ReflectionPromptRewindPanelUiState) -> Unit)? = null,
-    onDeleteRewind: (() -> Unit)? = null,
+    jumpRequest: PanelJumpRequest = PanelJumpRequest.None,
+    onCurrentIndexChange: (Int) -> Unit = {},
+    onComplete: () -> Unit = onExit,
+    enabledActions: Set<RewindStoryActionKind> = emptySet(),
+    onStoryEvent: (RewindStoryEvent) -> Unit = {},
     content: @Composable (panel: RewindPanelUiState) -> Unit,
 ) {
     // Nothing to show: leave. This shows nothing itself, so there is no presence to animate.
@@ -156,14 +155,13 @@ fun RewindStoryView(
     val reduceMotion by rememberSystemReduceMotion()
 
     LaunchedEffect(safePanelIndex) {
-        onCurrentIndexChange?.invoke(safePanelIndex)
+        onCurrentIndexChange(safePanelIndex)
     }
 
-    LaunchedEffect(requestedPanelNonce) {
-        val target = requestedPanelIndex
-        if (requestedPanelNonce > 0 && target != null && target in panels.indices) {
-            navigatingForward = target >= currentPanelIndex
-            currentPanelIndex = target
+    LaunchedEffect(jumpRequest) {
+        if (jumpRequest is PanelJumpRequest.To && jumpRequest.nonce > 0 && jumpRequest.index in panels.indices) {
+            navigatingForward = jumpRequest.index >= currentPanelIndex
+            currentPanelIndex = jumpRequest.index
             interactionTick++
         }
     }
@@ -210,11 +208,11 @@ fun RewindStoryView(
         if (isFirstView) {
             if (reduceMotion) {
                 entranceAlpha.snapTo(1f)
-                onFirstViewConsumed?.invoke()
+                onFirstViewConsumed()
                 return@LaunchedEffect
             }
             entranceAlpha.animateTo(1f, tween(200))
-            onFirstViewConsumed?.invoke()
+            onFirstViewConsumed()
         }
     }
 
@@ -276,10 +274,8 @@ fun RewindStoryView(
         if (currentPanelIndex < panels.size - 1) {
             navigatingForward = true
             currentPanelIndex++
-        } else if (onComplete != null) {
-            onComplete()
         } else {
-            onExit()
+            onComplete()
         }
     }
 
@@ -305,7 +301,7 @@ fun RewindStoryView(
                 navigatingForward = true
                 currentPanelIndex++
             } else {
-                if (onComplete != null) onComplete() else onExit()
+                onComplete()
             }
         }
     }
@@ -340,7 +336,7 @@ fun RewindStoryView(
                         alpha = 1f - eased * DISMISS_CARD_MAX_FADE
                     },
         ) { panelIndex ->
-            panels.getOrNull(panelIndex)?.let { content(it) }
+            content(panels[panelIndex.coerceIn(0, panels.lastIndex)])
         }
     }
 
@@ -416,15 +412,19 @@ fun RewindStoryView(
                             }
 
                             Key.G -> {
-                                onOpenChapters?.invoke()
-                                onOpenChapters != null
+                                if (RewindStoryActionKind.CHAPTERS in enabledActions) {
+                                    onStoryEvent(RewindStoryEvent.OpenChapters)
+                                    true
+                                } else {
+                                    false
+                                }
                             }
 
                             Key.Enter -> {
                                 val panel = panels[safePanelIndex]
-                                if (onInspectPanel != null && panel.inspectableSourceId != null) {
+                                if (RewindStoryActionKind.INSPECT_MEMORY in enabledActions && panel is InspectableRewindPanel) {
                                     isPaused = true
-                                    onInspectPanel(panel)
+                                    onStoryEvent(RewindStoryEvent.InspectPanel(panel))
                                     true
                                 } else {
                                     false
@@ -476,7 +476,7 @@ fun RewindStoryView(
                                         navigatingForward = true
                                         currentPanelIndex++
                                     } else if (accumulatedDrag < 0 && currentPanelIndex == panels.size - 1) {
-                                        if (onComplete != null) onComplete() else onExit()
+                                        onComplete()
                                     }
                                 }
                             }
@@ -510,12 +510,8 @@ fun RewindStoryView(
                         actionMenuOpen = it
                     },
                     isIdle = isChromeIdle,
-                    onOpenChapters = onOpenChapters,
-                    onInspectPanel = onInspectPanel,
-                    onSharePanel = onSharePanel,
-                    onShareRewindStats = onShareRewindStats,
-                    onReplyToPrompt = onReplyToPrompt,
-                    onDeleteRewind = onDeleteRewind,
+                    enabledActions = enabledActions,
+                    onStoryEvent = onStoryEvent,
                     modifier =
                         Modifier
                             .fillMaxWidth()

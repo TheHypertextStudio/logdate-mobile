@@ -119,16 +119,16 @@ class GenerateAnnualRewindUseCase(
                                 .date
                                 .toString(),
                         overallNarrative = rewind.title,
-                        themes = metadata?.detectedActivities?.map { it.name } ?: emptyList(),
-                        emotionalTone = metadata?.detectedActivities?.firstOrNull()?.name ?: "mixed",
-                        peopleHighlighted = metadata?.peopleHighlighted ?: emptyList(),
-                        milestones = metadata?.milestones ?: emptyList(),
+                        themes = metadata.detectedActivities.map { it.name },
+                        emotionalTone = metadata.detectedActivities.firstOrNull()?.name ?: "mixed",
+                        peopleHighlighted = metadata.peopleHighlighted,
+                        milestones = metadata.milestones,
                         storyBeatMoments =
                             rewind.content
                                 .filterIsInstance<RewindContent.NarrativeContext>()
                                 .map { it.contextText },
-                        highlightedQuotes = metadata?.highlightedQuotes?.map { it.text } ?: emptyList(),
-                        reflectionObservations = metadata?.reflectionPrompts?.map { it.observation } ?: emptyList(),
+                        highlightedQuotes = metadata.highlightedQuotes.map { it.text },
+                        reflectionObservations = metadata.reflectionPrompts.map { it.observation },
                     )
                 }
 
@@ -188,7 +188,7 @@ class GenerateAnnualRewindUseCase(
     ): RewindMetadata {
         val allActivities =
             weeklyRewinds
-                .flatMap { it.metadata?.detectedActivities ?: emptyList() }
+                .flatMap { it.metadata.detectedActivities }
                 .groupBy { it }
                 .entries
                 .sortedByDescending { it.value.size }
@@ -196,7 +196,7 @@ class GenerateAnnualRewindUseCase(
                 .take(5)
         val allPeople =
             weeklyRewinds
-                .flatMap { it.metadata?.peopleHighlighted ?: emptyList() }
+                .flatMap { it.metadata.peopleHighlighted }
                 .groupBy { it }
                 .entries
                 .sortedByDescending { it.value.size }
@@ -204,18 +204,18 @@ class GenerateAnnualRewindUseCase(
                 .take(10)
         val allMilestones =
             weeklyRewinds
-                .flatMap { it.metadata?.milestones ?: emptyList() }
+                .flatMap { it.metadata.milestones }
                 .distinct()
         val totalLocations =
-            weeklyRewinds.sumOf { it.metadata?.locationSummary?.distinctLocations ?: 0 }
+            weeklyRewinds.sumOf { it.metadata.locationSummary.distinctLocations }
 
         return RewindMetadata(
             detectedActivities = allActivities.ifEmpty { listOf(ActivityType.MIXED) },
             locationSummary =
                 if (totalLocations > 0) {
-                    LocationSummary(distinctLocations = totalLocations, newPlaces = 0, primaryLocation = null)
+                    LocationSummary(distinctLocations = totalLocations, newPlaces = 0)
                 } else {
-                    null
+                    LocationSummary.EMPTY
                 },
             milestones = allMilestones,
             peopleHighlighted = allPeople,

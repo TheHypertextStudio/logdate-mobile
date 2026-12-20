@@ -20,7 +20,7 @@ import app.logdate.shared.model.Rewind
 import app.logdate.shared.model.RewindContent
 import app.logdate.shared.model.RewindMetadata
 import app.logdate.shared.model.RewindSocialPreset
-import app.logdate.shared.model.TopListItem
+import app.logdate.shared.model.RewindViewHistory
 import app.logdate.shared.model.TopListKind
 import app.logdate.shared.model.WeatherContext
 import app.logdate.shared.model.WeekStatsSnapshot
@@ -229,11 +229,17 @@ class OfflineFirstRewindRepository(
 
     override suspend fun saveClosingNote(
         rewindId: Uuid,
-        note: String?,
+        note: String,
     ) {
-        val cleaned = note?.trim()?.takeIf { it.isNotEmpty() }
+        val cleaned = note.trim().takeIf { it.isNotEmpty() }
         updateMetadata(rewindId) { current ->
             current.copy(closingNote = cleaned)
+        }
+    }
+
+    override suspend fun clearClosingNote(rewindId: Uuid) {
+        updateMetadata(rewindId) { current ->
+            current.copy(closingNote = null)
         }
     }
 
@@ -291,18 +297,23 @@ class OfflineFirstRewindRepository(
                     .getOrNull()
             }
         val orderedContent = restorePanelOrder(content, storedMetadata?.panelOrder.orEmpty())
-        val rewindMetadata = storedMetadata?.takeIf { it.hasDomainMetadata }?.toDomainModel()
+        val rewindMetadata = storedMetadata?.takeIf { it.hasDomainMetadata }?.toDomainModel() ?: RewindMetadata.EMPTY
         val hiddenIds =
             storedMetadata
                 ?.hiddenSourceIds
                 ?.mapNotNull { raw -> runCatching { Uuid.parse(raw) }.getOrNull() }
                 ?.toSet()
                 ?: emptySet()
-        val preset =
-            storedMetadata
-                ?.socialPreset
-                ?.let { name -> runCatching { RewindSocialPreset.valueOf(name) }.getOrNull() }
-                ?: RewindSocialPreset.STANDARD
+        val preset = storedMetadata?.socialPreset ?: RewindSocialPreset.STANDARD
+        val viewHistory =
+            if (isViewed) {
+                RewindViewHistory.Viewed(
+                    firstViewedAt = firstViewedAt ?: generationDate,
+                    viewCount = viewCount.coerceAtLeast(1),
+                )
+            } else {
+                RewindViewHistory.Unviewed
+            }
 
         return Rewind(
             uid = uid,
@@ -313,11 +324,9 @@ class OfflineFirstRewindRepository(
             title = title,
             content = orderedContent,
             metadata = rewindMetadata,
-            isViewed = isViewed,
-            firstViewedAt = firstViewedAt,
-            viewCount = viewCount,
+            viewHistory = viewHistory,
             hiddenSourceIds = hiddenIds,
-            closingNote = storedMetadata?.closingNote,
+            closingNote = storedMetadata?.closingNote.orEmpty(),
             socialPreset = preset,
         )
     }
@@ -339,8 +348,24 @@ class OfflineFirstRewindRepository(
     /**
      * Converts a domain Rewind model to a RewindEntity.
      */
-    private fun Rewind.toEntity(): RewindEntity =
-        RewindEntity(
+    private fun Rewind.toEntity(): RewindEntity {
+        val isViewed: Boolean
+        val firstViewedAt: Instant?
+        val viewCount: Int
+        when (val history = viewHistory) {
+            RewindViewHistory.Unviewed -> {
+                isViewed = false
+                firstViewedAt = null
+                viewCount = 0
+            }
+
+            is RewindViewHistory.Viewed -> {
+                isViewed = true
+                firstViewedAt = history.firstViewedAt
+                viewCount = history.viewCount
+            }
+        }
+        return RewindEntity(
             uid = uid,
             startDate = startDate,
             endDate = endDate,
@@ -352,31 +377,35 @@ class OfflineFirstRewindRepository(
             viewCount = viewCount,
             metadata =
                 if (
-                    metadata == null &&
+                    metadata.isEmpty &&
                     content.isEmpty() &&
                     hiddenSourceIds.isEmpty() &&
-                    closingNote == null &&
+                    closingNote.isBlank() &&
                     socialPreset == RewindSocialPreset.STANDARD
                 ) {
                     null
                 } else {
                     val stored =
-                        metadata?.let { SerializableRewindMetadata.fromDomainModel(it) }
-                            ?: SerializableRewindMetadata(
+                        if (metadata.isEmpty) {
+                            SerializableRewindMetadata(
                                 detectedActivities = emptyList(),
                                 locationSummary = null,
                                 milestones = emptyList(),
                                 peopleHighlighted = emptyList(),
                                 hasDomainMetadata = false,
                             )
+                        } else {
+                            SerializableRewindMetadata.fromDomainModel(metadata)
+                        }
                     contentJson.encodeToString(
                         stored.copy(
                             panelOrder = content.map { it.sourceId.toString() },
                             hiddenSourceIds = hiddenSourceIds.map { it.toString() },
-                            closingNote = closingNote,
-                            socialPreset = socialPreset.name.takeIf { socialPreset != RewindSocialPreset.STANDARD },
+                            closingNote = closingNote.trim().takeIf { it.isNotEmpty() },
+                            socialPreset = socialPreset,
                         ),
                     )
                 },
         )
+    }
 }

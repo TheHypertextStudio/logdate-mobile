@@ -279,9 +279,6 @@ class OfflineFirstSearchResultDetailsRepositoryTest {
                     title = "Summer",
                     metadata =
                         RewindMetadata(
-                            detectedActivities = emptyList(),
-                            locationSummary = null,
-                            milestones = emptyList(),
                             peopleHighlighted = listOf("Sam"),
                         ),
                 )

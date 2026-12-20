@@ -18,6 +18,7 @@ import app.logdate.client.repository.rewind.RewindRepository
 import app.logdate.client.repository.transcription.TranscriptionRepository
 import app.logdate.shared.model.Rewind
 import app.logdate.shared.model.RewindGenerationRequest
+import app.logdate.shared.model.RewindViewHistory
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -238,9 +239,7 @@ class GenerateBasicRewindUseCase(
                     title = titleInfo.title,
                     content = output.content,
                     metadata = output.metadata.copy(milestones = replaceExisting?.metadata?.milestones.orEmpty()),
-                    isViewed = replaceExisting?.isViewed ?: false,
-                    firstViewedAt = replaceExisting?.firstViewedAt,
-                    viewCount = replaceExisting?.viewCount ?: 0,
+                    viewHistory = replaceExisting?.viewHistory ?: RewindViewHistory.Unviewed,
                 )
 
             // A saved story can immediately replace this collector. Finish its short local

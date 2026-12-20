@@ -1,6 +1,7 @@
 package app.logdate.feature.rewind.ui.overview
 
 import app.logdate.shared.model.RewindContent
+import app.logdate.shared.model.Transcript
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -17,7 +18,13 @@ class RewindSceneMemoryTest {
             listOf(
                 RewindContent.TextNote(time, Uuid.random(), "What I actually wrote."),
                 RewindContent.Image(time, Uuid.random(), "file://journal/photo.jpg", "The photograph's own caption."),
-                RewindContent.AudioNote(time, Uuid.random(), "file://journal/voice.m4a", 42000, "My actual transcript."),
+                RewindContent.AudioNote(
+                    time,
+                    Uuid.random(),
+                    "file://journal/voice.m4a",
+                    42000,
+                    Transcript.Available("My actual transcript."),
+                ),
             ).toSceneMemories()
         assertEquals(3, memories.size)
         assertEquals("The photograph's own caption.", assertIs<RewindSceneMemory.Visual>(memories[0]).caption)

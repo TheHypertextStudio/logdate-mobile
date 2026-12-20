@@ -28,7 +28,7 @@ import kotlin.math.abs
  * The function is intentionally pure and synchronous so it can be called from a
  * composable without needing a remember-key beyond the rewind itself.
  */
-fun Rewind.accentColor(): Color = rewindAccentColor(metadata?.detectedActivities?.firstOrNull(), uid.hashCode())
+fun Rewind.accentColor(): Color = rewindAccentColor(metadata.detectedActivities.firstOrNull(), uid.hashCode())
 
 /**
  * The core of [Rewind.accentColor], callable from UI state that only has the

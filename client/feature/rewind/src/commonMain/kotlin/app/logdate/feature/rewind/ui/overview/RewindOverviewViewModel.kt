@@ -11,8 +11,8 @@ import app.logdate.client.domain.rewind.GetPastRewindsUseCase
 import app.logdate.client.domain.rewind.GetWeekRewindUseCase
 import app.logdate.client.domain.rewind.RefreshCurrentWeekRewindUseCase
 import app.logdate.client.domain.rewind.RewindParams
-import app.logdate.client.domain.rewind.rewindPeriodLastInstant
 import app.logdate.client.domain.rewind.RewindQueryResult
+import app.logdate.client.domain.rewind.rewindPeriodLastInstant
 import app.logdate.client.intelligence.milestones.MilestoneKind
 import app.logdate.client.intelligence.milestones.parseMilestoneSignal
 import app.logdate.client.intelligence.rewind.RewindMessageGenerator
@@ -76,7 +76,7 @@ class RewindOverviewViewModel(
                 pastRewinds
                     .map { rewind ->
                         val summary = rewind.cardSummary()
-                        val milestoneSignal = parseMilestoneSignal(rewind.metadata?.milestones?.firstOrNull())
+                        val milestoneSignal = parseMilestoneSignal(rewind.metadata.milestones.firstOrNull())
                         RewindHistoryUiState(
                             uid = rewind.uid,
                             title = rewind.title,
@@ -102,7 +102,7 @@ class RewindOverviewViewModel(
                                 },
                             heroImageUri = summary.heroImageUri,
                             highlightedQuote = summary.highlightedQuote,
-                            dominantActivity = rewind.metadata?.detectedActivities?.firstOrNull(),
+                            dominantActivity = rewind.metadata.detectedActivities.firstOrNull(),
                             memories = rewind.content.toSceneMemories(),
                             period = RewindParams(rewind.startDate, rewind.endDate),
                         )
@@ -150,7 +150,7 @@ class RewindOverviewViewModel(
                                 primaryLocation = summary.primaryLocation,
                                 heroImageUri = summary.heroImageUri,
                                 highlightedQuote = summary.highlightedQuote,
-                                dominantActivity = rewind.metadata?.detectedActivities?.firstOrNull(),
+                                dominantActivity = rewind.metadata.detectedActivities.firstOrNull(),
                                 memories = rewind.content.toSceneMemories(),
                                 period = RewindParams(rewind.startDate, rewind.endDate),
                             ),
@@ -293,11 +293,11 @@ internal fun Rewind.cardSummary(zone: TimeZone = TimeZone.currentSystemDefault()
         photoCount = photos,
         textCount = texts,
         audioCount = recordings,
-        peopleCount = metadata?.peopleHighlighted?.size ?: 0,
-        primaryLocation = metadata?.locationSummary?.primaryLocation,
-        themes = metadata?.detectedActivities?.map { it.name }.orEmpty(),
+        peopleCount = metadata.peopleHighlighted.size,
+        primaryLocation = metadata.locationSummary.primaryLocation.ifBlank { null },
+        themes = metadata.detectedActivities.map { it.name },
         heroImageUri = heroImageUri(),
-        highlightedQuote = metadata?.highlightedQuotes?.firstOrNull()?.text,
+        highlightedQuote = metadata.highlightedQuotes.firstOrNull()?.text,
     )
 }
 
@@ -308,6 +308,9 @@ internal fun Rewind.cardSummary(zone: TimeZone = TimeZone.currentSystemDefault()
 private fun Rewind.heroImageUri(): String? =
     content
         .filterIsInstance<RewindContent.Image>()
-        .maxByOrNull { it.significanceScore ?: 0f }
+        .maxByOrNull { it.significanceScore }
         ?.uri
-        ?: content.filterIsInstance<RewindContent.NarrativeContext>().firstNotNullOfOrNull { it.backgroundImage }
+        ?: content
+            .filterIsInstance<RewindContent.NarrativeContext>()
+            .firstOrNull { it.backgroundImage.isNotBlank() }
+            ?.backgroundImage
