@@ -16,7 +16,7 @@
   ],
   "inputs": {
     "description": "The lexicon and example files these fixtures were generated from. A client copies lexicons/ at this revision and checks each file's sha256. digest is the SHA-256 of the lines '<sha256>  <path>' for all files, sorted by path.",
-    "digest": "8a53d6b7e1e739fb27fd6f06f147a6242f733365e3d75f7914bef40efe3f009f",
+    "digest": "f3719906de5fca3c416d823c7fe1ed5b3063df8a54ecd2c4c91102997848729e",
     "files": {
       "lexicons/app/logdate/actor/profile.json": "f4c7b4672319cf885e5cb1c40e25eef5d2989557adbc882172f463ba3a85ddfc",
       "lexicons/app/logdate/actor/settings.json": "c607132ea5d1fb1e75411ef26b952b5fc386174d5f26ab3425703e29a17e5ccd",
@@ -52,7 +52,7 @@
       "lexicons/app/logdate/place/sample.json": "5b663aa123d9321eacb49eba4c7f746ea8e726fe11ac593eb421024a0efcd055",
       "lexicons/app/logdate/place/visit.json": "6ebf9b7bf8d4d7a18efd57d3e9b3bf6bc16f2c229f3225de365d49d7c75b4184",
       "lexicons/app/logdate/rewind/promptResponse.json": "5de415819d999fafbbdc889dd6f3f73fcaa5466c111e708ee8fba36ff6b77d29",
-      "lexicons/app/logdate/rewind/rewind.json": "5ac298fdc0c7fcf097716b402559e4d330aa0625867e9379bb4d32d98f13a135",
+      "lexicons/app/logdate/rewind/rewind.json": "5db6c416c1d521cf5a5ff747e10c858a7f93d1b6b8e0ee4eb0ce54bbb57ab97b",
       "lexicons/app/logdate/share/item.json": "11bd7fe94903870cd669b998c5a17f6a7a22ba7ffc4df6cbf2d27dfdeab2764b",
       "lexicons/app/logdate/share/reaction.json": "28bac2ff7ed4bc494bf75f8a2432a322998a6010d9821d11b237ffe15560dac6",
       "lexicons/app/logdate/share/reply.json": "3068f1e51d68e736442b476b3175240e83ec0effc5922d7c393cffe56417256c",

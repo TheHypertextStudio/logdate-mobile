@@ -9,13 +9,7 @@
       "key": "any",
       "record": {
         "type": "object",
-        "required": [
-          "title",
-          "startsAt",
-          "endsAt",
-          "generatedAt",
-          "panels"
-        ],
+        "required": ["title", "startsAt", "endsAt", "generatedAt", "panels"],
         "properties": {
           "title": {
             "type": "string",
@@ -44,17 +38,28 @@
             "type": "array",
             "items": {
               "type": "union",
-              "refs": [
-                "#textPanel",
-                "#imagePanel",
-                "#videoPanel"
-              ]
+              "refs": ["#textPanel", "#imagePanel", "#videoPanel"]
             },
             "maxLength": 100
           },
           "firstViewedAt": {
             "type": "string",
             "format": "datetime"
+          },
+          "hiddenSourceIds": {
+            "type": "array",
+            "description": "Source item identifiers hidden from this rewind by the person.",
+            "items": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "maxLength": 500
+          },
+          "closingNote": {
+            "type": "string",
+            "maxLength": 2000,
+            "maxGraphemes": 200,
+            "description": "Optional closing reflection saved on the rewind."
           }
         }
       }
@@ -62,9 +67,7 @@
     "textPanel": {
       "type": "object",
       "description": "A panel of text.",
-      "required": [
-        "text"
-      ],
+      "required": ["text"],
       "properties": {
         "text": {
           "type": "string",
@@ -76,9 +79,7 @@
     "imagePanel": {
       "type": "object",
       "description": "A photo panel.",
-      "required": [
-        "media"
-      ],
+      "required": ["media"],
       "properties": {
         "media": {
           "type": "ref",
@@ -94,9 +95,7 @@
     "videoPanel": {
       "type": "object",
       "description": "A video panel.",
-      "required": [
-        "media"
-      ],
+      "required": ["media"],
       "properties": {
         "media": {
           "type": "ref",
