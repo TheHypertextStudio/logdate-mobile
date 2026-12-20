@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -152,9 +151,7 @@ internal fun PeriodBreakdownPanel(
                     }
                 }
             }
-            Spacer(Modifier.height(20.dp))
-            HorizontalDivider(color = PlumInk.copy(alpha = 0.16f))
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(24.dp))
             Column(modifier = Modifier.animateContentSize()) {
                 Row(
                     horizontalArrangement = PresenceArrangement.spacedBy(12.dp),
@@ -342,7 +339,7 @@ private fun PrintCard(
 }
 
 /**
- * Clean hairline-divided ranked list on warm paper (`#FFF3E6`).
+ * Ranked list on warm paper (`#FFF3E6`).
  */
 @Composable
 internal fun TopListPanel(
@@ -372,44 +369,44 @@ internal fun TopListPanel(
                 color = PlumInk,
                 fontWeight = FontWeight.SemiBold,
             )
-            Spacer(Modifier.height(20.dp))
-            HorizontalDivider(color = PlumInk.copy(alpha = 0.14f))
-            items.forEach { item ->
-                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
-                    Row(
-                        horizontalArrangement = PresenceArrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = item.label,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = PlumInk,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Presence(
-                            value = item.supportingLabel.takeIf { it.isNotBlank() },
-                            axis = PresenceAxis.Horizontal,
-                        ) { shownSupportingLabel ->
+            Spacer(Modifier.height(24.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                items.forEach { item ->
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            horizontalArrangement = PresenceArrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             Text(
-                                text = shownSupportingLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = TerracottaAccent,
-                                modifier = Modifier.alpha(0.95f),
+                                text = item.label,
+                                style = MaterialTheme.typography.titleLarge,
+                                color = PlumInk,
+                                fontWeight = FontWeight.SemiBold,
                             )
+                            Presence(
+                                value = item.supportingLabel.takeIf { it.isNotBlank() },
+                                axis = PresenceAxis.Horizontal,
+                            ) { shownSupportingLabel ->
+                                Text(
+                                    text = shownSupportingLabel,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = TerracottaAccent,
+                                    modifier = Modifier.alpha(0.95f),
+                                )
+                            }
                         }
-                    }
-                    Presence(value = item.detail.takeIf { it.isNotBlank() }) { shownDetail ->
-                        Column {
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = shownDetail,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MutedPlumInk,
-                            )
+                        Presence(value = item.detail.takeIf { it.isNotBlank() }) { shownDetail ->
+                            Column {
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = shownDetail,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MutedPlumInk,
+                                )
+                            }
                         }
                     }
                 }
-                HorizontalDivider(color = PlumInk.copy(alpha = 0.14f))
             }
         }
     }
