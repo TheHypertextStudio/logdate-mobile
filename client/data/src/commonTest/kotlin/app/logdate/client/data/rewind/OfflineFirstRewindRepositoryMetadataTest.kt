@@ -379,10 +379,38 @@ class OfflineFirstRewindRepositoryMetadataTest {
 
             repository.replaceRewind(original.uid, original.copy(title = "Refreshed"))
 
-            assertEquals(original.uid, repository.getRewind(original.uid).filterNotNull().first().uid)
-            assertEquals("Refreshed", repository.getRewind(original.uid).filterNotNull().first().title)
-            assertEquals(true, repository.getRewind(original.uid).filterNotNull().first().isViewed)
-            assertEquals(2, repository.getRewind(original.uid).filterNotNull().first().viewCount)
+            assertEquals(
+                original.uid,
+                repository
+                    .getRewind(original.uid)
+                    .filterNotNull()
+                    .first()
+                    .uid,
+            )
+            assertEquals(
+                "Refreshed",
+                repository
+                    .getRewind(original.uid)
+                    .filterNotNull()
+                    .first()
+                    .title,
+            )
+            assertEquals(
+                true,
+                repository
+                    .getRewind(original.uid)
+                    .filterNotNull()
+                    .first()
+                    .isViewed,
+            )
+            assertEquals(
+                2,
+                repository
+                    .getRewind(original.uid)
+                    .filterNotNull()
+                    .first()
+                    .viewCount,
+            )
             assertEquals(true, dao.hasAttachedReply(original.uid))
         }
 
@@ -507,7 +535,7 @@ class OfflineFirstRewindRepositoryMetadataTest {
             repository.hideContentFromRewind(rewind.uid, narrativeId)
             repository.saveClosingNote(rewind.uid, "Turns out the apartment needed a winter.")
 
-            var loaded = repository.getRewind(rewind.uid).first()
+            var loaded = repository.getRewind(rewind.uid).filterNotNull().first()
             assertEquals(setOf(narrativeId), loaded.hiddenSourceIds)
             assertEquals("Turns out the apartment needed a winter.", loaded.closingNote)
             assertEquals(RewindSocialPreset.ANNUAL_EDITION, loaded.socialPreset)
@@ -521,7 +549,7 @@ class OfflineFirstRewindRepositoryMetadataTest {
             assertEquals(2, loadedGroup.items.size)
 
             repository.unhideContentFromRewind(rewind.uid, narrativeId)
-            loaded = repository.getRewind(rewind.uid).first()
+            loaded = repository.getRewind(rewind.uid).filterNotNull().first()
             assertEquals(emptySet(), loaded.hiddenSourceIds)
         }
 }
