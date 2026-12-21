@@ -44,6 +44,7 @@ import app.logdate.feature.rewind.ui.RewindDetailUiState
 import app.logdate.feature.rewind.ui.RewindDetailViewModel
 import app.logdate.feature.rewind.ui.RewindPanelUiState
 import app.logdate.feature.rewind.ui.UndoHideState
+import app.logdate.feature.rewind.ui.rewindSceneBounds
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -173,6 +174,7 @@ fun RewindDetailScreen(
         uiState = uiState,
         onExitRewind = onExitRewind,
         modifier = modifier,
+        rewindId = rewindId,
         isFirstView = isFirstView,
         onFirstViewConsumed = viewModel::onFirstViewConsumed,
         externalPause = replySheetState is ReflectionReplySheetState.Open || deletePromptVisible,
@@ -265,6 +267,7 @@ fun RewindDetailScreenContent(
     uiState: RewindDetailUiState,
     onExitRewind: () -> Unit,
     modifier: Modifier = Modifier,
+    rewindId: Uuid? = null,
     isFirstView: Boolean = false,
     onFirstViewConsumed: () -> Unit = {},
     externalPause: Boolean = false,
@@ -290,148 +293,157 @@ fun RewindDetailScreenContent(
             }
         }
 
-    ContentSwap(targetState = uiState, contentKey = { it::class }) { currentState ->
-        when (currentState) {
-            is RewindDetailUiState.Loading -> {
-                RewindLoadingScreen(modifier = modifier.fillMaxSize())
-            }
+    val rootBoundsModifier =
+        if (rewindId != null) {
+            Modifier.rewindSceneBounds(rewindId)
+        } else {
+            Modifier
+        }
 
-            is RewindDetailUiState.Success -> {
-                Box(modifier = modifier.fillMaxSize()) {
-                    SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
-                        val sharedTransitionScope = this@SharedTransitionLayout
-                        ContentSwap(
-                            targetState = overlay == RewindOverlay.Chapters,
-                            contentKey = { it },
-                            modifier = Modifier.fillMaxSize(),
-                        ) { showingChapters ->
-                            val visibilityScope: AnimatedVisibilityScope = this
-                            if (showingChapters) {
-                                CompositionLocalProvider(
-                                    LocalRewindSharedTransitionScope provides sharedTransitionScope,
-                                    LocalRewindAnimatedVisibilityScope provides visibilityScope,
-                                ) {
-                                    RewindChaptersOverlay(
-                                        panels = currentState.panels,
-                                        currentIndex = currentIndex,
-                                        onSelectPanel = { target ->
-                                            currentIndex = target
-                                            jumpNonce++
-                                            jumpRequest = PanelJumpRequest.To(index = target, nonce = jumpNonce)
-                                            overlay = RewindOverlay.None
-                                        },
-                                        onDismiss = { overlay = RewindOverlay.None },
-                                    )
-                                }
-                            } else {
-                                CompositionLocalProvider(
-                                    LocalRewindSharedTransitionScope provides sharedTransitionScope,
-                                    LocalRewindAnimatedVisibilityScope provides visibilityScope,
-                                    LocalRewindInitialPanelIndex provides currentIndex,
-                                ) {
-                                    RewindStoryView(
-                                        panels = currentState.panels,
-                                        onExit = onExitRewind,
-                                        modifier = Modifier.fillMaxSize(),
-                                        isFirstView = isFirstView,
-                                        onFirstViewConsumed = onFirstViewConsumed,
-                                        restartKey = restartKey,
-                                        externalPause = externalPause || overlay != RewindOverlay.None,
-                                        accentColor = accentColor,
-                                        jumpRequest = jumpRequest,
-                                        onCurrentIndexChange = { currentIndex = it },
-                                        onComplete = { overlay = RewindOverlay.PostViewing },
-                                        enabledActions = storyActions,
-                                        onStoryEvent = { event ->
-                                            when (event) {
-                                                RewindStoryEvent.OpenChapters -> {
-                                                    overlay = RewindOverlay.Chapters
-                                                }
+    Box(modifier = modifier.fillMaxSize().then(rootBoundsModifier)) {
+        ContentSwap(targetState = uiState, contentKey = { it::class }) { currentState ->
+            when (currentState) {
+                is RewindDetailUiState.Loading -> {
+                    RewindLoadingScreen(modifier = Modifier.fillMaxSize())
+                }
 
-                                                is RewindStoryEvent.InspectPanel -> {
-                                                    if (curation is RewindCurationControls.Enabled) {
-                                                        overlay = RewindOverlay.Inspect(event.panel)
+                is RewindDetailUiState.Success -> {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
+                            val sharedTransitionScope = this@SharedTransitionLayout
+                            ContentSwap(
+                                targetState = overlay == RewindOverlay.Chapters,
+                                contentKey = { it },
+                                modifier = Modifier.fillMaxSize(),
+                            ) { showingChapters ->
+                                val visibilityScope: AnimatedVisibilityScope = this
+                                if (showingChapters) {
+                                    CompositionLocalProvider(
+                                        LocalRewindSharedTransitionScope provides sharedTransitionScope,
+                                        LocalRewindAnimatedVisibilityScope provides visibilityScope,
+                                    ) {
+                                        RewindChaptersOverlay(
+                                            panels = currentState.panels,
+                                            currentIndex = currentIndex,
+                                            onSelectPanel = { target ->
+                                                currentIndex = target
+                                                jumpNonce++
+                                                jumpRequest = PanelJumpRequest.To(index = target, nonce = jumpNonce)
+                                                overlay = RewindOverlay.None
+                                            },
+                                            onDismiss = { overlay = RewindOverlay.None },
+                                        )
+                                    }
+                                } else {
+                                    CompositionLocalProvider(
+                                        LocalRewindSharedTransitionScope provides sharedTransitionScope,
+                                        LocalRewindAnimatedVisibilityScope provides visibilityScope,
+                                        LocalRewindInitialPanelIndex provides currentIndex,
+                                    ) {
+                                        RewindStoryView(
+                                            panels = currentState.panels,
+                                            onExit = onExitRewind,
+                                            modifier = Modifier.fillMaxSize(),
+                                            isFirstView = isFirstView,
+                                            onFirstViewConsumed = onFirstViewConsumed,
+                                            restartKey = restartKey,
+                                            externalPause = externalPause || overlay != RewindOverlay.None,
+                                            accentColor = accentColor,
+                                            jumpRequest = jumpRequest,
+                                            onCurrentIndexChange = { currentIndex = it },
+                                            onComplete = { overlay = RewindOverlay.PostViewing },
+                                            enabledActions = storyActions,
+                                            onStoryEvent = { event ->
+                                                when (event) {
+                                                    RewindStoryEvent.OpenChapters -> {
+                                                        overlay = RewindOverlay.Chapters
+                                                    }
+
+                                                    is RewindStoryEvent.InspectPanel -> {
+                                                        if (curation is RewindCurationControls.Enabled) {
+                                                            overlay = RewindOverlay.Inspect(event.panel)
+                                                        }
+                                                    }
+
+                                                    RewindStoryEvent.DeleteRewind,
+                                                    is RewindStoryEvent.ReplyToPrompt,
+                                                    is RewindStoryEvent.SharePanel,
+                                                    RewindStoryEvent.ShareStats,
+                                                    -> {
+                                                        onStoryEvent(event)
                                                     }
                                                 }
-
-                                                RewindStoryEvent.DeleteRewind,
-                                                is RewindStoryEvent.ReplyToPrompt,
-                                                is RewindStoryEvent.SharePanel,
-                                                RewindStoryEvent.ShareStats,
-                                                -> {
-                                                    onStoryEvent(event)
-                                                }
-                                            }
-                                        },
-                                        content = { panel ->
-                                            RewindStoryContent(
-                                                panel = panel,
-                                                audioPlaybackState = audioPlaybackState,
-                                                onToggleAudioPlayback = onToggleAudioPlayback,
-                                            )
-                                        },
+                                            },
+                                            content = { panel ->
+                                                RewindStoryContent(
+                                                    panel = panel,
+                                                    audioPlaybackState = audioPlaybackState,
+                                                    onToggleAudioPlayback = onToggleAudioPlayback,
+                                                )
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        val activeUndoCuration =
+                            (curation as? RewindCurationControls.Enabled)
+                                ?.takeIf { it.undoState is UndoHideState.Available }
+                        Presence(
+                            value = activeUndoCuration,
+                            axis = PresenceAxis.None,
+                            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 84.dp),
+                        ) { enabledCuration ->
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = Color(0xFF2B1A24),
+                                shadowElevation = 8.dp,
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(Res.string.rewind_hidden_snackbar),
+                                        color = Color(0xFFFFF3E6),
                                     )
+                                    TextButton(onClick = enabledCuration.onUndoHide) {
+                                        Text(
+                                            text = stringResource(Res.string.rewind_undo),
+                                            color = Color(0xFFF1C4A3),
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
-                    val activeUndoCuration =
-                        (curation as? RewindCurationControls.Enabled)
-                            ?.takeIf { it.undoState is UndoHideState.Available }
-                    Presence(
-                        value = activeUndoCuration,
-                        axis = PresenceAxis.None,
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 84.dp),
-                    ) { enabledCuration ->
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = Color(0xFF2B1A24),
-                            shadowElevation = 8.dp,
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(Res.string.rewind_hidden_snackbar),
-                                    color = Color(0xFFFFF3E6),
-                                )
-                                TextButton(onClick = enabledCuration.onUndoHide) {
-                                    Text(
-                                        text = stringResource(Res.string.rewind_undo),
-                                        color = Color(0xFFF1C4A3),
-                                    )
-                                }
-                            }
-                        }
+                    val activeOverlay = overlay
+                    if (activeOverlay is RewindOverlay.Inspect && curation is RewindCurationControls.Enabled) {
+                        RewindMemoryInspectSheet(
+                            panel = activeOverlay.panel,
+                            onHideSource = curation.onHideSource,
+                            onDismiss = { overlay = RewindOverlay.None },
+                        )
                     }
                 }
-                val activeOverlay = overlay
-                if (activeOverlay is RewindOverlay.Inspect && curation is RewindCurationControls.Enabled) {
-                    RewindMemoryInspectSheet(
-                        panel = activeOverlay.panel,
-                        onHideSource = curation.onHideSource,
-                        onDismiss = { overlay = RewindOverlay.None },
+
+                is RewindDetailUiState.Error -> {
+                    RewindErrorScreen(
+                        message =
+                            stringResource(
+                                if (currentState == RewindDetailUiState.Error.NotFound) {
+                                    Res.string.rewind_detail_not_found
+                                } else {
+                                    Res.string.rewind_detail_load_failed
+                                },
+                            ),
+                        onExit = onExitRewind,
+                        modifier = Modifier.fillMaxSize(),
+                        canRetry = currentState == RewindDetailUiState.Error.LoadingFailed,
+                        onRetry = onRetry,
                     )
                 }
-            }
-
-            is RewindDetailUiState.Error -> {
-                RewindErrorScreen(
-                    message =
-                        stringResource(
-                            if (currentState == RewindDetailUiState.Error.NotFound) {
-                                Res.string.rewind_detail_not_found
-                            } else {
-                                Res.string.rewind_detail_load_failed
-                            },
-                        ),
-                    onExit = onExitRewind,
-                    modifier = modifier.fillMaxSize(),
-                    canRetry = currentState == RewindDetailUiState.Error.LoadingFailed,
-                    onRetry = onRetry,
-                )
             }
         }
     }

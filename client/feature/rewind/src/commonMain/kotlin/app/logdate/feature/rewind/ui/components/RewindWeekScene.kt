@@ -47,6 +47,7 @@ import app.logdate.feature.rewind.ui.RewindOpenCallback
 import app.logdate.feature.rewind.ui.RewindOpenRequest
 import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
 import app.logdate.feature.rewind.ui.overview.RewindSceneMemory
+import app.logdate.feature.rewind.ui.rewindSceneBounds
 import app.logdate.ui.common.formatting.LocalToday
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -92,9 +93,13 @@ internal fun RewindWeekScene(
         val wide = maxWidth >= 700.dp && density.fontScale < 1.5f
         val inset = if (maxWidth < 400.dp) 20.dp else 28.dp
         Box(
-            Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp)).background(
-                lerp(scheme.surfaceContainerLow, scheme.secondaryContainer, .35f),
-            ),
+            Modifier
+                .fillMaxSize()
+                .rewindSceneBounds(rewind.rewindId)
+                .clip(RoundedCornerShape(28.dp))
+                .background(
+                    lerp(scheme.surfaceContainerLow, scheme.secondaryContainer, .35f),
+                ),
         ) {
             RewindSceneAtmosphere(rewind, Modifier.fillMaxSize())
             Column(Modifier.fillMaxSize().padding(inset), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -259,7 +264,9 @@ private fun RewindMemoryComposition(
                             clip = true
                         }.then(
                             if (front) {
-                                Modifier.clickable(onClickLabel = playLabel) { onOpenRewind(RewindOpenRequest(rewind.rewindId, rewind.period)) }
+                                Modifier.clickable(
+                                    onClickLabel = playLabel,
+                                ) { onOpenRewind(RewindOpenRequest(rewind.rewindId, rewind.period)) }
                             } else {
                                 Modifier.clearAndSetSemantics {}
                             },

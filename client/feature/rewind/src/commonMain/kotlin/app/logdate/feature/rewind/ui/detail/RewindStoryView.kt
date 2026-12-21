@@ -84,6 +84,9 @@ import app.logdate.ui.workspace.LocalWorkspacePlaybackInsets
 import app.logdate.ui.workspace.WorkspacePlaybackLayout
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import logdate.client.feature.rewind.generated.resources.Res
+import logdate.client.feature.rewind.generated.resources.rewind_memory_fallback_label
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Spatial, object-oriented viewer for a Rewind story.
@@ -557,7 +560,12 @@ fun RewindStoryView(
                                     }
                                 val rearSemanticsAndClickModifier =
                                     if (depth > 0) {
-                                        val label = panel.chapterTitle.ifBlank { "Memory ${panelIndex + 1}" }
+                                        val fallbackLabel =
+                                            stringResource(
+                                                Res.string.rewind_memory_fallback_label,
+                                                panelIndex + 1,
+                                            )
+                                        val label = panel.chapterTitle.ifBlank { fallbackLabel }
                                         Modifier
                                             .clearAndSetSemantics {
                                                 role = Role.Button
