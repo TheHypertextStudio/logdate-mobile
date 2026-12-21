@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * Renders a verbatim line the AI pulled from one of the user's actual journal entries.
@@ -59,11 +60,10 @@ fun HighlightedQuotePanel(
             )
             Text(
                 text = whyItHits,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.65f),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 25.sp),
+                color = Color.White.copy(alpha = 0.72f),
                 fontStyle = FontStyle.Italic,
                 textAlign = TextAlign.Start,
-                lineHeight = MaterialTheme.typography.bodyMedium.lineHeight,
             )
         }
     }

@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.logdate.feature.rewind.ui.MapPanelPoint
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -126,14 +127,14 @@ private fun MapHeading(
 ) {
     Text(
         title,
-        style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
+        style = if (compact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
         color = Color.White,
         fontWeight = FontWeight.Medium,
         textAlign = TextAlign.Start,
     )
     Text(
         subtitle,
-        style = MaterialTheme.typography.bodyMedium,
+        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 24.sp),
         color = Color.White.copy(alpha = 0.9f),
         textAlign = TextAlign.Start,
     )
@@ -149,7 +150,7 @@ private fun MainAreaNotice(modifier: Modifier = Modifier) {
         stringResource(Res.string.rewind_map_main_area),
         modifier = modifier,
         color = Color.White.copy(alpha = 0.8f),
-        style = MaterialTheme.typography.bodySmall,
+        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
         textAlign = TextAlign.Center,
     )
 }
@@ -209,7 +210,7 @@ internal fun RewindMapMessage(
         text,
         modifier.padding(12.dp).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(8.dp)).padding(12.dp),
         color = MaterialTheme.colorScheme.onSurface,
-        style = MaterialTheme.typography.bodySmall,
+        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
         textAlign = TextAlign.Center,
     )
 }

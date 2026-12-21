@@ -25,6 +25,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.logdate.feature.rewind.ui.PanelBackdrop
 import app.logdate.shared.model.DatedExcerpt
 import app.logdate.ui.motion.ContentSwap
@@ -125,7 +126,7 @@ fun NarrativeContextPanel(
                                 Spacer(Modifier.height(10.dp))
                                 Text(
                                     text = body,
-                                    style = MaterialTheme.typography.bodyLarge,
+                                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 19.sp, lineHeight = 26.sp),
                                     color = Color(0xCCFFF3E6),
                                 )
                             }
@@ -139,7 +140,7 @@ fun NarrativeContextPanel(
                                             Row(horizontalArrangement = PresenceArrangement.spacedBy(12.dp)) {
                                                 Text(
                                                     text = excerpt.dateLabel,
-                                                    style = MaterialTheme.typography.labelMedium,
+                                                    style = MaterialTheme.typography.labelLarge,
                                                     color = Color(0xFFF1C4A3),
                                                 )
                                                 val meta =
@@ -152,7 +153,7 @@ fun NarrativeContextPanel(
                                                 ) { shownMeta ->
                                                     Text(
                                                         text = shownMeta,
-                                                        style = MaterialTheme.typography.labelMedium,
+                                                        style = MaterialTheme.typography.labelLarge,
                                                         color = Color(0x99FFF3E6),
                                                     )
                                                 }
@@ -160,7 +161,7 @@ fun NarrativeContextPanel(
                                             Spacer(Modifier.height(6.dp))
                                             Text(
                                                 text = "\u201C${excerpt.text}\u201D",
-                                                style = MaterialTheme.typography.bodyLarge,
+                                                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 25.sp),
                                                 color = Color(0xE6FFF3E6),
                                             )
                                         }

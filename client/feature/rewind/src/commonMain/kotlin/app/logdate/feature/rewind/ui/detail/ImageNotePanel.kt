@@ -3,7 +3,9 @@
 package app.logdate.feature.rewind.ui.detail
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -47,21 +50,16 @@ import logdate.client.feature.rewind.generated.resources.rewind_video_frame_labe
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
+private val InstantPrintPaper = Color(0xFFF9F1E5)
+private val InstantPrintInk = Color(0xFF2B1A24)
+private val InstantPrintMetaInk = Color(0xFF6B505E)
+
 /**
  * Panel for displaying an image note within a rewind story.
  *
- * This panel showcases a captured image from the user's journal with
- * optional caption and date context. Designed for visual memories and moments.
- *
- * ## Visual Design:
- * - **Image Focus**: Bounded media preserves its proportions inside the full scene
- * - **Caption**: Leading text beneath the media shares its width
- * - **Date Context**: Clear indication of when the image was captured
- *
- * @param imageUri URI of the image to display
- * @param caption Optional text caption for the image
- * @param dateFormatted Formatted date string (e.g., "Tuesday, Nov 19")
- * @param modifier Modifier for customizing the panel container
+ * Captioned photos render as instant-print frames on `#F9F1E5` paper with `3.dp` outer corners,
+ * a square-cut (`0.dp`) inner photo, and a generous bottom chin carrying the `18.sp` caption.
+ * Uncaptioned photos render unframed and bare inside `24.dp` outer corners.
  */
 @Composable
 fun ImageNotePanel(
@@ -77,101 +75,165 @@ fun ImageNotePanel(
     val displayedLoadState = if (previewPainter != null) RewindMemoryLoadState.Ready else loadState
     // Stored Rewind media has no dimensions. Keep its 3:2 viewport stable while Fit preserves the decoded bitmap's aspect.
     val preferredAspectRatio = 1.5f
+    val hasCaption = !caption.isNullOrBlank()
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
-    val captionStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 23.sp)
+    val captionStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 24.sp)
+    val metaStyle = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, lineHeight = 18.sp)
     val plainCaption = remember(caption) { caption?.let { parseMarkdownDocument(it).plainText }.orEmpty() }
-    val headerStyle = MaterialTheme.typography.labelLarge
-    val headerHeight = with(density) { textMeasurer.measure(dateFormatted, headerStyle, maxLines = 1).size.height + 12.dp.toPx() }
+    val markdownBlockAllowancePx =
+        with(density) {
+            val lines = caption.orEmpty().lines()
+            val headingCount = lines.count { it.trimStart().startsWith("#") }
+            val paragraphBreakCount = lines.count { it.isBlank() }
+            (headingCount * 14.dp.toPx()) + (paragraphBreakCount * 8.dp.toPx())
+        }
+    val metaReservePx =
+        with(density) {
+            if (hasCaption && (dateFormatted.isNotBlank() || isVideoFrame)) {
+                textMeasurer.measure(dateFormatted.ifBlank { " " }, metaStyle, maxLines = 1).size.height + 12.dp.toPx()
+            } else {
+                0f
+            }
+        }
     RewindMemoryStage(modifier) { availableHeight ->
         BoxWithConstraints {
             val layout =
                 with(density) {
                     resolveRewindMediaLayout(
-                        minOf(maxWidth, RewindMediaMaxWidth).toPx(),
-                        availableHeight.toPx(),
-                        preferredAspectRatio,
-                        headerHeight,
-                        RewindMinimumReadableWidth.toPx(),
-                        !caption.isNullOrBlank(),
-                    ) { width ->
+                        availableWidth = minOf(maxWidth, RewindMediaMaxWidth).toPx(),
+                        availableHeight = availableHeight.toPx(),
+                        preferredMediaAspectRatio = preferredAspectRatio,
+                        headerHeight = 0f,
+                        minFrameInset = 12.dp.toPx(),
+                        maxFrameInset = 24.dp.toPx(),
+                        minimumReadableWidth = RewindMinimumReadableWidth.toPx(),
+                        hasCaption = hasCaption,
+                    ) { mediaWidth ->
                         textMeasurer
                             .measure(
                                 plainCaption,
                                 captionStyle,
-                                constraints = Constraints(maxWidth = (width - 48.dp.toPx()).roundToInt().coerceAtLeast(1)),
+                                constraints = Constraints(maxWidth = mediaWidth.roundToInt().coerceAtLeast(1)),
                             ).size.height +
-                            24.dp.toPx()
+                            markdownBlockAllowancePx +
+                            metaReservePx
                     }
                 }
+            val frameInsetDp = with(density) { layout.frameInset.toDp() }
             RewindMemoryFrame(
-                memoryId,
-                displayedLoadState,
-                with(density) { Modifier.size(layout.width.toDp(), layout.height.toDp()) },
-                shape = RoundedCornerShape(if (caption.isNullOrBlank()) 24.dp else 8.dp),
+                memoryId = memoryId,
+                loadState = displayedLoadState,
+                modifier = with(density) { Modifier.size(layout.width.toDp(), layout.height.toDp()) },
+                backgroundColor = if (hasCaption) InstantPrintPaper else Color(0xFF1A1A1A),
+                shape = RoundedCornerShape(if (hasCaption) 3.dp else 24.dp),
             ) {
-                Column(Modifier.fillMaxWidth().testTag("rewind-media-content")) {
-                    Row(
-                        with(density) { Modifier.fillMaxWidth().height(layout.headerHeight.toDp()) }.padding(horizontal = 12.dp),
-                        horizontalArrangement = PresenceArrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                Box(Modifier.fillMaxWidth().testTag("rewind-media-content")) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(start = frameInsetDp, end = frameInsetDp, top = frameInsetDp),
                     ) {
-                        Text(
-                            dateFormatted,
-                            Modifier.weight(1f),
-                            style = headerStyle,
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Presence(visible = isVideoFrame, axis = PresenceAxis.Horizontal) {
-                            Text(
-                                stringResource(Res.string.rewind_video_frame_label),
-                                style = headerStyle,
-                                color = Color.White,
-                                maxLines = 1,
+                        val description =
+                            if (isVideoFrame) {
+                                stringResource(Res.string.cd_rewind_video_frame, dateFormatted)
+                            } else {
+                                caption?.takeIf { it.isNotBlank() }
+                                    ?: stringResource(Res.string.cd_rewind_journal_photo, dateFormatted)
+                            }
+                        val imageModifier =
+                            with(density) {
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(layout.mediaHeight.toDp())
+                                    .testTag("rewind_media_$memoryId")
+                            }
+                        @StaticBranch(StaticBranchReason.Inspection)
+                        if (previewPainter != null) {
+                            Image(
+                                painter = previewPainter,
+                                contentDescription = description,
+                                modifier = imageModifier,
+                                contentScale = ContentScale.Fit,
+                            )
+                        } else {
+                            AsyncImage(
+                                model = imageUri,
+                                contentDescription = description,
+                                modifier = imageModifier,
+                                contentScale = ContentScale.Fit,
+                                onLoading = { loadState = RewindMemoryLoadState.Loading },
+                                onError = { loadState = RewindMemoryLoadState.Unavailable },
+                                onSuccess = { loadState = RewindMemoryLoadState.Ready },
                             )
                         }
-                    }
-                    val description =
-                        if (isVideoFrame) {
-                            stringResource(Res.string.cd_rewind_video_frame, dateFormatted)
-                        } else {
-                            caption?.takeIf { it.isNotBlank() }
-                                ?: stringResource(Res.string.cd_rewind_journal_photo, dateFormatted)
+                        Presence(value = caption?.takeIf { it.isNotBlank() }) { shownCaption ->
+                            val chinHeightDp = with(density) { layout.captionHeight.toDp() }
+                            val showMeta = dateFormatted.isNotBlank() || isVideoFrame
+                            Column(
+                                verticalArrangement = Arrangement.SpaceBetween,
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(chinHeightDp)
+                                        .padding(vertical = minOf(12.dp, chinHeightDp / 6)),
+                            ) {
+                                Column(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f, fill = false)
+                                        .verticalScroll(rememberScrollState()),
+                                ) {
+                                    RewindRichMemoryText(
+                                        content = shownCaption,
+                                        textStyle = captionStyle,
+                                        textColor = InstantPrintInk,
+                                        useDarkColorScheme = false,
+                                    )
+                                }
+                                Presence(visible = showMeta) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                                        horizontalArrangement = PresenceArrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = dateFormatted,
+                                            modifier = Modifier.weight(1f),
+                                            style = metaStyle,
+                                            color = InstantPrintMetaInk,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Presence(visible = isVideoFrame, axis = PresenceAxis.Horizontal) {
+                                            Text(
+                                                text = stringResource(Res.string.rewind_video_frame_label),
+                                                style = metaStyle,
+                                                color = InstantPrintMetaInk,
+                                                maxLines = 1,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
-                    val imageModifier =
-                        with(density) { Modifier.fillMaxWidth().height(layout.mediaHeight.toDp()).testTag("rewind_media_$memoryId") }
-                    @StaticBranch(StaticBranchReason.Inspection)
-                    if (previewPainter != null) {
-                        Image(
-                            painter = previewPainter,
-                            contentDescription = description,
-                            modifier = imageModifier,
-                            contentScale = ContentScale.Fit,
-                        )
-                    } else {
-                        AsyncImage(
-                            model = imageUri,
-                            contentDescription = description,
-                            modifier = imageModifier,
-                            contentScale = ContentScale.Fit,
-                            onLoading = { loadState = RewindMemoryLoadState.Loading },
-                            onError = { loadState = RewindMemoryLoadState.Unavailable },
-                            onSuccess = { loadState = RewindMemoryLoadState.Ready },
-                        )
                     }
-                    Presence(value = caption?.takeIf { it.isNotBlank() }) { shownCaption ->
-                        Column(
-                            with(density) {
-                                Modifier.fillMaxWidth().height(layout.captionHeight.toDp())
-                            }.verticalScroll(rememberScrollState()).padding(
-                                horizontal = RewindMemoryContentPadding,
-                                vertical = minOf(12.dp, with(density) { layout.captionHeight.toDp() } / 6),
-                            ),
-                        ) {
-                            RewindRichMemoryText(content = shownCaption, textStyle = captionStyle)
-                        }
+                    Presence(
+                        visible = !hasCaption && isVideoFrame,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(14.dp),
+                        axis = PresenceAxis.None,
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.rewind_video_frame_label),
+                            style = metaStyle,
+                            color = Color.White,
+                            maxLines = 1,
+                            modifier =
+                                Modifier
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .background(Color.Black.copy(alpha = 0.56f))
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                        )
                     }
                 }
             }

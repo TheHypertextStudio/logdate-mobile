@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.logdate.shared.model.Transcript
 import app.logdate.ui.audio.AudioWaveformComponent
 import app.logdate.ui.audio.rememberAudioContext
@@ -107,6 +108,10 @@ fun AudioNotePanel(
                                 onSurface = Color.White,
                                 surfaceContainerHighest = AUDIO_PANEL_BACKGROUND,
                             ),
+                        typography =
+                            MaterialTheme.typography.copy(
+                                bodyMedium = MaterialTheme.typography.bodyMedium.copy(fontSize = 18.sp, lineHeight = 25.sp),
+                            ),
                     ) {
                         CompositionLocalProvider(LocalContentColor provides Color.White) {
                             Column(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -122,8 +127,8 @@ fun AudioNotePanel(
                 Text(
                     formatAudioNoteDuration(durationMs),
                     Modifier.align(Alignment.End),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White.copy(alpha = 0.7f),
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, lineHeight = 20.sp),
+                    color = Color.White.copy(alpha = 0.72f),
                 )
                 Spacer(Modifier.height(4.dp))
                 Row(
@@ -183,8 +188,8 @@ fun AudioNotePanel(
                 Spacer(Modifier.height(8.dp))
                 Text(
                     dateFormatted,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White.copy(alpha = 0.7f),
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp, lineHeight = 20.sp),
+                    color = Color.White.copy(alpha = 0.72f),
                     fontStyle = FontStyle.Italic,
                 )
             }

@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.logdate.shared.model.MediaGroupItem
 import app.logdate.shared.model.PeriodBucket
 import app.logdate.shared.model.TopListEntry
@@ -119,7 +120,7 @@ internal fun PeriodBreakdownPanel(
             Spacer(Modifier.height(6.dp))
             Text(
                 text = hint,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 25.sp),
                 color = MutedPlumInk,
             )
             Spacer(Modifier.height(24.dp))
@@ -145,7 +146,7 @@ internal fun PeriodBreakdownPanel(
                     ) {
                         Text(
                             text = bucket.shortLabel,
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelLarge,
                             color = CreamInk,
                         )
                     }
@@ -159,7 +160,7 @@ internal fun PeriodBreakdownPanel(
                 ) {
                     Text(
                         text = selected.label,
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.headlineMedium,
                         color = PlumInk,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -180,21 +181,21 @@ internal fun PeriodBreakdownPanel(
                     Presence(visible = selected.entryCount > 0, axis = PresenceAxis.Horizontal) {
                         Text(
                             pluralStringResource(Res.plurals.rewind_state_count_entries, selected.entryCount, selected.entryCount),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelLarge,
                             color = MutedPlumInk,
                         )
                     }
                     Presence(visible = selected.photoCount > 0, axis = PresenceAxis.Horizontal) {
                         Text(
                             pluralStringResource(Res.plurals.rewind_state_count_photos, selected.photoCount, selected.photoCount),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelLarge,
                             color = MutedPlumInk,
                         )
                     }
                     Presence(visible = selected.audioCount > 0, axis = PresenceAxis.Horizontal) {
                         Text(
                             pluralStringResource(Res.plurals.rewind_breakdown_voice_memos, selected.audioCount, selected.audioCount),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelLarge,
                             color = MutedPlumInk,
                         )
                     }
@@ -202,7 +203,7 @@ internal fun PeriodBreakdownPanel(
                 Spacer(Modifier.height(10.dp))
                 Text(
                     text = selected.summary,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 25.sp),
                     color = PlumInk.copy(alpha = 0.9f),
                 )
                 Presence(value = selected.quote.takeIf { it.isNotBlank() }) { shownQuote ->
@@ -210,7 +211,7 @@ internal fun PeriodBreakdownPanel(
                         Spacer(Modifier.height(8.dp))
                         Text(
                             text = "\u201C$shownQuote\u201D",
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 25.sp),
                             fontStyle = FontStyle.Italic,
                             color = MutedPlumInk,
                         )
@@ -274,7 +275,7 @@ internal fun MediaGroupPanel(
                     Spacer(Modifier.height(20.dp))
                     Text(
                         text = shownCaption,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 25.sp),
                         color = CreamInk.copy(alpha = 0.86f),
                         modifier = Modifier.widthIn(max = 680.dp),
                     )
@@ -295,21 +296,21 @@ private fun PrintCard(
         shadowElevation = 8.dp,
         modifier = modifier,
     ) {
-        Column(modifier = Modifier.padding(10.dp)) {
+        Column(modifier = Modifier.padding(12.dp)) {
             AsyncImage(
                 model = item.uri,
                 contentDescription = item.placeLabel.ifBlank { item.title },
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(2.dp)),
+                modifier = Modifier.fillMaxWidth().height(210.dp),
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             Row(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(
                     text = item.placeLabel.ifBlank { item.title },
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp, lineHeight = 20.sp),
                     color = PlumInk,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
@@ -318,7 +319,7 @@ private fun PrintCard(
                 )
                 Text(
                     text = item.dateLabel,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelLarge,
                     color = MutedPlumInk,
                 )
             }
@@ -327,7 +328,7 @@ private fun PrintCard(
                     Spacer(Modifier.height(6.dp))
                     Text(
                         text = shownQuote,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 24.sp),
                         color = PlumInk.copy(alpha = 0.86f),
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
@@ -389,7 +390,7 @@ internal fun TopListPanel(
                             ) { shownSupportingLabel ->
                                 Text(
                                     text = shownSupportingLabel,
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style = MaterialTheme.typography.labelLarge,
                                     color = TerracottaAccent,
                                     modifier = Modifier.alpha(0.95f),
                                 )
@@ -400,7 +401,7 @@ internal fun TopListPanel(
                                 Spacer(Modifier.height(4.dp))
                                 Text(
                                     text = shownDetail,
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 25.sp),
                                     color = MutedPlumInk,
                                 )
                             }
