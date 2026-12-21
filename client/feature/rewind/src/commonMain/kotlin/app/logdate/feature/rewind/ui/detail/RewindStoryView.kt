@@ -1,41 +1,55 @@
 @file:Suppress("ktlint:standard:function-naming")
+@file:OptIn(ExperimentalSharedTransitionApi::class)
 
 package app.logdate.feature.rewind.ui.detail
 
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -44,10 +58,18 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import app.logdate.feature.rewind.ui.InspectableRewindPanel
 import app.logdate.feature.rewind.ui.RewindPanelUiState
 import app.logdate.shared.model.RewindSurfaceTone
@@ -57,52 +79,15 @@ import app.logdate.ui.workspace.LocalWorkspacePlaybackInsets
 import app.logdate.ui.workspace.WorkspacePlaybackLayout
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 /**
- * A full-screen Instagram Stories-like interface for viewing rewind content.
+ * Spatial, object-oriented viewer for a Rewind story.
  *
- * This composable provides an immersive viewing experience with:
- * - Full-screen content panels that users can swipe through
- * - Progress indicators showing position in the story sequence
- * - Tap-to-advance navigation (left/right sides of screen)
- * - Horizontal swipe gestures for panel navigation
- * - Auto-advance functionality with configurable timing
- *
- * ## UX Design:
- * - **Immersive**: Uses full screen with status bar overlay
- * - **Intuitive Navigation**: Familiar Instagram Stories interaction patterns
- * - **Progress Feedback**: Clear visual indicators of story position
- * - **Flexible Content**: Supports any composable content via slot pattern
- *
- * ## Interaction Model:
- * - **Tap Left**: Go to previous panel
- * - **Tap Right**: Go to next panel
- * - **Swipe Left**: Go to next panel
- * - **Swipe Right**: Go to previous panel
- * - **Auto-advance**: Automatically moves to next panel after delay
- *
- * @param panels List of story panels to display
- * @param onExit Callback invoked when the user exits the story view (e.g., close
- *   button, or completion when [onComplete] is not provided)
- * @param modifier Modifier for customizing layout
- * @param isFirstView True when the user has never opened this rewind before. Enables
- *   a brief foreground reveal without shrinking the scene background.
- * @param onFirstViewConsumed Invoked after the entrance animation finishes so the
- *   host can clear its one-shot first-view flag. Without this, rotating the device
- *   mid-story would replay the celebration.
- * @param restartKey Bumping this value rewinds the story back to the first panel —
- *   used by the "Watch again" action in the post-viewing sheet.
- * @param externalPause Pauses auto-advance and the progress animation. Used while the
- *   reply sheet, delete dialog, or post-viewing sheet is visible.
- * @param autoAdvanceDelayMs Time in milliseconds before auto-advancing to next panel
- * @param accentColor Foreground tint applied to story chrome (progress bars, icons)
- * @param onComplete Invoked when the last panel finishes instead of [onExit]. When
- *   null, completion falls back to [onExit]. The host uses this to show a post-viewing
- *   sheet without popping the screen.
- * @param enabledActions Set of story chrome actions shown and wired for keyboard shortcuts
- * @param onStoryEvent Callback invoked when the user triggers an enabled story action
- * @param content Composable content renderer for each panel
+ * Presents the active memory card (`depth = 0`) in the foreground with up to two peeking
+ * neighbor cards (`depth = 1, 2`) arranged behind it via [RewindStackPlacement]. Users can
+ * drag the foreground card to dismiss forward/backward, tap a peeking rear card to promote
+ * it directly, tap card sides or use keyboard arrows, or toggle opt-in auto-playback from
+ * the bottom dock.
  */
 sealed interface PanelJumpRequest {
     data object None : PanelJumpRequest
@@ -137,52 +122,53 @@ fun RewindStoryView(
     }
     if (panels.isEmpty()) return
 
-    var currentPanelIndex by androidx.compose.runtime.saveable
-        .rememberSaveable { mutableIntStateOf(0) }
+    val initialPanelIndex = LocalRewindInitialPanelIndex.current.coerceIn(0, panels.lastIndex)
+    var currentPanelIndex by rememberSaveable { mutableIntStateOf(initialPanelIndex) }
     val safePanelIndex = currentPanelIndex.coerceIn(0, panels.lastIndex)
     if (safePanelIndex != currentPanelIndex) {
         currentPanelIndex = safePanelIndex
     }
-    var isPaused by remember { mutableStateOf(false) }
+
+    // Auto-advance is opt-in through the bottom dock Play/Pause button (or Spacebar).
+    var isPlaying by remember { mutableStateOf(false) }
+    var isPressPaused by remember { mutableStateOf(false) }
     var actionMenuOpen by remember { mutableStateOf(false) }
     var isChromeIdle by remember { mutableStateOf(false) }
     var interactionTick by remember { mutableIntStateOf(0) }
-    // Tracks navigation direction for animation: true = forward, false = backward
-    var navigatingForward by remember { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
-    var chromeHeight by remember { mutableStateOf(0.dp) }
+    var topChromeHeight by remember { mutableStateOf(0.dp) }
+    var bottomChromeHeight by remember { mutableStateOf(0.dp) }
     val reduceMotion by rememberSystemReduceMotion()
+    val gestureState = rememberRewindStackGestureState()
 
     LaunchedEffect(safePanelIndex) {
         onCurrentIndexChange(safePanelIndex)
+        gestureState.activate(panelStableId(safePanelIndex, panels[safePanelIndex]))
     }
 
     LaunchedEffect(jumpRequest) {
         if (jumpRequest is PanelJumpRequest.To && jumpRequest.nonce > 0 && jumpRequest.index in panels.indices) {
-            navigatingForward = jumpRequest.index >= currentPanelIndex
+            isPlaying = false
             currentPanelIndex = jumpRequest.index
             interactionTick++
         }
     }
 
-    LaunchedEffect(interactionTick, isPaused, actionMenuOpen, externalPause) {
+    LaunchedEffect(interactionTick, isPlaying, isPressPaused, actionMenuOpen, externalPause) {
         isChromeIdle = false
-        if (!isPaused && !actionMenuOpen && !externalPause) {
+        if (!isPressPaused && !actionMenuOpen && !externalPause) {
             delay(2800)
             isChromeIdle = true
         }
     }
 
     // Predictive back drives this screen's dismissal: [dismissProgress] tracks the live
-    // gesture (0f = fully open, 1f = fully dismissed) and only the story panel itself
-    // translates off the bottom of the screen — the backdrop stays put and just dims,
-    // so the card reads as physically leaving rather than the whole screen sliding away.
+    // gesture (0f = fully open, 1f = fully dismissed) and only the story stack translates
+    // off the bottom of the screen — the backdrop stays put and dims.
     var storyContainerHeight by remember { mutableIntStateOf(1) }
     val dismissProgress = remember { Animatable(0f) }
 
-    // Disabled while external chrome (reply sheet, delete dialog) is open so back presses
-    // dismiss that chrome first instead of starting to drag this screen out from under it.
     PlatformPredictiveBackHandler(
         enabled = !externalPause,
         onProgress = { fraction -> scope.launch { dismissProgress.snapTo(fraction) } },
@@ -216,169 +202,63 @@ fun RewindStoryView(
         }
     }
 
-    // Auto-advance progress for current panel
-    var autoAdvanceProgress by remember { mutableFloatStateOf(0f) }
-    val progressAnimatable = remember { Animatable(0f) }
-
     // Watch-again: reset to the first panel when the host bumps restartKey.
-    // Skip the initial composition so we don't fight the entrance animation.
     LaunchedEffect(restartKey) {
         if (restartKey > 0) {
+            isPlaying = false
+            gestureState.reset()
             currentPanelIndex = 0
-            navigatingForward = true
-            progressAnimatable.snapTo(0f)
         }
     }
 
-    // Auto-advance logic that respects pause state
-    LaunchedEffect(currentPanelIndex) {
-        progressAnimatable.snapTo(0f)
-        autoAdvanceProgress = 0f
-    }
+    val effectivelyPaused = !isPlaying || isPressPaused || actionMenuOpen || externalPause || reduceMotion
 
-    // Respect the OS "reduce motion" setting — auto-advancing a story panel
-    // every few seconds feels like the screen is moving without consent for
-    // users with vestibular sensitivities or who simply prefer manual paging.
-    // The story still renders normally; the user advances by tapping.
-    // The story stays paused whenever the user is interacting with chrome that lives outside
-    // this composable (the share sheet, the reply sheet) so its contents don't tick away
-    // while attention is elsewhere.
-    val effectivelyPaused = isPaused || actionMenuOpen || externalPause || reduceMotion
-
-    LaunchedEffect(currentPanelIndex, effectivelyPaused) {
-        if (effectivelyPaused) {
-            progressAnimatable.stop()
-            return@LaunchedEffect
-        }
-
-        // Give the entrance animation time to play on the first panel of a first view
-        if (isFirstView && currentPanelIndex == 0) {
+    LaunchedEffect(safePanelIndex, effectivelyPaused) {
+        if (effectivelyPaused) return@LaunchedEffect
+        if (isFirstView && safePanelIndex == 0) {
             delay(500)
         }
-
-        // Resume or start from current progress
-        val currentProgress = progressAnimatable.value
-        val remainingFraction = 1f - currentProgress
-        if (remainingFraction <= 0f) return@LaunchedEffect
-
-        progressAnimatable.animateTo(
-            targetValue = 1f,
-            animationSpec =
-                tween(
-                    durationMillis = (autoAdvanceDelayMs * remainingFraction).toInt(),
-                    easing = LinearEasing,
-                ),
-        )
-
-        // Auto-advance to next panel
-        if (currentPanelIndex < panels.size - 1) {
-            navigatingForward = true
+        delay(autoAdvanceDelayMs)
+        if (safePanelIndex < panels.size - 1) {
             currentPanelIndex++
         } else {
+            isPlaying = false
             onComplete()
         }
     }
 
-    // Update progress state
-    LaunchedEffect(progressAnimatable.value) {
-        autoAdvanceProgress = progressAnimatable.value
-    }
-
     fun goToPreviousPanel() {
-        scope.launch {
-            progressAnimatable.stop()
-            if (currentPanelIndex > 0) {
-                navigatingForward = false
-                currentPanelIndex--
-            }
+        interactionTick++
+        if (currentPanelIndex > 0) {
+            currentPanelIndex--
         }
     }
 
     fun goToNextPanel() {
-        scope.launch {
-            progressAnimatable.stop()
-            if (currentPanelIndex < panels.size - 1) {
-                navigatingForward = true
-                currentPanelIndex++
-            } else {
-                onComplete()
-            }
+        interactionTick++
+        if (currentPanelIndex < panels.size - 1) {
+            currentPanelIndex++
+        } else {
+            isPlaying = false
+            onComplete()
         }
     }
 
-    @Composable
-    fun StoryPanel(modifier: Modifier = Modifier) {
-        AnimatedContent(
-            targetState = safePanelIndex,
-            transitionSpec = {
-                if (reduceMotion) {
-                    fadeIn(tween(150)).togetherWith(fadeOut(tween(150)))
-                } else if (navigatingForward) {
-                    (slideInHorizontally { width -> width / 4 } + fadeIn(tween(300)))
-                        .togetherWith(slideOutHorizontally { width -> -width / 4 } + fadeOut(tween(300)))
-                } else {
-                    (slideInHorizontally { width -> -width / 4 } + fadeIn(tween(300)))
-                        .togetherWith(slideOutHorizontally { width -> width / 4 } + fadeOut(tween(300)))
-                }
-            },
-            label = "PanelTransition",
-            modifier =
-                modifier
-                    .graphicsLayer {
-                        // A little scale-down and fade alongside the translation, the way
-                        // iOS's own interactive dismiss transitions read — not just a flat
-                        // slide.
-                        val eased = easeDismiss(dismissProgress.value)
-                        translationY = if (reduceMotion) 0f else eased * storyContainerHeight
-                        val scale = if (reduceMotion) 1f else 1f - eased * DISMISS_CARD_MAX_SCALE_DOWN
-                        scaleX = scale
-                        scaleY = scale
-                        alpha = 1f - eased * DISMISS_CARD_MAX_FADE
-                    },
-        ) { panelIndex ->
-            content(panels[panelIndex.coerceIn(0, panels.lastIndex)])
-        }
+    fun promotePanel(targetIndex: Int) {
+        if (targetIndex !in panels.indices) return
+        interactionTick++
+        isPlaying = false
+        gestureState.activate(panelStableId(targetIndex, panels[targetIndex]))
+        currentPanelIndex = targetIndex
     }
 
-    @Composable
-    fun TapNavigationLayer(
-        modifier: Modifier = Modifier,
-        content: @Composable () -> Unit,
-    ) {
-        Box(
-            modifier =
-                modifier.pointerInput(Unit) {
-                    detectTapGestures(
-                        onPress = {
-                            interactionTick++
-                            isPaused = true
-                            try {
-                                awaitRelease()
-                            } finally {
-                                isPaused = false
-                            }
-                        },
-                        onTap = { offset ->
-                            interactionTick++
-                            if (offset.x < size.width / 2) {
-                                goToPreviousPanel()
-                            } else {
-                                goToNextPanel()
-                            }
-                        },
-                    )
-                },
-            content = { content() },
-        )
-    }
-
+    val isPaperStage = panels[safePanelIndex].surfaceTone == RewindSurfaceTone.PAPER
     val stageBackgroundColor by animateColorAsState(
-        targetValue =
-            if (panels[safePanelIndex].surfaceTone == RewindSurfaceTone.PAPER) {
-                Color(0xFFFFF3E6)
-            } else {
-                Color(0xFF1C1118)
-            },
+        targetValue = if (isPaperStage) Color(0xFFEFE1D2) else Color(0xFF180E14),
+        animationSpec = tween(durationMillis = if (reduceMotion) 120 else 420),
+    )
+    val stageGlowColor by animateColorAsState(
+        targetValue = if (isPaperStage) Color(0xFFD6B99E).copy(alpha = 0.45f) else accentColor.copy(alpha = 0.14f),
         animationSpec = tween(durationMillis = if (reduceMotion) 120 else 420),
     )
 
@@ -390,7 +270,16 @@ fun RewindStoryView(
                     // Keep the scene backing fixed while its content carries dismiss motion.
                     alpha = 1f - easeDismiss(dismissProgress.value)
                 }.background(stageBackgroundColor)
-                .onPreviewKeyEvent { keyEvent ->
+                .drawBehind {
+                    drawRect(
+                        brush =
+                            Brush.radialGradient(
+                                colors = listOf(stageGlowColor, Color.Transparent),
+                                center = Offset(size.width * 0.72f, size.height * 0.28f),
+                                radius = maxOf(size.width, size.height) * 0.75f,
+                            ),
+                    )
+                }.onPreviewKeyEvent { keyEvent ->
                     if (keyEvent.type != KeyEventType.KeyDown || externalPause) {
                         false
                     } else {
@@ -407,12 +296,13 @@ fun RewindStoryView(
                             }
 
                             Key.Spacebar -> {
-                                isPaused = !isPaused
+                                isPlaying = !isPlaying
                                 true
                             }
 
                             Key.G -> {
                                 if (RewindStoryActionKind.CHAPTERS in enabledActions) {
+                                    isPlaying = false
                                     onStoryEvent(RewindStoryEvent.OpenChapters)
                                     true
                                 } else {
@@ -423,7 +313,7 @@ fun RewindStoryView(
                             Key.Enter -> {
                                 val panel = panels[safePanelIndex]
                                 if (RewindStoryActionKind.INSPECT_MEMORY in enabledActions && panel is InspectableRewindPanel) {
-                                    isPaused = true
+                                    isPlaying = false
                                     onStoryEvent(RewindStoryEvent.InspectPanel(panel))
                                     true
                                 } else {
@@ -441,55 +331,288 @@ fun RewindStoryView(
                             }
                         }
                     }
-                }
-                // Swipe gesture with accumulated drag distance
-                .pointerInput(Unit) {
-                    var accumulatedDrag = 0f
-                    var swipeHandled = false
-
-                    detectHorizontalDragGestures(
-                        onDragStart = {
-                            accumulatedDrag = 0f
-                            swipeHandled = false
-                        },
-                        onDragEnd = {
-                            accumulatedDrag = 0f
-                            swipeHandled = false
-                        },
-                        onDragCancel = {
-                            accumulatedDrag = 0f
-                            swipeHandled = false
-                        },
-                        onHorizontalDrag = { _, dragAmount ->
-                            accumulatedDrag += dragAmount
-                            val swipeThreshold = with(density) { 50.dp.toPx() }
-
-                            if (!swipeHandled && abs(accumulatedDrag) > swipeThreshold) {
-                                swipeHandled = true
-                                scope.launch {
-                                    progressAnimatable.stop()
-
-                                    if (accumulatedDrag > 0 && currentPanelIndex > 0) {
-                                        navigatingForward = false
-                                        currentPanelIndex--
-                                    } else if (accumulatedDrag < 0 && currentPanelIndex < panels.size - 1) {
-                                        navigatingForward = true
-                                        currentPanelIndex++
-                                    } else if (accumulatedDrag < 0 && currentPanelIndex == panels.size - 1) {
-                                        onComplete()
-                                    }
-                                }
-                            }
-                        },
-                    )
                 },
     ) {
         WorkspacePlaybackLayout(
             focus = {
                 RewindSystemBars()
-                CompositionLocalProvider(LocalRewindChromeHeight provides chromeHeight) {
-                    TapNavigationLayer(Modifier.fillMaxSize().testTag("rewind-story-focus")) {
-                        StoryPanel(Modifier.fillMaxSize())
+                val safeInsets = LocalWorkspacePlaybackInsets.current
+                val layoutDirection = LocalLayoutDirection.current
+                val safePadding = safeInsets.only(WindowInsetsSides.Vertical + WindowInsetsSides.Horizontal).asPaddingValues()
+                val safeStart = safePadding.calculateStartPadding(layoutDirection)
+                val safeEnd = safePadding.calculateEndPadding(layoutDirection)
+                val safeTop = safePadding.calculateTopPadding()
+                val safeBottom = safePadding.calculateBottomPadding()
+
+                val topClearance = maxOf(safeTop + 48.dp, topChromeHeight + 4.dp)
+                val bottomClearance = maxOf(safeBottom + 78.dp, bottomChromeHeight + 4.dp)
+
+                CompositionLocalProvider(LocalRewindChromeHeight provides topChromeHeight) {
+                    BoxWithConstraints(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .testTag("rewind-story-focus")
+                                .padding(start = safeStart, end = safeEnd, top = topClearance, bottom = bottomClearance)
+                                .graphicsLayer {
+                                    val eased = easeDismiss(dismissProgress.value)
+                                    translationY = if (reduceMotion) 0f else eased * storyContainerHeight
+                                    val scale = if (reduceMotion) 1f else 1f - eased * DISMISS_CARD_MAX_SCALE_DOWN
+                                    scaleX = scale
+                                    scaleY = scale
+                                    alpha = 1f - eased * DISMISS_CARD_MAX_FADE
+                                },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        val availableWidth = maxWidth.coerceAtLeast(120.dp)
+                        val availableHeight = maxHeight.coerceAtLeast(160.dp)
+                        val cardWidth =
+                            when {
+                                availableWidth >= 840.dp -> minOf(availableWidth * 0.72f, 640.dp)
+                                availableWidth >= 520.dp -> minOf(availableWidth - 48.dp, 640.dp)
+                                else -> (availableWidth - 48.dp).coerceAtLeast(minOf(availableWidth - 16.dp, 260.dp))
+                            }
+                        val cardHeight = minOf(availableHeight * 0.78f, 480.dp).coerceAtLeast(minOf(availableHeight, 220.dp))
+                        val cardSizeDp = Size(cardWidth.value, cardHeight.value)
+
+                        val frontPanel = panels[safePanelIndex]
+                        val frontId = panelStableId(safePanelIndex, frontPanel)
+                        val visibleIndices =
+                            remember(safePanelIndex, panels.size) {
+                                (safePanelIndex..minOf(panels.lastIndex, safePanelIndex + 2)).toList()
+                            }
+                        val sharedScope = LocalRewindSharedTransitionScope.current
+                        val visibilityScope = LocalRewindAnimatedVisibilityScope.current
+
+                        visibleIndices.asReversed().forEach { panelIndex ->
+                            key(panelIndex) {
+                                val depth = panelIndex - safePanelIndex
+                                val panel = panels[panelIndex]
+                                val cardId = panelStableId(panelIndex, panel)
+                                val targetScale = RewindStackPlacement.scale(depth)
+                                val restingOffsetDp =
+                                    RewindStackPlacement.offset(
+                                        frontId = frontId,
+                                        depth = depth,
+                                        front = cardSizeDp,
+                                        card = cardSizeDp,
+                                        scale = targetScale,
+                                    )
+                                val gestureOffsetDp = gestureState.offset(cardId)
+                                val isDraggingThis = gestureState.draggingId == cardId
+                                val targetOffsetX = restingOffsetDp.x + gestureOffsetDp.x
+                                val targetOffsetY = restingOffsetDp.y + gestureOffsetDp.y
+
+                                val handoff =
+                                    if (depth == 1) {
+                                        gestureState.progress(
+                                            cardWidth = cardSizeDp.width,
+                                            isFront = gestureState.draggingId == frontId,
+                                        )
+                                    } else {
+                                        0f
+                                    }
+                                val clarity = if (depth == 0 || isDraggingThis) 1f else handoff
+                                val targetAlpha =
+                                    when (depth) {
+                                        0 -> 1f
+                                        1 -> 0.64f + 0.36f * clarity
+                                        else -> 0.44f + 0.56f * clarity
+                                    }
+
+                                val animScale by animateFloatAsState(
+                                    targetValue = if (isDraggingThis) targetScale * 1.012f else targetScale,
+                                    animationSpec = stackAnimationSpec(reduceMotion, isDraggingThis),
+                                )
+                                val animOffsetX by animateFloatAsState(
+                                    targetValue = targetOffsetX,
+                                    animationSpec = stackAnimationSpec(reduceMotion, isDraggingThis),
+                                )
+                                val animOffsetY by animateFloatAsState(
+                                    targetValue = targetOffsetY,
+                                    animationSpec = stackAnimationSpec(reduceMotion, isDraggingThis),
+                                )
+                                val animAlpha by animateFloatAsState(
+                                    targetValue = targetAlpha,
+                                    animationSpec = stackAnimationSpec(reduceMotion, isDraggingThis),
+                                )
+
+                                val isCardPaper = panel.surfaceTone == RewindSurfaceTone.PAPER
+                                val cardSurfaceColor = if (isCardPaper) Color(0xFFFFF3E6) else Color(0xFF1A1A1A)
+                                val cardBorderColor = if (isCardPaper) Color(0x1C49303F) else Color(0x1CFFF3E6)
+                                val cardShape = RoundedCornerShape(24.dp)
+
+                                val sharedModifier =
+                                    if (!reduceMotion && sharedScope != null && visibilityScope != null) {
+                                        with(sharedScope) {
+                                            Modifier.sharedBounds(
+                                                sharedContentState = rememberSharedContentState(key = rewindPanelSharedKey(panelIndex)),
+                                                animatedVisibilityScope = visibilityScope,
+                                            )
+                                        }
+                                    } else {
+                                        Modifier
+                                    }
+
+                                val frontDragModifier =
+                                    if (depth == 0) {
+                                        Modifier.pointerInput(cardId, cardSizeDp.width, reduceMotion) {
+                                            val velocityTracker = VelocityTracker()
+                                            var cumulativeDp = Offset.Zero
+                                            detectDragGestures(
+                                                onDragStart = {
+                                                    cumulativeDp = Offset.Zero
+                                                    velocityTracker.resetTracking()
+                                                    interactionTick++
+                                                    isPressPaused = true
+                                                },
+                                                onDragCancel = {
+                                                    isPressPaused = false
+                                                    gestureState.finish(
+                                                        id = cardId,
+                                                        predicted = Offset.Zero,
+                                                        cardWidth = cardSizeDp.width,
+                                                        isFront = true,
+                                                        reducedMotion = reduceMotion,
+                                                    )
+                                                },
+                                                onDragEnd = {
+                                                    isPressPaused = false
+                                                    val velocityPx = velocityTracker.calculateVelocity()
+                                                    val predicted =
+                                                        cumulativeDp +
+                                                            Offset(
+                                                                x = (velocityPx.x / density.density) * 0.2f,
+                                                                y = (velocityPx.y / density.density) * 0.2f,
+                                                            )
+                                                    val dismissed =
+                                                        gestureState.finish(
+                                                            id = cardId,
+                                                            predicted = predicted,
+                                                            cardWidth = cardSizeDp.width,
+                                                            isFront = true,
+                                                            reducedMotion = reduceMotion,
+                                                        )
+                                                    if (dismissed) {
+                                                        if (gestureState.departureDirection < 0f) {
+                                                            goToNextPanel()
+                                                        } else if (currentPanelIndex > 0) {
+                                                            goToPreviousPanel()
+                                                        } else {
+                                                            gestureState.activate(cardId)
+                                                        }
+                                                    }
+                                                },
+                                                onDrag = { change, dragAmount ->
+                                                    change.consume()
+                                                    velocityTracker.addPosition(change.uptimeMillis, change.position)
+                                                    cumulativeDp +=
+                                                        Offset(
+                                                            x = dragAmount.x / density.density,
+                                                            y = dragAmount.y / density.density,
+                                                        )
+                                                    gestureState.drag(cardId, cumulativeDp)
+                                                },
+                                            )
+                                        }
+                                    } else {
+                                        Modifier
+                                    }
+
+                                val rearScrimAlpha =
+                                    when (depth) {
+                                        0 -> 0f
+                                        1 -> (1f - clarity) * 0.22f
+                                        else -> (1f - clarity) * 0.36f
+                                    }
+                                val rearSemanticsAndClickModifier =
+                                    if (depth > 0) {
+                                        val label = panel.chapterTitle.ifBlank { "Memory ${panelIndex + 1}" }
+                                        Modifier
+                                            .clearAndSetSemantics {
+                                                role = Role.Button
+                                                contentDescription = label
+                                                onClick {
+                                                    promotePanel(panelIndex)
+                                                    true
+                                                }
+                                            }.clickable(
+                                                interactionSource = remember { MutableInteractionSource() },
+                                                indication = null,
+                                            ) {
+                                                promotePanel(panelIndex)
+                                            }
+                                    } else {
+                                        Modifier
+                                    }
+                                val frontTapModifier =
+                                    if (depth == 0) {
+                                        Modifier.pointerInput(panelIndex) {
+                                            detectTapGestures(
+                                                onPress = {
+                                                    interactionTick++
+                                                    isPressPaused = true
+                                                    try {
+                                                        awaitRelease()
+                                                    } finally {
+                                                        isPressPaused = false
+                                                    }
+                                                },
+                                                onTap = { offset ->
+                                                    if (offset.x < size.width / 2f) {
+                                                        goToPreviousPanel()
+                                                    } else {
+                                                        goToNextPanel()
+                                                    }
+                                                },
+                                            )
+                                        }
+                                    } else {
+                                        Modifier
+                                    }
+
+                                Box(
+                                    modifier =
+                                        Modifier
+                                            .zIndex((panels.size - panelIndex).toFloat())
+                                            .graphicsLayer {
+                                                translationX = animOffsetX.dp.toPx()
+                                                translationY = animOffsetY.dp.toPx()
+                                                scaleX = animScale
+                                                scaleY = animScale
+                                                alpha = animAlpha
+                                            }.size(cardWidth, cardHeight)
+                                            .then(sharedModifier)
+                                            .shadow(
+                                                elevation =
+                                                    when {
+                                                        isDraggingThis -> 24.dp
+                                                        depth == 0 -> 16.dp
+                                                        else -> 6.dp
+                                                    },
+                                                shape = cardShape,
+                                            ).clip(cardShape)
+                                            .background(cardSurfaceColor)
+                                            .border(0.5.dp, cardBorderColor, cardShape)
+                                            .then(frontDragModifier)
+                                            .then(frontTapModifier)
+                                            .then(rearSemanticsAndClickModifier),
+                                ) {
+                                    CompositionLocalProvider(
+                                        LocalRewindInStackCard provides true,
+                                        LocalWorkspacePlaybackInsets provides WindowInsets(0, 0, 0, 0),
+                                    ) {
+                                        content(panel)
+                                    }
+                                    Box(
+                                        modifier =
+                                            Modifier
+                                                .matchParentSize()
+                                                .background(stageBackgroundColor.copy(alpha = rearScrimAlpha)),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -498,34 +621,54 @@ fun RewindStoryView(
                     activePanel = panels[safePanelIndex],
                     totalPanels = panels.size,
                     currentPanelIndex = safePanelIndex,
-                    currentPanelProgress = autoAdvanceProgress,
+                    isPlaying = isPlaying,
                     accentColor = accentColor,
+                    onPrevious = ::goToPreviousPanel,
+                    onTogglePlayPause = {
+                        interactionTick++
+                        isPlaying = !isPlaying
+                    },
+                    onNext = ::goToNextPanel,
                     onPause = {
                         interactionTick++
-                        isPaused = true
+                        isPlaying = false
                     },
                     onExit = onExit,
                     onMenuPauseChange = {
                         interactionTick++
                         actionMenuOpen = it
                     },
+                    onTopChromeHeightChange = { topChromeHeight = it },
+                    onBottomChromeHeightChange = { bottomChromeHeight = it },
                     isIdle = isChromeIdle,
                     enabledActions = enabledActions,
                     onStoryEvent = onStoryEvent,
                     modifier =
                         Modifier
-                            .fillMaxWidth()
-                            .graphicsLayer { alpha = entranceAlpha.value * (1f - easeDismiss(dismissProgress.value)) }
-                            .onSizeChanged { chromeHeight = with(density) { it.height.toDp() } }
-                            .windowInsetsPadding(
-                                LocalWorkspacePlaybackInsets.current.only(
-                                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
-                                ),
-                            ).padding(horizontal = 16.dp, vertical = 12.dp),
+                            .fillMaxSize()
+                            .graphicsLayer { alpha = entranceAlpha.value * (1f - easeDismiss(dismissProgress.value)) },
                 )
             },
         )
     }
+}
+
+private fun stackAnimationSpec(
+    reduceMotion: Boolean,
+    immediate: Boolean,
+): FiniteAnimationSpec<Float> =
+    if (reduceMotion || immediate) {
+        tween(durationMillis = 0)
+    } else {
+        spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = 0.88f)
+    }
+
+private fun panelStableId(
+    index: Int,
+    panel: RewindPanelUiState,
+): String {
+    val source = (panel as? InspectableRewindPanel)?.sourceId?.toString() ?: panel.chapterTitle
+    return "panel-$index-${panel::class.simpleName}-$source"
 }
 
 // A mild ease-in: the gesture reads as slightly softened rather than raw 1:1 finger

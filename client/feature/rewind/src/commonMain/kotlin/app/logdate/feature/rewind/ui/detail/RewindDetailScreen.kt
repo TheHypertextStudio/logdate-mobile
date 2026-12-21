@@ -1,7 +1,11 @@
 @file:Suppress("ktlint:standard:function-naming")
+@file:OptIn(ExperimentalSharedTransitionApi::class)
 
 package app.logdate.feature.rewind.ui.detail
 
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -78,23 +83,7 @@ import kotlin.uuid.Uuid
 import logdate.client.ui.generated.resources.Res as UiRes
 
 /**
- * The main screen to interact with a Rewind in an immersive, full-screen Instagram Stories-like interface.
- *
- * This screen provides an engaging viewing experience for weekly rewind content, presenting
- * story panels that users can navigate through with familiar touch gestures and auto-advance timing.
- *
- * ## Features:
- * - **Full-screen immersive experience** with status bar overlay
- * - **Instagram Stories-like navigation** with tap and swipe gestures
- * - **Auto-advance functionality** with progress indicators
- * - **Flexible content types** supporting text, images, and statistics
- * - **Error handling** with graceful fallbacks
- *
- * ## State Management:
- * Handles three main UI states:
- * - **Loading**: Shows progress indicator while rewind data loads
- * - **Success**: Displays the story interface with rewind panels
- * - **Error**: Shows error message and allows user to exit
+ * The main screen to interact with a Rewind in an immersive spatial memory stack.
  *
  * @param rewindId Unique identifier of the rewind to display
  * @param onExitRewind Callback invoked when user exits the rewind view
@@ -247,28 +236,6 @@ fun RewindDetailScreen(
     }
 }
 
-/**
- * Stateless body of the detail screen. Dispatches between loading, success, and
- * error presentations, and owns the post-viewing sheet that appears after the
- * user finishes a story.
- *
- * @param uiState The current state of the detail screen
- * @param onExitRewind Invoked when the user closes the rewind (via chrome, dismiss
- *   of the post-viewing sheet, or an error state's back button)
- * @param modifier Root modifier
- * @param isFirstView True when this rewind has never been opened. Captured from the
- *   ViewModel's snapshot so it reflects the pre-navigation state, not a live DB read.
- * @param onFirstViewConsumed Invoked after the story has played the first-view
- *   entrance so the ViewModel can clear the one-shot flag; preventing replays on
- *   configuration change or re-composition.
- * @param externalPause Pauses the story when chrome outside this composable (reply
- *   sheet, delete dialog) is visible
- * @param accentColor Foreground tint applied to the story chrome
- * @param enabledActions Set of story chrome actions enabled for this screen
- * @param onStoryEvent Handler for story actions (share, reply, delete) that escape this composable
- * @param onRetry Reads the Rewind again after it failed or took too long to load
- * @param curation Hide/undo/closing-note curation controls, or [RewindCurationControls.Disabled]
- */
 sealed interface RewindOverlay {
     data object None : RewindOverlay
 
@@ -331,63 +298,82 @@ fun RewindDetailScreenContent(
 
             is RewindDetailUiState.Success -> {
                 Box(modifier = modifier.fillMaxSize()) {
-                    RewindStoryView(
-                        panels = currentState.panels,
-                        onExit = onExitRewind,
-                        modifier = Modifier.fillMaxSize(),
-                        isFirstView = isFirstView,
-                        onFirstViewConsumed = onFirstViewConsumed,
-                        restartKey = restartKey,
-                        externalPause = externalPause || overlay != RewindOverlay.None,
-                        accentColor = accentColor,
-                        jumpRequest = jumpRequest,
-                        onCurrentIndexChange = { currentIndex = it },
-                        onComplete = { overlay = RewindOverlay.PostViewing },
-                        enabledActions = storyActions,
-                        onStoryEvent = { event ->
-                            when (event) {
-                                RewindStoryEvent.OpenChapters -> {
-                                    overlay = RewindOverlay.Chapters
+                    SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
+                        val sharedTransitionScope = this@SharedTransitionLayout
+                        ContentSwap(
+                            targetState = overlay == RewindOverlay.Chapters,
+                            contentKey = { it },
+                            modifier = Modifier.fillMaxSize(),
+                        ) { showingChapters ->
+                            val visibilityScope: AnimatedVisibilityScope = this
+                            if (showingChapters) {
+                                CompositionLocalProvider(
+                                    LocalRewindSharedTransitionScope provides sharedTransitionScope,
+                                    LocalRewindAnimatedVisibilityScope provides visibilityScope,
+                                ) {
+                                    RewindChaptersOverlay(
+                                        panels = currentState.panels,
+                                        currentIndex = currentIndex,
+                                        onSelectPanel = { target ->
+                                            currentIndex = target
+                                            jumpNonce++
+                                            jumpRequest = PanelJumpRequest.To(index = target, nonce = jumpNonce)
+                                            overlay = RewindOverlay.None
+                                        },
+                                        onDismiss = { overlay = RewindOverlay.None },
+                                    )
                                 }
+                            } else {
+                                CompositionLocalProvider(
+                                    LocalRewindSharedTransitionScope provides sharedTransitionScope,
+                                    LocalRewindAnimatedVisibilityScope provides visibilityScope,
+                                    LocalRewindInitialPanelIndex provides currentIndex,
+                                ) {
+                                    RewindStoryView(
+                                        panels = currentState.panels,
+                                        onExit = onExitRewind,
+                                        modifier = Modifier.fillMaxSize(),
+                                        isFirstView = isFirstView,
+                                        onFirstViewConsumed = onFirstViewConsumed,
+                                        restartKey = restartKey,
+                                        externalPause = externalPause || overlay != RewindOverlay.None,
+                                        accentColor = accentColor,
+                                        jumpRequest = jumpRequest,
+                                        onCurrentIndexChange = { currentIndex = it },
+                                        onComplete = { overlay = RewindOverlay.PostViewing },
+                                        enabledActions = storyActions,
+                                        onStoryEvent = { event ->
+                                            when (event) {
+                                                RewindStoryEvent.OpenChapters -> {
+                                                    overlay = RewindOverlay.Chapters
+                                                }
 
-                                is RewindStoryEvent.InspectPanel -> {
-                                    if (curation is RewindCurationControls.Enabled) {
-                                        overlay = RewindOverlay.Inspect(event.panel)
-                                    }
-                                }
+                                                is RewindStoryEvent.InspectPanel -> {
+                                                    if (curation is RewindCurationControls.Enabled) {
+                                                        overlay = RewindOverlay.Inspect(event.panel)
+                                                    }
+                                                }
 
-                                RewindStoryEvent.DeleteRewind,
-                                is RewindStoryEvent.ReplyToPrompt,
-                                is RewindStoryEvent.SharePanel,
-                                RewindStoryEvent.ShareStats,
-                                -> {
-                                    onStoryEvent(event)
+                                                RewindStoryEvent.DeleteRewind,
+                                                is RewindStoryEvent.ReplyToPrompt,
+                                                is RewindStoryEvent.SharePanel,
+                                                RewindStoryEvent.ShareStats,
+                                                -> {
+                                                    onStoryEvent(event)
+                                                }
+                                            }
+                                        },
+                                        content = { panel ->
+                                            RewindStoryContent(
+                                                panel = panel,
+                                                audioPlaybackState = audioPlaybackState,
+                                                onToggleAudioPlayback = onToggleAudioPlayback,
+                                            )
+                                        },
+                                    )
                                 }
                             }
-                        },
-                        content = { panel ->
-                            RewindStoryContent(
-                                panel = panel,
-                                audioPlaybackState = audioPlaybackState,
-                                onToggleAudioPlayback = onToggleAudioPlayback,
-                            )
-                        },
-                    )
-                    Presence(
-                        visible = overlay == RewindOverlay.Chapters,
-                        axis = PresenceAxis.None,
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        RewindChaptersOverlay(
-                            panels = currentState.panels,
-                            currentIndex = currentIndex,
-                            onSelectPanel = { target ->
-                                jumpNonce++
-                                jumpRequest = PanelJumpRequest.To(index = target, nonce = jumpNonce)
-                                overlay = RewindOverlay.None
-                            },
-                            onDismiss = { overlay = RewindOverlay.None },
-                        )
+                        }
                     }
                     val activeUndoCuration =
                         (curation as? RewindCurationControls.Enabled)
@@ -395,7 +381,7 @@ fun RewindDetailScreenContent(
                     Presence(
                         value = activeUndoCuration,
                         axis = PresenceAxis.None,
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 84.dp),
                     ) { enabledCuration ->
                         Surface(
                             shape = RoundedCornerShape(999.dp),
@@ -443,7 +429,6 @@ fun RewindDetailScreenContent(
                         ),
                     onExit = onExitRewind,
                     modifier = modifier.fillMaxSize(),
-                    // Only a failed or slow load can succeed on a second read.
                     canRetry = currentState == RewindDetailUiState.Error.LoadingFailed,
                     onRetry = onRetry,
                 )

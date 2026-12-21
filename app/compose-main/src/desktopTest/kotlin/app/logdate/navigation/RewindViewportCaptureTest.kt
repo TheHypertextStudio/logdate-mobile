@@ -238,7 +238,8 @@ class RewindViewportCaptureTest {
             assertEquals(0f, scene.left, "First entry must not shrink the scene background")
             assertEquals(411f, scene.right)
             val pixels = onRoot().captureToImage().toPixelMap()
-            assertEquals(Color(0xFFD8EBF7).toArgb(), pixels[2, 2].toArgb())
+            assertTrue(pixels[2, 2].luminance() < 0.05f, "Stage backdrop surrounds the card")
+            assertEquals(Color(0xFFD8EBF7).toArgb(), pixels[scene.center.x.toInt(), scene.center.y.toInt()].toArgb())
         }
 
     private fun capture(
@@ -359,7 +360,7 @@ class RewindViewportCaptureTest {
             if (portraitVideo) {
                 val videoLabel = onNodeWithText("Video still").fetchSemanticsNode().boundsInRoot
                 val close = onNode(hasContentDescription("Close rewind")).fetchSemanticsNode().boundsInRoot
-                assertTrue(videoLabel.top >= close.bottom, "Video metadata must clear the measured playback header")
+                assertTrue(videoLabel.bottom < close.top, "Video metadata must clear the bottom playback dock")
             }
         }
         mainClock.advanceTimeBy(500)
@@ -373,17 +374,16 @@ class RewindViewportCaptureTest {
             x: Int,
             y: Int,
         ) = pixels[memoryShape.left.toInt() + x, memoryShape.top.toInt() + y].toArgb()
-        assertEquals(Color.Black.toArgb(), framePixel(1, 1), "Clip the background and content at the complete memory's corner")
+        assertEquals(Color(0xFF1A1A1A).toArgb(), framePixel(1, 1), "Stack card surface frames the memory's rounded corner")
         assertEquals(
-            if (reading) Color.Black.toArgb() else Color(0xFF1A1A1A).toArgb(),
+            Color(0xFF1A1A1A).toArgb(),
             framePixel(3, 3),
-            "Reading/audio and captioned media retain their distinct Apple corner treatments",
+            "Reading/audio and captioned media retain their distinct corner treatments inside the stack card",
         )
         val edgeX = scene.left.toInt() + 2
-        assertEquals(
-            Color.Black.toArgb(),
-            pixels[edgeX, height / 2].toArgb(),
-            "The scene backdrop must surround the whole bounded memory surface",
+        assertTrue(
+            pixels[edgeX, height / 2].luminance() < 0.05f,
+            "The dark scene backdrop must surround the whole bounded memory card",
         )
         val linkContrast = (darkColorScheme().primary.luminance() + 0.05f) / (pixels[edgeX, height - 2].luminance() + 0.05f)
         assertTrue(linkContrast >= 4.5f, "Shared Markdown links need 4.5:1 contrast against the image caption: $linkContrast")
