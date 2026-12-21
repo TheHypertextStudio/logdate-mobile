@@ -27,9 +27,11 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -70,8 +72,11 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import app.logdate.feature.rewind.ui.AudioNoteRewindPanelUiState
+import app.logdate.feature.rewind.ui.ImageRewindPanelUiState
 import app.logdate.feature.rewind.ui.InspectableRewindPanel
 import app.logdate.feature.rewind.ui.RewindPanelUiState
+import app.logdate.feature.rewind.ui.TextNoteRewindPanelUiState
 import app.logdate.shared.model.RewindSurfaceTone
 import app.logdate.ui.platform.PlatformPredictiveBackHandler
 import app.logdate.ui.platform.rememberSystemReduceMotion
@@ -366,13 +371,16 @@ fun RewindStoryView(
                     ) {
                         val availableWidth = maxWidth.coerceAtLeast(120.dp)
                         val availableHeight = maxHeight.coerceAtLeast(160.dp)
+                        val focusHeight = availableHeight + topClearance + bottomClearance
                         val cardWidth =
                             when {
-                                availableWidth >= 840.dp -> minOf(availableWidth * 0.72f, 640.dp)
-                                availableWidth >= 520.dp -> minOf(availableWidth - 48.dp, 640.dp)
-                                else -> (availableWidth - 48.dp).coerceAtLeast(minOf(availableWidth - 16.dp, 260.dp))
+                                availableWidth >= 840.dp -> minOf(availableWidth * 0.76f, RewindMediaMaxWidth)
+                                availableWidth >= 520.dp -> minOf(availableWidth - 48.dp, RewindMediaMaxWidth)
+                                else -> (availableWidth - 40.dp).coerceAtLeast(minOf(availableWidth - 16.dp, 260.dp))
                             }
-                        val cardHeight = minOf(availableHeight * 0.78f, 480.dp).coerceAtLeast(minOf(availableHeight, 220.dp))
+                        val cardHeight =
+                            minOf(availableHeight * 0.90f, focusHeight * 0.78f, 600.dp)
+                                .coerceAtLeast(minOf(availableHeight, 220.dp))
                         val cardSizeDp = Size(cardWidth.value, cardHeight.value)
 
                         val frontPanel = panels[safePanelIndex]
@@ -438,9 +446,31 @@ fun RewindStoryView(
                                 )
 
                                 val isCardPaper = panel.surfaceTone == RewindSurfaceTone.PAPER
-                                val cardSurfaceColor = if (isCardPaper) Color(0xFFFFF3E6) else Color(0xFF1A1A1A)
+                                val isSelfFramedMemory =
+                                    panel is ImageRewindPanelUiState ||
+                                        panel is TextNoteRewindPanelUiState ||
+                                        panel is AudioNoteRewindPanelUiState
+                                val isCaptionedPrint = panel is ImageRewindPanelUiState && panel.caption.isNotBlank()
+                                val cardSurfaceColor =
+                                    when {
+                                        isSelfFramedMemory -> Color.Transparent
+                                        isCardPaper -> Color(0xFFFFF3E6)
+                                        else -> Color(0xFF1A1A1A)
+                                    }
                                 val cardBorderColor = if (isCardPaper) Color(0x1C49303F) else Color(0x1CFFF3E6)
-                                val cardShape = RoundedCornerShape(24.dp)
+                                val cardShape = RoundedCornerShape(if (isCaptionedPrint) 3.dp else 24.dp)
+                                val cardBoundsModifier =
+                                    if (isSelfFramedMemory) {
+                                        Modifier.widthIn(max = cardWidth).heightIn(max = cardHeight)
+                                    } else {
+                                        Modifier.size(cardWidth, cardHeight)
+                                    }
+                                val cardBorderModifier =
+                                    if (panel is ImageRewindPanelUiState) {
+                                        Modifier
+                                    } else {
+                                        Modifier.border(0.5.dp, cardBorderColor, cardShape)
+                                    }
 
                                 val sharedModifier =
                                     if (!reduceMotion && sharedScope != null && visibilityScope != null) {
@@ -581,7 +611,7 @@ fun RewindStoryView(
                                                 scaleX = animScale
                                                 scaleY = animScale
                                                 alpha = animAlpha
-                                            }.size(cardWidth, cardHeight)
+                                            }.then(cardBoundsModifier)
                                             .then(sharedModifier)
                                             .shadow(
                                                 elevation =
@@ -593,7 +623,7 @@ fun RewindStoryView(
                                                 shape = cardShape,
                                             ).clip(cardShape)
                                             .background(cardSurfaceColor)
-                                            .border(0.5.dp, cardBorderColor, cardShape)
+                                            .then(cardBorderModifier)
                                             .then(frontDragModifier)
                                             .then(frontTapModifier)
                                             .then(rearSemanticsAndClickModifier),

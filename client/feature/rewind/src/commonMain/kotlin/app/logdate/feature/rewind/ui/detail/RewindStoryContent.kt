@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.logdate.client.text.asString
 import app.logdate.feature.rewind.ui.AudioNoteRewindPanelUiState
 import app.logdate.feature.rewind.ui.AudioPanelPlaybackUiState
@@ -310,7 +311,7 @@ private fun BasicTextPanel(
         // Content
         Text(
             text = text,
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp, lineHeight = 38.sp),
             color = Color.White,
             textAlign = TextAlign.Center,
             fontWeight = FontWeight.Medium,
@@ -411,7 +412,7 @@ private fun SubtitledPanel(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineLarge,
+                style = MaterialTheme.typography.headlineLarge.copy(fontSize = 34.sp, lineHeight = 42.sp),
                 color = contentColor,
                 textAlign = TextAlign.Center,
                 fontWeight = FontWeight.Bold,
@@ -419,10 +420,9 @@ private fun SubtitledPanel(
 
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 19.sp, lineHeight = 26.sp),
                 color = contentColor.copy(alpha = 0.85f),
                 textAlign = TextAlign.Center,
-                lineHeight = MaterialTheme.typography.bodyLarge.lineHeight,
             )
         }
 
@@ -434,7 +434,7 @@ private fun SubtitledPanel(
                 modifier =
                     Modifier
                         .windowInsetsPadding(LocalWorkspacePlaybackInsets.current)
-                        .padding(top = 56.dp, end = 16.dp),
+                        .padding(top = if (LocalRewindInStackCard.current) 16.dp else 56.dp, end = 16.dp),
             )
         }
     }
@@ -554,7 +554,7 @@ private fun StatisticPanel(
 
                 Text(
                     text = units,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp),
                     color = Color.White.copy(alpha = 0.8f),
                     textAlign = TextAlign.Center,
                 )
@@ -562,10 +562,9 @@ private fun StatisticPanel(
 
             Text(
                 text = description,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 19.sp, lineHeight = 26.sp),
                 color = Color.White.copy(alpha = 0.9f),
                 textAlign = TextAlign.Center,
-                lineHeight = MaterialTheme.typography.bodyLarge.lineHeight,
             )
         }
     }

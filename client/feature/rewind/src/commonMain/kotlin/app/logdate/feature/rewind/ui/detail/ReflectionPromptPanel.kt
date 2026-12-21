@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.logdate.feature.rewind.ui.PromptReplyState
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -67,33 +68,30 @@ fun ReflectionPromptPanel(
         ) {
             Text(
                 text = observation,
-                style = MaterialTheme.typography.titleSmall,
-                color = Color.White.copy(alpha = 0.7f),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 24.sp),
+                color = Color.White.copy(alpha = 0.72f),
                 fontStyle = FontStyle.Italic,
                 textAlign = TextAlign.Start,
-                lineHeight = MaterialTheme.typography.titleSmall.lineHeight,
             )
             Text(
                 text = invitation,
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp, lineHeight = 38.sp),
                 color = Color.White,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Start,
-                lineHeight = MaterialTheme.typography.headlineMedium.lineHeight,
             )
             Presence(value = existingResponse) { response ->
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = stringResource(Res.string.reflection_prompt_response_prefix),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.55f),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color.White.copy(alpha = 0.65f),
                     )
                     Text(
                         text = response,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, lineHeight = 25.sp),
                         color = Color.White.copy(alpha = 0.85f),
                         fontStyle = FontStyle.Italic,
-                        lineHeight = MaterialTheme.typography.bodyLarge.lineHeight,
                     )
                 }
             }

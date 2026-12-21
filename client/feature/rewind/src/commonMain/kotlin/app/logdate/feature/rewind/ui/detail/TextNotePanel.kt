@@ -79,14 +79,14 @@ fun TextNotePanel(
             ) {
                 RewindRichMemoryText(
                     content = content,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 20.sp, lineHeight = 25.sp),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 20.sp, lineHeight = 26.sp),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(16.dp))
                 Text(
                     dateFormatted,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White.copy(alpha = 0.7f),
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp, lineHeight = 20.sp),
+                    color = Color.White.copy(alpha = 0.72f),
                     fontStyle = FontStyle.Italic,
                 )
             }

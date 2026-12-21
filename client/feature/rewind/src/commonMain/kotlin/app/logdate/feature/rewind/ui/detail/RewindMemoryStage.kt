@@ -51,8 +51,8 @@ fun RewindMemoryStage(
     val safeRight = if (inStackCard) 0.dp else with(density) { insets.getRight(this, direction).toDp() }
     val top = if (inStackCard) 0.dp else maxOf(safeTop + 60.dp, LocalRewindChromeHeight.current + 12.dp)
     val bottom = if (inStackCard) 0.dp else safeBottom + 112.dp
-    val stageColor = if (inStackCard) Color.Transparent else Color.Black
-    BoxWithConstraints(modifier.fillMaxSize().background(stageColor)) {
+    val stageModifier = if (inStackCard) modifier else modifier.fillMaxSize().background(Color.Black)
+    BoxWithConstraints(stageModifier, contentAlignment = Alignment.Center) {
         val regionHeight =
             if (inStackCard) {
                 maxHeight.coerceAtLeast(1.dp)
@@ -65,14 +65,20 @@ fun RewindMemoryStage(
             } else {
                 minOf(maxWidth * 0.76f, (maxWidth - safeLeft - safeRight).coerceAtLeast(1.dp))
             }
-        Box(
-            Modifier.fillMaxSize().absolutePadding(left = safeLeft, right = safeRight, top = top, bottom = bottom),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                Modifier.widthIn(max = regionWidth).fillMaxWidth().heightIn(max = regionHeight),
-                contentAlignment = Alignment.Center,
-            ) { content(regionHeight) }
+        val outerBoxModifier =
+            if (inStackCard) {
+                Modifier
+            } else {
+                Modifier.fillMaxSize().absolutePadding(left = safeLeft, right = safeRight, top = top, bottom = bottom)
+            }
+        val innerBoxModifier =
+            if (inStackCard) {
+                Modifier.widthIn(max = regionWidth).heightIn(max = regionHeight)
+            } else {
+                Modifier.widthIn(max = regionWidth).fillMaxWidth().heightIn(max = regionHeight)
+            }
+        Box(outerBoxModifier, contentAlignment = Alignment.Center) {
+            Box(innerBoxModifier, contentAlignment = Alignment.Center) { content(regionHeight) }
         }
     }
 }

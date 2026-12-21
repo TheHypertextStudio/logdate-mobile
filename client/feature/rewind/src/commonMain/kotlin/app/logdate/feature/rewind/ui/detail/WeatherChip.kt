@@ -85,12 +85,12 @@ fun WeatherChip(
         )
         Text(
             text = stringResource(labelRes),
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelLarge,
             color = Color.White,
         )
         Text(
             text = tempLabel,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelLarge,
             color = Color.White.copy(alpha = 0.8f),
         )
     }

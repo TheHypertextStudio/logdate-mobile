@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.logdate.feature.rewind.ui.RewindPanelUiState
 import app.logdate.shared.model.RewindSurfaceTone
 import app.logdate.ui.platform.rememberSystemReduceMotion
@@ -140,8 +141,9 @@ internal fun RewindChaptersOverlay(
                         )
                         Text(
                             text = panel.chapterTitle.ifBlank { stringResource(Res.string.rewind_chapter_fallback_title, index + 1) },
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 23.sp),
                             color = titleColor,
+                            fontWeight = FontWeight.Medium,
                             maxLines = 4,
                             overflow = TextOverflow.Ellipsis,
                         )

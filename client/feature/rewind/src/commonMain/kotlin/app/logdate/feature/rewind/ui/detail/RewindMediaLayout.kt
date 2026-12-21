@@ -1,20 +1,24 @@
 package app.logdate.feature.rewind.ui.detail
 
-/** Pixel geometry for the complete media object, including its metadata and caption. */
+/** Pixel geometry for the complete media object, including its paper border and caption chin. */
 internal data class RewindMediaLayout(
     val width: Float,
     val height: Float,
     val headerHeight: Float,
+    val frameInset: Float,
+    val mediaWidth: Float,
     val mediaHeight: Float,
     val captionHeight: Float,
 )
 
-/** Fit the complete object as in Apple; keep mobile captions readable when height is scarce. */
+/** Fit the complete instant-print or bare photo object as in Apple RewindBlockLayout. */
 internal fun resolveRewindMediaLayout(
     availableWidth: Float,
     availableHeight: Float,
     preferredMediaAspectRatio: Float,
     headerHeight: Float,
+    minFrameInset: Float,
+    maxFrameInset: Float,
     minimumReadableWidth: Float,
     hasCaption: Boolean,
     measureCaption: (Float) -> Float,
@@ -24,16 +28,46 @@ internal fun resolveRewindMediaLayout(
     val aspect = preferredMediaAspectRatio.takeIf { it.isFinite() && it > 0f } ?: 1.5f
     val minimumWidth = minOf(availableWidth.coerceAtLeast(1f), minimumReadableWidth.coerceAtLeast(1f))
     var width = availableWidth.coerceAtLeast(1f)
+    var frameInset = 0f
     var caption = 0f
+    var mediaWidth = width
     var media = 0f
     repeat(200) {
-        caption = if (hasCaption) minOf(heightLimit * 0.32f, heightLimit - header, maxOf(width * 0.12f, measureCaption(width))) else 0f
-        media = width / aspect
-        if (header + media + caption <= heightLimit || width <= minimumWidth) {
-            media = minOf(media, (heightLimit - header - caption).coerceAtLeast(0f))
-            return RewindMediaLayout(width, header + media + caption, header, media, caption)
+        frameInset = if (hasCaption) (width * 0.03f).coerceIn(minFrameInset, maxFrameInset) else 0f
+        mediaWidth = (width - frameInset * 2f).coerceAtLeast(1f)
+        caption =
+            if (hasCaption) {
+                val desiredCaption = measureCaption(mediaWidth) + frameInset * 2f
+                minOf(
+                    heightLimit * 0.32f,
+                    (heightLimit - header - frameInset).coerceAtLeast(0f),
+                    maxOf(width * 0.12f, desiredCaption),
+                )
+            } else {
+                0f
+            }
+        media = mediaWidth / aspect
+        if (header + frameInset + media + caption <= heightLimit || width <= minimumWidth) {
+            media = minOf(media, (heightLimit - header - frameInset - caption).coerceAtLeast(0f))
+            return RewindMediaLayout(
+                width = width,
+                height = header + frameInset + media + caption,
+                headerHeight = header,
+                frameInset = frameInset,
+                mediaWidth = mediaWidth,
+                mediaHeight = media,
+                captionHeight = caption,
+            )
         }
         width = (width * 0.96f).coerceAtLeast(minimumWidth)
     }
-    return RewindMediaLayout(width, heightLimit, header, media.coerceAtMost((heightLimit - header - caption).coerceAtLeast(0f)), caption)
+    return RewindMediaLayout(
+        width = width,
+        height = heightLimit,
+        headerHeight = header,
+        frameInset = frameInset,
+        mediaWidth = mediaWidth,
+        mediaHeight = media.coerceAtMost((heightLimit - header - frameInset - caption).coerceAtLeast(0f)),
+        captionHeight = caption,
+    )
 }

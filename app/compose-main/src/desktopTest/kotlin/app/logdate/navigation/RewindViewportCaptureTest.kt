@@ -356,7 +356,10 @@ class RewindViewportCaptureTest {
                 ).fetchSemanticsNode().boundsInRoot
             assertTrue(media.width <= 760f, "Media memory must keep its own maximum, independently from the scene: $media")
             val date = onNodeWithText("Tuesday").fetchSemanticsNode().boundsInRoot
-            assertTrue(date.bottom <= media.top, "Media must fit below metadata without overdraw: date=$date media=$media")
+            assertTrue(
+                date.top >= media.bottom,
+                "Date metadata sits cleanly in the instant-print chin below the photo: date=$date media=$media",
+            )
             if (portraitVideo) {
                 val videoLabel = onNodeWithText("Video still").fetchSemanticsNode().boundsInRoot
                 val close = onNode(hasContentDescription("Close rewind")).fetchSemanticsNode().boundsInRoot
@@ -374,12 +377,19 @@ class RewindViewportCaptureTest {
             x: Int,
             y: Int,
         ) = pixels[memoryShape.left.toInt() + x, memoryShape.top.toInt() + y].toArgb()
-        assertEquals(Color(0xFF1A1A1A).toArgb(), framePixel(1, 1), "Stack card surface frames the memory's rounded corner")
-        assertEquals(
-            Color(0xFF1A1A1A).toArgb(),
-            framePixel(3, 3),
-            "Reading/audio and captioned media retain their distinct corner treatments inside the stack card",
-        )
+        if (reading || audio) {
+            assertTrue(
+                pixels[memoryShape.left.toInt() + 1, memoryShape.top.toInt() + 1].luminance() < 0.05f,
+                "Reading/audio memory clips its 24dp corner cleanly against the dark stage",
+            )
+            assertEquals(Color(0xFF1A1A1A).toArgb(), framePixel(24, 24), "Reading/audio memory keeps its dark card surface")
+        } else {
+            assertEquals(
+                Color(0xFFF9F1E5).toArgb(),
+                framePixel(3, 3),
+                "Captioned photo adopts instant-print #F9F1E5 paper with 3dp outer corners",
+            )
+        }
         val edgeX = scene.left.toInt() + 2
         assertTrue(
             pixels[edgeX, height / 2].luminance() < 0.05f,
