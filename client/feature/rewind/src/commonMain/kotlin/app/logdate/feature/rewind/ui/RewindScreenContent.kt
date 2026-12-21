@@ -691,13 +691,6 @@ private fun RewindCoverContent(
     }
 }
 
-private val MilestoneBorderColors =
-    listOf(
-        Color(0xFFE8C547), // honey gold
-        Color(0xFFF5E6A8), // pale shine
-        Color(0xFFE8C547),
-    )
-
 /**
  * A floating indicator that appears when more cards are available below the current view.
  *
