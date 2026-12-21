@@ -218,6 +218,11 @@
     <string name="rewind_pause_audio">Pause recording</string>
     <string name="rewind_more_actions">More rewind actions</string>
     <string name="rewind_chapters">Chapters</string>
+    <string name="rewind_previous_memory">Previous memory</string>
+    <string name="rewind_next_memory">Next memory</string>
+    <string name="rewind_finish">Finish Rewind</string>
+    <string name="rewind_play_story">Play</string>
+    <string name="rewind_pause_story">Pause</string>
     <string name="rewind_inspect_memory">Inspect entry</string>
     <string name="rewind_hide_from_story">Hide from this Rewind</string>
     <string name="rewind_hidden_snackbar">Removed from this Rewind</string>

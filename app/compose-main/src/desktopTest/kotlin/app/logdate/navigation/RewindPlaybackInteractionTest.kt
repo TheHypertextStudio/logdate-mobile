@@ -23,6 +23,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -125,7 +127,7 @@ class RewindPlaybackInteractionTest {
             }
             val badge = onNodeWithText("Video still").fetchSemanticsNode().boundsInRoot
             val close = onNodeWithContentDescription("Close rewind").fetchSemanticsNode().boundsInRoot
-            assertTrue(badge.top > close.bottom, "Video label must stay below playback controls")
+            assertTrue(badge.bottom < close.top, "Video card must clear bottom playback dock")
         }
 
     @Test fun narrowPlaybackKeepsCloseFullyReachable() =
@@ -241,6 +243,7 @@ class RewindPlaybackInteractionTest {
             mainClock.autoAdvance = false
             val paused = mutableStateOf(true)
             setContent { Story(paused = paused.value) }
+            onNodeWithContentDescription("Play").performClick()
             mainClock.advanceTimeBy(6000)
             onNodeWithText("First moment").assertIsDisplayed()
             runOnIdle { paused.value = false }
@@ -308,6 +311,43 @@ class RewindPlaybackInteractionTest {
             onNodeWithText("Removed from this Rewind").assertIsDisplayed()
             onNodeWithText("Undo").performClick()
             assertEquals(1, undoClicks)
+        }
+
+    @Test fun tappingPeekingRearCardPromotesItDirectlyToFront() =
+        runDesktopComposeUiTest(width = 1280, height = 800) {
+            setContent { Story(paused = false) }
+            onNodeWithText("First moment").assertIsDisplayed()
+            val frontBounds = onNodeWithTag("moment").fetchSemanticsNode().boundsInRoot
+            val rearBounds = onNodeWithContentDescription("Second moment").fetchSemanticsNode().boundsInRoot
+            val exposedX =
+                if (rearBounds.left < frontBounds.left) {
+                    rearBounds.left + 12f
+                } else {
+                    rearBounds.right - 12f
+                }
+            onRoot().performTouchInput { click(Offset(exposedX, rearBounds.center.y)) }
+            onNodeWithText("Second moment").assertIsDisplayed()
+        }
+
+    @Test fun draggingFrontCardPastThresholdDismissesForwardAndBackward() =
+        runDesktopComposeUiTest(width = 1280, height = 800) {
+            setContent { Story(paused = false) }
+            onNodeWithText("First moment").assertIsDisplayed()
+            onNodeWithTag("moment").performTouchInput { swipeLeft() }
+            onNodeWithText("Second moment").assertIsDisplayed()
+            onNodeWithTag("moment").performTouchInput { swipeRight() }
+            onNodeWithText("First moment").assertIsDisplayed()
+        }
+
+    @Test fun autoAdvanceIsOptInThroughBottomDockPlayButton() =
+        runDesktopComposeUiTest(width = 411, height = 891) {
+            mainClock.autoAdvance = false
+            setContent { Story(paused = false) }
+            mainClock.advanceTimeBy(6000)
+            onNodeWithText("First moment").assertIsDisplayed()
+            onNodeWithContentDescription("Play").performClick()
+            mainClock.advanceTimeBy(6000)
+            onNodeWithText("Second moment").assertIsDisplayed()
         }
 
     private fun textPanel(

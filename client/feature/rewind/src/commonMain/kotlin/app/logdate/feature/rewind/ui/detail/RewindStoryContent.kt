@@ -357,6 +357,12 @@ private fun SubtitledPanel(
     modifier: Modifier = Modifier,
 ) {
     val isPhoto = backdrop is PanelBackdrop.Photo
+    val contentColor =
+        if (backdrop is PanelBackdrop.ThemeDefault) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            Color.White
+        }
     Box(
         modifier = modifier.fillMaxSize(),
     ) {
@@ -406,7 +412,7 @@ private fun SubtitledPanel(
             Text(
                 text = title,
                 style = MaterialTheme.typography.headlineLarge,
-                color = Color.White,
+                color = contentColor,
                 textAlign = TextAlign.Center,
                 fontWeight = FontWeight.Bold,
             )
@@ -414,7 +420,7 @@ private fun SubtitledPanel(
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyLarge,
-                color = Color.White.copy(alpha = 0.9f),
+                color = contentColor.copy(alpha = 0.85f),
                 textAlign = TextAlign.Center,
                 lineHeight = MaterialTheme.typography.bodyLarge.lineHeight,
             )

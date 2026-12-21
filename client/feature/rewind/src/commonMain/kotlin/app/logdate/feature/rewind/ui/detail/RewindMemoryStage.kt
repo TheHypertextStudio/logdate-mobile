@@ -2,6 +2,9 @@
 
 package app.logdate.feature.rewind.ui.detail
 
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -11,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -20,24 +24,47 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.workspace.LocalWorkspacePlaybackInsets
 
+internal val LocalRewindInStackCard = staticCompositionLocalOf { false }
+
+internal val LocalRewindInitialPanelIndex = staticCompositionLocalOf { 0 }
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+internal val LocalRewindSharedTransitionScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
+
+internal val LocalRewindAnimatedVisibilityScope = staticCompositionLocalOf<AnimatedVisibilityScope?> { null }
+
+internal fun rewindPanelSharedKey(panelIndex: Int): String = "rewind-panel-card-$panelIndex"
+
 /** Full scene backdrop and a separate, centered region for the complete memory object. */
 @Composable
 fun RewindMemoryStage(
     modifier: Modifier = Modifier,
     content: @Composable (Dp) -> Unit,
 ) {
+    val inStackCard = LocalRewindInStackCard.current
     val insets = LocalWorkspacePlaybackInsets.current
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
-    val safeTop = with(density) { insets.getTop(this).toDp() }
-    val safeBottom = with(density) { insets.getBottom(this).toDp() }
-    val safeLeft = with(density) { insets.getLeft(this, direction).toDp() }
-    val safeRight = with(density) { insets.getRight(this, direction).toDp() }
-    val top = maxOf(safeTop + 60.dp, LocalRewindChromeHeight.current + 12.dp)
-    val bottom = safeBottom + 112.dp
-    BoxWithConstraints(modifier.fillMaxSize().background(Color.Black)) {
-        val regionHeight = minOf(maxHeight * 0.82f, (maxHeight - top - bottom).coerceAtLeast(1.dp))
-        val regionWidth = minOf(maxWidth * 0.76f, (maxWidth - safeLeft - safeRight).coerceAtLeast(1.dp))
+    val safeTop = if (inStackCard) 0.dp else with(density) { insets.getTop(this).toDp() }
+    val safeBottom = if (inStackCard) 0.dp else with(density) { insets.getBottom(this).toDp() }
+    val safeLeft = if (inStackCard) 0.dp else with(density) { insets.getLeft(this, direction).toDp() }
+    val safeRight = if (inStackCard) 0.dp else with(density) { insets.getRight(this, direction).toDp() }
+    val top = if (inStackCard) 0.dp else maxOf(safeTop + 60.dp, LocalRewindChromeHeight.current + 12.dp)
+    val bottom = if (inStackCard) 0.dp else safeBottom + 112.dp
+    val stageColor = if (inStackCard) Color.Transparent else Color.Black
+    BoxWithConstraints(modifier.fillMaxSize().background(stageColor)) {
+        val regionHeight =
+            if (inStackCard) {
+                maxHeight.coerceAtLeast(1.dp)
+            } else {
+                minOf(maxHeight * 0.82f, (maxHeight - top - bottom).coerceAtLeast(1.dp))
+            }
+        val regionWidth =
+            if (inStackCard) {
+                maxWidth.coerceAtLeast(1.dp)
+            } else {
+                minOf(maxWidth * 0.76f, (maxWidth - safeLeft - safeRight).coerceAtLeast(1.dp))
+            }
         Box(
             Modifier.fillMaxSize().absolutePadding(left = safeLeft, right = safeRight, top = top, bottom = bottom),
             contentAlignment = Alignment.Center,

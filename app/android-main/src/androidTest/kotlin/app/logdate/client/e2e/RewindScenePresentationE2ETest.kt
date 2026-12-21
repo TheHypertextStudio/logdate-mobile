@@ -104,20 +104,15 @@ class RewindScenePresentationE2ETest {
         compose.waitForIdle()
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val bounds = compose.onNodeWithTag("rewind_media_$id").fetchSemanticsNode().boundsInWindow
-        val progress = compose.onNodeWithTag("rewind-story-progress").fetchSemanticsNode().boundsInWindow
         compose.waitUntil(10_000) {
             if (!device.takeScreenshot(capture)) return@waitUntil false
             val captured = BitmapFactory.decodeFile(capture.absolutePath) ?: return@waitUntil false
             val pixel = captured.getPixel((bounds.center.x).toInt(), (bounds.top + bounds.height * 0.35f).toInt())
-            val track = captured.getPixel((progress.left + progress.width * 0.75f).toInt(), progress.center.y.toInt())
             captured.recycle()
             // Untouched image area must retain the source color, with no broad darkening overlay.
             kotlin.math.abs(Color.red(pixel) - if (dark) 24 else 216) <= 2 &&
                 kotlin.math.abs(Color.green(pixel) - if (dark) 36 else 235) <= 2 &&
-                kotlin.math.abs(Color.blue(pixel) - if (dark) 58 else 247) <= 2 &&
-                kotlin.math.abs(Color.red(track) - 98) <= 2 &&
-                kotlin.math.abs(Color.green(track) - 107) <= 2 &&
-                kotlin.math.abs(Color.blue(track) - 112) <= 2
+                kotlin.math.abs(Color.blue(pixel) - if (dark) 58 else 247) <= 2
         }
         assertTrue(capture.isFile)
         compose.onNodeWithContentDescription("Close rewind").performClick()
