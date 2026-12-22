@@ -100,26 +100,65 @@ class RewindTransparentBarsE2ETest {
             check(device.takeScreenshot(target))
             val bitmap = BitmapFactory.decodeFile(target.absolutePath) ?: return@waitUntil false
 
-            fun matches(
+            fun pixelAt(
                 x: Float,
                 y: Float,
-                expected: Int = Color.BLACK,
+            ): Int = bitmap.getPixel(x.toInt().coerceIn(0, bitmap.width - 1), y.toInt().coerceIn(0, bitmap.height - 1))
+
+            fun matches(
+                actual: Int,
+                expected: Int,
+                tolerance: Int = 2,
+            ): Boolean =
+                kotlin.math.abs(Color.red(actual) - Color.red(expected)) <= tolerance &&
+                    kotlin.math.abs(Color.green(actual) - Color.green(expected)) <= tolerance &&
+                    kotlin.math.abs(Color.blue(actual) - Color.blue(expected)) <= tolerance
+
+            // The stage is a soft gradient, so each bar is compared with the stage just past its own edge.
+            fun barMatchesStage(
+                barX: Float,
+                barY: Float,
+                stageX: Float,
+                stageY: Float,
             ): Boolean {
-                val pixel = bitmap.getPixel(x.toInt().coerceIn(0, bitmap.width - 1), y.toInt().coerceIn(0, bitmap.height - 1))
-                return kotlin.math.abs(Color.red(pixel) - Color.red(expected)) <= 2 &&
-                    kotlin.math.abs(Color.green(pixel) - Color.green(expected)) <= 2 &&
-                    kotlin.math.abs(Color.blue(pixel) - Color.blue(expected)) <= 2
+                val stage = pixelAt(stageX, stageY)
+                return !matches(stage, Color.BLACK, STAGE_TOLERANCE) && matches(pixelAt(barX, barY), stage, STAGE_TOLERANCE)
             }
-            val statusMatches = insets.top == 0 || listOf(0.3f, 0.7f).all { matches(bounds.left + bounds.width * it, insets.top * 0.5f) }
+            val statusMatches =
+                insets.top == 0 ||
+                    listOf(0.3f, 0.7f).all {
+                        val x = bounds.left + bounds.width * it
+                        barMatchesStage(x, insets.top * 0.5f, x, insets.top + EDGE_OFFSET_PX)
+                    }
             val navigationMatches =
                 when {
-                    nav.bottom > 0 -> listOf(0.1f, 0.9f).all { matches(bounds.left + bounds.width * it, bitmap.height - nav.bottom * 0.5f) }
-                    nav.left > 0 -> listOf(0.3f, 0.7f).all { matches(nav.left * 0.5f, bounds.top + bounds.height * it) }
-                    nav.right > 0 -> listOf(0.3f, 0.7f).all { matches(bitmap.width - nav.right * 0.5f, bounds.top + bounds.height * it) }
-                    else -> true
+                    nav.bottom > 0 -> {
+                        listOf(0.1f, 0.9f).all {
+                            val x = bounds.left + bounds.width * it
+                            barMatchesStage(x, bitmap.height - nav.bottom * 0.5f, x, bitmap.height - nav.bottom - EDGE_OFFSET_PX)
+                        }
+                    }
+
+                    nav.left > 0 -> {
+                        listOf(0.3f, 0.7f).all {
+                            val y = bounds.top + bounds.height * it
+                            barMatchesStage(nav.left * 0.5f, y, nav.left + EDGE_OFFSET_PX, y)
+                        }
+                    }
+
+                    nav.right > 0 -> {
+                        listOf(0.3f, 0.7f).all {
+                            val y = bounds.top + bounds.height * it
+                            barMatchesStage(bitmap.width - nav.right * 0.5f, y, bitmap.width - nav.right - EDGE_OFFSET_PX, y)
+                        }
+                    }
+
+                    else -> {
+                        true
+                    }
                 }
             val media = compose.onNodeWithTag("rewind_media_00000000-0000-0000-0000-000000000037").fetchSemanticsNode().boundsInWindow
-            val mediaMatches = matches(media.center.x, media.center.y, SOURCE_COLOR)
+            val mediaMatches = matches(pixelAt(media.center.x, media.center.y), SOURCE_COLOR)
             bitmap.recycle()
             statusMatches && navigationMatches && mediaMatches
         }
@@ -179,5 +218,7 @@ class RewindTransparentBarsE2ETest {
 
     private companion object {
         val SOURCE_COLOR = Color.rgb(216, 235, 247)
+        const val STAGE_TOLERANCE = 6
+        const val EDGE_OFFSET_PX = 3f
     }
 }
