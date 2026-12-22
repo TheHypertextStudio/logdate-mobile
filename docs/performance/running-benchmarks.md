@@ -32,7 +32,7 @@ Use deterministic reruns for trend runs:
 ## Device Guidance
 
 - Phone macrobenchmarks: use the managed `flagshipPhoneApi36` device (Pixel 9 Pro, API 36).
-- Wear macrobenchmarks: use the managed `wearApi35` device (API 35).
+- Wear macrobenchmarks: use the managed `wearSmallRoundApi35` device (API 35).
 - Microbenchmarks: always run on the managed `flagshipPhoneApi36` device (Pixel 9 Pro, API 36).
 - Baseline Profile generation:
   - all baseline profile generation uses managed devices only
@@ -48,7 +48,7 @@ This repository's Android agent workflow must not target connected non-emulator 
 
 - Macrobenchmark results are emitted as instrumentation outputs and JSON summaries under each benchmark module.
 - `perf:baseline:phone` saves `baseline-prof.txt` and `startup-prof.txt` in `app/android-main/src/main/generated/baselineProfiles`; `perf:baseline:wear` saves the watch's in `app/wear/src/main/generated/baselineProfiles`. Commit them: every release ships the committed files, and no build records them.
-- Record again when a startup path, Home, search or the editor changes. A stale profile makes the app slower to start, not broken.
+- Record again when a startup path, Home, search or the editor changes, or the watch's Today, capture sheet, moments or memories. Run the Android macrobenchmarks workflow with `baseline_profile` set to `phone` or `watch` to record without a local emulator. A stale profile makes the app slower to start, not broken.
 - Microbenchmark results include time and allocation statistics for transcript accumulation and timeline page shaping hot paths.
 
 ## Expansion Workflow

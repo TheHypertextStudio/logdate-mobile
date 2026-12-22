@@ -36,13 +36,13 @@ This matrix is the source of truth for which Android surfaces are measured and h
 | Surface | Primary metric | Tooling | Status |
 | --- | --- | --- | --- |
 | Launcher cold/warm startup | startup time | Macrobenchmark + Baseline Profile | Implemented |
-| Quick capture path | startup time | Baseline Profile starter | Starter implemented |
+| Capture sheet from Today | startup time | Baseline Profile | Implemented |
 | Home frame pacing | frame timing / jank | Macrobenchmark | Starter smoke implemented |
 | Timeline open / scroll / day detail | frame timing / interaction latency | Macrobenchmark | Planned |
 | Recording start / stop / save | interaction latency | Macrobenchmark | Planned |
 | Playback start | interaction latency | Macrobenchmark | Planned |
 | Phone/watch sync render after ingest | latency | Macrobenchmark + Trace | Planned |
-| Tile open / complication open | startup-to-interaction | Macrobenchmark | Planned |
+| Tile open / complication open | startup-to-interaction | Baseline Profile (tiles); Macrobenchmark planned | Partly implemented |
 | Mood check-in / settings / rewind | interaction latency | Macrobenchmark | Planned |
 
 ## Shared Hot Paths

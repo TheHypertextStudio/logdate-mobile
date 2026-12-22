@@ -69,6 +69,15 @@ extensions.configure<ApplicationExtension> {
                 "proguard-rules.pro",
             )
         }
+        // The baseline profile plugin records on nonMinifiedRelease and measures on benchmarkRelease. Play
+        // builds open the redesigned watch app, so both open it too.
+        listOf("nonMinifiedRelease", "benchmarkRelease").forEach { profilingBuildType ->
+            create(profilingBuildType) {
+                initWith(getByName("release"))
+                matchingFallbacks += listOf("release")
+                manifestPlaceholders["watchExperienceDefault"] = "true"
+            }
+        }
         create("dogfood") {
             initWith(getByName("debug"))
             matchingFallbacks += listOf("debug")
