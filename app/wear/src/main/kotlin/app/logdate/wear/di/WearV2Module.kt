@@ -38,6 +38,7 @@ import app.logdate.ui.platform.LogDateHaptics
 import app.logdate.ui.platform.createAndroidPlatformHapticsController
 import app.logdate.ui.platform.isSystemHapticFeedbackOff
 import app.logdate.wear.LogDateWearApplication
+import app.logdate.wear.capture.AccessibleTimeToAct
 import app.logdate.wear.capture.QuickNoteWriter
 import app.logdate.wear.capture.WatchCapturePreferences
 import app.logdate.wear.data.storage.StorageSpaceChecker
@@ -292,6 +293,7 @@ val wearV2Module =
                 mediaFiles = get(),
                 continuity = get(),
                 moodAfterRecording = get<WatchCapturePreferences>()::moodAfterRecording,
+                timeToAct = AccessibleTimeToAct(get<Context>()),
             )
         }
         viewModel { FlowViewModel(dayClock = get(), notesRepository = get()) }

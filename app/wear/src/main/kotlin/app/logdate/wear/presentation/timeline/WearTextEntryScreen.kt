@@ -22,6 +22,7 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
+import app.logdate.ui.common.headingText
 import app.logdate.wear.R
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
@@ -64,7 +65,7 @@ fun WearTextEntryScreen(
                     text = stringResource(R.string.wear_text_entry_title),
                     style = MaterialTheme.typography.titleSmall,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.headingText().fillMaxWidth(),
                 )
             }
             when {

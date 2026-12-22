@@ -35,6 +35,7 @@ import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
 import app.logdate.client.location.settings.LocationCaptureMode
+import app.logdate.ui.common.headingText
 import app.logdate.wear.R
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -91,6 +92,7 @@ internal fun WearSettingsContent(
                     textAlign = TextAlign.Center,
                     modifier =
                         Modifier
+                            .headingText()
                             .fillMaxWidth()
                             .padding(bottom = 4.dp),
                 )

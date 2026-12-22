@@ -27,6 +27,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.OutlinedButton
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.wear.R
@@ -100,7 +101,7 @@ internal fun SelectMoodContent(onMoodSelected: (Feeling) -> Unit) {
                     text = stringResource(R.string.wear_mood_title),
                     style = MaterialTheme.typography.titleSmall,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(bottom = 4.dp),
+                    modifier = Modifier.headingText().padding(bottom = 4.dp),
                 )
             }
             items(Feeling.entries) { feeling ->

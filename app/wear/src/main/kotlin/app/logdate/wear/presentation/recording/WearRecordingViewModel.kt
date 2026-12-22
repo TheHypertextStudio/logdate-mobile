@@ -6,6 +6,7 @@ import app.logdate.client.media.audio.AudioDurationResolver
 import app.logdate.client.media.storage.MediaFileResolver
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
+import app.logdate.wear.capture.TimeToAct
 import app.logdate.wear.haptic.WearHapticEngine
 import app.logdate.wear.health.NoteHealthAnnotator
 import app.logdate.wear.location.WearLocationCaptureCoordinator
@@ -112,6 +113,7 @@ class WearRecordingViewModel(
     private val clock: Clock = Clock.System,
     deleteFile: (String) -> Unit = { path -> File(path).delete() },
     mediaFiles: MediaFileResolver? = null,
+    private val timeToAct: TimeToAct = TimeToAct.Usual,
 ) : ViewModel() {
     companion object {
         const val HOLD_THRESHOLD_MS = 400L
@@ -140,6 +142,7 @@ class WearRecordingViewModel(
             removalNotifier = removalNotifier,
             deleteFile = deleteFile,
             mediaFiles = mediaFiles,
+            timeToAct = timeToAct,
         )
 
     private val _uiState = MutableStateFlow(RecordingUiState(showGestureHint = !hintStore.hasSeenHint()))
@@ -232,7 +235,7 @@ class WearRecordingViewModel(
             discardConfirmJob?.cancel()
             discardConfirmJob =
                 viewModelScope.launch {
-                    delay(DISCARD_CONFIRM_MS)
+                    delay(timeToAct.forOffer(DISCARD_CONFIRM_MS))
                     _uiState.update { it.copy(confirmingDiscard = false) }
                 }
             return

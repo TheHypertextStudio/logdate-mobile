@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.SdCardAlert
@@ -28,7 +28,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -251,7 +253,9 @@ private fun TodayList(
             return@TransformingLazyColumn
         }
         when (state) {
-            TodayUiState.Loading -> {}
+            TodayUiState.Loading -> {
+                item { LoadingDay() }
+            }
 
             is TodayUiState.Ready -> {
                 voiceFirst?.let { ready ->
@@ -310,6 +314,19 @@ private fun TodayList(
             }
         }
     }
+}
+
+/** Tells a screen reader that the day is loading. It draws nothing, because the wait is too short to see. */
+@Composable
+private fun LoadingDay() {
+    val loading = stringResource(R.string.wear_today_loading)
+    Box(
+        modifier =
+            Modifier.fillMaxWidth().height(LOADING_HEIGHT).semantics {
+                contentDescription = loading
+                progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+            },
+    )
 }
 
 private fun startsWithCampfire(state: TodayUiState): Boolean = state is TodayUiState.Ready && state.campfire != null
@@ -512,3 +529,4 @@ private fun todayDateText(date: LocalDate): String {
 
 private const val DATE_SKELETON = "EEEMMMd"
 private val TIME_TEXT_CLEARANCE = 28.dp
+private val LOADING_HEIGHT = 48.dp

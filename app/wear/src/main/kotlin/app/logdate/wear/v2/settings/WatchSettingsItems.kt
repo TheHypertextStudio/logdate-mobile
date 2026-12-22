@@ -40,6 +40,7 @@ import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.wear.R
 import app.logdate.wear.v2.haptics.HapticsPreference
@@ -189,6 +190,7 @@ private fun WaitingForPhone(pending: Int) {
             text = pluralStringResource(R.plurals.wear_settings_waiting_for_phone, pending, pending),
             style = MaterialTheme.typography.titleSmall,
             textAlign = TextAlign.Center,
+            modifier = Modifier.headingText(),
         )
         Text(
             text = stringResource(R.string.wear_settings_waiting_for_phone_body),
@@ -210,6 +212,7 @@ private fun NeedsDeviceLink() {
             text = stringResource(R.string.wear_settings_needs_link),
             style = MaterialTheme.typography.titleSmall,
             textAlign = TextAlign.Center,
+            modifier = Modifier.headingText(),
         )
         Text(
             text = stringResource(R.string.wear_settings_needs_link_body),
@@ -417,7 +420,7 @@ private fun ConnectionDetailsCard(details: WatchConnectionDetails) {
                 ).padding(16.dp)
                 .testTag("settings_connection_details"),
     ) {
-        Text(stringResource(R.string.wear_connection_title), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.wear_connection_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.headingText())
         // Only facts are listed; a check that hasn't answered yet adds a line that tells the person nothing.
         Column {
             val phoneLine =

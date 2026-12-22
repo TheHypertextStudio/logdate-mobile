@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.Headphones
@@ -74,6 +75,7 @@ import androidx.wear.compose.material3.curvedText
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import app.logdate.client.repository.journals.JournalNote
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -392,7 +394,7 @@ private fun AudioOutputButton(onClick: () -> Unit) {
         onClick = onClick,
         modifier =
             Modifier
-                .size(36.dp)
+                .size(IconButtonDefaults.SmallButtonSize)
                 .testTag(MomentTags.CHOOSE_OUTPUT)
                 .semantics { contentDescription = outputDescription },
     ) {
@@ -580,7 +582,7 @@ private fun DeleteDialog(
         visible = visible,
         onDismissRequest = onDismiss,
         confirmButton = { DeleteConfirmButton(onConfirm) },
-        title = { Text(stringResource(R.string.wear_moment_delete_title)) },
+        title = { Text(stringResource(R.string.wear_moment_delete_title), modifier = Modifier.headingText()) },
         dismissButton = { AlertDialogDefaults.DismissButton(onClick = onDismiss) },
         text = { Text(stringResource(R.string.wear_moment_delete_body)) },
     )
@@ -599,7 +601,7 @@ fun DeleteDialogContent(
 ) {
     AlertDialogContent(
         confirmButton = { DeleteConfirmButton(onConfirm) },
-        title = { Text(stringResource(R.string.wear_moment_delete_title)) },
+        title = { Text(stringResource(R.string.wear_moment_delete_title), modifier = Modifier.headingText()) },
         dismissButton = { AlertDialogDefaults.DismissButton(onClick = onDismiss) },
         text = { Text(stringResource(R.string.wear_moment_delete_body)) },
     )
@@ -607,7 +609,9 @@ fun DeleteDialogContent(
 
 @Composable
 private fun DeleteConfirmButton(onConfirm: () -> Unit) {
-    AlertDialogDefaults.ConfirmButton(onClick = onConfirm, modifier = Modifier.testTag(MomentTags.CONFIRM_DELETE))
+    AlertDialogDefaults.ConfirmButton(onClick = onConfirm, modifier = Modifier.testTag(MomentTags.CONFIRM_DELETE)) {
+        Icon(imageVector = Icons.Filled.Check, contentDescription = stringResource(R.string.wear_moment_delete))
+    }
 }
 
 private const val VOICE_PAGES = 2

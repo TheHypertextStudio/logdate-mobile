@@ -3,6 +3,7 @@ package app.logdate.wear.v2.recorder
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -310,8 +311,7 @@ private fun LockedControls(
     val pauseLabel = stringResource(if (live.paused) R.string.wear_today_recorder_resume else R.string.wear_today_recorder_pause)
     val pauseIcon = if (live.paused) R.drawable.ic_recorder_resume else R.drawable.ic_recorder_pause
     val stopLabel = stringResource(R.string.wear_today_recorder_stop)
-    val discardLabel =
-        stringResource(if (live.confirmingDiscard) R.string.wear_today_recorder_discard_confirm else R.string.wear_today_recorder_discard)
+    val discardLabel = stringResource(R.string.wear_today_recorder_discard)
     ButtonGroup(modifier = Modifier.fillMaxWidth()) {
         FilledTonalIconButton(
             onClick = actions::togglePause,
@@ -361,9 +361,11 @@ private fun LockedControls(
 /** The five feelings, one tap each, for four seconds after a save. */
 @Composable
 private fun FeelingRow(actions: RecorderActions) {
-    Row(
+    FlowRow(
         modifier = Modifier.fillMaxWidth().testTag(RecorderTags.FEELINGS),
         horizontalArrangement = Arrangement.spacedBy(FEELING_SPACING, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(FEELING_SPACING),
+        maxItemsInEachRow = FEELINGS_PER_ROW,
     ) {
         Feeling.entries.forEach { feeling ->
             val label = stringResource(feeling.labelRes)
@@ -401,6 +403,7 @@ private fun RecorderMessage(
 
 private val LOCK_GLYPH_SIZE = 20.dp
 private const val LOCK_MIN_ALPHA = 0.4f
-private val FEELING_BUTTON_SIZE = 32.dp
-private val FEELING_SPACING = 2.dp
+private val FEELING_BUTTON_SIZE = 48.dp
+private val FEELING_SPACING = 4.dp
+private const val FEELINGS_PER_ROW = 3
 private val FAILURE_MARK_SIZE = 44.dp
