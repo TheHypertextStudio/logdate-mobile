@@ -52,6 +52,7 @@ import app.logdate.client.domain.recommendation.WidgetContentType
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.client.repository.transcription.TranscriptionRepository
 import app.logdate.client.repository.user.UserStateRepository
+import app.logdate.ui.common.headingText
 import app.logdate.ui.theme.LogDateTheme
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
@@ -166,7 +167,7 @@ private fun WidgetConfigScreen(
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Scaffold(
             modifier = Modifier.widthIn(max = 600.dp).fillMaxHeight().fillMaxWidth(),
-            topBar = { TopAppBar(title = { Text(stringResource(R.string.widget_name_on_this_day)) }) },
+            topBar = { TopAppBar(title = { Text(stringResource(R.string.widget_name_on_this_day), modifier = Modifier.headingText()) }) },
         ) { innerPadding ->
             Column(Modifier.fillMaxSize().padding(innerPadding).padding(horizontal = 20.dp)) {
                 WidgetSetupRecoveryBanner(recoveryState, onManageStorage)
@@ -176,7 +177,7 @@ private fun WidgetConfigScreen(
                 Text(
                     stringResource(R.string.widget_config_find_memories),
                     style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(start = 4.dp),
+                    modifier = Modifier.headingText().padding(start = 4.dp),
                 )
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -207,7 +208,7 @@ private fun WidgetConfigScreen(
                 Text(
                     stringResource(R.string.widget_config_show),
                     style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(start = 4.dp),
+                    modifier = Modifier.headingText().padding(start = 4.dp),
                 )
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
