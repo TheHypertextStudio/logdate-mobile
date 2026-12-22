@@ -44,7 +44,7 @@ fun LibraryGrid_Content() {
         LibraryScreenContent(
             state = LibraryScreenshotData.gridContent,
             onItemClick = {},
-            onOpenPostcards = {},
+            onNewPostcard = {},
         )
     }
 }
@@ -57,7 +57,20 @@ fun LibraryGrid_Content_Tablet() {
         LibraryScreenContent(
             state = LibraryScreenshotData.gridContent,
             onItemClick = {},
-            onOpenPostcards = {},
+            onNewPostcard = {},
+        )
+    }
+}
+
+@PreviewTest
+@Preview(showBackground = true, device = PHONE)
+@Composable
+fun LibraryGrid_Postcards() {
+    ScreenshotTheme {
+        LibraryScreenContent(
+            state = LibraryScreenshotData.gridWithPostcards,
+            onItemClick = {},
+            onNewPostcard = {},
         )
     }
 }

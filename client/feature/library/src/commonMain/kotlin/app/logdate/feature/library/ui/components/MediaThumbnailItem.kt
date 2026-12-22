@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.util.lerp
 import app.logdate.feature.library.ui.LibraryMediaItem
 import app.logdate.feature.library.ui.arrange.HandwrittenPage
+import app.logdate.feature.postcards.ui.CanvasCoverPicture
 import app.logdate.ui.common.ContextMenuArea
 import app.logdate.ui.common.ContextMenuItem
 import app.logdate.ui.common.clickableButton
@@ -58,8 +59,10 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import logdate.client.feature.library.generated.resources.Res
 import logdate.client.feature.library.generated.resources.cd_library_audio
+import logdate.client.feature.library.generated.resources.cd_library_carousel
 import logdate.client.feature.library.generated.resources.cd_library_handwriting
 import logdate.client.feature.library.generated.resources.cd_library_photo
+import logdate.client.feature.library.generated.resources.cd_library_postcard
 import logdate.client.feature.library.generated.resources.cd_library_video
 import logdate.client.feature.library.generated.resources.cd_library_video_badge
 import logdate.client.feature.library.generated.resources.library_pick
@@ -75,12 +78,15 @@ private val OutlineWidth = 4.dp
 
 private const val PICKED_SCALE = 0.88f
 
+private const val DISABLED_ALPHA = 0.38f
+
 /**
  * A single thumbnail in the media grid, displaying an image preview with a video badge overlay
  * when the item is a video. The tile grows into the photo or video's own page when it opens.
  *
  * A tap calls [onItemClick] and holding calls [onItemHold]. A picked thumbnail draws a little
- * smaller, with rounder corners and a check, and keeps its place in the grid.
+ * smaller, with rounder corners and a check, and keeps its place in the grid. Something that can't be
+ * picked, such as a postcard, fades and takes no taps while other things are.
  *
  * [modifier] sets its size. The picture is cropped only where that differs from the photo's own shape.
  *
@@ -115,6 +121,12 @@ fun MediaThumbnailItem(
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "ThumbnailPicked",
     )
+    val isEnabled = item.canBePicked || !isPicking
+    val visibility by animateFloatAsState(
+        targetValue = if (isEnabled) 1f else DISABLED_ALPHA,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "ThumbnailEnabled",
+    )
     val outline by animateFloatAsState(if (isOpen) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec(), label = "ThumbnailOpen")
     val outlineColor = MaterialTheme.colorScheme.primary
     val pickLabel = stringResource(Res.string.library_pick)
@@ -133,6 +145,7 @@ fun MediaThumbnailItem(
                     .graphicsLayer {
                         shape = RoundedCornerShape(lerp(ThumbnailCornerRadius, PickedCornerRadius, picked.coerceIn(0f, 1f)))
                         clip = true
+                        alpha = visibility
                     }.drawWithContent {
                         drawContent()
                         val width = OutlineWidth.toPx() * outline
@@ -148,12 +161,13 @@ fun MediaThumbnailItem(
                     }.hoverable(interactionSource)
                     .focusableWithRing()
                     .semantics {
-                        if (isPicking) {
+                        if (isPicking && item.canBePicked) {
                             selected = isSelected
                         } else if (isOpen) {
                             selected = true
                         }
                     }.clickableButton(
+                        enabled = isEnabled,
                         onClickLabel =
                             if (!isPicking) {
                                 null
@@ -165,7 +179,7 @@ fun MediaThumbnailItem(
                         onLongClickLabel = pickLabel.takeIf { onItemHold != null && !isSelected },
                         onLongClick = onItemHold?.let { hold -> { hold(item.uid) } },
                         onClick = { onItemClick(item.uid) },
-                    ).then(if (item.isHandwriting) Modifier else Modifier.mediaDragSource(draggedUris)),
+                    ).then(if (item.uri.isEmpty()) Modifier else Modifier.mediaDragSource(draggedUris)),
         ) {
             val capturedAt =
                 remember(item.timestamp) {
@@ -174,6 +188,8 @@ fun MediaThumbnailItem(
             val description =
                 stringResource(
                     when {
+                        item.canvas?.isCarousel == true -> Res.string.cd_library_carousel
+                        item.canvas != null -> Res.string.cd_library_postcard
                         item.isHandwriting -> Res.string.cd_library_handwriting
                         item.isAudio -> Res.string.cd_library_audio
                         item.isVideo -> Res.string.cd_library_video
@@ -181,8 +197,22 @@ fun MediaThumbnailItem(
                     },
                     capturedAt,
                 )
-            ContentSwap(targetState = item.isHandwriting to item.isAudio) { (isHandwriting, isAudio) ->
-                if (isHandwriting) {
+            ContentSwap(
+                targetState = item,
+                contentKey = { Triple(it.canvas != null, it.isHandwriting, it.isAudio) },
+            ) { shown ->
+                val canvas = shown.canvas
+                if (canvas != null) {
+                    CanvasCoverPicture(
+                        cover = canvas,
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                // Many are on paper about as light as the Library behind them.
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(ThumbnailCornerRadius))
+                                .clearAndSetSemantics { contentDescription = description },
+                    )
+                } else if (shown.isHandwriting) {
                     HandwrittenPage(
                         noteId = item.uid,
                         modifier =
@@ -191,7 +221,7 @@ fun MediaThumbnailItem(
                                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(ThumbnailCornerRadius))
                                 .clearAndSetSemantics { contentDescription = description },
                     )
-                } else if (isAudio) {
+                } else if (shown.isAudio) {
                     // A recording shows its own waveform and length, not a stock audio-file icon.
                     NoteAudioThumbnail(
                         mediaRef = item.uri,
@@ -224,6 +254,24 @@ fun MediaThumbnailItem(
                         Modifier
                             .padding(4.dp)
                             .size(20.dp),
+                )
+            }
+            Presence(
+                visible = item.canvas?.isCarousel == true,
+                modifier = Modifier.align(Alignment.TopEnd),
+                axis = PresenceAxis.None,
+            ) {
+                // At the top, because words are usually at the bottom. Its paper can have any color.
+                Icon(
+                    painter = PlatformIcons.carousel(),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier =
+                        Modifier
+                            .padding(Spacing.xs)
+                            .size(24.dp)
+                            .background(MaterialTheme.colorScheme.surface, CircleShape)
+                            .padding(Spacing.xs),
                 )
             }
             Presence(

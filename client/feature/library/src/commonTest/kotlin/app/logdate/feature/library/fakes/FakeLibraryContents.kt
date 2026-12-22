@@ -9,17 +9,41 @@ import app.logdate.client.repository.media.IndexedMediaRepository
 import app.logdate.client.repository.places.UserPlacesRepository
 import app.logdate.feature.library.ui.arrange.LibraryArrangement
 import app.logdate.feature.library.ui.arrange.LibraryContents
+import app.logdate.feature.postcards.memories.CanvasCover
+import app.logdate.feature.postcards.model.CanvasElement
+import app.logdate.feature.postcards.model.CanvasFrame
+import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.shared.model.Location
 import app.logdate.shared.model.Place
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 /** A Library where nobody saved a place and no town can be looked up, so only places that notes name have one. */
 fun fakeLibraryContents(
     notes: JournalNotesRepository = FakeJournalNotesRepository(),
     indexedMedia: IndexedMediaRepository = FakeIndexedMediaRepository(),
     preferences: LogdatePreferencesDataSource = LogdatePreferencesDataSource(InMemoryPreferences()),
-) = LibraryContents(notes, indexedMedia, NamePlacesUseCase(NoSavedPlaces, NoTowns), LibraryArrangement(preferences))
+    canvases: Flow<List<CanvasCover>> = flowOf(emptyList()),
+) = LibraryContents(notes, indexedMedia, NamePlacesUseCase(NoSavedPlaces, NoTowns), LibraryArrangement(preferences), canvases)
+
+/** A finished postcard or carousel with the photos of these entries on it. */
+fun fakeCanvas(
+    createdAt: Instant,
+    photosOf: List<Uuid> = emptyList(),
+    isCarousel: Boolean = false,
+) = CanvasCover(
+    PostcardDocument(
+        id = Uuid.random(),
+        title = "",
+        createdAt = createdAt,
+        modifiedAt = createdAt,
+        frame = if (isCarousel) CanvasFrame.carousel() else CanvasFrame(),
+        elements = photosOf.map { CanvasElement.Photo(id = Uuid.random(), momentRef = it, mediaUri = "photo") },
+    ),
+    stickerUris = emptyMap(),
+)
 
 private object NoTowns : ReverseGeocodingProvider {
     override suspend fun reverseGeocode(location: Location): GeocodedAddress? = null

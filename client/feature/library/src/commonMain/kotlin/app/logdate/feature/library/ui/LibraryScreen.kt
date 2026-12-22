@@ -77,7 +77,7 @@ import app.logdate.ui.workspace.WorkspacePane
 import app.logdate.ui.workspace.WorkspacePanel
 import app.logdate.ui.workspace.WorkspaceSearchActionScope
 import logdate.client.feature.library.generated.resources.Res
-import logdate.client.feature.library.generated.resources.library_postcards
+import logdate.client.feature.library.generated.resources.library_new_postcard
 import logdate.client.feature.library.generated.resources.search_library
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -86,6 +86,8 @@ import kotlin.uuid.Uuid
 /**
  * Stateful Library screen that injects the ViewModels and lists media in the panel it is given.
  *
+ * @param onOpenCanvas Opens a finished postcard or carousel.
+ * @param onNewPostcard Opens an empty postcard.
  * @param onAddPhotos Lets the person choose photos to add. Give them to [addViewModel].
  * @param onWriteAbout Opens a new entry with these files attached, in the order they were picked.
  * @param onMakePostcard Opens a new postcard with these photos on it, in the order they were picked.
@@ -99,7 +101,8 @@ import kotlin.uuid.Uuid
 fun LibraryScreen(
     onOpenMediaDetail: (Uuid) -> Unit,
     onOpenSearch: () -> Unit = {},
-    onOpenPostcards: (() -> Unit)? = null,
+    onOpenCanvas: (Uuid) -> Unit = {},
+    onNewPostcard: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     viewModel: LibraryViewModel = koinViewModel(),
     onAddPhotos: (() -> Unit)? = null,
@@ -143,7 +146,8 @@ fun LibraryScreen(
             state = state,
             onItemClick = onOpenMediaDetail,
             onOpenSearch = onOpenSearch,
-            onOpenPostcards = onOpenPostcards,
+            onOpenCanvas = onOpenCanvas,
+            onNewPostcard = onNewPostcard,
             onRetry = viewModel::retry,
             modifier = modifier,
             onAddPhotos = onAddPhotos,
@@ -207,7 +211,8 @@ fun LibraryScreenContent(
     state: LibraryUiState,
     onItemClick: (Uuid) -> Unit,
     onOpenSearch: () -> Unit = {},
-    onOpenPostcards: (() -> Unit)? = null,
+    onOpenCanvas: (Uuid) -> Unit = {},
+    onNewPostcard: (() -> Unit)? = null,
     onRetry: () -> Unit = {},
     modifier: Modifier = Modifier,
     onAddPhotos: (() -> Unit)? = null,
@@ -234,6 +239,7 @@ fun LibraryScreenContent(
         WorkspaceSearchActionScope(stringResource(Res.string.search_library), openSearch)
     }
     val picked = remember(state, picks.selectedIds) { state.pickedItems(picks.selectedIds) }
+    val canvases = remember(state) { state.canvasIds() }
     var pickBarHeight by remember { mutableIntStateOf(0) }
     LaunchedEffect(state, picks.selectedIds) {
         // Everything that was picked has since left the Library, so a tap opens items again.
@@ -270,13 +276,13 @@ fun LibraryScreenContent(
                         LibraryKindMenu(it, onKindChange, enabled = canArrange)
                     }
                     @StaticBranch(StaticBranchReason.OptionalSlot)
-                    if (onOpenPostcards != null) {
-                        AssistChip(onClick = onOpenPostcards, label = { Text(stringResource(Res.string.library_postcards)) })
+                    if (onNewPostcard != null) {
+                        AssistChip(onClick = onNewPostcard, label = { Text(stringResource(Res.string.library_new_postcard)) })
                     }
                 }
                 LibraryPanel(
                     state = state,
-                    onItemClick = onItemClick,
+                    onItemClick = { id -> if (id in canvases) onOpenCanvas(id) else onItemClick(id) },
                     onRetry = onRetry,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     onAddPhotos = onAddPhotos,
@@ -313,9 +319,13 @@ fun LibraryScreenContent(
 
 /** The newest photo or video, or the newest recording when there is nothing else. */
 private fun LibraryUiState.newestItem(): Uuid? {
-    val items = (this as? LibraryUiState.Content)?.groups.orEmpty().flatMap { it.items }
+    val items = items().filter { it.canvas == null }
     return (items.filter { !it.isAudio }.maxByOrNull { it.timestamp } ?: items.maxByOrNull { it.timestamp })?.uid
 }
+
+private fun LibraryUiState.canvasIds(): Set<Uuid> = items().filter { it.canvas != null }.mapTo(HashSet()) { it.uid }
+
+private fun LibraryUiState.items(): List<LibraryMediaItem> = (this as? LibraryUiState.Content)?.groups.orEmpty().flatMap { it.items }
 
 private fun Modifier.clearOnEscape(picks: MultiSelectState): Modifier =
     onPreviewKeyEvent { event ->

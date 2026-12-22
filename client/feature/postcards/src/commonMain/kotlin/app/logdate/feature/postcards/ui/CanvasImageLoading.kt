@@ -30,18 +30,23 @@ class LoadedCanvasImages(
     override fun sticker(ref: Uuid): Painter? = stickerUris[ref]?.let(pictures::get)
 }
 
-/** Loads [document]'s pictures for the screen. Each one shows up in the result as it arrives. */
+/**
+ * Loads [document]'s pictures for the screen. Each one shows up in the result as it arrives.
+ *
+ * @param maxPx how large to read them, which can be less where the canvas is drawn small
+ */
 @Composable
 internal fun rememberCanvasImages(
     document: PostcardDocument,
     stickerUris: Map<Uuid, String>,
+    maxPx: Int = SCREEN_PICTURE_PX,
 ): CanvasImages {
     val context = LocalPlatformContext.current
     val pictures = remember { mutableStateMapOf<String, Painter>() }
     val uris = remember(document.elements, stickerUris) { document.elements.pictureUris(stickerUris) }
     LaunchedEffect(uris) {
         uris.filterNot(pictures::containsKey).forEach { uri ->
-            launch { loadPicture(context, uri, SCREEN_PICTURE_PX, forBitmap = false)?.let { pictures[uri] = it } }
+            launch { loadPicture(context, uri, maxPx, forBitmap = false)?.let { pictures[uri] = it } }
         }
     }
     return remember(stickerUris) { LoadedCanvasImages(pictures, stickerUris) }
@@ -52,19 +57,29 @@ internal suspend fun loadCanvasImages(
     context: PlatformContext,
     elements: List<CanvasElement>,
     stickerUris: Map<Uuid, String>,
+): LoadedCanvasImages = loadAll(context, elements, stickerUris, EXPORT_PICTURE_PX, forBitmap = true)
+
+/** Loads every picture [elements] need to be drawn small on the screen. */
+internal suspend fun loadSmallCanvasImages(
+    context: PlatformContext,
+    elements: List<CanvasElement>,
+    stickerUris: Map<Uuid, String>,
+    maxPx: Int,
+): LoadedCanvasImages = loadAll(context, elements, stickerUris, maxPx, forBitmap = false)
+
+private suspend fun loadAll(
+    context: PlatformContext,
+    elements: List<CanvasElement>,
+    stickerUris: Map<Uuid, String>,
+    maxPx: Int,
+    forBitmap: Boolean,
 ): LoadedCanvasImages =
     coroutineScope {
         val pictures =
             elements
                 .pictureUris(stickerUris)
-                .map { uri ->
-                    async {
-                        loadPicture(context, uri, EXPORT_PICTURE_PX, forBitmap = true)?.let {
-                            uri to
-                                it
-                        }
-                    }
-                }.awaitAll()
+                .map { uri -> async { loadPicture(context, uri, maxPx, forBitmap)?.let { uri to it } } }
+                .awaitAll()
                 .filterNotNull()
                 .toMap()
         LoadedCanvasImages(pictures, stickerUris)

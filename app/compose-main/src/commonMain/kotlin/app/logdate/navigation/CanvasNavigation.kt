@@ -15,7 +15,6 @@ import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.feature.postcards.model.CanvasFormat
 import app.logdate.feature.postcards.navigation.PostcardEditorRoute
 import app.logdate.feature.postcards.navigation.PostcardViewerRoute
-import app.logdate.feature.postcards.navigation.PostcardsCollectionRoute
 import app.logdate.feature.postcards.ui.CanvasStart
 import app.logdate.feature.postcards.ui.YearCarouselCard
 import app.logdate.feature.postcards.ui.yearToLookBackOn
@@ -29,8 +28,8 @@ import kotlin.uuid.Uuid
 /** The ways other screens reach carousels and postcards. */
 internal class CanvasNavigation(
     val open: (Uuid) -> Unit,
-    /** Shows everything made so far. */
-    val openAll: () -> Unit,
+    /** Starts with nothing on it. */
+    val newPostcard: () -> Unit,
     private val make: (CanvasStart) -> Unit,
 ) {
     fun makeFromDay(day: LocalDate) = make(CanvasStart.Day(day))
@@ -53,7 +52,7 @@ internal fun rememberCanvasNavigation(
     return remember(isEnabled, backStack) {
         CanvasNavigation(
             open = { backStack.add(PostcardViewerRoute(it)) },
-            openAll = { backStack.add(PostcardsCollectionRoute) },
+            newPostcard = { backStack.add(PostcardEditorRoute()) },
             make = { backStack.add(PostcardEditorRoute(start = it)) },
         ).takeIf { isEnabled }
     }

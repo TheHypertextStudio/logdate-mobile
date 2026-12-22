@@ -46,6 +46,7 @@ import logdate.client.feature.library.generated.resources.library_order_place
 import logdate.client.feature.library.generated.resources.library_photos_large
 import logdate.client.feature.library.generated.resources.library_photos_medium
 import logdate.client.feature.library.generated.resources.library_photos_small
+import logdate.client.feature.library.generated.resources.library_postcards
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -210,6 +211,7 @@ private val LibraryKind?.label: StringResource
             LibraryKind.Video -> Res.string.library_kind_videos
             LibraryKind.Recording -> Res.string.library_kind_recordings
             LibraryKind.Handwriting -> Res.string.library_kind_handwriting
+            LibraryKind.Canvas -> Res.string.library_postcards
         }
 
 object LibraryMenuTags {

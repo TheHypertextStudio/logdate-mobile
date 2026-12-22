@@ -25,6 +25,7 @@ kotlin {
             implementation(projects.client.sharing)
             implementation(projects.client.feature.editor)
             implementation(projects.client.feature.journal)
+            implementation(projects.client.feature.postcards)
             // Compose
             implementation(libs.compose.material.icons.extended)
             implementation(libs.material3.adaptive)

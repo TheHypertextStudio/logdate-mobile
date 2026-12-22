@@ -19,6 +19,9 @@ enum class LibraryKind {
     Video,
     Recording,
     Handwriting,
+
+    /** Postcards and carousels. */
+    Canvas,
 }
 
 /** What the Library is grouped by. */
