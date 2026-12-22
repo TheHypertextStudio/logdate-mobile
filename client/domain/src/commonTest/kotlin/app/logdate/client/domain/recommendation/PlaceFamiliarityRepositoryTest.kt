@@ -14,7 +14,11 @@ class PlaceFamiliarityRepositoryTest {
     private class YieldingStorage(
         private val delegate: FakeKeyValueStorage = FakeKeyValueStorage(),
     ) : KeyValueStorage by delegate {
+        var reads = 0
+            private set
+
         override suspend fun getStringOrThrow(key: String): String? {
+            reads++
             yield()
             return delegate.getString(key)
         }
@@ -36,5 +40,20 @@ class PlaceFamiliarityRepositoryTest {
             testScheduler.advanceUntilIdle()
 
             assertEquals(50, repository.get("cafe")?.visitCount)
+        }
+
+    @Test
+    fun `places for a day are looked up with one read and only visited ones are returned`() =
+        runTest {
+            val storage = YieldingStorage()
+            val repository = DefaultPlaceFamiliarityRepository(storage)
+            repository.recordVisit("cafe", "Cafe", start)
+            repository.recordVisit("park", "Park", start)
+            val readsBefore = storage.reads
+
+            val records = repository.getAll(listOf("cafe", "never visited"))
+
+            assertEquals(setOf("cafe"), records.keys)
+            assertEquals(1, storage.reads - readsBefore)
         }
 }
