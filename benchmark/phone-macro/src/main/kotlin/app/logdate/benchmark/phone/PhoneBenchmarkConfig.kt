@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import java.io.File
@@ -25,7 +26,7 @@ internal object PhoneBenchmarkConfig {
     private const val AMBIENT_PROMPT_NEW_ENTRY = "new_entry"
     private const val HOME_SEARCH_HINT = "Search your log"
     private const val HOME_AFTER_BACK_TIMEOUT_MS = 30_000L
-    private const val HOME_POLL_MS = 1_000L
+    private const val DIALOG_POLL_MS = 1_000L
     private const val KEYBOARD_WAIT_MS = 8_000L
     private const val KEYBOARD_POLL_MS = 250L
     private const val KEYBOARD_HIDE_WAIT_MS = 3_000L
@@ -93,7 +94,7 @@ internal object PhoneBenchmarkConfig {
      * taps it.
      */
     private fun MacrobenchmarkScope.settleEditorOnEntry() {
-        check(device.wait(Until.hasObject(By.desc(EDITOR_WRITE_TOOL).enabled(true)), EDITOR_READY_TIMEOUT_MS)) {
+        check(waitPastSystemDialogs(By.desc(EDITOR_WRITE_TOOL).enabled(true), EDITOR_READY_TIMEOUT_MS)) {
             val evidence = saveScreenEvidence(device, "editor-not-ready")
             "The editor's capture tools never became ready; screen saved as $evidence"
         }
@@ -102,19 +103,29 @@ internal object PhoneBenchmarkConfig {
             val evidence = saveScreenEvidence(device, "editor-left-while-settling")
             "Back meant for the keyboard left the editor; screen saved as $evidence"
         }
-        check(device.hasObject(By.desc(EDITOR_WRITE_TOOL))) {
+        check(waitPastSystemDialogs(By.desc(EDITOR_WRITE_TOOL), DEFAULT_WAIT_TIMEOUT_MS)) {
             "The editor never settled on the entry; screen saved as ${saveScreenEvidence(device, "editor-not-on-entry")}"
         }
     }
 
     /** Waits for Home's search bar after a launch, answering emulator dialogs that cover it. */
     fun MacrobenchmarkScope.waitForHome() {
-        val deadline = System.currentTimeMillis() + HOME_AFTER_BACK_TIMEOUT_MS
+        check(waitPastSystemDialogs(By.text(HOME_SEARCH_HINT), HOME_AFTER_BACK_TIMEOUT_MS)) {
+            "Home did not appear; screen saved as ${saveScreenEvidence(device, "home-missing")}"
+        }
+    }
+
+    /** Waits for [target], answering emulator dialogs that cover it. Returns false when it never appears. */
+    private fun MacrobenchmarkScope.waitPastSystemDialogs(
+        target: BySelector,
+        timeoutMs: Long,
+    ): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
-            if (device.wait(Until.hasObject(By.text(HOME_SEARCH_HINT)), HOME_POLL_MS)) return
+            if (device.wait(Until.hasObject(target), DIALOG_POLL_MS)) return true
             dismissEmulatorSystemDialog(device)
         }
-        error("Home did not appear; screen saved as ${saveScreenEvidence(device, "home-missing")}")
+        return false
     }
 
     /** Opens unified search from Home's search bar and returns to Home. */
@@ -138,13 +149,10 @@ internal object PhoneBenchmarkConfig {
     fun MacrobenchmarkScope.leaveEditorForHome() {
         dismissEmulatorSystemDialog(device)
         device.pressBack()
-        val deadline = System.currentTimeMillis() + HOME_AFTER_BACK_TIMEOUT_MS
-        while (System.currentTimeMillis() < deadline) {
-            if (device.wait(Until.hasObject(By.text(HOME_SEARCH_HINT)), HOME_POLL_MS)) return
-            dismissEmulatorSystemDialog(device)
+        check(waitPastSystemDialogs(By.text(HOME_SEARCH_HINT), HOME_AFTER_BACK_TIMEOUT_MS)) {
+            val evidence = saveScreenEvidence(device, "home-missing-after-back")
+            "Home did not appear within ${HOME_AFTER_BACK_TIMEOUT_MS}ms of Back from the editor; screen saved as $evidence"
         }
-        val evidence = saveScreenEvidence(device, "home-missing-after-back")
-        error("Home did not appear within ${HOME_AFTER_BACK_TIMEOUT_MS}ms of Back from the editor; screen saved as $evidence")
     }
 
     /**
@@ -159,6 +167,7 @@ internal object PhoneBenchmarkConfig {
         }
         // A slow emulator can take seconds to hide the keyboard or miss the first Back.
         repeat(KEYBOARD_CLOSE_ATTEMPTS) {
+            dismissEmulatorSystemDialog(device)
             device.pressBack()
             if (waitForKeyboardHidden()) return
         }
