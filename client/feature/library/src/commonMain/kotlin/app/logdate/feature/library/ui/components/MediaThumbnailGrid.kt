@@ -72,6 +72,7 @@ import kotlin.uuid.Uuid
  * @param openItem The item open beside the grid. It is outlined, and scrolls into view when it changes.
  * @param itemToShow An item, or an entry that holds one, to scroll to as soon as it is in the grid.
  * @param onItemShown Called once [itemToShow] is in view.
+ * @param shrinksWhenFast Whether photos shrink to months and years while someone scrolls fast.
  */
 @Composable
 fun MediaThumbnailGrid(
@@ -85,6 +86,7 @@ fun MediaThumbnailGrid(
     openItem: Uuid? = null,
     itemToShow: Uuid? = null,
     onItemShown: (Uuid) -> Unit = {},
+    shrinksWhenFast: Boolean = true,
 ) {
     val place = remember { PhotoGridPlace() }
     val changeSize = { step: PhotoSizeStep, at: Offset? ->
@@ -109,24 +111,33 @@ fun MediaThumbnailGrid(
             // Only the size on its way in takes part in opening a photo, or each photo would be there twice.
             val sharedTransition = LocalSharedTransitionScope.current.takeIf { shownSize == photoSize }
             CompositionLocalProvider(LocalSharedTransitionScope provides sharedTransition) {
-                MediaThumbnailGridPane(
+                val gridState = place.rememberGridState(tiles, isShown = shownSize == photoSize)
+                FastScrollZoom(
                     groups = groups,
-                    tiles = tiles,
-                    rowWidth = rowWidth,
-                    gridState = place.rememberGridState(tiles, isShown = shownSize == photoSize),
-                    onItemClick = onItemClick,
-                    multiSelectState = multiSelectState,
-                    modifier = Modifier.fillMaxSize(),
-                    bottomClearance = bottomClearance,
-                    openItem = openItem,
-                    itemToShow = itemToShow.takeIf { shownSize == photoSize },
-                    onItemShown = onItemShown,
-                    titleActions =
-                        titleActions(
-                            onBigger = { changeSize(PhotoSizeStep.Bigger, null) }.takeIf { photoSize.bigger != photoSize },
-                            onSmaller = { changeSize(PhotoSizeStep.Smaller, null) }.takeIf { photoSize.smaller != photoSize },
-                        ),
-                )
+                    photoHeight = shownSize.rowHeight(panelWidth, panelHeight),
+                    gridState = gridState,
+                    tileHeight = { tiles[it]?.height ?: 0 },
+                    enabled = shrinksWhenFast,
+                ) {
+                    MediaThumbnailGridPane(
+                        groups = groups,
+                        tiles = tiles,
+                        rowWidth = rowWidth,
+                        gridState = gridState,
+                        onItemClick = onItemClick,
+                        multiSelectState = multiSelectState,
+                        modifier = Modifier.fillMaxSize(),
+                        bottomClearance = bottomClearance,
+                        openItem = openItem,
+                        itemToShow = itemToShow.takeIf { shownSize == photoSize },
+                        onItemShown = onItemShown,
+                        titleActions =
+                            titleActions(
+                                onBigger = { changeSize(PhotoSizeStep.Bigger, null) }.takeIf { photoSize.bigger != photoSize },
+                                onSmaller = { changeSize(PhotoSizeStep.Smaller, null) }.takeIf { photoSize.smaller != photoSize },
+                            ),
+                    )
+                }
             }
         }
     }
