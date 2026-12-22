@@ -156,5 +156,6 @@ class LibraryViewModel(
             noteIds = noteIds,
             shape = shape,
             isHandwriting = isHandwriting,
+            canvas = canvas,
         )
 }

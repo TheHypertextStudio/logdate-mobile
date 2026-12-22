@@ -104,7 +104,7 @@ class LibraryPickActionsTest {
                                 photos.size + 2,
                             ),
                         onItemClick = {},
-                        onOpenPostcards = {},
+                        onNewPostcard = {},
                         picks = picks,
                         pickActions = { items ->
                             libraryPickActions(

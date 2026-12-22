@@ -7,6 +7,7 @@ import app.logdate.feature.library.ui.arrange.LibraryArrangement
 import app.logdate.feature.library.ui.arrange.LibraryContents
 import app.logdate.feature.library.ui.detail.MediaDetailViewModel
 import app.logdate.feature.library.ui.pick.LibraryPickViewModel
+import app.logdate.feature.postcards.memories.CanvasCovers
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -26,6 +27,7 @@ val libraryFeatureModule: Module =
                 indexedMediaRepository = get(),
                 namePlaces = get(),
                 arrangement = get(),
+                canvases = get<CanvasCovers>().observeAll(),
             )
         }
         viewModel {

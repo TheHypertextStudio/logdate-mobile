@@ -5,6 +5,7 @@ import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.NoteLocation
 import app.logdate.client.repository.media.IndexedMedia
 import app.logdate.feature.library.ui.arrange.LibraryKind
+import app.logdate.feature.postcards.memories.CanvasCover
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -26,12 +27,19 @@ internal data class LibraryMediaSource(
     val matchingNotes: List<JournalNote>,
     /** The handwritten page this is, or null for anything kept in a file. */
     val handwriting: HandwritingEntry? = null,
+    /** The postcard or carousel this is, or null for anything else. */
+    val canvas: CanvasCover? = null,
+    /** Where the photos on [canvas] were taken, when one of them knows. */
+    private val canvasLocation: NoteLocation? = null,
 ) {
     val isHandwriting: Boolean get() = handwriting != null
+
+    val isCanvas: Boolean get() = canvas != null
 
     val kind: LibraryKind
         get() =
             when {
+                isCanvas -> LibraryKind.Canvas
                 isHandwriting -> LibraryKind.Handwriting
                 isAudio -> LibraryKind.Recording
                 isVideo -> LibraryKind.Video
@@ -44,7 +52,7 @@ internal data class LibraryMediaSource(
     /** Where it was made, when one of its entries knows. */
     val location: NoteLocation?
         get() =
-            (matchingNotes.map { it.location } + handwriting?.location).firstOrNull { it?.hasLocation == true }
+            (matchingNotes.map { it.location } + handwriting?.location + canvasLocation).firstOrNull { it?.hasLocation == true }
 
     /** The first caption the person wrote for this media, or an empty string. */
     fun caption(): String =
@@ -72,7 +80,8 @@ internal data class LibraryMediaSource(
 }
 
 /**
- * Builds the user-visible Library dataset from indexed media, notes that hold media, and handwriting.
+ * Builds the user-visible Library dataset from indexed media, notes that hold media, handwriting, and
+ * postcards and carousels.
  *
  * Duplicates are collapsed by URI, and indexed records win when both sources describe the same
  * media. Note-only items remain visible so the Library does not regress while older data is still
@@ -82,6 +91,7 @@ internal fun buildLibraryMediaSources(
     indexedMedia: List<IndexedMedia>,
     notes: List<JournalNote>,
     handwriting: List<HandwritingEntry> = emptyList(),
+    canvases: List<CanvasCover> = emptyList(),
 ): List<LibraryMediaSource> {
     val noteMediaByUri =
         notes
@@ -127,7 +137,8 @@ internal fun buildLibraryMediaSources(
                 )
             }
 
-    return (indexedSources + noteOnlySources + handwriting.map { it.asLibrarySource() }).sortedByDescending { it.timestamp }
+    val files = indexedSources + noteOnlySources
+    return (files + handwriting.map { it.asLibrarySource() } + canvasSources(canvases, files)).sortedByDescending { it.timestamp }
 }
 
 /**
@@ -157,6 +168,29 @@ private data class LibraryNoteMedia(
     val isAudio: Boolean = false,
     val durationMs: Long = 0L,
 )
+
+/** The sources for [canvases], each at the place of the first of its photos among [files] that has one. */
+private fun canvasSources(
+    canvases: List<CanvasCover>,
+    files: List<LibraryMediaSource>,
+): List<LibraryMediaSource> {
+    if (canvases.isEmpty()) return emptyList()
+    val photos = LibraryMediaIndex(files)
+    return canvases.map { canvas ->
+        LibraryMediaSource(
+            id = canvas.id,
+            uri = "",
+            timestamp = canvas.createdAt,
+            isVideo = false,
+            isAudio = false,
+            durationMs = 0L,
+            indexedMedia = null,
+            matchingNotes = emptyList(),
+            canvas = canvas,
+            canvasLocation = canvas.photoRefs.firstNotNullOfOrNull { photos.find(it)?.location },
+        )
+    }
+}
 
 private fun HandwritingEntry.asLibrarySource() =
     LibraryMediaSource(

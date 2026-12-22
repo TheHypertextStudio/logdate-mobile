@@ -5,6 +5,8 @@
     <string name="cd_library_video">Video from %1$s</string>
     <string name="cd_library_audio">Audio recording from %1$s</string>
     <string name="cd_library_handwriting">Handwriting from %1$s</string>
+    <string name="cd_library_postcard">Postcard from %1$s</string>
+    <string name="cd_library_carousel">Carousel from %1$s</string>
     <string name="cd_library_photo_full">Photo</string>
     <string name="cd_library_video_badge">Video</string>
     <string name="library_bigger_photos">Bigger photos</string>
@@ -23,6 +25,7 @@
     <string name="library_kind_recordings">Recordings</string>
     <string name="library_kind_handwriting">Handwriting</string>
     <string name="library_postcards">Postcards and carousels</string>
+    <string name="library_new_postcard">New postcard</string>
     <string name="library_audio_recording">Audio recording</string>
     <string name="library_stop_presenting">Stop Presenting</string>
     <string name="library_permission_required_headline">Let&apos;s get started</string>

@@ -64,6 +64,7 @@ import kotlin.uuid.Uuid
  * Holding an item picks it. Once something is picked, a tap picks or unpicks instead of opening.
  * With a mouse, Ctrl+click or Cmd+click does the same at any time, and so does the right-click menu.
  * Dragging a picked item to another app takes every picked item along, in the order they were picked.
+ * Postcards and carousels only open.
  *
  * @param multiSelectState What is picked. The caller shows what can be done with it.
  * @param bottomClearance The height of anything floating over the bottom of the grid. The grid ends
@@ -221,19 +222,22 @@ private fun MediaThumbnailGridPane(
                 MediaThumbnailItem(
                     item = item,
                     onItemClick = { uid ->
-                        if (multiSelectState.hasSelection || windowInfo.keyboardModifiers.isSelectionClick()) {
+                        val picks = multiSelectState.hasSelection || windowInfo.keyboardModifiers.isSelectionClick()
+                        if (item.canBePicked && picks) {
                             multiSelectState.toggle(id)
                         } else {
                             onItemClick(uid)
                         }
                     },
                     contextMenuItems =
-                        listOf(ContextMenuItem(if (isPicked) unpickLabel else pickLabel) { multiSelectState.toggle(id) }),
+                        listOf(ContextMenuItem(if (isPicked) unpickLabel else pickLabel) { multiSelectState.toggle(id) })
+                            .takeIf { item.canBePicked }
+                            .orEmpty(),
                     isSelected = isPicked,
                     modifier = Modifier.tileSize(tile),
                     isPicking = multiSelectState.hasSelection,
                     isOpen = item.uid == openItem,
-                    onItemHold = { multiSelectState.select(id) },
+                    onItemHold = { _: Uuid -> multiSelectState.select(id) }.takeIf { item.canBePicked },
                     draggedUris = if (isPicked) pickedUris else listOf(item.uri),
                     shorterSidePx = minOf(tile.width, tile.height),
                 )

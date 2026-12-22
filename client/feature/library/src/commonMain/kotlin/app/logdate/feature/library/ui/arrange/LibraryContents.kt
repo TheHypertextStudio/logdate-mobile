@@ -9,8 +9,11 @@ import app.logdate.client.repository.media.IndexedMediaRepository
 import app.logdate.feature.library.ui.LibraryGroupTitle
 import app.logdate.feature.library.ui.LibraryMediaSource
 import app.logdate.feature.library.ui.buildLibraryMediaSources
+import app.logdate.feature.postcards.memories.CanvasCover
+import io.github.aakira.napier.Napier
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -20,19 +23,31 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.yearMonth
 
-/** Everything in the Library, arranged the way the person chose in [arrangement]. */
+/**
+ * Everything in the Library, arranged the way the person chose in [arrangement].
+ *
+ * @param canvases The postcards and carousels made so far. The Library shows the rest when they can't be read.
+ */
 class LibraryContents(
     private val notesRepository: JournalNotesRepository,
     private val indexedMediaRepository: IndexedMediaRepository,
     private val namePlaces: NamePlacesUseCase,
     val arrangement: LibraryArrangement,
+    canvases: Flow<List<CanvasCover>> = flowOf(emptyList()),
 ) {
+    private val readableCanvases =
+        canvases.catch { e ->
+            Napier.w("Couldn't read postcards and carousels", e)
+            emit(emptyList())
+        }
+
     /** Everything in the Library, newest first, however it is arranged. */
     internal fun observeAll(): Flow<List<LibraryMediaSource>> =
         combine(
             indexedMediaRepository.observeAllMedia(),
             notesRepository.mediaNotesObserved.distinctUntilChanged(),
             notesRepository.handwritingObserved,
+            readableCanvases,
             ::buildLibraryMediaSources,
         )
 

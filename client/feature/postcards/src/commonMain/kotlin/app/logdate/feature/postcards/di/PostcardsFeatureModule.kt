@@ -1,5 +1,6 @@
 package app.logdate.feature.postcards.di
 
+import app.logdate.feature.postcards.memories.CanvasCovers
 import app.logdate.feature.postcards.memories.CanvasMemories
 import app.logdate.feature.postcards.memories.FinishedCanvases
 import app.logdate.feature.postcards.memories.RepositoryCanvasMemories
@@ -45,5 +46,6 @@ val postcardsFeatureModule =
         factory<CanvasGuideSettings> { StoredCanvasGuideSettings(get()) }
         factory { CanvasExporter(get()) }
         factory { FinishedCanvases(get()) }
+        factory { CanvasCovers(finished = get(), stickers = get(), flags = get()) }
         factory<CanvasMemories> { RepositoryCanvasMemories(notes = get(), transcriptions = get(), media = get(), shapes = get()) }
     }

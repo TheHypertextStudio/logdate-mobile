@@ -22,6 +22,7 @@ import app.logdate.feature.library.fakes.FakeIndexedMediaRepository
 import app.logdate.feature.library.fakes.FakeJournalContentRepository
 import app.logdate.feature.library.fakes.FakeJournalNotesRepository
 import app.logdate.feature.library.fakes.FakeTranscriptionRepository
+import app.logdate.feature.library.fakes.fakeCanvas
 import app.logdate.feature.library.fakes.fakeLibraryContents
 import app.logdate.feature.library.ui.arrange.LibraryContents
 import app.logdate.feature.library.ui.arrange.LibraryKind
@@ -35,6 +36,7 @@ import app.logdate.shared.model.Place
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -946,6 +948,26 @@ class MediaDetailViewModelTest {
             advanceUntilIdle()
             assertEquals(page.uid, assertIs<MediaDetailUiState.HandwritingContent>(viewModel.uiState.value).mediaId)
             assertEquals(4, viewModel.viewerState.value.totalItems)
+        }
+
+    @Test
+    fun `paging goes past postcards and carousels`() =
+        runTest(testDispatcher) {
+            val time = Instant.fromEpochMilliseconds(1710000000000)
+            val photos =
+                listOf(0, 2).map { hour ->
+                    JournalNote.Image(creationTimestamp = time + hour.hours, lastUpdated = time, mediaRef = "photo-$hour")
+                }
+            val notes = FakeJournalNotesRepository(photos)
+            val grid = fakeLibraryContents(notes, canvases = flowOf(listOf(fakeCanvas(time + 1.hours))))
+            val viewModel = openedAt(photos[1].uid, notes, grid)
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf(photos[1], photos[0]).map { it.uid },
+                viewModel.viewerState.value.mediaItems
+                    .map { it.uid },
+            )
         }
 
     @Test

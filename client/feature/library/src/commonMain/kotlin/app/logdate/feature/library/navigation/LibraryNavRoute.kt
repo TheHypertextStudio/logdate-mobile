@@ -43,7 +43,8 @@ fun EntryProviderScope<NavKey>.libraryOverviewEntry(
     onOpenMediaDetail: (Uuid) -> Unit,
     onWriteAbout: (List<String>) -> Unit,
     onCreateJournal: () -> Unit,
-    onOpenPostcards: (() -> Unit)? = null,
+    onOpenCanvas: (Uuid) -> Unit = {},
+    onNewPostcard: (() -> Unit)? = null,
     onMakePostcard: ((List<Uuid>) -> Unit)? = null,
     onMakeCarousel: ((List<Uuid>) -> Unit)? = null,
     openItem: Uuid? = null,
@@ -53,7 +54,8 @@ fun EntryProviderScope<NavKey>.libraryOverviewEntry(
             onOpenMediaDetail = onOpenMediaDetail,
             onWriteAbout = onWriteAbout,
             onCreateJournal = onCreateJournal,
-            onOpenPostcards = onOpenPostcards,
+            onOpenCanvas = onOpenCanvas,
+            onNewPostcard = onNewPostcard,
             onMakePostcard = onMakePostcard,
             onMakeCarousel = onMakeCarousel,
             openItem = openItem,
@@ -111,11 +113,21 @@ fun EntryProviderScope<NavKey>.libraryEntries(
     onWriteAbout: (List<String>) -> Unit,
     onCreateJournal: () -> Unit,
     onBack: () -> Unit,
-    onOpenPostcards: (() -> Unit)? = null,
+    onOpenCanvas: (Uuid) -> Unit = {},
+    onNewPostcard: (() -> Unit)? = null,
     onMakePostcard: ((List<Uuid>) -> Unit)? = null,
     onMakeCarousel: ((List<Uuid>) -> Unit)? = null,
     onPrintPhoto: ((String, LocalDate?) -> Unit)? = null,
 ) {
-    libraryOverviewEntry(onOpenMediaDetail, onWriteAbout, onCreateJournal, onOpenPostcards, onMakePostcard, onMakeCarousel, openItem)
+    libraryOverviewEntry(
+        onOpenMediaDetail,
+        onWriteAbout,
+        onCreateJournal,
+        onOpenCanvas,
+        onNewPostcard,
+        onMakePostcard,
+        onMakeCarousel,
+        openItem,
+    )
     mediaDetailEntry(onBack, onOpenDay, onOpenJournal, openItem, onMediaShown, onOpenFullScreen, onPrintPhoto)
 }

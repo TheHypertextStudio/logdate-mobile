@@ -23,9 +23,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 import app.logdate.feature.postcards.model.CanvasArea
 import app.logdate.feature.postcards.model.CanvasBackground
@@ -66,54 +68,10 @@ class CanvasPainter(
 ) {
     /** The size [element] takes before its transform. */
     fun size(element: CanvasElement): ElementSize =
-        when (element) {
-            is CanvasElement.Photo -> {
-                when (element.presentation) {
-                    PhotoPresentation.EdgeToEdge -> {
-                        ElementSize(element.width, element.height)
-                    }
-
-                    PhotoPresentation.Framed -> {
-                        val paper = PhotoPaper.around(element.width)
-                        ElementSize(element.width + 2 * paper.border, element.height + paper.border + paper.caption)
-                    }
-                }
-            }
-
-            is CanvasElement.Text -> {
-                val layout = measure(element)
-                ElementSize(layout.size.width.toFloat(), layout.size.height.toFloat())
-            }
-
-            is CanvasElement.Ink -> {
-                ElementSize(
-                    (element.points.maxOfOrNull { it.x } ?: 0f).coerceAtLeast(MIN_INK_BOUNDS),
-                    (element.points.maxOfOrNull { it.y } ?: 0f).coerceAtLeast(MIN_INK_BOUNDS),
-                )
-            }
-
-            is CanvasElement.Shape -> {
-                ElementSize(element.width, element.height)
-            }
-
-            is CanvasElement.Sticker -> {
-                ElementSize(STICKER_SIZE, STICKER_SIZE)
-            }
-        }
+        element.size { text -> measure(text).size.let { ElementSize(it.width.toFloat(), it.height.toFloat()) } }
 
     /** The upright area [element] covers once it is turned and scaled. */
-    fun area(element: CanvasElement): CanvasArea {
-        val size = size(element)
-        val transform = element.transform
-        val radians = transform.rotation * PI.toFloat() / 180f
-        val width = size.width * transform.scaleX
-        val height = size.height * transform.scaleY
-        val halfWidth = (abs(width * cos(radians)) + abs(height * sin(radians))) / 2
-        val halfHeight = (abs(width * sin(radians)) + abs(height * cos(radians))) / 2
-        val centerX = transform.x + size.width / 2
-        val centerY = transform.y + size.height / 2
-        return CanvasArea(centerX - halfWidth, centerY - halfHeight, centerX + halfWidth, centerY + halfHeight)
-    }
+    fun area(element: CanvasElement): CanvasArea = element.area(size(element))
 
     /** The area everything on [document] covers, or null when it is empty. */
     fun contentArea(document: PostcardDocument): CanvasArea? = document.elements.map(::area).reduceOrNull(CanvasArea::union)
@@ -362,11 +320,20 @@ class CanvasPainter(
     ): TextLayoutResult =
         textMeasurer.measure(
             text = text,
-            style = TextStyle(color = color, fontSize = size.sp, lineHeight = (size * LINE_HEIGHT).sp, fontFamily = fonts[font]),
+            style =
+                TextStyle(
+                    color = color,
+                    fontSize = size.sp,
+                    lineHeight = (size * LINE_HEIGHT).sp,
+                    fontFamily = fonts[font],
+                    // Words start on the side their own language does, on every device.
+                    textDirection = TextDirection.Content,
+                ),
             overflow = TextOverflow.Ellipsis,
             maxLines = maxLines,
             constraints = Constraints(maxWidth = ceil(width).toInt().coerceAtLeast(1)),
             density = UnitDensity,
+            layoutDirection = LayoutDirection.Ltr,
         )
 
     private fun captionSize(pictureWidth: Float): Float = pictureWidth * CAPTION_SHARE
@@ -376,8 +343,6 @@ class CanvasPainter(
 
     private companion object {
         val UnitDensity = Density(density = 1f, fontScale = 1f)
-        const val STICKER_SIZE = 80f
-        const val MIN_INK_BOUNDS = 20f
         const val MIN_STROKE_WIDTH = 0.5f
         const val HIGHLIGHTER_ALPHA = 0.4f
         const val SHAPE_CORNER = 4f
@@ -387,9 +352,62 @@ class CanvasPainter(
         const val SHADOW_STEPS = 3
         const val CAPTION_SHARE = 0.085f
         const val CAPTION_LINES = 3
-        const val LINE_HEIGHT = 1.15f
     }
 }
+
+/** The size this takes before its transform. Only words need measuring, which [textSize] does. */
+internal fun CanvasElement.size(textSize: (CanvasElement.Text) -> ElementSize): ElementSize =
+    when (this) {
+        is CanvasElement.Photo -> {
+            when (presentation) {
+                PhotoPresentation.EdgeToEdge -> {
+                    ElementSize(width, height)
+                }
+
+                PhotoPresentation.Framed -> {
+                    val paper = PhotoPaper.around(width)
+                    ElementSize(width + 2 * paper.border, height + paper.border + paper.caption)
+                }
+            }
+        }
+
+        is CanvasElement.Text -> {
+            textSize(this)
+        }
+
+        is CanvasElement.Ink -> {
+            ElementSize(
+                (points.maxOfOrNull { it.x } ?: 0f).coerceAtLeast(MIN_INK_BOUNDS),
+                (points.maxOfOrNull { it.y } ?: 0f).coerceAtLeast(MIN_INK_BOUNDS),
+            )
+        }
+
+        is CanvasElement.Shape -> {
+            ElementSize(width, height)
+        }
+
+        is CanvasElement.Sticker -> {
+            ElementSize(STICKER_SIZE, STICKER_SIZE)
+        }
+    }
+
+/** The upright area this covers at [size], once it is turned and scaled. */
+internal fun CanvasElement.area(size: ElementSize): CanvasArea {
+    val radians = transform.rotation * PI.toFloat() / 180f
+    val width = size.width * transform.scaleX
+    val height = size.height * transform.scaleY
+    val halfWidth = (abs(width * cos(radians)) + abs(height * sin(radians))) / 2
+    val halfHeight = (abs(width * sin(radians)) + abs(height * cos(radians))) / 2
+    val centerX = transform.x + size.width / 2
+    val centerY = transform.y + size.height / 2
+    return CanvasArea(centerX - halfWidth, centerY - halfHeight, centerX + halfWidth, centerY + halfHeight)
+}
+
+private const val STICKER_SIZE = 80f
+private const val MIN_INK_BOUNDS = 20f
+
+/** Line height as a share of the font size. */
+internal const val LINE_HEIGHT = 1.15f
 
 /**
  * Colors that are part of a finished piece rather than of the app around it. They never follow the theme: a

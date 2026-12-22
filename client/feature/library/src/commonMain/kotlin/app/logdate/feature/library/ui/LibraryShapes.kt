@@ -118,6 +118,7 @@ internal class LibraryShapeLookup(
         when {
             source.isAudio -> RECORDING_SHAPE
             source.isHandwriting -> HANDWRITTEN_PAGE_SHAPE
+            source.canvas != null -> source.canvas.shape
             else -> (source.savedSize() ?: read[source.uri])?.let { it.widthPx.toFloat() / it.heightPx }
         }
 
@@ -131,7 +132,7 @@ internal class LibraryShapeLookup(
 internal fun LibraryMediaSource.savedShape(): Float? = savedSize()?.let { it.widthPx.toFloat() / it.heightPx }
 
 /** Whether it is a photo or a video, whose file says how large it is. */
-private val LibraryMediaSource.isPicture: Boolean get() = !isAudio && !isHandwriting
+private val LibraryMediaSource.isPicture: Boolean get() = !isAudio && !isHandwriting && !isCanvas
 
 private fun LibraryMediaSource.savedSize(): MediaPixelSize? {
     val (width, height) =

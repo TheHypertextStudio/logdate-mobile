@@ -10,6 +10,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.painter.Painter
 import app.logdate.feature.library.ui.LibraryMediaItem
+import app.logdate.feature.postcards.ui.CanvasPainter
+import app.logdate.feature.postcards.ui.loadCanvasCover
+import app.logdate.feature.postcards.ui.rememberCanvasPainter
 import app.logdate.ui.notes.mediaTileRequest
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -32,6 +35,7 @@ import kotlin.uuid.Uuid
  */
 internal class OverviewPictures(
     private val context: PlatformContext,
+    private val canvasPainter: () -> CanvasPainter,
 ) {
     private val read = mutableStateMapOf<Uuid, Painter>()
 
@@ -55,13 +59,16 @@ internal class OverviewPictures(
         }
     }
 
-    private suspend fun read(tile: OverviewTile): Painter? =
-        SingletonImageLoader
+    private suspend fun read(tile: OverviewTile): Painter? {
+        val sidePx = minOf(tile.width, tile.height, LARGEST_READ)
+        tile.item.canvas?.let { return loadCanvasCover(context, it, canvasPainter(), sidePx) }
+        return SingletonImageLoader
             .get(context)
-            .execute(mediaTileRequest(context, tile.item.uri, shorterSidePx = minOf(tile.width, tile.height, LARGEST_READ)))
+            .execute(mediaTileRequest(context, tile.item.uri, shorterSidePx = sidePx))
             .takeIf { it is SuccessResult }
             ?.image
             ?.asPainter(context)
+    }
 
     private fun keep(
         item: Uuid,
@@ -100,7 +107,8 @@ internal fun rememberOverviewPictures(
     wanted: () -> List<OverviewTile>,
 ): OverviewPictures {
     val context = LocalPlatformContext.current
-    val pictures = remember(context) { OverviewPictures(context) }
+    val canvasPainter by rememberUpdatedState(rememberCanvasPainter())
+    val pictures = remember(context) { OverviewPictures(context) { canvasPainter } }
     val latestWanted by rememberUpdatedState(wanted)
     val shown by remember { derivedStateOf { latestWanted() } }
     val active = isActive()

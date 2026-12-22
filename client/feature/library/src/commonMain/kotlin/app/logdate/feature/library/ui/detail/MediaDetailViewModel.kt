@@ -202,8 +202,10 @@ class MediaDetailViewModel(
      */
     private fun observeRuns(): Flow<List<MediaRun>> =
         gridContents?.observeArranged()?.map { library ->
-            val everything = MediaRun(library.all)
-            if (library.sources == library.all) listOf(everything) else listOf(MediaRun(library.sources), everything)
+            // A postcard or carousel opens on a screen of its own, so paging goes past it.
+            val all = library.all.filterNot { it.isCanvas }
+            val shown = library.sources.filterNot { it.isCanvas }
+            if (shown == all) listOf(MediaRun(all)) else listOf(MediaRun(shown), MediaRun(all))
         } ?: combine(
             indexedMediaRepository.observeAllMedia(),
             notesRepository.mediaNotesObserved,
