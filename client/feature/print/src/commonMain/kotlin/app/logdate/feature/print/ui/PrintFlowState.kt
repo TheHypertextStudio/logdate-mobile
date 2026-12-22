@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 
 /** The steps of ordering something printed. Each thing has its own first ones, and shares the rest. */
 @Serializable
-enum class PrintStep { Front, Back, Address, Review, Placed }
+enum class PrintStep { Front, Back, Sheet, Address, Review, Placed }
 
 /** Something the person has to know about, shown where they can act on it. */
 sealed interface PrintNotice {

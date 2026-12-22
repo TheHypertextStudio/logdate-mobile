@@ -56,7 +56,6 @@ import logdate.client.feature.print.generated.resources.print_step_done
 import logdate.client.feature.print.generated.resources.print_step_now
 import logdate.client.feature.print.generated.resources.print_track_arrived
 import logdate.client.feature.print.generated.resources.print_track_arrives
-import logdate.client.feature.print.generated.resources.print_track_mailed
 import logdate.client.feature.print.generated.resources.print_track_paid
 import logdate.client.feature.print.generated.resources.print_track_printed
 import logdate.client.feature.print.generated.resources.print_track_printing
@@ -89,7 +88,7 @@ internal fun PrintOrder.track(): List<TrackStep> {
                     stringResource(Res.string.print_starts_at, run.printsAt.clockTime()),
                     TrackState.Ahead,
                 ),
-                TrackStep(Res.string.print_track_mailed, mailed, TrackState.Ahead),
+                TrackStep(item.leftStep, mailed, TrackState.Ahead),
                 TrackStep(Res.string.print_track_arrives, arrives, TrackState.Ahead),
             )
         }
@@ -98,7 +97,7 @@ internal fun PrintOrder.track(): List<TrackStep> {
             listOfNotNull(
                 paid.takeUnless { run.isAgain },
                 TrackStep(Res.string.print_track_printing, stringResource(Res.string.print_step_now), TrackState.Now),
-                TrackStep(Res.string.print_track_mailed, mailed, TrackState.Ahead),
+                TrackStep(item.leftStep, mailed, TrackState.Ahead),
                 TrackStep(Res.string.print_track_arrives, arrives, TrackState.Ahead),
             )
         }
@@ -108,7 +107,7 @@ internal fun PrintOrder.track(): List<TrackStep> {
             listOfNotNull(
                 paid.takeUnless { run.isAgain },
                 TrackStep(Res.string.print_track_printed, run.printsAt.toReadableDateShort(), TrackState.Done),
-                TrackStep(Res.string.print_track_mailed, mailed, if (hasArrived) TrackState.Done else TrackState.Now),
+                TrackStep(item.leftStep, mailed, if (hasArrived) TrackState.Done else TrackState.Now),
                 TrackStep(
                     if (hasArrived) Res.string.print_track_arrived else Res.string.print_track_arrives,
                     arrives,
@@ -120,7 +119,7 @@ internal fun PrintOrder.track(): List<TrackStep> {
         PrintStatus.Returned -> {
             listOf(
                 paid,
-                TrackStep(Res.string.print_track_mailed, mailed, TrackState.Done),
+                TrackStep(item.leftStep, mailed, TrackState.Done),
                 TrackStep(Res.string.print_track_returned, returnedAt?.toReadableDateShort().orEmpty(), TrackState.Wrong),
             )
         }

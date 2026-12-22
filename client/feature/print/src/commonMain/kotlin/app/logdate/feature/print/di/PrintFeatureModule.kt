@@ -9,6 +9,8 @@ import app.logdate.feature.print.photos.RepositoryCardPhotos
 import app.logdate.feature.print.ui.OrdersViewModel
 import app.logdate.feature.print.ui.PostcardMailViewModel
 import app.logdate.feature.print.ui.PostcardStart
+import app.logdate.feature.print.ui.StickerSheetStart
+import app.logdate.feature.print.ui.StickerSheetViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
@@ -20,6 +22,9 @@ val printFeatureModule =
         factory<CardPhotos> { RepositoryCardPhotos(notes = get(), media = get()) }
         viewModel { (start: PostcardStart) ->
             PostcardMailViewModel(start = start, printer = get(), photos = get(), savedState = get())
+        }
+        viewModel { (start: StickerSheetStart) ->
+            StickerSheetViewModel(start = start, printer = get(), stickers = get(), savedState = get())
         }
         viewModelOf(::OrdersViewModel)
     }

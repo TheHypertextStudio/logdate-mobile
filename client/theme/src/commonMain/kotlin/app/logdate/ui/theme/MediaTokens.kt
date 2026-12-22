@@ -38,4 +38,16 @@ object PrintedColors {
 
     /** Words printed over [shade]. */
     val onShade: Color = Color.White
+
+    /** The fine line where a sticker is cut out of its sheet. */
+    val cutEdge: Color = Color.Black.copy(alpha = 0.16f)
+
+    /** Where a sticker was before it was peeled off. */
+    val peeledPaper: Color = Color.Black.copy(alpha = 0.06f)
+
+    /** The back of a sticker as it is peeled off. */
+    val stickerBack: Color = Color(0xFFEBEBEB)
+
+    /** Under a sticker that has come loose. */
+    val peelShadow: Color = Color.Black.copy(alpha = 0.18f)
 }

@@ -11,6 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
@@ -25,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.platform.rememberSystemReduceMotion
-import androidx.compose.foundation.layout.BoxWithConstraintsScope
 
 /**
  * Room for a printed thing, which shrinks onto a large, slowly turning shape once it is ordered.
@@ -38,7 +38,11 @@ internal fun CelebrationStage(
     modifier: Modifier = Modifier,
     content: @Composable BoxWithConstraintsScope.(Modifier) -> Unit,
 ) {
-    val shrink by animateFloatAsState(if (isCelebrated) 1f else 0f, MaterialTheme.motionScheme.slowSpatialSpec(), label = "Shrink onto shape")
+    val shrink by animateFloatAsState(
+        if (isCelebrated) 1f else 0f,
+        MaterialTheme.motionScheme.slowSpatialSpec(),
+        label = "Shrink onto shape",
+    )
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         CelebrationShape({ shrink }, isTurning = isCelebrated, Modifier.size(minOf(maxWidth, maxHeight, ShapeMaxSize)))
         content(

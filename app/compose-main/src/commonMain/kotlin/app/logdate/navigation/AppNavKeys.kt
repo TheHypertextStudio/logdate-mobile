@@ -102,6 +102,7 @@ import app.logdate.feature.postcards.navigation.PostcardViewerRoute
 import app.logdate.feature.postcards.navigation.PostcardsCollectionRoute
 import app.logdate.feature.print.navigation.PostcardMailRoute
 import app.logdate.feature.print.navigation.PrintOrdersRoute
+import app.logdate.feature.print.navigation.StickerSheetRoute
 import app.logdate.feature.rewind.navigation.RewindDetailRoute
 import app.logdate.feature.stickers.navigation.StickerMakerRoute
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -237,6 +238,7 @@ val appNavSavedStateConfiguration: SavedStateConfiguration =
                     // Printing
                     subclass(PostcardMailRoute::class, PostcardMailRoute.serializer())
                     subclass(PrintOrdersRoute::class, PrintOrdersRoute.serializer())
+                    subclass(StickerSheetRoute::class, StickerSheetRoute.serializer())
 
                     // Stickers
                     subclass(StickerMakerRoute::class, StickerMakerRoute.serializer())

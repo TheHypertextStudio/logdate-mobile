@@ -35,6 +35,7 @@ fun StickerMakerScreen(
     route: StickerMakerRoute,
     onClose: () -> Unit,
     onShare: ((stickerId: Uuid) -> Unit)? = null,
+    onPrint: ((stickerId: Uuid) -> Unit)? = null,
     modifier: Modifier = Modifier,
     viewModel: StickerMakerViewModel = koinViewModel(parameters = { parametersOf(route) }),
 ) {
@@ -55,13 +56,14 @@ fun StickerMakerScreen(
                 onSave = viewModel::save,
                 onDone = onClose,
                 onShare = onShare,
+                onPrint = onPrint,
             ),
         onClose = onClose,
         modifier = modifier,
     )
 }
 
-/** Everything the maker's screens can ask for. A null launcher or share action hides its button. */
+/** Everything the maker's screens can ask for. A null launcher, share or print action hides its button. */
 @Immutable
 data class StickerMakerActions(
     val onChoosePhoto: (() -> Unit)? = null,
@@ -70,6 +72,7 @@ data class StickerMakerActions(
     val onSave: () -> Unit = {},
     val onDone: () -> Unit = {},
     val onShare: ((stickerId: Uuid) -> Unit)? = null,
+    val onPrint: ((stickerId: Uuid) -> Unit)? = null,
 )
 
 /**

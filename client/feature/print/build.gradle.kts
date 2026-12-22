@@ -18,8 +18,10 @@ kotlin {
             implementation(projects.client.datastore)
             implementation(projects.client.repository)
             implementation(projects.client.sensor)
+            implementation(projects.client.stickerKit)
             implementation(projects.client.ui)
             implementation(projects.client.util)
+            implementation(projects.shared.model)
             // Compose
             implementation(libs.compose.material.icons.extended)
             implementation(libs.compose.ui)

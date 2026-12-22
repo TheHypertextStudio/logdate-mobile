@@ -182,6 +182,8 @@ fun LogDateNavDisplay(
 
     val canvases = rememberCanvasNavigation(workspaceFlags, backStack)
     val printing = rememberPrintNavigation(workspaceFlags, backStack)
+    // A sheet needs stickers, so it is offered only where they can be made.
+    val sheetPrinting = printing.takeIf { makeSticker != null }
 
     NavBootstrapEffect(
         backStack = backStack,
@@ -324,7 +326,7 @@ fun LogDateNavDisplay(
                                             onOpenDay = { date -> backStack.add(TimelineDetailRoute(date.toString())) },
                                             onOpenTextNote = { backStack.navigateToNoteDetail(it) },
                                             onOpenStreak = { backStack.add(StreakSettingsRoute) },
-                                            onOpenOrders = printing?.openOrders,
+                                            onOpenOrders = printing?.let { it::openOrders },
                                             hasRetainedJournalRecovery = hasPendingRetainedJournalRecovery,
                                             onOpenRecoveryOptions = { backStack.add(DataSettingsRoute) },
                                             aboveRewindWeeks = canvases?.let { { YearCarousel(it) } },
@@ -549,8 +551,13 @@ fun LogDateNavDisplay(
                                     printEntries(
                                         onBack = { backStack.removeLastOrNull() },
                                         onOrderAgain = { backStack.add(it) },
+                                        onNewSheet = sheetPrinting?.let { it::startSheet },
+                                        onNewSticker = sheetPrinting?.let { it::makeStickerForSheet },
                                     )
-                                    stickerMakerEntry(onClose = { backStack.removeLastOrNull() })
+                                    stickerMakerEntry(
+                                        onClose = { backStack.removeLastOrNull() },
+                                        onPrint = printing?.let { it::printSticker },
+                                    )
                                     // Search
                                     taggedEntry<SearchRoute> { route ->
                                         SearchScreen(

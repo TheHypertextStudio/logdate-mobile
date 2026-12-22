@@ -3,6 +3,7 @@ package app.logdate.feature.print.order
 import app.logdate.feature.print.card.PostcardDraft
 import app.logdate.feature.print.product.PrintProduct
 import app.logdate.feature.print.product.PrintProducts
+import app.logdate.feature.print.stickers.StickerSheetDraft
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -18,5 +19,13 @@ sealed interface PrintedItem {
         val card: PostcardDraft,
     ) : PrintedItem {
         override val product: PrintProduct get() = PrintProducts.Postcard
+    }
+
+    @Serializable
+    @SerialName("stickers")
+    data class Stickers(
+        val sheet: StickerSheetDraft,
+    ) : PrintedItem {
+        override val product: PrintProduct get() = PrintProducts.stickerSheets(sheet.sheets.size)
     }
 }

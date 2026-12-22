@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PriorityHigh
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
@@ -75,26 +76,33 @@ import logdate.client.feature.print.generated.resources.print_orders
 import logdate.client.feature.print.generated.resources.print_printing_now
 import logdate.client.feature.print.generated.resources.print_refunded
 import logdate.client.feature.print.generated.resources.print_returned_row
+import logdate.client.feature.print.generated.resources.print_step_sheet
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Everything that was ordered, where it is now, and what can still be done about it. */
+/**
+ * Everything that was ordered, where it is now, and what can still be done about it.
+ *
+ * @param onNewSheet starts a sticker sheet, or null where stickers can't be made
+ */
 @Composable
 internal fun OrdersScreen(
     onClose: () -> Unit,
     onOrderAgain: (PrintOrder) -> Unit,
+    onNewSheet: (() -> Unit)? = null,
     viewModel: OrdersViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
     OrdersContent(
         state,
-        remember(viewModel, onClose, onOrderAgain) { viewModel.actions(onClose, onOrderAgain) },
+        remember(viewModel, onClose, onOrderAgain, onNewSheet) { viewModel.actions(onClose, onOrderAgain, onNewSheet) },
     )
 }
 
 internal fun OrdersViewModel.actions(
     onClose: () -> Unit,
     onOrderAgain: (PrintOrder) -> Unit,
+    onNewSheet: (() -> Unit)? = null,
 ) = OrderActions(
     onBack = { if (!back()) onClose() },
     onOpen = ::open,
@@ -110,6 +118,7 @@ internal fun OrdersViewModel.actions(
     onApplyFix = ::applyFix,
     onReceipt = ::showReceipt,
     onOrderAgain = onOrderAgain,
+    onNewSheet = onNewSheet,
 )
 
 @Composable
@@ -142,7 +151,7 @@ internal fun OrdersContent(
                         .background(MaterialTheme.colorScheme.surface)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
                 ) {
-                    OrderList(state, actions.onOpen, MaterialTheme.colorScheme.surfaceContainer, Modifier.weight(1f))
+                    OrderList(state, actions, MaterialTheme.colorScheme.surfaceContainer, Modifier.weight(1f))
                     WithOrder(state, Modifier.weight(1f)) { order ->
                         OnOrder(order) { PanelColumn({ OrderPanel(state, order, actions) }, { OrderButtons(state, order, actions) }) }
                     }
@@ -161,7 +170,7 @@ internal fun OrdersContent(
                                     ListPane(state, actions, Modifier.width(listWidth).fillMaxHeight())
                                     DetailPane(
                                         state,
-                                                    actions,
+                                        actions,
                                         RoundedCornerShape(PanelCorner),
                                         Modifier
                                             .weight(1f)
@@ -200,7 +209,7 @@ private fun PhoneOrders(
                     Modifier.weight(1f).fillMaxWidth(),
                     shape = RoundedCornerShape(topStart = PanelCorner, topEnd = PanelCorner),
                     color = MaterialTheme.colorScheme.surface,
-                ) { OrderList(state, actions.onOpen, MaterialTheme.colorScheme.surfaceContainer, isOpenMarked = false) }
+                ) { OrderList(state, actions, MaterialTheme.colorScheme.surfaceContainer, isOpenMarked = false) }
             }
         } else {
             OnOrder(order) { stage ->
@@ -223,7 +232,7 @@ private fun ListPane(
 ) {
     Column(modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Start))) {
         PrintTopBar(stringResource(Res.string.print_orders), actions.onBack)
-        OrderList(state, actions.onOpen, MaterialTheme.colorScheme.surface, Modifier.weight(1f))
+        OrderList(state, actions, MaterialTheme.colorScheme.surface, Modifier.weight(1f))
     }
 }
 
@@ -290,12 +299,33 @@ private fun WithOrder(
 @Composable
 private fun OrderList(
     state: OrdersState,
-    onOpen: (PrintOrder) -> Unit,
+    actions: OrderActions,
     rowColor: Color,
     modifier: Modifier = Modifier,
     isOpenMarked: Boolean = true,
 ) {
-    ContentSwap(state.orders, modifier.fillMaxSize(), contentKey = { it?.isEmpty() }) { orders ->
+    Column(modifier.fillMaxSize()) {
+        Presence(value = actions.onNewSheet) { startSheet ->
+            TonalAction(
+                stringResource(Res.string.print_step_sheet),
+                startSheet,
+                Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg),
+                icon = Icons.Outlined.Add,
+            )
+        }
+        Rows(state, actions.onOpen, rowColor, isOpenMarked, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun Rows(
+    state: OrdersState,
+    onOpen: (PrintOrder) -> Unit,
+    rowColor: Color,
+    isOpenMarked: Boolean,
+    modifier: Modifier,
+) {
+    ContentSwap(state.orders, modifier.fillMaxWidth(), contentKey = { it?.isEmpty() }) { orders ->
         when {
             orders == null -> { }
 

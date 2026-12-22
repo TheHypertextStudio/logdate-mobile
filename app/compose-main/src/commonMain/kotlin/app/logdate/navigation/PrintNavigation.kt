@@ -10,21 +10,49 @@ import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.feature.print.navigation.PostcardMailRoute
 import app.logdate.feature.print.navigation.PrintOrdersRoute
+import app.logdate.feature.print.navigation.StickerSheetRoute
+import app.logdate.feature.stickers.navigation.StickerMakerRoute
 import kotlinx.datetime.LocalDate
+import kotlin.uuid.Uuid
 
 /** The ways other screens reach printing. */
 internal class PrintNavigation(
-    val openOrders: () -> Unit,
-    private val mail: (PostcardMailRoute) -> Unit,
+    private val backStack: NavBackStack<NavKey>,
 ) {
+    fun openOrders() {
+        backStack.add(PrintOrdersRoute)
+    }
+
     /** Starts a postcard from a photo, taken on [day]. */
     fun mailPhoto(
         uri: String,
         day: LocalDate?,
-    ) = mail(PostcardMailRoute(uri, day))
+    ) {
+        backStack.add(PostcardMailRoute(uri, day))
+    }
 
     /** Starts a postcard whose front was already made in the canvas editor. */
-    fun mailFinished(uri: String) = mail(PostcardMailRoute(uri, isFinished = true))
+    fun mailFinished(uri: String) {
+        backStack.add(PostcardMailRoute(uri, isFinished = true))
+    }
+
+    fun startSheet() {
+        backStack.add(StickerSheetRoute())
+    }
+
+    /** Opens the sticker maker on top of a sheet, which picks up what is made there. */
+    fun makeStickerForSheet() {
+        backStack.add(StickerMakerRoute())
+    }
+
+    /**
+     * Puts the sticker that was just made on a sheet. Goes back to the sheet the maker was opened from, or
+     * starts one in its place.
+     */
+    fun printSticker(stickerId: Uuid) {
+        backStack.removeLastOrNull()
+        if (backStack.lastOrNull() !is StickerSheetRoute) backStack.add(StickerSheetRoute(stickerId.toString()))
+    }
 }
 
 /** Null while [FeatureFlag.PRINTING] is off, so no screen offers a way in. */
@@ -35,10 +63,5 @@ internal fun rememberPrintNavigation(
 ): PrintNavigation? {
     val isEnabled by remember(flags) { flags.observe(FeatureFlag.PRINTING) }
         .collectAsState(initial = FeatureFlag.PRINTING.defaultEnabled)
-    return remember(isEnabled, backStack) {
-        PrintNavigation(
-            openOrders = { backStack.add(PrintOrdersRoute) },
-            mail = { backStack.add(it) },
-        ).takeIf { isEnabled }
-    }
+    return remember(isEnabled, backStack) { PrintNavigation(backStack).takeIf { isEnabled } }
 }
