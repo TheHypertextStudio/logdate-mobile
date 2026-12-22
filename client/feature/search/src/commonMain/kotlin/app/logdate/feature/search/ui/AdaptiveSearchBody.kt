@@ -2,7 +2,6 @@
 
 package app.logdate.feature.search.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,7 +44,9 @@ import app.logdate.client.repository.search.SearchResultKey
 import app.logdate.client.repository.search.SearchResultPreview
 import app.logdate.client.repository.search.key
 import app.logdate.ui.common.ClassicListItem
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.focusableWithRing
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -487,7 +488,7 @@ private fun ActivityPreviewBody(
                                 )
                             },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            modifier = Modifier.focusableWithRing().clickable { onOpenEntry(entry) },
+                            modifier = Modifier.focusableWithRing().clickableButton { onOpenEntry(entry) },
                         )
                     }
                 }
@@ -579,7 +580,12 @@ private fun PreviewSection(
     content: @Composable () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.headingText(),
+        )
         content()
     }
 }
@@ -599,7 +605,7 @@ private fun DaySummary(
         Text(
             formatDateLocalized(date),
             style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.testTag(SEARCH_PREVIEW_TITLE_TAG),
+            modifier = Modifier.headingText().testTag(SEARCH_PREVIEW_TITLE_TAG),
         )
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
@@ -611,7 +617,7 @@ private fun DaySummary(
                     headlineContent = { Text(state.contentText) },
                     supportingContent = { Text(stringResource(state.typeLabelKey)) },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    modifier = Modifier.focusableWithRing().clickable { onOpenResult(result) },
+                    modifier = Modifier.focusableWithRing().clickableButton { onOpenResult(result) },
                 )
             }
         }

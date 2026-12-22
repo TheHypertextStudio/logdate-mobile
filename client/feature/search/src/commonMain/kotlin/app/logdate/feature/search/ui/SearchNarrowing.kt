@@ -35,7 +35,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.search.SearchContentType
@@ -273,7 +275,11 @@ private fun YearColumn(
         shape = MaterialTheme.shapes.small,
         color = if (year.selected) scheme.secondaryContainer else Color.Transparent,
         contentColor = if (year.selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
-        modifier = modifier.focusableWithRing().semantics { contentDescription = description },
+        modifier =
+            modifier.focusableWithRing().semantics {
+                role = Role.Checkbox
+                contentDescription = description
+            },
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

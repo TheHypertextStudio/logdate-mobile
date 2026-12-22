@@ -4,7 +4,6 @@
 package app.logdate.feature.search.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,6 +23,7 @@ import app.logdate.client.repository.search.SearchContentType
 import app.logdate.client.repository.search.SearchResult
 import app.logdate.client.repository.search.SearchResultDetail
 import app.logdate.ui.common.ClassicListItem
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.focusableWithRing
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.search.UniversalSearchResultUiState
@@ -33,8 +33,10 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import logdate.client.feature.search.generated.resources.Res
 import logdate.client.feature.search.generated.resources.search_entry_count
+import logdate.client.ui.generated.resources.search_result_show_actions
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import logdate.client.ui.generated.resources.Res as UiRes
 
 /**
  * One search result as a list row: a journal's spine-shaped cover, a person's monogram, or a round
@@ -93,7 +95,11 @@ internal fun SearchResultListItem(
                 .padding(
                     vertical = Spacing.xs,
                 ).focusableWithRing()
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+                .clickableButton(
+                    onLongClickLabel = stringResource(UiRes.string.search_result_show_actions),
+                    onLongClick = onLongClick,
+                    onClick = onClick,
+                ),
     )
 }
 
