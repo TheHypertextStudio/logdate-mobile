@@ -128,7 +128,7 @@ class NoteEntryMediaMapperTest : NoteEntryMapperFixture() {
             assertFalse("media" in block, "$note")
             assertEquals(emptyList(), mapper.blobCidsOf(note))
             val readBack = mapper.fromRecord(mapper.rkeyOf(note), record)
-            assertEquals(note.withMediaRef(missing).withoutTranscript(), readBack)
+            assertEquals(note.withMediaRef(missing).withoutTranscript().withoutDescription(), readBack)
         }
     }
 
@@ -174,7 +174,7 @@ class NoteEntryMediaMapperTest : NoteEntryMapperFixture() {
     fun `a media file's text alternative and aspect ratio are written back as they arrived`() {
         val note = fullNotes[1] as JournalNote.Image
         val alt = "A lake at dawn, 100% still & quiet 🌅"
-        val withAlt = note.copy(mediaRef = uploadedRef(imageId, "aa", "image/jpeg", alt = alt))
+        val withAlt = note.copy(altText = alt)
         val sent =
             mapper.toRecord(withAlt).withBlock { block ->
                 val media = block.getValue("media").jsonObject
@@ -205,6 +205,18 @@ class NoteEntryMediaMapperTest : NoteEntryMapperFixture() {
     }
 
     @Test
+    fun `a description kept in an older media reference is still sent until the person writes one`() {
+        val older =
+            (fullNotes[1] as JournalNote.Image).copy(
+                altText = "",
+                mediaRef = uploadedRef(imageId, "aa", "image/jpeg", alt = "A lake at dawn"),
+            )
+
+        assertEquals("A lake at dawn", (roundTrip(older) as JournalNote.Image).altText)
+        assertEquals("Our dog", (roundTrip(older.copy(altText = "Our dog")) as JournalNote.Image).altText)
+    }
+
+    @Test
     fun `a video's length survives being read and written again`() {
         val video = fullNotes[2] as JournalNote.Video
         val received = mapper.fromRecord(mapper.rkeyOf(video), mapper.toRecord(video)) as JournalNote.Video
@@ -212,4 +224,12 @@ class NoteEntryMediaMapperTest : NoteEntryMapperFixture() {
         assertEquals(61_250L, received.durationMs)
         assertEquals(mapper.toRecord(video), mapper.toRecord(received))
     }
+
+    /** A description belongs to the file in a record, so it goes with a file no device has. */
+    private fun JournalNote.withoutDescription(): JournalNote =
+        when (this) {
+            is JournalNote.Image -> copy(altText = "")
+            is JournalNote.Video -> copy(altText = "")
+            else -> this
+        }
 }

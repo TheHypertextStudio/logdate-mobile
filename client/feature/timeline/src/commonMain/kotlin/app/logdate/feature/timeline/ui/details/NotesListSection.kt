@@ -30,6 +30,7 @@ import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.formatting.dateAndClockTime
 import app.logdate.ui.common.headingText
 import app.logdate.ui.common.noteDragSource
+import app.logdate.ui.media.mediaDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -47,7 +48,6 @@ import app.logdate.ui.timeline.JournalBadgeRow
 import app.logdate.ui.timeline.NoteUiState
 import app.logdate.ui.timeline.TextNoteUiState
 import app.logdate.ui.timeline.VideoNoteUiState
-import app.logdate.util.toReadableDateShort
 import logdate.client.feature.timeline.generated.resources.*
 import logdate.client.feature.timeline.generated.resources.Res
 import org.jetbrains.compose.resources.stringResource
@@ -171,9 +171,7 @@ private fun ImageNoteSnippet(uiState: ImageNoteUiState) {
                 mediaRef = uiState.uri,
                 kind = NoteMediaKind.Photo,
                 maxHeight = TimelineMediaMaxHeight,
-                contentDescription =
-                    uiState.caption.takeIf { framed && it.isNotBlank() }
-                        ?: stringResource(Res.string.cd_photo_from_date, uiState.timestamp.toReadableDateShort()),
+                contentDescription = mediaDescription(isVideo = false, altText = uiState.altText, capturedAt = uiState.timestamp),
                 contentScale = if (framed) ContentScale.Fit else ContentScale.Crop,
             )
         }
@@ -200,7 +198,7 @@ private fun VideoNoteSnippet(uiState: VideoNoteUiState) {
                 mediaRef = uiState.thumbnailUri ?: uiState.uri,
                 kind = NoteMediaKind.Video,
                 maxHeight = TimelineMediaMaxHeight,
-                contentDescription = stringResource(Res.string.video_recording),
+                contentDescription = mediaDescription(isVideo = true, altText = uiState.altText, capturedAt = uiState.timestamp),
                 initialRatio = AspectRatios.WIDESCREEN,
             )
         }

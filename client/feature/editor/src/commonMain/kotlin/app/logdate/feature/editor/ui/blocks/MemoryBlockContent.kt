@@ -41,6 +41,7 @@ import app.logdate.feature.editor.ui.editor.mediaPresentation
 import app.logdate.feature.editor.ui.handwriting.HandwritingCanvas
 import app.logdate.feature.editor.ui.image.ImageBlockPreview
 import app.logdate.feature.editor.ui.image.ImagePickerContent
+import app.logdate.feature.editor.ui.image.describedAs
 import app.logdate.feature.editor.ui.layout.clipEntryContentToSafeWindow
 import app.logdate.feature.editor.ui.state.EditorBlockPresentation
 import app.logdate.feature.editor.ui.text.TextBlockContent
@@ -226,7 +227,13 @@ private fun MemoryCamera(
             val inset by animateDpAsState(if (framed) 12.dp else 0.dp, label = "cameraFrameInset")
             Box(Modifier.fillMaxWidth()) {
                 ImageBlockPreview(
-                    ImageBlockUiState(id = capture.id, uri = capture.uri, caption = capture.caption, presentation = capture.presentation),
+                    ImageBlockUiState(
+                        id = capture.id,
+                        uri = capture.uri,
+                        caption = capture.caption,
+                        altText = capture.altText,
+                        presentation = capture.presentation,
+                    ),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = inset),
                     wrapToImage = true,
                     onAspectRatioLoaded = { onPhotoAspectRatioLoaded(capture.id, it) },
@@ -310,7 +317,7 @@ internal fun MemoryCaptionField(
         decorationBox = { input ->
             Box {
                 Presence(visible = block.caption.isEmpty(), axis = PresenceAxis.None) {
-                    Text(stringResource(Res.string.add_a_caption), color = color.copy(alpha = 0.6f))
+                    Text(stringResource(Res.string.add_a_caption), color = color.copy(alpha = 0.8f))
                 }
                 input()
             }
@@ -336,7 +343,7 @@ private fun MemoryVideo(
     val inset by animateDpAsState(if (framed) 12.dp else 0.dp, label = "videoFrameInset")
     Box(Modifier.fillMaxWidth().padding(horizontal = inset), contentAlignment = Alignment.Center) {
         Box {
-            VideoPlayerContent(uri, Modifier.heightIn(max = EntryVideoMaxHeight))
+            VideoPlayerContent(uri, Modifier.heightIn(max = EntryVideoMaxHeight).describedAs(block.altText))
             Box(Modifier.matchParentSize()) {
                 Presence(
                     visible = !framed && (block.caption.isNotBlank() || isSelected || editRequest > 0),

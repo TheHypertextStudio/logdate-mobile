@@ -252,10 +252,10 @@ internal fun TimelineDayHeaderBar(
     }
 }
 
-/** What a screen reader says for [media]: its kind, the person's caption, and when it was taken. */
+/** What a screen reader says for [media]: its kind, the person's words for it, and when it was taken. */
 @Composable
 private fun timelineMediaDescription(media: TimelineMediaItemUiState): String =
-    mediaDescription(isVideo = media.isVideo, words = media.caption, capturedAt = media.capturedAt)
+    mediaDescription(isVideo = media.isVideo, altText = media.altText, caption = media.caption, capturedAt = media.capturedAt)
 
 @Composable
 fun TimelineMediaTile(

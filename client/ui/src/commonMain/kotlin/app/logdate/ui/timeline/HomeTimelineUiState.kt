@@ -80,6 +80,8 @@ data class TimelineMediaItemUiState(
     val isVideo: Boolean = false,
     /** The person's own words about the media, read aloud by screen readers. */
     val caption: String = "",
+    /** What the picture shows, for people who can't see it. Read aloud, never drawn. */
+    val altText: String = "",
     val capturedAt: Instant? = null,
 )
 
@@ -157,10 +159,12 @@ data class MomentMediaUiState(
     val noteId: Uuid? = null,
     /** The person's own words about the media, read aloud by screen readers. */
     val caption: String = "",
+    /** What the picture shows, for people who can't see it. Read aloud, never drawn. */
+    val altText: String = "",
     val capturedAt: Instant? = null,
 ) {
     fun toMediaItem(): TimelineMediaItemUiState =
-        TimelineMediaItemUiState(uri = uri, isVideo = isVideo, caption = caption, capturedAt = capturedAt)
+        TimelineMediaItemUiState(uri = uri, isVideo = isVideo, caption = caption, altText = altText, capturedAt = capturedAt)
 }
 
 data class MomentAudioUiState(
@@ -239,6 +243,8 @@ data class ImageNoteUiState(
     val uri: String,
     val timestamp: Instant,
     val caption: String = "",
+    /** What the picture shows, for people who can't see it. Read aloud, never drawn. */
+    val altText: String = "",
     val presentation: PhotoPresentation = PhotoPresentation.EdgeToEdge,
     override val journals: List<JournalBadgeUiState> = emptyList(),
     override val capturedOnWatch: Boolean = false,
@@ -262,6 +268,8 @@ data class VideoNoteUiState(
     val thumbnailUri: String? = null,
     val duration: Long = 0, // Duration in milliseconds
     val caption: String = "",
+    /** What the picture shows, for people who can't see it. Read aloud, never drawn. */
+    val altText: String = "",
     val presentation: PhotoPresentation = PhotoPresentation.EdgeToEdge,
     override val journals: List<JournalBadgeUiState> = emptyList(),
     override val capturedOnWatch: Boolean = false,

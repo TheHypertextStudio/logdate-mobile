@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.logdate.ui.common.parseMarkdownDocument
+import app.logdate.ui.media.spokenMediaWords
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -60,12 +61,15 @@ private val InstantPrintMetaInk = Color(0xFF6B505E)
  * Captioned photos render as instant-print frames on `#F9F1E5` paper with `3.dp` outer corners,
  * a square-cut (`0.dp`) inner photo, and a generous bottom chin carrying the `18.sp` caption.
  * Uncaptioned photos render unframed and bare inside `24.dp` outer corners.
+ *
+ * @param altText What the picture shows, read aloud before the caption and never drawn
  */
 @Composable
 fun ImageNotePanel(
     imageUri: String,
     caption: String?,
     dateFormatted: String,
+    altText: String = "",
     isVideoFrame: Boolean = false,
     modifier: Modifier = Modifier,
     memoryId: String = "image-memory",
@@ -134,13 +138,15 @@ fun ImageNotePanel(
                             .fillMaxWidth()
                             .padding(start = frameInsetDp, end = frameInsetDp, top = frameInsetDp),
                     ) {
+                        val pictureFrom =
+                            stringResource(
+                                if (isVideoFrame) Res.string.cd_rewind_video_frame else Res.string.cd_rewind_journal_photo,
+                                dateFormatted,
+                            )
                         val description =
-                            if (isVideoFrame) {
-                                stringResource(Res.string.cd_rewind_video_frame, dateFormatted)
-                            } else {
-                                caption?.takeIf { it.isNotBlank() }
-                                    ?: stringResource(Res.string.cd_rewind_journal_photo, dateFormatted)
-                            }
+                            listOf(pictureFrom, spokenMediaWords(altText, caption.orEmpty()))
+                                .filter { it.isNotEmpty() }
+                                .joinToString(", ")
                         val imageModifier =
                             with(density) {
                                 Modifier

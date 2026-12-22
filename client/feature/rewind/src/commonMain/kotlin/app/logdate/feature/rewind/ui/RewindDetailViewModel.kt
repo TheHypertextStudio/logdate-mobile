@@ -523,6 +523,7 @@ class RewindDetailViewModel(
                             timestamp = content.timestamp,
                             imageUri = content.uri,
                             caption = content.caption,
+                            altText = content.altText,
                             dateFormatted = formatTimestamp(content.timestamp),
                         )
                     }

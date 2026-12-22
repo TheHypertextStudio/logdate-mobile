@@ -11,6 +11,7 @@ internal fun RewindContent.Video.toVideoFramePanel(dateFormatted: UiText): Image
         timestamp = timestamp,
         imageUri = uri,
         caption = caption,
+        altText = altText,
         dateFormatted = dateFormatted,
         isVideoFrame = true,
     )

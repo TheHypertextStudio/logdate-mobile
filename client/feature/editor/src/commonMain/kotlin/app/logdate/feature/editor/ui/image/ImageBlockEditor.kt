@@ -23,6 +23,7 @@ import app.logdate.feature.editor.ui.editor.ImageBlockUiState
 import app.logdate.shared.model.PhotoPresentation
 import app.logdate.ui.common.MarkdownText
 import app.logdate.ui.common.parseMarkdownDocument
+import app.logdate.ui.media.spokenMediaWords
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.StaticBranch
@@ -81,6 +82,9 @@ fun ImageBlockEditor(
                             MediaActionsMenu(
                                 presentation = image.presentation,
                                 onPresentationChange = { onBlockUpdated(image.copy(presentation = it)) },
+                                isVideo = false,
+                                altText = image.altText,
+                                onAltTextChange = { onBlockUpdated(image.copy(altText = it)) },
                                 deleteLabel = stringResource(Res.string.delete_image),
                                 onDeleteRequested = onDeleteRequested,
                                 modifier = Modifier.align(Alignment.TopEnd),
@@ -152,8 +156,8 @@ internal fun ImageBlockPreview(
     var loadedRatio by remember(block.uri) { mutableFloatStateOf(0f) }
     val fallbackDescription = stringResource(UiRes.string.note_block_photo)
     val description =
-        remember(block.caption, fallbackDescription) {
-            parseMarkdownDocument(block.caption).plainText.ifBlank { fallbackDescription }
+        remember(block.altText, block.caption, fallbackDescription) {
+            spokenMediaWords(block.altText, parseMarkdownDocument(block.caption).plainText).ifBlank { fallbackDescription }
         }
     val intrinsic = painter?.intrinsicSize
     val ratio = if (intrinsic != null) intrinsic.width / intrinsic.height else loadedRatio

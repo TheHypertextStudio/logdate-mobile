@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import app.logdate.shared.model.PhotoPresentation
+import app.logdate.ui.media.mediaDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -36,7 +37,7 @@ internal fun JournalPhotoContent(entry: EntryDisplayData.ImageEntry) {
         mediaRef = entry.mediaRef,
         kind = NoteMediaKind.Photo,
         caption = entry.caption,
-        contentDescription = entry.caption,
+        contentDescription = mediaDescription(isVideo = false, altText = entry.altText, capturedAt = entry.timestamp),
         presentation = entry.presentation,
         edgeToEdgeRatio = 4f / 3f,
     )

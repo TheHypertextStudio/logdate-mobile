@@ -26,6 +26,7 @@ import app.logdate.feature.editor.ui.common.OverlayCaptionField
 import app.logdate.feature.editor.ui.editor.VideoBlockUiState
 import app.logdate.feature.editor.ui.formatMediaDuration
 import app.logdate.feature.editor.ui.image.MediaActionsMenu
+import app.logdate.feature.editor.ui.image.describedAs
 import app.logdate.shared.model.PhotoPresentation
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -172,11 +173,14 @@ private fun VideoPlayerArea(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier) {
-        VideoPlayerContent(uri = block.uri ?: "")
+        VideoPlayerContent(uri = block.uri ?: "", modifier = Modifier.describedAs(block.altText))
 
         MediaActionsMenu(
             presentation = block.presentation,
             onPresentationChange = { onBlockUpdated(block.copy(presentation = it)) },
+            isVideo = true,
+            altText = block.altText,
+            onAltTextChange = { onBlockUpdated(block.copy(altText = it)) },
             deleteLabel = stringResource(Res.string.delete_video),
             onDeleteRequested = onDeleteRequested,
             modifier = Modifier.align(Alignment.TopEnd),

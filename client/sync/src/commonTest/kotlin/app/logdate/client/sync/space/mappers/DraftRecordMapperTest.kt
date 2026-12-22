@@ -56,6 +56,7 @@ class DraftRecordMapperTest {
                 locationLng = -179.999999,
                 uri = uploadedFile(imageId, 'a', "image/jpeg"),
                 caption = "The view from the *top*",
+                altText = "Two people on a pier",
                 presentation = PhotoPresentation.Framed,
             ),
             SerializableVideoBlock(
@@ -67,6 +68,7 @@ class DraftRecordMapperTest {
                 uri = uploadedFile(videoId, 'b', "video/mp4", size = null),
                 thumbnailUri = uploadedFile(videoId, 'c', "image/jpeg"),
                 caption = "Waves",
+                altText = "Two people on a pier",
             ),
             SerializableAudioBlock(
                 audioId,

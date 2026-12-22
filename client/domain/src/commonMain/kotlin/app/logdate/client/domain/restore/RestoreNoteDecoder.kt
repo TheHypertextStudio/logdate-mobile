@@ -38,6 +38,7 @@ internal fun ExportNote.toJournalNote(
                     mediaRef = resolvedMediaRef ?: return null,
                     caption = caption.orEmpty(),
                     presentation = PhotoPresentation.entries.firstOrNull { it.name == photoPresentation } ?: PhotoPresentation.EdgeToEdge,
+                    altText = altText.orEmpty(),
                     timeZoneId = timeZone,
                     syncVersion = syncVersion,
                     location = location,
@@ -45,18 +46,7 @@ internal fun ExportNote.toJournalNote(
             }
 
             "video" -> {
-                JournalNote.Video(
-                    uid = id,
-                    creationTimestamp = createdAt,
-                    lastUpdated = updatedAt,
-                    mediaRef = resolvedMediaRef ?: return null,
-                    caption = caption.orEmpty(),
-                    presentation = PhotoPresentation.entries.firstOrNull { it.name == photoPresentation } ?: PhotoPresentation.EdgeToEdge,
-                    timeZoneId = timeZone,
-                    syncVersion = syncVersion,
-                    location = location,
-                    durationMs = durationMs,
-                )
+                toVideoNote(id, resolvedMediaRef ?: return null, location)
             }
 
             "audio" -> {
@@ -94,6 +84,25 @@ private fun ExportNote.toTextNote(
         timeZoneId = timeZone,
         syncVersion = syncVersion,
         location = location,
+    )
+
+private fun ExportNote.toVideoNote(
+    id: Uuid,
+    mediaRef: String,
+    location: NoteLocation?,
+): JournalNote.Video =
+    JournalNote.Video(
+        uid = id,
+        creationTimestamp = createdAt,
+        lastUpdated = updatedAt,
+        mediaRef = mediaRef,
+        caption = caption.orEmpty(),
+        presentation = PhotoPresentation.entries.firstOrNull { it.name == photoPresentation } ?: PhotoPresentation.EdgeToEdge,
+        altText = altText.orEmpty(),
+        timeZoneId = timeZone,
+        syncVersion = syncVersion,
+        location = location,
+        durationMs = durationMs,
     )
 
 private fun ExportNote.toHandwritingNote(

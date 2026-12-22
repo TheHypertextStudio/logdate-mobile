@@ -17,7 +17,13 @@ class RewindSceneMemoryTest {
         val memories =
             listOf(
                 RewindContent.TextNote(time, Uuid.random(), "What I actually wrote."),
-                RewindContent.Image(time, Uuid.random(), "file://journal/photo.jpg", "The photograph's own caption."),
+                RewindContent.Image(
+                    time,
+                    Uuid.random(),
+                    "file://journal/photo.jpg",
+                    caption = "The photograph's own caption",
+                    altText = "Two people on a pier",
+                ),
                 RewindContent.AudioNote(
                     time,
                     Uuid.random(),
@@ -27,7 +33,7 @@ class RewindSceneMemoryTest {
                 ),
             ).toSceneMemories()
         assertEquals(3, memories.size)
-        assertEquals("The photograph's own caption.", assertIs<RewindSceneMemory.Visual>(memories[0]).caption)
+        assertEquals("Two people on a pier. The photograph's own caption", assertIs<RewindSceneMemory.Visual>(memories[0]).words)
         assertEquals("What I actually wrote.", assertIs<RewindSceneMemory.Writing>(memories[1]).text)
         val voice = assertIs<RewindSceneMemory.Recording>(memories[2])
         assertEquals(42000L, voice.durationMs)

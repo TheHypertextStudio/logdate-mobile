@@ -176,6 +176,7 @@ class MediaDetailViewModel(
                 isVideo = media.isVideo,
                 isAudio = media.isAudio,
                 caption = media.caption(),
+                altText = media.altText(),
                 capturedAt = media.timestamp,
             )
         }

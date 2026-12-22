@@ -159,6 +159,9 @@ internal fun LogDateEntry.toRepoJson(): JsonObject =
         if (photoPresentation != null) {
             put("photoPresentation", photoPresentation)
         }
+        if (altText != null) {
+            put("altText", altText)
+        }
         if (caption != null) {
             put("caption", caption)
         }
@@ -193,6 +196,9 @@ internal fun LogDateEntry.toEntryRepoJson(): JsonObject =
         if (photoPresentation != null) {
             put("photoPresentation", photoPresentation)
         }
+        if (altText != null) {
+            put("altText", altText)
+        }
         if (caption != null) {
             put("caption", caption)
         }
@@ -226,6 +232,7 @@ internal fun JsonObject.toLogDateEntry(
         deviceId = deviceIdOrDefault(),
         caption = nullableStringValue("caption"),
         photoPresentation = nullableStringValue("photoPresentation"),
+        altText = nullableStringValue("altText"),
         location = nullableStringValue("location"),
         transcript = nullableStringValue("transcript"),
         capturedOn = nullableStringValue("capturedOn"),

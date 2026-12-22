@@ -1,6 +1,7 @@
 package app.logdate.client.sync
 
 import app.logdate.client.media.InMemoryMediaManager
+import app.logdate.client.media.MediaPayload
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.sync.cloud.ContentChange
 import app.logdate.client.sync.cloud.ContentChangesResponse
@@ -308,6 +309,88 @@ class ContentDownloadReconciliationTest {
             repeat(5) { syncManager.downloadRemoteChanges() }
             assertEquals(null, syncMetadataService.getLastSyncTime(EntityType.NOTE))
         }
+
+    @Test
+    fun `a server that does not know about descriptions cannot erase one`() =
+        runTest {
+            assertEquals("Two people on a pier", describedPhotoAfterDownload(remoteAltText = null))
+        }
+
+    @Test
+    fun `a description cleared on another device is cleared here`() =
+        runTest {
+            assertEquals("", describedPhotoAfterDownload(remoteAltText = ""))
+        }
+
+    private suspend fun describedPhotoAfterDownload(remoteAltText: String?): String? {
+        val api = fakeCloudApiClient()
+        val notes = FakeJournalNotesRepository()
+        val media = InMemoryMediaManager()
+        val photo =
+            JournalNote.Image(
+                uid = Uuid.random(),
+                creationTimestamp = Clock.System.now() - 60.seconds,
+                lastUpdated = Clock.System.now() - 60.seconds,
+                mediaRef = media.saveMedia(MediaPayload("pier.jpg", "image/jpeg", 1, byteArrayOf(1))),
+                altText = "Two people on a pier",
+                syncVersion = 1,
+            )
+        notes.create(photo)
+        api.getContentChangesResponse =
+            Result.success(
+                ContentChangesResponse(
+                    changes =
+                        listOf(
+                            ContentChange(
+                                id = photo.uid.toString(),
+                                type = "IMAGE",
+                                mediaUri = photo.mediaRef,
+                                createdAt = photo.creationTimestamp.toEpochMilliseconds(),
+                                lastUpdated = Clock.System.now().toEpochMilliseconds(),
+                                serverVersion = 2,
+                                caption = "New caption",
+                                altText = remoteAltText,
+                            ),
+                        ),
+                    deletions = emptyList(),
+                    lastTimestamp = Clock.System.now().toEpochMilliseconds(),
+                ),
+            )
+        val syncManager =
+            DefaultSyncManager(
+                lastErrorStore = InMemoryLastSyncErrorStore(),
+                firstSyncEnqueueStore = InMemoryFirstSyncEnqueueStore(),
+                identityRecoveryNeededStore = InMemoryIdentityRecoveryNeededStore(),
+                unreadableCloudRecordStore = InMemoryUnreadableCloudRecordStore(),
+                syncRouteStore = InMemorySyncRouteStore(),
+                cloudContentDataSource = DefaultCloudContentDataSource(api),
+                cloudJournalDataSource = DefaultCloudJournalDataSource(api),
+                cloudAssociationDataSource = DefaultCloudAssociationDataSource(api),
+                cloudMediaDataSource = DefaultCloudMediaDataSource(api),
+                cloudDraftDataSource = DefaultCloudDraftDataSource(api),
+                cloudAccountRepository = fakeAccountRepository(),
+                sessionStorage = fakeSessionStorage(),
+                mediaManager = media,
+                mediaSyncRefStore = InMemoryMediaSyncRefStore(),
+                journalRepository = FakeJournalRepository(),
+                journalNotesRepository = notes,
+                journalContentRepository = FakeJournalContentRepository(),
+                journalConflictResolver = lastWriteWinsResolver(),
+                noteConflictResolver = lastWriteWinsResolver(),
+                conflictStore = InMemorySyncConflictStore(),
+                deadLetterStore = InMemorySyncDeadLetterStore(),
+                retryScheduleStore = InMemorySyncRetryScheduleStore(),
+                syncMetadataService = fakeSyncMetadataService(),
+                transactionManager = testSyncTransactionManager(),
+                dataUsagePolicy = fakeDataUsagePolicy(),
+            )
+
+        syncManager.downloadRemoteChanges()
+
+        val downloaded = notes.getNoteById(photo.uid) as? JournalNote.Image
+        assertEquals("New caption", downloaded?.caption)
+        return downloaded?.altText
+    }
 
     private fun preservingStore(
         storage: InMemoryKeyValueStorage,

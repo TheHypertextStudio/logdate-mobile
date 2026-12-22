@@ -150,6 +150,7 @@ data class TextNoteRewindPanelUiState(
  * @property timestamp When the image was created
  * @property imageUri URI to the image resource
  * @property caption Caption text for the image, empty when absent
+ * @property altText What the picture shows, read aloud and never drawn
  * @property dateFormatted Formatted date string showing when the image was captured
  */
 data class ImageRewindPanelUiState(
@@ -159,6 +160,7 @@ data class ImageRewindPanelUiState(
     val caption: String = "",
     val dateFormatted: UiText,
     val isVideoFrame: Boolean = false,
+    val altText: String = "",
 ) : InspectableRewindPanel {
     override val chapterTitle: String
         get() = caption

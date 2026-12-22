@@ -52,6 +52,7 @@ fun JournalNote.toDomainBlock(): EntryBlockUiState =
                 uri = mediaRef,
                 caption = caption,
                 presentation = presentation,
+                altText = altText,
                 timeZoneId = timeZoneId,
                 noteLocation = location,
             )
@@ -67,6 +68,7 @@ fun JournalNote.toDomainBlock(): EntryBlockUiState =
                 timeZoneId = timeZoneId,
                 noteLocation = location,
                 presentation = presentation,
+                altText = altText,
             )
         }
 
@@ -125,6 +127,7 @@ fun EntryBlockUiState.toJournalNote(): JournalNote? {
                 mediaRef = uri ?: return null,
                 caption = caption,
                 presentation = presentation,
+                altText = altText,
                 timeZoneId = timeZoneId,
                 location = noteLocation,
             )
@@ -142,6 +145,7 @@ fun EntryBlockUiState.toJournalNote(): JournalNote? {
                         mediaRef = mediaRef,
                         caption = caption,
                         presentation = presentation,
+                        altText = altText,
                         timeZoneId = timeZoneId,
                         location = noteLocation,
                     )
@@ -155,6 +159,7 @@ fun EntryBlockUiState.toJournalNote(): JournalNote? {
                         mediaRef = mediaRef,
                         caption = caption,
                         presentation = presentation,
+                        altText = altText,
                         timeZoneId = timeZoneId,
                         location = noteLocation,
                     )
@@ -171,6 +176,7 @@ fun EntryBlockUiState.toJournalNote(): JournalNote? {
                 mediaRef = uri ?: return null,
                 caption = caption,
                 presentation = presentation,
+                altText = altText,
                 timeZoneId = timeZoneId,
                 location = noteLocation,
             )

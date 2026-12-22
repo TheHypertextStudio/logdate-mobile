@@ -285,6 +285,7 @@ class NativeArchive3SnapshotWriterTest {
                                                 timestamp = timestamp,
                                                 uri = reference,
                                                 caption = "A photo",
+                                                altText = "Two people on a pier",
                                                 presentation = PhotoPresentation.Framed,
                                             ),
                                         ),
@@ -325,7 +326,9 @@ class NativeArchive3SnapshotWriterTest {
                         .single()
                         .jsonObject
                 assertEquals("Framed", block.getValue("photoPresentation").jsonPrimitive.content)
-                assertEquals("A photo", block.getValue("caption").jsonPrimitive.content)
+                // Archive 3 has no field for a description, so it travels with the caption.
+                assertEquals("A photo\n\nTwo people on a pier", block.getValue("caption").jsonPrimitive.content)
+                assertFalse("altText" in block)
                 val mediaPath =
                     block
                         .getValue("media")

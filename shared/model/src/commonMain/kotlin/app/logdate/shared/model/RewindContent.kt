@@ -55,6 +55,8 @@ sealed class RewindContent {
         val uri: String,
         val caption: String = "",
         override val significanceScore: Float = 0f,
+        /** What it shows, in the person's own words, for people who can't see it. */
+        val altText: String = "",
     ) : RewindContent()
 
     /**
@@ -67,6 +69,8 @@ sealed class RewindContent {
         val caption: String = "",
         val duration: Duration,
         override val significanceScore: Float = 0f,
+        /** What it shows, in the person's own words, for people who can't see it. */
+        val altText: String = "",
     ) : RewindContent()
 
     /**
@@ -258,6 +262,8 @@ data class MediaGroupItem(
     val title: String = "",
     val quote: String = "",
     val originalBody: String = "",
+    /** What it shows, in the person's own words, for people who can't see it. */
+    val altText: String = "",
 )
 
 /**

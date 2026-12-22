@@ -127,6 +127,7 @@ internal fun synthesizeMoment(
                     isVideo = visual.isVideo,
                     noteId = visual.noteId,
                     caption = visual.caption,
+                    altText = visual.altText,
                     capturedAt = visual.timestamp,
                 )
             },
@@ -173,6 +174,7 @@ private data class VisualNoteUiState(
     val timestamp: Instant,
     val isVideo: Boolean,
     val caption: String,
+    val altText: String,
 )
 
 private val ImageNoteUiState.asVisual: VisualNoteUiState
@@ -183,6 +185,7 @@ private val ImageNoteUiState.asVisual: VisualNoteUiState
             timestamp = timestamp,
             isVideo = false,
             caption = caption,
+            altText = altText,
         )
 
 private val VideoNoteUiState.asVisual: VisualNoteUiState
@@ -193,6 +196,7 @@ private val VideoNoteUiState.asVisual: VisualNoteUiState
             timestamp = timestamp,
             isVideo = true,
             caption = caption,
+            altText = altText,
         )
 
 private fun List<NoteUiState>.visualNotes(): List<VisualNoteUiState> =

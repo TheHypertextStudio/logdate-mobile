@@ -48,6 +48,7 @@ data class ExportNote(
     val content: String? = null, // Text content for text notes
     val caption: String? = null, // Caption for media notes
     val photoPresentation: String? = null,
+    val altText: String? = null, // What a photo or video shows, for people who can't see it
     val capturedOn: String? = null,
     val capturedDuring: String? = null,
     val mediaPath: String? = null, // Path to media file

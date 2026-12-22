@@ -1,5 +1,7 @@
 package app.logdate.client.domain.restore.archive3
 
+import app.logdate.client.domain.export.archive.ArchiveDraft
+import app.logdate.client.domain.export.archive.ArchiveNote
 import app.logdate.client.domain.export.archive.ArchivePath
 import app.logdate.client.domain.export.archive.ArchivePathAllocator
 import app.logdate.client.domain.export.archive.ArchiveSnapshot
@@ -170,7 +172,7 @@ object NativeArchive3SnapshotWriter {
                     )
                 },
             notes = archiveNotes(input, media, ink),
-            drafts = JsonArray(input.drafts.map { json.encodeToJsonElement(it.toArchiveDraft(media)) }),
+            drafts = JsonArray(input.drafts.map { json.encodeToJsonElement(it.toArchiveDraft(media).withDescriptionsInCaptions()) }),
             media =
                 resolution.files.map { file ->
                     val original = sources.getValue(file.reference)
@@ -210,7 +212,7 @@ object NativeArchive3SnapshotWriter {
     ): JsonArray =
         JsonArray(
             input.notes.map { note ->
-                val archive = note.toArchiveNote(input.journalIdsByNote[note.uid].orEmpty(), media)
+                val archive = note.toArchiveNote(input.journalIdsByNote[note.uid].orEmpty(), media).withDescriptionInCaption()
                 val payload = json.encodeToJsonElement(archive) as JsonObject
                 JsonObject(
                     buildMap {
@@ -272,4 +274,22 @@ object NativeArchive3SnapshotWriter {
                     },
             )
         }
+}
+
+/**
+ * Archive 3 is shared byte for byte with the Apple app and has no field for what a photo or video shows,
+ * so the description moves with the caption: it becomes the caption when there is none, and its last
+ * paragraph otherwise. The person's words arrive either way.
+ */
+private fun ArchiveNote.withDescriptionInCaption(): ArchiveNote = copy(caption = captionWithDescription(caption, altText), altText = null)
+
+private fun ArchiveDraft.withDescriptionsInCaptions(): ArchiveDraft =
+    copy(blocks = blocks.map { it.copy(caption = captionWithDescription(it.caption, it.altText), altText = null) })
+
+private fun captionWithDescription(
+    caption: String?,
+    altText: String?,
+): String? {
+    if (altText.isNullOrBlank() || altText.trim() == caption?.trim()) return caption
+    return if (caption.isNullOrBlank()) altText else "$caption\n\n$altText"
 }

@@ -44,6 +44,9 @@ data class ImageNoteEntity(
     override val timeZoneId: String? = null,
     @ColumnInfo(defaultValue = "'EdgeToEdge'")
     val presentation: String = "EdgeToEdge",
+    /** What the picture shows, for people who can't see it. */
+    @ColumnInfo(name = "alt_text", defaultValue = "''")
+    val altText: String = "",
     @ColumnInfo(name = "captured_on")
     override val capturedOn: String? = null,
     @ColumnInfo(name = "captured_during")

@@ -157,6 +157,7 @@ private fun V2RestoreBundle.decodeAndMapNotes(): Pair<List<ExportNote>, List<Exp
                 unreadableHandwriting = note.unreadableHandwriting,
                 caption = note.caption,
                 photoPresentation = note.photoPresentation,
+                altText = note.altText,
                 mediaPath =
                     note.media?.toRestoreReference(note.id) ?: unavailableArchiveReference(note.id).takeUnless {
                         note.type == ArchiveNoteType.TEXT || note.type == ArchiveNoteType.HANDWRITING
@@ -273,6 +274,23 @@ private fun ArchiveDraftBlock.toHandwritingBlock(id: Uuid) =
         requireNotNull(handwriting),
     )
 
+private fun ArchiveDraftBlock.toVideoBlock(
+    id: Uuid,
+    mediaPath: String?,
+    draftId: String,
+) = SerializableVideoBlock(
+    id,
+    timestamp,
+    location?.latitude,
+    location?.longitude,
+    location?.altitudeMeters,
+    mediaPath,
+    thumbnailUri = thumbnail?.toRestoreReference(draftId, this.id, RecoveryMediaRole.THUMBNAIL),
+    caption = caption.orEmpty(),
+    presentation = PhotoPresentation.entries.firstOrNull { it.name == photoPresentation } ?: PhotoPresentation.EdgeToEdge,
+    altText = altText.orEmpty(),
+)
+
 private fun toSerializableBlock(
     block: ArchiveDraftBlock,
     draftId: String,
@@ -306,21 +324,12 @@ private fun toSerializableBlock(
                 mediaPath,
                 block.caption.orEmpty(),
                 PhotoPresentation.entries.firstOrNull { it.name == block.photoPresentation } ?: PhotoPresentation.EdgeToEdge,
+                altText = block.altText.orEmpty(),
             )
         }
 
         ArchiveBlockType.VIDEO -> {
-            SerializableVideoBlock(
-                id,
-                block.timestamp,
-                location?.latitude,
-                location?.longitude,
-                location?.altitudeMeters,
-                mediaPath,
-                thumbnailUri = block.thumbnail?.toRestoreReference(draftId, block.id, RecoveryMediaRole.THUMBNAIL),
-                caption = block.caption.orEmpty(),
-                presentation = PhotoPresentation.entries.firstOrNull { it.name == block.photoPresentation } ?: PhotoPresentation.EdgeToEdge,
-            )
+            block.toVideoBlock(id, mediaPath, draftId)
         }
 
         ArchiveBlockType.AUDIO -> {

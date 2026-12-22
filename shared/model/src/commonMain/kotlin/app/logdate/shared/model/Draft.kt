@@ -73,6 +73,8 @@ data class SerializableImageBlock(
     val uri: String? = null,
     val caption: String = "",
     val presentation: PhotoPresentation = PhotoPresentation.EdgeToEdge,
+    /** What the picture shows, for people who can't see it. */
+    val altText: String = "",
 ) : SerializableEntryBlock()
 
 @Serializable
@@ -88,6 +90,8 @@ data class SerializableVideoBlock(
     val thumbnailUri: String? = null,
     val caption: String = "",
     val presentation: PhotoPresentation = PhotoPresentation.EdgeToEdge,
+    /** What the picture shows, for people who can't see it. */
+    val altText: String = "",
 ) : SerializableEntryBlock()
 
 @Serializable

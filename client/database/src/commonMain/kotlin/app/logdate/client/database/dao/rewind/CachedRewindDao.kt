@@ -1,5 +1,6 @@
 package app.logdate.client.database.dao.rewind
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -263,6 +264,16 @@ interface CachedRewindDao {
     }
 
     /**
+     * The descriptions people wrote for the photos and videos among [noteIds]. Read from the entries
+     * themselves, so a description written after a rewind was made is still read aloud in it.
+     */
+    @Query(
+        "SELECT uid, alt_text FROM image_notes WHERE uid IN (:noteIds) AND alt_text != '' " +
+            "UNION ALL SELECT uid, alt_text FROM video_notes WHERE uid IN (:noteIds) AND alt_text != ''",
+    )
+    suspend fun getMediaDescriptions(noteIds: List<Uuid>): List<MediaDescriptionRow>
+
+    /**
      * Helper method to insert all content for a rewind.
      * This splits the content into the appropriate tables based on type.
      *
@@ -327,4 +338,10 @@ data class RewindContent(
     val textContent: List<RewindTextContentEntity>,
     val imageContent: List<RewindImageContentEntity>,
     val videoContent: List<RewindVideoContentEntity>,
+)
+
+/** What a person wrote about the photo or video of the entry [uid], for people who can't see it. */
+data class MediaDescriptionRow(
+    val uid: Uuid,
+    @ColumnInfo(name = "alt_text") val altText: String,
 )
