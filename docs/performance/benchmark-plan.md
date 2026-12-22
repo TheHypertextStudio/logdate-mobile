@@ -15,7 +15,7 @@ What this means in practice:
 ## Device & Tool Stack (by execution lane)
 
 - Phone Macrobenchmarks: managed `flagshipPhoneApi36` (Pixel 9 Pro, API 36)
-- Wear Macrobenchmarks: managed `wearApi35` (Wear OS Small Round, API 35)
+- Wear Macrobenchmarks: managed `wearSmallRoundApi35` (Wear OS Small Round, API 35)
 - Microbenchmarks: managed `flagshipPhoneApi36`
 - Baseline profiles: phone and wear release build generators on managed devices
 - Tools:

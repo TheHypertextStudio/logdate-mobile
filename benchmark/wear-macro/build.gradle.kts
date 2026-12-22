@@ -15,19 +15,22 @@ android {
 
     testOptions {
         managedDevices {
-            lateinit var wearApi35: ManagedVirtualDevice
+            lateinit var wearSmallRoundApi35: ManagedVirtualDevice
             localDevices {
-                wearApi35 =
-                    create("wearApi35") {
+                wearSmallRoundApi35 =
+                    create("wearSmallRoundApi35") {
                         device = "Wear OS Small Round"
-                        apiLevel = 35
-                        pageAlignment = ManagedVirtualDevice.PageAlignment.FORCE_16KB_PAGES
-                        systemImageSource = "google"
+                        // On the API 34 watch image, Android's profman crashes while it writes the profile out.
+                        // Google publishes the stable Wear OS 5.1 image only under this extension version.
+                        sdkVersion = 35
+                        sdkExtensionVersion = 15
+                        pageAlignment = ManagedVirtualDevice.PageAlignment.FORCE_4KB_PAGES
+                        systemImageSource = "android-wear"
                     }
             }
             groups {
                 create("wearBenchmarkDevices") {
-                    targetDevices.add(wearApi35)
+                    targetDevices.add(wearSmallRoundApi35)
                 }
             }
         }
@@ -35,7 +38,7 @@ android {
 }
 
 baselineProfile {
-    managedDevices += "wearApi35"
+    managedDevices += "wearSmallRoundApi35"
     useConnectedDevices = false
 }
 
@@ -43,4 +46,5 @@ dependencies {
     implementation(libs.androidx.benchmark.macro.junit4)
     implementation(libs.androidx.test.ext.junit)
     implementation(libs.androidx.test.runner)
+    implementation(libs.androidx.test.uiautomator)
 }

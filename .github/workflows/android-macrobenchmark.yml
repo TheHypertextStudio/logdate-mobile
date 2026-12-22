@@ -22,11 +22,12 @@ on:
         default: none
       baseline_profile:
         description: >-
-          Record the app's baseline and startup profiles instead of measuring. Commit the uploaded
-          android-baseline-profile files to app/android-main/src/main/generated/baselineProfiles.
+          Record this app's baseline profile instead of measuring. Commit the uploaded files to
+          src/main/generated/baselineProfiles in app/android-main (phone) or app/wear (watch).
         required: false
-        type: boolean
-        default: false
+        type: choice
+        options: [none, phone, watch]
+        default: none
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
@@ -48,7 +49,7 @@ concurrency:
 
 jobs:
   benchmark:
-    name: Phone macrobenchmark (${{ matrix.lane.name }})
+    name: ${{ matrix.lane.benchmark && 'Phone macrobenchmark' || 'Record' }} (${{ matrix.lane.name }})
     # A draft pull request is still changing; this runs once it is marked ready for review.
     if: ${{ github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft) }}
     # Studio platform gap (logdate-web docs/ci.md): x86_64 Android emulators need KVM and sudo.
@@ -60,10 +61,13 @@ jobs:
       # baseline profile come from manual runs, which keeps hosted runners free for other checks.
       matrix:
         lane: >-
-          ${{ fromJSON(inputs.baseline_profile
-          && '[{"name":"baseline-profile","benchmark":false}]'
-          || '[{"name":"timing","benchmark":true}]') }}
+          ${{ fromJSON(inputs.baseline_profile == 'phone'
+          && '[{"name":"phone-baseline-profile","benchmark":false,"app":"android-main","module":"phone-macro","task":"generatePhoneBaselineProfile"}]'
+          || inputs.baseline_profile == 'watch'
+          && '[{"name":"watch-baseline-profile","benchmark":false,"app":"wear","module":"wear-macro","task":"generateWearBaselineProfile"}]'
+          || '[{"name":"timing","benchmark":true,"app":"android-main","module":"phone-macro"}]') }}
     env:
+      BENCHMARK_BUILD: benchmark/${{ matrix.lane.module }}/build
       TEST_CLASS: >-
         ${{ inputs.test_class
         || 'app.logdate.benchmark.phone.HomeAfterEditorBenchmark,app.logdate.benchmark.phone.JournalOpenBenchmark' }}
@@ -94,24 +98,45 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - name: Fit Gradle to the runner
         uses: ./.github/actions/fit-gradle-to-runner
+      - name: Install the Android Emulator
+        if: ${{ matrix.lane.app == 'wear' }}
+        # Phone system images pull the emulator in as a dependency; the Wear OS image does not.
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" emulator
       - name: Record the baseline profile on the managed device
         if: ${{ !matrix.lane.benchmark }}
         # The build's daemons stop before the emulator starts. Together they need more memory than the
         # runner has, and a starved runner loses contact with GitHub.
+        env:
+          APP: ${{ matrix.lane.app }}
+          MODULE: ${{ matrix.lane.module }}
+          TASK: ${{ matrix.lane.task }}
         run: |
-          ./gradlew :app:android-main:assembleNonMinifiedRelease :benchmark:phone-macro:assembleNonMinifiedRelease \
+          ./gradlew ":app:${APP}:assembleNonMinifiedRelease" ":benchmark:${MODULE}:assembleNonMinifiedRelease" \
             --max-workers=2 --console=plain
           ./gradlew --stop
           pkill -f KotlinCompileDaemon || true
-          ./gradlew generatePhoneBaselineProfile --max-workers=2 --console=plain
+          ./gradlew "$TASK" --max-workers=2 --console=plain
       - name: Upload the baseline profile
         if: ${{ !matrix.lane.benchmark }}
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: android-baseline-profile
-          path: app/android-main/src/main/generated/baselineProfiles/*-prof.txt
+          name: ${{ matrix.lane.name }}
+          path: app/${{ matrix.lane.app }}/src/main/generated/baselineProfiles/*-prof.txt
           if-no-files-found: error
           retention-days: 30
+      - name: Check that a release bundle carries the profile
+        if: ${{ !matrix.lane.benchmark }}
+        # Libraries bring profiles of their own, so a compiled profile in the bundle isn't proof by itself.
+        env:
+          APP: ${{ matrix.lane.app }}
+        run: |
+          ./gradlew ":app:${APP}:bundleBenchmarkRelease" --max-workers=2 --console=plain
+          merged="$(find "app/${APP}/build/intermediates/merged_art_profile/benchmarkRelease" -type f)"
+          bundle="$(find "app/${APP}/build/outputs/bundle/benchmarkRelease" -name '*.aab')"
+          echo "LogDate rules in the release profile: $(grep -c 'Lapp/logdate/' "$merged")"
+          unzip -l "$bundle" | grep 'profiles/baseline.prof$'
       - name: Run the benchmark on the managed device
         if: ${{ matrix.lane.benchmark }}
         env:
@@ -127,16 +152,16 @@ jobs:
             --max-workers=2 --continue --console=plain
       - name: Summarize the benchmark
         if: always()
-        run: python3 -B scripts/ci/macrobenchmark-summary.py benchmark/phone-macro/build >> "$GITHUB_STEP_SUMMARY"
+        run: python3 -B scripts/ci/macrobenchmark-summary.py "$BENCHMARK_BUILD" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload results and traces
         if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
           name: android-macrobenchmark-${{ matrix.lane.name }}
           path: |
-            benchmark/phone-macro/build/outputs/androidTest-results/managedDevice/**
-            benchmark/phone-macro/build/outputs/managed_device_android_test_additional_output/**
-            benchmark/phone-macro/build/intermediates/managed_device_android_test_additional_output/**
+            ${{ env.BENCHMARK_BUILD }}/outputs/androidTest-results/managedDevice/**
+            ${{ env.BENCHMARK_BUILD }}/outputs/managed_device_android_test_additional_output/**
+            ${{ env.BENCHMARK_BUILD }}/intermediates/managed_device_android_test_additional_output/**
           if-no-files-found: warn
           retention-days: 30
       # The managed-device task passes when the emulator was not ready to install the app, with no
@@ -146,4 +171,4 @@ jobs:
           REQUIRE_PROFILE: ${{ !matrix.lane.benchmark && '--require-profile' || '' }}
         run: |
           # shellcheck disable=SC2086 # REQUIRE_PROFILE is empty or one flag.
-          python3 -B scripts/ci/macrobenchmark-summary.py --check $REQUIRE_PROFILE benchmark/phone-macro/build
+          python3 -B scripts/ci/macrobenchmark-summary.py --check $REQUIRE_PROFILE "$BENCHMARK_BUILD"
