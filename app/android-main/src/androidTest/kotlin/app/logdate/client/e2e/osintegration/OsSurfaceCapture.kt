@@ -55,7 +55,6 @@ import app.logdate.client.repository.journals.JournalRepository
 import app.logdate.client.repository.user.UserStateRepository
 import app.logdate.shared.model.Journal
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import org.koin.core.context.GlobalContext
@@ -91,7 +90,7 @@ object OsSurfaceCapture {
     private const val RECORDING_NOTIFICATION_ID = 1001
     private const val DEMO_MODE_ATTEMPTS = 10
     private const val SHADE_ATTEMPTS = 4
-    private const val RECORDER_IDLE_WAIT_MS = 20_000L
+    private const val RECORDER_IDLE_WAIT_MS = 60_000L
     private const val SHADE_WAIT_MS = 3_000L
 
     /** A quick settings tile, which the shade shows above notifications and the collapsed status bar never does. */
@@ -919,19 +918,21 @@ object OsSurfaceCapture {
         device.waitForIdle()
     }
 
-    /** Stops any recording a test left running, so the next test starts from an idle recorder. */
-    fun stopRecording() {
-        val recorder = runCatching { GlobalContext.get().get<AudioRecordingManager>() }.getOrNull() ?: return
+    /**
+     * Stops any recording a test left running, so the next test starts from an idle recorder. Returns
+     * whether the recorder is idle; on a slow emulator a stop can outlast the wait.
+     */
+    fun stopRecording(): Boolean {
+        val recorder = runCatching { GlobalContext.get().get<AudioRecordingManager>() }.getOrNull() ?: return true
+
+        fun idle(): Boolean = !recorder.isRecording && !recorder.isStartingRecording
         recorder.requestStopRecording()
         // A stop can queue behind a start that is still loading speech models; a window opened
         // before it lands opens on the old recording.
         val deadline = System.currentTimeMillis() + RECORDER_IDLE_WAIT_MS
-        while (System.currentTimeMillis() < deadline) {
-            val starting = runBlocking { recorder.getRecordingStartingFlow().firstOrNull() } == true
-            if (!recorder.isRecording && !starting) break
-            Thread.sleep(250L)
-        }
+        while (!idle() && System.currentTimeMillis() < deadline) Thread.sleep(250L)
         Thread.sleep(1_000L)
+        return idle()
     }
 
     fun collapseShade() {
