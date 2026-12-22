@@ -135,6 +135,9 @@ class OfflineFirstJournalNotesRepository(
     override val allNotesObserved: Flow<List<JournalNote>>
         get() = queries.allNotesObserved
 
+    override val mediaNotesObserved: Flow<List<JournalNote>>
+        get() = queries.mediaNotesObserved
+
     override fun observeNotesInJournal(journalId: Uuid): Flow<List<JournalNote>> = queries.observeNotesInJournal(journalId)
 
     override suspend fun getAllJournalNoteLinks(): List<Pair<Uuid, Uuid>> = queries.getAllJournalNoteLinks()
@@ -177,7 +180,7 @@ class OfflineFirstJournalNotesRepository(
         return try {
             val protected = retainedMedia() + journalRepository.allJournalsObserved.first().mapNotNull { it.coverImageUri }
             val referenced =
-                (queries.allNotesObserved.first().mapNotNull(JournalNote::mediaRefOrNull) + protected)
+                (queries.mediaNotesObserved.first().mapNotNull(JournalNote::mediaRefOrNull) + protected)
                     .flatMap { mediaReferences.spellingsOf(it) }
                     .toSet()
             paths.filterTo(mutableSetOf()) { path -> mediaReferences.spellingsOf(path).any(referenced::contains) }

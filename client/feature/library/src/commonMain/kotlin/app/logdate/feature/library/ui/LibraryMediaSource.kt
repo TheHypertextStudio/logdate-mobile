@@ -133,6 +133,3 @@ private fun JournalNote.asLibraryNoteMedia(): LibraryNoteMedia? =
             null
         }
     }
-
-/** Whether a note appears in the Library: photos, videos and voice notes do; text and others do not. */
-internal fun JournalNote.isLibraryMedia(): Boolean = asLibraryNoteMedia() != null
