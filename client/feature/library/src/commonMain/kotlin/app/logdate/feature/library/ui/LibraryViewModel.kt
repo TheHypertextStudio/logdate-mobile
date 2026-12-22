@@ -101,5 +101,6 @@ class LibraryViewModel(
             isAudio = isAudio,
             durationMs = durationMs,
             timestamp = timestamp,
+            noteIds = matchingNotes.map { it.uid },
         )
 }

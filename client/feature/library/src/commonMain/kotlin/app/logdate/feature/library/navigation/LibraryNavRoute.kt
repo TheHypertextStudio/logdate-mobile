@@ -24,9 +24,17 @@ data class MediaDetailRoute(
 }
 
 /** Registers the Library overview entry. */
-fun EntryProviderScope<NavKey>.libraryOverviewEntry(onOpenMediaDetail: (Uuid) -> Unit) {
+fun EntryProviderScope<NavKey>.libraryOverviewEntry(
+    onOpenMediaDetail: (Uuid) -> Unit,
+    onWriteAbout: (List<String>) -> Unit,
+    onCreateJournal: () -> Unit,
+) {
     taggedEntry<LibraryOverviewRoute>(metadata = ActivityPresentation.Collection("library").asMetadata()) {
-        LibraryScreen(onOpenMediaDetail = onOpenMediaDetail)
+        LibraryScreen(
+            onOpenMediaDetail = onOpenMediaDetail,
+            onWriteAbout = onWriteAbout,
+            onCreateJournal = onCreateJournal,
+        )
     }
 }
 
@@ -45,8 +53,10 @@ fun EntryProviderScope<NavKey>.mediaDetailEntry(onBack: () -> Unit) {
 /** Convenience to register both Library entries at once. */
 fun EntryProviderScope<NavKey>.libraryEntries(
     onOpenMediaDetail: (Uuid) -> Unit,
+    onWriteAbout: (List<String>) -> Unit,
+    onCreateJournal: () -> Unit,
     onBack: () -> Unit,
 ) {
-    libraryOverviewEntry(onOpenMediaDetail = onOpenMediaDetail)
+    libraryOverviewEntry(onOpenMediaDetail, onWriteAbout, onCreateJournal)
     mediaDetailEntry(onBack = onBack)
 }

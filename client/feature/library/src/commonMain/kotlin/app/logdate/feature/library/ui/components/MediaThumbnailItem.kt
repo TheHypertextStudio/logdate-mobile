@@ -1,8 +1,10 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package app.logdate.feature.library.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -11,7 +13,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -19,10 +23,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.util.lerp
 import app.logdate.feature.library.ui.LibraryMediaItem
 import app.logdate.ui.common.ContextMenuArea
 import app.logdate.ui.common.ContextMenuItem
@@ -37,6 +44,7 @@ import app.logdate.ui.notes.NoteAudioThumbnail
 import app.logdate.ui.notes.NoteMediaImage
 import app.logdate.ui.notes.NoteMediaKind
 import app.logdate.ui.platform.PlatformIcons
+import app.logdate.ui.theme.Spacing
 import app.logdate.util.formatDateLocalized
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -45,14 +53,26 @@ import logdate.client.feature.library.generated.resources.cd_library_audio
 import logdate.client.feature.library.generated.resources.cd_library_photo
 import logdate.client.feature.library.generated.resources.cd_library_video
 import logdate.client.feature.library.generated.resources.cd_library_video_badge
+import logdate.client.feature.library.generated.resources.library_pick
+import logdate.client.feature.library.generated.resources.library_unpick
 import org.jetbrains.compose.resources.stringResource
 import kotlin.uuid.Uuid
 
-private val ThumbnailShape = RoundedCornerShape(4.dp)
+private val ThumbnailCornerRadius = 4.dp
+
+private val PickedCornerRadius = 16.dp
+
+private const val PICKED_SCALE = 0.88f
 
 /**
  * A single thumbnail in the media grid, displaying an image preview with a video badge overlay
  * when the item is a video. The tile grows into the photo or video's own page when it opens.
+ *
+ * A tap calls [onItemClick] and holding calls [onItemHold]. A picked thumbnail draws a little
+ * smaller, with rounder corners and a check, and keeps its place in the grid.
+ *
+ * @param isPicking Whether anything in the grid is picked, so a tap picks or unpicks.
+ * @param draggedUris What leaves for another app when this thumbnail is dragged out.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -62,6 +82,9 @@ fun MediaThumbnailItem(
     contextMenuItems: List<ContextMenuItem> = emptyList(),
     isSelected: Boolean = false,
     modifier: Modifier = Modifier,
+    isPicking: Boolean = isSelected,
+    onItemHold: ((Uuid) -> Unit)? = null,
+    draggedUris: List<String> = listOf(item.uri),
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
@@ -69,28 +92,44 @@ fun MediaThumbnailItem(
         targetValue = if (isHovered) 1.05f else 1f,
         label = "ThumbnailHoverScale",
     )
+    val picked by animateFloatAsState(
+        targetValue = if (isSelected) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "ThumbnailPicked",
+    )
+    val pickLabel = stringResource(Res.string.library_pick)
+    val unpickLabel = stringResource(Res.string.library_unpick)
 
-    // Long-press drags the media to another app, so the menu opens on right-click only.
+    // Holding picks the item, so the menu opens on right-click only.
     ContextMenuArea(items = contextMenuItems, openOnLongPress = false) {
         Box(
             modifier =
                 modifier
                     .aspectRatio(1f)
-                    .graphicsLayer(scaleX = scale, scaleY = scale)
-                    .openedPageBounds(TransitionKeys.libraryMediaTransition(item.uid))
-                    .clip(ThumbnailShape)
-                    .then(
-                        if (isSelected) {
-                            Modifier.border(3.dp, MaterialTheme.colorScheme.primary, ThumbnailShape)
-                        } else {
-                            Modifier
-                        },
-                    ).hoverable(interactionSource)
+                    .graphicsLayer {
+                        val drawnScale = scale * lerp(1f, PICKED_SCALE, picked)
+                        scaleX = drawnScale
+                        scaleY = drawnScale
+                    }.openedPageBounds(TransitionKeys.libraryMediaTransition(item.uid))
+                    .graphicsLayer {
+                        shape = RoundedCornerShape(lerp(ThumbnailCornerRadius, PickedCornerRadius, picked.coerceIn(0f, 1f)))
+                        clip = true
+                    }.hoverable(interactionSource)
                     .focusableWithRing()
-                    .clickable { onItemClick(item.uid) }
-                    // Inside clickable, so the drag sees the press before the click takes it and a
-                    // long press can pick the media up.
-                    .mediaDragSource(item.uri),
+                    .semantics { if (isPicking) selected = isSelected }
+                    .combinedClickable(
+                        onClickLabel =
+                            if (!isPicking) {
+                                null
+                            } else if (isSelected) {
+                                unpickLabel
+                            } else {
+                                pickLabel
+                            },
+                        onLongClickLabel = pickLabel.takeIf { onItemHold != null && !isSelected },
+                        onLongClick = onItemHold?.let { hold -> { hold(item.uid) } },
+                        onClick = { onItemClick(item.uid) },
+                    ).mediaDragSource(draggedUris),
         ) {
             val capturedAt =
                 remember(item.timestamp) {
@@ -138,6 +177,23 @@ fun MediaThumbnailItem(
                         Modifier
                             .padding(4.dp)
                             .size(20.dp),
+                )
+            }
+            Presence(
+                visible = isSelected,
+                modifier = Modifier.align(Alignment.TopStart),
+                axis = PresenceAxis.None,
+            ) {
+                Icon(
+                    painter = PlatformIcons.check(),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier =
+                        Modifier
+                            .padding(Spacing.sm)
+                            .size(24.dp)
+                            .background(MaterialTheme.colorScheme.primary, CircleShape)
+                            .padding(Spacing.xs),
                 )
             }
         }

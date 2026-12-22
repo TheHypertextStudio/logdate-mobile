@@ -83,9 +83,9 @@ import app.logdate.feature.journals.navigation.ShareJournalRoute
 import app.logdate.feature.journals.navigation.completeJournalMerge
 import app.logdate.feature.journals.navigation.journalEntries
 import app.logdate.feature.journals.navigation.navigateToNoteDetail
+import app.logdate.feature.journals.navigation.openCreatedJournal
 import app.logdate.feature.journals.navigation.redirectJournalDetail
 import app.logdate.feature.journals.navigation.replaceNoteDetail
-import app.logdate.feature.journals.navigation.openCreatedJournal
 import app.logdate.feature.journals.navigation.selectJournal
 import app.logdate.feature.journals.navigation.selectJournalNote
 import app.logdate.feature.library.navigation.LibraryOverviewRoute
@@ -327,6 +327,8 @@ fun LogDateNavDisplay(
                                                     modifier = modifier,
                                                     // The library is where photos already on the device are brought in.
                                                     onAddPhotos = { backStack.add(FirstEntryMemorySelection) },
+                                                    onWriteAbout = { backStack.add(EntryEditorRoute(attachments = it)) },
+                                                    onCreateJournal = { backStack.add(JournalCreationRoute()) },
                                                 )
                                             },
                                             locationContent = { modifier ->
@@ -368,6 +370,8 @@ fun LogDateNavDisplay(
                                     )
                                     libraryEntries(
                                         onOpenMediaDetail = { backStack.add(MediaDetailRoute(it)) },
+                                        onWriteAbout = { backStack.add(EntryEditorRoute(attachments = it)) },
+                                        onCreateJournal = { backStack.add(JournalCreationRoute()) },
                                         onBack = { backStack.removeLastOrNull() },
                                     )
                                     editorEntry(

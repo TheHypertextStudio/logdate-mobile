@@ -1,6 +1,5 @@
 package app.logdate.ui.common
 
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
 /**
@@ -33,11 +32,13 @@ expect fun Modifier.noteDropTarget(onDrop: (String) -> Unit): Modifier
 expect fun Modifier.batchDragSource(items: List<String>): Modifier
 
 /**
- * Makes a photo, video, or audio item draggable into other apps as the file itself.
+ * Makes photos, videos, or audio draggable into other apps as the files themselves.
  *
- * On Android the drag carries a read-only content URI for [uri] with the global drag flags, so the
- * app it is dropped into (a chat, a document, Files) receives the media rather than a path string.
- * The read grant lasts only for that drop. On iOS and Desktop it falls back to [noteDragSource].
+ * A finger or stylus holds, then moves, so holding alone stays free for selecting. A mouse drags as
+ * soon as it moves with the button down. Every item in [uris] travels in the one drag.
+ *
+ * On Android the drag carries read-only content URIs with the global drag flags, so the app it is
+ * dropped into (a chat, a document, Files) receives the media rather than a path string. The read
+ * grant lasts only for that drop. On iOS and Desktop this modifier is a no-op.
  */
-@Composable
-expect fun Modifier.mediaDragSource(uri: String): Modifier
+expect fun Modifier.mediaDragSource(uris: List<String>): Modifier

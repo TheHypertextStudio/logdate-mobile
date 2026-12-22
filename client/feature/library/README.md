@@ -23,6 +23,7 @@ commonMain/
   ui/LibraryScreen.kt             adapts the grid column count; hosts search and Postcards entry
   ui/LibraryContent.kt            the panel that renders each state
   ui/components/                  month headers, the thumbnail grid and its tiles
+  ui/pick/                        what can be done with picked items
   ui/detail/                      MediaDetailViewModel, MediaDetailUiState, MediaDetailScreen
   navigation/LibraryNavRoute.kt   LibraryOverviewRoute and MediaDetailRoute (Navigation 3)
   di/LibraryFeatureModule.kt      Koin wiring
@@ -68,16 +69,30 @@ repeated taps replace the previous collection instead of adding a second one.
 ## The grid
 
 `MediaThumbnailGrid` lays tiles out in a `LazyVerticalGrid`, keyed by item id so scroll position and tile state survive
-regrouping. The column count comes from the panel's own measured width (one column per 140 dp, at least two) when the
-workspace layout is on, and from the window size class otherwise (3, 4 or 5 columns). With the workspace layout off, a book posture splits the groups
-between the two halves of the screen.
+regrouping. The column count comes from the panel's own measured width: one column per 140 dp, at least two.
 
 - Images show the file itself. Videos add a play badge. Audio has no picture, so it shows an audio icon tile.
 - Every tile has a content description built from its kind and capture date.
-- Tapping opens the detail view. A long press picks the media up to drag it into another app, so the context menu opens on
-  right click only.
+- Tapping opens the detail view. Holding picks the item, so the context menu opens on right click only.
 - Image and video tiles take part in a shared-bounds transition into the detail view, described in
   [Navigation motion](../../../docs/reference/architecture/navigation-motion.md).
+
+## Picking
+
+Holding an item picks it. From then on a tap picks or unpicks, until nothing is picked. With a mouse, Ctrl+click,
+Cmd+click and the right-click menu do the same. Back, Escape and the bar's close button unpick everything.
+
+- `MultiSelectState` (`:client:ui`) holds the picked ids in the order they were picked. It is the one selection model for
+  every list and grid in the app.
+- `SelectionBar` (`:client:ui`) floats over the bottom of the grid on every device, so picking never moves the grid. On a
+  phone it takes the navigation bar's place. Folded like a book, it stays in one half.
+- `LibraryScreenContent` takes the actions as `pickActions`, a function from the picked items to a list of
+  `SelectionAction`. To add one, add it to `libraryPickActions`; the bar makes room.
+- `LibraryPickViewModel` carries the actions out: Share, Write (a new entry with the items attached) and Add to journal.
+- Holding and then moving drags every picked item into another app on Android. A mouse drags without holding.
+
+An item with no `noteIds` is only a link to a photo in the phone's gallery. Write and Add to journal need an entry, so
+`SaveDeviceMediaUseCase` first saves the photo to LogDate as an entry on the day it was taken, then drops the link.
 
 ## Search
 

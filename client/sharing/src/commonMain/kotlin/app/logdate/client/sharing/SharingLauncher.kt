@@ -4,6 +4,9 @@ import kotlinx.datetime.LocalDate
 import kotlin.uuid.Uuid
 
 interface SharingLauncher {
+    /** Whether [shareContent] can hand photos, videos and recordings to other apps on this device. */
+    val canShareMedia: Boolean get() = true
+
     /**
      * Shares arbitrary text and/or media using the platform share surface.
      */

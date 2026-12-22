@@ -21,9 +21,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.library.ui.components.MediaThumbnailGrid
+import app.logdate.ui.common.MultiSelectState
 import app.logdate.ui.common.StatusMessage
+import app.logdate.ui.common.rememberMultiSelectState
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
@@ -51,6 +54,9 @@ const val LIBRARY_ADD_PHOTOS_TAG = "library_add_photos"
  *
  * Draws inside the collection panel that [LibraryScreenContent] provides. Every state, loading
  * included, fills the panel, so the Library is never an empty surface.
+ *
+ * @param picks What is picked in the grid.
+ * @param bottomClearance The height of anything floating over the bottom of the panel.
  */
 @Composable
 fun LibraryPanel(
@@ -59,6 +65,8 @@ fun LibraryPanel(
     onRetry: () -> Unit = {},
     modifier: Modifier = Modifier,
     onAddPhotos: (() -> Unit)? = null,
+    picks: MultiSelectState = rememberMultiSelectState(),
+    bottomClearance: Dp = 0.dp,
 ) {
     // LibraryScreenContent already places this inside the collection panel; a second panel here
     // nested its own bounds inside the first and added nothing the person could see.
@@ -100,6 +108,8 @@ fun LibraryPanel(
                     groups = shownState.groups,
                     onItemClick = onItemClick,
                     modifier = Modifier.fillMaxSize(),
+                    multiSelectState = picks,
+                    bottomClearance = bottomClearance,
                 )
             }
         }
