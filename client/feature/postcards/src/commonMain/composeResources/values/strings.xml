@@ -43,4 +43,7 @@
     <string name="postcards_size_smaller">Make smaller</string>
     <string name="postcards_turn_left">Turn left</string>
     <string name="postcards_turn_right">Turn right</string>
+    <string name="postcards_shelf_photo">Photo %1$d of %2$d</string>
+    <string name="postcards_shelf_hide">Hide photos and stickers</string>
+    <string name="postcards_shelf_show">Show photos and stickers</string>
 </resources>

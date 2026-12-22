@@ -1,7 +1,6 @@
 package app.logdate.feature.postcards.ui
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -46,7 +45,9 @@ import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.ContextMenuArea
 import app.logdate.ui.common.ContextMenuItem
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.focusableWithRing
+import app.logdate.ui.common.headingText
 import app.logdate.ui.common.rememberMultiSelectState
 import app.logdate.ui.common.verticalScrollbar
 import app.logdate.ui.motion.ContentSwap
@@ -107,7 +108,12 @@ fun PostcardsCollectionScreen(
             ) { selectionCount ->
                 if (selectionCount > 0) {
                     TopAppBar(
-                        title = { Text(stringResource(Res.string.postcards_selection_count, selectionCount)) },
+                        title = {
+                            Text(
+                                stringResource(Res.string.postcards_selection_count, selectionCount),
+                                modifier = Modifier.headingText(),
+                            )
+                        },
                         navigationIcon = {
                             IconButton(onClick = { multiSelect.clear() }) {
                                 Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.postcards_clear_selection))
@@ -125,7 +131,7 @@ fun PostcardsCollectionScreen(
                         },
                     )
                 } else {
-                    TopAppBar(title = { Text(stringResource(Res.string.postcards_title)) })
+                    TopAppBar(title = { Text(stringResource(Res.string.postcards_title), modifier = Modifier.headingText()) })
                 }
             }
         },
@@ -305,7 +311,7 @@ private fun PostcardCard(
                         Modifier
                     },
                 ).focusableWithRing()
-                .clickable(onClick = onClick),
+                .clickableButton(onClick = onClick),
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),

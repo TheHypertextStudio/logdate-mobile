@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_EXPANDED_LOWER_BOUND
 import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
@@ -78,7 +79,7 @@ fun ExportSheet(
     if (isExpanded) {
         AlertDialog(
             onDismissRequest = onDismissRequest,
-            title = { Text(stringResource(Res.string.postcards_export_title)) },
+            title = { Text(stringResource(Res.string.postcards_export_title), modifier = Modifier.headingText()) },
             text = {
                 ExportContent(
                     viewModel = viewModel,
@@ -109,7 +110,11 @@ fun ExportSheet(
                         .padding(horizontal = 24.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(stringResource(Res.string.postcards_export_title), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(Res.string.postcards_export_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.headingText(),
+                )
                 Spacer(Modifier.height(16.dp))
                 ExportContent(
                     viewModel = viewModel,
