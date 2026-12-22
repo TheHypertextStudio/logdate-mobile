@@ -114,6 +114,7 @@ fun LibraryScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val photoSize by viewModel.photoSize.collectAsStateWithLifecycle()
+    val shrinksWhenFast by viewModel.shrinksWhenFast.collectAsStateWithLifecycle()
     val pickState by pickViewModel.uiState.collectAsStateWithLifecycle()
     val addState by addViewModel.uiState.collectAsStateWithLifecycle()
     val addMessages = remember { SnackbarHostState() }
@@ -160,6 +161,7 @@ fun LibraryScreen(
             pickProgress = pickState.progressText(),
             pickProblem = pickState.problemText(),
             photoSize = photoSize ?: LibraryPhotoSize.Medium,
+            shrinksWhenFast = shrinksWhenFast,
             onPhotoSizeChange = viewModel::setPhotoSize,
             openItem = openItem.takeIf { LocalWorkspacePane.current == WorkspacePane.List },
             itemToShow = addState.itemToShow,
@@ -189,6 +191,7 @@ fun LibraryScreen(
  * @param pickProgress What is happening to the picked items, or null when nothing is.
  * @param pickProblem Why the last action did not finish, and what to do about it.
  * @param photoSize How big photos are drawn.
+ * @param shrinksWhenFast Whether photos shrink to months and years during a fast scroll.
  * @param openItem The item open beside the grid, which marks it and keeps it in view.
  * @param itemToShow An item, or an entry that holds one, to scroll to as soon as it is in the grid.
  * @param onDrop Takes files dropped from another app, and answers whether there were any. Null when
@@ -213,6 +216,7 @@ fun LibraryScreenContent(
     pickProgress: String? = null,
     pickProblem: String? = null,
     photoSize: LibraryPhotoSize = LibraryPhotoSize.Medium,
+    shrinksWhenFast: Boolean = true,
     onPhotoSizeChange: (LibraryPhotoSize) -> Unit = {},
     openItem: Uuid? = null,
     itemToShow: Uuid? = null,
@@ -279,6 +283,7 @@ fun LibraryScreenContent(
                     picks = picks,
                     bottomClearance = if (picked.isEmpty()) 0.dp else with(LocalDensity.current) { pickBarHeight.toDp() },
                     photoSize = photoSize,
+                    shrinksWhenFast = shrinksWhenFast,
                     onPhotoSizeChange = onPhotoSizeChange,
                     openItem = openItem,
                     itemToShow = itemToShow,

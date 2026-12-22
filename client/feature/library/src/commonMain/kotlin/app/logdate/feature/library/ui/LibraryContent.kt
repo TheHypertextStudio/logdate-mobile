@@ -61,6 +61,7 @@ const val LIBRARY_ADD_PHOTOS_TAG = "library_add_photos"
  * @param picks What is picked in the grid.
  * @param bottomClearance The height of anything floating over the bottom of the panel.
  * @param photoSize How big photos are drawn.
+ * @param shrinksWhenFast Whether photos shrink to months and years during a fast scroll.
  * @param openItem The item open beside the grid.
  * @param itemToShow An item, or an entry that holds one, to scroll to as soon as it is in the grid.
  */
@@ -74,6 +75,7 @@ fun LibraryPanel(
     picks: MultiSelectState = rememberMultiSelectState(),
     bottomClearance: Dp = 0.dp,
     photoSize: LibraryPhotoSize = LibraryPhotoSize.Medium,
+    shrinksWhenFast: Boolean = true,
     onPhotoSizeChange: (LibraryPhotoSize) -> Unit = {},
     openItem: Uuid? = null,
     itemToShow: Uuid? = null,
@@ -125,6 +127,7 @@ fun LibraryPanel(
                         multiSelectState = picks,
                         bottomClearance = bottomClearance,
                         photoSize = photoSize,
+                        shrinksWhenFast = shrinksWhenFast,
                         onPhotoSizeChange = onPhotoSizeChange,
                         openItem = openItem,
                         itemToShow = itemToShow,

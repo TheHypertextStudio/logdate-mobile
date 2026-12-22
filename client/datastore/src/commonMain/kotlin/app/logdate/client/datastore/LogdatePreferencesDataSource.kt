@@ -85,6 +85,7 @@ class LogdatePreferencesDataSource(
         val JOURNAL_LAYOUT_MODE = stringPreferencesKey("journal_layout_mode")
         val LIBRARY_PHOTO_SIZE = stringPreferencesKey("library_photo_size")
         val LIBRARY_ORDER = stringPreferencesKey("library_order")
+        val LIBRARY_SHRINKS_WHEN_FAST = booleanPreferencesKey("library_shrinks_when_fast")
 
         // Profile keys
         val DISPLAY_NAME = stringPreferencesKey("display_name")
@@ -264,6 +265,13 @@ class LogdatePreferencesDataSource(
 
     suspend fun setLibraryOrder(orderName: String) {
         userPreferences.updateData { it.toMutablePreferences().apply { this[LIBRARY_ORDER] = orderName } }
+    }
+
+    /** Whether photos in the Library shrink while someone scrolls fast. They do until it is turned off. */
+    fun observeLibraryShrinksWhenFast(): Flow<Boolean> = userPreferences.data.map { it[LIBRARY_SHRINKS_WHEN_FAST] ?: true }
+
+    suspend fun setLibraryShrinksWhenFast(enabled: Boolean) {
+        userPreferences.updateData { it.toMutablePreferences().apply { this[LIBRARY_SHRINKS_WHEN_FAST] = enabled } }
     }
 
     fun observeJournalLayoutMode(): Flow<String> =

@@ -467,6 +467,21 @@ class LibraryViewModelTest {
         }
 
     @Test
+    fun `photos shrink during a fast scroll until that is turned off`() =
+        runTest(testDispatcher) {
+            val viewModel = libraryViewModel(FakeJournalNotesRepository(), FakeIndexedMediaRepository())
+            val collectJob = launch { viewModel.shrinksWhenFast.collect {} }
+            advanceUntilIdle()
+            assertEquals(true, viewModel.shrinksWhenFast.value)
+
+            preferences.setLibraryShrinksWhenFast(false)
+            advanceUntilIdle()
+
+            assertEquals(false, viewModel.shrinksWhenFast.value)
+            collectJob.cancel()
+        }
+
+    @Test
     fun `the order is kept for next time and the kind is not`() =
         runTest(testDispatcher) {
             val home = NoteLocation(place = NotePlace(Uuid.random(), "Home"))

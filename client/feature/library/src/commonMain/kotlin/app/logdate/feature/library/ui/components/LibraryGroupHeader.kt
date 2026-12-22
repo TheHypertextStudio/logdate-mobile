@@ -35,19 +35,9 @@ fun LibraryGroupHeader(
     actions: List<CustomAccessibilityAction> = emptyList(),
 ) {
     val yearColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val words =
-        when (title) {
-            is LibraryGroupTitle.Month -> {
-                val name = formatMonthYearLocalized(title.month)
-                remember(name, yearColor) { monthTitle(name, year = title.month.year.toString(), yearColor) }
-            }
-
-            is LibraryGroupTitle.Place -> {
-                AnnotatedString(title.name ?: stringResource(Res.string.library_no_place))
-            }
-        }
+    val noPlace = stringResource(Res.string.library_no_place)
     Text(
-        text = words,
+        text = remember(title, yearColor, noPlace) { title.words(yearColor, noPlace) },
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onSurface,
         modifier =
@@ -57,6 +47,16 @@ fun LibraryGroupHeader(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
     )
 }
+
+/** What this title says. [noPlace] stands for things without a place. */
+internal fun LibraryGroupTitle.words(
+    yearColor: Color,
+    noPlace: String,
+): AnnotatedString =
+    when (this) {
+        is LibraryGroupTitle.Month -> monthTitle(formatMonthYearLocalized(month), year = month.year.toString(), yearColor)
+        is LibraryGroupTitle.Place -> AnnotatedString(name ?: noPlace)
+    }
 
 /** Languages put the year before or after the month, so it is found in [name] rather than added. */
 private fun monthTitle(
