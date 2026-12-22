@@ -54,10 +54,12 @@ internal class JournalNoteQueries(
     /** Every photo, video and recording. Text notes are never read, so editing one does not run this again. */
     val mediaNotesObserved: Flow<List<JournalNote>> by lazy { observeAllNotes(textFlow = flowOf(emptyList())) }
 
-    val handwritingObserved: Flow<List<HandwritingEntry>> =
+    /** Every handwritten page. Nothing is read until someone asks for it. */
+    val handwritingObserved: Flow<List<HandwritingEntry>> by lazy {
         combine(notePlaceResolver.observeAll(), textNoteDao.observeHandwriting()) { places, pages ->
             pages.map { it.toModel(places) }
         }.distinctUntilChanged()
+    }
 
     private fun observeAllNotes(textFlow: Flow<List<TextNoteEntity>>): Flow<List<JournalNote>> =
         notePlaceResolver
