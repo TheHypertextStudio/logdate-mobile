@@ -262,15 +262,16 @@ class DefaultStickerBakerTest {
     fun `a bake cancelled while encoding caches nothing`() =
         runTest {
             val fileSystem = FakeFileSystem()
-            lateinit var bake: Job
+            var running: Job? = null
             val encoder =
                 StickerImageEncoder { image, format ->
-                    bake.cancel()
+                    running?.cancel()
                     platformStickerImageEncoder().encode(image, format)
                 }
             val baker = bakerOver(fileSystem, encoder) { TestArtwork.opaque(128, 128) }
 
-            bake = launch { baker.bake(artwork, StickerStyle.Default, 256, BakeFormat.PNG) }
+            val bake = launch { baker.bake(artwork, StickerStyle.Default, 256, BakeFormat.PNG) }
+            running = bake
             bake.join()
 
             assertTrue(bake.isCancelled)
