@@ -331,6 +331,18 @@ Background work that rewrites an ever-growing file freezes the app: sync diagnos
 - Register each store that persists a collection in `config/persistence/bounded-stores.txt` with
   its bound. `scripts/check_persistence_budgets.py` fails CI on unregistered or stale entries.
 
+## Database queries
+
+`python3 -B scripts/check_sqlite_queries.py` fails CI when a Room query does more work as its table
+grows but returns no more rows. Fix the query, or add an index in a migration. When a query has to
+read everything, list it in `scripts/check_sqlite_queries.txt` with the reason.
+
+- Run it after changing a DAO, an entity's indexes, or the search tables.
+- An update trigger names the columns it uses, in `UPDATE OF` and in its `WHEN`. Sync stamps rows
+  often, and a trigger without them runs on every stamp.
+- Do not run `ANALYZE` or `PRAGMA optimize`. Statistics taken while a table is nearly empty make
+  SQLite read whole tables later.
+
 ## Visual media contract
 
 Every photo and video has exactly two modes, and no others: **Framed** (a print: paper borders the
