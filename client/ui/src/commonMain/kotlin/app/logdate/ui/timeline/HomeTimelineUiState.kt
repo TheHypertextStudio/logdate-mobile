@@ -78,6 +78,9 @@ enum class TimelineDayCardLayout {
 data class TimelineMediaItemUiState(
     val uri: String,
     val isVideo: Boolean = false,
+    /** The person's own words about the media, read aloud by screen readers. */
+    val caption: String = "",
+    val capturedAt: Instant? = null,
 )
 
 // region Semantic Timeline (moment-based)
@@ -152,7 +155,13 @@ data class MomentMediaUiState(
     val uri: String,
     val isVideo: Boolean = false,
     val noteId: Uuid? = null,
-)
+    /** The person's own words about the media, read aloud by screen readers. */
+    val caption: String = "",
+    val capturedAt: Instant? = null,
+) {
+    fun toMediaItem(): TimelineMediaItemUiState =
+        TimelineMediaItemUiState(uri = uri, isVideo = isVideo, caption = caption, capturedAt = capturedAt)
+}
 
 data class MomentAudioUiState(
     val uri: String,

@@ -100,7 +100,17 @@ private fun Moment.toMomentUiState(
             textFragments.firstOrNull()?.sourceNoteId?.takeIf { sourceId ->
                 sourceNotes.any { note -> note.uid == sourceId && note is JournalNote.Text }
             },
-        media = media.map { MomentMediaUiState(uri = it.uri, isVideo = it.isVideo, noteId = it.sourceNoteId) },
+        media =
+            media.map { item ->
+                val note = sourceNotes.firstOrNull { it.uid == item.sourceNoteId }
+                MomentMediaUiState(
+                    uri = item.uri,
+                    isVideo = item.isVideo,
+                    noteId = item.sourceNoteId,
+                    caption = note.mediaCaption(),
+                    capturedAt = note?.creationTimestamp ?: estimatedStart,
+                )
+            },
         handwriting =
             sourceNotes
                 .filterIsInstance<JournalNote.Handwriting>()
@@ -122,6 +132,13 @@ private fun Moment.toMomentUiState(
         capturedDuring = capturedDuring(),
     )
 }
+
+private fun JournalNote?.mediaCaption(): String =
+    when (this) {
+        is JournalNote.Image -> caption
+        is JournalNote.Video -> caption
+        else -> ""
+    }
 
 private fun JournalNote.Handwriting.toHandwritingUiState(
     noteJournals: List<JournalBadgeUiState>,
