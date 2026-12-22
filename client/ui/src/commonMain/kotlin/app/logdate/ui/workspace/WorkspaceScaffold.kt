@@ -16,8 +16,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,6 +24,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.exclude
@@ -62,11 +63,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -158,8 +161,8 @@ fun WorkspaceScaffold(
         val edge = bottomEdge ?: rememberWorkspaceBottomEdge(selected.key)
         // On phones the app bar and navigation bar step aside while the content scrolls into
         // itself and return on any scroll back, at the top, or on a new destination.
-        val chromeScroll = rememberWorkspaceChromeScroll(selected.key)
-        val chromeHidden = !rail && chromeScroll.hidden
+        val chromeScroll = rememberWorkspaceChromeScroll(selected.key, allowed = !rail)
+        val chromeHidden = chromeScroll.hidden
         val reduceMotion = rememberSystemReduceMotion().value
         val barColor by animateColorAsState(
             MaterialTheme.colorScheme.workspaceContainer(if (edge.reached) WorkspaceSurface.Panel else WorkspaceSurface.Canvas),
@@ -197,8 +200,13 @@ fun WorkspaceScaffold(
             bottomBar = {
                 AnimatedVisibility(
                     !rail && !chromeHidden,
-                    enter = fadeIn(navigationMotion(reduceMotion)) + slideInVertically(navigationMotion(reduceMotion)) { it },
-                    exit = fadeOut(navigationMotion(reduceMotion)) + slideOutVertically(navigationMotion(reduceMotion)) { it },
+                    // The bar gives up its height as it slides, so the content grows into the room it leaves.
+                    enter =
+                        fadeIn(navigationMotion(reduceMotion)) +
+                            expandVertically(navigationMotion(reduceMotion), expandFrom = Alignment.Top),
+                    exit =
+                        fadeOut(navigationMotion(reduceMotion)) +
+                            shrinkVertically(navigationMotion(reduceMotion), shrinkTowards = Alignment.Top),
                 ) {
                     val horizontal = navigation == WorkspaceNavigationMode.ShortBarHorizontal
                     val iconPosition = if (horizontal) NavigationItemIconPosition.Start else NavigationItemIconPosition.Top
@@ -226,7 +234,8 @@ fun WorkspaceScaffold(
                     }
                 }
             },
-        ) { insets ->
+        ) { scaffoldInsets ->
+            val insets = scaffoldInsets.keepingClearOf(WindowInsets.safeDrawing)
             WorkspaceSearchHost {
                 Column(
                     Modifier
@@ -299,6 +308,18 @@ fun WorkspaceScaffold(
             }
         }
     }
+}
+
+/** This padding, but never less at the bottom than [insets], which a bar on its way out no longer covers. */
+@Composable
+private fun PaddingValues.keepingClearOf(insets: WindowInsets): PaddingValues {
+    val direction = LocalLayoutDirection.current
+    return PaddingValues(
+        start = calculateStartPadding(direction),
+        top = calculateTopPadding(),
+        end = calculateEndPadding(direction),
+        bottom = maxOf(calculateBottomPadding(), insets.asPaddingValues().calculateBottomPadding()),
+    )
 }
 
 /** A caption bar shorter than this cannot hold the search field and account button. */
