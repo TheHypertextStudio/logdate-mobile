@@ -3,7 +3,6 @@
 package app.logdate.ui.profiles
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -27,6 +26,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.TooltipBox
+import app.logdate.ui.common.clickableButton
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
@@ -70,7 +70,7 @@ fun PersonIcon(name: String) {
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .clickable {
+                    .clickableButton {
                         tooltipScope.launch {
                             tooltipState.show()
                         }

@@ -194,7 +194,7 @@ private fun SettingsScaffoldFrame(
                 @StaticBranch(StaticBranchReason.LayoutStructure)
                 if (compactHeader) {
                     TopAppBar(
-                        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        title = { AppBarTitle(title) },
                         navigationIcon = navigationIcon,
                         modifier = Modifier.padding(horizontal = sideInset),
                         scrollBehavior = scrollBehavior,
@@ -203,7 +203,14 @@ private fun SettingsScaffoldFrame(
                     )
                 } else {
                     LargeFlexibleTopAppBar(
-                        title = { Text(title, maxLines = titleMaxLines, overflow = TextOverflow.Ellipsis) },
+                        title = {
+                            Text(
+                                title,
+                                maxLines = titleMaxLines,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.headingText(),
+                            )
+                        },
                         navigationIcon = navigationIcon,
                         modifier = Modifier.padding(horizontal = sideInset),
                         scrollBehavior = scrollBehavior,

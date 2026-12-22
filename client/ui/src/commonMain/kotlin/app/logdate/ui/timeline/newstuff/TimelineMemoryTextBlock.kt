@@ -2,7 +2,6 @@
 
 package app.logdate.ui.timeline.newstuff
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.theme.Spacing
 import logdate.client.ui.generated.resources.Res
@@ -40,7 +40,7 @@ fun TimelineMemoryTextBlock(
         shape = RoundedCornerShape(if (emphasized) 24.dp else 16.dp),
         modifier =
             modifier.fillMaxWidth().then(
-                if (onClick == null) Modifier else Modifier.clickable(onClickLabel = clickLabel, onClick = onClick),
+                if (onClick == null) Modifier else Modifier.clickableButton(onClickLabel = clickLabel, onClick = onClick),
             ),
     ) {
         // The pending lines give way to the text once it arrives; edits to the text keep it in place.

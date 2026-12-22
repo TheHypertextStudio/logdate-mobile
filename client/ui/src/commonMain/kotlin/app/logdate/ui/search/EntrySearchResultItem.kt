@@ -2,7 +2,6 @@
 
 package app.logdate.ui.search
 
-import androidx.compose.foundation.clickable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -10,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import app.logdate.ui.common.ClassicListItem
+import app.logdate.ui.common.clickableButton
 
 /**
  * Shared composable for rendering a single entry search result.
@@ -41,6 +41,6 @@ fun EntrySearchResultItem(
         leadingContent = {
             Icon(state.typeIcon, contentDescription = state.typeLabel)
         },
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier.clickableButton(onClick = onClick),
     )
 }

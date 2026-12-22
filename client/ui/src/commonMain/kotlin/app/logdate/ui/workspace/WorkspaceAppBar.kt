@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.buttonRole
 import app.logdate.ui.common.handwritingDelegator
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -122,7 +123,12 @@ fun WorkspaceSearchBar(
         } else {
             Surface(
                 onClick = onSearch,
-                modifier = modifier.searchBarMaxWidth().testTag("workspace_search").handwritingDelegator(onSearch),
+                modifier =
+                    modifier
+                        .searchBarMaxWidth()
+                        .testTag("workspace_search")
+                        .handwritingDelegator(onSearch)
+                        .buttonRole(),
                 shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.workspaceContainer(WorkspaceSurface.Raised),
                 contentColor = MaterialTheme.colorScheme.onSurface,
@@ -137,7 +143,7 @@ fun WorkspaceSearchBar(
                         stringResource(Res.string.workspace_search_hint),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

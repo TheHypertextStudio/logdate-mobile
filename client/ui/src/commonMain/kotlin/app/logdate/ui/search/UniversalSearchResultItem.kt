@@ -3,7 +3,6 @@
 
 package app.logdate.ui.search
 
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -39,9 +38,11 @@ import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.search.SearchContentType
 import app.logdate.client.repository.search.SearchResult
 import app.logdate.ui.common.ClassicListItem
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.focusableWithRing
 import app.logdate.util.toReadableDateTimeShort
 import logdate.client.ui.generated.resources.Res
+import logdate.client.ui.generated.resources.search_result_show_actions
 import logdate.client.ui.generated.resources.search_type_label_journal
 import logdate.client.ui.generated.resources.search_type_label_note
 import logdate.client.ui.generated.resources.search_type_label_person
@@ -162,16 +163,17 @@ fun UniversalSearchResultItem(
                     } else {
                         base
                     }
-                }.combinedClickable(
-                    onClick = onClick,
+                }.clickableButton(
+                    onLongClickLabel = stringResource(Res.string.search_result_show_actions),
                     onLongClick = onLongClick,
+                    onClick = onClick,
                 ),
     )
 }
 
 /**
  * Fires [action] when the user clicks with a secondary pointer button (right-click on a mouse,
- * stylus secondary button). Pairs with `combinedClickable(onLongClick = ...)` so touch users get
+ * stylus secondary button). Pairs with the long press in [clickableButton] so touch users get
  * the same affordance via long-press while desktop / pointer users get the conventional context-
  * menu gesture per Android Adaptive desktop guidelines.
  */

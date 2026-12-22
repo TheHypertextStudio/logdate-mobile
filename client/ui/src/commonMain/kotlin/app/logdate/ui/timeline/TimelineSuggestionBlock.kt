@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import app.logdate.client.text.UiText
 import app.logdate.ui.common.MetadataChip
 import app.logdate.ui.common.PeopleMetadataChip
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -228,7 +229,7 @@ fun TimelineSuggestionBlock(
                         style = MaterialTheme.typography.labelLarge,
                         color = palette.accent,
                     )
-                    Text(state.message, style = MaterialTheme.typography.titleLarge)
+                    Text(state.message, style = MaterialTheme.typography.titleLarge, modifier = Modifier.headingText())
                 }
             }
             Presence(value = state.mediaUris.takeIf { it.isNotEmpty() }) { media ->
