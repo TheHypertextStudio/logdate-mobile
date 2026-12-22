@@ -64,7 +64,7 @@ window:
 And on an Android 17 tablet emulator with desktop windowing on, where Android draws its app menu
 (LogDate's icon) and window buttons itself:
 
-![A LogDate window on the Android desktop showing Journals, with the Search your log bar and the account button in the window's title bar between LogDate's icon and the minimize, maximize, and close buttons](../../../screenshots/android-os-integration/large-screens-and-desktop-windowing/caption-bar--tablet-api37.png)
+![A LogDate window on the Android desktop showing Journals, with the Search your memories bar and the account button in the window's title bar between LogDate's icon and the minimize, maximize, and close buttons](../../../screenshots/android-os-integration/large-screens-and-desktop-windowing/caption-bar--tablet-api37.png)
 
 ## How it works
 

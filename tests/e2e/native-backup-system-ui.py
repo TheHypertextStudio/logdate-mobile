@@ -17,7 +17,7 @@ def timeline_is_open(h, hierarchy):
         return False
     texts = {node.get("text") for node in nodes}
     return {
-        "Search your log",
+        "Search your memories",
         "Timeline",
         "Text retained through native backup",
     }.issubset(texts)

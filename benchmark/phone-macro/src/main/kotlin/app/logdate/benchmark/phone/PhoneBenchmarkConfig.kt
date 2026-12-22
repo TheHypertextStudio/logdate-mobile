@@ -24,7 +24,7 @@ internal object PhoneBenchmarkConfig {
     private const val SEARCH_RESULT_TIMEOUT_MS = 5_000L
     private const val AMBIENT_PROMPT_TARGET_EXTRA = "ambient_prompt_target"
     private const val AMBIENT_PROMPT_NEW_ENTRY = "new_entry"
-    private const val HOME_SEARCH_HINT = "Search your log"
+    private const val HOME_SEARCH_HINT = "Search your memories"
     private const val HOME_AFTER_BACK_TIMEOUT_MS = 30_000L
     private const val DIALOG_POLL_MS = 1_000L
     private const val KEYBOARD_REQUEST_WAIT_MS = 8_000L

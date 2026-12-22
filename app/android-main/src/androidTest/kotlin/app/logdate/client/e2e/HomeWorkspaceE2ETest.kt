@@ -105,7 +105,7 @@ class HomeWorkspaceE2ETest {
         compose.onNodeWithText("Mothership Coffee").assertDoesNotExist()
         compose.onNodeWithContentDescription("Choose section").performClick()
         compose.onNodeWithText("Your day").performClick()
-        compose.onNodeWithText("Search your log").assertIsDisplayed()
+        compose.onNodeWithText("Search your memories").assertIsDisplayed()
         compose.onNodeWithContentDescription("Choose section").performClick()
         compose.onNodeWithText("Your places").performClick()
         compose.onNodeWithText("Library").assertIsDisplayed()

@@ -23,19 +23,19 @@ class NativeTimelineSystemDialogTest(unittest.TestCase):
     def test_navigation_over_loading_placeholders_is_not_a_loaded_restored_timeline(
         self,
     ):
-        hierarchy = b'<hierarchy><node text="Search your log"/><node text="Timeline"/></hierarchy>'
+        hierarchy = b'<hierarchy><node text="Search your memories"/><node text="Timeline"/></hierarchy>'
         self.assertFalse(NATIVE_BACKUP_ACCEPTANCE.timeline_is_open(hierarchy))
 
     def test_restored_content_must_be_visible_beside_timeline_navigation(self):
         hierarchy = (
-            b'<hierarchy><node text="Search your log"/><node text="Timeline"/>'
+            b'<hierarchy><node text="Search your memories"/><node text="Timeline"/>'
             b'<node text="Text retained through native backup"/></hierarchy>'
         )
         self.assertTrue(NATIVE_BACKUP_ACCEPTANCE.timeline_is_open(hierarchy))
 
     def test_killed_ui_inspector_is_retried_before_accepting_the_visible_timeline(self):
         timeline = (
-            b'<hierarchy><node text="Search your log"/><node text="Timeline"/>'
+            b'<hierarchy><node text="Search your memories"/><node text="Timeline"/>'
             b'<node text="Text retained through native backup"/></hierarchy>'
         )
         with (
@@ -128,7 +128,7 @@ class NativeTimelineSystemDialogTest(unittest.TestCase):
     def test_detects_system_ui_dialog_when_wait_control_is_missing(self):
         hierarchy = (
             '<hierarchy><node package="android" resource-id="android:id/alertTitle" '
-            'text="System UI isn&#x27;t responding"/><node text="Search your log"/>'
+            'text="System UI isn&#x27;t responding"/><node text="Search your memories"/>'
             '<node text="Timeline"/></hierarchy>'
         )
 
@@ -206,7 +206,7 @@ class NativeTimelineSystemDialogTest(unittest.TestCase):
             b'<hierarchy><node package="android" resource-id="android:id/alertTitle" '
             b'text="LogDate isn&#x27;t responding"/><node package="android" '
             b'resource-id="android:id/aerr_wait" bounds="[70,1028][1010,1154]"/>'
-            b'<node text="Search your log"/><node text="Timeline"/></hierarchy>'
+            b'<node text="Search your memories"/><node text="Timeline"/></hierarchy>'
         )
         with (
             tempfile.TemporaryDirectory() as temporary,
@@ -243,11 +243,11 @@ class NativeTimelineSystemDialogTest(unittest.TestCase):
             b'<hierarchy><node package="android" resource-id="android:id/alertTitle" '
             b'text="System UI isn&#x27;t responding"/><node package="android" '
             b'resource-id="android:id/aerr_wait" bounds="[70,1028][1010,1154]"/>'
-            b'<node text="Search your log"/><node text="Timeline"/></hierarchy>'
+            b'<node text="Search your memories"/><node text="Timeline"/></hierarchy>'
         )
         system_ui_dialog = system_ui_dialog.replace(b"System UI", title.encode())
         timeline = (
-            b'<hierarchy><node text="Search your log"/><node text="Timeline"/>'
+            b'<hierarchy><node text="Search your memories"/><node text="Timeline"/>'
             b'<node text="Text retained through native backup"/></hierarchy>'
         )
         with (
@@ -287,11 +287,11 @@ class NativeTimelineSystemDialogTest(unittest.TestCase):
     ):
         blocked_timeline = (
             b'<hierarchy><node package="android" resource-id="android:id/alertTitle" '
-            b'text="System UI isn&#x27;t responding"/><node text="Search your log"/>'
+            b'text="System UI isn&#x27;t responding"/><node text="Search your memories"/>'
             b'<node text="Timeline"/></hierarchy>'
         )
         timeline = (
-            b'<hierarchy><node text="Search your log"/><node text="Timeline"/>'
+            b'<hierarchy><node text="Search your memories"/><node text="Timeline"/>'
             b'<node text="Text retained through native backup"/></hierarchy>'
         )
         with (
@@ -326,11 +326,11 @@ class NativeTimelineSystemDialogTest(unittest.TestCase):
     ):
         blocked_timeline = (
             b'<hierarchy><node package="android" resource-id="android:id/alertTitle" '
-            b'text="Bluetooth keeps stopping"/><node text="Search your log"/>'
+            b'text="Bluetooth keeps stopping"/><node text="Search your memories"/>'
             b'<node text="Timeline"/></hierarchy>'
         )
         timeline = (
-            b'<hierarchy><node text="Search your log"/><node text="Timeline"/>'
+            b'<hierarchy><node text="Search your memories"/><node text="Timeline"/>'
             b'<node text="Text retained through native backup"/></hierarchy>'
         )
         with (

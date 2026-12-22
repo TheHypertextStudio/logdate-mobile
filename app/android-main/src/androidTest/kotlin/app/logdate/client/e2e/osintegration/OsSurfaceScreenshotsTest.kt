@@ -668,7 +668,7 @@ class OsSurfaceScreenshotsTest {
         // Write choice untouched for the capture.
         OsSurfaceCapture.openMainActivity()
         OsSurfaceCapture.returnHome()
-        OsSurfaceCapture.waitForText("Search your log").click()
+        OsSurfaceCapture.waitForText("Search your memories").click()
         val searchField = OsSurfaceCapture.device.wait(Until.findObject(By.clazz("android.widget.EditText")), 5_000L)
         checkNotNull(searchField) { "Search did not open" }
         awaitHandwritingModel(stylus, searchField.visibleBounds)
@@ -689,7 +689,7 @@ class OsSurfaceScreenshotsTest {
         OsSurfaceCapture.capture(surface = "keyboard-pointer-drag-and-drop", state = "stylus-write-choice-typed")
 
         OsSurfaceCapture.returnHome()
-        val pill = OsSurfaceCapture.device.findObject(By.clickable(true).hasDescendant(By.text("Search your log"))).visibleBounds
+        val pill = OsSurfaceCapture.device.findObject(By.clickable(true).hasDescendant(By.text("Search your memories"))).visibleBounds
         // Smaller writing that starts on the pill; strokes may run past its edges.
         val onPill = PointF(pill.left + HANDWRITING_INSET_DP * density, pill.bottom - SEARCH_BASELINE_INSET_DP * density)
         stylus.write(Stylus.hello(origin = onPill, unit = SEARCH_X_HEIGHT_DP * density)) {
@@ -1005,7 +1005,7 @@ class OsSurfaceScreenshotsTest {
         val recordingIn = topResumedActivity()
 
         OsSurfaceCapture.shell("am start -n $pkg/app.logdate.client.MainActivity -f 0x10000000")
-        OsSurfaceCapture.waitForText("Search your log")
+        OsSurfaceCapture.waitForText("Search your memories")
         val beforeTile = topResumedActivity()
 
         OsSurfaceCapture.openQuickSettings()
