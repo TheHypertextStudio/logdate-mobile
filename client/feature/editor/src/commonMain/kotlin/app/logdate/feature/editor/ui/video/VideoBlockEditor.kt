@@ -98,17 +98,11 @@ private fun VideoDisplayContent(
     ) { presentation ->
         when (presentation) {
             PhotoPresentation.EdgeToEdge -> {
-                Box(Modifier.clip(MediaFrameDefaults.edgeToEdgeShape)) {
-                    VideoPlayerArea(block, onBlockUpdated, onDeleteRequested)
-                    // The caption spans the clip without widening it.
-                    Box(Modifier.matchParentSize()) {
-                        MediaOverlayCaptionArea(
-                            caption = block.caption,
-                            onCaptionChanged = onCaptionChanged,
-                            modifier = Modifier.align(Alignment.BottomStart),
-                        )
-                    }
-                }
+                CaptionedPlayer(
+                    player = { VideoPlayerArea(block, onBlockUpdated, onDeleteRequested) },
+                    caption = { MediaOverlayCaptionArea(caption = block.caption, onCaptionChanged = onCaptionChanged) },
+                    modifier = Modifier.clip(MediaFrameDefaults.edgeToEdgeShape),
+                )
             }
 
             PhotoPresentation.Framed -> {
@@ -174,7 +168,10 @@ private fun VideoPlayerArea(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier) {
-        CompositionLocalProvider(LocalVideoPlayerTrailingActionInset provides ActionsMenuWidth) {
+        CompositionLocalProvider(
+            LocalVideoPlayerTrailingActionInset provides ActionsMenuWidth,
+            LocalVideoPlayerBottomInset provides maxOf(LocalVideoPlayerBottomInset.current, DurationHeight),
+        ) {
             VideoPlayerContent(uri = block.uri ?: "", modifier = Modifier.describedAs(block.altText))
         }
 
@@ -212,6 +209,9 @@ private fun VideoPlayerArea(
 
 /** The room [MediaActionsMenu] takes at the player's top end: its touch area and the padding around it. */
 private val ActionsMenuWidth = 56.dp
+
+/** The room the clip's length takes at the player's bottom end. */
+private val DurationHeight = 32.dp
 
 /**
  * Formats a duration in milliseconds to a MM:SS string.

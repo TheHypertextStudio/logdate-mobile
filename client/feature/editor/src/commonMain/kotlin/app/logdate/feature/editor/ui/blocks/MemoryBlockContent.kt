@@ -46,6 +46,7 @@ import app.logdate.feature.editor.ui.layout.clipEntryContentToSafeWindow
 import app.logdate.feature.editor.ui.state.EditorBlockPresentation
 import app.logdate.feature.editor.ui.text.TextBlockContent
 import app.logdate.feature.editor.ui.text.rememberInlineMarkdownVisualTransformation
+import app.logdate.feature.editor.ui.video.CaptionedPlayer
 import app.logdate.feature.editor.ui.video.VideoPickerContent
 import app.logdate.feature.editor.ui.video.VideoPlayerContent
 import app.logdate.shared.model.PhotoPresentation
@@ -342,18 +343,17 @@ private fun MemoryVideo(
     val framed = block.mediaPresentation == PhotoPresentation.Framed
     val inset by animateDpAsState(if (framed) 12.dp else 0.dp, label = "videoFrameInset")
     Box(Modifier.fillMaxWidth().padding(horizontal = inset), contentAlignment = Alignment.Center) {
-        Box {
-            VideoPlayerContent(uri, Modifier.heightIn(max = EntryVideoMaxHeight).describedAs(block.altText))
-            Box(Modifier.matchParentSize()) {
+        CaptionedPlayer(
+            player = { VideoPlayerContent(uri, Modifier.heightIn(max = EntryVideoMaxHeight).describedAs(block.altText)) },
+            caption = {
                 Presence(
                     visible = !framed && (block.caption.isNotBlank() || isSelected || editRequest > 0),
-                    modifier = Modifier.align(Alignment.BottomStart),
                     axis = PresenceAxis.None,
                 ) {
                     MemoryCaptionField(block, onSelect, onUpdate, editRequest, overlay = true)
                 }
-            }
-        }
+            },
+        )
     }
 }
 
