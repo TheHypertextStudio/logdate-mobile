@@ -52,6 +52,11 @@
       android:value="${quietSaveDefault}"
     />
 
+        <meta-data
+      android:name="app.logdate.stickersDefault"
+      android:value="${stickersDefault}"
+    />
+
         <!-- Koin installs the worker factory after loading the application's dependencies. -->
         <provider
       android:name="androidx.startup.InitializationProvider"

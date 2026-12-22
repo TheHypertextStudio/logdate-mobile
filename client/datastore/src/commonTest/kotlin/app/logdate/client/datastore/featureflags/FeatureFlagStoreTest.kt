@@ -326,6 +326,29 @@ class FeatureFlagStoreTest {
         }
 
     @Test
+    fun `a build can turn stickers on by default and Labs can still turn them off`() =
+        runTest {
+            val app =
+                koinApplication {
+                    modules(
+                        commonDatastoreModule,
+                        module {
+                            single<DataStore<Preferences>>(named("mainDataStore")) { preferences }
+                            single(named("stickersDefault")) { true }
+                        },
+                    )
+                }
+            try {
+                val testBuildStore = app.koin.get<FeatureFlagStore>()
+                assertTrue(testBuildStore.isEnabled(FeatureFlag.STICKERS))
+                testBuildStore.setEnabled(FeatureFlag.STICKERS, false)
+                assertFalse(testBuildStore.isEnabled(FeatureFlag.STICKERS))
+            } finally {
+                app.close()
+            }
+        }
+
+    @Test
     fun `OS integration surfaces stay off until they are turned on`() =
         runTest {
             val surfaces =

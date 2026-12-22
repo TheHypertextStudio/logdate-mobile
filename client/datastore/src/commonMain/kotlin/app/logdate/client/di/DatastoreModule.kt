@@ -58,6 +58,9 @@ val commonDatastoreModule =
                         if (getOrNull<Boolean>(named("quietSaveDefault")) == true) {
                             put(FeatureFlag.QUIET_SAVE, true)
                         }
+                        if (getOrNull<Boolean>(named("stickersDefault")) == true) {
+                            put(FeatureFlag.STICKERS, true)
+                        }
                     },
             )
         }
