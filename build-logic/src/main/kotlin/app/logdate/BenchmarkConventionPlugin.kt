@@ -35,6 +35,9 @@ class BenchmarkConventionPlugin : Plugin<Project> {
                     minSdk = libs.intVersion("android-minSdk")
                     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
                     testInstrumentationRunnerArguments["androidx.benchmark.suppressErrors"] = "EMULATOR"
+                    // Clearing the shader cache wakes the app just before a cold start. Android 15 and later then
+                    // send it BOOT_COMPLETED, which can start it again and fail the measurement.
+                    testInstrumentationRunnerArguments["androidx.benchmark.dropShaders.enable"] = "false"
                 }
                 experimentalProperties["android.experimental.self-instrumenting"] = true
                 compileOptions {
