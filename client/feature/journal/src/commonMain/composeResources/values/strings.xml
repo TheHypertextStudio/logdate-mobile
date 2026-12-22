@@ -96,6 +96,7 @@
     <string name="share">Share</string>
     <string name="share_qr_code">Share QR code</string>
     <string name="journal_share_action">Share Journal</string>
+    <string name="journal_print_book">Print book</string>
     <string name="journal_share_label">Share journal</string>
     <string name="share_to_instagram">Share to Instagram</string>
     <string name="last_updated_prefix">Last updated %1$s</string>

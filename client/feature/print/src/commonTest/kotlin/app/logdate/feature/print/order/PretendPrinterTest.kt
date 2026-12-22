@@ -1,6 +1,8 @@
 package app.logdate.feature.print.order
 
 import app.logdate.feature.print.address.MailingAddress
+import app.logdate.feature.print.book.BookDraft
+import app.logdate.feature.print.book.BookItem
 import app.logdate.feature.print.card.PostcardDraft
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -34,6 +36,14 @@ class PretendPrinterTest {
             assertEquals("7.50", quote.items.amount)
             assertEquals("0.16", quote.tax.amount)
             assertEquals("7.66", quote.total.amount)
+        }
+
+    @Test
+    fun aBookCostsMoreWithEveryPageOverForty() =
+        runTest {
+            assertEquals("39.00", printer().quote(book(pages = 40), listOf(ana)).items.amount)
+            assertEquals("44.00", printer().quote(book(pages = 50), listOf(ana)).items.amount)
+            assertEquals("51.00", printer().quote(book(pages = 40), listOf(aoife)).items.amount)
         }
 
     @Test
@@ -181,6 +191,21 @@ class PretendPrinterTest {
             assertTrue(PretendOrderCodec.decode(saved).size in 10..PretendOrderCodec.MAX_ORDERS)
         }
 
+    @Test
+    fun aBookTooLargeToKeepDoesNotPushOutTheOthers() =
+        runTest {
+            val printer = printer()
+            printer.accept(request())
+            printer.accept(request(item = book(pages = 80, text = "あ".repeat(BookDraft.TEXT_MAX))))
+
+            assertEquals(card("The lake was warm."), PretendOrderCodec.decode(assertNotNull(store.saved)).single().item)
+        }
+
+    private fun book(
+        pages: Int,
+        text: String = "",
+    ) = PrintedItem.Book(BookDraft(title = "2026", items = List(pages) { BookItem.Words(it, text = text) }))
+
     private fun card(message: String = "") = PrintedItem.Postcard(PostcardDraft("file:///lake.jpg", message = message))
 
     private fun request(
@@ -188,9 +213,10 @@ class PretendPrinterTest {
         file: String = "%PDF-1.4 test",
         message: String = "The lake was warm.",
         payment: PaymentMethod = PaymentMethod("test-accepted", "Test card", ""),
+        item: PrintedItem = card(message),
     ) = PrintRequest(
         id = Uuid.random(),
-        item = card(message),
+        item = item,
         file = file.encodeToByteArray(),
         recipients = recipients,
         payment = payment,

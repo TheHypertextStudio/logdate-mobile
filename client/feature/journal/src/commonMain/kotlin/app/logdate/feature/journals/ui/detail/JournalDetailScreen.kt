@@ -49,6 +49,7 @@ import logdate.client.feature.journal.generated.resources.journal_detail_load_er
 import logdate.client.feature.journal.generated.resources.journal_header_title
 import logdate.client.feature.journal.generated.resources.journal_merge_action
 import logdate.client.feature.journal.generated.resources.journal_merge_success
+import logdate.client.feature.journal.generated.resources.journal_print_book
 import logdate.client.feature.journal.generated.resources.journal_settings_label
 import logdate.client.feature.journal.generated.resources.journal_share_label
 import org.jetbrains.compose.resources.stringResource
@@ -67,6 +68,7 @@ fun JournalDetailScreen(
     onNavigateToSettings: (journalId: Uuid) -> Unit = {},
     onNavigateToShare: (journalId: Uuid) -> Unit = {},
     onNavigateToMerge: (Uuid) -> Unit = {},
+    onPrintBook: ((Uuid) -> Unit)? = null,
     mergedSourceTitle: String? = null,
     modifier: Modifier = Modifier,
     flags: FeatureFlagStore = koinInject(),
@@ -95,6 +97,7 @@ fun JournalDetailScreen(
         uiState = state,
         mergeEnabled = mergeEnabled,
         onNavigateToMerge = onNavigateToMerge,
+        onPrintBook = onPrintBook,
         snackbarHostState = snackbarHostState,
         onGoBack = onGoBack,
         onNavigateToNoteDetail = onNavigateToNoteDetail,
@@ -141,6 +144,7 @@ fun JournalDetailScreenContent(
     onConfirmRemoveNote: () -> Unit = {},
     mergeEnabled: Boolean = false,
     onNavigateToMerge: (Uuid) -> Unit = {},
+    onPrintBook: ((Uuid) -> Unit)? = null,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     modifier: Modifier = Modifier,
 ) {
@@ -206,6 +210,12 @@ fun JournalDetailScreenContent(
                                             onNavigateToSettings(state.journalId)
                                         })
                                         AddToHomeScreenItem(state) { showOverflowMenu = false }
+                                        Presence(value = onPrintBook) { printBook ->
+                                            DropdownMenuItem(text = { Text(stringResource(Res.string.journal_print_book)) }, onClick = {
+                                                showOverflowMenu = false
+                                                printBook(state.journalId)
+                                            })
+                                        }
                                         Presence(visible = mergeEnabled) {
                                             DropdownMenuItem(text = { Text(stringResource(Res.string.journal_merge_action)) }, onClick = {
                                                 showOverflowMenu = false
@@ -233,6 +243,7 @@ fun JournalDetailScreenContent(
                                 onRequestDelete = onRequestDelete,
                                 mergeEnabled = mergeEnabled,
                                 onNavigateToMerge = onNavigateToMerge,
+                                onPrintBook = onPrintBook,
                                 modifier = Modifier.weight(1f).fillMaxWidth(),
                                 contextVisible = contextVisible,
                             )

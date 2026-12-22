@@ -50,6 +50,7 @@ class PretendPrinter(
             when (item) {
                 is PrintedItem.Postcard -> if (address.isUnitedStates) CARD_HOME_CENTS else CARD_ABROAD_CENTS
                 is PrintedItem.Stickers -> sheetsPrice(item.product.pageCount, address)
+                is PrintedItem.Book -> bookPrice(item.book.pages.size, address)
             }
         val taxRate = if (address.isUnitedStates) SAMPLE_TAX_RATES[address.region] ?: 0 else 0
         return Quote(items = Price(price), tax = Price((price * taxRate + HALF_CENT) / TEN_THOUSAND))
@@ -59,6 +60,15 @@ class PretendPrinter(
         sheets: Int,
         address: MailingAddress,
     ): Int = if (sheets == 0) 0 else SHEETS_BASE_CENTS + SHEET_CENTS * sheets + if (address.isUnitedStates) 0 else SHEETS_ABROAD_CENTS
+
+    private fun bookPrice(
+        pages: Int,
+        address: MailingAddress,
+    ): Int {
+        if (pages == 0) return 0
+        val morePages = (pages - BOOK_PAGES_INCLUDED).coerceAtLeast(0)
+        return BOOK_CENTS + morePages * BOOK_PAGE_CENTS + if (address.isUnitedStates) 0 else BOOK_ABROAD_CENTS
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeOrders(): Flow<List<PrintOrder>> =
@@ -160,6 +170,10 @@ class PretendPrinter(
         const val SHEETS_BASE_CENTS = 400
         const val SHEET_CENTS = 800
         const val SHEETS_ABROAD_CENTS = 400
+        const val BOOK_CENTS = 3_900
+        const val BOOK_PAGES_INCLUDED = 40
+        const val BOOK_PAGE_CENTS = 50
+        const val BOOK_ABROAD_CENTS = 1_200
         const val DECLINED_METHOD = "test-declined"
 
         /** Made-up tax in hundredths of a percent, so a receipt can be seen with and without it. */

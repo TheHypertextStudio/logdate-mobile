@@ -129,7 +129,7 @@ class StickerSheetScenesTest {
                 waitUntil(timeoutMillis = 5_000) { sheet.state.value.work == null }
             }) {
                 val state by orders.state.collectAsState()
-                OrdersContent(state, orders.actions({}, {}, {}))
+                OrdersContent(state, orders.actions({}, {}, {}, {}))
             }
             sheet.viewModelScope.cancel()
             orders.viewModelScope.cancel()

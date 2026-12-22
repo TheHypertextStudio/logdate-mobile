@@ -16,6 +16,7 @@ kotlin {
         commonMain.dependencies {
             // Project dependencies
             implementation(projects.client.datastore)
+            implementation(projects.client.media)
             implementation(projects.client.repository)
             implementation(projects.client.sensor)
             implementation(projects.client.stickerKit)

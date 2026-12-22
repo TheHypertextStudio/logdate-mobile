@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.AddToHomeScreen
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
@@ -68,6 +69,7 @@ import logdate.client.feature.journal.generated.resources.journal_detail_item_co
 import logdate.client.feature.journal.generated.resources.journal_detail_show_newest_first
 import logdate.client.feature.journal.generated.resources.journal_detail_show_oldest_first
 import logdate.client.feature.journal.generated.resources.journal_merge_action
+import logdate.client.feature.journal.generated.resources.journal_print_book
 import logdate.client.feature.journal.generated.resources.journal_settings_label
 import logdate.client.feature.journal.generated.resources.journal_share_label
 import logdate.client.feature.journal.generated.resources.remove_from_journal_description
@@ -116,6 +118,7 @@ internal fun JournalDetailBookSummaryPane(
     onRequestDelete: () -> Unit,
     mergeEnabled: Boolean,
     onNavigateToMerge: (Uuid) -> Unit,
+    onPrintBook: ((Uuid) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -187,6 +190,13 @@ internal fun JournalDetailBookSummaryPane(
                     icon = Icons.AutoMirrored.Rounded.AddToHomeScreen,
                     label = stringResource(Res.string.journal_add_to_home_screen),
                     onClick = { pins.pinJournal(uiState.journalId, uiState.title) },
+                )
+            }
+            Presence(value = onPrintBook) { printBook ->
+                JournalDetailPaneAction(
+                    icon = Icons.AutoMirrored.Rounded.MenuBook,
+                    label = stringResource(Res.string.journal_print_book),
+                    onClick = { printBook(uiState.journalId) },
                 )
             }
             Presence(visible = mergeEnabled) {

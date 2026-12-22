@@ -3,6 +3,7 @@
 package app.logdate.feature.print.ui
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +25,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -37,14 +41,27 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import app.logdate.ui.adaptive.FoldableBookLayout
+import androidx.compose.ui.unit.lerp
 import app.logdate.ui.adaptive.FoldableTabletopLayout
 import app.logdate.ui.common.AppBarTitle
+import app.logdate.ui.foldable.FoldableSplitLayout
+import app.logdate.ui.foldable.calculateFoldableSplitLayout
+import app.logdate.ui.foldable.relativeTo
+import app.logdate.ui.foldable.rememberFoldableLayoutInfo
+import app.logdate.ui.foldable.rememberWindowOrigin
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -65,6 +82,9 @@ internal enum class StageRoom {
 
     /** Both sides next to each other. */
     Beside,
+
+    /** Across both halves of a screen that folds in the middle. */
+    Halves,
 }
 
 /**
@@ -74,6 +94,8 @@ internal enum class StageRoom {
  * stands beside it.
  *
  * @param actions the buttons that stay in reach under [panel]
+ * @param spansHalves whether the thing opens in the middle, like a book. On a screen that does too, it then lies
+ *   across both halves with its spine on the fold.
  */
 @Composable
 internal fun PrintLayout(
@@ -82,6 +104,7 @@ internal fun PrintLayout(
     panel: @Composable ColumnScope.() -> Unit,
     actions: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
+    spansHalves: Boolean = false,
 ) {
     val safe = WindowInsets.safeDrawing
     FoldableTabletopLayout(
@@ -101,50 +124,111 @@ internal fun PrintLayout(
             }
         },
         standardContent = {
-            FoldableBookLayout(
-                startPane = { StageColumn(topBar, stage, StageRoom.Stacked, Modifier.fillMaxSize()) },
-                endPane = {
-                    PanelSurface(RectangleShape, Modifier.fillMaxSize()) {
-                        PanelColumn(
-                            panel,
-                            actions,
-                            Modifier.windowInsetsPadding(
-                                safe.only(WindowInsetsSides.Vertical + WindowInsetsSides.End),
-                            ),
+            val (origin, trackOrigin) = rememberWindowOrigin()
+            val fold = rememberFoldableLayoutInfo().relativeTo(origin)
+            BoxWithConstraints(Modifier.fillMaxSize().then(trackOrigin)) {
+                val isShort = maxHeight < ShortHeight
+                val isWide = maxWidth >= WideWidth
+                val split = calculateFoldableSplitLayout(maxWidth, maxHeight, fold) as? FoldableSplitLayout.Vertical
+                val isSquare = isWide && !isShort && maxWidth <= maxHeight * SQUARE_RATIO
+                @StaticBranch(StaticBranchReason.LayoutStructure)
+                if (split != null) {
+                    Halves(topBar, stage, panel, actions, spansHalves, split.leftPane.width, split.rightPane.width)
+                } else if (isSquare) {
+                    Halves(topBar, stage, panel, actions, spansHalves, maxWidth / 2, maxWidth / 2)
+                } else if (isWide || (isShort && maxWidth > maxHeight)) {
+                    val panelWidth = if (isShort) ShortPanelWidth else minOf(maxWidth * PANEL_SHARE, PanelMaxWidth)
+                    Row {
+                        StageColumn(
+                            topBar,
+                            stage,
+                            if (isShort) StageRoom.One else StageRoom.Stacked,
+                            Modifier.weight(1f).fillMaxHeight(),
                         )
+                        PanelSurface(
+                            RoundedCornerShape(PanelCorner),
+                            Modifier
+                                .windowInsetsPadding(safe.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
+                                .padding(top = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg)
+                                .width(panelWidth)
+                                .fillMaxHeight(),
+                        ) { PanelColumn(panel, actions) }
                     }
-                },
-                standardContent = {
-                    BoxWithConstraints(Modifier.fillMaxSize()) {
-                        val isShort = maxHeight < ShortHeight
-                        val isWide = maxWidth >= WideWidth
-                        @StaticBranch(StaticBranchReason.LayoutStructure)
-                        if (isWide || (isShort && maxWidth > maxHeight)) {
-                            val panelWidth = if (isShort) ShortPanelWidth else minOf(maxWidth * PANEL_SHARE, PanelMaxWidth)
-                            Row {
-                                StageColumn(
-                                    topBar,
-                                    stage,
-                                    if (isShort) StageRoom.One else StageRoom.Stacked,
-                                    Modifier.weight(1f).fillMaxHeight(),
-                                )
-                                PanelSurface(
-                                    RoundedCornerShape(PanelCorner),
-                                    Modifier
-                                        .windowInsetsPadding(safe.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
-                                        .padding(top = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg)
-                                        .width(panelWidth)
-                                        .fillMaxHeight(),
-                                ) { PanelColumn(panel, actions) }
-                            }
-                        } else {
-                            Phone(topBar, stage, panel, actions)
-                        }
-                    }
-                },
-            )
+                } else {
+                    Phone(topBar, stage, panel, actions)
+                }
+            }
         },
     )
+}
+
+/**
+ * The thing on the left half of the screen and the panel on the right, with the hinge between them.
+ *
+ * While the thing [spans] both halves it lies across the top, and the panel is below it on the left. The buttons
+ * stay where they are.
+ */
+@Composable
+private fun Halves(
+    topBar: @Composable (Modifier) -> Unit,
+    stage: @Composable (Modifier, StageRoom) -> Unit,
+    panel: @Composable ColumnScope.() -> Unit,
+    actions: @Composable ColumnScope.() -> Unit,
+    spans: Boolean,
+    left: Dp,
+    right: Dp,
+) {
+    val across by animateFloatAsState(if (spans) 1f else 0f, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "Across the fold")
+    val safe = WindowInsets.safeDrawing.asPaddingValues()
+    // The left half is the first one on every device, also where people read from right to left.
+    val safeLeft = safe.calculateLeftPadding(LayoutDirection.Ltr)
+    val safeRight = safe.calculateRightPadding(LayoutDirection.Ltr)
+    val safeBottom = safe.calculateBottomPadding()
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
+        val barHeight = safe.calculateTopPadding() + TopBarHeight
+        // Each page is as wide as its half, and the buttons that turn them are under it.
+        val acrossHeight = minOf(barHeight + left + PageButtonsHeight, maxHeight * ACROSS_SHARE)
+        val panelLeft = lerp(maxWidth - right, 0.dp, across)
+        val panelTop = lerp(0.dp, acrossHeight, across)
+        Column(
+            Modifier
+                .width(lerp(left, maxWidth, across))
+                .height(lerp(maxHeight - safeBottom, acrossHeight, across))
+                .absolutePadding(left = safeLeft, top = safe.calculateTopPadding(), right = safeRight * across),
+        ) {
+            topBar(Modifier)
+            stage(
+                Modifier.weight(1f).fillMaxWidth().padding(start = Spacing.xl, end = Spacing.xl, bottom = Spacing.xl * (1 - across)),
+                if (spans) StageRoom.Halves else StageRoom.Stacked,
+            )
+        }
+        PanelSurface(
+            RectangleShape,
+            Modifier.absoluteOffset(x = panelLeft, y = panelTop).size(maxWidth - panelLeft, maxHeight - panelTop),
+        ) {}
+        var actionsHeight by remember { mutableStateOf(0.dp) }
+        val density = LocalDensity.current
+        PanelContent(
+            Modifier
+                .absoluteOffset(x = panelLeft, y = panelTop)
+                .width(lerp(right, left, across))
+                .height(maxHeight - panelTop - safeBottom - lerp(actionsHeight, 0.dp, across))
+                .absolutePadding(
+                    left = safeLeft * across,
+                    top = safe.calculateTopPadding() * (1 - across),
+                    right = safeRight * (1 - across),
+                ),
+            panel,
+        )
+        Actions(
+            Modifier
+                .align(AbsoluteAlignment.BottomRight)
+                .width(right)
+                .absolutePadding(right = safeRight, bottom = safeBottom)
+                .onSizeChanged { actionsHeight = with(density) { it.height.toDp() } },
+            actions,
+        )
+    }
 }
 
 /** The thing above a sheet. It makes room while someone types, so the field they type in stays in sight. */
@@ -287,10 +371,15 @@ internal val TopBarHeight = 60.dp
 internal val PanelCorner = 28.dp
 internal val WideWidth = 600.dp
 internal val ShortHeight = 480.dp
+private val PageButtonsHeight = 56.dp
 private val PanelGutter = 20.dp
 private val ShortPanelWidth = 360.dp
 private val PanelMaxWidth = 440.dp
 private val TabletopActionsWidth = 280.dp
 private val TypingStageHeight = 132.dp
 private const val PANEL_SHARE = 0.42f
+private const val ACROSS_SHARE = 0.6f
+
+/** The widest an open foldable is for its height. A tablet on its side is wider. */
+private const val SQUARE_RATIO = 1.15f
 private const val STAGE_SHARE = 0.42f

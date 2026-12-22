@@ -56,7 +56,7 @@
     },
     "journal": {
       "description": "Journal collections",
-      "includes": ["journal list and details", "journal organization"],
+      "includes": ["journal list and details", "journal organization", "book printing"],
       "excludes": ["individual entry editing", "cross-journal search"],
       "technical": false
     },
