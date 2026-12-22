@@ -1,0 +1,325 @@
+@file:Suppress("ktlint:standard:function-naming")
+
+package app.logdate.feature.library.ui.detail
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material.icons.filled.ZoomOut
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import app.logdate.feature.editor.ui.common.MediaFrame
+import app.logdate.feature.editor.ui.common.MediaFrameDefaults
+import app.logdate.feature.editor.ui.common.mediaCaptionShade
+import app.logdate.feature.editor.ui.video.CaptionedPlayer
+import app.logdate.feature.editor.ui.video.VideoPlayerContent
+import app.logdate.shared.model.PhotoPresentation
+import app.logdate.ui.common.IconTooltip
+import app.logdate.ui.common.formatting.dateAndClockTime
+import app.logdate.ui.media.spokenMediaWords
+import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.theme.Spacing
+import app.logdate.ui.theme.mediaScrim
+import app.logdate.ui.theme.onMediaScrim
+import app.logdate.util.formatDateLocalized
+import coil3.compose.AsyncImage
+import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import logdate.client.feature.library.generated.resources.Res
+import logdate.client.feature.library.generated.resources.cd_library_photo_full
+import logdate.client.feature.library.generated.resources.cd_library_video_badge
+import logdate.client.feature.library.generated.resources.cd_zoom_in
+import logdate.client.feature.library.generated.resources.cd_zoom_out
+import logdate.client.feature.library.generated.resources.library_audio_recording
+import logdate.client.feature.library.generated.resources.library_open_day
+import logdate.client.feature.library.generated.resources.library_place_and_date
+import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
+import kotlin.time.Instant
+
+/**
+ * One photo or video, whole and as large as its page allows, with its words over its bottom edge.
+ *
+ * @param place where it was taken, or null while that is not known.
+ * @param wordsVisible turn off to show the picture alone.
+ */
+@Composable
+internal fun OpenMediaPage(
+    item: MediaViewerItem,
+    place: String?,
+    wordsVisible: Boolean,
+    onOpenDay: ((LocalDate) -> Unit)?,
+    onTap: () -> Unit,
+    onZoomChange: (Boolean) -> Unit,
+    onSwipeUp: () -> Unit,
+    onSwipeDown: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var zoomed by remember(item.uid) { mutableStateOf(false) }
+    Box(modifier.swipesUpAndDown(enabled = !zoomed, onSwipeUp, onSwipeDown), contentAlignment = Alignment.Center) {
+        val words: @Composable (Color) -> Unit = { ink -> MediaWords(item.caption, place, item.capturedAt, ink, onOpenDay) }
+        ContentSwap(targetState = item.isVideo, contentAlignment = Alignment.Center) { isVideo ->
+            if (isVideo) {
+                LaunchedEffect(item.uid) { onZoomChange(false) }
+                // The player has buttons of its own along its top edge, so it starts below the page's.
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(top = TopControlsHeight)
+                        .pointerInput(item.uid) { detectTapGestures { onTap() } },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CaptionedPlayer(
+                        player = { VideoPlayerContent(uri = item.uri) },
+                        caption = {
+                            Presence(visible = wordsVisible, axis = PresenceAxis.Fade) {
+                                Box(Modifier.mediaCaptionShade()) { words(MaterialTheme.colorScheme.onMediaScrim) }
+                            }
+                        },
+                    )
+                }
+            } else {
+                ZoomablePhoto(
+                    item = item,
+                    wordsVisible = wordsVisible,
+                    words = words,
+                    onTap = onTap,
+                    onZoomChange = {
+                        zoomed = it
+                        onZoomChange(it)
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+    }
+}
+
+/** What the person wrote about it, then where and when it was taken. The date opens that day in Timeline. */
+@Composable
+private fun MediaWords(
+    caption: String,
+    place: String?,
+    capturedAt: Instant?,
+    ink: Color,
+    onOpenDay: ((LocalDate) -> Unit)?,
+) {
+    Column(Modifier.verticalScroll(rememberScrollState()).testTag(OpenMediaTags.WORDS)) {
+        Presence(value = caption.ifBlank { null }) { words -> Text(words, color = ink, style = MaterialTheme.typography.bodyLarge) }
+        Presence(value = capturedAt?.toLocalDateTime(TimeZone.currentSystemDefault())?.date) { day ->
+            val date = formatDateLocalized(day)
+            DayLink(
+                text = if (place == null) date else stringResource(Res.string.library_place_and_date, place, date),
+                ink = ink,
+                onClick = onOpenDay?.let { open -> { open(day) } },
+                clickLabel = stringResource(Res.string.library_open_day),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ZoomablePhoto(
+    item: MediaViewerItem,
+    wordsVisible: Boolean,
+    words: @Composable (Color) -> Unit,
+    onTap: () -> Unit,
+    onZoomChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var scale by remember(item.uri) { mutableFloatStateOf(1f) }
+    var offset by remember(item.uri) { mutableStateOf(Offset.Zero) }
+    var pageSize by remember { mutableStateOf(IntSize.Zero) }
+    var readShape by remember(item.uri) { mutableStateOf<Float?>(null) }
+    val latestOnTap by rememberUpdatedState(onTap)
+    val transformableState =
+        rememberTransformableState { _, zoomChange, panChange, _ ->
+            scale = (scale * zoomChange).coerceIn(1f, MAX_ZOOM)
+            offset = clampPhotoOffset(offset + panChange, pageSize, scale)
+            onZoomChange(scale > 1f)
+        }
+
+    fun toggleZoom(at: Offset) {
+        scale = if (scale > 1f) 1f else TAP_ZOOM
+        val center = Offset(pageSize.width / 2f, pageSize.height / 2f)
+        offset = clampPhotoOffset((center - at) * (scale - 1f), pageSize, scale)
+        onZoomChange(scale > 1f)
+    }
+    LaunchedEffect(item.uri) { onZoomChange(false) }
+
+    Box(
+        modifier
+            .onSizeChanged { pageSize = it }
+            .transformable(transformableState, canPan = { scale > 1f })
+            .pointerInput(item.uri) { detectTapGestures(onTap = { latestOnTap() }, onDoubleTap = ::toggleZoom) },
+        contentAlignment = Alignment.Center,
+    ) {
+        val shape = item.shape ?: readShape ?: MediaFrameDefaults.LOADING_RATIO
+        // The words stop short of the zoom button only where the photo reaches under it.
+        val zoomButtonCoversWords =
+            with(LocalDensity.current) {
+                val photoWidth = minOf(pageSize.width.toFloat(), pageSize.height * shape)
+                val beside = (pageSize.width - photoWidth) / 2
+                val below = (pageSize.height - photoWidth / shape) / 2
+                beside < ZoomButtonRoom.toPx() && below < ZoomButtonRoom.toPx()
+            }
+        MediaFrame(
+            presentation = PhotoPresentation.EdgeToEdge,
+            aspectRatio = shape,
+            caption = { ink -> Box(Modifier.padding(end = if (zoomButtonCoversWords) ZoomButtonRoom else 0.dp)) { words(ink) } },
+            captionVisible = wordsVisible,
+            captionMax = WordsMaxHeight,
+            // Nothing is cut off an open photo, its corners included.
+            shape = RectangleShape,
+            modifier =
+                Modifier.graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    translationX = offset.x
+                    translationY = offset.y
+                },
+        ) {
+            AsyncImage(
+                model = item.uri,
+                contentDescription = item.description(),
+                // A saved shape that turns out wrong shows bars, never a cut-off photo.
+                contentScale = ContentScale.Fit,
+                onSuccess = { loaded ->
+                    readShape =
+                        loaded.painter.intrinsicSize
+                            .let { it.width / it.height }
+                            .takeIf(Float::isFinite)
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        // Pinching and double tapping are hard or impossible for some people.
+        Presence(
+            visible = wordsVisible || scale > 1f,
+            modifier = Modifier.align(Alignment.BottomEnd),
+            axis = PresenceAxis.Fade,
+        ) {
+            val zoomLabel = stringResource(if (scale > 1f) Res.string.cd_zoom_out else Res.string.cd_zoom_in)
+            IconTooltip(label = zoomLabel) {
+                IconButton(
+                    onClick = { toggleZoom(Offset(pageSize.width / 2f, pageSize.height / 2f)) },
+                    modifier = Modifier.padding(Spacing.sm),
+                    colors =
+                        IconButtonDefaults.iconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.mediaScrim,
+                            contentColor = MaterialTheme.colorScheme.onMediaScrim,
+                        ),
+                ) { Icon(if (scale > 1f) Icons.Filled.ZoomOut else Icons.Filled.ZoomIn, zoomLabel) }
+            }
+        }
+    }
+}
+
+/** What a screen reader says for this item: its kind, the person's words for it, and when it was taken. */
+@Composable
+internal fun MediaViewerItem.description(): String =
+    listOfNotNull(
+        stringResource(
+            when {
+                isAudio -> Res.string.library_audio_recording
+                isVideo -> Res.string.cd_library_video_badge
+                else -> Res.string.cd_library_photo_full
+            },
+        ),
+        spokenMediaWords(altText, caption).ifEmpty { null },
+        capturedAt?.dateAndClockTime(),
+    ).joinToString(", ")
+
+/** Follows the finger with the picture, and acts once it has moved far enough. */
+@Composable
+private fun Modifier.swipesUpAndDown(
+    enabled: Boolean,
+    onSwipeUp: () -> Unit,
+    onSwipeDown: () -> Unit,
+): Modifier {
+    val up by rememberUpdatedState(onSwipeUp)
+    val down by rememberUpdatedState(onSwipeDown)
+    val scope = rememberCoroutineScope()
+    val dragged = remember { Animatable(0f) }
+    return graphicsLayer { translationY = dragged.value.coerceAtLeast(0f) }
+        .pointerInput(enabled) {
+            if (!enabled) return@pointerInput
+            detectVerticalDragGestures(
+                onDragCancel = { scope.launch { dragged.animateTo(0f) } },
+                onDragEnd = {
+                    val distance = dragged.value
+                    scope.launch { dragged.animateTo(0f) }
+                    if (abs(distance) > size.height * SWIPE_SHARE) {
+                        if (distance < 0f) {
+                            up()
+                        } else {
+                            down()
+                        }
+                    }
+                },
+            ) { change, amount ->
+                change.consume()
+                scope.launch { dragged.snapTo(dragged.value + amount) }
+            }
+        }
+}
+
+/** Keeps a zoomed photo covering its page, so it can't be dragged out of sight. */
+internal fun clampPhotoOffset(
+    offset: Offset,
+    pageSize: IntSize,
+    scale: Float,
+): Offset {
+    val maxX = pageSize.width * (scale - 1f).coerceAtLeast(0f) / 2f
+    val maxY = pageSize.height * (scale - 1f).coerceAtLeast(0f) / 2f
+    return Offset(offset.x.coerceIn(-maxX, maxX), offset.y.coerceIn(-maxY, maxY))
+}
+
+/** The height of the page's own buttons, for anything that starts below them. */
+internal val TopControlsHeight = 64.dp
+
+/** Room for a few lines of the person's words above the date. More of them scroll. */
+private val WordsMaxHeight = 200.dp
+private val ZoomButtonRoom = 64.dp
+private const val MAX_ZOOM = 4f
+private const val TAP_ZOOM = 2.5f
+private const val SWIPE_SHARE = 0.12f

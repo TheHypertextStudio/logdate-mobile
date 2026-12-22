@@ -4,6 +4,7 @@ package app.logdate.navigation.scenes
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.navigation3.runtime.NavEntry
@@ -12,6 +13,8 @@ import androidx.navigation3.scene.Scene
 import app.logdate.ui.adaptive.ActivityPanelConstraints
 import app.logdate.ui.adaptive.ActivityRouteFrame
 import app.logdate.ui.workspace.AdaptiveWorkspaceLayout
+import app.logdate.ui.workspace.LocalWorkspacePane
+import app.logdate.ui.workspace.WorkspacePane
 
 /** Related collection and reading content; neither entry supplies Home navigation. */
 class RelatedContentScene<T : NavKey>(
@@ -30,8 +33,8 @@ class RelatedContentScene<T : NavKey>(
                 browseOnStart = true,
                 browseConstraints = ActivityPanelConstraints.relatedBrowse(textScale),
                 focusConstraints = ActivityPanelConstraints.relatedFocus(textScale),
-                browse = { mainEntry.Content() },
-                focus = { detailEntry.Content() },
+                browse = { CompositionLocalProvider(LocalWorkspacePane provides WorkspacePane.List) { mainEntry.Content() } },
+                focus = { CompositionLocalProvider(LocalWorkspacePane provides WorkspacePane.Detail) { detailEntry.Content() } },
             )
         }
     }

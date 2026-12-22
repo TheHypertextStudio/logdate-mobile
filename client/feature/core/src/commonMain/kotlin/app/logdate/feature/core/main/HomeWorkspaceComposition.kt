@@ -12,6 +12,7 @@ import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.workspace.AdaptiveWorkspaceLayout
 import app.logdate.ui.workspace.PanelConstraints
 import app.logdate.ui.workspace.WorkspaceDestination
+import app.logdate.ui.workspace.WorkspaceListDetailLayout
 import app.logdate.ui.workspace.WorkspaceRailJournals
 import app.logdate.ui.workspace.WorkspaceScaffold
 import logdate.client.feature.core.generated.resources.Res
@@ -23,6 +24,12 @@ import org.jetbrains.compose.resources.stringResource
  * that reads this keeps rendering the destination it was shown for. Null outside [HomeWorkspaceComposition].
  */
 internal val LocalHomeDestinationKey = compositionLocalOf<String?> { null }
+
+/**
+ * The item opened from one of Home's lists, drawn beside that list. Null while nothing is open, and
+ * while the item has a page of its own.
+ */
+val LocalHomeDetail = compositionLocalOf<(@Composable () -> Unit)?> { null }
 
 /** Home's shared navigation host and panel composition, used by live routes and populated scenes. */
 @Composable
@@ -62,6 +69,10 @@ fun HomeWorkspaceComposition(
         ContentSwap(targetState = selectedKey, label = "HomeDestination") { key ->
             if (key == HomeRouteDestination.LocationHistory.name) {
                 CompositionLocalProvider(LocalHomeDestinationKey provides key, content = content)
+            } else if (key == HomeRouteDestination.Library.name) {
+                CompositionLocalProvider(LocalHomeDestinationKey provides key) {
+                    WorkspaceListDetailLayout(detail = LocalHomeDetail.current, list = content)
+                }
             } else {
                 CompositionLocalProvider(LocalHomeDestinationKey provides key) {
                     AdaptiveWorkspaceLayout(
@@ -70,7 +81,6 @@ fun HomeWorkspaceComposition(
                         focusConstraints =
                             when (key) {
                                 HomeRouteDestination.Timeline.name -> PanelConstraints.ReadingCollection
-                                HomeRouteDestination.Library.name -> PanelConstraints.Visual
                                 else -> PanelConstraints.Reading
                             },
                         focus = content,

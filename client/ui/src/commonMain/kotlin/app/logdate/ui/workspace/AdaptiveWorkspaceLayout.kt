@@ -66,7 +66,7 @@ fun AdaptiveWorkspaceLayout(
 }
 
 @Composable
-private fun PositionedPanel(
+internal fun PositionedPanel(
     bounds: PanelBounds,
     role: PanelRole,
     placement: PanelPlacement,

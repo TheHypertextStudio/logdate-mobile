@@ -12,9 +12,11 @@ import app.logdate.client.repository.journals.NoteLocation
 import app.logdate.client.repository.media.IndexedMedia
 import app.logdate.client.repository.media.IndexedMediaRepository
 import app.logdate.client.repository.transcription.TranscriptionRepository
+import app.logdate.client.sharing.SharingLauncher
 import app.logdate.feature.library.ui.LibraryMediaIndex
 import app.logdate.feature.library.ui.LibraryMediaSource
 import app.logdate.feature.library.ui.buildLibraryMediaSources
+import app.logdate.feature.library.ui.savedShape
 import app.logdate.shared.model.AltitudeUnit
 import app.logdate.shared.model.Location
 import app.logdate.shared.model.LocationAltitude
@@ -54,11 +56,22 @@ class MediaDetailViewModel(
     private val resolveLocationToPlaceUseCase: ResolveLocationToPlaceUseCase,
     private val remoteDisplayManager: RemoteDisplayManager,
     private val transcriptionRepository: TranscriptionRepository,
+    private val sharingLauncher: SharingLauncher,
     private val workContext: CoroutineContext = Dispatchers.Default,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<MediaDetailUiState>(MediaDetailUiState.Loading)
     val uiState: StateFlow<MediaDetailUiState> = _uiState.asStateFlow()
     private val currentMediaId = MutableStateFlow(mediaId)
+
+    /** The id of the item on screen, or of the one being opened. */
+    val shownId: StateFlow<Uuid> = currentMediaId.asStateFlow()
+
+    /** False where the platform has no way to hand files to other apps, so Share is not offered. */
+    val canShare: Boolean = sharingLauncher.canShareMedia
+    private val _shareFailed = MutableStateFlow(false)
+
+    /** Whether the last share did not open. Trying again or moving to another item clears it. */
+    val shareFailed: StateFlow<Boolean> = _shareFailed.asStateFlow()
     private val _viewerState = MutableStateFlow(MediaViewerState())
     val viewerState: StateFlow<MediaViewerState> = _viewerState.asStateFlow()
 
@@ -92,6 +105,24 @@ class MediaDetailViewModel(
 
     init {
         observeMedia()
+    }
+
+    /** Shows another item, such as one tapped in the grid beside this one. */
+    fun show(id: Uuid) {
+        if (id == currentMediaId.value) return
+        val index = viewerState.value.mediaItems.indexOfFirst { it.uid == id }
+        if (index >= 0) selectMedia(index) else currentMediaId.value = id
+    }
+
+    /** Hands the file at [mediaRef] to the phone's share sheet. */
+    fun share(mediaRef: String) {
+        _shareFailed.value = false
+        try {
+            sharingLauncher.shareContent(mediaUris = listOf(mediaRef))
+        } catch (e: Exception) {
+            Napier.e("Couldn't share an open photo or video", e)
+            _shareFailed.value = true
+        }
     }
 
     /** Start presenting the current media on the first available external display. */
@@ -178,6 +209,7 @@ class MediaDetailViewModel(
                 caption = media.caption(),
                 altText = media.altText(),
                 capturedAt = media.timestamp,
+                shape = media.savedShape(),
             )
         }
 
@@ -349,6 +381,7 @@ class MediaDetailViewModel(
         val item = viewerState.value.mediaItems.getOrNull(index) ?: return
         if (item.uid != currentMediaId.value) {
             currentMediaId.value = item.uid
+            _shareFailed.value = false
         }
 
         if (updatePresentation) {

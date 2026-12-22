@@ -62,7 +62,7 @@ internal val LocalVideoPlayerBottomInset = compositionLocalOf<Dp> { 0.dp }
  * without widening it, and what is said in the video moves up to clear it.
  */
 @Composable
-internal fun CaptionedPlayer(
+fun CaptionedPlayer(
     player: @Composable () -> Unit,
     caption: @Composable () -> Unit,
     modifier: Modifier = Modifier,

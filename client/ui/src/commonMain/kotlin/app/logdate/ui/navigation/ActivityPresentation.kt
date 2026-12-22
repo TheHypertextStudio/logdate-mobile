@@ -11,9 +11,16 @@ sealed interface ActivityPresentation {
         val context: String,
     ) : ActivityPresentation
 
+    /**
+     * One item, shown beside the collection or detail below it when that has the same context.
+     *
+     * @property fillsScreen on its own page it draws to every edge of the screen and keeps clear of
+     *   the system bars itself, instead of sitting in a framed panel.
+     */
     data class Detail(
         val context: String,
         val childContext: String? = null,
+        val fillsScreen: Boolean = false,
     ) : ActivityPresentation
 
     data object SettingsRoot : ActivityPresentation

@@ -69,7 +69,14 @@ fun WorkspaceJournalDetail() =
 @PreviewTest @WorkspacePreviewMatrix @Composable
 fun WorkspaceMediaDetail() =
     WorkspaceScene("library", detail = {
-        MediaDetailContent(LibraryScreenshotData.imageDetail, onBack = {})
+        MediaDetailContent(
+            LibraryScreenshotData.imageDetail,
+            onBack = {},
+            onOpenDay = {},
+            onShare = {},
+            onFullScreen = {},
+            besideGrid = true,
+        )
     }) { LibraryFixture() }
 
 @PreviewTest @WorkspacePreviewMatrix @Composable

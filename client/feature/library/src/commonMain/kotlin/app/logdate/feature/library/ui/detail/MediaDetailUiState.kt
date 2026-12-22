@@ -86,11 +86,13 @@ data class MediaViewerItem(
     val uri: String,
     val isVideo: Boolean,
     val isAudio: Boolean = false,
-    /** The person's own words about the media, read aloud by screen readers. */
+    /** The person's own words about it, drawn over the picture and read aloud by screen readers. */
     val caption: String = "",
     /** What the picture shows, for people who can't see it. Read aloud, never drawn. */
     val altText: String = "",
     val capturedAt: Instant? = null,
+    /** Width over height as it is shown, or null when that is not known. */
+    val shape: Float? = null,
 )
 
 /**

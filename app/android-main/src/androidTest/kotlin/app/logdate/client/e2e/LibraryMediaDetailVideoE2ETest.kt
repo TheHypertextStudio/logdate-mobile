@@ -53,10 +53,6 @@ class LibraryMediaDetailVideoE2ETest {
 
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(VideoPlayerTags.ROOT).assertIsDisplayed()
-        // On a phone the presenter controls sit with the memory's details in the supporting sheet,
-        // which opens at its peek.
-        composeRule.onNodeWithText("Browse").performClick()
-        composeRule.waitForIdle()
         composeRule.onNodeWithText("External display audio").assertIsDisplayed()
         // The video player keeps its own route chip for this phone; the presenter's chip is the one
         // naming the external display's output.
@@ -79,7 +75,7 @@ class LibraryMediaDetailVideoE2ETest {
     }
 
     @Test
-    fun `expanded video detail shows presenter output route controls beside metadata`() {
+    fun `expanded video detail shows presenter output route controls under the video`() {
         assumeTrue(isLargeScreenManagedDevice())
         var stopPresentingCount = 0
         setVideoDetailContent(onStopPresenting = { stopPresentingCount += 1 })

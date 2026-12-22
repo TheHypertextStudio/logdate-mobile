@@ -12,9 +12,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.SceneStrategy
+import app.logdate.navigation.scenes.HomeSceneStrategy
 import app.logdate.navigation.scenes.RelatedContentSceneStrategy
 import app.logdate.navigation.scenes.SettingsActivitySceneStrategy
 import app.logdate.navigation.scenes.settingsPanesFit
+import app.logdate.ui.foldable.FoldableHingeOrientation
 import app.logdate.ui.foldable.FoldableLayoutInfo
 import app.logdate.ui.foldable.FoldableSplitLayout
 import app.logdate.ui.foldable.calculateFoldableSplitLayout
@@ -29,6 +31,14 @@ internal fun rememberRelatedContentSceneStrategy(): SceneStrategy<NavKey> {
         )
     }
 }
+
+@Composable
+internal fun rememberHomeSceneStrategy(supportsDetail: Boolean): SceneStrategy<NavKey> =
+    remember(supportsDetail) { HomeSceneStrategy(supportsDetail = { supportsDetail }) }
+
+/** Whether the window holds one of Home's lists beside an item opened from it. */
+@Composable
+internal fun rememberHomeDetailFits(): Boolean = rememberActivitySceneGeometry().supportsHomeDetail
 
 @Composable
 internal fun rememberSettingsActivitySceneStrategy(openFirstCategory: (NavKey) -> Unit): SceneStrategy<NavKey> {
@@ -54,6 +64,7 @@ internal data class ActivitySceneGeometry(
     val supportsRelatedPanes: Boolean,
     val split: FoldableSplitLayout,
     val supportsSettingsPanes: Boolean = false,
+    val supportsHomeDetail: Boolean = false,
 )
 
 @Composable
@@ -85,5 +96,37 @@ internal fun activitySceneGeometry(
                 is FoldableSplitLayout.Horizontal -> false
                 FoldableSplitLayout.None -> foldable.hinge?.isSeparating != true && width >= 848.dp * scale
             }
-    return ActivitySceneGeometry(supports, split, settingsPanesFit(width, height, fontScale, split, layoutDirection))
+    return ActivitySceneGeometry(
+        supports,
+        split,
+        settingsPanesFit(width, height, fontScale, split, layoutDirection),
+        homeDetailFits(width, height, foldable, scale),
+    )
+}
+
+/**
+ * Whether Home's navigation, a list and an open item fit in a window of [width] by [height].
+ *
+ * Half folded, the list and the item each need one half, beside the rail or between the bars.
+ */
+private fun homeDetailFits(
+    width: Dp,
+    height: Dp,
+    foldable: FoldableLayoutInfo,
+    scale: Float,
+): Boolean {
+    val hinge = foldable.hinge?.takeIf { it.isSeparating }
+    return when (hinge?.orientation) {
+        FoldableHingeOrientation.Vertical -> {
+            minOf(hinge.bounds.left, width - hinge.bounds.right) >= 408.dp * scale && height >= 480.dp * scale
+        }
+
+        FoldableHingeOrientation.Horizontal -> {
+            minOf(hinge.bounds.top, height - hinge.bounds.bottom) >= 320.dp * scale && width >= 480.dp * scale
+        }
+
+        else -> {
+            width >= 800.dp * scale && height >= 480.dp * scale
+        }
+    }
 }

@@ -14,6 +14,8 @@ import app.logdate.client.repository.media.IndexedMediaRepository
 import app.logdate.client.repository.places.UserPlacesRepository
 import app.logdate.client.repository.transcription.TranscriptionData
 import app.logdate.client.repository.transcription.TranscriptionStatus
+import app.logdate.client.sharing.NoOpSharingLauncher
+import app.logdate.client.sharing.SharingLauncher
 import app.logdate.feature.library.fakes.FakeIndexedMediaRepository
 import app.logdate.feature.library.fakes.FakeJournalContentRepository
 import app.logdate.feature.library.fakes.FakeJournalNotesRepository
@@ -36,9 +38,11 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -113,6 +117,7 @@ class MediaDetailViewModelTest {
                     resolveLocationUseCase,
                     remoteDisplayManager,
                     FakeTranscriptionRepository(),
+                    sharing,
                     workContext = testDispatcher,
                 )
 
@@ -137,6 +142,7 @@ class MediaDetailViewModelTest {
                     resolveLocationUseCase,
                     remoteDisplayManager,
                     FakeTranscriptionRepository(),
+                    sharing,
                     workContext = testDispatcher,
                 )
 
@@ -170,6 +176,7 @@ class MediaDetailViewModelTest {
                     resolveLocationUseCase,
                     remoteDisplayManager,
                     FakeTranscriptionRepository(),
+                    sharing,
                     workContext = testDispatcher,
                 )
 
@@ -206,6 +213,7 @@ class MediaDetailViewModelTest {
                     resolveLocationUseCase,
                     remoteDisplayManager,
                     FakeTranscriptionRepository(),
+                    sharing,
                     workContext = testDispatcher,
                 )
 
@@ -242,6 +250,7 @@ class MediaDetailViewModelTest {
                     resolveLocationUseCase,
                     remoteDisplayManager,
                     FakeTranscriptionRepository(),
+                    sharing,
                     workContext = testDispatcher,
                 )
 
@@ -279,6 +288,7 @@ class MediaDetailViewModelTest {
                     resolveLocationUseCase,
                     remoteDisplayManager,
                     FakeTranscriptionRepository(mapOf(noteId to transcript(noteId, "We saw a heron by the lake."))),
+                    sharing,
                     workContext = testDispatcher,
                 )
 
@@ -324,6 +334,7 @@ class MediaDetailViewModelTest {
                     resolveLocationUseCase,
                     remoteDisplayManager,
                     FakeTranscriptionRepository(),
+                    sharing,
                     workContext = testDispatcher,
                 )
 
@@ -363,6 +374,7 @@ class MediaDetailViewModelTest {
                     resolveLocationUseCase,
                     remoteDisplayManager,
                     FakeTranscriptionRepository(),
+                    sharing,
                     workContext = testDispatcher,
                 )
 
@@ -413,6 +425,7 @@ class MediaDetailViewModelTest {
                     resolveLocationUseCase,
                     remoteDisplayManager,
                     FakeTranscriptionRepository(),
+                    sharing,
                     workContext = testDispatcher,
                 )
 
@@ -457,6 +470,7 @@ class MediaDetailViewModelTest {
                     resolveLocationUseCase,
                     remoteDisplayManager,
                     FakeTranscriptionRepository(),
+                    sharing,
                     workContext = testDispatcher,
                 )
 
@@ -516,6 +530,7 @@ class MediaDetailViewModelTest {
                     resolveLocationUseCase,
                     remoteDisplayManager,
                     FakeTranscriptionRepository(),
+                    sharing,
                     workContext = testDispatcher,
                 )
 
@@ -612,6 +627,7 @@ class MediaDetailViewModelTest {
                     resolveLocationUseCase,
                     remoteDisplayManager,
                     FakeTranscriptionRepository(),
+                    sharing,
                     workContext = testDispatcher,
                 )
 
@@ -672,6 +688,7 @@ class MediaDetailViewModelTest {
                     resolveLocationUseCase,
                     remoteDisplayManager,
                     FakeTranscriptionRepository(),
+                    sharing,
                     workContext = testDispatcher,
                 )
 
@@ -729,6 +746,7 @@ class MediaDetailViewModelTest {
                     resolveLocationUseCase,
                     remoteDisplayManager,
                     FakeTranscriptionRepository(),
+                    sharing,
                     workContext = testDispatcher,
                 )
 
@@ -775,6 +793,7 @@ class MediaDetailViewModelTest {
                     resolveLocationUseCase,
                     remoteDisplayManager,
                     FakeTranscriptionRepository(),
+                    sharing,
                     workContext = testDispatcher,
                 )
 
@@ -810,6 +829,7 @@ class MediaDetailViewModelTest {
                     resolveLocationUseCase,
                     remoteDisplayManager,
                     FakeTranscriptionRepository(),
+                    sharing,
                     workContext = testDispatcher,
                 )
             val stateJob = launch { viewModel.uiState.collect {} }
@@ -844,6 +864,7 @@ class MediaDetailViewModelTest {
                     resolveLocationUseCase,
                     remoteDisplayManager,
                     FakeTranscriptionRepository(),
+                    sharing,
                     workContext = testDispatcher,
                 )
             val stateJob = launch { viewModel.uiState.collect {} }
@@ -855,6 +876,85 @@ class MediaDetailViewModelTest {
 
             assertEquals(secondMediaId, assertIs<MediaDetailUiState.ImageContent>(viewModel.uiState.value).mediaId)
             stateJob.cancel()
+        }
+
+    @Test
+    fun `an item chosen in the grid replaces the open one`() =
+        runTest(testDispatcher) {
+            val (firstId, secondId) = twoImages()
+            val viewModel = openedAt(firstId)
+            advanceUntilIdle()
+
+            viewModel.show(secondId)
+            advanceUntilIdle()
+
+            assertEquals(secondId, viewModel.shownId.value)
+            assertEquals(secondId, assertIs<MediaDetailUiState.ImageContent>(viewModel.uiState.value).mediaId)
+        }
+
+    @Test
+    fun `an item chosen before the library loads is the one that opens`() =
+        runTest(testDispatcher) {
+            val (firstId, secondId) = twoImages()
+            val viewModel = openedAt(firstId)
+
+            viewModel.show(secondId)
+            advanceUntilIdle()
+
+            assertEquals(secondId, assertIs<MediaDetailUiState.ImageContent>(viewModel.uiState.value).mediaId)
+        }
+
+    @Test
+    fun `share hands over the open file`() =
+        runTest(testDispatcher) {
+            val viewModel = openedAt(twoImages().first)
+
+            viewModel.share("content://media/first")
+
+            assertEquals(listOf("content://media/first"), sharing.shared)
+            assertFalse(viewModel.shareFailed.value)
+        }
+
+    @Test
+    fun `a share that fails is reported until the next one`() =
+        runTest(testDispatcher) {
+            val viewModel = openedAt(twoImages().first)
+            sharing.failure = IllegalStateException("No app can take it")
+            viewModel.share("content://media/first")
+            assertTrue(viewModel.shareFailed.value)
+
+            sharing.failure = null
+            viewModel.share("content://media/first")
+            assertFalse(viewModel.shareFailed.value)
+        }
+
+    private fun openedAt(id: Uuid) =
+        MediaDetailViewModel(
+            id,
+            FakeJournalNotesRepository(emptyList()),
+            contentRepository,
+            indexedMediaRepository,
+            resolveLocationUseCase,
+            remoteDisplayManager,
+            FakeTranscriptionRepository(),
+            sharing,
+            workContext = testDispatcher,
+        )
+
+    private val sharing =
+        object : SharingLauncher by NoOpSharingLauncher {
+            val shared = mutableListOf<String>()
+            var failure: Exception? = null
+
+            override fun shareContent(
+                text: String?,
+                mediaUris: List<String>,
+                title: String?,
+                chooserTitle: String?,
+            ) {
+                failure?.let { throw it }
+                shared += mediaUris
+            }
         }
 
     private fun transcript(
