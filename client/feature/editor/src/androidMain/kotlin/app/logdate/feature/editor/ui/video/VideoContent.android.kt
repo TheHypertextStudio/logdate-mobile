@@ -19,6 +19,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,11 +34,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -84,6 +87,7 @@ import app.logdate.client.media.ManagedMediaPublicationCustody
 import app.logdate.client.media.MediaManager
 import app.logdate.client.media.device.AudioRouteRepository
 import app.logdate.client.media.device.MediaDeviceKind
+import app.logdate.client.media.device.MediaDeviceSelectionUiState
 import app.logdate.client.media.device.systemControlledSelection
 import app.logdate.client.media.storage.MediaFileResolver
 import app.logdate.client.media.storage.playableUri
@@ -98,6 +102,8 @@ import app.logdate.ui.media.rememberAutoHidingControls
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
+import app.logdate.ui.theme.mediaScrim
+import app.logdate.ui.theme.onMediaScrim
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
@@ -162,7 +168,6 @@ actual fun VideoPlayerContent(
     val mediaFiles: MediaFileResolver = koinInject()
     val audioRouteRepository: AudioRouteRepository = koinInject()
     val outputSelection by audioRouteRepository.outputDevices.collectAsState()
-    val trailingActionInset = LocalVideoPlayerTrailingActionInset.current
 
     var isPlaying by remember { mutableStateOf(false) }
     var showThumbnail by remember { mutableStateOf(true) }
@@ -381,41 +386,69 @@ actual fun VideoPlayerContent(
             }
         }
 
-        MediaDeviceSelector(
-            selection = outputSelection,
+        VideoTopControls(
+            outputSelection = outputSelection,
             onDeviceSelected = audioRouteRepository::selectOutputDevice,
-            label = stringResource(Res.string.audio_output),
-            modifier =
-                Modifier
-                    .align(Alignment.TopStart)
-                    .padding(8.dp),
-        )
-
-        @StaticBranch(StaticBranchReason.Platform)
-        if (activity != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            IconButton(
-                onClick = {
+            pictureInPictureAvailable = activity != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O,
+            onPictureInPicture = {
+                if (activity != null) {
                     showThumbnail = false
                     exoPlayer.play()
-                    enterVideoPictureInPicture(
-                        activity = activity,
-                        aspectRatio = pipAspectRatio,
-                    )
-                },
-                modifier =
-                    Modifier
-                        .testTag(VideoPlayerTags.PIP_BUTTON)
-                        .align(Alignment.TopEnd)
-                        .padding(start = 8.dp, top = 8.dp, end = 8.dp + trailingActionInset, bottom = 8.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
-                            shape = CircleShape,
-                        ),
+                    enterVideoPictureInPicture(activity = activity, aspectRatio = pipAspectRatio)
+                }
+            },
+            modifier = Modifier.matchParentSize(),
+        )
+    }
+}
+
+/**
+ * Where the sound plays and the picture-in-picture button, along the player's top edge.
+ *
+ * They share one row, so a long device name shortens on a narrow clip instead of running under the
+ * buttons, and the row leaves [LocalVideoPlayerTrailingActionInset] to the host's own menu. Both sit
+ * on the media shade, which keeps them readable over any picture.
+ */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun VideoTopControls(
+    outputSelection: MediaDeviceSelectionUiState,
+    onDeviceSelected: (String) -> Unit,
+    pictureInPictureAvailable: Boolean,
+    onPictureInPicture: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shade = MaterialTheme.colorScheme.mediaScrim
+    val ink = MaterialTheme.colorScheme.onMediaScrim
+    Row(
+        modifier = modifier.padding(start = 8.dp, top = 8.dp, end = 8.dp + LocalVideoPlayerTrailingActionInset.current),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Box(Modifier.weight(1f)) {
+            MediaDeviceSelector(
+                selection = outputSelection,
+                onDeviceSelected = onDeviceSelected,
+                label = stringResource(Res.string.audio_output),
+                colors =
+                    AssistChipDefaults.assistChipColors(
+                        containerColor = shade,
+                        labelColor = ink,
+                        leadingIconContentColor = ink,
+                    ),
+            )
+        }
+
+        @StaticBranch(StaticBranchReason.Platform)
+        if (pictureInPictureAvailable) {
+            IconButton(
+                onClick = onPictureInPicture,
+                modifier = Modifier.testTag(VideoPlayerTags.PIP_BUTTON),
+                colors = IconButtonDefaults.iconButtonColors(containerColor = shade, contentColor = ink),
             ) {
                 Icon(
                     imageVector = Icons.Default.PictureInPictureAlt,
                     contentDescription = stringResource(Res.string.enter_picture_in_picture),
-                    tint = MaterialTheme.colorScheme.onSurface,
                 )
             }
         }
@@ -767,33 +800,13 @@ private fun PreviewVideoPlayerContent(
             }
         }
 
-        MediaDeviceSelector(
-            selection = previewVideoOutputSelection,
+        VideoTopControls(
+            outputSelection = previewVideoOutputSelection,
             onDeviceSelected = {},
-            label = stringResource(Res.string.audio_output),
-            modifier =
-                Modifier
-                    .align(Alignment.TopStart)
-                    .padding(8.dp),
+            pictureInPictureAvailable = true,
+            onPictureInPicture = {},
+            modifier = Modifier.matchParentSize(),
         )
-
-        IconButton(
-            onClick = {},
-            modifier =
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(8.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
-                        shape = CircleShape,
-                    ),
-        ) {
-            Icon(
-                imageVector = Icons.Default.PictureInPictureAlt,
-                contentDescription = stringResource(Res.string.enter_picture_in_picture),
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
-        }
     }
 }
 

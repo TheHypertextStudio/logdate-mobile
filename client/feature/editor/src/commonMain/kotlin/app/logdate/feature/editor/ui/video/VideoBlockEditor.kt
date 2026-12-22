@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -173,7 +174,9 @@ private fun VideoPlayerArea(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier) {
-        VideoPlayerContent(uri = block.uri ?: "", modifier = Modifier.describedAs(block.altText))
+        CompositionLocalProvider(LocalVideoPlayerTrailingActionInset provides ActionsMenuWidth) {
+            VideoPlayerContent(uri = block.uri ?: "", modifier = Modifier.describedAs(block.altText))
+        }
 
         MediaActionsMenu(
             presentation = block.presentation,
@@ -206,6 +209,9 @@ private fun VideoPlayerArea(
         }
     }
 }
+
+/** The room [MediaActionsMenu] takes at the player's top end: its touch area and the padding around it. */
+private val ActionsMenuWidth = 56.dp
 
 /**
  * Formats a duration in milliseconds to a MM:SS string.
