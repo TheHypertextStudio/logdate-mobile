@@ -8,7 +8,11 @@ import kotlin.time.Instant
 
 @Entity(
     tableName = "location_activity",
-    indices = [Index(value = ["timestamp"]), Index(value = ["user_id", "device_id", "recorded_at", "id"])],
+    indices = [
+        Index(value = ["timestamp"]),
+        Index(value = ["user_id", "device_id", "recorded_at", "id"]),
+        Index(value = ["user_id", "device_id", "timestamp", "id"]),
+    ],
 )
 data class LocationActivityEntity(
     @PrimaryKey val id: String,

@@ -21,7 +21,6 @@ import kotlin.uuid.Uuid
     indices = [
         Index(value = ["person_id"]),
         Index(value = ["target_type", "target_id"]),
-        Index(value = ["status"]),
         Index(value = ["provenance"]),
         Index(value = ["person_id", "target_type", "target_id"], unique = true),
     ],
