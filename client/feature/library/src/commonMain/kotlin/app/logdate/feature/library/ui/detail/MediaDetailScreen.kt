@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -82,6 +83,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -109,6 +111,7 @@ import kotlinx.coroutines.launch
 import logdate.client.feature.library.generated.resources.Res
 import logdate.client.feature.library.generated.resources.cd_back_to_library
 import logdate.client.feature.library.generated.resources.cd_library_photo_full
+import logdate.client.feature.library.generated.resources.cd_library_video_badge
 import logdate.client.feature.library.generated.resources.cd_pause_audio
 import logdate.client.feature.library.generated.resources.cd_play_audio
 import logdate.client.feature.library.generated.resources.cd_present
@@ -921,6 +924,21 @@ private fun defaultLibraryOutputSelection(): MediaDeviceSelectionUiState =
         MediaDeviceKind.AUDIO_OUTPUT,
     )
 
+/** What a screen reader says for this item: its kind, the person's caption, and when it was taken. */
+@Composable
+private fun MediaViewerItem.description(): String =
+    listOfNotNull(
+        stringResource(
+            when {
+                isAudio -> Res.string.library_audio_recording
+                isVideo -> Res.string.cd_library_video_badge
+                else -> Res.string.cd_library_photo_full
+            },
+        ),
+        caption.trim().ifEmpty { null },
+        capturedAt?.dateAndClockTime(),
+    ).joinToString(", ")
+
 @Composable
 private fun MediaViewerPage(
     item: MediaViewerItem,
@@ -969,6 +987,7 @@ private fun MediaViewerPage(
                 } else {
                     ZoomableMediaImage(
                         mediaRef = item.uri,
+                        contentDescription = item.description(),
                         onTap = onToggleChrome,
                         onZoomChanged = onZoomChanged,
                         modifier = Modifier.fillMaxSize(),
@@ -1037,6 +1056,7 @@ private fun DismissibleMediaSurface(
 @Composable
 private fun ZoomableMediaImage(
     mediaRef: String,
+    contentDescription: String,
     onTap: () -> Unit,
     onZoomChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -1063,7 +1083,7 @@ private fun ZoomableMediaImage(
 
     AsyncImage(
         model = mediaRef,
-        contentDescription = stringResource(Res.string.cd_library_photo_full),
+        contentDescription = contentDescription,
         contentScale = ContentScale.Fit,
         modifier =
             modifier
@@ -1150,11 +1170,11 @@ private fun PresenterNavigationStrip(
                                     } else {
                                         Modifier
                                     },
-                                ).clickable { onSelectItem(index) },
+                                ).selectable(selected = isSelected, role = Role.Button) { onSelectItem(index) },
                     ) {
                         AsyncImage(
                             model = item.uri,
-                            contentDescription = null,
+                            contentDescription = item.description(),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),
                         )

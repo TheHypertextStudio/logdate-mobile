@@ -84,6 +84,9 @@ data class MediaViewerItem(
     val uri: String,
     val isVideo: Boolean,
     val isAudio: Boolean = false,
+    /** The person's own words about the media, read aloud by screen readers. */
+    val caption: String = "",
+    val capturedAt: Instant? = null,
 )
 
 /**
