@@ -673,6 +673,8 @@ private fun FoldableMediaDetailScene(
             MediaDetailContent(
                 state = state,
                 onBack = {},
+                onOpenDay = {},
+                onShare = {},
             )
         }
     }

@@ -84,6 +84,8 @@ fun HomeScreen(
     libraryContent: @Composable (Modifier) -> Unit = {},
     /** Shown above the weeks in Rewind. */
     aboveRewindWeeks: (@Composable () -> Unit)? = null,
+    /** Called when another Home tab is chosen, so an item open beside the last one closes. */
+    onLeaveDestination: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = koinViewModel(),
     syncPresentationViewModel: SyncPresentationViewModel = koinViewModel(),
@@ -104,6 +106,7 @@ fun HomeScreen(
         modifier.onPreviewKeyEvent { event ->
             val index = AppKeyboardShortcut.match(event, AppShortcutScope.Home)?.homeTabIndex
             val destination = index?.let(visibleDestinations::getOrNull) ?: return@onPreviewKeyEvent false
+            if (destination != currentDestination) onLeaveDestination()
             navigation.select(destination)
             true
         }
@@ -145,6 +148,7 @@ fun HomeScreen(
             },
         selectedKey = currentDestination.name,
         onSelect = {
+            if (it != currentDestination.name) onLeaveDestination()
             navigation.select(HomeRouteDestination.valueOf(it))
         },
         onCreate = { if (currentDestination == HomeRouteDestination.Journals) onCreateJournal() else onNewEntry() },

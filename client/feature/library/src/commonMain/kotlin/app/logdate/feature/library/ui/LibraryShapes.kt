@@ -125,6 +125,9 @@ internal class LibraryShapeLookup(
     }
 }
 
+/** Width over height from the media index, or null when nobody has read it yet. */
+internal fun LibraryMediaSource.savedShape(): Float? = savedSize()?.let { it.widthPx.toFloat() / it.heightPx }
+
 private fun LibraryMediaSource.savedSize(): MediaPixelSize? {
     val (width, height) =
         when (val media = indexedMedia) {

@@ -82,6 +82,8 @@ fun MediaDetail_Compact() {
         MediaDetailContent(
             state = LibraryScreenshotData.imageDetail,
             onBack = {},
+            onOpenDay = {},
+            onShare = {},
         )
     }
 }
@@ -94,6 +96,8 @@ fun MediaDetail_Expanded() {
         MediaDetailContent(
             state = LibraryScreenshotData.imageDetail,
             onBack = {},
+            onOpenDay = {},
+            onShare = {},
         )
     }
 }
@@ -106,6 +110,8 @@ fun MediaDetail_Landscape() {
         MediaDetailContent(
             state = LibraryScreenshotData.imageDetail,
             onBack = {},
+            onOpenDay = {},
+            onShare = {},
         )
     }
 }
@@ -119,6 +125,8 @@ fun MediaDetail_Presenting() {
             state = LibraryScreenshotData.imageDetail,
             presenterState = LibraryScreenshotData.presenterActive,
             onBack = {},
+            onOpenDay = {},
+            onShare = {},
         )
     }
 }
@@ -132,6 +140,8 @@ fun MediaDetail_VideoPresenting_Expanded() {
             state = LibraryScreenshotData.videoDetail,
             presenterState = LibraryScreenshotData.presenterActive,
             onBack = {},
+            onOpenDay = {},
+            onShare = {},
         )
     }
 }
@@ -144,6 +154,8 @@ fun MediaDetail_Audio() {
         MediaDetailContent(
             state = LibraryScreenshotData.audioDetail,
             onBack = {},
+            onOpenDay = {},
+            onShare = {},
         )
     }
 }

@@ -11,7 +11,8 @@ client/feature/timeline/src/commonMain/kotlin/app/logdate/feature/timeline/ui/de
 client/feature/journal/src/commonMain/kotlin/app/logdate/feature/journals/ui/detail/JournalDetailScreen.kt|JournalDetailScreenContent
 client/feature/journal/src/commonMain/kotlin/app/logdate/feature/journals/ui/picker/JournalContentPickerScreen.kt|JournalContentPickerScreenContent
 client/feature/journal/src/commonMain/kotlin/app/logdate/feature/journals/ui/detail/NoteViewerScaffold.kt|NoteViewerScaffoldContent
-client/feature/library/src/commonMain/kotlin/app/logdate/feature/library/ui/detail/MediaDetailScreen.kt|MediaDetailScreen,MediaDetailContent,MediaDetailLayout,WorkspaceMediaViewer
+client/feature/library/src/commonMain/kotlin/app/logdate/feature/library/ui/detail/MediaDetailScreen.kt|MediaDetailScreen,MediaDetailContent
+client/feature/library/src/commonMain/kotlin/app/logdate/feature/library/ui/detail/OpenMediaScreen.kt|OpenMediaScreen,OpenMediaPane
 client/feature/rewind/src/commonMain/kotlin/app/logdate/feature/rewind/ui/detail/RewindStoryView.kt|RewindStoryView
 client/feature/library/src/commonMain/kotlin/app/logdate/feature/library/ui/components/MediaThumbnailGrid.kt|MediaThumbnailGrid
 app/compose-main/src/commonMain/kotlin/app/logdate/navigation/WorkspaceRouteDecorator.kt|rememberWorkspaceRouteDecorator

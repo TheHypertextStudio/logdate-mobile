@@ -21,7 +21,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -61,6 +66,8 @@ private val ThumbnailCornerRadius = 8.dp
 
 private val PickedCornerRadius = 16.dp
 
+private val OutlineWidth = 4.dp
+
 private const val PICKED_SCALE = 0.88f
 
 /**
@@ -73,6 +80,7 @@ private const val PICKED_SCALE = 0.88f
  * [modifier] sets its size. The picture is cropped only where that differs from the photo's own shape.
  *
  * @param isPicking Whether anything in the grid is picked, so a tap picks or unpicks.
+ * @param isOpen Whether this item is open beside the grid. It is outlined.
  * @param draggedUris What leaves for another app when this thumbnail is dragged out.
  * @param shorterSidePx About how large the thumbnail's shorter side is drawn, so the picture is read
  *   at one of a few sizes instead of again for every small change in the row it sits in.
@@ -86,6 +94,7 @@ fun MediaThumbnailItem(
     isSelected: Boolean = false,
     modifier: Modifier = Modifier,
     isPicking: Boolean = isSelected,
+    isOpen: Boolean = false,
     onItemHold: ((Uuid) -> Unit)? = null,
     draggedUris: List<String> = listOf(item.uri),
     shorterSidePx: Int? = null,
@@ -101,6 +110,8 @@ fun MediaThumbnailItem(
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "ThumbnailPicked",
     )
+    val outline by animateFloatAsState(if (isOpen) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec(), label = "ThumbnailOpen")
+    val outlineColor = MaterialTheme.colorScheme.primary
     val pickLabel = stringResource(Res.string.library_pick)
     val unpickLabel = stringResource(Res.string.library_unpick)
 
@@ -117,10 +128,27 @@ fun MediaThumbnailItem(
                     .graphicsLayer {
                         shape = RoundedCornerShape(lerp(ThumbnailCornerRadius, PickedCornerRadius, picked.coerceIn(0f, 1f)))
                         clip = true
+                    }.drawWithContent {
+                        drawContent()
+                        val width = OutlineWidth.toPx() * outline
+                        if (width > 0f) {
+                            drawRoundRect(
+                                color = outlineColor,
+                                topLeft = Offset(width / 2, width / 2),
+                                size = Size(size.width - width, size.height - width),
+                                cornerRadius = CornerRadius(ThumbnailCornerRadius.toPx() - width / 2),
+                                style = Stroke(width),
+                            )
+                        }
                     }.hoverable(interactionSource)
                     .focusableWithRing()
-                    .semantics { if (isPicking) selected = isSelected }
-                    .clickableButton(
+                    .semantics {
+                        if (isPicking) {
+                            selected = isSelected
+                        } else if (isOpen) {
+                            selected = true
+                        }
+                    }.clickableButton(
                         onClickLabel =
                             if (!isPicking) {
                                 null

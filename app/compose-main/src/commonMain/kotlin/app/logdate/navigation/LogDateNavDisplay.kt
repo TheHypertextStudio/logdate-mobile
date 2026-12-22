@@ -89,7 +89,6 @@ import app.logdate.feature.journals.navigation.replaceNoteDetail
 import app.logdate.feature.journals.navigation.selectJournal
 import app.logdate.feature.journals.navigation.selectJournalNote
 import app.logdate.feature.library.navigation.LibraryOverviewRoute
-import app.logdate.feature.library.navigation.MediaDetailRoute
 import app.logdate.feature.library.navigation.libraryEntries
 import app.logdate.feature.library.ui.LibraryScreen
 import app.logdate.feature.location.timeline.ui.LocationTimelineScreen
@@ -108,6 +107,7 @@ import app.logdate.ui.LocalSharedTransitionScope
 import app.logdate.ui.audio.AudioPlaybackProvider
 import app.logdate.ui.creation.EntryCreationLauncher
 import app.logdate.ui.creation.LocalEntryCreationLauncher
+import app.logdate.ui.foldable.rememberFoldableLayoutInfo
 import app.logdate.ui.keyboard.AppKeyboardShortcut
 import app.logdate.ui.keyboard.AppShortcutScope
 import app.logdate.ui.motion.LocalGyroSensorProvider
@@ -212,6 +212,9 @@ fun LogDateNavDisplay(
     }
 
     val currentAppUiState by rememberUpdatedState(appUiState)
+    val opensBesideHome = rememberHomeDetailFits()
+    val gridLeavesHalfEmpty = opensBesideHome && rememberFoldableLayoutInfo().hinge?.isSeparating == true
+    val library = rememberLibraryNavigation(backStack, gridLeavesHalfEmpty)
     val settingsTwoPanes by rememberUpdatedState(rememberSettingsPanesFit())
     // Opens an app-wide shortcut's screen, from its keys or from a request such as a menu item.
     val openShortcut: (AppKeyboardShortcut) -> Boolean =
@@ -268,6 +271,7 @@ fun LogDateNavDisplay(
                                     rememberSettingsActivitySceneStrategy(
                                         openFirstCategory = { backStack.openDefaultSettingsCategory(it) },
                                     ),
+                                    rememberHomeSceneStrategy(supportsDetail = opensBesideHome),
                                     sceneStrategy,
                                 ),
                             modifier =
@@ -313,9 +317,12 @@ fun LogDateNavDisplay(
                                             hasRetainedJournalRecovery = hasPendingRetainedJournalRecovery,
                                             onOpenRecoveryOptions = { backStack.add(DataSettingsRoute) },
                                             aboveRewindWeeks = canvases?.let { { YearCarousel(it) } },
+                                            onLeaveDestination = library::onLeaveLibrary,
                                             libraryContent = { modifier ->
                                                 LibraryScreen(
-                                                    onOpenMediaDetail = { backStack.add(MediaDetailRoute(it)) },
+                                                    onOpenMediaDetail = library::open,
+                                                    openItem = library.openItem,
+                                                    onFillOtherHalf = if (gridLeavesHalfEmpty) library::openForFold else null,
                                                     onOpenSearch = {
                                                         backStack.add(
                                                             SearchRoute(
@@ -375,7 +382,12 @@ fun LogDateNavDisplay(
                                         },
                                     )
                                     libraryEntries(
-                                        onOpenMediaDetail = { backStack.add(MediaDetailRoute(it)) },
+                                        openItem = library.openItem,
+                                        onOpenMediaDetail = library::open,
+                                        onMediaShown = library::onShown,
+                                        onOpenFullScreen = library::openFullScreen,
+                                        onOpenDay = { day -> backStack.add(TimelineDetailRoute(day.toString())) },
+                                        onOpenJournal = { backStack.add(JournalDetailsRoute(it)) },
                                         onWriteAbout = { backStack.add(EntryEditorRoute(attachments = it)) },
                                         onCreateJournal = { backStack.add(JournalCreationRoute()) },
                                         onOpenPostcards = canvases?.openAll,

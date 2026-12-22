@@ -16,13 +16,13 @@ import app.logdate.ui.navigation.activityPresentation
 fun <T : Any> rememberWorkspaceRouteDecorator(): NavEntryDecorator<T> =
     remember {
         NavEntryDecorator { entry ->
+            val framed =
+                when (val presentation = entry.activityPresentation()) {
+                    is ActivityPresentation.Collection -> true
+                    is ActivityPresentation.Detail -> !presentation.fillsScreen
+                    else -> false
+                }
             @StaticBranch(StaticBranchReason.Navigation)
-            when (entry.activityPresentation()) {
-                is ActivityPresentation.Collection,
-                is ActivityPresentation.Detail,
-                -> ActivityRouteFrame { entry.Content() }
-
-                else -> entry.Content()
-            }
+            if (framed) ActivityRouteFrame { entry.Content() } else entry.Content()
         }
     }

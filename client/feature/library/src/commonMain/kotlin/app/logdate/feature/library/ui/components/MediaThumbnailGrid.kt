@@ -21,7 +21,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -66,6 +69,7 @@ import kotlin.uuid.Uuid
  * @param bottomClearance The height of anything floating over the bottom of the grid. The grid ends
  *   that much later, and an item picked from under it scrolls clear.
  * @param onPhotoSizeChange Asks for another [photoSize]. The caller keeps the choice.
+ * @param openItem The item open beside the grid. It is outlined, and scrolls into view when it changes.
  */
 @Composable
 fun MediaThumbnailGrid(
@@ -76,6 +80,7 @@ fun MediaThumbnailGrid(
     bottomClearance: Dp = 0.dp,
     photoSize: LibraryPhotoSize = LibraryPhotoSize.Medium,
     onPhotoSizeChange: (LibraryPhotoSize) -> Unit = {},
+    openItem: Uuid? = null,
 ) {
     val place = remember { PhotoGridPlace() }
     val changeSize = { step: PhotoSizeStep, at: Offset? ->
@@ -109,6 +114,7 @@ fun MediaThumbnailGrid(
                     multiSelectState = multiSelectState,
                     modifier = Modifier.fillMaxSize(),
                     bottomClearance = bottomClearance,
+                    openItem = openItem,
                     monthActions =
                         monthActions(
                             onBigger = { changeSize(PhotoSizeStep.Bigger, null) }.takeIf { photoSize.bigger != photoSize },
@@ -157,7 +163,9 @@ private fun MediaThumbnailGridPane(
     modifier: Modifier = Modifier,
     bottomClearance: Dp = 0.dp,
     monthActions: List<CustomAccessibilityAction> = emptyList(),
+    openItem: Uuid? = null,
 ) {
+    KeepInView(openItem, groups, tiles, rowWidth, gridState)
     val windowInfo = LocalWindowInfo.current
     val clearance = rememberGridClearance(bottomClearance, gridState, multiSelectState)
     val pickLabel = stringResource(Res.string.library_pick)
@@ -204,12 +212,41 @@ private fun MediaThumbnailGridPane(
                     isSelected = isPicked,
                     modifier = Modifier.tileSize(tile),
                     isPicking = multiSelectState.hasSelection,
+                    isOpen = item.uid == openItem,
                     onItemHold = { multiSelectState.select(id) },
                     draggedUris = if (isPicked) pickedUris else listOf(item.uri),
                     shorterSidePx = minOf(tile.width, tile.height),
                 )
             }
         }
+    }
+}
+
+/**
+ * Scrolls to [openItem] when it changes or the grid changes width, unless all of it is on screen
+ * already. Photos arriving in the Library never move the grid.
+ */
+@Composable
+private fun KeepInView(
+    openItem: Uuid?,
+    groups: List<LibraryGridGroup>,
+    tiles: Map<Uuid, PhotoTileSize>,
+    rowWidth: Int,
+    gridState: LazyGridState,
+) {
+    val latestGroups by rememberUpdatedState(groups)
+    val latestTiles by rememberUpdatedState(tiles)
+    LaunchedEffect(openItem, rowWidth) {
+        val height = latestTiles[openItem]?.height ?: return@LaunchedEffect
+        val keys = latestGroups.flatMap { group -> listOf(null) + group.items.map { it.uid } }
+        // The grid has not been measured with these tiles yet when it has only just changed width.
+        withFrameNanos {}
+        val layout = gridState.layoutInfo
+        val shown = layout.visibleItemsInfo.firstOrNull { it.key == openItem }
+        val top = shown?.offset?.y
+        if (top != null && top >= layout.viewportStartOffset && top + height <= layout.viewportEndOffset) return@LaunchedEffect
+        val centered = (height - (layout.viewportEndOffset - layout.viewportStartOffset)) / 2
+        gridState.animateScrollToItem(keys.indexOf(openItem), centered)
     }
 }
 

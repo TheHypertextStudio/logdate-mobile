@@ -38,6 +38,7 @@ val libraryFeatureModule: Module =
                 resolveLocationToPlaceUseCase = get(),
                 remoteDisplayManager = get(),
                 transcriptionRepository = get(),
+                sharingLauncher = get(),
             )
         }
     }

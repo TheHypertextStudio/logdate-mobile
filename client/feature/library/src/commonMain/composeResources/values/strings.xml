@@ -25,10 +25,12 @@
     name="library_error_body"
   >Your entries are still saved. Try loading your library again.</string>
     <string name="library_recording_playback_title">LogDate recording</string>
-    <string name="library_memory_title">Memory</string>
-    <string name="library_memory_details">Memory details</string>
     <string name="cd_back_to_library">Back to library</string>
     <string name="cd_share_memory">Share memory</string>
+    <string name="cd_show_details">Details</string>
+    <string name="cd_close_details">Close details</string>
+    <string name="library_open_day">Open this day</string>
+    <string name="library_place_and_date">%1$s · %2$s</string>
     <string name="cd_view_full_screen">View full screen</string>
     <string name="cd_pause_audio">Pause audio</string>
     <string name="cd_play_audio">Play audio</string>

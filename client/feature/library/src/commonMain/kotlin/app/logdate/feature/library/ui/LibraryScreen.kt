@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
@@ -45,8 +46,10 @@ import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.workspace.CoverWorkspaceNavigation
 import app.logdate.ui.workspace.LocalWorkspaceHosted
+import app.logdate.ui.workspace.LocalWorkspacePane
 import app.logdate.ui.workspace.LocalWorkspaceSearchAction
 import app.logdate.ui.workspace.PanelContainment
+import app.logdate.ui.workspace.WorkspacePane
 import app.logdate.ui.workspace.WorkspacePanel
 import app.logdate.ui.workspace.WorkspaceSearchActionScope
 import logdate.client.feature.library.generated.resources.Res
@@ -63,6 +66,9 @@ import kotlin.uuid.Uuid
  * @param onMakePostcard Opens a new postcard with these photos on it, in the order they were picked.
  * @param onMakeCarousel Opens a new carousel with these photos on it, in the order they were picked.
  * @param onCreateJournal Offered while picking a journal when there is none yet.
+ * @param openItem The item that is open. The grid marks it while it is beside the grid.
+ * @param onFillOtherHalf Called with the newest item to show on the half the grid leaves empty. Null
+ *   unless the device is half folded with room for both.
  */
 @Composable
 fun LibraryScreen(
@@ -77,6 +83,8 @@ fun LibraryScreen(
     onMakePostcard: ((List<Uuid>) -> Unit)? = null,
     onMakeCarousel: ((List<Uuid>) -> Unit)? = null,
     pickViewModel: LibraryPickViewModel = koinViewModel(),
+    openItem: Uuid? = null,
+    onFillOtherHalf: ((Uuid) -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val photoSize by viewModel.photoSize.collectAsStateWithLifecycle()
@@ -89,6 +97,12 @@ fun LibraryScreen(
             picks.clear()
             open(picked.photoIds())
         }
+
+    val newest = remember(state) { state.newestItem() }
+    val fillOtherHalf by rememberUpdatedState(onFillOtherHalf)
+    LaunchedEffect(newest != null, onFillOtherHalf != null) {
+        if (newest != null) fillOtherHalf?.invoke(newest)
+    }
 
     LibraryScreenContent(
         state = state,
@@ -113,6 +127,7 @@ fun LibraryScreen(
         pickProblem = pickState.problemText(),
         photoSize = photoSize ?: LibraryPhotoSize.Medium,
         onPhotoSizeChange = viewModel::setPhotoSize,
+        openItem = openItem.takeIf { LocalWorkspacePane.current == WorkspacePane.List },
     )
     LibraryPickOutcomes(pickState, pickViewModel, picks, onWriteAbout, onCreateJournal)
 }
@@ -131,6 +146,7 @@ fun LibraryScreen(
  * @param pickProgress What is happening to the picked items, or null when nothing is.
  * @param pickProblem Why the last action did not finish, and what to do about it.
  * @param photoSize How big photos are drawn.
+ * @param openItem The item open beside the grid, which marks it and keeps it in view.
  */
 @Composable
 fun LibraryScreenContent(
@@ -147,6 +163,7 @@ fun LibraryScreenContent(
     pickProblem: String? = null,
     photoSize: LibraryPhotoSize = LibraryPhotoSize.Medium,
     onPhotoSizeChange: (LibraryPhotoSize) -> Unit = {},
+    openItem: Uuid? = null,
 ) {
     val openSearch = LocalWorkspaceSearchAction.current ?: onOpenSearch
     @StaticBranch(StaticBranchReason.LayoutStructure)
@@ -182,6 +199,7 @@ fun LibraryScreenContent(
                     bottomClearance = if (picked.isEmpty()) 0.dp else with(LocalDensity.current) { pickBarHeight.toDp() },
                     photoSize = photoSize,
                     onPhotoSizeChange = onPhotoSizeChange,
+                    openItem = openItem,
                 )
             }
             HingeAwareBottomBar {
@@ -198,6 +216,12 @@ fun LibraryScreenContent(
             }
         }
     }
+}
+
+/** The newest photo or video, or the newest recording when there is nothing else. */
+private fun LibraryUiState.newestItem(): Uuid? {
+    val items = (this as? LibraryUiState.Content)?.groups.orEmpty().flatMap { it.items }
+    return (items.firstOrNull { !it.isAudio } ?: items.firstOrNull())?.uid
 }
 
 private fun Modifier.clearOnEscape(picks: MultiSelectState): Modifier =

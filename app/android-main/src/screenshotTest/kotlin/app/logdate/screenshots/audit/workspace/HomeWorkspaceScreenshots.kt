@@ -73,6 +73,7 @@ import app.logdate.ui.workspace.AdaptiveWorkspaceLayout
 import app.logdate.ui.workspace.LocalWorkspaceCaptionBar
 import app.logdate.ui.workspace.WorkspaceCaptionBar
 import app.logdate.ui.workspace.WorkspaceDestination
+import app.logdate.ui.workspace.WorkspaceListDetailLayout
 import app.logdate.ui.workspace.WorkspaceRailJournal
 import app.logdate.ui.workspace.WorkspaceRailJournals
 import app.logdate.ui.workspace.WorkspaceScaffold
@@ -170,6 +171,8 @@ private fun WorkspaceSceneContent(
         ) {
             if (key == "locations" && detail == null) {
                 content()
+            } else if (key == "library") {
+                WorkspaceListDetailLayout(detail = detail, list = content)
             } else {
                 AdaptiveWorkspaceLayout(
                     Modifier.fillMaxSize(),
