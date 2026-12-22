@@ -28,7 +28,8 @@ import org.koin.dsl.module
  */
 @RunWith(Parameterized::class)
 class RouteSmokeE2ETest(
-    private val destination: NavKey,
+    @Suppress("UNUSED_PARAMETER") name: String,
+    destination: NavKey,
 ) {
     private val koinRule = OnboardingKoinModuleOverrideRule(module {})
     private val launchRule = RouteLaunchRule(destination)
@@ -76,8 +77,12 @@ class RouteSmokeE2ETest(
                     node.config.getOrNull(SemanticsProperties.TestTag) == ROUTE_LOADING_TAG
             }
 
+        /**
+         * Names each case after its class alone. The device runner puts the case name in a log file name, and a route
+         * printed with all its arguments is longer than a file name may be, which ends the whole run.
+         */
         @JvmStatic
-        @Parameterized.Parameters(name = "{0}")
-        fun destinations(): List<NavKey> = RouteSmokeCases.all
+        @Parameterized.Parameters(name = "{index}-{0}")
+        fun destinations(): List<Array<Any>> = RouteSmokeCases.all.map { arrayOf<Any>(it::class.simpleName.orEmpty(), it) }
     }
 }
