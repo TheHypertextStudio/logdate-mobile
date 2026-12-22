@@ -13,7 +13,6 @@ class MediaStickerMenuTest {
         LibraryMediaItem(
             uid = Uuid.random(),
             uri = "file:///lake.jpg",
-            thumbnailUri = null,
             isVideo = false,
             timestamp = Instant.parse("2026-03-01T12:00:00Z"),
             noteId = noteId,

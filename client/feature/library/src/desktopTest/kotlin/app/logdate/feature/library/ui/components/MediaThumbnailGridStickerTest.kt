@@ -20,8 +20,8 @@ import kotlin.uuid.Uuid
 class MediaThumbnailGridStickerTest {
     private val noteId = Uuid.random()
     private val takenAt = Instant.parse("2026-03-01T12:00:00Z")
-    private val photo = LibraryMediaItem(Uuid.random(), "file:///lake.jpg", null, isVideo = false, timestamp = takenAt, noteId = noteId)
-    private val clip = LibraryMediaItem(Uuid.random(), "file:///waves.mp4", null, isVideo = true, timestamp = takenAt, noteId = noteId)
+    private val photo = LibraryMediaItem(Uuid.random(), "file:///lake.jpg", isVideo = false, timestamp = takenAt, noteId = noteId)
+    private val clip = LibraryMediaItem(Uuid.random(), "file:///waves.mp4", isVideo = true, timestamp = takenAt, noteId = noteId)
 
     @Test
     fun rightClickingAPhotoOffersMakeAStickerForItAndItsNote() =
