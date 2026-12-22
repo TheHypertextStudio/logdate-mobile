@@ -326,7 +326,6 @@ internal fun Application.contentApiRoutes() {
     val logDateBackupRepository by inject<LogDateBackupRepository>()
     val objectUploads by inject<LegacyObjectUploads>()
     val resourceRouteRepository by inject<ResourceRouteRepository>()
-    val httpClient by inject<HttpClient>()
     val accessTokenVerifier by inject<AccessTokenVerifier>()
     val momentsRepository by inject<LogDateMomentsRepository>()
     val syncRateLimiter = SlidingWindowRateLimiter()
@@ -365,6 +364,19 @@ internal fun Application.contentApiRoutes() {
                 collectionsRepository = logDateCollectionsRepository,
                 resourceRouteRepository = resourceRouteRepository,
             )
+        }
+    }
+    transcriptionApiRoutes()
+}
+
+/** `/api/v1` transcription. */
+private fun Application.transcriptionApiRoutes() {
+    val tokenService by inject<TokenService>()
+    val entitlementService by inject<EntitlementService>()
+    val httpClient by inject<HttpClient>()
+
+    routing {
+        route("/api/v1") {
             transcriptionRoutes(
                 tokenService = tokenService,
                 entitlementService = entitlementService,
