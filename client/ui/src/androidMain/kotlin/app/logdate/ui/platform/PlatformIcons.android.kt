@@ -52,6 +52,7 @@ import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
+import androidx.compose.material.icons.outlined.CropOriginal
 import androidx.compose.material.icons.outlined.ViewCarousel
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
@@ -75,6 +76,8 @@ actual object PlatformIcons {
     @Composable actual fun history(): Painter = rememberVectorPainter(Icons.Filled.History)
 
     @Composable actual fun carousel(): Painter = rememberVectorPainter(Icons.Outlined.ViewCarousel)
+
+    @Composable actual fun postcard(): Painter = rememberVectorPainter(Icons.Outlined.CropOriginal)
 
     @Composable actual fun delete(): Painter = rememberVectorPainter(Icons.Filled.Delete)
 

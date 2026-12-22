@@ -28,12 +28,18 @@ fun EntryProviderScope<NavKey>.libraryOverviewEntry(
     onOpenMediaDetail: (Uuid) -> Unit,
     onWriteAbout: (List<String>) -> Unit,
     onCreateJournal: () -> Unit,
+    onOpenPostcards: (() -> Unit)? = null,
+    onMakePostcard: ((List<Uuid>) -> Unit)? = null,
+    onMakeCarousel: ((List<Uuid>) -> Unit)? = null,
 ) {
     taggedEntry<LibraryOverviewRoute>(metadata = ActivityPresentation.Collection("library").asMetadata()) {
         LibraryScreen(
             onOpenMediaDetail = onOpenMediaDetail,
             onWriteAbout = onWriteAbout,
             onCreateJournal = onCreateJournal,
+            onOpenPostcards = onOpenPostcards,
+            onMakePostcard = onMakePostcard,
+            onMakeCarousel = onMakeCarousel,
         )
     }
 }
@@ -56,7 +62,10 @@ fun EntryProviderScope<NavKey>.libraryEntries(
     onWriteAbout: (List<String>) -> Unit,
     onCreateJournal: () -> Unit,
     onBack: () -> Unit,
+    onOpenPostcards: (() -> Unit)? = null,
+    onMakePostcard: ((List<Uuid>) -> Unit)? = null,
+    onMakeCarousel: ((List<Uuid>) -> Unit)? = null,
 ) {
-    libraryOverviewEntry(onOpenMediaDetail, onWriteAbout, onCreateJournal)
+    libraryOverviewEntry(onOpenMediaDetail, onWriteAbout, onCreateJournal, onOpenPostcards, onMakePostcard, onMakeCarousel)
     mediaDetailEntry(onBack = onBack)
 }

@@ -134,10 +134,7 @@ class CanvasEditorViewModel(
                         day = current.document.day ?: arrangement.onlyDay(),
                     ),
                 load = CanvasLoad.Ready,
-                notice =
-                    arrangement.leftOut.size
-                        .takeIf { it > 0 }
-                        ?.let(EditorNotice::PhotosLeftOut),
+                notice = target.start.noticeAbout(arrangement),
             )
         }
     }

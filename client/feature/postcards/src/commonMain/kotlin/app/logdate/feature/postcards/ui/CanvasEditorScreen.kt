@@ -38,12 +38,14 @@ import app.logdate.feature.postcards.model.CanvasBackground
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.CanvasFormat
 import app.logdate.ui.common.PlatformBackHandler
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import kotlinx.datetime.LocalDate
 import logdate.client.feature.postcards.generated.resources.Res
 import logdate.client.feature.postcards.generated.resources.postcards_left_out
+import logdate.client.feature.postcards.generated.resources.postcards_not_photos
 import logdate.client.feature.postcards.generated.resources.postcards_save_failed
 import logdate.client.feature.postcards.generated.resources.postcards_unreadable
 import logdate.client.ui.generated.resources.common_back
@@ -146,7 +148,7 @@ internal fun CanvasEditorContent(
         ) { load ->
             when (load) {
                 CanvasLoad.Preparing -> {
-                    LoadingIndicator()
+                    LoadingIndicator(Modifier.loadingDescription())
                 }
 
                 CanvasLoad.Unreadable -> {
@@ -180,6 +182,10 @@ private fun EditorNotices(
 
             is EditorNotice.PhotosLeftOut -> {
                 snackbars.showSnackbar(getPluralString(Res.plurals.postcards_left_out, notice.count, notice.count))
+            }
+
+            is EditorNotice.NotPhotos -> {
+                snackbars.showSnackbar(getPluralString(Res.plurals.postcards_not_photos, notice.count, notice.count))
             }
 
             EditorNotice.SaveFailed -> {

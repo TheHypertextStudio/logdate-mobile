@@ -112,6 +112,18 @@ class CanvasEditorViewModelTest {
             assertEquals(CanvasFrame.MAX_SLIDES, editor.document.frame.slideCount)
         }
 
+    @Test
+    fun `picked videos are left out and counted`() =
+        runTest {
+            val photos = List(2) { photo() }
+            val picked = photos.map { it.momentRef.toString() } + List(3) { Uuid.random().toString() }
+
+            val editor = editor(CanvasStart.Photos(picked), FakeCanvasMemories(photos))
+
+            assertEquals(2, editor.photos.size)
+            assertEquals(EditorNotice.NotPhotos(3), editor.state.value.notice)
+        }
+
     // --- Saving ---
 
     @Test

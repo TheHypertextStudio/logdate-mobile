@@ -12,9 +12,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import kotlin.uuid.Uuid
 
-/**
- * Browse the user's postcard collection (grid of cards). Reachable from the Library tab.
- */
+/** Every postcard and carousel made so far. Opened from the Library. */
 @Serializable
 data object PostcardsCollectionRoute : NavKey
 
@@ -41,14 +39,14 @@ data class PostcardViewerRoute(
 
 /** Registers the Postcards collection entry. */
 fun EntryProviderScope<NavKey>.postcardsCollectionEntry(
+    onBack: () -> Unit,
     onOpenPostcard: (Uuid) -> Unit,
-    onEditPostcard: (Uuid) -> Unit,
     onCreateNew: () -> Unit,
 ) {
     taggedEntry<PostcardsCollectionRoute> {
         PostcardsCollectionScreen(
+            onBack = onBack,
             onOpenPostcard = onOpenPostcard,
-            onEditPostcard = onEditPostcard,
             onCreateNew = onCreateNew,
         )
     }
@@ -93,8 +91,8 @@ fun EntryProviderScope<NavKey>.postcardsEntries(
     onOpenDay: (LocalDate) -> Unit,
 ) {
     postcardsCollectionEntry(
+        onBack = onNavigateBack,
         onOpenPostcard = onOpenPostcard,
-        onEditPostcard = onEditPostcard,
         onCreateNew = onCreateNew,
     )
     postcardEditorEntry(onClose = onNavigateBack, onOpenDay = onOpenDay)

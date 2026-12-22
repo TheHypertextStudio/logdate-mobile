@@ -12,6 +12,8 @@ import app.logdate.ui.common.SelectionAction
 import app.logdate.ui.platform.PlatformIcons
 import logdate.client.feature.library.generated.resources.Res
 import logdate.client.feature.library.generated.resources.library_pick_add_to_journal
+import logdate.client.feature.library.generated.resources.library_pick_carousel
+import logdate.client.feature.library.generated.resources.library_pick_postcard
 import logdate.client.feature.library.generated.resources.library_pick_problem_journal
 import logdate.client.feature.library.generated.resources.library_pick_problem_share
 import logdate.client.feature.library.generated.resources.library_pick_problem_write
@@ -20,6 +22,7 @@ import logdate.client.feature.library.generated.resources.library_pick_share
 import logdate.client.feature.library.generated.resources.library_pick_write
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.uuid.Uuid
 
 /** The items still in the Library for [pickedIds], in the order they were picked. */
 internal fun LibraryUiState.pickedItems(pickedIds: Set<String>): List<LibraryMediaItem> {
@@ -30,7 +33,7 @@ internal fun LibraryUiState.pickedItems(pickedIds: Set<String>): List<LibraryMed
 
 /**
  * What can be done with [picked], in the order the bar shows it. An action whose callback is null or
- * that this device can't do is left out.
+ * that this device can't do is left out. Postcards and carousels need at least one photo.
  */
 @Composable
 internal fun libraryPickActions(
@@ -38,14 +41,27 @@ internal fun libraryPickActions(
     onShare: ((List<LibraryMediaItem>) -> Unit)?,
     onWrite: ((List<LibraryMediaItem>) -> Unit)?,
     onAddToJournal: ((List<LibraryMediaItem>) -> Unit)?,
-): List<SelectionAction> =
-    listOfNotNull(
+    onMakePostcard: ((List<LibraryMediaItem>) -> Unit)? = null,
+    onMakeCarousel: ((List<LibraryMediaItem>) -> Unit)? = null,
+): List<SelectionAction> {
+    val hasPhoto = picked.any { !it.isVideo && !it.isAudio }
+    return listOfNotNull(
         onShare?.let { SelectionAction(stringResource(Res.string.library_pick_share), PlatformIcons.share()) { it(picked) } },
         onWrite?.let { SelectionAction(stringResource(Res.string.library_pick_write), PlatformIcons.edit()) { it(picked) } },
         onAddToJournal?.let {
             SelectionAction(stringResource(Res.string.library_pick_add_to_journal), PlatformIcons.journal()) { it(picked) }
         },
+        onMakePostcard?.takeIf { hasPhoto }?.let {
+            SelectionAction(stringResource(Res.string.library_pick_postcard), PlatformIcons.postcard()) { it(picked) }
+        },
+        onMakeCarousel?.takeIf { hasPhoto }?.let {
+            SelectionAction(stringResource(Res.string.library_pick_carousel), PlatformIcons.carousel()) { it(picked) }
+        },
     )
+}
+
+/** The id that leads to each item's stored photo: its entry when it has one, or the link to the phone's gallery. */
+internal fun List<LibraryMediaItem>.photoIds(): List<Uuid> = map { it.noteIds.firstOrNull() ?: it.uid }
 
 @Composable
 internal fun LibraryPickUiState.progressText(): String? = savingCount?.let { pluralStringResource(Res.plurals.library_pick_saving, it, it) }
