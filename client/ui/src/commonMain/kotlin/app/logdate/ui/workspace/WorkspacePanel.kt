@@ -17,9 +17,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
@@ -36,6 +38,16 @@ private val LocalPanelFramed = staticCompositionLocalOf { false }
 enum class PanelContainment { Working, Collection }
 
 val LocalWorkspaceHosted = staticCompositionLocalOf { false }
+
+/** Whether the workspace has its navigation in a bar below the panels, rather than in a rail beside them. */
+internal val LocalWorkspaceOverBar = staticCompositionLocalOf { false }
+
+/** This composition, run down to the navigation bar when there is one below the panels. */
+@Composable
+@ReadOnlyComposable
+internal fun WorkspaceComposition.aboveNavigation(height: Dp): WorkspaceComposition =
+    if (LocalWorkspaceOverBar.current) downToBar(height) else this
+
 val LocalPanelLayoutInfo = staticCompositionLocalOf<PanelLayoutInfo?> { null }
 
 /** Contained controls inherit the canvas; only an overlapping sticky bar needs a backdrop. */

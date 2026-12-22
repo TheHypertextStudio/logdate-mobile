@@ -67,9 +67,10 @@ fun WorkspaceListDetailLayout(
     val (origin, originModifier) = rememberWindowOrigin()
     val direction = LocalLayoutDirection.current
     BoxWithConstraints(modifier.fillMaxSize().then(originModifier), contentAlignment = AbsoluteAlignment.TopLeft) {
-        val open = resolveListDetailComposition(maxWidth, maxHeight, foldable, origin, direction)
+        val open = resolveListDetailComposition(maxWidth, maxHeight, foldable, origin, direction).aboveNavigation(maxHeight)
         val alone =
             resolveWorkspaceComposition(maxWidth, maxHeight, listConstraints, null, null, foldable, origin, true, direction)
+                .aboveNavigation(maxHeight)
         // Half folded, the list stays on its own half, so opening an item never moves it over the fold.
         val listBounds = open.browse?.takeIf { detail != null || foldable.hinge?.isSeparating == true } ?: alone.focus
         val placement = if (listBounds.x == 0.dp) PanelPlacement.EdgeAttached else PanelPlacement.Floating
