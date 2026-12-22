@@ -38,10 +38,20 @@ fun LibraryScreen(
     modifier: Modifier = Modifier,
     viewModel: LibraryViewModel = koinViewModel(),
     onAddPhotos: (() -> Unit)? = null,
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LibraryScreenContent(state, onOpenMediaDetail, onOpenSearch, onOpenPostcards, viewModel::retry, modifier, onAddPhotos)
+    LibraryScreenContent(
+        state,
+        onOpenMediaDetail,
+        onOpenSearch,
+        onOpenPostcards,
+        viewModel::retry,
+        modifier,
+        onAddPhotos,
+        onMakeSticker,
+    )
 }
 
 /**
@@ -59,6 +69,7 @@ fun LibraryScreenContent(
     onRetry: () -> Unit = {},
     modifier: Modifier = Modifier,
     onAddPhotos: (() -> Unit)? = null,
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     val openSearch = LocalWorkspaceSearchAction.current ?: onOpenSearch
     @StaticBranch(StaticBranchReason.LayoutStructure)
@@ -75,7 +86,7 @@ fun LibraryScreenContent(
                     modifier = Modifier.padding(horizontal = Spacing.lg),
                 )
             }
-            LibraryPanel(state, onItemClick, onRetry, Modifier.weight(1f).fillMaxWidth(), onAddPhotos)
+            LibraryPanel(state, onItemClick, onRetry, Modifier.weight(1f).fillMaxWidth(), onAddPhotos, onMakeSticker)
         }
     }
 }

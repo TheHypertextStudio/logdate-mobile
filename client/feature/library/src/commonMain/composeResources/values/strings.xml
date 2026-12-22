@@ -43,4 +43,5 @@
     <string name="library_metadata_location">Location</string>
     <string name="library_metadata_camera">Camera</string>
     <string name="library_appears_in">Appears in</string>
+    <string name="make_sticker">Make a sticker</string>
 </resources>

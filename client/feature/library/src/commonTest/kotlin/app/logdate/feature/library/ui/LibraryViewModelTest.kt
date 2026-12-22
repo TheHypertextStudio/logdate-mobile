@@ -55,6 +55,27 @@ class LibraryViewModelTest {
         }
 
     @Test
+    fun `grid items name the note a photo belongs to`() =
+        runTest(testDispatcher) {
+            val timestamp = Instant.parse("2024-03-09T00:00:00Z")
+            val note = JournalNote.Image(creationTimestamp = timestamp, lastUpdated = timestamp, mediaRef = "file:///lake.jpg")
+            val viewModel =
+                LibraryViewModel(FakeJournalNotesRepository(listOf(note)), FakeIndexedMediaRepository(emptyList()), testDispatcher)
+
+            val collectJob = launch { viewModel.uiState.collect {} }
+            advanceUntilIdle()
+
+            val item =
+                assertIs<LibraryUiState.Content>(viewModel.uiState.value)
+                    .groups
+                    .single()
+                    .items
+                    .single()
+            assertEquals(note.uid, item.noteId)
+            collectJob.cancel()
+        }
+
+    @Test
     fun `empty repository produces empty state`() =
         runTest(testDispatcher) {
             val notesRepository = FakeJournalNotesRepository(emptyList())

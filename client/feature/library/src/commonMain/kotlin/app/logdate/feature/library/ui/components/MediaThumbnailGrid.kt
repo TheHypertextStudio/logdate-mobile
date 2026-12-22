@@ -15,6 +15,9 @@ import androidx.compose.ui.unit.dp
 import app.logdate.feature.library.ui.LibraryGridGroup
 import app.logdate.ui.common.MultiSelectState
 import app.logdate.ui.common.rememberMultiSelectState
+import logdate.client.feature.library.generated.resources.Res
+import logdate.client.feature.library.generated.resources.make_sticker
+import org.jetbrains.compose.resources.stringResource
 import kotlin.uuid.Uuid
 
 /**
@@ -30,6 +33,7 @@ fun MediaThumbnailGrid(
     onItemClick: (Uuid) -> Unit,
     modifier: Modifier = Modifier,
     multiSelectState: MultiSelectState = rememberMultiSelectState(),
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         MediaThumbnailGridPane(
@@ -38,6 +42,7 @@ fun MediaThumbnailGrid(
             onItemClick,
             multiSelectState,
             Modifier.fillMaxSize(),
+            onMakeSticker,
         )
     }
 }
@@ -50,7 +55,9 @@ private fun MediaThumbnailGridPane(
     onItemClick: (Uuid) -> Unit,
     multiSelectState: MultiSelectState,
     modifier: Modifier = Modifier,
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
+    val makeStickerLabel = stringResource(Res.string.make_sticker)
     LazyVerticalGrid(
         columns = GridCells.Fixed(columnCount),
         modifier = modifier,
@@ -79,6 +86,7 @@ private fun MediaThumbnailGridPane(
                         }
                     },
                     isSelected = multiSelectState.isSelected(id),
+                    contextMenuItems = stickerMenuItems(item, makeStickerLabel, onMakeSticker),
                 )
             }
         }

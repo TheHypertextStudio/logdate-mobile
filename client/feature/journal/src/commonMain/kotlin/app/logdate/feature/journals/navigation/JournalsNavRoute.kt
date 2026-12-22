@@ -50,6 +50,7 @@ fun EntryProviderScope<NavKey>.journalEntries(
     onNavigateToNote: (noteId: Uuid, journalId: Uuid?) -> Unit = { _, _ -> },
     onEditNote: ((Uuid) -> Unit)? = null,
     onOpenLocationTimeline: (() -> Unit)? = null,
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     journalsOverviewEntry(
         onOpenJournal = onOpenJournal,
@@ -82,5 +83,6 @@ fun EntryProviderScope<NavKey>.journalEntries(
         onNavigateToNote = onNavigateToNote,
         onEditNote = onEditNote,
         onOpenLocationTimeline = onOpenLocationTimeline,
+        onMakeSticker = onMakeSticker,
     )
 }

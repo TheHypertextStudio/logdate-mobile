@@ -245,6 +245,7 @@ class MediaDetailViewModel(
             locationDisplayName = locationDisplayName,
             journals = journals,
             exif = exif,
+            sourceNoteId = primaryNote?.uid,
         )
 
     private suspend fun loadJournals(notes: List<JournalNote>): List<JournalReference> =

@@ -23,21 +23,28 @@ data class MediaDetailRoute(
     constructor(id: Uuid) : this(id.toString())
 }
 
-/** Registers the Library overview entry. */
-fun EntryProviderScope<NavKey>.libraryOverviewEntry(onOpenMediaDetail: (Uuid) -> Unit) {
+/** Registers the Library overview entry. [onMakeSticker] adds Make a sticker to photos' right-click menu. */
+fun EntryProviderScope<NavKey>.libraryOverviewEntry(
+    onOpenMediaDetail: (Uuid) -> Unit,
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
+) {
     taggedEntry<LibraryOverviewRoute>(metadata = ActivityPresentation.Collection("library").asMetadata()) {
-        LibraryScreen(onOpenMediaDetail = onOpenMediaDetail)
+        LibraryScreen(onOpenMediaDetail = onOpenMediaDetail, onMakeSticker = onMakeSticker)
     }
 }
 
-/** Registers the Media detail entry. */
-fun EntryProviderScope<NavKey>.mediaDetailEntry(onBack: () -> Unit) {
+/** Registers the Media detail entry. [onMakeSticker] adds Make a sticker to photos; null hides it. */
+fun EntryProviderScope<NavKey>.mediaDetailEntry(
+    onBack: () -> Unit,
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
+) {
     taggedEntry<MediaDetailRoute>(metadata = ActivityPresentation.Detail("library").asMetadata()) { route ->
         val mediaId = Uuid.parse(route.id)
         MediaDetailScreen(
             mediaId = mediaId,
             onBack = onBack,
             modifier = Modifier.openedPageBounds(TransitionKeys.libraryMediaTransition(mediaId)),
+            onMakeSticker = onMakeSticker,
         )
     }
 }
@@ -46,7 +53,8 @@ fun EntryProviderScope<NavKey>.mediaDetailEntry(onBack: () -> Unit) {
 fun EntryProviderScope<NavKey>.libraryEntries(
     onOpenMediaDetail: (Uuid) -> Unit,
     onBack: () -> Unit,
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
-    libraryOverviewEntry(onOpenMediaDetail = onOpenMediaDetail)
-    mediaDetailEntry(onBack = onBack)
+    libraryOverviewEntry(onOpenMediaDetail = onOpenMediaDetail, onMakeSticker = onMakeSticker)
+    mediaDetailEntry(onBack = onBack, onMakeSticker = onMakeSticker)
 }

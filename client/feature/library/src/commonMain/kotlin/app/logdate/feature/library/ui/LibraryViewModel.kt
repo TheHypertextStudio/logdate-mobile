@@ -96,5 +96,6 @@ class LibraryViewModel(
             isAudio = isAudio,
             durationMs = durationMs,
             timestamp = timestamp,
+            noteId = matchingNotes.firstOrNull()?.uid,
         )
 }

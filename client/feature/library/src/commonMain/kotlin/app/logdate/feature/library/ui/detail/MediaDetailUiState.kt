@@ -23,6 +23,8 @@ sealed interface MediaDetailUiState {
         val locationDisplayName: String? = null,
         val journals: List<JournalReference> = emptyList(),
         val exif: ExifDisplayData? = null,
+        /** The note this photo belongs to, so a sticker made from it can open that moment. */
+        val sourceNoteId: Uuid? = null,
     ) : MediaDetailUiState
 
     data class VideoContent(

@@ -10,6 +10,8 @@ import logdate.client.feature.core.generated.resources.labs_identity_recovery_ke
 import logdate.client.feature.core.generated.resources.labs_identity_recovery_key_title
 import logdate.client.feature.core.generated.resources.labs_people_description
 import logdate.client.feature.core.generated.resources.labs_people_title
+import logdate.client.feature.core.generated.resources.labs_stickers_description
+import logdate.client.feature.core.generated.resources.labs_stickers_title
 import logdate.client.feature.core.generated.resources.labs_storage_cleanup_description
 import logdate.client.feature.core.generated.resources.labs_storage_cleanup_title
 import logdate.client.feature.core.generated.resources.labs_watch_experience_description
@@ -71,6 +73,13 @@ internal fun FeatureFlag.labsCopy(): LabsFlagCopy? =
             LabsFlagCopy(
                 title = Res.string.labs_storage_cleanup_title,
                 description = Res.string.labs_storage_cleanup_description,
+            )
+        }
+
+        FeatureFlag.STICKERS -> {
+            LabsFlagCopy(
+                title = Res.string.labs_stickers_title,
+                description = Res.string.labs_stickers_description,
             )
         }
 

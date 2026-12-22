@@ -14,6 +14,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import app.logdate.feature.editor.ui.NoteEditorScreen
+import app.logdate.feature.editor.ui.blocks.LocalEditorMakeSticker
 import app.logdate.feature.editor.ui.editor.DraftState
 import app.logdate.feature.editor.ui.editor.EntryEditorViewModel
 import app.logdate.shared.model.location.VisitMemoryContext
@@ -62,7 +63,8 @@ data class EntryEditorRoute(
 
 /**
  * Registers the editor entry. The hosting graph supplies callbacks for back / save so the
- * editor module never has to know about the surrounding back stack shape.
+ * editor module never has to know about the surrounding back stack shape. [onMakeSticker] adds
+ * Make a sticker to a photo's More options menu; null hides it.
  *
  * Surfaces that host only a new entry, such as onboarding's first entry, use [NewEntryFlow]
  * from their own route instead of pushing this one.
@@ -71,6 +73,7 @@ fun EntryProviderScope<NavKey>.editorEntry(
     onNavigateBack: () -> Unit,
     onEntrySaved: (EntryEditorRoute) -> Unit,
     metadata: Map<String, Any> = emptyMap(),
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     taggedEntry<EntryEditorRoute>(metadata = metadata + ViewModelsPerVisit) { route ->
         val editorViewModel: EntryEditorViewModel = koinViewModel()
@@ -98,6 +101,7 @@ fun EntryProviderScope<NavKey>.editorEntry(
             LocalEntryCreationOpening provides opening,
             EditorLocalSharedTransitionScope provides navigationScope,
             EditorLocalAnimatedVisibilityScope provides animatedContentScope,
+            LocalEditorMakeSticker provides onMakeSticker,
         ) {
             NoteEditorScreen(
                 viewModel = editorViewModel,

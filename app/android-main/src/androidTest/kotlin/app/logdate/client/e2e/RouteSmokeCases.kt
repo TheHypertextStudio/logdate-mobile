@@ -101,6 +101,7 @@ import app.logdate.feature.postcards.navigation.PostcardEditorRoute
 import app.logdate.feature.postcards.navigation.PostcardViewerRoute
 import app.logdate.feature.postcards.navigation.PostcardsCollectionRoute
 import app.logdate.feature.rewind.navigation.RewindDetailRoute
+import app.logdate.feature.stickers.navigation.StickerMakerRoute
 import app.logdate.navigation.OnboardingFirstEntryRoute
 import app.logdate.navigation.TimelineDetailRoute
 
@@ -199,6 +200,7 @@ internal object RouteSmokeCases {
             SignIn,
             SignInMethodsRoute,
             SoundRecognitionSettingsRoute,
+            StickerMakerRoute(),
             StorageCleanupRoute(kind = StoredKind.Photos),
             StreakSettingsRoute,
             SyncIssuesRoute,

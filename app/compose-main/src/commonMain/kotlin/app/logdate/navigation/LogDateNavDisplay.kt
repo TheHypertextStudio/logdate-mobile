@@ -83,9 +83,9 @@ import app.logdate.feature.journals.navigation.ShareJournalRoute
 import app.logdate.feature.journals.navigation.completeJournalMerge
 import app.logdate.feature.journals.navigation.journalEntries
 import app.logdate.feature.journals.navigation.navigateToNoteDetail
+import app.logdate.feature.journals.navigation.openCreatedJournal
 import app.logdate.feature.journals.navigation.redirectJournalDetail
 import app.logdate.feature.journals.navigation.replaceNoteDetail
-import app.logdate.feature.journals.navigation.openCreatedJournal
 import app.logdate.feature.journals.navigation.selectJournal
 import app.logdate.feature.journals.navigation.selectJournalNote
 import app.logdate.feature.library.navigation.LibraryOverviewRoute
@@ -101,6 +101,7 @@ import app.logdate.feature.postcards.navigation.postcardsEntries
 import app.logdate.feature.rewind.navigation.RewindDetailRoute
 import app.logdate.feature.rewind.navigation.rewindDetailEntry
 import app.logdate.feature.search.ui.SearchScreen
+import app.logdate.feature.stickers.navigation.stickerMakerEntry
 import app.logdate.feature.timeline.ui.details.PlaceLocationMap
 import app.logdate.navigation.scenes.RelatedContentSceneStrategy
 import app.logdate.ui.LocalNavAnimatedVisibilityScope
@@ -175,6 +176,7 @@ fun LogDateNavDisplay(
                 pendingNavKey = pendingNavKey,
             ),
         )
+    val makeSticker = rememberMakeStickerAction { route -> backStack.pushIfNotTop(route) }
     val placesEnabled by rememberPlacesBetaNavigation(workspaceFlags, backStack, appUiState.isOnboarded, appUiState.requiresUnlock)
 
     NavBootstrapEffect(
@@ -249,6 +251,7 @@ fun LogDateNavDisplay(
                         rememberPerVisitViewModelsDecorator(),
                         rememberNavAnimatedVisibilityScopeEntryDecorator(),
                         rememberWorkspaceRouteDecorator(),
+                        rememberStickerEntryPointDecorator(enabled = makeSticker != null),
                     )
                 LockableContent(
                     isLocked = appUiState.requiresUnlock,
@@ -311,8 +314,10 @@ fun LogDateNavDisplay(
                                             hasRetainedJournalRecovery = hasPendingRetainedJournalRecovery,
                                             onOpenRecoveryOptions = { backStack.add(DataSettingsRoute) },
                                             libraryContent = { modifier ->
+                                                StickerModelPrefetchEffect(enabled = makeSticker != null)
                                                 LibraryScreen(
                                                     onOpenMediaDetail = { backStack.add(MediaDetailRoute(it)) },
+                                                    onMakeSticker = makeSticker,
                                                     onOpenSearch = {
                                                         backStack.add(
                                                             SearchRoute(
@@ -365,10 +370,12 @@ fun LogDateNavDisplay(
                                         onJournalRedirected = { sourceId, destinationId ->
                                             backStack.redirectJournalDetail(sourceId, destinationId)
                                         },
+                                        onMakeSticker = makeSticker,
                                     )
                                     libraryEntries(
                                         onOpenMediaDetail = { backStack.add(MediaDetailRoute(it)) },
                                         onBack = { backStack.removeLastOrNull() },
+                                        onMakeSticker = makeSticker,
                                     )
                                     editorEntry(
                                         onNavigateBack = { backStack.removeLastOrNull() },
@@ -380,6 +387,7 @@ fun LogDateNavDisplay(
                                             }
                                         },
                                         metadata = editorRouteTransitionMetadata,
+                                        onMakeSticker = makeSticker,
                                     )
                                     eventDetailEntry(
                                         onGoBack = { backStack.removeLastOrNull() },
@@ -502,6 +510,7 @@ fun LogDateNavDisplay(
                                         onNavigateBack = { backStack.removeLastOrNull() },
                                         onSaved = { backStack.removeLastOrNull() },
                                     )
+                                    stickerMakerEntry(onClose = { backStack.removeLastOrNull() })
                                     // Search
                                     taggedEntry<SearchRoute> { route ->
                                         SearchScreen(

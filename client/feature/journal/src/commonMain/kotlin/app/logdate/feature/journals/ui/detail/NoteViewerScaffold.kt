@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.LibraryAdd
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Share
@@ -32,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import app.logdate.client.repository.journals.NoteLocation
 import app.logdate.feature.journals.ui.deriveCoverColor
@@ -49,6 +51,7 @@ import logdate.client.feature.journal.generated.resources.cd_edit_entry
 import logdate.client.feature.journal.generated.resources.cd_next_entry
 import logdate.client.feature.journal.generated.resources.cd_previous_entry
 import logdate.client.feature.journal.generated.resources.location
+import logdate.client.feature.journal.generated.resources.make_sticker
 import logdate.client.feature.journal.generated.resources.open_in_locations
 import logdate.client.feature.journal.generated.resources.pinned_location
 import logdate.client.feature.journal.generated.resources.share
@@ -58,6 +61,8 @@ import kotlin.math.absoluteValue
 import kotlin.math.roundToLong
 import kotlin.uuid.Uuid
 import logdate.client.ui.generated.resources.Res as UiRes
+
+internal const val NOTE_VIEWER_MAKE_STICKER_TAG = "note_viewer_make_sticker"
 
 /**
  * Shared immersive layout for non-audio note presentations.
@@ -72,6 +77,7 @@ fun NoteViewerScaffoldContent(
     onNavigateToNote: (Uuid) -> Unit = {},
     onShowAddToJournal: () -> Unit = {},
     onShare: () -> Unit = {},
+    onMakeSticker: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     noteContent: @Composable () -> Unit,
 ) {
@@ -83,7 +89,16 @@ fun NoteViewerScaffoldContent(
 
     WorkspacePanel(modifier) {
         Column(Modifier.fillMaxSize()) {
-            NoteViewerToolbar(onGoBack, journalContext, accentColor, onNavigateToNote, onShowAddToJournal, onShare, onEdit)
+            NoteViewerToolbar(
+                onGoBack,
+                journalContext,
+                accentColor,
+                onNavigateToNote,
+                onShowAddToJournal,
+                onShare,
+                onEdit,
+                onMakeSticker,
+            )
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 NoteViewerContent(shared, onOpenLocationTimeline, noteContent = noteContent)
             }
@@ -103,6 +118,7 @@ private fun NoteViewerToolbar(
     onShowAddToJournal: () -> Unit = {},
     onShare: () -> Unit = {},
     onEdit: (() -> Unit)? = null,
+    onMakeSticker: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.xs),
@@ -149,6 +165,16 @@ private fun NoteViewerToolbar(
                 contentDescription = stringResource(Res.string.add_to_journal),
                 tint = MaterialTheme.colorScheme.onSurface,
             )
+        }
+
+        Presence(value = onMakeSticker, axis = PresenceAxis.Horizontal) { make ->
+            IconButton(onClick = make, modifier = Modifier.testTag(NOTE_VIEWER_MAKE_STICKER_TAG)) {
+                Icon(
+                    Icons.Default.ContentCut,
+                    contentDescription = stringResource(Res.string.make_sticker),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                )
+            }
         }
 
         IconButton(onClick = onShare) {

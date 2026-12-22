@@ -199,6 +199,14 @@ enum class FeatureFlag(
      * Off until a restore onto a Managed Device signed into a Google account has been verified.
      */
     PLATFORM_KEY_BACKUP(key = "platform_key_backup_enabled", defaultEnabled = false),
+
+    /**
+     * Making stickers from photos.
+     *
+     * Off by default until the sticker maker passes acceptance. The flag decides only what is shown:
+     * stickers already saved stay on the device and in exports whatever it says.
+     */
+    STICKERS(key = "stickers_enabled", defaultEnabled = false),
     ;
 
     /**

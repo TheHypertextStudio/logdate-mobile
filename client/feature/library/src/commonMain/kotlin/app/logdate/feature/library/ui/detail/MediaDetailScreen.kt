@@ -150,6 +150,7 @@ fun MediaDetailScreen(
     onBack: () -> Unit,
     onNavigateToJournal: (Uuid) -> Unit = {},
     onShare: (String) -> Unit = {},
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
     modifier: Modifier = Modifier,
     viewModel: MediaDetailViewModel =
         koinViewModel(
@@ -200,6 +201,7 @@ fun MediaDetailScreen(
         onSelectMedia = viewModel::selectMedia,
         onNavigateToJournal = onNavigateToJournal,
         onShare = onShare,
+        onMakeSticker = onMakeSticker,
         onStartPresenting = viewModel::startPresenting,
         onStopPresenting = viewModel::stopPresenting,
         onPresentItem = viewModel::presentItem,
@@ -231,6 +233,7 @@ fun MediaDetailContent(
     onSelectMedia: (Int) -> Unit = {},
     onNavigateToJournal: (Uuid) -> Unit = {},
     onShare: (String) -> Unit = {},
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
     onStartPresenting: () -> Unit = {},
     onStopPresenting: () -> Unit = {},
     onPresentItem: (Int) -> Unit = {},
@@ -259,6 +262,7 @@ fun MediaDetailContent(
                     onSelectMedia = onSelectMedia,
                     onNavigateToJournal = onNavigateToJournal,
                     onShare = { onShare(shown.mediaRef) },
+                    onMakeSticker = onMakeSticker?.let { make -> { make(shown.mediaRef, shown.sourceNoteId) } },
                     presenterState = presenterState,
                     outputSelection = outputSelection,
                     onOutputDeviceSelected = onOutputDeviceSelected,
@@ -414,6 +418,7 @@ private fun MediaDetailLayout(
     onSelectMedia: (Int) -> Unit = {},
     onNavigateToJournal: (Uuid) -> Unit = {},
     onShare: () -> Unit = {},
+    onMakeSticker: (() -> Unit)? = null,
     presenterState: PresenterState = PresenterState(),
     outputSelection: MediaDeviceSelectionUiState = defaultLibraryOutputSelection(),
     onOutputDeviceSelected: (String) -> Unit = {},
@@ -443,6 +448,7 @@ private fun MediaDetailLayout(
                 onSelectMedia = onSelectMedia,
                 onNavigateToJournal = onNavigateToJournal,
                 onShare = onShare,
+                onMakeSticker = onMakeSticker,
                 onStartPresenting = onStartPresenting,
                 onStopPresenting = onStopPresenting,
                 onPresentItem = onPresentItem,
@@ -459,6 +465,9 @@ private fun MediaDetailLayout(
                 Column(Modifier.fillMaxSize()) {
                     PanelHeader(stringResource(Res.string.library_memory_title), actions = {
                         IconButton(onClick = onBack) { Icon(PlatformIcons.back(), stringResource(Res.string.cd_back_to_library)) }
+                        Presence(value = onMakeSticker, axis = PresenceAxis.Horizontal) { make ->
+                            IconButton(onClick = make, modifier = Modifier.testTag(MAKE_STICKER_HEADER_TAG)) { MakeStickerIcon() }
+                        }
                         IconButton(onClick = onShare) { Icon(PlatformIcons.share(), stringResource(Res.string.cd_share_memory)) }
                         IconButton(onClick = { immersive = true }) {
                             Icon(Icons.Default.Fullscreen, stringResource(Res.string.cd_view_full_screen))
@@ -486,6 +495,7 @@ private fun MediaDetailLayout(
                     outputSelection = outputSelection,
                     onBack = onBack,
                     onShare = onShare,
+                    onMakeSticker = onMakeSticker,
                     onNavigateToJournal = onNavigateToJournal,
                     onOutputDeviceSelected = onOutputDeviceSelected,
                     onStartPresenting = onStartPresenting,
@@ -513,6 +523,7 @@ private fun MediaDetailTabletopControls(
     onStartPresenting: () -> Unit,
     onStopPresenting: () -> Unit,
     modifier: Modifier = Modifier,
+    onMakeSticker: (() -> Unit)? = null,
 ) {
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()),
@@ -555,6 +566,9 @@ private fun MediaDetailTabletopControls(
                             },
                     )
                 }
+            }
+            Presence(value = onMakeSticker, axis = PresenceAxis.Horizontal) { make ->
+                FilledTonalIconButton(onClick = make, modifier = Modifier.testTag(MAKE_STICKER_ACTION_TAG)) { MakeStickerIcon() }
             }
             FilledTonalIconButton(
                 onClick = onShare,
@@ -607,6 +621,7 @@ private fun CompactMediaDetailViewer(
     onStopPresenting: () -> Unit,
     onPresentItem: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    onMakeSticker: (() -> Unit)? = null,
 ) {
     var isChromeVisible by rememberSaveable { mutableStateOf(true) }
     var isCurrentPageZoomed by remember { mutableStateOf(false) }
@@ -816,6 +831,9 @@ private fun CompactMediaDetailViewer(
                                     },
                             )
                         }
+                    }
+                    Presence(value = onMakeSticker, axis = PresenceAxis.Horizontal) { make ->
+                        FilledTonalIconButton(onClick = make, modifier = Modifier.testTag(MAKE_STICKER_ACTION_TAG)) { MakeStickerIcon() }
                     }
                     FilledTonalIconButton(
                         onClick = onShare,

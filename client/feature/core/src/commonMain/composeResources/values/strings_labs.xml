@@ -28,4 +28,6 @@
     <string
     name="labs_watch_experience_description"
   >Try the new watch app and the phone screens that go with it.</string>
+    <string name="labs_stickers_title">Stickers</string>
+    <string name="labs_stickers_description">Turn photos into stickers.</string>
 </resources>

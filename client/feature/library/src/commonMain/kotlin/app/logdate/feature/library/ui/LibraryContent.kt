@@ -59,6 +59,7 @@ fun LibraryPanel(
     onRetry: () -> Unit = {},
     modifier: Modifier = Modifier,
     onAddPhotos: (() -> Unit)? = null,
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     // LibraryScreenContent already places this inside the collection panel; a second panel here
     // nested its own bounds inside the first and added nothing the person could see.
@@ -100,6 +101,7 @@ fun LibraryPanel(
                     groups = shownState.groups,
                     onItemClick = onItemClick,
                     modifier = Modifier.fillMaxSize(),
+                    onMakeSticker = onMakeSticker,
                 )
             }
         }
