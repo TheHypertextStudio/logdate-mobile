@@ -10,7 +10,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,7 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.logdate.client.domain.rewind.RewindParams
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.focusableWithRing
+import app.logdate.ui.common.headingText
 import app.logdate.ui.theme.LogDateTheme
 import app.logdate.ui.theme.Spacing
 import kotlinx.datetime.LocalDate
@@ -92,7 +93,7 @@ internal fun RewindCard(
                     MaterialTheme.shapes.medium,
                 ).padding(Spacing.lg)
                 .focusableWithRing()
-                .clickable(isReady) { onOpenRewind(RewindOpenRequest(id, period)) },
+                .clickableButton(isReady) { onOpenRewind(RewindOpenRequest(id, period)) },
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
         horizontalAlignment = Alignment.Start,
     ) {
@@ -108,6 +109,7 @@ internal fun RewindCard(
             Text(
                 text = title,
                 style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.headingText(),
             )
             Row {
                 // TODO: Add start and end dates

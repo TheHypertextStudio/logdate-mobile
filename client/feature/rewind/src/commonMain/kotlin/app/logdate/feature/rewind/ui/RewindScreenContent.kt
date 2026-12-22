@@ -72,7 +72,9 @@ import app.logdate.feature.rewind.ui.overview.RewindOverviewPeriod
 import app.logdate.feature.rewind.ui.overview.RewindOverviewScreenUiState
 import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
 import app.logdate.ui.common.DropdownMenu
+import app.logdate.ui.common.buttonRole
 import app.logdate.ui.common.formatting.LocalToday
+import app.logdate.ui.common.headingText
 import app.logdate.ui.content.ImageScrimOverlay
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -470,7 +472,8 @@ private fun RewindCardScrollPane(
                                 .fillMaxWidth()
                                 .padding(horizontal = 24.dp)
                                 .widthIn(max = 360.dp)
-                                .height(120.dp),
+                                .height(120.dp)
+                                .buttonRole(),
                         colors =
                             CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.tertiaryContainer,
@@ -606,7 +609,7 @@ private fun RewindCoverContent(
                     } else {
                         Modifier
                     },
-                ),
+                ).buttonRole(),
         shape = shape,
         colors =
             CardDefaults.cardColors(
@@ -766,7 +769,7 @@ fun NextCardIndicator(
             modifier =
                 Modifier
                     .size(48.dp)
-                    .alpha(0.7f),
+                    .buttonRole(),
             shape = CircleShape,
             color = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -843,6 +846,7 @@ fun EndOfListSurprise(
             Text(
                 text = stringResource(Res.string.text_2),
                 style = MaterialTheme.typography.displayLarge,
+                modifier = Modifier.headingText(),
             )
             Text(
                 text = stringResource(Res.string.congrats_youve_reached_the_end),
@@ -850,6 +854,7 @@ fun EndOfListSurprise(
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Medium,
+                modifier = Modifier.headingText(),
             )
             Text(
                 text = stringResource(Res.string.youve_reviewed_all_your_weekly_rewinds),
@@ -898,6 +903,7 @@ fun EmptyRewindContent(
                 text = stringResource(Res.string.go_live_a_little_will_ya),
                 style = MaterialTheme.typography.headlineMedium,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.headingText(),
             )
             Text(
                 text = stringResource(Res.string.rewind_empty_description),

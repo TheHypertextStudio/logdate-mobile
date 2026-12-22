@@ -18,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -46,6 +45,7 @@ import app.logdate.feature.rewind.ui.WeatherChipUiState
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.theme.readableInkOn
 import app.logdate.ui.workspace.LocalWorkspacePlaybackInsets
 import coil3.compose.AsyncImage
 import logdate.client.feature.rewind.generated.resources.*
@@ -257,12 +257,6 @@ private fun PanelBackdrop.contentColor(onTheme: Color): Color =
         is PanelBackdrop.SolidColor -> readableInkOn(Color(argb))
         is PanelBackdrop.Photo -> Color.White
     }
-
-/** Black or white, whichever contrasts more with [background]. One of them always reaches 4.5:1. */
-internal fun readableInkOn(background: Color): Color = if (background.luminance() > EQUAL_CONTRAST_LUMINANCE) Color.Black else Color.White
-
-/** The luminance at which black and white text contrast equally. */
-private const val EQUAL_CONTRAST_LUMINANCE = 0.179f
 
 /**
  * A simple text panel with optional background image.

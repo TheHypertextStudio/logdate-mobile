@@ -44,6 +44,7 @@ import app.logdate.feature.rewind.ui.PeriodBreakdownRewindPanelUiState
 import app.logdate.feature.rewind.ui.TextNoteRewindPanelUiState
 import app.logdate.feature.rewind.ui.TopListRewindPanelUiState
 import app.logdate.shared.model.Transcript
+import app.logdate.ui.common.headingText
 import app.logdate.ui.common.rememberControlledSliderState
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -91,6 +92,7 @@ internal fun RewindMemoryInspectSheet(
             Text(
                 text = stringResource(Res.string.rewind_inspect_memory),
                 style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.headingText(),
             )
             Spacer(Modifier.height(12.dp))
             HorizontalDivider()

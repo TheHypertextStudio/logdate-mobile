@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.rewind.ui.RewindOpenCallback
 import app.logdate.feature.rewind.ui.RewindOpenRequest
+import app.logdate.ui.common.buttonRole
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -55,7 +56,7 @@ fun PastRewindCard(
                 color = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 shape = MaterialTheme.shapes.large,
-                modifier = modifier,
+                modifier = modifier.buttonRole(),
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -64,7 +65,7 @@ fun PastRewindCard(
                     Text(
                         text = shown.label,
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f),
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
                     )
                     Text(
                         text = shown.title,
@@ -74,7 +75,7 @@ fun PastRewindCard(
                         Text(
                             text = message,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
                         )
                     }
                 }
@@ -102,7 +103,7 @@ private fun MilestoneRewindCard(
                 bottomStart = 8.dp,
                 bottomEnd = 28.dp,
             ),
-        modifier = modifier,
+        modifier = modifier.buttonRole(),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
