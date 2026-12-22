@@ -211,17 +211,20 @@ Codes that appear across the API, and what to do about them:
 
 ## Rate limits
 
-Limits exist to stop credential stuffing and misbehaving upload loops, not to meter normal use. A client that syncs every few minutes will never encounter one.
+Limits exist to stop credential stuffing and misbehaving upload and sync loops, not to meter normal use. A client that syncs every few minutes will never encounter one.
 
-| What                         | Limit                      | Counted per | On exceed                                                |
-| ---------------------------- | -------------------------- | ----------- | -------------------------------------------------------- |
-| Sign-up (passkey and Google) | {{auth.signup}}            | IP address  | `429 RATE_LIMIT_EXCEEDED`, no `Retry-After` header       |
-| Sign-in (passkey and Google) | {{auth.signin}}            | IP address  | `429 RATE_LIMIT_EXCEEDED`, no `Retry-After` header       |
-| Media uploads                | {{media.upload}}           | account     | `429` with `Retry-After` and `details.retryAfterSeconds` |
-| Backup uploads               | {{backup.upload}}          | account     | `429` with `Retry-After` and `details.retryAfterSeconds` |
-| Transcription sessions       | {{transcription.sessions}} | account     | `429` with `Retry-After`                                 |
+| What                         | Limit                      | Counted per     | On exceed                                                |
+| ---------------------------- | -------------------------- | --------------- | -------------------------------------------------------- |
+| Sign-up (passkey and Google) | {{auth.signup}}            | IP address      | `429 RATE_LIMIT_EXCEEDED`, no `Retry-After` header       |
+| Sign-in (passkey and Google) | {{auth.signin}}            | IP address      | `429 RATE_LIMIT_EXCEEDED`, no `Retry-After` header       |
+| Media uploads                | {{media.upload}}           | account         | `429` with `Retry-After` and `details.retryAfterSeconds` |
+| Backup uploads               | {{backup.upload}}          | account         | `429` with `Retry-After` and `details.retryAfterSeconds` |
+| Transcription sessions       | {{transcription.sessions}} | account         | `429` with `Retry-After`                                 |
+| Empty change-feed pages      | {{sync.emptyPulls}}        | device and feed | `429` with `Retry-After` and `details.retryAfterSeconds` |
 
-Token refresh, logout, reads and deletes are not rate limited.
+Change feeds count only pages that come back with no changes and no deletions, so paging through a large first sync never counts. A page with changes, or an accepted location history upload, clears the count on every feed. They count per device when the request sends `X-LogDate-Device` with the installation's UUID, and per account otherwise. A refused feed answers without reading anything; wait for `Retry-After`, then continue from the same `since`.
+
+Token refresh, logout, deletes and other reads are not rate limited.
 
 ## Quotas
 

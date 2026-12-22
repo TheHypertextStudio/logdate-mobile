@@ -19,6 +19,7 @@ import app.logdate.server.logdate.MergeAwareLogDateCollectionsRepository
 import app.logdate.server.logdate.RepoBackedLogDateCollectionsRepository
 import app.logdate.server.logdate.RepoBackedLogDateMomentsRepository
 import app.logdate.server.logdate.asLogDateMediaBlobRepository
+import app.logdate.server.routes.sync.EmptyPullThrottle
 import app.logdate.server.routes.syncRoutes
 import app.logdate.server.sync.GcsMediaStorage
 import app.logdate.server.sync.InMemorySyncRepository
@@ -55,6 +56,7 @@ fun TestApplicationBuilder.configureSyncTestApp(
     accessTokenVerifier: AccessTokenVerifier? = null,
     momentDecorator: (LogDateMomentsRepository) -> LogDateMomentsRepository = { it },
     storageModes: AccountStorageModes? = null,
+    emptyPullThrottle: EmptyPullThrottle? = null,
 ): SyncTestEnvironment {
     val accountRepository = InMemoryAccountRepository()
     val signingKeyService = SigningKeyService(InMemorySigningKeyRepository(), "sync-test-kek")
@@ -112,6 +114,7 @@ fun TestApplicationBuilder.configureSyncTestApp(
                     accessTokenVerifier = accessTokenVerifier ?: AccessTokenVerifier(tokenService, DeviceSessionGuard.Disabled),
                     momentsRepository = momentDecorator(momentsRepository),
                     storageModes = storageModes,
+                    emptyPullThrottle = emptyPullThrottle,
                 )
             }
         }

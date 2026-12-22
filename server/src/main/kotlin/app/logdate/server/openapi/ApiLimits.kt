@@ -7,6 +7,7 @@ import app.logdate.server.routes.SIGNUP_RATE_LIMIT
 import app.logdate.server.routes.sync.BACKUP_UPLOAD_RATE_LIMIT
 import app.logdate.server.routes.sync.DEFAULT_SYNC_PAGE_SIZE
 import app.logdate.server.routes.sync.DRAFT_SYNC_PAGE_SIZE
+import app.logdate.server.routes.sync.EMPTY_PULL_LIMIT
 import app.logdate.server.routes.sync.MAX_SYNC_PAGE_SIZE
 import app.logdate.server.routes.sync.MEDIA_UPLOAD_RATE_LIMIT
 
@@ -26,6 +27,7 @@ internal object ApiLimits {
             "media.upload" to describe(MEDIA_UPLOAD_RATE_LIMIT),
             "backup.upload" to describe(BACKUP_UPLOAD_RATE_LIMIT),
             "transcription.sessions" to describe(CLOUD_TRANSCRIPTION_SESSION_LIMIT),
+            "sync.emptyPulls" to describe(EMPTY_PULL_LIMIT),
             "sync.limit.default" to DEFAULT_SYNC_PAGE_SIZE.toString(),
             "sync.limit.max" to MAX_SYNC_PAGE_SIZE.toString(),
             "drafts.limit.default" to DRAFT_SYNC_PAGE_SIZE.toString(),
@@ -37,7 +39,7 @@ internal object ApiLimits {
             when (policy.windowSeconds) {
                 SECONDS_PER_MINUTE -> "minute"
                 SECONDS_PER_HOUR -> "hour"
-                else -> "${policy.windowSeconds} seconds"
+                else -> wholeMinutes(policy)?.let { "$it minutes" } ?: "${policy.windowSeconds} seconds"
             }
         val noun = if (policy.maxRequests == 1) "request" else "requests"
         return "${policy.maxRequests} $noun per $window"
@@ -48,8 +50,11 @@ internal object ApiLimits {
         when (policy.windowSeconds) {
             SECONDS_PER_MINUTE -> "one-minute"
             SECONDS_PER_HOUR -> "one-hour"
-            else -> "${policy.windowSeconds}-second"
+            else -> wholeMinutes(policy)?.let { "$it-minute" } ?: "${policy.windowSeconds}-second"
         }
+
+    private fun wholeMinutes(policy: RateLimitPolicy): Int? =
+        (policy.windowSeconds / SECONDS_PER_MINUTE).takeIf { policy.windowSeconds % SECONDS_PER_MINUTE == 0 }
 }
 
 private val placeholderPattern = Regex("""\{\{([a-zA-Z0-9_.]+)}}""")

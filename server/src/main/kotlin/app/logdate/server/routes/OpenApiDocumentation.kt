@@ -4,6 +4,9 @@ import app.logdate.server.openapi.ApiLimits
 import app.logdate.server.openapi.renderApiText
 import app.logdate.server.ratelimit.RateLimitPolicy
 import app.logdate.server.responses.SimpleErrorResponse
+import app.logdate.server.routes.sync.DEVICE_ID_HEADER
+import app.logdate.server.routes.sync.EMPTY_PULL_LIMIT
+import app.logdate.server.routes.sync.EmptyPullThrottle
 import app.logdate.shared.model.ApiError
 import app.logdate.shared.model.ApiErrorResponse
 import io.github.smiley4.ktoropenapi.config.RequestConfig
@@ -362,6 +365,35 @@ internal fun ResponsesConfig.rateLimited(
     val case = ErrorCase("RATE_LIMIT_EXCEEDED", "More than $limit from one $scope. $wait", message)
     val details = if (retryAfterHeader) mapOf("retryAfterSeconds" to "42") else emptyMap()
     errorResponse(HttpStatusCode.TooManyRequests, envelope, listOf(case), details = details, retryAfterHeader = retryAfterHeader)
+}
+
+/** The optional header a change feed reads to count empty pages per device; see [EmptyPullThrottle]. */
+internal fun RequestConfig.deviceIdHeader() {
+    headerParameter<String>(DEVICE_ID_HEADER) {
+        description =
+            "This installation's device ID, a UUID. The feed counts empty pages per device; requests without it " +
+            "share one count per account."
+        required = false
+        example("Example") { value = "6f1c2a4e-6f4b-4d6e-9a43-1d2c3b4a5e6f" }
+    }
+}
+
+/** The `429` a change feed answers to a device that keeps getting empty pages; see [EmptyPullThrottle]. */
+internal fun ResponsesConfig.emptyPullsRefused() {
+    val case =
+        ErrorCase(
+            "RATE_LIMIT_EXCEEDED",
+            "More than ${ApiLimits.describe(EMPTY_PULL_LIMIT)} that returned no changes, from one device on this feed. " +
+                "Pages with changes never count. Wait the number of seconds in `Retry-After`, then try again.",
+            "This device asked for changes too often while there were none. Try again in 42 seconds.",
+        )
+    errorResponse(
+        HttpStatusCode.TooManyRequests,
+        ErrorEnvelope.SYNC,
+        listOf(case),
+        details = mapOf("retryAfterSeconds" to "42"),
+        retryAfterHeader = true,
+    )
 }
 
 /** The `402` an upload answers when the account's plan has no room for it. */

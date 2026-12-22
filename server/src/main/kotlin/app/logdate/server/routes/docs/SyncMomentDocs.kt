@@ -4,6 +4,8 @@ import app.logdate.server.openapi.ApiTags
 import app.logdate.server.routes.ErrorCase
 import app.logdate.server.routes.bearerOperation
 import app.logdate.server.routes.created
+import app.logdate.server.routes.deviceIdHeader
+import app.logdate.server.routes.emptyPullsRefused
 import app.logdate.server.routes.jsonBody
 import app.logdate.server.routes.noContent
 import app.logdate.server.routes.ok
@@ -137,7 +139,10 @@ internal object SyncMomentDocs {
             like **Page entry changes**, with the same cursor: moments share the account's version sequence.
             """,
         )
-        request { sinceAndLimit(DEFAULT_SYNC_PAGE_SIZE, MAX_SYNC_PAGE_SIZE) }
+        request {
+            sinceAndLimit(DEFAULT_SYNC_PAGE_SIZE, MAX_SYNC_PAGE_SIZE)
+            deviceIdHeader()
+        }
         response {
             ok(
                 "A page of changes. Send `lastTimestamp` back as the next `since`.",
@@ -157,6 +162,7 @@ internal object SyncMomentDocs {
             syncError(HttpStatusCode.BadRequest, SyncExamples.invalidSince)
             syncUnauthorized()
             syncStorageModeMismatch()
+            emptyPullsRefused()
             syncServerError()
         }
     }
