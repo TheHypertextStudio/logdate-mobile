@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import app.logdate.client.permissions.rememberLocationPermissionState
+import app.logdate.ui.permissions.rememberDisclosedLocationRequest
 import app.logdate.ui.step.StepHeroIcon
 import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepMarkTone
@@ -50,6 +51,7 @@ fun OnboardingLocationScreen(
     viewModel: OnboardingViewModel = koinViewModel(),
 ) {
     val permissionState = rememberLocationPermissionState()
+    val requestAfterDisclosure = rememberDisclosedLocationRequest(permissionState.requestPermission)
     val coroutineScope = rememberCoroutineScope()
     var isSaving by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -82,7 +84,7 @@ fun OnboardingLocationScreen(
 
     OnboardingLocationContent(
         onBack = onBack,
-        onEnable = permissionState.requestPermission,
+        onEnable = if (permissionState.needsDisclosure) requestAfterDisclosure else permissionState.requestPermission,
         onSkip = {
             coroutineScope.launch {
                 isSaving = true

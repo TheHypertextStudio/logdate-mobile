@@ -60,5 +60,6 @@ actual fun rememberLocationPermissionState(): LocationPermissionState {
                 ),
             )
         },
+        needsDisclosure = true,
     )
 }

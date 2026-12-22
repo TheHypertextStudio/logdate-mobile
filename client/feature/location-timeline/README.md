@@ -20,6 +20,8 @@ The workspace has two tabs, `HistoryTab.Day` and `HistoryTab.Places`. The Day ta
 
 The view model also exposes whether background recording is enabled, and the screen asks `rememberHistoryRecordingAccess()` whether the device can record. If recording was interrupted or cannot start, the workspace shows a recovery message with an action to resolve it.
 
+Every location prompt starts from `RememberDayDialog`. On Android it shows `backgroundLocationDisclosure` from `:client:ui` above the next step, because Google Play requires that explanation before the system asks for access.
+
 ### Maps
 
 `HumanHistoryMap` delegates to `NativeHistoryMap`, an `expect` composable that receives the day's items, the selected item and the camera callbacks. On Android it is a Google Maps Compose map when `rememberGoogleMapsEnabled()` is true, and a "Map unavailable" panel otherwise. On iOS and desktop it reports that it is not ready and shows a "Map unavailable on this device" panel. In Compose previews (`LocalInspectionMode`) `HumanHistoryMap` instead draws the day's markers and paths on a Compose `Canvas` using `historyMapGeometry` and `historyMapProjection`. `HistoryCameraPolicy.kt` decides when the map camera fits the day or follows the selected item.
