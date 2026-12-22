@@ -22,7 +22,7 @@
     <string name="search_filter_type_postcards">Postcards</string>
     <string name="search_filter_type_soundscapes">Soundscapes</string>
     <string name="search_filter_type_people">People</string>
-    <string name="search_recent_remove">Remove recent search</string>
+    <string name="search_recent_remove">Remove “%1$s” from recent searches</string>
     <string name="search_recent_clear_all">Clear all</string>
     <string name="search_recent_title">Recent searches</string>
     <string name="search_empty_clear_filters">Clear filters</string>

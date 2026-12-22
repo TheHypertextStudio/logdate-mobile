@@ -4,7 +4,6 @@
 package app.logdate.feature.search.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -48,7 +48,9 @@ import app.logdate.client.repository.search.SearchResultDetail
 import app.logdate.client.repository.search.SearchResultKey
 import app.logdate.client.repository.search.key
 import app.logdate.ui.common.ClassicListItem
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.focusableWithRing
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.search.rememberSearchHighlightStyle
@@ -68,8 +70,10 @@ import logdate.client.feature.search.generated.resources.search_result_count
 import logdate.client.feature.search.generated.resources.search_section_collections
 import logdate.client.feature.search.generated.resources.search_section_days
 import logdate.client.feature.search.generated.resources.search_section_top_matches
+import logdate.client.ui.generated.resources.search_result_show_actions
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import logdate.client.ui.generated.resources.Res as UiRes
 
 const val ADAPTIVE_SEARCH_RESULTS_TAG = "adaptive_search_results"
 const val ADAPTIVE_SEARCH_TOP_MATCHES_TAG = "adaptive_search_top_matches"
@@ -157,9 +161,10 @@ private fun SectionHeading(
         color = MaterialTheme.colorScheme.onSurface,
         modifier =
             Modifier
+                .headingText()
                 .fillMaxWidth()
                 .padding(top = Spacing.lg)
-                .height(40.dp)
+                .heightIn(min = 40.dp)
                 .wrapContentHeight(Alignment.Bottom)
                 .padding(bottom = Spacing.sm)
                 .testTag(tag),
@@ -291,7 +296,10 @@ private fun ResultItem(
                 .padding(horizontal = Spacing.sm)
                 .clip(MaterialTheme.shapes.large)
                 .focusableWithRing()
-                .combinedClickable(onClick = { onClick(result) }, onLongClick = { onLongClick(result) }),
+                .clickableButton(
+                    onLongClickLabel = stringResource(UiRes.string.search_result_show_actions),
+                    onLongClick = { onLongClick(result) },
+                ) { onClick(result) },
     )
 }
 
@@ -398,7 +406,7 @@ private fun DayCard(
                 )
             },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            modifier = Modifier.focusableWithRing().combinedClickable(onClick = { onOpenDay(day.results.first()) }),
+            modifier = Modifier.focusableWithRing().clickableButton { onOpenDay(day.results.first()) },
         )
         Presence(value = thumbnails.takeIf { it.isNotEmpty() }) { shownThumbnails ->
             Row(
@@ -448,7 +456,10 @@ private fun DayThumbnail(
                 .size(width = 96.dp, height = 72.dp)
                 .focusableWithRing()
                 .semantics { contentDescription = result.content }
-                .combinedClickable(onClick = { onClick(result) }, onLongClick = { onLongClick(result) }),
+                .clickableButton(
+                    onLongClickLabel = stringResource(UiRes.string.search_result_show_actions),
+                    onLongClick = { onLongClick(result) },
+                ) { onClick(result) },
     ) {
         AsyncImage(
             model = uri,
@@ -481,7 +492,10 @@ private fun DayLine(
         modifier =
             Modifier
                 .focusableWithRing()
-                .combinedClickable(onClick = { onClick(result) }, onLongClick = { onLongClick(result) }),
+                .clickableButton(
+                    onLongClickLabel = stringResource(UiRes.string.search_result_show_actions),
+                    onLongClick = { onLongClick(result) },
+                ) { onClick(result) },
     )
 }
 
