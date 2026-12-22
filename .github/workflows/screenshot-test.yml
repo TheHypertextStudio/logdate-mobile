@@ -2,26 +2,12 @@ name: Screenshot Tests
 run-name: Screenshot tests for ${{ github.ref_name }} by ${{ github.actor }}
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'app/android-main/**'
-      - 'app/wear/**'
-      - 'client/feature/**'
-      - 'client/ui/**'
-      - 'client/theme/**'
-      - 'app/compose-main/**'
-      - 'config/workspace/**'
-      - 'build-logic/**'
-      - '.github/workflows/screenshot-test.yml'
-      - 'scripts/ci/screenshot-build-cache.gradle.kts'
-      - 'scripts/tests/ci/test-acceptance-parallelism.py'
-      - 'gradle/**'
-  # Tiered checks (logdate-web docs/ci.md): screenshots run on main after a UI change merges, not on
-  # every pull request. In 60 days of pull request runs they took 45,000 macOS runner minutes, and
-  # nearly every failure was a stale or off-host reference, not a visual regression. A pull request
-  # still runs them when it edits screenshot tests or references, so a re-record is checked before it
-  # lands.
+  # Once a day on main. In 60 days of pull request runs nearly every failure was a stale or off-host
+  # reference, not a visual regression, and a run on every merge held five hosted runners that the
+  # merge queue was waiting for. A pull request still runs them when it edits screenshot tests or
+  # references, so a re-record is checked before it lands.
+  schedule:
+    - cron: '17 9 * * *'
   pull_request:
     branches: [main, develop]
     # Closing a pull request (including merging it) starts a run that only cancels the one still
@@ -49,8 +35,6 @@ on:
 
 # A newer push to the same pull request, or closing it, makes the older run moot, so its lanes
 # stop instead of holding runners.
-# Runs on main are never cancelled once they start, so each merged change gets its own
-# screenshot result.
 # A pull request run is grouped by its number, not its ref: an event that arrives after the pull
 # request merged reports main as its ref, and would otherwise join main's group and cancel main's run.
 concurrency:
@@ -94,7 +78,7 @@ jobs:
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v6.4.0
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-read-only: true
 
       - name: Fit Gradle memory to the runner
         # Hosted runners have far less memory than a development machine and cannot hold the local
@@ -187,7 +171,7 @@ jobs:
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v6.4.0
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-read-only: true
 
       - name: Fit Gradle memory to the runner
         # Hosted runners have far less memory than a development machine and cannot hold the local
@@ -295,7 +279,7 @@ jobs:
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v6.4.0
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-read-only: true
 
       - name: Fit Gradle memory to the runner
         # Hosted runners have far less memory than a development machine and cannot hold the local
@@ -384,7 +368,7 @@ jobs:
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v6.4.0
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-read-only: true
 
       # Cold runner compilation can take about 20 minutes before rendering starts.
       - name: Compile Desktop screenshot tests
@@ -499,7 +483,7 @@ jobs:
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v6.4.0
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-read-only: true
 
       - name: Validate iOS screenshot lane
         run: ./gradlew validateIosScreenshots --continue
@@ -511,3 +495,24 @@ jobs:
           name: ios-screenshot-report
           path: app/compose-main/build/reports/tests/
           retention-days: 14
+
+  report:
+    name: Report screenshots on main
+    needs: [android-wear-screenshots, wear-screenshots, desktop-screenshots]
+    if: ${{ always() && github.event_name == 'schedule' && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check out the report action
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions
+      - name: Open, update or close the issue
+        uses: ./.github/actions/report-to-issue
+        with:
+          title: Screenshot tests fail on main
+          result: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'skipped')) && 'failure' || 'success' }}

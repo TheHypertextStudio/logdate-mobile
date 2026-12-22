@@ -621,12 +621,12 @@ fun ComposablePreview() {
 
 ## CI/CD Integration
 
-`.github/workflows/screenshot-test.yml` validates screenshots on pushes to `main` that touch app,
-feature, UI, theme, or build code, and on pull requests that edit screenshot tests or references
-(logdate-web `docs/ci.md`, "Tiered checks"). A draft pull request runs no screenshots; they start
-when it is marked ready for review. A UI change that alters a rendering therefore turns
-`main`'s screenshot run red until its references are re-recorded; re-record them in the same pull
-request when you know a rendering changes. It runs three jobs:
+`.github/workflows/screenshot-test.yml` validates screenshots once a day on `main`, and on pull
+requests that edit screenshot tests or references. A failed daily run keeps an issue open until one
+passes. A draft pull request runs no screenshots; they start
+when it is marked ready for review. A UI change that alters a rendering therefore fails
+the next daily run until its references are re-recorded; re-record them in the same pull request when
+you know a rendering changes. It runs three jobs:
 
 | Job                         | Runner                                                      | Command                                                          |
 | --------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------- |

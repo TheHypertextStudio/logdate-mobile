@@ -1,8 +1,8 @@
 import importlib.util
 import pathlib
 import re
+import subprocess
 import unittest
-from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 spec = importlib.util.spec_from_file_location("changes", ROOT / "scripts/ci/ci-changes.py")
@@ -30,82 +30,80 @@ class GlobTest(unittest.TestCase):
 
 
 class DecideTest(unittest.TestCase):
-    def test_a_product_pull_request_runs_the_gate_but_not_restore_acceptance(self):
+    def test_a_product_pull_request_runs_every_check_but_the_release_build(self):
         self.assertEqual(
             changes.decide("pull_request", [PRODUCT_FILE]),
-            {"code": True, "heavy": False, "restore": False, "harness": False},
+            {"code": True, "tests": True, "release": False, "harness": False},
         )
 
+    def test_a_pull_request_that_can_break_only_a_release_runs_the_release_build(self):
+        for path in (
+            "app/android-main/proguard-rules.pro",
+            "gradle/libs.versions.toml",
+            "build-logic/src/main/kotlin/app/logdate/Plugin.kt",
+        ):
+            with self.subTest(path=path):
+                self.assertTrue(changes.decide("pull_request", [path])["release"])
+
     def test_a_pull_request_that_edits_the_harness_is_marked_for_the_restore_workflow(self):
-        self.assertEqual(
-            changes.decide("pull_request", [HARNESS_FILE]),
-            {"code": True, "heavy": False, "restore": False, "harness": True},
-        )
+        self.assertTrue(changes.decide("pull_request", [HARNESS_FILE])["harness"])
         self.assertTrue(
             changes.decide("pull_request", [".github/workflows/native-restore-acceptance.yml"])["harness"]
         )
 
-    def test_the_merge_queue_leaves_restore_acceptance_to_main_while_it_is_out_of_the_queue(self):
-        self.assertFalse(changes.RESTORE_GATES_QUEUE)
-        self.assertEqual(
-            changes.decide("merge_group", [PRODUCT_FILE]),
-            {"code": True, "heavy": True, "restore": False, "harness": False},
-        )
+    def test_the_merge_queue_builds_without_running_the_tests_again(self):
+        for files in ([PRODUCT_FILE], ["gradle/libs.versions.toml"], ["docs/ci.md"], None):
+            with self.subTest(files=files):
+                decision = changes.decide("merge_group", files)
+                self.assertTrue(decision["code"])
+                self.assertFalse(decision["tests"])
+                self.assertFalse(decision["release"])
 
-    def test_the_merge_queue_runs_restore_acceptance_for_product_changes_once_it_returns(self):
-        with mock.patch.object(changes, "RESTORE_GATES_QUEUE", True):
-            self.assertTrue(changes.decide("merge_group", [PRODUCT_FILE])["restore"])
-            self.assertEqual(changes.decide("merge_group", None)["restore"], changes.RESTORE_GATES_QUEUE)
+    def test_main_runs_every_check(self):
+        for files in ([PRODUCT_FILE], ["docs/ci.md"], None):
+            with self.subTest(files=files):
+                decision = changes.decide("push", files)
+                self.assertTrue(decision["code"] and decision["tests"] and decision["release"])
 
-    def test_main_runs_restore_acceptance_for_product_changes(self):
-        self.assertTrue(changes.decide("push", ["server/src/main/kotlin/Routes.kt"])["restore"])
-
-    def test_the_merge_queue_skips_restore_acceptance_when_nothing_it_covers_changed(self):
-        self.assertEqual(
-            changes.decide("merge_group", ["app/wear/src/main/kotlin/Face.kt"]),
-            {"code": True, "heavy": True, "restore": False, "harness": False},
-        )
-
-    def test_unknown_files_run_every_tier(self):
-        self.assertEqual(
-            changes.decide("push", None), {"code": True, "heavy": True, "restore": True, "harness": True}
-        )
-        self.assertEqual(changes.decide("merge_group", None)["restore"], changes.RESTORE_GATES_QUEUE)
+    def test_a_pull_request_whose_files_are_unknown_runs_everything(self):
+        self.assertTrue(all(changes.decide("pull_request", None).values()))
 
     def test_a_docs_only_pull_request_skips_everything(self):
         self.assertEqual(
             changes.decide("pull_request", ["docs/ci.md", "README.md"]),
-            {"code": False, "heavy": False, "restore": False, "harness": False},
+            {"code": False, "tests": False, "release": False, "harness": False},
         )
 
-    def test_docs_never_skip_the_merge_queue(self):
-        self.assertTrue(changes.decide("merge_group", ["docs/ci.md"])["code"])
-
-    def test_every_listed_path_belongs_to_exactly_one_group(self):
-        self.assertFalse(set(changes.RESTORE_HARNESS) & set(changes.RESTORE_PRODUCT))
+    def test_every_release_path_matches_a_file(self):
+        files = tracked_files()
+        for glob in changes.RELEASE_ONLY:
+            with self.subTest(glob=glob):
+                self.assertTrue(changes.matches(files, [changes.glob_regex(glob)]))
 
 
 class RestoreWorkflowPathsTest(unittest.TestCase):
     def test_the_restore_workflow_starts_for_every_harness_path(self):
         workflow = ROOT / ".github/workflows/native-restore-acceptance.yml"
-        filters = [changes.glob_regex(p) for p in pull_request_paths(workflow.read_text())]
+        filters = [changes.glob_regex(p) for p in event_paths(workflow.read_text(), "pull_request")]
         self.assertTrue(filters)
         for glob in changes.RESTORE_HARNESS:
             sample = glob.replace("**/", "").replace("**", "x").replace("*", "x")
             with self.subTest(glob=glob):
                 self.assertTrue(any(f.match(sample) for f in filters))
 
-    def test_ci_grants_every_permission_the_restore_workflow_asks_for(self):
-        # GitHub refuses the whole CI run at startup when a called workflow asks for more.
-        called = (ROOT / ".github/workflows/native-restore-acceptance.yml").read_text()
-        ci = (ROOT / ".github/workflows/ci.yml").read_text()
-        caller = ci[ci.index("\n  restore:\n"):]
-        caller = caller[: caller.index("secrets: inherit")]
-        self.assertTrue(permission_lines(called) <= permission_lines(caller))
+    def test_every_path_that_starts_restore_acceptance_on_main_matches_a_file(self):
+        # A renamed package would otherwise stop the checks for its code without a failure.
+        workflow = ROOT / ".github/workflows/native-restore-acceptance.yml"
+        paths = event_paths(workflow.read_text(), "push")
+        self.assertGreater(len(paths), 10)
+        files = tracked_files()
+        for glob in paths:
+            with self.subTest(glob=glob):
+                self.assertTrue(changes.matches(files, [changes.glob_regex(glob)]))
 
     def test_restore_jobs_do_not_inherit_the_skipped_changes_job(self):
-        # An implicit success() looks at every job up the needs chain, so on the merge queue and main,
-        # where the changes job skips, any job without an explicit status check would skip too.
+        # An implicit success() looks at every job up the needs chain, so on main, where
+        # the changes job skips, any job without an explicit status check would skip too.
         text = (ROOT / ".github/workflows/native-restore-acceptance.yml").read_text()
         jobs = text[text.index("\njobs:\n"):]
         blocks = re.split(r"\n  (?=[a-z0-9-]+:\n)", jobs)[1:]
@@ -123,27 +121,18 @@ class RestoreWorkflowPathsTest(unittest.TestCase):
         self.assertGreaterEqual(checked, 5)
 
 
-def permission_lines(text):
-    """Every "scope: level" line inside a permissions: block."""
-    found, indent = set(), None
-    for line in text.splitlines():
-        stripped = line.strip()
-        if stripped == "permissions:":
-            indent = len(line) - len(line.lstrip())
-        elif indent is not None and stripped and len(line) - len(line.lstrip()) > indent:
-            found.add(stripped)
-        else:
-            indent = None
-    return found
+def tracked_files():
+    out = subprocess.run(["git", "ls-files"], cwd=ROOT, check=True, capture_output=True, text=True).stdout
+    return out.splitlines()
 
 
-def pull_request_paths(text):
-    """The paths: list under on.pull_request, read without a YAML parser."""
+def event_paths(text, event):
+    """The paths: list under one of the workflow's events, read without a YAML parser."""
     paths, section = [], None
     for line in text.splitlines():
         if line.startswith("  ") and not line.startswith("   ") and line.strip().endswith(":"):
             section = line.strip()
-        elif section == "pull_request:" and line.startswith("      - "):
+        elif section == f"{event}:" and line.startswith("      - "):
             paths.append(line.split("- ", 1)[1].split(" #")[0].strip().strip("'\""))
         elif line and not line.startswith(" "):
             if paths:
