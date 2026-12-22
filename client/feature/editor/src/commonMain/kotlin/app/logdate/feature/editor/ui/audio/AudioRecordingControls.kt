@@ -3,7 +3,6 @@
 package app.logdate.feature.editor.ui.audio
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,7 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.logdate.client.media.device.MediaDeviceSelectionUiState
@@ -41,6 +39,7 @@ import app.logdate.feature.editor.ui.editor.RecordingState
 import app.logdate.ui.adaptive.FoldableTabletopLayout
 import app.logdate.ui.audio.AudioWaveformComponent
 import app.logdate.ui.audio.RecordingStopButton
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.media.MediaDeviceSelector
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -329,10 +328,9 @@ private fun RecordingWaveformBox(
         }
     val tapModifier =
         if (canStart) {
-            Modifier.clickable(
-                onClick = onStartRecording,
+            Modifier.clickableButton(
                 onClickLabel = stringResource(Res.string.start_recording),
-                role = Role.Button,
+                onClick = onStartRecording,
             )
         } else {
             Modifier

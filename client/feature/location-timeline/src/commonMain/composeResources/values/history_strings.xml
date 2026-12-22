@@ -326,4 +326,6 @@
     <string name="last_30_days">30 days</string>
     <string name="last_90_days">90 days</string>
     <string name="year_to_date">This year</string>
+    <string name="history_boundary_radius_name">Boundary radius</string>
+    <string name="history_boundary_radius_value">%1$d meters</string>
 </resources>

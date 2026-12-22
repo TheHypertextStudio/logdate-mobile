@@ -8,9 +8,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 
 /**
  * Marks a title so that people using a screen reader can jump straight to it.
@@ -81,6 +83,21 @@ fun Modifier.clickableButton(
         onLongClick = onLongClick,
         onClick = onClick,
     )
+
+/**
+ * Names a slider and says its value in real units, such as "Boundary radius, 120 meters".
+ *
+ * Without it a screen reader only says a percentage. Use `PlaybackSlider` for a
+ * position in a recording.
+ */
+fun Modifier.sliderValue(
+    name: String,
+    value: String,
+): Modifier =
+    semantics {
+        contentDescription = name
+        stateDescription = value
+    }
 
 /**
  * Responds to touch without adding anything for a screen reader to stop on.

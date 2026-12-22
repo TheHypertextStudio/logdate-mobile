@@ -4,7 +4,6 @@
 package app.logdate.feature.core.settings.ui.watch.v2
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -50,7 +49,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.logdate.feature.core.settings.ui.watch.WatchSystemSetupButton
@@ -59,6 +57,7 @@ import app.logdate.feature.core.settings.ui.watch.messageResource
 import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -366,7 +365,7 @@ private fun WatchDiagnosticsReady(
                                     )
                                 },
                                 modifier =
-                                    Modifier.clickable(role = Role.Button) {
+                                    Modifier.clickableButton {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         showPassed = !showPassed
                                     },
