@@ -30,7 +30,9 @@ import app.logdate.client.media.storage.playableUri
 import app.logdate.client.media.video.VideoCaptions
 import app.logdate.client.media.video.videoHasSound
 import app.logdate.client.repository.account.AccountRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
@@ -99,10 +101,15 @@ actual val audioModule: Module =
         // Speech in a video is transcribed from the video file itself, on this device.
         single {
             val mediaFiles = get<MediaFileResolver>()
-            val transcription = get<TranscriptionService>()
             VideoCaptions(
                 hasSound = { uri -> videoHasSound(androidContext(), mediaFiles.playableUri(uri)) },
-                transcribe = { uri -> transcription.transcribeAudioFile(mediaFiles.filePath(uri) ?: uri) },
+                // Loading the recognizer reads the speech feature from disk, so it waits for the first caption
+                // and stays off the main thread.
+                transcribe = { uri ->
+                    withContext(Dispatchers.IO) {
+                        get<TranscriptionService>().transcribeAudioFile(mediaFiles.filePath(uri) ?: uri)
+                    }
+                },
             )
         }
 
