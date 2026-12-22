@@ -394,7 +394,8 @@ private fun AudioOutputButton(onClick: () -> Unit) {
         onClick = onClick,
         modifier =
             Modifier
-                .size(IconButtonDefaults.SmallButtonSize)
+                // Larger would cover the time text. Taps are still caught 48dp around it, since nothing is closer.
+                .size(36.dp)
                 .testTag(MomentTags.CHOOSE_OUTPUT)
                 .semantics { contentDescription = outputDescription },
     ) {

@@ -86,7 +86,7 @@ import org.koin.compose.viewmodel.koinViewModel
 private val STATUS_SLOT_HEIGHT = 52.dp
 private val FOLLOW_UP_SLOT_HEIGHT = 34.dp
 private val STATUS_HORIZONTAL_PADDING = 20.dp
-private val SIDE_CONTROL_SIZE = 48.dp
+private val SIDE_CONTROL_SIZE = 36.dp
 private val RECORD_SURFACE_SIZE = 72.dp
 private val READY_CORNER_RADIUS = 24.dp
 private val STOP_CORNER_RADIUS = 16.dp
@@ -413,7 +413,7 @@ private fun RecorderControls(
     Row(
         modifier = Modifier.padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = PresenceArrangement.spacedBy(4.dp),
+        horizontalArrangement = PresenceArrangement.spacedBy(8.dp),
     ) {
         val leadingSlot =
             when {
