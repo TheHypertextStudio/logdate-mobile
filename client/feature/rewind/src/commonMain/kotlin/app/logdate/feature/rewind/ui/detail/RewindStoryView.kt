@@ -54,6 +54,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -91,11 +92,12 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Spatial, object-oriented viewer for a Rewind story.
  *
- * Presents the active memory card (`depth = 0`) in the foreground with up to two peeking
- * neighbor cards (`depth = 1, 2`) arranged behind it via [RewindStackPlacement]. Users can
- * drag the foreground card to dismiss forward/backward, tap a peeking rear card to promote
- * it directly, tap card sides or use keyboard arrows, or toggle opt-in auto-playback from
- * the bottom dock.
+ * Presents the active memory card (`depth = 0`) in the foreground with the next card
+ * (`depth = 1`) placed behind it via [RewindStackPlacement]. The card behind stays blank until the
+ * foreground card is dragged away, so its text and photos never compete with the memory being
+ * read. Users can drag the foreground card to dismiss forward/backward, tap the card behind to
+ * promote it, tap card sides or use keyboard arrows, or toggle opt-in auto-playback from the
+ * bottom dock.
  */
 sealed interface PanelJumpRequest {
     data object None : PanelJumpRequest
@@ -265,6 +267,8 @@ fun RewindStoryView(
         targetValue = if (isPaperStage) Color(0xFFEFE1D2) else Color(0xFF180E14),
         animationSpec = tween(durationMillis = if (reduceMotion) 120 else 420),
     )
+    // The blank face of the card behind: just far enough from the stage to read as a card.
+    val cardBackColor = lerp(stageBackgroundColor, Color.White, if (isPaperStage) 0.35f else 0.10f)
     val stageGlowColor by animateColorAsState(
         targetValue = if (isPaperStage) Color(0xFFD6B99E).copy(alpha = 0.45f) else accentColor.copy(alpha = 0.14f),
         animationSpec = tween(durationMillis = if (reduceMotion) 120 else 420),
@@ -390,7 +394,7 @@ fun RewindStoryView(
                         val frontId = panelStableId(safePanelIndex, frontPanel)
                         val visibleIndices =
                             remember(safePanelIndex, panels.size) {
-                                (safePanelIndex..minOf(panels.lastIndex, safePanelIndex + 2)).toList()
+                                (safePanelIndex..minOf(panels.lastIndex, safePanelIndex + 1)).toList()
                             }
                         val sharedScope = LocalRewindSharedTransitionScope.current
                         val visibilityScope = LocalRewindAnimatedVisibilityScope.current
@@ -424,12 +428,6 @@ fun RewindStoryView(
                                         0f
                                     }
                                 val clarity = if (depth == 0 || isDraggingThis) 1f else handoff
-                                val targetAlpha =
-                                    when (depth) {
-                                        0 -> 1f
-                                        1 -> 0.64f + 0.36f * clarity
-                                        else -> 0.44f + 0.56f * clarity
-                                    }
 
                                 val animScale by animateFloatAsState(
                                     targetValue = if (isDraggingThis) targetScale * 1.012f else targetScale,
@@ -443,9 +441,10 @@ fun RewindStoryView(
                                     targetValue = targetOffsetY,
                                     animationSpec = stackAnimationSpec(reduceMotion, isDraggingThis),
                                 )
-                                val animAlpha by animateFloatAsState(
-                                    targetValue = targetAlpha,
-                                    animationSpec = stackAnimationSpec(reduceMotion, isDraggingThis),
+                                // Follows the finger during a drag and fades when the card comes to the front.
+                                val coverAlpha by animateFloatAsState(
+                                    targetValue = 1f - clarity,
+                                    animationSpec = stackAnimationSpec(reduceMotion, immediate = gestureState.draggingId != null),
                                 )
 
                                 val isCardPaper = panel.surfaceTone == RewindSurfaceTone.PAPER
@@ -552,12 +551,6 @@ fun RewindStoryView(
                                         Modifier
                                     }
 
-                                val rearScrimAlpha =
-                                    when (depth) {
-                                        0 -> 0f
-                                        1 -> (1f - clarity) * 0.22f
-                                        else -> (1f - clarity) * 0.36f
-                                    }
                                 val rearSemanticsAndClickModifier =
                                     if (depth > 0) {
                                         val fallbackLabel =
@@ -618,7 +611,6 @@ fun RewindStoryView(
                                                 translationY = animOffsetY.dp.toPx()
                                                 scaleX = animScale
                                                 scaleY = animScale
-                                                alpha = animAlpha
                                             }.then(cardBoundsModifier)
                                             .then(sharedModifier)
                                             .shadow(
@@ -646,7 +638,7 @@ fun RewindStoryView(
                                         modifier =
                                             Modifier
                                                 .matchParentSize()
-                                                .background(stageBackgroundColor.copy(alpha = rearScrimAlpha)),
+                                                .drawBehind { drawRect(color = cardBackColor, alpha = coverAlpha.coerceIn(0f, 1f)) },
                                     )
                                 }
                             }
