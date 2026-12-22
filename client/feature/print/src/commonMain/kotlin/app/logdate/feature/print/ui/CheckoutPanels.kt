@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.PeopleOutline
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -39,6 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
@@ -57,6 +60,8 @@ import app.logdate.ui.theme.Spacing
 import logdate.client.feature.print.generated.resources.Res
 import logdate.client.feature.print.generated.resources.print_add
 import logdate.client.feature.print.generated.resources.print_change
+import logdate.client.feature.print.generated.resources.print_change_address
+import logdate.client.feature.print.generated.resources.print_change_card
 import logdate.client.feature.print.generated.resources.print_contacts
 import logdate.client.feature.print.generated.resources.print_declined
 import logdate.client.feature.print.generated.resources.print_declined_detail
@@ -75,7 +80,6 @@ import logdate.client.feature.print.generated.resources.print_price
 import logdate.client.feature.print.generated.resources.print_send_to
 import logdate.client.feature.print.generated.resources.print_tax
 import logdate.client.feature.print.generated.resources.print_test_note
-import logdate.client.feature.print.generated.resources.print_to
 import logdate.client.feature.print.generated.resources.print_unit
 import logdate.client.feature.print.generated.resources.print_unit_example
 import logdate.client.feature.print.generated.resources.print_unknown_address
@@ -220,11 +224,12 @@ private fun PersonMark(
     }
 }
 
-/** What it costs, how to pay, and who gets to see it. A question from the printer or the bank comes first. */
+/** Who it goes to, what it costs, how to pay, and who gets to see it. A question from the printer or the bank comes first. */
 @Composable
 internal fun ReviewPanel(
     state: PrintFlowState<*>,
     onAnswerUnit: (String?) -> Unit,
+    onChangeAddress: () -> Unit,
     onChangePayment: () -> Unit,
     onChoosePayment: (PaymentMethod) -> Unit,
 ) {
@@ -247,8 +252,18 @@ internal fun ReviewPanel(
             PaymentList(state.paymentMethods, state.payment, onChoosePayment)
         } else {
             Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg)) {
-                Presence(visible = state.notice !is PrintNotice.NeedsUnit) { Amounts(state.item, state.recipients, state.quote) }
-                ChangeRow(Icons.Outlined.CreditCard, state.payment.name, onChangePayment)
+                Presence(visible = state.notice !is PrintNotice.NeedsUnit) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+                        RecipientsRow(state.recipients, onChangeAddress)
+                        Amounts(state.item, state.recipients.size, state.quote)
+                    }
+                }
+                ChangeRow(
+                    icon = Icons.Outlined.CreditCard,
+                    title = state.payment.name,
+                    changes = stringResource(Res.string.print_change_card),
+                    onChange = onChangePayment,
+                )
                 Hint(
                     if (state.printer.isPretend) {
                         stringResource(Res.string.print_test_note)
@@ -261,25 +276,36 @@ internal fun ReviewPanel(
     }
 }
 
+/** Who it goes to: one person with the address, or several by name. */
+@Composable
+private fun RecipientsRow(
+    people: List<MailingAddress>,
+    onChange: () -> Unit,
+) {
+    val only = people.singleOrNull()
+    ChangeRow(
+        icon = Icons.Outlined.LocationOn,
+        title =
+            when {
+                only != null -> only.name
+                people.size > NAMES_SHOWN -> stringResource(Res.string.print_people_count, people.size)
+                else -> people.joinToString(", ") { it.shortName }
+            },
+        changes = stringResource(Res.string.print_change_address),
+        onChange = onChange,
+        detail = only?.lines()?.joinToString(", "),
+    )
+}
+
 @Composable
 private fun Amounts(
     item: PrintedItem,
-    people: List<MailingAddress>,
+    people: Int,
     quote: Quote,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         DetailRow(
-            stringResource(Res.string.print_to),
-            if (people.size >
-                NAMES_SHOWN
-            ) {
-                stringResource(Res.string.print_people_count, people.size)
-            } else {
-                people.joinToString(", ") { it.shortName }
-            },
-        )
-        DetailRow(
-            item.contents(people.size),
+            item.contents(people),
             stringResource(Res.string.print_price, quote.items.amount),
         )
         DetailRow(stringResource(item.shippingLabel), stringResource(Res.string.print_included))
@@ -288,11 +314,16 @@ private fun Amounts(
     }
 }
 
-/** One thing that is already chosen, contained, with a way to change it. */
+/**
+ * One thing that is already chosen, contained, with a way to change it.
+ *
+ * @param changes what a screen reader calls the Change button, so two of them can be told apart
+ */
 @Composable
 internal fun ChangeRow(
     icon: ImageVector?,
     title: String,
+    changes: String,
     onChange: () -> Unit,
     detail: String? = null,
 ) {
@@ -309,9 +340,13 @@ internal fun ChangeRow(
             Presence(value = icon, axis = PresenceAxis.Horizontal) { Icon(it, contentDescription = null, Modifier.size(24.dp)) }
             Column(Modifier.weight(1f).padding(vertical = Spacing.xs)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
-                Presence(value = detail) { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                Presence(value = detail) { Text(it, style = MaterialTheme.typography.bodyMedium.asWritten()) }
             }
-            QuietAction(stringResource(Res.string.print_change), onChange)
+            QuietAction(
+                stringResource(Res.string.print_change),
+                onChange,
+                Modifier.semantics { contentDescription = changes },
+            )
         }
     }
 }

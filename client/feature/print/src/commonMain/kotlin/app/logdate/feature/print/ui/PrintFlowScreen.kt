@@ -52,6 +52,7 @@ internal class PrintFlowActions(
     val onNext: () -> Unit,
     val addresses: AddressActions,
     val onAnswerUnit: (String?) -> Unit,
+    val onChangeAddress: () -> Unit,
     val onChangePayment: () -> Unit,
     val onChoosePayment: (PaymentMethod) -> Unit,
     val onPay: () -> Unit,
@@ -103,6 +104,7 @@ internal fun <D : Any> PrintFlowViewModel<D>.flowActions(
             onCloseForm = ::closeForm,
         ),
     onAnswerUnit = ::answerUnit,
+    onChangeAddress = ::changeAddress,
     onChangePayment = ::changePayment,
     onChoosePayment = ::choosePayment,
     onPay = onPay,
@@ -189,7 +191,15 @@ private fun <D> StepPanel(
             }
 
             PrintStep.Review -> {
-                PanelSection { ReviewPanel(shown, actions.onAnswerUnit, actions.onChangePayment, actions.onChoosePayment) }
+                PanelSection {
+                    ReviewPanel(
+                        state = shown,
+                        onAnswerUnit = actions.onAnswerUnit,
+                        onChangeAddress = actions.onChangeAddress,
+                        onChangePayment = actions.onChangePayment,
+                        onChoosePayment = actions.onChoosePayment,
+                    )
+                }
             }
 
             PrintStep.Placed -> {
