@@ -2,7 +2,6 @@
 
 package app.logdate.feature.location.timeline.ui.history
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -12,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallMerge
 import androidx.compose.material.icons.automirrored.filled.CallSplit
@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.logdate.client.text.UiText
 import app.logdate.client.text.asString
@@ -55,6 +56,8 @@ import app.logdate.shared.model.location.PlaceVisit
 import app.logdate.shared.model.location.SemanticPlace
 import app.logdate.shared.model.location.TravelMode
 import app.logdate.ui.common.ClassicListItem
+import app.logdate.ui.common.clickableButton
+import app.logdate.ui.common.headingText
 import app.logdate.ui.common.rememberControlledSliderState
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -137,7 +140,7 @@ internal fun HistoryActivityEditSection(
             headlineContent = { Text(mode.labelText().asString()) },
             leadingContent = { Icon(travelModeIcon(mode), null) },
             modifier =
-                Modifier.clickable {
+                Modifier.clickableButton {
                     item?.let { viewModel.changeActivity(it.id, mode.name) }
                     onDismiss()
                 },
@@ -208,7 +211,11 @@ internal fun ColumnScope.HistoryTimeEditSection(
     Presence(value = structure) { (editedVisit, anchor) ->
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
             HorizontalDivider()
-            Text(stringResource(Res.string.history_visit_structure), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(Res.string.history_visit_structure),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.headingText(),
+            )
             FlowRow(horizontalArrangement = PresenceArrangement.spacedBy(8.dp), verticalArrangement = PresenceArrangement.spacedBy(8.dp)) {
                 Presence(value = previousVisit?.evidenceIds?.firstOrNull(), axis = PresenceAxis.Horizontal) { prevAnchor ->
                     OutlinedButton(onClick = {
@@ -297,7 +304,11 @@ internal fun ColumnScope.HistoryPlaceEditSection(
     )
     Presence(value = filteredSaved.takeIf { it.isNotEmpty() }) { saved ->
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            Text(stringResource(Res.string.history_saved_places_heading), style = MaterialTheme.typography.labelLarge)
+            Text(
+                stringResource(Res.string.history_saved_places_heading),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.headingText(),
+            )
             saved.take(6).forEach { option ->
                 val distanceText = formatDistanceAwayText(anchorLat, anchorLon, option.latitude, option.longitude)
                 ClassicListItem(
@@ -310,14 +321,19 @@ internal fun ColumnScope.HistoryPlaceEditSection(
                         } else {
                             null
                         },
-                    modifier = Modifier.clickable { onSelectPlace(option) },
+                    modifier =
+                        Modifier.selectable(selected = place?.id == option.id, role = Role.RadioButton) { onSelectPlace(option) },
                 )
             }
         }
     }
     Presence(visible = action == HistoryEditAction.ChangePlace) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
-            Text(stringResource(Res.string.history_nearby_suggestions_heading), style = MaterialTheme.typography.labelLarge)
+            Text(
+                stringResource(Res.string.history_nearby_suggestions_heading),
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.headingText(),
+            )
             ContentSwap(
                 targetState = loadingNearby to filteredNearby,
                 contentKey = { (loading, suggestions) -> loading to suggestions.isEmpty() },
@@ -347,7 +363,7 @@ internal fun ColumnScope.HistoryPlaceEditSection(
                                     headlineContent = { Text(suggestion.name) },
                                     supportingContent = supporting?.let { text -> { Text(text.asString()) } },
                                     leadingContent = { Icon(categoryIcon(suggestion.category), null) },
-                                    modifier = Modifier.clickable { onSelectPlace(suggestion.copy(userConfirmed = true)) },
+                                    modifier = Modifier.clickableButton { onSelectPlace(suggestion.copy(userConfirmed = true)) },
                                 )
                             }
                         }

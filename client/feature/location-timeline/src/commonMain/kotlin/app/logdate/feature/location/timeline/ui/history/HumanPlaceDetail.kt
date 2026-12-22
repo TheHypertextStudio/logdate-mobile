@@ -40,6 +40,7 @@ import app.logdate.client.text.asString
 import app.logdate.shared.model.location.PlaceVisit
 import app.logdate.shared.model.location.SemanticPlace
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.headingText
 import app.logdate.ui.common.rememberControlledSliderState
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -328,7 +329,7 @@ internal fun HumanPlaceDetail(
     target?.let { place ->
         AlertDialog(
             onDismissRequest = { target = null },
-            title = { Text(stringResource(Res.string.history_merge_places_title)) },
+            title = { Text(stringResource(Res.string.history_merge_places_title), modifier = Modifier.headingText()) },
             text = { Text(stringResource(Res.string.history_merge_places_body, place.name)) },
             confirmButton = {
                 TextButton(onClick = {

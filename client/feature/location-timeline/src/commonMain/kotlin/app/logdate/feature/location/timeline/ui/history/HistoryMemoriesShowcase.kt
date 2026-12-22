@@ -2,7 +2,6 @@
 
 package app.logdate.feature.location.timeline.ui.history
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.logdate.client.text.asString
 import app.logdate.ui.audio.MomentAudioCard
+import app.logdate.ui.common.buttonRole
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.handwriting.HandwritingPreview
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -87,14 +88,14 @@ internal fun HistoryMemoryCard(
                 MomentAudioCard(
                     audio = audio,
                     timeOfDay = null,
-                    modifier = modifier.fillMaxWidth().clickable { onOpenMemory(shown.id) },
+                    modifier = modifier.fillMaxWidth().clickableButton { onOpenMemory(shown.id) },
                 )
             }
 
             handwriting != null && !shown.handwritingUnreadable -> {
                 Surface(
                     onClick = { onOpenMemory(shown.id) },
-                    modifier = modifier.fillMaxWidth(),
+                    modifier = modifier.fillMaxWidth().buttonRole(),
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 ) {

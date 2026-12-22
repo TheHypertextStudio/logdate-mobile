@@ -36,6 +36,7 @@ import app.logdate.shared.model.location.SemanticPlace
 import app.logdate.ui.common.DatePickerDialog
 import app.logdate.ui.common.ModalBottomSheet
 import app.logdate.ui.common.formatting.currentHourCycle
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -152,6 +153,7 @@ internal fun HistoryEditDialog(
                     ),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.headingText(),
             )
 
             Presence(visible = action == HistoryEditAction.ChangeActivity) {
