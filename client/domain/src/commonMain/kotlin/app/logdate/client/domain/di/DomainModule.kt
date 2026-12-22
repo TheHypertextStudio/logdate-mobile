@@ -204,7 +204,7 @@ val domainModule: Module =
 
         // Rewind
         factory { GetPastRewindsUseCase(get()) }
-        factory { GetRewindUseCase(get(), get(), get()) }
+        factory { GetRewindUseCase(get(), get()) }
         factory {
             val query: GetRewindUseCase = get()
             val repository: app.logdate.client.repository.rewind.RewindRepository = get()

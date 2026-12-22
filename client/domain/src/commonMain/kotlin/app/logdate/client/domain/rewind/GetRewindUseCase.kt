@@ -1,8 +1,9 @@
 package app.logdate.client.domain.rewind
 
-import app.logdate.client.repository.rewind.RewindGenerationManager
 import app.logdate.client.repository.rewind.RewindRepository
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flow
@@ -18,7 +19,6 @@ import kotlin.time.Instant
  */
 class GetRewindUseCase(
     private val rewindRepository: RewindRepository,
-    private val generationManager: RewindGenerationManager,
     private val generateBasicRewindUseCase: GenerateBasicRewindUseCase,
 ) {
     /**
@@ -44,60 +44,57 @@ class GetRewindUseCase(
         }
 
         return channelFlow {
-            // Track whether we've already attempted generation to prevent infinite retries
-            var generationAttempted = false
+            // One attempt per empty period: its outcome is sent by the attempt itself, so an
+            // unrelated database change that re-emits "no Rewind" neither restarts it nor ends it early.
+            var attempt: Job? = null
 
             // Always collect from the repository so we pick up newly saved rewinds
             rewindRepository.getRewindBetween(params.start, params.end).collect { rewind ->
                 if (rewind != null) {
                     Napier.d("Found existing rewind for period")
+                    attempt = null // A Rewind deleted later may be generated again
                     send(RewindQueryResult.Success(rewind))
-                    generationAttempted = false // Reset in case preferences change and we re-collect
-                } else if (generationAttempted) {
-                    // We already tried generating and no rewind appeared — nothing more to do
-                    Napier.d("Generation already attempted, no rewind produced")
-                    send(RewindQueryResult.NoneAvailable)
-                } else if (generationManager.isGenerationInProgress(params.start, params.end)) {
-                    // Another caller is generating — wait for the repo to re-emit
-                    Napier.d("Generation already in progress for period, waiting")
-                    send(RewindQueryResult.Generating)
-                } else {
-                    // No rewind and no generation in progress — trigger generation once
+                } else if (attempt == null) {
                     Napier.d("No rewind exists for period, triggering generation")
-                    generationAttempted = true
                     send(RewindQueryResult.Generating)
-
-                    launch {
-                        try {
-                            when (val result = generateBasicRewindUseCase(params.start, params.end)) {
-                                is GenerateBasicRewindResult.Success -> {
-                                    Napier.i("Successfully generated rewind — UI will auto-update via repo flow")
-                                }
-
-                                is GenerateBasicRewindResult.AlreadyInProgress -> {
-                                    Napier.d("Generation already in progress")
-                                }
-
-                                is GenerateBasicRewindResult.NoContent -> {
-                                    Napier.w("No content available for rewind period")
-                                    // Emit NoneAvailable so UI stops showing the loading state
-                                    send(RewindQueryResult.NoneAvailable)
-                                }
-
-                                is GenerateBasicRewindResult.Error -> {
-                                    Napier.e("Failed to generate rewind: ${result.error}", result.exception)
-                                    send(RewindQueryResult.Failed)
-                                }
-                            }
-                        } catch (e: Exception) {
-                            Napier.e("Error during background rewind generation", e)
-                            send(RewindQueryResult.Failed)
+                    attempt =
+                        launch {
+                            // A saved Rewind arrives through the repository flow above.
+                            generationOutcomeWithoutRewind(params)?.let { send(it) }
                         }
-                    }
                 }
             }
         }
     }
+
+    /**
+     * Generates the period's Rewind and returns what to show when that saved none, or null when it did.
+     *
+     * Another caller, such as the background worker, may already be generating the period. It can end
+     * without saving a Rewind, which the repository never reports, so wait it out and then generate here
+     * to learn the real outcome.
+     */
+    private suspend fun generationOutcomeWithoutRewind(params: RewindParams): RewindQueryResult? =
+        try {
+            var result = generateBasicRewindUseCase(params.start, params.end)
+            while (result is GenerateBasicRewindResult.AlreadyInProgress) {
+                Napier.d("Another caller was generating this period, trying again")
+                result = generateBasicRewindUseCase(params.start, params.end)
+            }
+            when (result) {
+                is GenerateBasicRewindResult.Success, is GenerateBasicRewindResult.AlreadyInProgress -> null
+                is GenerateBasicRewindResult.NoContent -> RewindQueryResult.NoneAvailable
+                is GenerateBasicRewindResult.Error -> {
+                    Napier.e("Failed to generate rewind: ${result.error}", result.exception)
+                    RewindQueryResult.Failed
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            Napier.e("Error during background rewind generation", e)
+            RewindQueryResult.Failed
+        }
 
     /**
      * Retrieves a Rewind by its unique identifier.
