@@ -6,6 +6,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.window.ComposeUIViewController
 import app.logdate.client.data.notes.StoredMediaReferenceMigrationLauncher
+import app.logdate.client.data.notes.drafts.EntryDraftMirror
 import app.logdate.client.media.storage.MediaFileResolver
 import app.logdate.feature.core.AppViewModel
 import app.logdate.feature.core.GlobalAppUiLoadedState
@@ -27,6 +28,8 @@ fun MainViewController() =
         SingletonImageLoader.setSafe { context -> buildLogDateImageLoader(context, mediaFiles) }
         val mediaReferenceMigration = koinInject<StoredMediaReferenceMigrationLauncher>()
         LaunchedEffect(mediaReferenceMigration) { mediaReferenceMigration.start() }
+        val draftMirror = koinInject<EntryDraftMirror>()
+        LaunchedEffect(draftMirror) { draftMirror.start() }
         val accountRecovery = koinInject<AutomaticAccountRecovery>()
         LaunchedEffect(accountRecovery) { accountRecovery.start() }
         val viewModel: AppViewModel = koinViewModel()

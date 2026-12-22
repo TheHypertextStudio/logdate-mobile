@@ -16,6 +16,7 @@ client/data/src/commonMain/kotlin/app/logdate/client/data/account/RestoreCredent
 client/data/src/commonMain/kotlin/app/logdate/client/data/journals/DraftCustodyStore.kt | The user's open drafts; expired drafts are cleaned up at startup.
 client/data/src/commonMain/kotlin/app/logdate/client/data/journals/DraftDeletionOwnerAdoption.kt | One receipt per account adoption request.
 client/data/src/commonMain/kotlin/app/logdate/client/data/search/DataStoreRecentSearchesRepository.kt | At most MAX_RECENT_SEARCHES (20) queries.
+client/data/src/commonMain/kotlin/app/logdate/client/data/notes/drafts/EntryDraftMirror.kt | At most MAX_MATCHES (500) matched drafts, about 180 bytes each; a draft gone from the device and the account is dropped.
 client/data/src/desktopMain/kotlin/app/logdate/client/data/notes/drafts/DesktopLocalEntryDraftStore.kt | The user's open drafts on desktop.
 client/device/src/commonMain/kotlin/app/logdate/client/device/identity/data/CloudDeviceRepository.kt | The account's devices and pending renames, per signed-in session.
 client/device/src/desktopMain/kotlin/app/logdate/client/device/storage/DesktopSecureStorage.kt | A fixed set of secret keys.

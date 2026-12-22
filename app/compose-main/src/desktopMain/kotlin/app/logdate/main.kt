@@ -5,6 +5,7 @@ package app.logdate
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.window.application
 import app.logdate.client.data.notes.StoredMediaReferenceMigrationLauncher
+import app.logdate.client.data.notes.drafts.EntryDraftMirror
 import app.logdate.client.media.storage.desktopMediaFileResolver
 import app.logdate.desktop.LogDateApplication
 import app.logdate.desktop.rememberApplicationState
@@ -32,6 +33,8 @@ fun main() =
             )
             val mediaReferenceMigration = koinInject<StoredMediaReferenceMigrationLauncher>()
             LaunchedEffect(mediaReferenceMigration) { mediaReferenceMigration.start() }
+            val draftMirror = koinInject<EntryDraftMirror>()
+            LaunchedEffect(draftMirror) { draftMirror.start() }
             val accountRecovery = koinInject<AutomaticAccountRecovery>()
             LaunchedEffect(accountRecovery) { accountRecovery.start() }
             LogDateApplication(rememberApplicationState())

@@ -26,6 +26,7 @@ import app.logdate.client.data.notes.OfflineFirstJournalNotesRepository
 import app.logdate.client.data.notes.StoredMediaReferenceMigration
 import app.logdate.client.data.notes.StoredMediaReferenceMigrationLauncher
 import app.logdate.client.data.notes.drafts.AndroidLocalEntryDraftStore
+import app.logdate.client.data.notes.drafts.EntryDraftMirror
 import app.logdate.client.data.notes.drafts.LocalEntryDraftStore
 import app.logdate.client.data.notes.drafts.NativeEntryDraftMediaQuarantine
 import app.logdate.client.data.notes.drafts.OfflineFirstEntryDraftRepository
@@ -85,6 +86,7 @@ import app.logdate.client.repository.journals.JournalContentRepository
 import app.logdate.client.repository.journals.JournalMergeScope
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.client.repository.journals.JournalRepository
+import app.logdate.client.repository.journals.OpenEntryDrafts
 import app.logdate.client.repository.knowledge.DeviceContactsReader
 import app.logdate.client.repository.knowledge.InferredPeopleRepository
 import app.logdate.client.repository.knowledge.PeopleContactsRepository
@@ -257,6 +259,17 @@ actual val dataModule: Module =
         single { OfflineFirstEntryDraftRepository(get(), get(), get(), get<MediaReclamationJournal>()) }
         single<EntryDraftRepository> { get<OfflineFirstEntryDraftRepository>() }
         single<EntryDraftRecoveryRepository> { get<OfflineFirstEntryDraftRepository>() }
+        single { OpenEntryDrafts() }
+        single {
+            EntryDraftMirror(
+                deviceDrafts = get(),
+                accountDrafts = get(),
+                journals = get(),
+                openDrafts = get(),
+                storage = get(),
+                scope = get(),
+            )
+        }
         single { NativeEntryDraftMediaQuarantine(get()) }
         factory<LocalEntryDraftStore> { AndroidLocalEntryDraftStore(get<Context>(), get<MediaClaimFence>()) }
         single<MediaOwnerCensus> {

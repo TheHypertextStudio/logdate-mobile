@@ -22,10 +22,14 @@ internal data class ArchiveDraftStorageState(
         ) {
             json.encodeToString(drafts)
         } else {
-            json.encodeToString(this)
+            // A set keeps the order ids were added in, so the oldest deletions are the ones let go.
+            json.encodeToString(copy(localDeletionIds = localDeletionIds.toList().takeLast(MAX_LOCAL_DELETIONS).toSet()))
         }
 
     companion object {
+        /** Deletions remembered so an older copy of a draft can't bring it back; about 40 bytes each. */
+        const val MAX_LOCAL_DELETIONS = 1_000
+
         fun decode(
             json: Json,
             value: String?,

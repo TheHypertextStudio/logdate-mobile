@@ -347,6 +347,7 @@ internal object NativeArchive3SourceCensus {
                 "onboarded_timestamp",
                 "backfilled_account_ids",
                 "entry_drafts",
+                "entry_draft_matches",
                 "identity.canonical_owner_id",
                 "identity.canonical_owner_bound",
                 "identity.completed_history_owner_adoption.v1",
