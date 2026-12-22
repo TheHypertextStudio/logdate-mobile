@@ -218,7 +218,8 @@ class LocationHistoryService(
     private suspend fun loadFamiliarityCounts(payloads: List<HistoryPayload>): Map<String, Int> {
         val repo = placeFamiliarity ?: return emptyMap()
         val placeIds = payloads.filterIsInstance<HistoryPayload.Place>().map { it.value.id }.distinct()
-        return placeIds.associateWith { id -> repo.get(id)?.visitCount ?: 0 }
+        val records = repo.getAll(placeIds)
+        return placeIds.associateWith { id -> records[id]?.visitCount ?: 0 }
     }
 
     suspend fun savePlace(place: SemanticPlace) = writer.savePlace(place)

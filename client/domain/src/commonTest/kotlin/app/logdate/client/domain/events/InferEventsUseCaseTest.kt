@@ -327,6 +327,8 @@ class InferEventsUseCaseTest {
     private object NoFamiliarity : PlaceFamiliarityRepository {
         override suspend fun get(placeKey: String): PlaceFamiliarityRecord? = null
 
+        override suspend fun getAll(placeKeys: Collection<String>): Map<String, PlaceFamiliarityRecord> = emptyMap()
+
         override suspend fun recordVisit(
             placeKey: String,
             displayName: String?,
@@ -342,6 +344,9 @@ class InferEventsUseCaseTest {
                 visitCount = 99,
                 lastSeenAt = NOW,
             )
+
+        override suspend fun getAll(placeKeys: Collection<String>): Map<String, PlaceFamiliarityRecord> =
+            placeKeys.associateWith { checkNotNull(get(it)) }
 
         override suspend fun recordVisit(
             placeKey: String,

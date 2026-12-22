@@ -13,6 +13,9 @@ import kotlin.time.Instant
 interface PlaceFamiliarityRepository {
     suspend fun get(placeKey: String): PlaceFamiliarityRecord?
 
+    /** The records of every place in [placeKeys] that has been visited, by place. Reads the stored records once. */
+    suspend fun getAll(placeKeys: Collection<String>): Map<String, PlaceFamiliarityRecord>
+
     suspend fun recordVisit(
         placeKey: String,
         displayName: String?,
@@ -27,6 +30,12 @@ class DefaultPlaceFamiliarityRepository(
     private val mutex = Mutex()
 
     override suspend fun get(placeKey: String): PlaceFamiliarityRecord? = mutex.withLock { loadRecords()[placeKey] }
+
+    override suspend fun getAll(placeKeys: Collection<String>): Map<String, PlaceFamiliarityRecord> {
+        if (placeKeys.isEmpty()) return emptyMap()
+        val wanted = placeKeys.toSet()
+        return mutex.withLock { loadRecords() }.filterKeys { it in wanted }
+    }
 
     override suspend fun recordVisit(
         placeKey: String,
