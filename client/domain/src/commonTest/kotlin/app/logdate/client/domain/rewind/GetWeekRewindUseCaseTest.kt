@@ -158,7 +158,6 @@ class GetWeekRewindUseCaseTest {
         getRewindUseCase =
             GetRewindUseCase(
                 rewindRepository = rewindRepository,
-                generationManager = generationManager,
                 generateBasicRewindUseCase = generateBasicRewindUseCase,
             )
         useCase = createUseCaseWithWeekStart(DayOfWeek.SUNDAY)

@@ -6,9 +6,10 @@ import app.logdate.client.repository.rewind.RewindGenerationManager
 import app.logdate.shared.model.RewindGenerationRequest
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -20,25 +21,22 @@ import kotlin.uuid.Uuid
  */
 class DefaultRewindGenerationManager(
     private val requestDao: RewindGenerationRequestDao,
+    private val clock: Clock = Clock.System,
 ) : RewindGenerationManager {
     override suspend fun requestGeneration(
         startTime: Instant,
         endTime: Instant,
     ): RewindGenerationRequest {
-        // Check if a request already exists for this time period
-        if (requestDao.requestExistsForPeriod(startTime, endTime)) {
-            Napier.d("Rewind generation request already exists for period $startTime to $endTime")
-            val existingRequest = requestDao.getRequestForPeriod(startTime, endTime)?.toModel()
-            if (existingRequest != null) {
-                return existingRequest
-            }
+        requestDao.getRequestForPeriod(startTime, endTime)?.takeIf { it.isActive() }?.let { active ->
+            Napier.d("Rewind generation is already active for period $startTime to $endTime")
+            return active.toModel()
         }
 
         try {
             val requestId = Uuid.random()
-            val now = Clock.System.now()
+            val now = clock.now()
 
-            // Create and insert the request entity
+            // Replaces the period's finished or abandoned request, which is unique per period
             val requestEntity =
                 RewindGenerationRequestEntity(
                     id = requestId,
@@ -62,16 +60,8 @@ class DefaultRewindGenerationManager(
         }
     }
 
-    override suspend fun getGenerationRequest(requestId: Uuid): RewindGenerationRequest? {
-        // Use a collector to get the first element instead of firstOrNull extension
-        var result: RewindGenerationRequestEntity? = null
-        requestDao.getRequestById(requestId).collect { entity ->
-            if (result == null) {
-                result = entity
-            }
-        }
-        return result?.toModel()
-    }
+    override suspend fun getGenerationRequest(requestId: Uuid): RewindGenerationRequest? =
+        requestDao.getRequestById(requestId).first()?.toModel()
 
     override fun observeGenerationStatus(requestId: Uuid): Flow<RewindGenerationRequest?> =
         requestDao.getRequestById(requestId).map { entity ->
@@ -81,11 +71,7 @@ class DefaultRewindGenerationManager(
     override suspend fun isGenerationInProgress(
         startTime: Instant,
         endTime: Instant,
-    ): Boolean {
-        val request = requestDao.getRequestForPeriod(startTime, endTime) ?: return false
-        return request.status == RewindGenerationRequestEntity.Status.PENDING ||
-            request.status == RewindGenerationRequestEntity.Status.PROCESSING
-    }
+    ): Boolean = requestDao.getRequestForPeriod(startTime, endTime)?.isActive() == true
 
     override suspend fun cancelGeneration(requestId: Uuid): Boolean =
         try {
@@ -134,6 +120,16 @@ class DefaultRewindGenerationManager(
             false
         }
 
+    /**
+     * Whether something is still generating this request's Rewind.
+     *
+     * Android can end the app mid-generation, which leaves the request unfinished with nothing working
+     * on it. Counting it as active would block that period's Rewind for good, so it expires.
+     */
+    private fun RewindGenerationRequestEntity.isActive(): Boolean =
+        (status == RewindGenerationRequestEntity.Status.PENDING || status == RewindGenerationRequestEntity.Status.PROCESSING) &&
+            clock.now() - requestTime < ABANDONED_AFTER
+
     // Helper extension function to convert entity to model
     private fun RewindGenerationRequestEntity.toModel(): RewindGenerationRequest =
         RewindGenerationRequest(
@@ -151,4 +147,9 @@ class DefaultRewindGenerationManager(
                 },
             details = details,
         )
+
+    private companion object {
+        /** Longer than any real generation, short enough that an interrupted one is retried the same day. */
+        val ABANDONED_AFTER = 10.minutes
+    }
 }

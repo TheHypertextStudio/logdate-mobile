@@ -50,6 +50,7 @@ import app.logdate.shared.model.Rewind
 import app.logdate.shared.model.RewindGenerationRequest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.take
@@ -156,7 +157,6 @@ class GetRewindUseCaseTest {
         useCase =
             GetRewindUseCase(
                 rewindRepository = rewindRepository,
-                generationManager = generationManager,
                 generateBasicRewindUseCase = generateBasicRewindUseCase,
             )
     }
@@ -235,6 +235,32 @@ class GetRewindUseCaseTest {
                     .toList()
 
             assertEquals(listOf(RewindQueryResult.Generating, RewindQueryResult.Failed), results)
+        }
+
+    @Test
+    fun `another caller ending without a rewind reports none available`() =
+        runTest {
+            generationManager.inProgressChecks = 2
+            rewindRepository.rewindResult = null
+
+            val results =
+                useCase(RewindParams(Instant.fromEpochMilliseconds(2_000), Instant.fromEpochMilliseconds(6_000)))
+                    .take(2)
+                    .toList()
+
+            assertEquals(listOf(RewindQueryResult.Generating, RewindQueryResult.NoneAvailable), results)
+        }
+
+    @Test
+    fun `unrelated database changes do not repeat or end a generation early`() =
+        runTest {
+            rewindRepository.emptyEmissions = 3
+
+            val results =
+                useCase(RewindParams(Instant.fromEpochMilliseconds(2_000), Instant.fromEpochMilliseconds(6_000)))
+                    .toList()
+
+            assertEquals(listOf(RewindQueryResult.Generating, RewindQueryResult.NoneAvailable), results)
         }
 
     @Test
@@ -368,6 +394,7 @@ class GetRewindUseCaseTest {
 
     private class FakeRewindRepository : RewindRepository {
         var rewindResult: Rewind? = null
+        var emptyEmissions = 1
         val getRewindBetweenCalls = mutableListOf<Pair<Instant, Instant>>()
 
         override fun getRewindBetween(
@@ -375,7 +402,8 @@ class GetRewindUseCaseTest {
             end: Instant,
         ): Flow<Rewind?> {
             getRewindBetweenCalls.add(Pair(start, end))
-            return flowOf(rewindResult)
+            val rewind = rewindResult ?: return List(emptyEmissions) { null }.asFlow()
+            return flowOf(rewind)
         }
 
         override fun getAllRewinds(): Flow<List<Rewind>> = flowOf(emptyList())
@@ -444,6 +472,9 @@ class GetRewindUseCaseTest {
 
     private class FakeRewindGenerationManager : RewindGenerationManager {
         var inProgress = false
+
+        /** How many progress checks still see another caller generating before it ends. */
+        var inProgressChecks = 0
         var failRequest = false
 
         override suspend fun requestGeneration(
@@ -469,7 +500,7 @@ class GetRewindUseCaseTest {
         override suspend fun isGenerationInProgress(
             startTime: Instant,
             endTime: Instant,
-        ): Boolean = inProgress
+        ): Boolean = inProgress || inProgressChecks-- > 0
 
         override suspend fun updateRequestStatus(
             id: Uuid,
