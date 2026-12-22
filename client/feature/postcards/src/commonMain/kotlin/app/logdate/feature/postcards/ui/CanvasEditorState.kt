@@ -4,6 +4,7 @@ import app.logdate.feature.postcards.memories.DayMaterial
 import app.logdate.feature.postcards.memories.MemoryPhoto
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.CanvasFormat
+import app.logdate.feature.postcards.model.CanvasGuide
 import app.logdate.feature.postcards.model.ElementSize
 import app.logdate.feature.postcards.model.InkTool
 import app.logdate.feature.postcards.model.PostcardDocument
@@ -114,6 +115,8 @@ data class CanvasEditorState(
     val inkTool: InkTool = InkTool.PEN,
     val shapeKind: ShapeKind = ShapeKind.RECTANGLE,
     val strokeColor: String = CanvasPalette.DARK_INK,
+    /** The help with laying things out that is turned on. */
+    val guides: Set<CanvasGuide> = CanvasGuide.default,
     /** The slide being worked on. */
     val slide: Int = 0,
     val textEditing: TextEditing? = null,

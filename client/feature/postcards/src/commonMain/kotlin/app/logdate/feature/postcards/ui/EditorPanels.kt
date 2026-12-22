@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.CanvasFormat
 import app.logdate.feature.postcards.model.CanvasFrame
+import app.logdate.feature.postcards.model.CanvasGuide
 import app.logdate.feature.postcards.model.CanvasSize
 import app.logdate.feature.postcards.model.InkTool
 import app.logdate.feature.postcards.model.PostcardDocument
@@ -79,6 +80,10 @@ import logdate.client.feature.postcards.generated.resources.postcards_caption
 import logdate.client.feature.postcards.generated.resources.postcards_edge_to_edge
 import logdate.client.feature.postcards.generated.resources.postcards_edit_words
 import logdate.client.feature.postcards.generated.resources.postcards_framed
+import logdate.client.feature.postcards.generated.resources.postcards_guide_grid
+import logdate.client.feature.postcards.generated.resources.postcards_guide_margins
+import logdate.client.feature.postcards.generated.resources.postcards_guide_snap
+import logdate.client.feature.postcards.generated.resources.postcards_guides
 import logdate.client.feature.postcards.generated.resources.postcards_move_left
 import logdate.client.feature.postcards.generated.resources.postcards_move_right
 import logdate.client.feature.postcards.generated.resources.postcards_name
@@ -151,6 +156,8 @@ internal fun SizePanel(
     onFormat: (CanvasFormat) -> Unit,
     onSize: (CanvasSize?) -> Unit,
     onTitle: (String) -> Unit,
+    guides: Set<CanvasGuide>,
+    onGuide: (CanvasGuide, Boolean) -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -185,6 +192,7 @@ internal fun SizePanel(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        GuideChoices(guides, isFree = frame.isFree, onGuide)
         val title = rememberTextFieldState(document.title)
         LaunchedEffect(title) { snapshotFlow { title.text.toString() }.drop(1).collect(onTitle) }
         OutlinedTextField(
@@ -195,6 +203,40 @@ internal fun SizePanel(
         )
     }
 }
+
+/** The switches for help with laying things out. A free postcard has no edges yet, so nothing to draw lines on. */
+@Composable
+private fun GuideChoices(
+    guides: Set<CanvasGuide>,
+    isFree: Boolean,
+    onGuide: (CanvasGuide, Boolean) -> Unit,
+) {
+    Text(
+        stringResource(Res.string.postcards_guides),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = Spacing.xs),
+    )
+    ScrollingRow {
+        CanvasGuide.entries.forEach { guide ->
+            val isOn = guide in guides
+            FilterChip(
+                selected = isOn,
+                enabled = guide == CanvasGuide.SNAP || !isFree,
+                onClick = { onGuide(guide, !isOn) },
+                label = { Text(stringResource(guide.label)) },
+            )
+        }
+    }
+}
+
+private val CanvasGuide.label: StringResource
+    get() =
+        when (this) {
+            CanvasGuide.SNAP -> Res.string.postcards_guide_snap
+            CanvasGuide.GRID -> Res.string.postcards_guide_grid
+            CanvasGuide.MARGINS -> Res.string.postcards_guide_margins
+        }
 
 @Composable
 private fun CustomSizeFields(

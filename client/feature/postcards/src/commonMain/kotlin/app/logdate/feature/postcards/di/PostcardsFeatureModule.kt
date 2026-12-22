@@ -5,11 +5,13 @@ import app.logdate.feature.postcards.memories.FinishedCanvases
 import app.logdate.feature.postcards.memories.RepositoryCanvasMemories
 import app.logdate.feature.postcards.ui.CanvasEditorViewModel
 import app.logdate.feature.postcards.ui.CanvasExporter
+import app.logdate.feature.postcards.ui.CanvasGuideSettings
 import app.logdate.feature.postcards.ui.CanvasShareViewModel
 import app.logdate.feature.postcards.ui.DayCanvasesViewModel
 import app.logdate.feature.postcards.ui.PostcardEditorTarget
 import app.logdate.feature.postcards.ui.PostcardViewerViewModel
 import app.logdate.feature.postcards.ui.PostcardsCollectionViewModel
+import app.logdate.feature.postcards.ui.StoredCanvasGuideSettings
 import app.logdate.feature.postcards.ui.YearCarouselViewModel
 import kotlinx.datetime.LocalDate
 import org.koin.core.module.dsl.viewModel
@@ -33,12 +35,14 @@ val postcardsFeatureModule =
                 postcardRepository = get(),
                 stickerRepository = get(),
                 memories = get(),
+                guideSettings = get(),
             )
         }
         viewModel { (day: LocalDate) -> DayCanvasesViewModel(day = day, finished = get(), stickers = get()) }
         viewModel { (year: Int) -> YearCarouselViewModel(year = year, finished = get(), stickers = get(), memories = get()) }
         viewModelOf(::PostcardsCollectionViewModel)
         viewModelOf(::CanvasShareViewModel)
+        factory<CanvasGuideSettings> { StoredCanvasGuideSettings(get()) }
         factory { CanvasExporter(get()) }
         factory { FinishedCanvases(get()) }
         factory<CanvasMemories> { RepositoryCanvasMemories(notes = get(), transcriptions = get(), media = get(), shapes = get()) }

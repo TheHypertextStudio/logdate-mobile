@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ComposeUiTest
@@ -18,9 +19,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import app.logdate.feature.postcards.fakes.FakeCanvasGuideSettings
 import app.logdate.feature.postcards.fakes.FakeCanvasMemories
 import app.logdate.feature.postcards.fakes.FakePostcardRepository
 import app.logdate.feature.postcards.fakes.FakeStickerRepository
@@ -29,6 +32,7 @@ import app.logdate.feature.postcards.memories.MemoryPhoto
 import app.logdate.feature.postcards.memories.MemoryWords
 import app.logdate.feature.postcards.model.CanvasBackground
 import app.logdate.feature.postcards.model.CanvasFormat
+import app.logdate.feature.postcards.model.CanvasGuide
 import app.logdate.feature.postcards.model.CanvasSize
 import app.logdate.feature.postcards.model.LayoutPhoto
 import app.logdate.feature.postcards.model.PostcardDocument
@@ -85,6 +89,29 @@ class EditorScenesTest {
 
     @Test fun phoneSize() = scene("phone-size") { onNodeWithContentDescription("Change format and size").performClick() }
 
+    @Test fun phoneGuides() =
+        scene("phone-guides", guides = CanvasGuide.entries.toSet()) {
+            onNodeWithContentDescription("Change format and size").performClick()
+        }
+
+    @Test fun phoneLiningUp() =
+        scene("phone-lining-up", guides = CanvasGuide.entries.toSet()) {
+            val photo = onAllNodesWithContentDescription("Photo", substring = true).onFirst()
+            photo.performClick()
+            waitForIdle()
+            photo.performTouchInput {
+                down(center)
+                repeat(12) { moveBy(Offset(0f, 3f)) }
+            }
+        }
+
+    @Test fun narrowPhone() = scene("narrow-phone", 360, 740)
+
+    @Test fun tabletGuides() =
+        scene("tablet-guides", 1280, 800, guides = CanvasGuide.entries.toSet()) {
+            onNodeWithContentDescription("Change format and size").performClick()
+        }
+
     @Test fun phoneMaterial() = scene("phone-add") { onNodeWithText("Add").performClick() }
 
     @Test fun phoneSlides() = scene("phone-slides") { onNodeWithText("Slides").performClick() }
@@ -101,13 +128,7 @@ class EditorScenesTest {
     @Test fun phonePostcard() =
         scene(
             "phone-postcard",
-            start =
-                CanvasStart.Photos(
-                    photos.take(4).map {
-                        it.momentRef.toString()
-                    },
-                    CanvasFormat.POSTCARD,
-                ),
+            start = postcardStart,
         )
 
     @Test fun phoneEmpty() = scene("phone-empty", start = CanvasStart.Blank)
@@ -175,6 +196,7 @@ class EditorScenesTest {
         isDark: Boolean = false,
         fontScale: Float = 1f,
         isSharing: Boolean = false,
+        guides: Set<CanvasGuide> = CanvasGuide.default,
         act: ComposeUiTest.() -> Unit = {},
     ) = runDesktopComposeUiTest(width = width * SCALE, height = height * SCALE) {
         val editor =
@@ -191,6 +213,7 @@ class EditorScenesTest {
                                 index + 1 to photo
                             },
                     ),
+                guideSettings = FakeCanvasGuideSettings(guides),
             )
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(SCALE.toFloat(), fontScale)) {
@@ -242,6 +265,8 @@ class EditorScenesTest {
                     aspectRatio = image.width.toFloat() / image.height,
                 )
             }
+
+        val postcardStart = CanvasStart.Photos(photos.take(4).map { it.momentRef.toString() }, CanvasFormat.POSTCARD)
 
         private fun layoutPhotos(range: IntRange) =
             photos.slice(range.first.coerceAtMost(photos.lastIndex)..range.last.coerceAtMost(photos.lastIndex)).map {

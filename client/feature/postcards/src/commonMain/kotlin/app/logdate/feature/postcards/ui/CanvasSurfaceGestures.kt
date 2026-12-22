@@ -21,8 +21,11 @@ import app.logdate.feature.postcards.model.CanvasArea
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.CanvasFormat
 import app.logdate.feature.postcards.model.CanvasFrame
+import app.logdate.feature.postcards.model.CanvasGuide
 import app.logdate.feature.postcards.model.PostcardDocument
+import app.logdate.feature.postcards.model.SnapTargets
 import app.logdate.feature.postcards.model.exportArea
+import app.logdate.ui.platform.LogDateHaptics
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -42,8 +45,12 @@ internal class SurfaceGestures(
     val editing: CanvasEditing?,
     val onSlideChange: (Int) -> Unit,
     val onTouch: (Boolean) -> Unit,
+    val snapLines: SnapLines,
+    val haptics: LogDateHaptics,
 ) {
     val selected: CanvasElement? get() = document.elements.find { it.id == editing?.selectedElementId }
+
+    val isSnapping: Boolean get() = CanvasGuide.SNAP in editing?.guides.orEmpty()
 
     fun onEmptyTap(position: Offset) {
         if (editing?.selectedElementId != null) {
@@ -97,7 +104,9 @@ internal class SurfaceGestures(
                     travelled.roundToInt().toFloat()
                 }
             }
-        onSlideChange((subject.slide + target.toInt()).coerceIn(0, subject.slideCount - 1))
+        val next = (subject.slide + target.toInt()).coerceIn(0, subject.slideCount - 1)
+        if (next != subject.slide) haptics.detentTick()
+        onSlideChange(next)
     }
 }
 
@@ -122,7 +131,12 @@ internal suspend fun PointerInputScope.detectSurfaceGestures(gestures: () -> Sur
         val down = awaitFirstDown(requireUnconsumed = false)
         val start = gestures()
         val fit = fitPosition(start.subject, start.viewport.size, start.slidesInView, start.margin).scale
-        val drag = SurfaceDrag(start.intentAt(down.position, HandleReach.toPx()), zoomLimits = fit * MIN_ZOOM..fit * MAX_ZOOM)
+        val drag =
+            SurfaceDrag(
+                intent = start.intentAt(down.position, HandleReach.toPx()),
+                zoomLimits = fit * MIN_ZOOM..fit * MAX_ZOOM,
+                snapReach = SnapReach.toPx(),
+            )
         val velocity = VelocityTracker()
         var isBrowsing = false
 
@@ -139,6 +153,7 @@ internal suspend fun PointerInputScope.detectSurfaceGestures(gestures: () -> Sur
         } while (event.changes.any { it.pressed })
 
         if (isBrowsing) gestures().settle(velocity.calculateVelocity().x)
+        gestures().snapLines.clear()
         gestures().onTouch(false)
     }
 }
@@ -149,12 +164,15 @@ private val PointerEvent.pointersDown: Int get() = changes.count { it.pressed &&
 private class SurfaceDrag(
     private val intent: DragIntent,
     private val zoomLimits: ClosedFloatingPointRange<Float>,
+    private val snapReach: Float,
 ) {
     var hasStarted = false
         private set
     private var pan = Offset.Zero
     private var zoom = 1f
     private var turn = 0f
+    private var snapping: SnappingDrag? = null
+    private var targets: SnapTargets? = null
 
     /** Whether the fingers have moved far enough to mean it. The first time, [now] is told that a change begins. */
     fun hasStarted(
@@ -186,20 +204,28 @@ private class SurfaceDrag(
         val change = event.calculatePan()
         when {
             event.pointersDown >= 2 && actions != null && selected != null -> {
-                actions.dragTransform(selected.id, event.calculateZoom(), event.calculateRotation())
-                actions.dragMove(selected.id, change / viewport.scale)
+                val drag = now.snappingFor(selected)
+                now.snapLines.clear()
+                actions.dragTransform(selected.id, event.calculateZoom(), drag.turn(event.calculateRotation(), now.isSnapping))
+                actions.dragMove(selected.id, drag.moveFreely(change / viewport.scale))
             }
 
             event.pointersDown >= 2 -> {
                 viewport.zoomBy(event.calculateZoom(), event.calculateCentroid(useCurrent = false), change, zoomLimits)
             }
 
-            intent is DragIntent.Move -> {
-                actions?.dragMove(intent.id, change / viewport.scale)
+            intent is DragIntent.Move && selected != null -> {
+                val area = now.painter.area(selected)
+                val transform = selected.transform
+                val fromOrigin =
+                    CanvasArea(area.left - transform.x, area.top - transform.y, area.right - transform.x, area.bottom - transform.y)
+                val drag = now.snappingFor(selected)
+                val by = drag.move(change / viewport.scale, fromOrigin, targets, snapReach / viewport.scale, now.snapLines)
+                actions?.dragMove(selected.id, by)
             }
 
             intent is DragIntent.TurnAndResize && selected != null -> {
-                now.turnAndResize(selected, event.changes.first())
+                now.turnAndResize(selected, event.changes.first(), now.snappingFor(selected))
             }
 
             intent is DragIntent.ResizeFrame -> {
@@ -217,19 +243,27 @@ private class SurfaceDrag(
         }
         return false
     }
+
+    /** One finger or two, the item keeps one record of where it is heading. What it lines up with is read once, as the drag begins. */
+    private fun SurfaceGestures.snappingFor(element: CanvasElement): SnappingDrag =
+        snapping ?: SnappingDrag(element.transform, haptics::detentTick).also {
+            snapping = it
+            targets = document.snapTargets(element, editing?.guides.orEmpty(), painter)
+        }
 }
 
 /** Turns and resizes [element] so its corner follows [pointer]. */
 private fun SurfaceGestures.turnAndResize(
     element: CanvasElement,
     pointer: PointerInputChange,
+    drag: SnappingDrag,
 ) {
     val size = painter.size(element)
     val center = viewport.toScreen(Offset(element.transform.x + size.width / 2, element.transform.y + size.height / 2))
     val before = pointer.previousPosition - center
     val after = pointer.position - center
     val scale = after.getDistance() / before.getDistance().coerceAtLeast(1f)
-    editing?.actions?.dragTransform(element.id, scale, before.degreesTo(after))
+    editing?.actions?.dragTransform(element.id, scale, drag.turn(before.degreesTo(after), isSnapping))
 }
 
 /** Moves one [edge] of the frame and the one across from it, so the canvas stays centered. */
@@ -293,3 +327,6 @@ private const val TURN_SLOP = 3f
 /** Pixels a second at which a swipe turns to the next slide however short it was. */
 private const val SWIPE_VELOCITY = 600f
 private val HandleReach = 24.dp
+
+/** How close to a line an item is pulled onto it. Zooming in makes this a smaller part of the canvas. */
+private val SnapReach = 6.dp

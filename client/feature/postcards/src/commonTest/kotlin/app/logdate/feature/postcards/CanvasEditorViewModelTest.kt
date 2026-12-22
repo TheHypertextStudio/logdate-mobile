@@ -3,6 +3,7 @@ package app.logdate.feature.postcards
 import app.logdate.client.repository.postcards.Postcard
 import app.logdate.client.repository.postcards.PostcardRepository
 import app.logdate.client.repository.stickers.Sticker
+import app.logdate.feature.postcards.fakes.FakeCanvasGuideSettings
 import app.logdate.feature.postcards.fakes.FakeCanvasMemories
 import app.logdate.feature.postcards.fakes.FakePostcardRepository
 import app.logdate.feature.postcards.fakes.FakeStickerRepository
@@ -11,6 +12,7 @@ import app.logdate.feature.postcards.memories.MemoryPhoto
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.CanvasFormat
 import app.logdate.feature.postcards.model.CanvasFrame
+import app.logdate.feature.postcards.model.CanvasGuide
 import app.logdate.feature.postcards.model.CanvasSize
 import app.logdate.feature.postcards.model.ElementSize
 import app.logdate.feature.postcards.model.InkPoint
@@ -51,6 +53,7 @@ import kotlin.uuid.Uuid
 @OptIn(ExperimentalCoroutinesApi::class)
 class CanvasEditorViewModelTest {
     private val postcards = FakePostcardRepository()
+    private val guideSettings = FakeCanvasGuideSettings()
     private val measure: ElementMeasure = { ElementSize(200f, 200f) }
 
     @BeforeTest
@@ -413,6 +416,22 @@ class CanvasEditorViewModelTest {
             assertTrue(editor.state.value.canRedo)
         }
 
+    // --- Guides ---
+
+    @Test
+    fun `a guide turned on stays on for the next canvas and is not an edit`() =
+        runTest {
+            val editor = editor()
+            assertEquals(setOf(CanvasGuide.SNAP), editor.state.value.guides)
+
+            editor.setGuide(CanvasGuide.GRID, isOn = true)
+            editor.setGuide(CanvasGuide.SNAP, isOn = false)
+            advanceUntilIdle()
+
+            assertFalse(editor.state.value.canUndo)
+            assertEquals(setOf(CanvasGuide.GRID), editor().state.value.guides)
+        }
+
     // --- Helpers ---
 
     private val CanvasEditorViewModel.document get() = state.value.document
@@ -431,6 +450,7 @@ class CanvasEditorViewModelTest {
             repository,
             stickers,
             memories,
+            guideSettings,
             nameless = { "Untitled" },
         ).also { advanceUntilIdle() }
 
