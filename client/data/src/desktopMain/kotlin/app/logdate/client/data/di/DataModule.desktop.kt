@@ -28,6 +28,7 @@ import app.logdate.client.data.notes.OfflineFirstJournalNotesRepository
 import app.logdate.client.data.notes.StoredMediaReferenceMigration
 import app.logdate.client.data.notes.StoredMediaReferenceMigrationLauncher
 import app.logdate.client.data.notes.drafts.DesktopLocalEntryDraftStore
+import app.logdate.client.data.notes.drafts.EntryDraftMirror
 import app.logdate.client.data.notes.drafts.LocalEntryDraftStore
 import app.logdate.client.data.notes.drafts.OfflineFirstEntryDraftRepository
 import app.logdate.client.data.people.OfflineFirstPeopleGraphRepository
@@ -81,6 +82,7 @@ import app.logdate.client.repository.journals.JournalContentRepository
 import app.logdate.client.repository.journals.JournalMergeScope
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.client.repository.journals.JournalRepository
+import app.logdate.client.repository.journals.OpenEntryDrafts
 import app.logdate.client.repository.knowledge.DeviceContactsReader
 import app.logdate.client.repository.knowledge.InferredPeopleRepository
 import app.logdate.client.repository.knowledge.PeopleContactsRepository
@@ -234,7 +236,19 @@ actual val dataModule: Module =
             )
         }
 
-        single<EntryDraftRepository> { OfflineFirstEntryDraftRepository(get(), get(), get()) }
+        single { OfflineFirstEntryDraftRepository(get(), get(), get()) }
+        single<EntryDraftRepository> { get<OfflineFirstEntryDraftRepository>() }
+        single { OpenEntryDrafts() }
+        single {
+            EntryDraftMirror(
+                deviceDrafts = get(),
+                accountDrafts = get(),
+                journals = get(),
+                openDrafts = get(),
+                storage = get(),
+                scope = get(),
+            )
+        }
         factory<LocalEntryDraftStore> { DesktopLocalEntryDraftStore() }
 
         // Rewind

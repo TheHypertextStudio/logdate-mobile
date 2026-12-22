@@ -19,6 +19,7 @@ import app.logdate.client.domain.notes.drafts.GetAllDraftsUseCase
 import app.logdate.client.domain.notes.drafts.UpdateEntryDraftUseCase
 import app.logdate.client.domain.world.LogLocationUseCase
 import app.logdate.client.repository.journals.JournalNote
+import app.logdate.client.repository.journals.OpenEntryDrafts
 import app.logdate.feature.editor.ui.editor.delegate.ContentLoader
 import app.logdate.feature.editor.ui.editor.delegate.DraftManager
 import app.logdate.feature.editor.ui.editor.fakes.FakeActivityTimelineRepository
@@ -54,6 +55,7 @@ import kotlin.uuid.Uuid
 class ReopenedDraftBackTest {
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var testScope: TestScope
+    private val openDrafts = OpenEntryDrafts()
     private lateinit var viewModel: EntryEditorViewModel
     private lateinit var entryDraftRepository: FakeEntryDraftRepository
     private lateinit var journalNotesRepository: FakeJournalNotesRepository
@@ -139,6 +141,7 @@ class ReopenedDraftBackTest {
             saveEntryUseCase = saveEntryUseCase,
             draftManager = draftManager,
             contentLoader = contentLoader,
+            openDrafts = openDrafts,
         )
     }
 
@@ -170,6 +173,19 @@ class ReopenedDraftBackTest {
                 "Recorded while the phone was locked",
                 (drafts.single().notes.single() as JournalNote.Text).content,
             )
+        }
+
+    @Test
+    fun `a reopened draft counts as open from the moment it is asked for`() =
+        testScope.runTest {
+            val draftId = savedDraft("Open me")
+            advanceUntilIdle()
+
+            viewModel.loadDraft(draftId)
+            assertTrue(openDrafts.isOpen(draftId))
+
+            advanceUntilIdle()
+            assertTrue(openDrafts.isOpen(draftId))
         }
 
     @Test

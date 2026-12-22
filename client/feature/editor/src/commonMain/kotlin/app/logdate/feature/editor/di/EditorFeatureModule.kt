@@ -65,6 +65,7 @@ val editorFeatureModule: Module =
                 audioDurationResolver = get(),
                 captureUsage = getOrNull<CaptureUsageReporter>() ?: CaptureUsageReporter.None,
                 observeCapturePlace = getOrNull(),
+                openDrafts = getOrNull(),
             )
         }
     }

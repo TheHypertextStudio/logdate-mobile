@@ -55,6 +55,9 @@ internal sealed interface DraftMirrorStep {
  * Chooses the step for one draft, given the copy on this device, the copy [ownerId] holds and what
  * was [last] matched. Writing is only ever removed when the last match proves somebody deleted it and
  * the other side hasn't changed since.
+ *
+ * [accountDeleted] is whether the account's draft storage recorded a deletion. Storage that was reset
+ * holds no such record, and its missing drafts are saved to it again.
  */
 internal fun planDraftMirror(
     device: EntryDraft?,
@@ -62,6 +65,7 @@ internal fun planDraftMirror(
     last: MirroredDraft?,
     ownerId: String?,
     now: Instant,
+    accountDeleted: Boolean,
     newId: () -> Uuid = Uuid::random,
 ): DraftMirrorStep {
     // Another account's draft never crosses over. One written while signed out belongs to whoever signs in.
@@ -70,7 +74,7 @@ internal fun planDraftMirror(
     return when {
         device == null && account == null -> if (last == null) DraftMirrorStep.Leave else DraftMirrorStep.Forget
         device == null -> planMissingFromDevice(checkNotNull(account), last, now)
-        account == null -> planMissingFromAccount(device, last, ownerId)
+        account == null -> planMissingFromAccount(device, last, ownerId, accountDeleted)
         else -> planBothPresent(device, account, last, newId)
     }
 }
@@ -80,7 +84,7 @@ private fun planMissingFromDevice(
     last: MirroredDraft?,
     now: Instant,
 ): DraftMirrorStep {
-    if (last != null && account.lastModifiedAt == last.accountModifiedAt) return DraftMirrorStep.DeleteFromAccount
+    if (last != null && account.lastModifiedAt.isSameSaveAs(last.accountModifiedAt)) return DraftMirrorStep.DeleteFromAccount
     // The device clears drafts this old, which would delete one from the account before anyone saw it.
     if (now - account.lastModifiedAt > DEVICE_DRAFT_LIFETIME) return DraftMirrorStep.Leave
     return account.toEntryDraft()?.let(DraftMirrorStep::SaveToDevice) ?: DraftMirrorStep.Leave
@@ -90,8 +94,10 @@ private fun planMissingFromAccount(
     device: EntryDraft,
     last: MirroredDraft?,
     ownerId: String?,
+    accountDeleted: Boolean,
 ): DraftMirrorStep {
-    val deletedElsewhere = last != null && last.ownerId == ownerId && device.updatedAt == last.deviceUpdatedAt
+    val deletedElsewhere =
+        accountDeleted && last != null && last.ownerId == ownerId && device.updatedAt.isSameSaveAs(last.deviceUpdatedAt)
     if (deletedElsewhere) {
         // A recording still in progress exists only here, so the draft stays.
         return if (device.pendingMedia.isEmpty()) DraftMirrorStep.DeleteFromDevice else DraftMirrorStep.Leave
@@ -108,8 +114,8 @@ private fun planBothPresent(
     val deviceCopy = device.toSyncedDraft()
     if (deviceCopy != null && deviceCopy.hasSameContentAs(account)) return DraftMirrorStep.Remember
 
-    val deviceChanged = last == null || device.updatedAt != last.deviceUpdatedAt
-    val accountChanged = last == null || account.lastModifiedAt != last.accountModifiedAt
+    val deviceChanged = last == null || !device.updatedAt.isSameSaveAs(last.deviceUpdatedAt)
+    val accountChanged = last == null || !account.lastModifiedAt.isSameSaveAs(last.accountModifiedAt)
     if (deviceCopy != null && deviceChanged && !accountChanged) return DraftMirrorStep.SaveToAccount(deviceCopy)
 
     val fromAccount = device.withSyncedContent(account) ?: return DraftMirrorStep.Leave
@@ -127,6 +133,9 @@ private fun planBothPresent(
             ),
     )
 }
+
+/** Some storage keeps only milliseconds, so a finer difference isn't another save. */
+private fun Instant.isSameSaveAs(other: Instant): Boolean = toEpochMilliseconds() == other.toEpochMilliseconds()
 
 /** Matches how long the device keeps a draft nobody has touched. */
 private val DEVICE_DRAFT_LIFETIME: Duration = 30.days

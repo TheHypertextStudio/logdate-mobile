@@ -1,6 +1,7 @@
 package app.logdate.client.data.notes.drafts
 
 import app.logdate.client.repository.journals.EntryDraft
+import app.logdate.client.repository.journals.EntryEditBase
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.PendingMediaRecord
 import app.logdate.client.repository.journals.PendingMediaType
@@ -14,6 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -66,6 +68,26 @@ class DesktopLocalEntryDraftStoreTest {
 
             assertEquals(draft, store.getDraft(draft.id))
             assertEquals(listOf(draft), store.getAllDrafts())
+        }
+
+    @Test
+    fun `an edit of a saved entry is still one after the app restarts`() =
+        runTest {
+            val saved = Clock.System.now()
+            val note = JournalNote.Text(creationTimestamp = saved, lastUpdated = saved, content = "Edited")
+            val draft =
+                EntryDraft(
+                    id = Uuid.random(),
+                    notes = listOf(note),
+                    createdAt = saved,
+                    updatedAt = saved,
+                    markId = "mark",
+                    editBase = EntryEditBase(original = note, scope = null),
+                )
+
+            store.saveDraft(draft)
+
+            assertEquals(draft, DesktopLocalEntryDraftStore(appDataDirectory = temporaryAppDataDirectory).getDraft(draft.id))
         }
 
     @Test

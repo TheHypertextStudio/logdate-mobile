@@ -414,9 +414,8 @@ internal class NativeJournalTransferSnapshot(
                 receipt.canonicalOwnerBound == "true",
                 receipt.backendOrigin,
             )
-        val drafts = modernDrafts + NativeArchive3EntryDrafts.convert(entryDrafts, receipt.canonicalOwnerBound == "true")
-        check(drafts.map { it.id }.distinct().size == drafts.size) { "Draft identities conflict across source stores" }
-        return drafts
+        // A draft and its account copy share one identity, so the one saved last travels.
+        return newestDrafts(NativeArchive3EntryDrafts.convert(entryDrafts, receipt.canonicalOwnerBound == "true") + modernDrafts)
     }
 
     private suspend fun archivePlaces(database: LogDateDatabase): Pair<List<Place.UserDefined>, Map<Uuid, Pair<Long, Long>>> {

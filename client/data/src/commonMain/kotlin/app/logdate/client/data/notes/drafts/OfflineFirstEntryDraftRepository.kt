@@ -206,6 +206,37 @@ class OfflineFirstEntryDraftRepository(
         }
     }
 
+    /**
+     * Stores [replacement] with its own save time if the draft is still [expected], or still absent
+     * when that is null. False means the draft changed first and nothing was written.
+     */
+    internal suspend fun replaceIfUnchanged(
+        expected: EntryDraft?,
+        replacement: EntryDraft,
+    ): Boolean {
+        require(expected == null || expected.id == replacement.id) { "A draft cannot change identity" }
+        initializationComplete.await()
+        return withDraftMutation {
+            if (draftsFlow.value[replacement.id] != expected) return@withDraftMutation false
+            expected?.let { recordRemovedReclamationCandidates(it, replacement) }
+            draftStore.saveDraft(replacement)
+            draftsFlow.value = draftsFlow.value + (replacement.id to replacement)
+            true
+        }
+    }
+
+    /** Deletes the draft if it is still [expected]; false means it changed first and was kept. */
+    internal suspend fun deleteIfUnchanged(expected: EntryDraft): Boolean {
+        initializationComplete.await()
+        return withDraftMutation {
+            if (draftsFlow.value[expected.id] != expected) return@withDraftMutation false
+            recordAllReclamationCandidates(expected)
+            draftStore.deleteDraft(expected.id)
+            draftsFlow.value = draftsFlow.value - expected.id
+            true
+        }
+    }
+
     private suspend fun reconcileStoredDraft(id: Uuid) =
         withContext(NonCancellable) {
             val stored = draftStore.getDraft(id)

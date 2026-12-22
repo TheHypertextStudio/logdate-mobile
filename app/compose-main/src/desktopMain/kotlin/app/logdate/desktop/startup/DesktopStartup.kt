@@ -11,6 +11,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.window.ApplicationScope
 import app.logdate.buildLogDateImageLoader
 import app.logdate.client.data.notes.StoredMediaReferenceMigrationLauncher
+import app.logdate.client.data.notes.drafts.EntryDraftMirror
 import app.logdate.client.database.DesktopJournal
 import app.logdate.client.database.desktopJournalNeedsExistingKey
 import app.logdate.client.device.storage.requireExistingDeviceKey
@@ -48,6 +49,8 @@ internal fun ApplicationScope.DesktopStartup() {
         SingletonImageLoader.setSafe { context -> buildLogDateImageLoader(context, desktopMediaFileResolver()) }
         val mediaReferenceMigration = koinInject<StoredMediaReferenceMigrationLauncher>()
         LaunchedEffect(mediaReferenceMigration) { mediaReferenceMigration.start() }
+        val draftMirror = koinInject<EntryDraftMirror>()
+        LaunchedEffect(draftMirror) { draftMirror.start() }
         val accountRecovery = koinInject<AutomaticAccountRecovery>()
         LaunchedEffect(accountRecovery) { accountRecovery.start() }
         LogDateApplication(rememberApplicationState())

@@ -1,6 +1,8 @@
 package app.logdate.client.data.notes.drafts
 
 import app.logdate.client.repository.journals.EntryDraft
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.uuid.Uuid
 
 /** Signals unreadable local draft data without deleting or replacing the original snapshot. */
@@ -41,3 +43,6 @@ interface LocalEntryDraftStore {
      */
     suspend fun clearAllDrafts()
 }
+
+/** Whether this holds every [EntryDraft] field. Older desktop and iOS versions stored times as numbers and left fields out. */
+internal fun JsonObject.isWholeEntryDraft(): Boolean = (this["createdAt"] as? JsonPrimitive)?.isString == true
