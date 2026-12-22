@@ -47,13 +47,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import app.logdate.ui.common.Dialog
 import app.logdate.ui.common.MaterialCard
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.StaticBranch
@@ -183,7 +182,7 @@ internal fun DataTransferIntroduction(
         Text(
             text = title,
             style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.semantics { heading() },
+            modifier = Modifier.headingText(),
         )
         Spacer(modifier = Modifier.height(Spacing.xs))
         Text(
@@ -219,6 +218,7 @@ internal fun DataTransferProgressCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.headingText(),
                 )
                 Text(
                     text = "$progressPercent%",
@@ -287,7 +287,7 @@ internal fun DataTransferResultHeader(
             Text(
                 text = title,
                 style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.weight(1f).semantics { heading() },
+                modifier = Modifier.weight(1f).headingText(),
             )
         }
         Text(
@@ -431,6 +431,7 @@ internal fun OperationFailureCard(
                     text = title,
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.headingText(),
                 )
             }
 

@@ -109,6 +109,7 @@ import app.logdate.feature.core.settings.ui.watch.WatchSystemSetupButton
 import app.logdate.feature.core.settings.ui.watch.WatchSystemSetupStyle
 import app.logdate.feature.core.settings.ui.watch.messageResource
 import app.logdate.feature.core.settings.ui.watch.watchLinkingCopy
+import app.logdate.ui.common.AppBarTitle
 import app.logdate.ui.common.PlatformBackHandler
 import app.logdate.ui.common.applyScreenStyles
 import app.logdate.ui.motion.ContentSwap
@@ -1502,28 +1503,14 @@ internal fun WatchFlowScaffold(
                 @StaticBranch(StaticBranchReason.LayoutStructure)
                 if (compactHeader) {
                     TopAppBar(
-                        title = {
-                            Text(
-                                text = title,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = titleModifier,
-                            )
-                        },
+                        title = { AppBarTitle(title, titleModifier) },
                         navigationIcon = navigationIcon,
                         modifier = Modifier.padding(horizontal = sideInset),
                         scrollBehavior = scrollBehavior,
                     )
                 } else {
                     LargeFlexibleTopAppBar(
-                        title = {
-                            Text(
-                                text = title,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = titleModifier,
-                            )
-                        },
+                        title = { AppBarTitle(title, titleModifier) },
                         navigationIcon = navigationIcon,
                         modifier = Modifier.padding(horizontal = sideInset),
                         scrollBehavior = scrollBehavior,

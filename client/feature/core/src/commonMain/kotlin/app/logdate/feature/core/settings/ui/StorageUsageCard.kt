@@ -65,7 +65,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -75,6 +74,7 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.zIndex
 import app.logdate.shared.model.CloudObjectType
 import app.logdate.ui.common.MaterialCard
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -185,7 +185,7 @@ fun StorageUsageCard(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                Text(text = title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.headingText())
                 Presence(value = status) { shownStatus ->
                     Text(text = shownStatus, style = MaterialTheme.typography.bodyMedium, color = ink.copy(alpha = QUIET_INK))
                 }

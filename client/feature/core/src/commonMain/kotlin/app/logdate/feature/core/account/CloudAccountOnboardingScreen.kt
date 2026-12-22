@@ -39,6 +39,7 @@ import app.logdate.feature.core.sync.SyncProgressIndicator
 import app.logdate.shared.model.ServerDescriptor
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.PlatformBackHandler
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -147,7 +148,7 @@ fun CloudAccountOnboardingScreen(
     if (showRecoveryInfo.value) {
         AlertDialog(
             onDismissRequest = { showRecoveryInfo.value = false },
-            title = { Text(stringResource(Res.string.sign_in_help_title)) },
+            title = { Text(stringResource(Res.string.sign_in_help_title), modifier = Modifier.headingText()) },
             text = { Text(stringResource(Res.string.sign_in_help_body)) },
             confirmButton = {
                 TextButton(onClick = { showRecoveryInfo.value = false }, shapes = ButtonDefaults.shapes()) {
@@ -163,7 +164,7 @@ fun CloudAccountOnboardingScreen(
     uiState.pendingLocalDataAdoption?.let { pendingUsername ->
         AlertDialog(
             onDismissRequest = viewModel::dismissLocalDataAdoption,
-            title = { Text(stringResource(Res.string.account_adopt_local_data_title)) },
+            title = { Text(stringResource(Res.string.account_adopt_local_data_title), modifier = Modifier.headingText()) },
             text = { Text(stringResource(Res.string.account_adopt_local_data_body)) },
             confirmButton = {
                 TextButton(onClick = { viewModel.signInAdoptingLocalData(pendingUsername) }, shapes = ButtonDefaults.shapes()) {

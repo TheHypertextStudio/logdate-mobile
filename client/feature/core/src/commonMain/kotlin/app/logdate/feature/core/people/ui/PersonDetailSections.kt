@@ -24,6 +24,7 @@ import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.common.formatting.dateAndClockTime
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -87,6 +88,7 @@ internal fun PersonIdentity(
             Text(
                 text = person.name,
                 style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.headingText(),
             )
             Presence(value = person.relationshipLabel) { relationship ->
                 Text(

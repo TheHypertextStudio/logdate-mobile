@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.ToggleSettingsItem
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -273,6 +274,7 @@ private fun ReportingConsentDialog(
         title = {
             Text(
                 stringResource(if (delete) Res.string.diagnostic_reporting_delete_title else Res.string.diagnostic_reporting_consent_title),
+                modifier = Modifier.headingText(),
             )
         },
         text = {

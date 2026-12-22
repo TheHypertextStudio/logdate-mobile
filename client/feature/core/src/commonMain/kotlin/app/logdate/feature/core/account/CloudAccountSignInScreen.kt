@@ -4,7 +4,6 @@
 package app.logdate.feature.core.account
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,8 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
+import app.logdate.ui.common.TextLink
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -208,15 +207,10 @@ private fun LegalLinksRow(
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = PresenceArrangement.spacedBy(Spacing.md, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Presence(value = onPrivacyPolicy, axis = PresenceAxis.Horizontal) { openPrivacyPolicy ->
-            Text(
-                text = stringResource(Res.string.privacy_policy),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-                textDecoration = TextDecoration.Underline,
-                modifier = Modifier.clickable(onClick = openPrivacyPolicy),
-            )
+            TextLink(stringResource(Res.string.privacy_policy), onClick = openPrivacyPolicy)
         }
         Presence(visible = onPrivacyPolicy != null && onTermsOfService != null, axis = PresenceAxis.Horizontal) {
             Text(
@@ -226,13 +220,7 @@ private fun LegalLinksRow(
             )
         }
         Presence(value = onTermsOfService, axis = PresenceAxis.Horizontal) { openTermsOfService ->
-            Text(
-                text = stringResource(Res.string.terms_of_service),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-                textDecoration = TextDecoration.Underline,
-                modifier = Modifier.clickable(onClick = openTermsOfService),
-            )
+            TextLink(stringResource(Res.string.terms_of_service), onClick = openTermsOfService)
         }
     }
 }

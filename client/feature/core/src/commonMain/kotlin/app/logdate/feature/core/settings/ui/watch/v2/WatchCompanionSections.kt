@@ -34,6 +34,7 @@ import app.logdate.ui.common.SettingsChoiceItem
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.common.ToggleSettingsItem
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -185,7 +186,7 @@ private fun WatchLibraryDaysItem(
     if (choosing) {
         AlertDialog(
             onDismissRequest = { choosing = false },
-            title = { Text(stringResource(Res.string.watch_library_days)) },
+            title = { Text(stringResource(Res.string.watch_library_days), modifier = Modifier.headingText()) },
             text = {
                 Column {
                     SharedPreferenceKey.WINDOW_DAY_CHOICES.sorted().forEach { choice ->

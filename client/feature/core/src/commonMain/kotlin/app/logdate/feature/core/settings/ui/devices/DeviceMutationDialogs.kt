@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.FilledTextField
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -57,7 +58,7 @@ fun RenameDeviceDialog(
 ) {
     AlertDialog(
         onDismissRequest = { if (operation !is DeviceOperationState.Running) onDismiss() },
-        title = { Text(stringResource(Res.string.sync_device_rename_title)) },
+        title = { Text(stringResource(Res.string.sync_device_rename_title), modifier = Modifier.headingText()) },
         text = {
             Column {
                 Text(stringResource(Res.string.enter_a_new_name_for_this_device))
@@ -101,7 +102,7 @@ fun RemoveDeviceDialog(
 ) {
     AlertDialog(
         onDismissRequest = { if (operation !is DeviceOperationState.Running) onDismiss() },
-        title = { Text(stringResource(Res.string.sync_device_remove_title)) },
+        title = { Text(stringResource(Res.string.sync_device_remove_title), modifier = Modifier.headingText()) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Text(
@@ -134,7 +135,7 @@ fun ResetDeviceIdDialog(
 ) {
     AlertDialog(
         onDismissRequest = { if (operation !is DeviceOperationState.Running) onDismiss() },
-        title = { Text(stringResource(Res.string.reset_device_id)) },
+        title = { Text(stringResource(Res.string.reset_device_id), modifier = Modifier.headingText()) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 Text(stringResource(Res.string.reset_device_id_confirmation))

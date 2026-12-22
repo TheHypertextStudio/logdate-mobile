@@ -34,6 +34,7 @@ import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
@@ -274,6 +275,7 @@ private fun ContactImportCard(
             Text(
                 text = stringResource(Res.string.people_import_title),
                 style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.headingText(),
             )
             Text(
                 text = stringResource(Res.string.people_import_description),

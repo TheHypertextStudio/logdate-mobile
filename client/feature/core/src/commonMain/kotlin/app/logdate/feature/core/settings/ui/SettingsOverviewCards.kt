@@ -4,7 +4,6 @@
 package app.logdate.feature.core.settings.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +30,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.MaterialCard
+import app.logdate.ui.common.clickableButton
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.streak.Campfire
@@ -64,7 +65,7 @@ internal fun SyncPromotionCard(
                 if (onNavigateToSync !=
                     null
                 ) {
-                    Modifier.clip(MaterialTheme.shapes.extraLarge).clickable(onClick = onNavigateToSync)
+                    Modifier.clip(MaterialTheme.shapes.extraLarge).clickableButton(onClick = onNavigateToSync)
                 } else {
                     Modifier
                 },
@@ -113,7 +114,7 @@ internal fun SettingsIdentityCard(
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.large)
                 .background(MaterialTheme.colorScheme.primaryContainer)
-                .clickable(onClick = onEditProfile)
+                .clickableButton(onClick = onEditProfile)
                 .padding(Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
@@ -144,14 +145,15 @@ internal fun SettingsIdentityCard(
                     text = displayName,
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.headingText(),
                 )
                 Presence(value = yearString) { shownYear ->
                     Text(
                         text = stringResource(Res.string.logging_since, shownYear),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                 }
                 Presence(value = campfire?.takeIf { it.runDays > 0 }) { burning -> CampfireBadge(campfire = burning) }

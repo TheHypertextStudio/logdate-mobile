@@ -31,6 +31,8 @@ import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
+import app.logdate.ui.common.buttonRole
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
@@ -200,10 +202,10 @@ fun LocationSettingsContent(
                         Text(
                             text = stringResource(Res.string.location_timeline),
                             style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(vertical = Spacing.sm),
+                            modifier = Modifier.headingText().padding(vertical = Spacing.sm),
                         )
                         OutlinedCard(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().buttonRole(),
                             onClick = showLocationTimeline,
                         ) {
                             Row(
@@ -224,6 +226,7 @@ fun LocationSettingsContent(
                                     Text(
                                         stringResource(Res.string.view_location_timeline),
                                         style = MaterialTheme.typography.titleSmall,
+                                        modifier = Modifier.headingText(),
                                     )
 
                                     Text(
@@ -310,10 +313,10 @@ fun LocationSettingsContent(
                             Text(
                                 text = stringResource(Res.string.location_timeline),
                                 style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.padding(vertical = Spacing.sm),
+                                modifier = Modifier.headingText().padding(vertical = Spacing.sm),
                             )
                             OutlinedCard(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().buttonRole(),
                                 onClick = onShowLocationTimeline,
                             ) {
                                 Row(
@@ -334,6 +337,7 @@ fun LocationSettingsContent(
                                         Text(
                                             stringResource(Res.string.view_location_timeline),
                                             style = MaterialTheme.typography.titleSmall,
+                                            modifier = Modifier.headingText(),
                                         )
 
                                         Text(
@@ -376,6 +380,7 @@ private fun LocationSettingsNotes() {
                 Text(
                     stringResource(Res.string.location_data_stored_on_device),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    modifier = Modifier.headingText(),
                 )
             }
 

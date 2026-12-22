@@ -19,6 +19,7 @@ import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.ToggleSettingsItem
+import app.logdate.ui.common.headingText
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.library_settings
@@ -73,7 +74,7 @@ fun LibrarySettingsContent(
                 Text(
                     text = stringResource(Res.string.library_settings),
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = Spacing.lg),
+                    modifier = Modifier.headingText().padding(horizontal = Spacing.lg),
                 )
                 Text(
                     text =

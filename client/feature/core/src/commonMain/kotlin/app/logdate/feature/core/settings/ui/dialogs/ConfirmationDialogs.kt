@@ -4,14 +4,12 @@
 package app.logdate.feature.core.settings.ui.dialogs
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -22,10 +20,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.LabeledCheckbox
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.account_data_clear_dialog_title
@@ -122,6 +122,7 @@ fun DangerConfirmationDialog(
             Text(
                 text = title,
                 color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.headingText(),
             )
         },
         text = {
@@ -134,11 +135,7 @@ fun DangerConfirmationDialog(
                                 androidx.compose.ui.Modifier
                                     .height(12.dp),
                         )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(
-                                checked = isAcknowledged,
-                                onCheckedChange = { isAcknowledged = it },
-                            )
+                        LabeledCheckbox(checked = isAcknowledged, onCheckedChange = { isAcknowledged = it }) {
                             Text(acknowledgement)
                         }
                     }

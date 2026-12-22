@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.logdate.client.media.audio.download.ModelDownloadStatus
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.platform.rememberSystemReduceMotion
@@ -116,7 +117,7 @@ private fun ModelSetupAction(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(Icons.Rounded.Download, null, Modifier.size(ButtonDefaults.MediumIconSize))
-            Text(label, style = MaterialTheme.typography.titleMedium)
+            Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.headingText())
         }
     }
 }

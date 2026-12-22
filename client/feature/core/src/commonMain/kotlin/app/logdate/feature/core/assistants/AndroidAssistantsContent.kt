@@ -16,9 +16,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import app.logdate.client.repository.assistants.AssistantCapability
+import app.logdate.ui.common.headingText
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.android_assistants_entries
@@ -53,7 +52,7 @@ fun AndroidAssistantsContent(
                 Text(
                     stringResource(Res.string.android_assistants_title),
                     style = MaterialTheme.typography.headlineLargeEmphasized,
-                    modifier = Modifier.semantics { heading() },
+                    modifier = Modifier.headingText(),
                 )
                 Text(
                     stringResource(Res.string.android_assistants_subtitle),

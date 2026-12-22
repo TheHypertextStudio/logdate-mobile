@@ -31,6 +31,7 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.logdate.ui.common.headingText
 import app.logdate.ui.platform.PlatformSheet
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
@@ -77,6 +78,7 @@ fun CustomServerInfoBottomSheet(
             Text(
                 text = stringResource(Res.string.custom_server_info_title),
                 style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.headingText(),
             )
 
             ServerInfoSection(
@@ -153,6 +155,7 @@ private fun ServerInfoSection(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.headingText(),
                 )
                 Text(
                     text = body,

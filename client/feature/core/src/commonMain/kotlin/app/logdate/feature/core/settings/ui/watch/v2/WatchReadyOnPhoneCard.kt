@@ -2,7 +2,6 @@
 
 package app.logdate.feature.core.settings.ui.watch.v2
 
-import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Watch
@@ -22,6 +21,7 @@ import app.logdate.feature.core.settings.ui.watch.WatchConnectionState
 import app.logdate.feature.core.settings.ui.watch.WatchPeerSnapshotSource
 import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsRow
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.motion.Presence
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
@@ -55,7 +55,7 @@ fun WatchReadyOnPhoneCard(onClick: () -> Unit) {
                     }
                 },
                 modifier =
-                    Modifier.clickable {
+                    Modifier.clickableButton {
                         model.dismiss()
                         onClick()
                     },
