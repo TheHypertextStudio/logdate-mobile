@@ -58,11 +58,10 @@ class StickerSaver(
     /** The saved sticker, or null when it could not be saved (logged, and any partial files removed). */
     suspend fun save(draft: StickerDraft): Sticker? {
         val stem = "sticker-${draft.cutout.sha256.ifEmpty { Uuid.random().toString() }}"
+        val source = readSource(draft.sourceUri)
         val written = mutableListOf<String>()
-        var source: MediaPayload? = null
         val sticker =
             try {
-                source = readSource(draft.sourceUri)
                 val moment = draft.sourceNoteId?.let { sourceMoment(it) }
                 val artworkUri = mediaManager.saveMedia(artworkPayload(stem, draft.cutout)).also(written::add)
                 val maskUri = mediaManager.saveMedia(maskPayload(stem, draft.mask)).also(written::add)
