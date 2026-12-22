@@ -9,15 +9,19 @@ import io.github.aakira.napier.Napier
  * that index every later write. Filling the index from existing content can take seconds on a
  * large journal, so it runs later through [app.logdate.client.database.dao.SearchDao.rebuildIfNeeded]
  * instead of holding up the first query.
+ *
+ * The searchable text lives in `search_documents`, an ordinary table indexed by the id of the entry
+ * each row came from. `entries_fts` holds only the word index over it. FTS5 cannot look up a row by
+ * an unindexed column, so without that table every edit would read the whole index to find the row
+ * to replace.
  */
 internal object SearchIndexBootstrapper {
-    private const val CURRENT_SCHEMA_VERSION = SEARCH_INDEX_SCHEMA_VERSION
     private const val METADATA_TABLE = "search_index_metadata"
 
     fun bootstrap(connection: SQLiteConnection) {
         createMetadataTable(connection)
 
-        if (!createFtsTable(connection)) {
+        if (!createIndexTables(connection)) {
             // FTS5 unavailable on this SQLite build (typically the framework SQLite used by
             // the in-memory recovery fallback). Skip the rest of search bootstrap so the app
             // can continue running without crashing — search will be disabled until recovery.
@@ -25,11 +29,7 @@ internal object SearchIndexBootstrapper {
             return
         }
         createVocabularyTable(connection)
-
-        val schemaVersion = readSchemaVersion(connection)
-        if (needsTriggerRefresh(connection, schemaVersion)) {
-            recreateTriggers(connection)
-        }
+        replaceOutdatedTriggers(connection)
     }
 
     private fun createMetadataTable(connection: SQLiteConnection) {
@@ -64,25 +64,28 @@ internal object SearchIndexBootstrapper {
     }
 
     /**
-     * Creates the FTS5 virtual table. Returns true on success, false if FTS5 is unavailable
-     * on this SQLite build (e.g. the in-memory recovery fallback running on framework SQLite).
+     * Creates the search tables, replacing an index built with another definition. A replaced index
+     * starts empty and is refilled by the next rebuild.
+     *
+     * Returns false if FTS5 is unavailable on this SQLite build (e.g. the in-memory recovery
+     * fallback running on framework SQLite).
      */
-    private fun createFtsTable(connection: SQLiteConnection): Boolean =
-        runCatching {
-            connection.execSQL(
-                """
-                CREATE VIRTUAL TABLE IF NOT EXISTS entries_fts USING fts5(
-                    uid UNINDEXED,
-                    content,
-                    created UNINDEXED,
-                    contentType UNINDEXED,
-                    tokenize = 'porter unicode61'
-                )
-                """.trimIndent(),
-            )
+    private fun createIndexTables(connection: SQLiteConnection): Boolean {
+        if (storedDefinitions(connection, type = "table")["entries_fts"] == CREATE_INDEX_SQL) return true
+        return runCatching {
+            // The old triggers write to the old index, so they cannot outlive it.
+            searchIndexTriggers.keys.forEach { name -> connection.execSQL("DROP TRIGGER IF EXISTS $name") }
+            connection.execSQL("DROP TABLE IF EXISTS entries_fts_vocab")
+            connection.execSQL("DROP TABLE IF EXISTS entries_fts")
+            connection.execSQL("DROP TABLE IF EXISTS search_documents")
+            connection.execSQL(CREATE_DOCUMENTS_SQL)
+            connection.execSQL(CREATE_DOCUMENTS_INDEX_SQL)
+            connection.execSQL(CREATE_INDEX_SQL)
         }.onFailure { error ->
             Napier.w("SearchIndexBootstrapper: failed to create FTS5 table", error)
+            connection.execSQL("DROP TABLE IF EXISTS search_documents")
         }.isSuccess
+    }
 
     private fun hasColumn(
         connection: SQLiteConnection,
@@ -107,91 +110,34 @@ internal object SearchIndexBootstrapper {
         }
     }
 
-    private fun recreateTriggers(connection: SQLiteConnection) {
-        triggerNames.forEach { triggerName ->
-            connection.execSQL("DROP TRIGGER IF EXISTS $triggerName")
-        }
-        triggerDefinitions.forEach(connection::execSQL)
+    /**
+     * Recreates every trigger whose stored definition differs from the one in the code. Comparing
+     * the text, not a version number, also repairs triggers that a migration dropped with their
+     * table or recreated in an older form.
+     */
+    private fun replaceOutdatedTriggers(connection: SQLiteConnection) {
+        val stored = storedDefinitions(connection, type = "trigger")
+        searchIndexTriggers
+            .filter { (name, definition) -> stored[name] != definition }
+            .forEach { (name, definition) ->
+                connection.execSQL("DROP TRIGGER IF EXISTS $name")
+                connection.execSQL(definition)
+            }
     }
 
-    private fun readSchemaVersion(connection: SQLiteConnection): Long? =
-        connection.prepare("SELECT schemaVersion FROM $METADATA_TABLE WHERE id = 1").use { stmt ->
-            if (!stmt.step()) {
-                null
-            } else {
-                stmt.getLong(0)
+    /** The SQL that SQLite keeps for each table or trigger, by name. */
+    private fun storedDefinitions(
+        connection: SQLiteConnection,
+        type: String,
+    ): Map<String, String> =
+        connection.prepare("SELECT name, sql FROM sqlite_master WHERE type = ? AND sql IS NOT NULL").use { stmt ->
+            stmt.bindText(1, type)
+            buildMap {
+                while (stmt.step()) put(stmt.getText(0), stmt.getText(1))
             }
         }
 
-    private fun needsTriggerRefresh(
-        connection: SQLiteConnection,
-        schemaVersion: Long?,
-    ): Boolean {
-        if (schemaVersion != CURRENT_SCHEMA_VERSION) {
-            return true
-        }
-
-        return connection.prepare(sentinelTriggerExistsSql).use { stmt ->
-            stmt.step()
-            stmt.getLong(0) != 1L
-        }
-    }
-
-    private val sentinelTriggerExistsSql =
-        """
-        SELECT EXISTS(
-            SELECT 1
-            FROM sqlite_master
-            WHERE type = 'trigger'
-              AND name = 'text_notes_fts_insert'
-        )
-        """.trimIndent()
-
-    private val triggerNames =
-        listOf(
-            "text_notes_fts_insert",
-            "text_notes_fts_content_update",
-            "text_notes_fts_soft_delete",
-            "text_notes_fts_delete",
-            "transcriptions_fts_insert",
-            "transcriptions_fts_update",
-            "transcriptions_fts_delete",
-            "audio_notes_transcriptions_fts_soft_delete",
-            "audio_notes_transcriptions_fts_restore",
-            "audio_notes_transcriptions_fts_delete",
-            "journals_fts_insert",
-            "journals_fts_content_update",
-            "journals_fts_soft_delete",
-            "journals_fts_delete",
-            "media_captions_fts_insert",
-            "media_captions_fts_update",
-            "media_captions_fts_delete",
-            "image_notes_media_captions_fts_soft_delete",
-            "image_notes_media_captions_fts_restore",
-            "image_notes_media_captions_fts_delete",
-            "video_notes_media_captions_fts_soft_delete",
-            "video_notes_media_captions_fts_restore",
-            "video_notes_media_captions_fts_delete",
-            "places_fts_insert",
-            "places_fts_content_update",
-            "places_fts_soft_delete",
-            "places_fts_delete",
-            "rewinds_fts_insert",
-            "rewinds_fts_update",
-            "rewinds_fts_delete",
-            "stickers_fts_insert",
-            "stickers_fts_update",
-            "stickers_fts_delete",
-            "postcards_fts_insert",
-            "postcards_fts_update",
-            "postcards_fts_delete",
-            "audio_tags_fts_insert",
-            "audio_tags_fts_update",
-            "audio_tags_fts_delete",
-            "audio_notes_audio_tags_fts_soft_delete",
-            "audio_notes_audio_tags_fts_restore",
-            "audio_notes_audio_tags_fts_delete",
-        )
-
-    private val triggerDefinitions = searchIndexContentTriggers + searchIndexContextTriggers
+    private val searchIndexTriggers: Map<String, String> =
+        (searchDocumentTriggers + searchIndexContentTriggers + searchIndexContextTriggers)
+            .associateBy { definition -> definition.removePrefix("CREATE TRIGGER ").substringBefore('\n') }
 }
