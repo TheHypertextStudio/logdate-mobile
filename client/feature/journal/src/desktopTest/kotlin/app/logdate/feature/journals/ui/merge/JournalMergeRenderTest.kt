@@ -129,7 +129,7 @@ class JournalMergeRenderTest {
         save(name, onRoot().captureToImage())
         if (review) {
             onNodeWithText("Merge journals").performScrollTo()
-            onNodeWithContentDescription("Change destination").assertExists()
+            onNode(hasTapAction("Change destination")).assertExists()
             onNodeWithText("Cancel").performScrollTo()
             onNodeWithText("Cancel").assertIsDisplayed()
         } else {

@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import app.logdate.ui.common.headingText
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.journal.generated.resources.Res
 import logdate.client.feature.journal.generated.resources.state_journals_empty_cta
@@ -38,6 +39,7 @@ internal fun NoJournalsScreen(
         Text(
             stringResource(Res.string.state_journals_empty_title),
             style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.headingText(),
         )
 
         Spacer(modifier = Modifier.height(Spacing.md))

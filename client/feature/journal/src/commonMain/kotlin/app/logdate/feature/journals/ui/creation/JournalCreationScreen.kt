@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,11 +44,16 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.adaptive.FoldableBookLayout
+import app.logdate.ui.common.LabeledCheckbox
 import app.logdate.ui.common.formatting.dateAndClockTime
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -147,7 +151,7 @@ fun JournalCreationScreenContent(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(Res.string.new_journal)) },
+                title = { Text(stringResource(Res.string.new_journal), modifier = Modifier.headingText()) },
                 navigationIcon = {
                     IconButton(onClick = { onGoBack() }) {
                         Icon(Icons.AutoMirrored.Default.ArrowBack, contentDescription = stringResource(UiRes.string.common_back))
@@ -299,14 +303,17 @@ private fun JournalCreationTextFields(
             keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
         )
         Column {
-            Text(stringResource(Res.string.what_is_this_for), style = MaterialTheme.typography.bodyMedium)
+            val question = stringResource(Res.string.what_is_this_for)
+            // The field says the question itself, so a screen reader doesn't stop here first.
+            Text(question, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.clearAndSetSemantics { })
             OutlinedTextField(
                 textStyle = MaterialTheme.typography.bodyLarge,
                 minLines = 3,
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .focusRequester(descriptionFocusRequester),
+                        .focusRequester(descriptionFocusRequester)
+                        .semantics { this.contentDescription = question },
                 value = contentDescription,
                 placeholder = { Text(stringResource(Res.string.description)) },
                 label = { },
@@ -438,7 +445,7 @@ private fun NotePickerBottomSheet(
             Text(
                 text = stringResource(Res.string.select_notes),
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                modifier = Modifier.headingText().padding(horizontal = Spacing.lg, vertical = Spacing.md),
             )
 
             ContentSwap(
@@ -455,18 +462,12 @@ private fun NotePickerBottomSheet(
                 } else {
                     LazyColumn {
                         items(shownNotes, key = { it.id }) { note ->
-                            Row(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                            LabeledCheckbox(
+                                checked = note.id in selectedNoteIds,
+                                onCheckedChange = { onToggleSelection(note.id) },
+                                modifier = Modifier.fillMaxWidth(),
+                                contentModifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
                             ) {
-                                Checkbox(
-                                    checked = note.id in selectedNoteIds,
-                                    onCheckedChange = { onToggleSelection(note.id) },
-                                )
                                 NoteThumbnail(note.note, size = 48.dp)
                                 Column(modifier = Modifier.weight(1f)) {
                                     Presence(value = note.note.noteWords()) { words ->

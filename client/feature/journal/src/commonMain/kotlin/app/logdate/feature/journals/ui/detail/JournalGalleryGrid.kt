@@ -2,7 +2,6 @@
 
 package app.logdate.feature.journals.ui.detail
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
@@ -15,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.notes.NoteMediaImage
 import app.logdate.ui.notes.NoteMediaKind
@@ -91,7 +91,7 @@ private fun GalleryThumbnail(
             modifier
                 .aspectRatio(1f)
                 .clip(MaterialTheme.shapes.extraSmall)
-                .clickable(onClick = onClick),
+                .clickableButton(onClick = onClick),
         compact = true,
     )
 }

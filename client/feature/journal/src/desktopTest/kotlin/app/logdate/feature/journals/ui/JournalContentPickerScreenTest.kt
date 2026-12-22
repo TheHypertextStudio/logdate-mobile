@@ -7,6 +7,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -187,15 +189,11 @@ class JournalContentPickerScreenTest {
                 }
             }
 
-            onNodeWithContentDescription("Writing: Morning note. Not selected").performClick()
-            assertTrue(
-                onNodeWithContentDescription("Writing: Morning note. Selected")
-                    .fetchSemanticsNode()
-                    .config[SemanticsProperties.Selected],
-            )
+            onNodeWithContentDescription("Writing: Morning note").assertIsOff().performClick()
+            onNodeWithContentDescription("Writing: Morning note").assertIsOn()
             onNodeWithContentDescription("Remove Morning note from selection").performClick()
 
-            onNodeWithContentDescription("Writing: Morning note. Not selected").assertIsDisplayed()
+            onNodeWithContentDescription("Writing: Morning note").assertIsOff().assertIsDisplayed()
             onNodeWithContentDescription("Remove Morning note from selection").assertDoesNotExist()
         }
 }

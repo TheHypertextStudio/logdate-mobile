@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.DropdownMenu
 import app.logdate.ui.common.LocalHomeScreenPins
+import app.logdate.ui.common.buttonRole
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.StaticBranch
@@ -126,6 +128,7 @@ internal fun JournalDetailBookSummaryPane(
         Text(
             text = uiState.title,
             style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.headingText(),
         )
         Text(
             text = pluralStringResource(Res.plurals.journal_detail_item_count, uiState.entries.size, uiState.entries.size),
@@ -213,7 +216,7 @@ private fun JournalDetailPaneAction(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
         tonalElevation = 1.dp,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().buttonRole(),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm),
@@ -248,7 +251,7 @@ fun DeleteConfirmationDialog(
             Icon(icon, contentDescription = null)
         },
         title = {
-            Text(text = stringResource(Res.string.delete_journal_title))
+            Text(text = stringResource(Res.string.delete_journal_title), modifier = Modifier.headingText())
         },
         text = {
             Text(text = stringResource(Res.string.delete_journal_description))
@@ -298,7 +301,7 @@ internal fun RemoveNoteFromJournalDialog(
             Icon(Icons.Rounded.Warning, contentDescription = null)
         },
         title = {
-            Text(text = stringResource(Res.string.remove_from_journal_title))
+            Text(text = stringResource(Res.string.remove_from_journal_title), modifier = Modifier.headingText())
         },
         text = {
             Text(text = stringResource(Res.string.remove_from_journal_description))

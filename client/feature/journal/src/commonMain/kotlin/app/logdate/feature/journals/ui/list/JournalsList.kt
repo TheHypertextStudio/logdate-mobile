@@ -2,7 +2,6 @@
 
 package app.logdate.feature.journals.ui.list
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import app.logdate.shared.model.Journal
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.content.JournalContentCover
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.journal.generated.resources.Res
@@ -75,7 +75,7 @@ private fun JournalListItem(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
+                .clickableButton(onClick = onClick)
                 .padding(horizontal = Spacing.md, vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),

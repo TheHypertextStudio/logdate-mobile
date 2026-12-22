@@ -42,6 +42,7 @@ import app.logdate.ui.common.AspectRatios
 import app.logdate.ui.common.FilledTextField
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -97,6 +98,7 @@ internal fun JournalInsightsCard(
                 text = stringResource(Res.string.journal_insights_title),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.headingText(),
             )
 
             Text(
@@ -179,6 +181,7 @@ internal fun JournalDangerZone(
             text = stringResource(Res.string.danger_zone),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.headingText(),
         )
 
         ElevatedButton(
@@ -334,7 +337,7 @@ fun DeleteConfirmationDialog(
             )
         },
         title = {
-            Text(stringResource(Res.string.journal_delete_action))
+            Text(stringResource(Res.string.journal_delete_action), modifier = Modifier.headingText())
         },
         text = {
             Text(
