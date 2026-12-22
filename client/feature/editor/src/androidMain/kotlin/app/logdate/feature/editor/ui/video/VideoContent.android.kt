@@ -52,8 +52,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -63,6 +65,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
@@ -92,6 +95,8 @@ import app.logdate.client.media.device.systemControlledSelection
 import app.logdate.client.media.storage.MediaFileResolver
 import app.logdate.client.media.storage.playableUri
 import app.logdate.client.media.video.ExoPlayerPool
+import app.logdate.client.media.video.VideoCaptionState
+import app.logdate.client.media.video.VideoCaptions
 import app.logdate.feature.editor.ui.common.findActivity
 import app.logdate.feature.editor.ui.media.ManagedMediaSelectionController
 import app.logdate.feature.editor.ui.media.ManagedMediaSelectionState
@@ -102,6 +107,7 @@ import app.logdate.ui.media.rememberAutoHidingControls
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
+import app.logdate.ui.platform.rememberScreenReaderActive
 import app.logdate.ui.theme.mediaScrim
 import app.logdate.ui.theme.onMediaScrim
 import coil3.compose.AsyncImage
@@ -129,6 +135,9 @@ import org.koin.compose.koinInject
 import logdate.client.ui.generated.resources.Res as UiRes
 
 private const val POSITION_POLL_MS = 250L
+
+/** How long "No speech in this video" stays up. */
+private const val NOTICE_MS = 4_000L
 
 object VideoPlayerTags {
     const val ROOT = "VideoPlayer"
@@ -223,7 +232,30 @@ actual fun VideoPlayerContent(
             }
         }
 
+    val videoCaptions: VideoCaptions = koinInject()
+    val accessibilityManager = LocalAccessibilityManager.current
+    val phoneCaptions = rememberPhoneCaptionPreference()
+    val captionsChoice by videoCaptions.shown.collectAsState()
+    val captionsShown = captionsChoice ?: phoneCaptions.enabled
+    var opened by remember(uri) { mutableStateOf(false) }
+    var captionAttempt by remember(uri) { mutableIntStateOf(0) }
+    // Captions are written once someone plays the clip, never for clips that only scroll past.
+    val captionState by
+        produceState<VideoCaptionState>(VideoCaptionState.Off, uri, captionsShown, opened, captionAttempt) {
+            if (captionsShown && opened) {
+                value = VideoCaptionState.Writing
+                value = videoCaptions.captionsFor(uri)
+                if (value == VideoCaptionState.NoSpeech) {
+                    delay(accessibilityManager?.calculateRecommendedTimeoutMillis(NOTICE_MS, containsText = true) ?: NOTICE_MS)
+                    value = VideoCaptionState.Off
+                }
+            } else {
+                value = VideoCaptionState.Off
+            }
+        }
+
     LaunchedEffect(exoPlayer, isPlaying) {
+        if (isPlaying) opened = true
         while (isPlaying) {
             positionMs = exoPlayer.currentPosition.coerceAtLeast(0L)
             durationMs = exoPlayer.duration.coerceAtLeast(0L)
@@ -366,23 +398,38 @@ actual fun VideoPlayerContent(
                     }
                 }
             } else {
-                VideoControls(
-                    controls = rememberAutoHidingControls(isPlaying),
-                    isPlaying = isPlaying,
-                    isMuted = isMuted,
-                    positionMs = positionMs,
-                    durationMs = durationMs,
-                    onPlayPause = { if (isPlaying) exoPlayer.pause() else exoPlayer.play() },
-                    onSeek = { target ->
-                        positionMs = target
-                        exoPlayer.seekTo(target)
-                    },
-                    onMutedChange = {
-                        isMuted = it
-                        exoPlayer.volume = if (it) 0f else 1f
-                    },
-                    modifier = Modifier.testTag(VideoPlayerTags.CONTROLS),
-                )
+                Box(Modifier.fillMaxSize()) {
+                    val controls = rememberAutoHidingControls(isPlaying)
+                    VideoControls(
+                        controls = controls,
+                        isPlaying = isPlaying,
+                        isMuted = isMuted,
+                        positionMs = positionMs,
+                        durationMs = durationMs,
+                        onPlayPause = { if (isPlaying) exoPlayer.pause() else exoPlayer.play() },
+                        onSeek = { target ->
+                            positionMs = target
+                            exoPlayer.seekTo(target)
+                        },
+                        onMutedChange = {
+                            isMuted = it
+                            exoPlayer.volume = if (it) 0f else 1f
+                        },
+                        captionsShown = captionsShown,
+                        onCaptionsShownChange = videoCaptions::show,
+                        modifier = Modifier.testTag(VideoPlayerTags.CONTROLS),
+                    )
+                    // Pushed up by the host's own caption, these would land on the slider. Controls never hide
+                    // for a screen reader, which reads both wherever they are drawn.
+                    val screenReaderOn by rememberScreenReaderActive()
+                    val roomForBoth = LocalVideoPlayerBottomInset.current == 0.dp || screenReaderOn
+                    SpokenCaptions(
+                        state = if (controls.visible && !roomForBoth) VideoCaptionState.Off else captionState,
+                        positionMs = positionMs,
+                        onRetry = { captionAttempt++ },
+                        look = phoneCaptions.look,
+                    )
+                }
             }
         }
 

@@ -149,6 +149,10 @@
     <string name="handoff_start_new_entry">Start a new entry</string>
     <string name="unsaved_changes">Unsaved Changes</string>
     <string name="video">Video</string>
+    <string name="video_captions">Captions for speech</string>
+    <string name="video_captions_failed">Couldn&apos;t write captions. Tap to try again</string>
+    <string name="video_captions_no_speech">No speech in this video</string>
+    <string name="video_captions_writing">Writing captions…</string>
     <string name="video_not_available_on_desktop">Video not available on Desktop</string>
     <string name="video_not_available_on_ios_yet">Video not available on iOS yet</string>
     <string

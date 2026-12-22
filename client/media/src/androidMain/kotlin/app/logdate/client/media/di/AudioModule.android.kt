@@ -25,6 +25,10 @@ import app.logdate.client.media.audio.transcription.InstallTimeTranscriptionServ
 import app.logdate.client.media.audio.transcription.TranscriptionService
 import app.logdate.client.media.device.AndroidAudioRouteRepository
 import app.logdate.client.media.device.AudioRouteRepository
+import app.logdate.client.media.storage.MediaFileResolver
+import app.logdate.client.media.storage.playableUri
+import app.logdate.client.media.video.VideoCaptions
+import app.logdate.client.media.video.videoHasSound
 import app.logdate.client.repository.account.AccountRepository
 import kotlinx.coroutines.flow.first
 import org.koin.android.ext.koin.androidContext
@@ -89,6 +93,16 @@ actual val audioModule: Module =
                 scope = get(),
                 providerLoader = get(),
                 modelLoadDispatcher = get(),
+            )
+        }
+
+        // Speech in a video is transcribed from the video file itself, on this device.
+        single {
+            val mediaFiles = get<MediaFileResolver>()
+            val transcription = get<TranscriptionService>()
+            VideoCaptions(
+                hasSound = { uri -> videoHasSound(androidContext(), mediaFiles.playableUri(uri)) },
+                transcribe = { uri -> transcription.transcribeAudioFile(mediaFiles.filePath(uri) ?: uri) },
             )
         }
 
