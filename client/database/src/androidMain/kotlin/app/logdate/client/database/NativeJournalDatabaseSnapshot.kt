@@ -113,7 +113,8 @@ internal fun collectNativeJournalMediaReferences(query: (String) -> List<String?
             "SELECT uri FROM rewind_image_content",
             "SELECT uri FROM rewind_video_content",
             "SELECT photo_uri FROM people WHERE deleted_at IS NULL",
-            "SELECT image_uri FROM stickers",
+            "SELECT artwork_uri FROM stickers",
+            "SELECT mask_uri FROM stickers",
         ).forEach { sql -> query(sql).filterNotNull().forEach(::add) }
     }
 

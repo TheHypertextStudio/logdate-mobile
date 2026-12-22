@@ -52,6 +52,7 @@ import app.logdate.client.data.timeline.OfflineFirstActivityTimelineRepository
 import app.logdate.client.data.transcription.OfflineFirstTranscriptionRepository
 import app.logdate.client.data.user.IosUserDeviceRepository
 import app.logdate.client.data.user.OfflineFirstUserStateRepository
+import app.logdate.client.database.dao.StickerDao
 import app.logdate.client.database.databaseModule
 import app.logdate.client.device.di.deviceInstanceModule
 import app.logdate.client.device.identity.CanonicalOwnerProvider
@@ -200,7 +201,9 @@ actual val dataModule: Module =
                     app.logdate.client.data.journals.RoomArchiveRecoveryReceipts(
                         get<app.logdate.client.database.LogDateDatabase>().downloadInboxDao(),
                     ),
-                retainedMedia = { getOrNull<SyncConflictStore>()?.retainedMediaReferences().orEmpty() },
+                retainedMedia = {
+                    getOrNull<SyncConflictStore>()?.retainedMediaReferences().orEmpty() + get<StickerDao>().mediaReferences()
+                },
             )
         }
         single {
@@ -244,7 +247,7 @@ actual val dataModule: Module =
 
         // Postcards and stickers
         single<PostcardRepository> { OfflineFirstPostcardRepository(get()) }
-        single<StickerRepository> { OfflineFirstStickerRepository(get()) }
+        single<StickerRepository> { OfflineFirstStickerRepository(get(), get(), get()) }
 
         // Timeline
         single<ActivityTimelineRepository> { OfflineFirstActivityTimelineRepository() }

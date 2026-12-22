@@ -1,9 +1,9 @@
 package app.logdate.feature.postcards
 
 import app.logdate.client.repository.postcards.Postcard
-import app.logdate.client.repository.stickers.Sticker
 import app.logdate.feature.postcards.fakes.FakePostcardRepository
 import app.logdate.feature.postcards.fakes.FakeStickerRepository
+import app.logdate.feature.postcards.fakes.testSticker
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.feature.postcards.ui.PostcardViewerUiState
@@ -58,7 +58,7 @@ class PostcardViewerStickerResolutionTest {
 
             assertEquals(PostcardViewerUiState.Loading, viewModel.uiState.value)
 
-            stickers.setStickers(listOf(Sticker(id = stickerRef, imageUri = "file:///stickers/cat.png")))
+            stickers.setStickers(listOf(testSticker(id = stickerRef, artworkUri = "file:///stickers/cat.png")))
             advanceUntilIdle()
 
             val loaded = assertIs<PostcardViewerUiState.Loaded>(viewModel.uiState.value)
@@ -71,10 +71,10 @@ class PostcardViewerStickerResolutionTest {
     fun `viewer follows changes to the sticker library`() =
         runTest {
             val stickerRef = Uuid.random()
-            val unrelated = Sticker(id = Uuid.random(), imageUri = "file:///stickers/dog.png")
+            val unrelated = testSticker(id = Uuid.random(), artworkUri = "file:///stickers/dog.png")
             val stickers =
                 FakeStickerRepository(
-                    initial = listOf(Sticker(id = stickerRef, imageUri = "file:///stickers/cat.png"), unrelated),
+                    initial = listOf(testSticker(id = stickerRef, artworkUri = "file:///stickers/cat.png"), unrelated),
                 )
             val viewModel = newViewer(documentWithSticker(stickerRef), stickers)
             collectStates(viewModel)
@@ -82,7 +82,7 @@ class PostcardViewerStickerResolutionTest {
 
             assertEquals(mapOf(stickerRef to "file:///stickers/cat.png"), loadedStickers(viewModel))
 
-            stickers.setStickers(listOf(Sticker(id = stickerRef, imageUri = "file:///stickers/cat-2.png"), unrelated))
+            stickers.setStickers(listOf(testSticker(id = stickerRef, artworkUri = "file:///stickers/cat-2.png"), unrelated))
             advanceUntilIdle()
             assertEquals(mapOf(stickerRef to "file:///stickers/cat-2.png"), loadedStickers(viewModel))
 

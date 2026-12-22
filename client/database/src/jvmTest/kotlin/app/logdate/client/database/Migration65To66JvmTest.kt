@@ -86,7 +86,7 @@ class Migration65To66JvmTest {
             try {
                 val search = database.searchDao()
                 val added = sticker(label = "otter")
-                database.stickerDao().insert(added)
+                database.stickerDao().upsert(added)
                 assertEquals(listOf(added.id.toString()), search.searchRanked("otter*", limit = 10).map { it.uid })
 
                 assertTrue(search.rebuildIfNeeded())
@@ -99,7 +99,7 @@ class Migration65To66JvmTest {
                 assertTrue(search.searchRanked("heron*", limit = 10).isEmpty())
                 assertEquals(listOf(kept.toString()), search.searchRanked("pelican*", limit = 10).map { it.uid })
 
-                database.stickerDao().delete(kept)
+                database.useWriterConnection { connection -> connection.execSQL("DELETE FROM stickers WHERE id = '$kept'") }
                 assertTrue(search.searchRanked("pelican*", limit = 10).isEmpty())
             } finally {
                 database.close()
@@ -137,10 +137,26 @@ class Migration65To66JvmTest {
     private fun sticker(label: String) =
         StickerEntity(
             id = Uuid.random(),
-            sourcePhotoUri = "photo.jpg",
-            imageUri = "sticker.png",
-            createdAt = Instant.fromEpochMilliseconds(2_000),
+            kind = "CUTOUT",
+            artworkUri = "sticker.png",
+            artworkSha256 = "",
+            artworkWidth = 0,
+            artworkHeight = 0,
+            maskUri = null,
+            sourceJson = "{}",
+            sourceMediaRef = "photo.jpg",
+            sourceNoteId = null,
+            sourceCapturedAt = null,
+            sourcePlaceId = null,
+            sourcePlaceName = null,
+            favorite = false,
+            styleJson = "{}",
+            styleVersion = 1,
             label = label,
+            description = null,
+            createdAt = Instant.fromEpochMilliseconds(2_000),
+            updatedAt = Instant.fromEpochMilliseconds(2_000),
+            syncVersion = 0,
         )
 
     private fun SQLiteConnection.queryText(

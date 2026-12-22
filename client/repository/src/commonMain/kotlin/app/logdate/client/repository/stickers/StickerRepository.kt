@@ -1,38 +1,46 @@
 package app.logdate.client.repository.stickers
 
+import app.logdate.shared.model.stickers.Sticker
+import app.logdate.shared.model.stickers.StickerArtwork
+import app.logdate.shared.model.stickers.StickerKind
+import app.logdate.shared.model.stickers.StickerPlace
+import app.logdate.shared.model.stickers.StickerSource
+import app.logdate.shared.model.stickers.StickerStyle
 import kotlinx.coroutines.flow.Flow
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
-/**
- * A sticker in the user's library: a subject cut out of a photo and stored as a PNG with
- * transparency.
- *
- * @param imageUri where the transparent PNG is stored
- * @param label the name the user gave the sticker, when there is one
- */
-data class Sticker(
-    val id: Uuid,
-    val imageUri: String,
-    val label: String? = null,
+/** A sticker the person just made. The repository assigns its id and times when it is saved. */
+data class NewSticker(
+    val kind: StickerKind,
+    val artwork: StickerArtwork,
+    val maskUri: String?,
+    val source: StickerSource,
+    val sourceCapturedAt: Instant?,
+    val sourcePlace: StickerPlace?,
+    val style: StickerStyle = StickerStyle.Default,
 )
 
-/**
- * Persistent store for the user's sticker library.
- */
+/** The person's stickers. */
 interface StickerRepository {
-    /** Observes the sticker library, most recently created first. */
-    fun observeAllStickers(): Flow<List<Sticker>>
+    /** Observes every sticker this version can read, most recently made first. */
+    fun observeStickers(): Flow<List<Sticker>>
+
+    /** Saves [sticker], not yet a favorite, and returns it with its id and times. */
+    suspend fun createSticker(sticker: NewSticker): Sticker
 
     /**
-     * Adds a sticker cut out of the photo at [sourcePhotoUri] and returns its id.
-     *
-     * @param sourceMomentRef the moment the source photo belongs to, when known
-     * @param imageUri where the cut-out PNG is stored
+     * Removes files a sticker save wrote before it failed or was cancelled. A file that a saved sticker
+     * uses stays.
      */
-    suspend fun saveSticker(
-        sourcePhotoUri: String,
-        sourceMomentRef: Uuid?,
-        imageUri: String,
-        label: String? = null,
-    ): Uuid
+    suspend fun discardUnsavedFiles(uris: Collection<String>)
+
+    /**
+     * Points a cut-out sticker's source at [mediaRef], a copy of its photo written again after the
+     * original file was removed. Returns `null` when no sticker has [id].
+     */
+    suspend fun replaceSourceMedia(
+        id: Uuid,
+        mediaRef: String,
+    ): Sticker?
 }

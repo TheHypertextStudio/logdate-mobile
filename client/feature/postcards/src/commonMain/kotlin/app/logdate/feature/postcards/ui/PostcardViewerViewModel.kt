@@ -4,10 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.logdate.client.repository.postcards.Postcard
 import app.logdate.client.repository.postcards.PostcardRepository
-import app.logdate.client.repository.stickers.Sticker
 import app.logdate.client.repository.stickers.StickerRepository
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.PostcardDocument
+import app.logdate.shared.model.stickers.Sticker
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -45,7 +45,7 @@ class PostcardViewerViewModel(
     val uiState: StateFlow<PostcardViewerUiState> =
         combine(
             postcardRepository.observePostcard(postcardId),
-            stickerRepository.observeAllStickers(),
+            stickerRepository.observeStickers(),
         ) { postcard, stickers -> viewerState(postcard, stickers) }
             .stateIn(
                 scope = viewModelScope,
@@ -72,7 +72,7 @@ class PostcardViewerViewModel(
         val stickerUriMap =
             stickers
                 .filter { it.id in stickerRefs }
-                .associate { it.id to it.imageUri }
+                .associate { it.id to it.artwork.uri }
         return PostcardViewerUiState.Loaded(document, stickerUriMap)
     }
 }
