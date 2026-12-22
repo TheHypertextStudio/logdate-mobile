@@ -18,9 +18,12 @@ abstract class HistoryRecordDao {
         origin: String,
     ): Flow<List<HistoryRecordEntity>>
 
+    // Two reads, because SQLite answers an OR over observedAt by reading the owner's whole history.
     @Query(
-        "SELECT * FROM history_records WHERE ownerId = :owner AND origin = :origin " +
-            "AND (observedAt IS NULL OR (observedAt >= :startMillis AND observedAt < :endMillis))",
+        "SELECT * FROM history_records WHERE ownerId = :owner AND origin = :origin AND observedAt IS NULL " +
+            "UNION ALL " +
+            "SELECT * FROM history_records WHERE ownerId = :owner AND origin = :origin " +
+            "AND observedAt >= :startMillis AND observedAt < :endMillis",
     )
     abstract fun observeRange(
         owner: String,
