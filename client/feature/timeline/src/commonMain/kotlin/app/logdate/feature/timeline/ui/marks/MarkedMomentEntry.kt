@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import app.logdate.client.domain.moments.AttachPhotoToMarkUseCase
 import app.logdate.client.domain.moments.MarkPhotoSuggestions
 import app.logdate.client.domain.moments.ObserveMarkPhotoSuggestionsUseCase
@@ -18,6 +19,7 @@ import app.logdate.client.permissions.rememberMediaLibraryPermissionState
 import app.logdate.client.repository.moments.MarkedMoment
 import app.logdate.client.repository.moments.MarkedMomentRepository
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import kotlinx.coroutines.CancellationException
@@ -128,7 +130,7 @@ fun MarkedMomentEntry(
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(Res.string.mark_delete_title)) },
+            title = { Text(stringResource(Res.string.mark_delete_title), modifier = Modifier.headingText()) },
             text = { Text(stringResource(Res.string.mark_delete_message)) },
             confirmButton = {
                 TextButton(onClick = {

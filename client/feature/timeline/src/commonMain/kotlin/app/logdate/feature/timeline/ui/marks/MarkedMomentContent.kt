@@ -44,6 +44,7 @@ import app.logdate.client.repository.moments.MarkedMoment
 import app.logdate.feature.editor.ui.editor.TextBlockUiState
 import app.logdate.feature.editor.ui.text.TextBlockContent
 import app.logdate.ui.common.DropdownMenu
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -111,6 +112,7 @@ fun MarkedMomentContent(
                             text = stringResource(Res.string.mark_story_prompt),
                             style = MaterialTheme.typography.titleLarge,
                             color = contentColor,
+                            modifier = Modifier.headingText(),
                         )
                         Text(
                             text = stringResource(Res.string.mark_story_hint),
