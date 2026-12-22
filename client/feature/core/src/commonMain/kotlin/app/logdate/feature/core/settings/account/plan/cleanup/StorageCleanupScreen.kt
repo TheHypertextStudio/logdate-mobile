@@ -46,6 +46,7 @@ import app.logdate.client.domain.storage.StoredKind
 import app.logdate.feature.core.settings.ui.formatByteSize
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.SettingsGridScaffold
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.motion.StaticBranch
@@ -265,7 +266,7 @@ private fun NothingStored(kind: StoredKind) {
         ) {
             Icon(kind.icon(), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(EMPTY_MARK_ICON))
         }
-        Text(stringResource(kind.emptyLabel()), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(kind.emptyLabel()), style = MaterialTheme.typography.titleLarge, modifier = Modifier.headingText())
     }
 }
 
@@ -279,7 +280,7 @@ private fun ConfirmDelete(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(pluralStringResource(kind.confirmTitle(), count, count)) },
+        title = { Text(pluralStringResource(kind.confirmTitle(), count, count), modifier = Modifier.headingText()) },
         text = {
             Text(
                 if (bytes > 0) {

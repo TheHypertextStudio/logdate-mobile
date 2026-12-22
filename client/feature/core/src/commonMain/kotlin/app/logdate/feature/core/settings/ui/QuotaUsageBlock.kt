@@ -9,7 +9,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +35,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.clickableButton
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
@@ -57,7 +58,7 @@ fun QuotaUsageBlock(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clickable { expanded = !expanded }
+                .clickableButton { expanded = !expanded }
                 .animateContentSize(
                     animationSpec =
                         spring(
@@ -81,6 +82,7 @@ fun QuotaUsageBlock(
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onTertiaryContainer,
                     fontWeight = FontWeight.Medium,
+                    modifier = Modifier.headingText(),
                 )
 
                 Text(

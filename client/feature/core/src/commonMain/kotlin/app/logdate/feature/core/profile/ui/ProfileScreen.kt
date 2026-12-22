@@ -47,6 +47,7 @@ import app.logdate.shared.model.profile.LogDateProfile
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.DefaultSettingsContentContainer
 import app.logdate.ui.common.applyScreenStyles
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.streak.CampfirePresentation
@@ -134,7 +135,7 @@ fun ProfileScreenContent(
         contentWindowInsets = WindowInsets.navigationBars,
         topBar = {
             LargeFlexibleTopAppBar(
-                title = { Text(stringResource(Res.string.profile)) },
+                title = { Text(stringResource(Res.string.profile), modifier = Modifier.headingText()) },
                 navigationIcon = {
                     IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
                         Icon(

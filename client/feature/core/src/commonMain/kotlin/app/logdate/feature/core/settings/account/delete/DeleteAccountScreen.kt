@@ -42,6 +42,7 @@ import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -120,7 +121,11 @@ fun DeleteAccountContent(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg),
                         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
                     ) {
-                        Text(stringResource(Res.string.delete_account_done_title), style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            stringResource(Res.string.delete_account_done_title),
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.headingText(),
+                        )
                         Text(
                             stringResource(Res.string.delete_account_done_body),
                             style = MaterialTheme.typography.bodyMedium,
@@ -202,7 +207,7 @@ fun DeleteAccountContent(
         AlertDialog(
             onDismissRequest = { confirming = false },
             icon = { Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-            title = { Text(stringResource(Res.string.delete_account_confirm_title)) },
+            title = { Text(stringResource(Res.string.delete_account_confirm_title), modifier = Modifier.headingText()) },
             text = {
                 val message =
                     if (state.eraseThisDevice) {

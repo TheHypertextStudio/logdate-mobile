@@ -25,6 +25,7 @@ import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.theme.Spacing
@@ -102,7 +103,7 @@ fun TimelineSettingsContent(
                 Text(
                     text = stringResource(Res.string.timeline_settings),
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = Spacing.lg),
+                    modifier = Modifier.headingText().padding(horizontal = Spacing.lg),
                 )
                 Text(
                     text = stringResource(Res.string.day_schedule),

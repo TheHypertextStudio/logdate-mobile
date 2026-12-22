@@ -32,6 +32,7 @@ import app.logdate.client.sync.metadata.SyncDeadLetterReason
 import app.logdate.client.sync.metadata.SyncDeadLetterRecord
 import app.logdate.client.sync.metadata.effectiveReason
 import app.logdate.ui.common.formatting.clockTime
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
@@ -72,7 +73,11 @@ import kotlin.time.Instant
 @Composable
 internal fun EarlierSyncIssues(count: Int) {
     Column(Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        Text(pluralStringResource(Res.plurals.sync_review_earlier, count, count), style = MaterialTheme.typography.titleMedium)
+        Text(
+            pluralStringResource(Res.plurals.sync_review_earlier, count, count),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.headingText(),
+        )
         Text(stringResource(Res.string.sync_review_earlier_explanation))
     }
 }
@@ -122,7 +127,11 @@ private fun SavedWritingVersionsLayout(
     Column(Modifier.padding(horizontal = Spacing.lg)) {
         // The divider sits outside the spaced column: a child thinner than the gap would read as one still entering.
         Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
-            Text(stringResource(Res.string.sync_review_versions), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(Res.string.sync_review_versions),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.headingText(),
+            )
             TextButton(onClick = { expanded = !expanded }, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(if (expanded) Res.string.sync_review_hide_versions else Res.string.sync_review_show_versions))
             }

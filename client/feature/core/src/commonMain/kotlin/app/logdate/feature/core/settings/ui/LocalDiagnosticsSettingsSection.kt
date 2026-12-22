@@ -32,6 +32,7 @@ import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.common.ToggleSettingsItem
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -132,7 +133,7 @@ internal fun LocalDiagnosticsSettingsSection(
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text(stringResource(Res.string.diagnostics_clear_title)) },
+            title = { Text(stringResource(Res.string.diagnostics_clear_title), modifier = Modifier.headingText()) },
             text = { Text(stringResource(Res.string.diagnostics_clear_message)) },
             confirmButton = {
                 TextButton(onClick = {
@@ -175,7 +176,7 @@ internal fun DiagnosticsPreviewDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.diagnostics_preview)) },
+        title = { Text(stringResource(Res.string.diagnostics_preview), modifier = Modifier.headingText()) },
         text = {
             ContentSwap(targetState = preview, contentKey = { it == null }) { shownPreview ->
                 if (shownPreview == null) {

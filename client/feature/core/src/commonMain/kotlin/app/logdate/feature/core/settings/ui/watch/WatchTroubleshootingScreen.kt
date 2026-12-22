@@ -27,6 +27,7 @@ import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
@@ -199,6 +200,7 @@ private fun TroubleshootingTips() {
                 Text(
                     text = stringResource(Res.string.watch_troubleshooting_common_issues),
                     style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.headingText(),
                 )
             }
             Text(

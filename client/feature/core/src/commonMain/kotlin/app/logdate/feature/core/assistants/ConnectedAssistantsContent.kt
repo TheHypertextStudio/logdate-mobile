@@ -34,11 +34,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.assistants.AssistantCapability
+import app.logdate.ui.common.buttonRole
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -96,7 +96,7 @@ fun ConnectedAssistantsContent(
             Text(
                 stringResource(Res.string.assistants_title),
                 style = MaterialTheme.typography.headlineLargeEmphasized,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier.headingText(),
             )
         }
         if (assistants.isEmpty()) {
@@ -135,6 +135,7 @@ private fun AssistantsHero(onCopyConnectorLink: () -> Unit) {
                 stringResource(Res.string.assistants_hero_title),
                 style = MaterialTheme.typography.titleLargeEmphasized,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.headingText(),
             )
             Text(
                 stringResource(Res.string.assistants_hero_body),
@@ -167,7 +168,12 @@ private fun ConnectedAssistantCard(
     assistant: ConnectedAssistantSummary,
     onClick: () -> Unit,
 ) {
-    Surface(onClick = onClick, shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.buttonRole(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
@@ -200,7 +206,12 @@ private fun AndroidAssistantsCard(
     allowed: Set<AssistantCapability>,
     onClick: () -> Unit,
 ) {
-    Surface(onClick = onClick, shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.buttonRole(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
@@ -208,7 +219,11 @@ private fun AndroidAssistantsCard(
         ) {
             AssistantIconBadge(Icons.Rounded.PhoneAndroid)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                Text(stringResource(Res.string.android_assistants_title), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(Res.string.android_assistants_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.headingText(),
+                )
                 Text(
                     androidAssistantsSummary(allowed),
                     style = MaterialTheme.typography.bodyMedium,
@@ -299,7 +314,7 @@ fun ConnectedAssistantContent(
                 Text(
                     assistant.name,
                     style = MaterialTheme.typography.headlineMediumEmphasized,
-                    modifier = Modifier.semantics { heading() },
+                    modifier = Modifier.headingText(),
                 )
                 Text(
                     listOfNotNull(

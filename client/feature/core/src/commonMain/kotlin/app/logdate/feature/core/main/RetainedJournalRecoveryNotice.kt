@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import app.logdate.ui.common.headingText
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.retained_journal_recovery_action
@@ -34,6 +35,7 @@ internal fun RetainedJournalRecoveryNotice(onOpenRecoveryOptions: () -> Unit) {
                 text = stringResource(Res.string.retained_journal_recovery_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.headingText(),
             )
             Text(
                 text = stringResource(Res.string.retained_journal_recovery_message),

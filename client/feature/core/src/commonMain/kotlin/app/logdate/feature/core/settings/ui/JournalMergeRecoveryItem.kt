@@ -16,6 +16,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.logdate.client.repository.journals.JournalMergeOperation
+import app.logdate.ui.common.headingText
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.journal_merge_recovery_choose
@@ -34,7 +35,11 @@ internal fun JournalMergeRecoveryItem(
         shape = MaterialTheme.shapes.medium,
     ) {
         Column(Modifier.padding(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            Text(stringResource(Res.string.journal_merge_recovery_title), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(Res.string.journal_merge_recovery_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.headingText(),
+            )
             Text(stringResource(Res.string.journal_merge_recovery_message, operation.sourceTitle, operation.destinationTitle))
             TextButton(
                 onClick = onChooseDestination,

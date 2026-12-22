@@ -38,9 +38,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -145,7 +144,7 @@ private fun AssistantConnectHeader(name: String) {
         Text(
             stringResource(Res.string.assistant_connect_title, name),
             style = MaterialTheme.typography.headlineMediumEmphasized,
-            modifier = Modifier.semantics { heading() },
+            modifier = Modifier.headingText(),
         )
         Text(stringResource(Res.string.assistant_connect_subtitle), style = MaterialTheme.typography.bodyLarge)
         Text(

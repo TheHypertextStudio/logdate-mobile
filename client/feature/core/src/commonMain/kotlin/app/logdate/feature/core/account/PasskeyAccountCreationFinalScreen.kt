@@ -57,6 +57,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.FilledTextField
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.step.StepPrimaryButton
@@ -216,6 +217,7 @@ private fun AccountIdentityCard(
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.headingText(),
             )
             Presence(value = username.takeIf { it.isNotBlank() }) { name ->
                 Text(
@@ -331,7 +333,7 @@ private fun EditNameDialog(
     var name by remember { mutableStateOf(initialName) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.account_edit_name)) },
+        title = { Text(stringResource(Res.string.account_edit_name), modifier = Modifier.headingText()) },
         text = {
             FilledTextField(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,

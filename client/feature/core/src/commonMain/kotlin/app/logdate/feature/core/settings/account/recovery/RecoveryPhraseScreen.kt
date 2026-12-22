@@ -52,8 +52,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.ui.common.SettingsAction
 import app.logdate.ui.common.SettingsActionStatus
-import app.logdate.ui.common.rememberActionFeedback
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.common.headingText
+import app.logdate.ui.common.rememberActionFeedback
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -262,6 +263,7 @@ fun RecoveryPhraseContent(
                                     Text(
                                         stringResource(Res.string.recovery_phrase_missing_title),
                                         style = MaterialTheme.typography.titleMedium,
+                                        modifier = Modifier.headingText(),
                                     )
                                     Text(
                                         stringResource(Res.string.recovery_phrase_missing_body),

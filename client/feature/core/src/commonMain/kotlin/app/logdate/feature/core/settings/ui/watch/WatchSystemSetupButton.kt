@@ -16,8 +16,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -77,7 +79,7 @@ internal fun WatchSystemSetupButton(
     if (choosing) {
         AlertDialog(
             onDismissRequest = { choosing = false },
-            title = { Text(stringResource(Res.string.watch_system_setup_choose)) },
+            title = { Text(stringResource(Res.string.watch_system_setup_choose), modifier = Modifier.headingText()) },
             text = {
                 Column {
                     WatchSetupProvider.entries.forEach { provider ->
@@ -126,7 +128,7 @@ internal fun WatchSystemSetupButton(
     if (manufacturerHelp) {
         AlertDialog(
             onDismissRequest = { manufacturerHelp = false },
-            title = { Text(stringResource(Res.string.watch_system_setup_other)) },
+            title = { Text(stringResource(Res.string.watch_system_setup_other), modifier = Modifier.headingText()) },
             text = { Text(stringResource(Res.string.watch_system_setup_other_help)) },
             confirmButton = {
                 TextButton(

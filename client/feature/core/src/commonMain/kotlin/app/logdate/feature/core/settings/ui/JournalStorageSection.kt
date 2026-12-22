@@ -21,6 +21,7 @@ import app.logdate.client.sync.space.migration.JournalMoveState
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -203,7 +204,7 @@ private fun SwitchBackDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.journal_storage_switch_back_dialog_title)) },
+        title = { Text(stringResource(Res.string.journal_storage_switch_back_dialog_title), modifier = Modifier.headingText()) },
         text = { Text(stringResource(Res.string.journal_storage_switch_back_dialog_message)) },
         confirmButton = {
             Button(

@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -46,6 +47,7 @@ fun PhoneActivityOnboardingOffer(
             Text(
                 text = stringResource(if (linked) Res.string.phone_activity_linked else Res.string.phone_activity_offer_title),
                 style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.headingText(),
             )
             Text(
                 text = stringResource(Res.string.phone_activity_offer_description),

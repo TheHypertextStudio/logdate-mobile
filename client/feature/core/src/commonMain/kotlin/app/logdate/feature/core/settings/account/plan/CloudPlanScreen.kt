@@ -10,7 +10,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,7 +48,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -70,6 +68,8 @@ import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.common.clickableButton
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -406,7 +406,7 @@ private fun StorageInUse(
                 Text(
                     stringResource(Res.string.cloud_plan_none),
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { heading() },
+                    modifier = Modifier.headingText(),
                 )
                 Text(
                     stringResource(Res.string.cloud_plan_status_none),
@@ -481,7 +481,7 @@ private fun BetaMoment() {
                 Modifier
                     .size(BADGE_SIZE)
                     .clip(MaterialShapes.Cookie12Sided.toShape())
-                    .clickable {
+                    .clickableButton {
                         spins++
                         haptics.detentTick()
                     }.clearAndSetSemantics { },
@@ -496,7 +496,11 @@ private fun BetaMoment() {
             Icon(Icons.Rounded.Favorite, contentDescription = null, tint = colors.onTertiary, modifier = Modifier.size(BADGE_ICON_SIZE))
         }
         Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
-            Text(stringResource(Res.string.cloud_plan_beta_title), style = MaterialTheme.typography.titleLarge)
+            Text(
+                stringResource(Res.string.cloud_plan_beta_title),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.headingText(),
+            )
             Text(
                 stringResource(Res.string.cloud_plan_beta_body),
                 style = MaterialTheme.typography.bodyMedium,
@@ -568,7 +572,7 @@ private fun Offers(
         Text(
             text = stringResource(if (isMore) Res.string.cloud_plan_section_more else Res.string.cloud_plan_section_less),
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(vertical = Spacing.sm).semantics { heading() },
+            modifier = Modifier.padding(vertical = Spacing.sm).headingText(),
         )
         // Only the storage card is tinted and extra round. The offer has the surface and the shape of
         // a settings group, so it reads as something to do, not as a second summary.
@@ -646,7 +650,7 @@ private fun Offer(
 ) {
     val colors = MaterialTheme.colorScheme
     Column(modifier = modifier.testTag(cloudPlanCardTag(plan.id))) {
-        Text(plan.name, style = MaterialTheme.typography.titleLarge)
+        Text(plan.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.headingText())
         Text(
             text =
                 plan.storageBytesLimit?.let { stringResource(Res.string.cloud_plan_storage_included, formatByteSize(it)) }
@@ -789,7 +793,7 @@ private fun Billing(
             Text(
                 text = stringResource(Res.string.cloud_plan_section_billing),
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier.headingText(),
             )
             facts.forEach { fact ->
                 Text(fact, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -993,7 +997,7 @@ private fun ConfirmChange(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = { Text(title, modifier = Modifier.headingText()) },
         text = { Text(body) },
         confirmButton = { TextButton(onClick = onConfirm, shapes = ButtonDefaults.shapes()) { Text(confirm) } },
         dismissButton = { TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(dismiss) } },

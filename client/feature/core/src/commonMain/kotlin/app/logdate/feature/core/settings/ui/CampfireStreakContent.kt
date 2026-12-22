@@ -27,6 +27,7 @@ import app.logdate.ui.common.MasterFeatureToggle
 import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.disabledAlpha
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.streak.Campfire
@@ -155,6 +156,7 @@ private fun CampfireHero(
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
+            modifier = Modifier.headingText(),
         )
         Text(
             text = campfireSupportingLine(campfire),

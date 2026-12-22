@@ -29,6 +29,7 @@ import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsChoiceItem
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.ToggleSettingsItem
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
@@ -219,7 +220,7 @@ private fun MemoriesRecommendationsSection(
         Text(
             text = stringResource(Res.string.recommendations),
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(vertical = Spacing.sm),
+            modifier = Modifier.headingText().padding(vertical = Spacing.sm),
         )
 
         MaterialContainer {
@@ -260,7 +261,7 @@ private fun MemoriesWidgetSection(
         Text(
             text = stringResource(Res.string.widget_settings),
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(vertical = Spacing.sm),
+            modifier = Modifier.headingText().padding(vertical = Spacing.sm),
         )
 
         Text(

@@ -39,6 +39,7 @@ import app.logdate.feature.core.feedback.FeedbackTopic
 import app.logdate.ui.common.SettingsChoiceItem
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.ToggleSettingsItem
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -323,6 +324,7 @@ private fun DateRangeSelector(
                     text = stringResource(Res.string.export_date_range_label),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.headingText(),
                 )
                 Spacer(modifier = Modifier.height(Spacing.sm))
                 DateRangeButtonGroup(

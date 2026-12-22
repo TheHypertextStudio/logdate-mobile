@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -92,7 +93,7 @@ internal fun DeviceConnectionDialog(
                 }
             }
         },
-        title = { Text(connectionTitle(state)) },
+        title = { Text(connectionTitle(state), modifier = Modifier.headingText()) },
         text = { ConnectionDetails(state) },
         confirmButton = {
             ContentSwap(targetState = state, contentKey = { it::class }) { shownState ->

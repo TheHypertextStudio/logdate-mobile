@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -22,7 +23,6 @@ import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.Place
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -42,12 +42,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.assistants.AssistantCapability
+import app.logdate.ui.common.LabeledCheckbox
 import app.logdate.ui.common.SettingsSwitch
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
@@ -187,7 +187,7 @@ internal fun AssistantSectionLabel(text: String) {
         text = text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = Spacing.sm).semantics { heading() },
+        modifier = Modifier.padding(top = Spacing.sm).headingText(),
     )
 }
 
@@ -290,16 +290,13 @@ private fun AssistantCheckRow(
     enabled: Boolean,
     onChange: (Boolean) -> Unit,
 ) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clip(MaterialTheme.shapes.medium)
-                .toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange)
-                .padding(vertical = Spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
+    LabeledCheckbox(
+        checked = checked,
+        onCheckedChange = onChange,
+        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium),
+        enabled = enabled,
+        contentModifier = Modifier.padding(horizontal = Spacing.sm),
     ) {
-        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled, modifier = Modifier.padding(horizontal = Spacing.sm))
         Text(title, style = MaterialTheme.typography.bodyLarge)
     }
 }
@@ -326,6 +323,7 @@ internal fun AssistantToggleTile(
                 modifier =
                     Modifier
                         .fillMaxWidth()
+                        .heightIn(min = 48.dp)
                         .clip(MaterialTheme.shapes.large)
                         .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
                 verticalAlignment = Alignment.CenterVertically,
