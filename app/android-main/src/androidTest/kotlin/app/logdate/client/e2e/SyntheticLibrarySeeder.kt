@@ -1,7 +1,11 @@
 package app.logdate.client.e2e
 
+import android.os.SystemClock
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.logdate.client.MainActivity
+import app.logdate.client.device.restore.PostRestoreDetector
 import app.logdate.client.domain.rewind.GenerateBasicRewindResult
 import app.logdate.client.domain.rewind.GenerateBasicRewindUseCase
 import app.logdate.client.repository.journals.JournalNote
@@ -50,6 +54,7 @@ class SyntheticLibrarySeeder {
                 "Runs only with -e seedSyntheticLibrary true",
                 InstrumentationRegistry.getArguments().getString(SEED_ARGUMENT) == "true",
             )
+            openOnceLikeAFirstLaunch()
             val koin = GlobalContext.get()
             val notes = koin.get<JournalNotesRepository>()
             val generateRewind = koin.get<GenerateBasicRewindUseCase>()
@@ -86,7 +91,26 @@ class SyntheticLibrarySeeder {
             assertTrue(generated > 0, "No Rewind was generated for the seeded weeks")
         }
 
+    /**
+     * A first launch marks the phone as set up. Without that mark, LogDate reads a journal it never
+     * saw being written as an unfinished Android transfer and refuses to open it, so the seed has to
+     * arrive after the mark, as a person's first notes would.
+     */
+    private fun openOnceLikeAFirstLaunch() {
+        val detector = PostRestoreDetector(InstrumentationRegistry.getInstrumentation().targetContext)
+        if (!detector.shouldValidatePrivacyMetadata()) return
+        ActivityScenario.launch(MainActivity::class.java).use {
+            val deadline = SystemClock.uptimeMillis() + FIRST_LAUNCH_TIMEOUT_MS
+            while (detector.shouldValidatePrivacyMetadata()) {
+                check(SystemClock.uptimeMillis() < deadline) { "LogDate's first launch never marked this phone as set up" }
+                SystemClock.sleep(POLL_MS)
+            }
+        }
+    }
+
     private companion object {
+        const val FIRST_LAUNCH_TIMEOUT_MS = 30_000L
+        const val POLL_MS = 200L
         const val SEED_ARGUMENT = "seedSyntheticLibrary"
 
         /** Marks every invented note, so a later run can tell the device was already seeded. */
