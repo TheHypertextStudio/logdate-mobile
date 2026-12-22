@@ -1,8 +1,10 @@
 package app.logdate.ui.workspace
 
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Text
@@ -73,6 +75,30 @@ class WorkspaceChromeFramesTest {
             onNodeWithText("Journals").assertIsDisplayed()
         }
 
+    @Test fun aListThatSnapsForwardAfterAScrollBackKeepsTheNavigationBar() =
+        runDesktopComposeUiTest(width = 400, height = 800) {
+            setContent {
+                LogDateTheme {
+                    WorkspaceScaffold(destinations, "day", {}) {
+                        val state = rememberLazyListState()
+                        LazyColumn(
+                            Modifier.fillMaxSize().testTag("list"),
+                            state = state,
+                            flingBehavior = rememberSnapFlingBehavior(state),
+                        ) {
+                            items(6) { Text("Card $it", Modifier.height(700.dp)) }
+                        }
+                    }
+                }
+            }
+            drag(by = -600f)
+            waitForIdle()
+            onNodeWithText("Journals").assertDoesNotExist()
+            drag(by = 150f, hold = true)
+            waitForIdle()
+            onNodeWithText("Journals").assertIsDisplayed()
+        }
+
     @Test fun aScreenReaderKeepsTheNavigationBar() =
         runDesktopComposeUiTest(width = 400, height = 800) {
             showHome(rows = 60, screenReader = true)
@@ -98,12 +124,16 @@ class WorkspaceChromeFramesTest {
 
     private fun ComposeUiTest.contentBottom(): Float = onNodeWithTag("list").getBoundsInRoot().bottom.value
 
-    private fun ComposeUiTest.drag(by: Float) =
-        onNodeWithTag("list").performTouchInput {
-            down(center)
-            repeat(DRAG_STEPS) { moveBy(Offset(0f, by / DRAG_STEPS)) }
-            up()
-        }
+    /** Drags the list; [hold] stops before letting go, so nothing is flung. */
+    private fun ComposeUiTest.drag(
+        by: Float,
+        hold: Boolean = false,
+    ) = onNodeWithTag("list").performTouchInput {
+        down(center)
+        repeat(DRAG_STEPS) { moveBy(Offset(0f, by / DRAG_STEPS)) }
+        if (hold) moveBy(Offset.Zero, delayMillis = 200)
+        up()
+    }
 
     /** Where the content ends on every frame of a drag and of what follows it. */
     private fun ComposeUiTest.bottomsWhileDragging(by: Float): List<Float> {

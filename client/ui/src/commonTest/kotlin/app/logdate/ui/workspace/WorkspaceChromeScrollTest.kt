@@ -44,6 +44,23 @@ class WorkspaceChromeScrollTest {
     }
 
     @Test
+    fun settlingTheOtherWayAfterADragLeavesTheChromeAsItWas() {
+        val chrome = WorkspaceChromeScroll(threshold = 40f)
+        chrome.onScrolled(consumed = -60f, available = 0f)
+        chrome.onScrolled(consumed = 60f, available = 0f)
+        chrome.onScrolled(consumed = -60f, available = 0f, dragged = false)
+        assertFalse(chrome.hidden)
+    }
+
+    @Test
+    fun aFlickThatCarriesOnHidesTheChrome() {
+        val chrome = WorkspaceChromeScroll(threshold = 40f)
+        chrome.onScrolled(consumed = -10f, available = 0f)
+        chrome.onScrolled(consumed = -60f, available = 0f, dragged = false)
+        assertTrue(chrome.hidden)
+    }
+
+    @Test
     fun turningItOffKeepsTheChromeOnScreen() {
         val chrome = WorkspaceChromeScroll(threshold = 40f)
         chrome.onScrolled(consumed = -60f, available = 0f)
