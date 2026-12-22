@@ -103,7 +103,7 @@ internal fun MemoryBlockSurface(
     var menuOpen by remember { mutableStateOf(false) }
     val recordingActive = LocalEditorRecordingActive.current
     val makeSticker = LocalEditorMakeSticker.current
-    val stickerSource = stickerSourceUri(block)
+    val stickerSource = if (makeSticker != null) stickerSourceUri(block) else null
     LaunchedEffect(recordingActive) {
         if (recordingActive) menuOpen = false
     }
@@ -272,12 +272,12 @@ internal fun MemoryBlockSurface(
                                     )
                                 }
                             }
-                            if (makeSticker != null && stickerSource != null) {
+                            Presence(value = stickerSource) { source ->
                                 DropdownMenuItem(
                                     text = { Text(stringResource(Res.string.make_sticker)) },
                                     onClick = {
                                         menuOpen = false
-                                        makeSticker(stickerSource, null)
+                                        makeSticker?.invoke(source, null)
                                     },
                                     modifier = Modifier.testTag(MAKE_STICKER_MENU_TAG),
                                 )
