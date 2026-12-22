@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.client.location.tracking.ActivityAwareLocationService
 import app.logdate.client.location.tracking.LocationTrackingManager
 import app.logdate.client.text.UiText
+import app.logdate.ui.permissions.backgroundLocationDisclosure
 import logdate.client.feature.location.timeline.generated.resources.Res
 import logdate.client.feature.location.timeline.generated.resources.history_access_activity_action
 import logdate.client.feature.location.timeline.generated.resources.history_access_activity_message
@@ -121,6 +122,7 @@ internal actual fun rememberHistoryRecordingAccess(): HistoryRecordingAccess {
             openSettings = settings,
             resolve = if (access.ready) ({ trackingManager.startTracking() }) else access.resolve,
             captureStatus = captureStatus,
+            disclosure = backgroundLocationDisclosure,
         )
     }
 }

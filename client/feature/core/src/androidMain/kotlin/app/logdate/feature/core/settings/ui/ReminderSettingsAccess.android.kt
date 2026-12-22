@@ -2,6 +2,7 @@ package app.logdate.feature.core.settings.ui
 
 import android.Manifest
 import android.app.NotificationManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.LocationManager
@@ -21,6 +22,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.logdate.client.notifications.LogDateNotificationChannelKey
+import app.logdate.ui.permissions.rememberDisclosedLocationRequest
 
 @Composable
 internal actual fun rememberReminderSettingsAccess(): ReminderSettingsAccess {
@@ -31,6 +33,15 @@ internal actual fun rememberReminderSettingsAccess(): ReminderSettingsAccess {
     var locationRequested by remember { androidx.compose.runtime.mutableStateOf(false) }
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { revision++ }
     val location = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { revision++ }
+    val requestLocationAccess =
+        rememberDisclosedLocationRequest {
+            if (!context.hasForegroundLocation() && !locationRequested) {
+                locationRequested = true
+                location.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+            } else {
+                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
+            }
+        }
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) revision++ }
         lifecycle.addObserver(observer)
@@ -39,7 +50,7 @@ internal actual fun rememberReminderSettingsAccess(): ReminderSettingsAccess {
     return remember(revision, notificationRequested, locationRequested) {
         fun granted(permission: String) = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
         val notificationPermission = Build.VERSION.SDK_INT < 33 || granted(Manifest.permission.POST_NOTIFICATIONS)
-        val locationPermission = granted(Manifest.permission.ACCESS_FINE_LOCATION) || granted(Manifest.permission.ACCESS_COARSE_LOCATION)
+        val locationPermission = context.hasForegroundLocation()
         val manager = context.getSystemService(NotificationManager::class.java)
         val channelId = LogDateNotificationChannelKey.MOMENT_REMINDERS.id
         val channel = manager.getNotificationChannel(channelId)
@@ -75,15 +86,17 @@ internal actual fun rememberReminderSettingsAccess(): ReminderSettingsAccess {
                 }
             },
             resolveLocation = {
-                if (!locationPermission && !locationRequested) {
-                    locationRequested = true
-                    location.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-                } else if (!context.getSystemService(LocationManager::class.java).isLocationEnabled) {
+                val locationServicesOn = context.getSystemService(LocationManager::class.java).isLocationEnabled
+                if (!locationServicesOn && (locationPermission || locationRequested)) {
                     context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
                 } else {
-                    context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
+                    requestLocationAccess()
                 }
             },
         )
     }
 }
+
+private fun Context.hasForegroundLocation(): Boolean =
+    checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+        checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED

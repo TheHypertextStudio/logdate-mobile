@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Google Play requires the words "collects location data" and "even when the app is closed or not in use". -->
+    <string name="background_location_disclosure">LogDate collects location data to build your personal timeline of visits and journeys, and to recognize places for your moment reminders, even when the app is closed or not in use.</string>
+    <string name="background_location_disclosure_title">Location history</string>
+</resources>
