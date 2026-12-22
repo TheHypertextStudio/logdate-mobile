@@ -4,6 +4,8 @@ import app.logdate.client.datastore.featureflags.FeatureFlag
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.labs_activity_awareness_description
 import logdate.client.feature.core.generated.resources.labs_activity_awareness_title
+import logdate.client.feature.core.generated.resources.labs_canvas_editor_description
+import logdate.client.feature.core.generated.resources.labs_canvas_editor_title
 import logdate.client.feature.core.generated.resources.labs_cloud_plans_description
 import logdate.client.feature.core.generated.resources.labs_cloud_plans_title
 import logdate.client.feature.core.generated.resources.labs_identity_recovery_key_description
@@ -25,8 +27,7 @@ internal data class LabsFlagCopy(
 /**
  * The Labs wording for this flag, or `null` for a flag Labs does not offer.
  *
- * Labs offers only the flags listed here: People, the redesigned watch app and activity awareness.
- * The recovery phrase flag has wording too, but it is on by default, so Labs does not list it.
+ * Labs offers only the flags listed here. The recovery phrase flag has wording too, but it is on by default, so Labs does not list it.
  * Every other flag, including the ones other features keep off while they are built, stays out of
  * Labs until someone adds wording for it.
  */
@@ -71,6 +72,13 @@ internal fun FeatureFlag.labsCopy(): LabsFlagCopy? =
             LabsFlagCopy(
                 title = Res.string.labs_storage_cleanup_title,
                 description = Res.string.labs_storage_cleanup_description,
+            )
+        }
+
+        FeatureFlag.CANVAS_EDITOR -> {
+            LabsFlagCopy(
+                title = Res.string.labs_canvas_editor_title,
+                description = Res.string.labs_canvas_editor_description,
             )
         }
 
