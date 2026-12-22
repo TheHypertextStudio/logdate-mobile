@@ -23,8 +23,11 @@ import app.logdate.ui.common.headingText
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.library_settings
+import logdate.client.feature.core.generated.resources.library_settings_browsing
 import logdate.client.feature.core.generated.resources.library_settings_enable
 import logdate.client.feature.core.generated.resources.library_settings_general
+import logdate.client.feature.core.generated.resources.library_settings_shrink_when_fast
+import logdate.client.feature.core.generated.resources.library_settings_shrink_when_fast_description
 import logdate.client.feature.core.generated.resources.library_settings_tab_hidden
 import logdate.client.feature.core.generated.resources.library_settings_tab_visible
 import org.jetbrains.compose.resources.stringResource
@@ -33,8 +36,7 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * Settings screen for the Library feature.
  *
- * Allows enabling/disabling the Library tab and will host additional
- * library-related settings (scan frequency, storage, multi-display) in the future.
+ * Shows or hides the Library tab, and turns off photos shrinking during a fast scroll.
  */
 @Composable
 fun LibrarySettingsScreen(
@@ -43,11 +45,14 @@ fun LibrarySettingsScreen(
     viewModel: LibrarySettingsViewModel = koinViewModel(),
 ) {
     val isLibraryEnabled by viewModel.isLibraryEnabled.collectAsStateWithLifecycle()
+    val shrinksWhenFast by viewModel.shrinksWhenFast.collectAsStateWithLifecycle()
 
     LibrarySettingsContent(
         onBack = onBack,
         isLibraryEnabled = isLibraryEnabled,
         onSetLibraryEnabled = viewModel::setLibraryEnabled,
+        shrinksWhenFast = shrinksWhenFast,
+        onSetShrinksWhenFast = viewModel::setShrinksWhenFast,
         modifier = modifier,
     )
 }
@@ -57,6 +62,8 @@ fun LibrarySettingsContent(
     onBack: () -> Unit,
     isLibraryEnabled: Boolean,
     onSetLibraryEnabled: (Boolean) -> Unit,
+    shrinksWhenFast: Boolean,
+    onSetShrinksWhenFast: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     FoldableBookLayout(
@@ -102,6 +109,11 @@ fun LibrarySettingsContent(
                     onSetLibraryEnabled = onSetLibraryEnabled,
                     modifier = Modifier.padding(horizontal = Spacing.lg),
                 )
+                LibraryBrowsingSection(
+                    shrinksWhenFast = shrinksWhenFast,
+                    onSetShrinksWhenFast = onSetShrinksWhenFast,
+                    modifier = Modifier.padding(horizontal = Spacing.lg),
+                )
             }
         },
         standardContent = {
@@ -114,6 +126,13 @@ fun LibrarySettingsContent(
                     LibraryGeneralSection(
                         isLibraryEnabled = isLibraryEnabled,
                         onSetLibraryEnabled = onSetLibraryEnabled,
+                        modifier = Modifier.padding(horizontal = Spacing.lg),
+                    )
+                }
+                item {
+                    LibraryBrowsingSection(
+                        shrinksWhenFast = shrinksWhenFast,
+                        onSetShrinksWhenFast = onSetShrinksWhenFast,
                         modifier = Modifier.padding(horizontal = Spacing.lg),
                     )
                 }
@@ -142,6 +161,25 @@ private fun LibraryGeneralSection(
                 },
             checked = isLibraryEnabled,
             onCheckedChange = onSetLibraryEnabled,
+        )
+    }
+}
+
+@Composable
+private fun LibraryBrowsingSection(
+    shrinksWhenFast: Boolean,
+    onSetShrinksWhenFast: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SettingsSection(
+        title = stringResource(Res.string.library_settings_browsing),
+        modifier = modifier,
+    ) {
+        ToggleSettingsItem(
+            title = stringResource(Res.string.library_settings_shrink_when_fast),
+            description = stringResource(Res.string.library_settings_shrink_when_fast_description),
+            checked = shrinksWhenFast,
+            onCheckedChange = onSetShrinksWhenFast,
         )
     }
 }

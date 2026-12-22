@@ -45,6 +45,7 @@ import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
+import coil3.PlatformContext
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
@@ -176,21 +177,33 @@ private fun rememberMediaRequest(
 ): Any {
     val context = LocalPlatformContext.current
     val size = shorterSidePx?.let(::tileReadSize) ?: return mediaRef
-    return remember(context, mediaRef, size) {
-        ImageRequest
-            .Builder(context)
-            .data(mediaRef)
-            .size(size, size)
-            .scale(Scale.FILL)
-            .build()
-    }
+    return remember(context, mediaRef, size) { mediaTileRequest(context, mediaRef, size) }
+}
+
+/**
+ * A request for a picture of [mediaRef] that covers a tile whose shorter side is [shorterSidePx].
+ *
+ * It is read at one of a few fixed sizes, so tiles of about the same size share one stored picture.
+ */
+fun mediaTileRequest(
+    context: PlatformContext,
+    mediaRef: String,
+    shorterSidePx: Int,
+): ImageRequest {
+    val size = tileReadSize(shorterSidePx) ?: shorterSidePx
+    return ImageRequest
+        .Builder(context)
+        .data(mediaRef)
+        .size(size, size)
+        .scale(Scale.FILL)
+        .build()
 }
 
 /** The smallest fixed size that covers [shorterSidePx], or null when the tile is larger than all of them. */
 internal fun tileReadSize(shorterSidePx: Int): Int? = TILE_READ_SIZES.firstOrNull { it >= shorterSidePx }
 
 /** Up to the largest size whose decoded picture is kept between launches. */
-private val TILE_READ_SIZES = listOf(160, 240, 360, 480, 640)
+private val TILE_READ_SIZES = listOf(96, 160, 240, 360, 480, 640)
 
 /**
  * A photo or video frame at its own proportions across the available width, bounded by

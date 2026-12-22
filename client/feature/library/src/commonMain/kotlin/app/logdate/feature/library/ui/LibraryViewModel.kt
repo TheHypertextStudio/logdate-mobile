@@ -50,6 +50,15 @@ class LibraryViewModel(
     /** How big to draw photos: the last choice made on this device. Null until it has been read. */
     val photoSize: StateFlow<LibraryPhotoSize?> = chosenPhotoSize.asStateFlow()
 
+    /** Whether photos shrink during a fast scroll, which can be turned off in Settings. */
+    val shrinksWhenFast: StateFlow<Boolean> =
+        preferences
+            .observeLibraryShrinksWhenFast()
+            .catch { e ->
+                Napier.w("Couldn't read whether photos shrink during a fast scroll", e)
+                emit(true)
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
     init {
         viewModelScope.launch {
             val saved =

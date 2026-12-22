@@ -254,6 +254,8 @@ internal val systemSettingsScenes: List<SharedScreenshotSceneSpec> =
                 onBack = {},
                 isLibraryEnabled = true,
                 onSetLibraryEnabled = {},
+                shrinksWhenFast = true,
+                onSetShrinksWhenFast = {},
             )
         },
         sharedScene(SharedScreenshotSceneId.RecommendationSettings, ScreenshotSceneGroup.SETTINGS, standardMatrixVariants) {
