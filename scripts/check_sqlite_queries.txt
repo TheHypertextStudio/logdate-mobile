@@ -1,0 +1,44 @@
+# Queries allowed to do more work as their table grows, read by
+# check_sqlite_queries.py. Write "Dao.method: reason" for one query, or
+# "table name: reason" for a table that stays small. Entries that are no longer
+# needed fail the check.
+
+table media_images: an old table that nothing adds to or reads
+table people: one row for each person in the journal
+table pending_uploads: holds only changes that have not been sent yet
+table marked_moments: one row for each time the person marks a moment on the watch
+
+AudioNoteDao.findReferencedContentUris: for cleaning up files, never while a screen loads
+ImageNoteDao.findReferencedContentUris: for cleaning up files, never while a screen loads
+VideoNoteDao.findReferencedContentUris: for cleaning up files, never while a screen loads
+AudioNoteDao.localFileContentUris: background repair of old file paths
+ImageNoteDao.localFileContentUris: background repair of old file paths
+VideoNoteDao.localFileContentUris: background repair of old file paths
+JournalDao.localFileCovers: background repair of old file paths
+AudioTagDao.findNotesBySoundName: matches sound names in any letter case, which the index cannot do
+HistoryOwnerAdoptionDao.localHistoryCount: counts what will move when someone signs in
+HistoryOwnerAdoptionDao.malformedLocalDeletions: runs once when someone signs in
+LocationActivityDao.latestBefore: needs an index on user_id, device_id, timestamp and id at the next schema change
+LocationHistoryDao.maxIngestionSeq: takes one step for each device, and people have a few
+SearchDetailsDao.journalDetails: counts the entries of the journals on screen
+SearchDetailsDao.latestJournalEntries: sorts the entries of one journal
+SearchDetailsDao.latestPlaceEntries: sorts the entries of one place
+SearchDetailsDao.latestPersonEntries: sorts the entries of one person
+SearchDetailsDao.rewindDetails: finds the first of one rewind's photos
+StorageMetadataDao.getTotalSizeByType: adds up storage for the storage screen
+StorageMetadataDao.getObjectCountByType: adds up storage for the storage screen
+StorageMetadataDao.getStorageSummaryByType: adds up storage for the storage screen
+StorageMetadataDao.getTotalStorageUsage: adds up storage for the storage screen
+IntegrityDao.countOrphanedJournalLinks: background integrity check of every link
+IntegrityDao.countOrphanedContentLinks: background integrity check of every link
+IntegrityDao.deleteOrphanedJournalLinks: background integrity check of every link
+IntegrityDao.deleteOrphanedContentLinks: background integrity check of every link
+IntegrityDao.countPendingMissingNotes: background integrity check of every note
+IntegrityDao.deletePendingMissingNotes: background integrity check of every note
+IntegrityDao.countPlaceholderOwnedLocations: background repair of locations saved by early versions
+IntegrityDao.reassignPlaceholderOwnedLocations: background repair of locations saved by early versions
+DownloadInboxDao.count: counts the changes of one account
+DownloadInboxDao.recoveryCounts: counts the changes of one account
+DownloadInboxDao.countNeedingAttention: counts the changes of one account
+DownloadInboxDao.pruneApplied: cleanup
+PeerDeliveryDao.due: nothing calls it yet; it needs an index on nextAttemptAt before the watch sync uses it
