@@ -4,6 +4,7 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.YearMonth
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -100,6 +101,9 @@ fun Instant.toReadableDateTimeRangeShort(
  */
 expect fun formatDateLocalized(date: LocalDate): String
 
+/** Formats [month] and its year in the current locale: "December 2026", "2026年12月". */
+fun formatMonthYearLocalized(month: YearMonth): String = platformFormatMonthYear(month.firstDay)
+
 /**
  * Returns the first day of the week according to the device's current locale.
  *
@@ -112,3 +116,6 @@ internal expect fun platformFormatMonthDay(
     date: LocalDate,
     includeYear: Boolean,
 ): String
+
+/** Formats [date]'s month, named as it stands alone, and its year in the default locale. */
+internal expect fun platformFormatMonthYear(date: LocalDate): String

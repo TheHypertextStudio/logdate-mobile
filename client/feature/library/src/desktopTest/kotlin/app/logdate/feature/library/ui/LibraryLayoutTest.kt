@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.theme.LogDateTheme
+import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -35,7 +36,7 @@ class LibraryLayoutTest {
                         timestamp = Instant.parse("2026-12-0${index % 9 + 1}T12:00:00Z"),
                     )
                 }
-            val state = LibraryUiState.Content(listOf(LibraryGridGroup("December 2026", items)), totalCount = items.size)
+            val state = LibraryUiState.Content(listOf(LibraryGridGroup(YearMonth(2026, 12), items)), totalCount = items.size)
             setContent { LogDateTheme { LibraryScreenContent(state, {}) } }
             val header = onNodeWithText("December 2026").assertIsDisplayed().getBoundsInRoot()
             assertTrue(header.bottom - header.top > 0.dp)

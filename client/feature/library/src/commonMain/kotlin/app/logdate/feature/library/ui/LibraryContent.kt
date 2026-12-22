@@ -58,6 +58,7 @@ const val LIBRARY_ADD_PHOTOS_TAG = "library_add_photos"
  *
  * @param picks What is picked in the grid.
  * @param bottomClearance The height of anything floating over the bottom of the panel.
+ * @param photoSize How big photos are drawn.
  */
 @Composable
 fun LibraryPanel(
@@ -68,6 +69,8 @@ fun LibraryPanel(
     onAddPhotos: (() -> Unit)? = null,
     picks: MultiSelectState = rememberMultiSelectState(),
     bottomClearance: Dp = 0.dp,
+    photoSize: LibraryPhotoSize = LibraryPhotoSize.Medium,
+    onPhotoSizeChange: (LibraryPhotoSize) -> Unit = {},
     onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     // LibraryScreenContent already places this inside the collection panel; a second panel here
@@ -112,6 +115,8 @@ fun LibraryPanel(
                     modifier = Modifier.fillMaxSize(),
                     multiSelectState = picks,
                     bottomClearance = bottomClearance,
+                    photoSize = photoSize,
+                    onPhotoSizeChange = onPhotoSizeChange,
                     onMakeSticker = onMakeSticker,
                 )
             }

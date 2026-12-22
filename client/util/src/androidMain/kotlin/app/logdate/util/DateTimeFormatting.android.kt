@@ -61,6 +61,16 @@ internal actual fun platformFormatMonthDay(
     return date.toJavaLocalDate().format(formatter)
 }
 
+internal actual fun platformFormatMonthYear(date: LocalDate): String {
+    val locale = Locale.getDefault()
+    if (AndroidClockSettings.context != null) return formatWithSkeleton("yMMMM", locale, date.toEpochDays() * MILLIS_PER_DAY)
+    val formatter =
+        monthYearFormatters.getOrPut(locale) {
+            DateTimeFormatter.ofPattern(DatePatterns.monthAndYear(localizedPattern(FormatStyle.LONG, null, locale)), locale)
+        }
+    return date.toJavaLocalDate().format(formatter)
+}
+
 /**
  * Reads the "Use 24-hour format" system setting once the app has started (see
  * [AndroidClockSettings]), and the locale's convention before that.
@@ -119,6 +129,7 @@ private val skeletonPatterns = ConcurrentHashMap<Pair<String, Locale>, String>()
 // DateTimeFormatter is immutable and thread-safe, so one per locale and style serves every caller.
 private val clockFormatters = ConcurrentHashMap<Pair<Locale, HourCycle>, DateTimeFormatter>()
 private val monthDayFormatters = ConcurrentHashMap<Pair<Locale, Boolean>, DateTimeFormatter>()
+private val monthYearFormatters = ConcurrentHashMap<Locale, DateTimeFormatter>()
 
 private fun localizedPattern(
     dateStyle: FormatStyle?,

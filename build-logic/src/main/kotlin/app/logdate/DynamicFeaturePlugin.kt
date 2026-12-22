@@ -31,9 +31,12 @@ class DynamicFeaturePlugin : Plugin<Project> {
                 }
 
                 buildTypes {
-                    maybeCreate("benchmark").apply {
-                        initWith(getByName("release"))
-                        matchingFallbacks += listOf("release")
+                    // The build types the app's baseline profile is recorded and measured on.
+                    listOf("nonMinifiedRelease", "benchmarkRelease").forEach { profilingBuildType ->
+                        maybeCreate(profilingBuildType).apply {
+                            initWith(getByName("release"))
+                            matchingFallbacks += listOf("release")
+                        }
                     }
                     maybeCreate("dogfood").apply {
                         initWith(getByName("debug"))

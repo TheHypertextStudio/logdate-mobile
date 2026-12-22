@@ -29,6 +29,7 @@ import app.logdate.ui.common.SELECTION_BAR_TAG
 import app.logdate.ui.common.SelectionAction
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.LogDateTheme
+import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -60,7 +61,7 @@ class LibraryPickingTest {
         setContent {
             LogDateTheme {
                 LibraryScreenContent(
-                    state = LibraryUiState.Content(listOf(LibraryGridGroup("December 2026", items)), items.size),
+                    state = LibraryUiState.Content(listOf(LibraryGridGroup(YearMonth(2026, 12), items)), items.size),
                     onItemClick = opened::add,
                     picks = picks,
                     pickActions = { picked ->

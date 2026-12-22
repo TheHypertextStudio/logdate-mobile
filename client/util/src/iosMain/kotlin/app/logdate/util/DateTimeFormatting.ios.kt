@@ -88,12 +88,19 @@ internal actual fun platformFormatClockTime(
 internal actual fun platformFormatMonthDay(
     date: LocalDate,
     includeYear: Boolean,
+): String = formatWithTemplate(if (includeYear) "yMMMMd" else "MMMMd", date)
+
+internal actual fun platformFormatMonthYear(date: LocalDate): String = formatWithTemplate("yMMMM", date)
+
+private fun formatWithTemplate(
+    template: String,
+    date: LocalDate,
 ): String {
     val formatter =
         NSDateFormatter().apply {
             locale = NSLocale.currentLocale
             timeZone = utc()
-            setLocalizedDateFormatFromTemplate(if (includeYear) "yMMMMd" else "MMMMd")
+            setLocalizedDateFormatFromTemplate(template)
         }
     val secondsSinceEpoch = date.toEpochDays() * SECONDS_PER_DAY
     return formatter.stringFromDate(NSDate.dateWithTimeIntervalSince1970(secondsSinceEpoch.toDouble()))

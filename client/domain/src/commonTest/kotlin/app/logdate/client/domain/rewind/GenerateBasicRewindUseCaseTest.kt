@@ -40,6 +40,7 @@ import app.logdate.client.repository.location.LocationHistoryRepository
 import app.logdate.client.repository.location.LocationLogRecord
 import app.logdate.client.repository.media.IndexedMedia
 import app.logdate.client.repository.media.IndexedMediaRepository
+import app.logdate.client.repository.media.MediaPixelSize
 import app.logdate.client.repository.rewind.RewindGenerationManager
 import app.logdate.client.repository.rewind.RewindRepository
 import app.logdate.client.repository.transcription.TranscriptionData
@@ -587,6 +588,8 @@ private class ConfigurableIndexedMediaRepository(
     override fun getMediaCount(): Flow<Int> = flowOf(0)
 
     override suspend fun getExifMetadata(uid: Uuid): app.logdate.client.repository.media.ExifMetadata? = null
+
+    override suspend fun saveSizes(sizes: Map<Uuid, MediaPixelSize>) = Unit
 }
 
 private class FakeMediaManager(

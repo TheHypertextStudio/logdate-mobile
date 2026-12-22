@@ -20,6 +20,7 @@ kotlin {
             implementation(projects.client.repository)
             implementation(projects.client.location)
             implementation(projects.client.media)
+            implementation(projects.client.datastore)
             implementation(projects.client.util)
             implementation(projects.client.sharing)
             implementation(projects.client.feature.editor)
@@ -40,6 +41,10 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.compose.ui.tooling.preview)
             implementation(libs.koin.android)
+        }
+
+        commonTest.dependencies {
+            implementation(libs.androidx.datastore.preferences)
         }
 
         val desktopTest = getByName("desktopTest")

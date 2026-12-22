@@ -45,6 +45,15 @@ internal actual fun platformFormatMonthDay(
     return date.toJavaLocalDate().format(formatter)
 }
 
+internal actual fun platformFormatMonthYear(date: LocalDate): String {
+    val locale = Locale.getDefault()
+    val formatter =
+        monthYearFormatters.getOrPut(locale) {
+            DateTimeFormatter.ofPattern(DatePatterns.monthAndYear(localizedPattern(FormatStyle.LONG, null, locale)), locale)
+        }
+    return date.toJavaLocalDate().format(formatter)
+}
+
 /** Desktop has no 24-hour setting LogDate can read, so it follows the default locale. */
 internal actual fun platformHourCycle(): HourCycle =
     if (DatePatterns.usesTwentyFourHour(localizedPattern(null, FormatStyle.SHORT, Locale.getDefault()))) {
@@ -71,6 +80,7 @@ internal actual fun platformFormatClockTime(
 // DateTimeFormatter is immutable and thread-safe, so one per locale and style serves every caller.
 private val clockFormatters = ConcurrentHashMap<Pair<Locale, HourCycle>, DateTimeFormatter>()
 private val monthDayFormatters = ConcurrentHashMap<Pair<Locale, Boolean>, DateTimeFormatter>()
+private val monthYearFormatters = ConcurrentHashMap<Locale, DateTimeFormatter>()
 
 private fun localizedPattern(
     dateStyle: FormatStyle?,

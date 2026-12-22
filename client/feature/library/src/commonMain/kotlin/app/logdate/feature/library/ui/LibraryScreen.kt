@@ -75,6 +75,7 @@ fun LibraryScreen(
     onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val photoSize by viewModel.photoSize.collectAsStateWithLifecycle()
     val pickState by pickViewModel.uiState.collectAsStateWithLifecycle()
     val picks = rememberMultiSelectState()
     LaunchedEffect(picks.selectedIds) { pickViewModel.clearProblem() }
@@ -98,6 +99,8 @@ fun LibraryScreen(
         },
         pickProgress = pickState.progressText(),
         pickProblem = pickState.problemText(),
+        photoSize = photoSize ?: LibraryPhotoSize.Medium,
+        onPhotoSizeChange = viewModel::setPhotoSize,
         onMakeSticker = onMakeSticker,
     )
     LibraryPickOutcomes(pickState, pickViewModel, picks, onWriteAbout, onCreateJournal)
@@ -116,6 +119,7 @@ fun LibraryScreen(
  * @param pickActions The actions for the picked items, which arrive in the order they were picked.
  * @param pickProgress What is happening to the picked items, or null when nothing is.
  * @param pickProblem Why the last action did not finish, and what to do about it.
+ * @param photoSize How big photos are drawn.
  */
 @Composable
 fun LibraryScreenContent(
@@ -130,6 +134,8 @@ fun LibraryScreenContent(
     pickActions: @Composable (picked: List<LibraryMediaItem>) -> List<SelectionAction> = { emptyList() },
     pickProgress: String? = null,
     pickProblem: String? = null,
+    photoSize: LibraryPhotoSize = LibraryPhotoSize.Medium,
+    onPhotoSizeChange: (LibraryPhotoSize) -> Unit = {},
     onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     val openSearch = LocalWorkspaceSearchAction.current ?: onOpenSearch
@@ -164,6 +170,8 @@ fun LibraryScreenContent(
                     onAddPhotos = onAddPhotos,
                     picks = picks,
                     bottomClearance = if (picked.isEmpty()) 0.dp else with(LocalDensity.current) { pickBarHeight.toDp() },
+                    photoSize = photoSize,
+                    onPhotoSizeChange = onPhotoSizeChange,
                     onMakeSticker = onMakeSticker,
                 )
             }

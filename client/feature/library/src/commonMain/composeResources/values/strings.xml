@@ -6,6 +6,8 @@
     <string name="cd_library_audio">Audio recording from %1$s</string>
     <string name="cd_library_photo_full">Photo</string>
     <string name="cd_library_video_badge">Video</string>
+    <string name="library_bigger_photos">Bigger photos</string>
+    <string name="library_smaller_photos">Smaller photos</string>
     <string name="library_postcards">Postcards</string>
     <string name="library_audio_recording">Audio recording</string>
     <string name="library_stop_presenting">Stop Presenting</string>

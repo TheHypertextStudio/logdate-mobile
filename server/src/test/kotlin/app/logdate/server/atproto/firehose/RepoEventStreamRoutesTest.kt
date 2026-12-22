@@ -149,10 +149,12 @@ class RepoEventStreamRoutesTest {
     @Test
     fun `a follower beyond the limit is turned away`() =
         testApplication {
-            FirehoseHarness(maxFollowers = 1).install(this)
+            val h = FirehoseHarness(maxFollowers = 1).also { it.install(this) }
             val client = socketClient()
 
             client.webSocket(subscribe) {
+                // The server counts a follower a moment after it connects. Without this wait, the second one can take the only place.
+                h.waitForFollowers(1)
                 client.webSocket(subscribe) {
                     val reason = withTimeout(10.seconds) { closeReason.await() }
                     assertEquals(CloseReason.Codes.TRY_AGAIN_LATER.code, reason?.code)

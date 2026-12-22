@@ -13,7 +13,14 @@ import kotlin.uuid.Uuid
  */
 val libraryFeatureModule: Module =
     module {
-        viewModel { LibraryViewModel(notesRepository = get(), indexedMediaRepository = get()) }
+        viewModel {
+            LibraryViewModel(
+                notesRepository = get(),
+                indexedMediaRepository = get(),
+                preferences = get(),
+                sizeReader = get(),
+            )
+        }
         viewModel {
             LibraryPickViewModel(
                 saveDeviceMedia = get(),

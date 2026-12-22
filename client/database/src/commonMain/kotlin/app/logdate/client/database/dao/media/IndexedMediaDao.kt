@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import app.logdate.client.database.entities.media.IndexedImageEntity
 import app.logdate.client.database.entities.media.IndexedVideoEntity
+import app.logdate.client.database.entities.media.MediaDimensions
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlin.time.Instant
@@ -159,6 +160,30 @@ interface IndexedMediaDao {
      */
     @Query("DELETE FROM indexed_media_videos WHERE uid = :uid")
     suspend fun removeVideo(uid: Uuid): Int
+
+    /** Records the size of the image [uid], and returns how many rows changed: none for a video. */
+    @Query("UPDATE indexed_media_images SET dimensions_width = :width, dimensions_height = :height WHERE uid = :uid")
+    suspend fun setImageSize(
+        uid: Uuid,
+        width: Int,
+        height: Int,
+    ): Int
+
+    /** Records the size of the video [uid], and returns how many rows changed: none for an image. */
+    @Query("UPDATE indexed_media_videos SET dimensions_width = :width, dimensions_height = :height WHERE uid = :uid")
+    suspend fun setVideoSize(
+        uid: Uuid,
+        width: Int,
+        height: Int,
+    ): Int
+
+    /** Records the size of every image and video in [sizes], by id, as one change. */
+    @Transaction
+    suspend fun setSizes(sizes: Map<Uuid, MediaDimensions>) {
+        sizes.forEach { (uid, size) ->
+            if (setImageSize(uid, size.width, size.height) == 0) setVideoSize(uid, size.width, size.height)
+        }
+    }
 
     /**
      * Retrieves all media for a time period as a combined result.

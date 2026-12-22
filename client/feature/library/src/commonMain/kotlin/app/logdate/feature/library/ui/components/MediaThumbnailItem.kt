@@ -8,7 +8,6 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -58,7 +57,7 @@ import logdate.client.feature.library.generated.resources.library_unpick
 import org.jetbrains.compose.resources.stringResource
 import kotlin.uuid.Uuid
 
-private val ThumbnailCornerRadius = 4.dp
+private val ThumbnailCornerRadius = 8.dp
 
 private val PickedCornerRadius = 16.dp
 
@@ -71,8 +70,12 @@ private const val PICKED_SCALE = 0.88f
  * A tap calls [onItemClick] and holding calls [onItemHold]. A picked thumbnail draws a little
  * smaller, with rounder corners and a check, and keeps its place in the grid.
  *
+ * [modifier] sets its size. The picture is cropped only where that differs from the photo's own shape.
+ *
  * @param isPicking Whether anything in the grid is picked, so a tap picks or unpicks.
  * @param draggedUris What leaves for another app when this thumbnail is dragged out.
+ * @param shorterSidePx About how large the thumbnail's shorter side is drawn, so the picture is read
+ *   at one of a few sizes instead of again for every small change in the row it sits in.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -85,6 +88,7 @@ fun MediaThumbnailItem(
     isPicking: Boolean = isSelected,
     onItemHold: ((Uuid) -> Unit)? = null,
     draggedUris: List<String> = listOf(item.uri),
+    shorterSidePx: Int? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
@@ -105,7 +109,6 @@ fun MediaThumbnailItem(
         Box(
             modifier =
                 modifier
-                    .aspectRatio(1f)
                     .graphicsLayer {
                         val drawnScale = scale * lerp(1f, PICKED_SCALE, picked)
                         scaleX = drawnScale
@@ -161,6 +164,7 @@ fun MediaThumbnailItem(
                         modifier = Modifier.fillMaxSize(),
                         compact = true,
                         showVideoBadge = false,
+                        shorterSidePx = shorterSidePx,
                     )
                 }
             }
