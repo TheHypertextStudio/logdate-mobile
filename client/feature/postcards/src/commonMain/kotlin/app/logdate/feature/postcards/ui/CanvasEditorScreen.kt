@@ -158,9 +158,14 @@ fun CanvasEditorScreen(
     ) { paddingValues ->
         val viewportState = rememberCanvasViewportState()
 
+        val elementActions = rememberElementActions(viewModel)
         val keyboardModifier =
             Modifier.onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                val arrangedElementId = state.selectedElementId.takeUnless { state.isTextEditorVisible }
+                if (arrangedElementId != null && elementActions.onKey(arrangedElementId, event.key)) {
+                    return@onPreviewKeyEvent true
+                }
                 val isModifier = event.isCtrlPressed || event.isMetaPressed
                 when {
                     isModifier && !event.isShiftPressed && event.key == Key.Z -> {
@@ -429,6 +434,7 @@ private fun CanvasArea(
                 selectedElementId = state.selectedElementId,
                 stickerUriMap = state.stickerUriMap,
                 viewportOffset = { viewportState.offset },
+                elementActions = rememberElementActions(viewModel),
                 onElementTap = { elementId ->
                     val element = state.document.elements.find { it.id == elementId }
                     if (element is CanvasElement.Text) {
