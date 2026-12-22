@@ -12,7 +12,8 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
  * `id("app.logdate.benchmark")`.
  *
  * Applies `com.android.test` with the catalog's `compileSdk` and `minSdk`, JVM 17, the AndroidX test
- * runner, and a self-instrumenting, non-debuggable `benchmark` build type signed with the debug key.
+ * runner and self-instrumentation. The module applies `androidx.baselineprofile` beside it, which adds the
+ * `nonMinifiedRelease` type profiles are recorded on and the `benchmarkRelease` type timings are measured on.
  * Emulator errors are suppressed because benchmarks run on Gradle Managed Devices.
  *
  * A module still states its namespace, the app it measures (`targetProjectPath`), a different
@@ -36,10 +37,6 @@ class BenchmarkConventionPlugin : Plugin<Project> {
                     testInstrumentationRunnerArguments["androidx.benchmark.suppressErrors"] = "EMULATOR"
                 }
                 experimentalProperties["android.experimental.self-instrumenting"] = true
-                buildTypes.create("benchmark") {
-                    isDebuggable = false
-                    signingConfig = buildTypes.getByName("debug").signingConfig
-                }
                 compileOptions {
                     sourceCompatibility = JavaVersion.VERSION_17
                     targetCompatibility = JavaVersion.VERSION_17

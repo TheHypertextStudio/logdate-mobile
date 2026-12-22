@@ -64,7 +64,7 @@ class MacrobenchmarkSummaryTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             pathlib.Path(directory, "TEST-device.xml").write_text('<testsuites tests="1" failures="0" />')
             self.assertEqual(["No baseline profile was written."], summary.check(directory, require_profile=True))
-            pathlib.Path(directory, "HomeJourneyBaselineProfile_generate-baseline-prof.txt").write_text("Lapp/Main;\n")
+            pathlib.Path(directory, "PhoneBaselineProfileGenerator_openHome-baseline-prof.txt").write_text("Lapp/Main;\n")
             self.assertEqual([], summary.check(directory, require_profile=True))
 
 

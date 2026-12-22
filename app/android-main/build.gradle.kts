@@ -13,16 +13,13 @@ plugins {
     alias(libs.plugins.googleServices)
     alias(libs.plugins.crashlytics)
     alias(libs.plugins.screenshot)
+    alias(libs.plugins.androidx.baselineprofile)
     id("app.logdate.android-release")
     id("app.logdate.managed-devices")
 }
 
 managedDeviceMatrix { phone() }
 
-val baselineProfileRequested =
-    gradle.startParameter.taskNames.any { taskName ->
-        taskName.contains("BaselineProfile", ignoreCase = true)
-    }
 val androidTestClassOverride = providers.gradleProperty("logdate.androidTestClass").orNull
 val androidTestPackageOverride = providers.gradleProperty("logdate.androidTestPackage").orNull
 // Runtime-only credentials for the staging sync probe. Never put tokens in source or Gradle files.
@@ -75,13 +72,12 @@ val baseApplicationId: String = release.applicationId
  */
 val debugApplicationIdSuffix: String = release.debugApplicationIdSuffix
 
-if (baselineProfileRequested) {
-    apply(
-        plugin =
-            libs.plugins.androidx.baselineprofile
-                .get()
-                .pluginId,
-    )
+baselineProfile {
+    // The recorded profile is committed in src/main/generated/baselineProfiles and ships in every release.
+    // Record it with `./run perf:baseline:phone`; builds never start an emulator.
+    mergeIntoMain = true
+    saveInSrc = true
+    automaticGenerationDuringBuild = false
 }
 
 extensions.configure<ApplicationExtension> {
@@ -169,21 +165,19 @@ extensions.configure<ApplicationExtension> {
             configure<com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension> {
                 mappingFileUploadEnabled = !release.allowDebugReleaseSigning
             }
-            if (baselineProfileRequested) {
-                isProfileable = true
-            }
         }
-        // This benchmark intentionally disables code shrinking, which precludes resource shrinking.
-        @Suppress("NotShrinkingResources")
-        create("benchmark") {
-            initWith(getByName("release"))
-            matchingFallbacks += listOf("release")
-            isMinifyEnabled = false
-            // Inherited from release; resource shrinking requires code shrinking to be on.
-            isShrinkResources = false
-            isProfileable = true
-            // Lets macrobenchmarks start past onboarding, as debug builds already can.
-            manifestPlaceholders["acceptsTestFixtures"] = "true"
+        // The baseline profile plugin records on nonMinifiedRelease and measures on benchmarkRelease. It sets
+        // shrinking and profiling on both; declaring them here lets journeys start past onboarding, as debug
+        // builds already can.
+        listOf("nonMinifiedRelease", "benchmarkRelease").forEach { profilingBuildType ->
+            create(profilingBuildType) {
+                initWith(getByName("release"))
+                matchingFallbacks += listOf("release")
+                manifestPlaceholders["acceptsTestFixtures"] = "true"
+                configure<com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension> {
+                    mappingFileUploadEnabled = false
+                }
+            }
         }
         create("dogfood") {
             initWith(getByName("debug"))
@@ -407,9 +401,7 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.analytics)
-    if (baselineProfileRequested) {
-        add("baselineProfile", project(":benchmark:phone-baselineprofile"))
-    }
+    baselineProfile(project(":benchmark:phone-macro"))
     implementation(libs.androidx.work.runtime)
 
     debugImplementation(libs.compose.ui.tooling)

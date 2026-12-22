@@ -1,7 +1,7 @@
 name: Android macrobenchmarks
 run-name: Android macrobenchmarks for ${{ github.sha }}
 
-# Runs phone macrobenchmarks against the profileable benchmark build on a Gradle Managed Device and
+# Runs phone macrobenchmarks against the release-like benchmarkRelease build on a Gradle Managed Device and
 # keeps the results, Perfetto traces and method traces as artifacts. Numbers from hosted emulators
 # are slower than phones; compare runs from this workflow with each other, never with a device.
 on:
@@ -22,8 +22,8 @@ on:
         default: none
       baseline_profile:
         description: >-
-          Also record the app's baseline profile in a second lane. Commit its *-baseline-prof.txt
-          as app/android-main/src/main/baselineProfiles/baseline-prof.txt.
+          Record the app's baseline and startup profiles instead of measuring. Commit the uploaded
+          android-baseline-profile files to app/android-main/src/main/generated/baselineProfiles.
         required: false
         type: boolean
         default: false
@@ -57,17 +57,15 @@ jobs:
     strategy:
       fail-fast: false
       # Pull requests run only the timing lane. Method traces (the profiling input) and the
-      # baseline profile (a lane that has twice starved a hosted runner until it lost contact) come
-      # from manual runs, which keeps hosted runners free for other checks.
+      # baseline profile come from manual runs, which keeps hosted runners free for other checks.
       matrix:
         lane: >-
           ${{ fromJSON(inputs.baseline_profile
-          && '[{"name":"timing","benchmark":true},{"name":"baseline-profile","benchmark":false}]'
+          && '[{"name":"baseline-profile","benchmark":false}]'
           || '[{"name":"timing","benchmark":true}]') }}
     env:
       TEST_CLASS: >-
-        ${{ !matrix.lane.benchmark && 'app.logdate.benchmark.phone.HomeJourneyBaselineProfile'
-        || inputs.test_class
+        ${{ inputs.test_class
         || 'app.logdate.benchmark.phone.HomeAfterEditorBenchmark,app.logdate.benchmark.phone.JournalOpenBenchmark' }}
     steps:
       - name: Check out repository
@@ -96,18 +94,36 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - name: Fit Gradle to the runner
         uses: ./.github/actions/fit-gradle-to-runner
+      - name: Record the baseline profile on the managed device
+        if: ${{ !matrix.lane.benchmark }}
+        # The build's daemons stop before the emulator starts. Together they need more memory than the
+        # runner has, and a starved runner loses contact with GitHub.
+        run: |
+          ./gradlew :app:android-main:assembleNonMinifiedRelease :benchmark:phone-macro:assembleNonMinifiedRelease \
+            --max-workers=2 --console=plain
+          ./gradlew --stop
+          pkill -f KotlinCompileDaemon || true
+          ./gradlew generatePhoneBaselineProfile --max-workers=2 --console=plain
+      - name: Upload the baseline profile
+        if: ${{ !matrix.lane.benchmark }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: android-baseline-profile
+          path: app/android-main/src/main/generated/baselineProfiles/*-prof.txt
+          if-no-files-found: error
+          retention-days: 30
       - name: Run the benchmark on the managed device
+        if: ${{ matrix.lane.benchmark }}
         env:
-          PROFILING: ${{ matrix.lane.benchmark && inputs.profiling || 'none' }}
+          PROFILING: ${{ inputs.profiling || 'none' }}
         run: |
           profiling=()
           if [[ "$PROFILING" != none ]]; then
             profiling=("-Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.profiling.mode=${PROFILING}")
           fi
-          ./gradlew :benchmark:phone-macro:flagshipPhoneApi36BenchmarkAndroidTest \
+          ./gradlew :benchmark:phone-macro:flagshipPhoneApi36BenchmarkReleaseAndroidTest \
             "-Pandroid.testInstrumentationRunnerArguments.class=${TEST_CLASS}" \
             "${profiling[@]}" \
-            -Plogdate.allowDebugReleaseSigning=true \
             --max-workers=2 --continue --console=plain
       - name: Summarize the benchmark
         if: always()
