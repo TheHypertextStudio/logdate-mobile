@@ -333,19 +333,31 @@ See [Server-Client E2E README](../../integration/server-client-e2e/README.md) fo
 
 ## CI/CD Integration
 
-`.github/workflows/ci.yml` runs on every push and pull request targeting `main` or `develop`.
+`.github/workflows/ci.yml` runs in three places:
+
+- **A pull request** runs every check. The slowest one decides how long a merge takes, so the unit
+  tests are split into three jobs: server, Android, and desktop and JVM.
+- **The merge queue** only builds the change, tests included, on top of what merged since. It doesn't
+  run the tests again.
+- **`main`** runs every check after each merge, with the shrunk release build, and keeps the issue
+  "CI fails on main" open while one fails. Two changes that pass alone and break a test together are
+  caught here, after they land.
+
 Two of its jobs cover the suites on this page:
 
-- **`test` — Unit tests and coverage**: `./gradlew test allTests`, with Postgres and Redis service
-  containers. This is what exercises the `:server:test` e2e classes above. It leaves out the iOS
-  and Wasm test targets, which the `multiplatform-tests` job runs on a runner of its own.
-- **`e2e-tests` — Server / client e2e**: `./gradlew :integration:server-client-e2e:test`, with a
+- **`test` (Unit tests)**: the server part runs the `:server:test` e2e classes above, with Postgres
+  and Redis service containers. The iOS and Wasm targets run in the `multiplatform-tests` job.
+- **`e2e-tests` (Server / client e2e)**: `./gradlew :integration:server-client-e2e:test`, with a
   Postgres service container.
 
-**No Android instrumented test runs in CI.** Every Gradle Managed Device task —
-`./run test:android:e2e` and every lane beneath it — is local-only. Breakage in the
-`app/android-main` androidTest suite will not fail a pull request, so run those lanes by hand
-before trusting them.
+These run apart from merges and keep an issue open while they fail on `main`:
+
+| Workflow                         | When                                                                    |
+| -------------------------------- | ----------------------------------------------------------------------- |
+| `native-restore-acceptance.yml`  | Storage, sync, backup, restore or key code lands on `main`; once a day  |
+| `feature-flag-acceptance.yml`    | A pull request touches a flag's code; once a day                        |
+| `screenshot-test.yml`            | A pull request edits screenshot tests or references; once a day         |
+| `coverage.yml`                   | Once a day                                                              |
 
 ### Running what CI runs
 

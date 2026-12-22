@@ -16,8 +16,8 @@ permissions:
   contents: read
 
 # A newer push to the same pull request makes the older run moot, so it cancels it. A push to main
-# never cancels the run in progress: merges land every few minutes and native restore takes over an
-# hour, so cancelling left no main commit with a finished run. A newer push still replaces a run
+# never cancels the run in progress: merges can land every few minutes, so cancelling would leave no
+# main commit with a finished run and no fresh build cache. A newer push still replaces a run
 # that is only waiting, so main runs one commit at a time and skips the commits in between. A
 # public repository's jobs start on hosted runners and never wait on a pool (docs/ci.md), so one
 # stuck job can't hold main's runs behind it. A pull request run is grouped by its number, not
@@ -28,11 +28,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Decides which tiers this run needs (logdate-web docs/ci.md, "Tiered checks"). A pull request runs
-  # the fast gate; the merge queue and main add the shrunk release build and, when restore-related
-  # code changed, native restore acceptance. A pull request that changes nothing but Markdown and
-  # docs/ skips the gate, and `required` accepts those jobs as skipped.
-  # Runs beside route rather than after it, so the jobs that don't need route wait on one job start.
+  # Decides what this run needs (scripts/ci/ci-changes.py). A pull request runs every check. The merge
+  # queue only builds: it checks that a change still compiles, tests included, on top of what merged
+  # since the pull request ran. Main then runs every check again and keeps an issue open while it
+  # fails. A pull request that changes nothing but Markdown and docs/ skips the checks, and `required`
+  # accepts those jobs as skipped.
   changes:
     name: Detect code changes
     runs-on: ubuntu-24.04
@@ -42,8 +42,8 @@ jobs:
       pull-requests: read
     outputs:
       code: ${{ steps.changes.outputs.code }}
-      heavy: ${{ steps.changes.outputs.heavy }}
-      restore: ${{ steps.changes.outputs.restore }}
+      tests: ${{ steps.changes.outputs.tests }}
+      release: ${{ steps.changes.outputs.release }}
     steps:
       - name: Check out the tier rules
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,21 +62,40 @@ jobs:
           HEAD_SHA: ${{ github.event.merge_group.head_sha || github.sha }}
         run: python3 -B scripts/ci/ci-changes.py
 
+  # Three jobs that share almost no compilation: the server, the app's Android code and the app's
+  # desktop and JVM code. Each reuses the build cache that the same job last saved on main, so tests of
+  # modules a change can't affect come from the cache instead of running again.
   test:
-    name: Unit tests and coverage
+    name: Unit tests (${{ matrix.part }})
     needs: [changes]
     if: ${{ needs.changes.outputs.code == 'true' }}
     # Studio platform gap (logdate-web docs/ci.md): the Android toolchain has no Linux ARM64 build.
     runs-on: ubuntu-latest
-    # With a warm Gradle cache the tests take about 2 minutes; a change to a widely shared module
-    # recompiles most of the project and has taken up to 38 (main, 2026-12-05).
-    timeout-minutes: 60
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The server's coverage floor is checked here, where its database tests run.
+          - part: server
+            build: ':server:testClasses'
+            test: ':server:test :server:jacocoTestCoverageVerification'
+          - part: android
+            build: compileAndroidHostTest compileDebugUnitTestSources compileReleaseUnitTestSources
+            test: testAndroidHostTest testDebugUnitTest testReleaseUnitTest
+          # iOS and Wasm targets run in the multiplatform job, and server/client e2e in its own.
+          - part: desktop
+            build: jvmTestClasses desktopTestClasses testClasses
+            test: >-
+              jvmTest desktopTest test -x testAndroidHostTest -x testDebugUnitTest -x testReleaseUnitTest
+              -x :server:test -x :integration:server-client-e2e:test
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v7.0.1
 
       - name: Start test services with registry failover
+        if: ${{ matrix.part == 'server' && needs.changes.outputs.tests == 'true' }}
         run: python3 scripts/ci/start-test-services.py start unit
 
       - name: Materialize Firebase config
@@ -107,31 +126,26 @@ jobs:
       # The repository engine's JVM tests verify exported repositories with the AT Protocol
       # reference implementation, which runs on Node.js (tools/atproto-repo-verify).
       - name: Set up pnpm
+        if: ${{ matrix.part != 'android' }}
         uses: pnpm/action-setup@v6.1.0
         with:
           version: 12.11.2
 
       - name: Set up Node.js
+        if: ${{ matrix.part != 'android' }}
         uses: actions/setup-node@v7.1.0
         with:
           node-version: 24
 
       - name: Run tests
-        id: unit-tests
         # The step limit is below the job limit so a hang ends here and the next step can
         # capture what the JVMs were doing, instead of a cancellation that loses it.
-        timeout-minutes: 45
-        # JVM/Android and multiplatform modules need both aggregates. Server/client e2e
-        # tests belong to their dedicated job rather than running twice. The iOS and
-        # Wasm test targets run in the multiplatform job. Compiling them here grew the
-        # Gradle daemon from 5 to 9 GB and left under 1 GB of the runner's 16 GB free;
-        # a runner that runs out of memory is shut down with no error from Gradle.
-        # The server's coverage floor is checked here, where its database tests run.
+        timeout-minutes: 35
         run: |
-          scripts/ci/with-resource-log.sh ./gradlew test allTests :server:jacocoTestCoverageVerification --continue \
-            -x :integration:server-client-e2e:test \
-            -x iosSimulatorArm64Test -x wasmJsTest -x wasmJsBrowserTest
+          # shellcheck disable=SC2086 # TASKS holds Gradle tasks and flags.
+          scripts/ci/with-resource-log.sh ./gradlew $TASKS --continue
         env:
+          TASKS: ${{ needs.changes.outputs.tests == 'true' && matrix.test || matrix.build }}
           DATABASE_URL: jdbc:postgresql://localhost:5432/logdate_test
           DATABASE_USER: test
           DATABASE_PASSWORD: test
@@ -152,54 +166,14 @@ jobs:
         if: ${{ failure() }}
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: unit-test-reports
+          name: unit-test-reports-${{ matrix.part }}
           if-no-files-found: warn
           path: |
             **/build/test-results/**
             **/build/reports/tests
 
-      - name: Verify merged coverage
-        # The root report merges every module that applies Kover, and koverVerify holds it to
-        # the floor in app.logdate.coverage-reports.
-        run: ./gradlew :koverXmlReport :koverVerify
-
-      - name: Prepare Codecov upload
-        id: coverage
-        if: ${{ always() }}
-        # Codecov accepts uploads without a token only from forks' pull requests. A missing secret
-        # skips the upload with a notice rather than failing CI (logdate-web docs/ci.md, "Warnings fail CI").
-        env:
-          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
-          FORK_PULL_REQUEST: ${{ github.event.pull_request.head.repo.full_name != '' && github.event.pull_request.head.repo.full_name != github.repository }}
-          JOB_STATUS: ${{ job.status }}
-        run: |
-          files=""
-          if [[ -f build/reports/kover/coverage.xml ]]; then
-            files=build/reports/kover/coverage.xml
-            echo "Coverage report: $files"
-          elif [[ "$JOB_STATUS" == "success" ]]; then
-            echo "::error title=No coverage report::koverXmlReport passed but wrote no build/reports/kover/coverage.xml."
-            exit 1
-          else
-            echo "::notice title=No coverage uploaded::An earlier step failed, so there is no merged coverage report to upload."
-          fi
-          if [[ -n "$files" && -z "$CODECOV_TOKEN" && "$FORK_PULL_REQUEST" != "true" ]]; then
-            echo "::notice title=Codecov upload skipped::The CODECOV_TOKEN repository secret is not set, so coverage isn't uploaded. Add the repository's upload token from codecov.io as CODECOV_TOKEN."
-            files=""
-          fi
-          echo "files=$files" >> "$GITHUB_OUTPUT"
-
-      - name: Upload coverage to Codecov
-        if: ${{ steps.coverage.outputs.files != '' }}
-        uses: codecov/codecov-action@v7.1.1
-        with:
-          files: ${{ steps.coverage.outputs.files }}
-          disable_search: true
-          token: ${{ secrets.CODECOV_TOKEN }}
-          fail_ci_if_error: false
-
       - name: Stop test services
-        if: always()
+        if: ${{ always() && matrix.part == 'server' && needs.changes.outputs.tests == 'true' }}
         run: python3 scripts/ci/start-test-services.py stop unit
 
   multiplatform-tests:
@@ -269,7 +243,7 @@ jobs:
   e2e-tests:
     name: Server / client e2e
     needs: [changes]
-    if: ${{ needs.changes.outputs.code == 'true' }}
+    if: ${{ needs.changes.outputs.tests == 'true' }}
     runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     timeout-minutes: 15
     steps:
@@ -291,7 +265,7 @@ jobs:
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v6.4.0
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-read-only: true
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
       - name: Fit Gradle to the runner
         uses: ./.github/actions/fit-gradle-to-runner
@@ -368,9 +342,11 @@ jobs:
 
       # The server's ktlint ran inside the removed Server artifact job's `build`; it lives here now.
       - name: Run lint
+        if: ${{ needs.changes.outputs.tests == 'true' }}
         run: ./gradlew lint detekt :server:ktlintCheck
 
       - name: Check the published AT Protocol API
+        if: ${{ needs.changes.outputs.tests == 'true' }}
         run: ./gradlew apiCheck
 
   scripts:
@@ -416,12 +392,12 @@ jobs:
       - name: Run script tests
         run: ./scripts/tests/run-all.sh
 
-  # Heavy tier: the merge queue and main only. It is the slowest gate job, and in 60 days it failed
-  # alone once (a release-only compile error), which the merge queue still catches before main.
+  # On main, and on a pull request that changes what can break only a shrunk release: ProGuard rules,
+  # dependencies or build logic. In 60 days it failed alone once (a release-only compile error).
   android-release:
     name: Android release artifact
     needs: [changes]
-    if: ${{ needs.changes.outputs.heavy == 'true' }}
+    if: ${{ needs.changes.outputs.release == 'true' }}
     # Studio platform gap (logdate-web docs/ci.md): the Android toolchain has no Linux ARM64 build.
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -445,7 +421,7 @@ jobs:
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v6.4.0
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-read-only: true
           cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
       # The shipped artifact is the shrunk one. Building it here is what catches R8
@@ -480,24 +456,6 @@ jobs:
           name: android-release-mapping
           path: app/android-main/build/outputs/mapping/release/mapping.txt
           retention-days: 7
-
-  # Heavy tier: native restore acceptance protects people's journals across backup, restore and device
-  # transfer, so it gates the merge queue whenever code it covers changes, and reruns on main. A ready
-  # pull request that edits the acceptance harness runs it from the restore workflow's own trigger,
-  # outside this gate.
-  restore:
-    name: Restore acceptance
-    needs: [changes]
-    if: ${{ needs.changes.outputs.restore == 'true' }}
-    uses: ./.github/workflows/native-restore-acceptance.yml
-    # A called workflow's jobs can't ask for more than this grants, and GitHub refuses the whole run
-    # at startup if one does, even when this job would skip. The called changes job reads the pull
-    # request's files.
-    permissions:
-      actions: read
-      contents: read
-      pull-requests: read
-    secrets: inherit
 
   # Lints every workflow with actionlint and shellcheck and tests the shared CI scripts
   # (logdate-web docs/ci.md, "Warnings fail CI").
@@ -565,34 +523,29 @@ jobs:
         run: shellcheck -x -e SC1091 run scripts/lib/*.sh scripts/setup/*.sh scripts/setup/steps/*.sh
 
       - name: Test the shared CI scripts
-        run: python3 -B -m unittest scripts/ci/tests/test_warnings_gate.py scripts/ci/tests/test_macrobenchmark_summary.py scripts/ci/tests/test_ci_changes.py scripts/ci/tests/test_restore_main_alert.py scripts/ci/tests/test_feature_flag_lanes.py
+        run: python3 -B -m unittest scripts/ci/tests/test_warnings_gate.py scripts/ci/tests/test_macrobenchmark_summary.py scripts/ci/tests/test_ci_changes.py scripts/ci/tests/test_feature_flag_lanes.py
 
-  # Restore acceptance is out of the merge queue while it fails on main (ci-changes.py,
-  # RESTORE_GATES_QUEUE), so a main failure keeps one issue open instead of passing unnoticed. Not a
-  # gating job: `required` doesn't need it.
-  restore-alert:
-    name: Report restore acceptance on main
-    needs: [restore]
-    if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && (needs.restore.result == 'success' || needs.restore.result == 'failure') }}
-    runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
+  # The merge queue only builds, so a test that two changes break together first fails here.
+  main-report:
+    name: Report main
+    needs: [changes, test, multiplatform-tests, e2e-tests, lint, scripts, android-release, workflow-lint]
+    if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 5
     permissions:
       contents: read
       issues: write
     steps:
-      - name: Check out the report script
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out the report action
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: scripts/ci
-
-      - name: Open, update or close the restore issue
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          RESULT: ${{ needs.restore.result }}
-          SHA: ${{ github.sha }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: python3 -B scripts/ci/restore-main-alert.py
+          sparse-checkout: .github/actions
+      - name: Open, update or close the issue
+        uses: ./.github/actions/report-to-issue
+        with:
+          title: CI fails on main
+          result: ${{ contains(needs.*.result, 'failure') && 'failure' || 'success' }}
 
   # The one check branch rules require (logdate-web docs/ci.md, "Hands-off merging"). It fails
   # unless every job it needs succeeded, so a skipped check never counts as a pass, and adding a job
@@ -610,7 +563,6 @@ jobs:
         lint,
         scripts,
         android-release,
-        restore,
         workflow-lint,
       ]
     runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
@@ -624,19 +576,19 @@ jobs:
         env:
           RESULTS: ${{ toJSON(needs) }}
           CODE: ${{ needs.changes.outputs.code }}
-          HEAVY: ${{ needs.changes.outputs.heavy }}
-          RESTORE: ${{ needs.changes.outputs.restore }}
+          TESTS: ${{ needs.changes.outputs.tests }}
+          RELEASE: ${{ needs.changes.outputs.release }}
         run: |
-          # A job may be skipped only when the changes job decided its tier doesn't apply: the gate
-          # for a docs-only pull request, the release build on a pull request, restore acceptance
-          # when nothing it covers changed.
-          failed="$(jq -r --arg code "$CODE" --arg heavy "$HEAVY" --arg restore "$RESTORE" 'to_entries[]
+          # A job may be skipped only when the changes job decided this run doesn't need it: every check
+          # for a docs-only pull request, the e2e tests in the merge queue, and the release build
+          # unless this is main or the change can break it.
+          failed="$(jq -r --arg code "$CODE" --arg tests "$TESTS" --arg release "$RELEASE" 'to_entries[]
             | select(.value.result != "success")
             | select(.value.result != "skipped"
                 or .key == "changes"
-                or (.key == "android-release" and $heavy == "true")
-                or (.key == "restore" and $restore == "true")
-                or (.key != "android-release" and .key != "restore" and $code != "false"))
+                or (.key == "android-release" and $release != "false")
+                or (.key == "e2e-tests" and $tests != "false")
+                or (.key != "android-release" and .key != "e2e-tests" and $code != "false"))
             | .key' <<<"$RESULTS")"
           if [[ -n "$failed" ]]; then
             echo "::error::These jobs did not succeed: $(tr '\n' ' ' <<<"$failed")"

@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-"""Decide which CI tiers a run needs (logdate-web docs/ci.md, "Tiered checks").
+"""Decide which CI checks a run needs.
 
-The pull request gate always runs unless a pull request changes nothing but Markdown and docs/.
-The heavy tier (the shrunk release build and native restore acceptance) runs once per change, in the
-merge queue, and again on main so every main commit has a full result, except that restore acceptance
-skips the queue while RESTORE_GATES_QUEUE is False. CI never runs restore
-acceptance on a pull request: the restore workflow runs it itself for a ready (not draft) pull request
-that edits the acceptance harness, so its author can iterate without holding up the gate.
+A pull request runs every check unless it changes nothing but Markdown and docs/. The merge queue only
+builds the change, tests included, on top of what merged since the pull request ran. Main runs every
+check again, with the shrunk release build. A pull request that changes what only a release build can
+break runs that build too.
 
-Writes code, heavy, restore and harness (each "true" or "false") to $GITHUB_OUTPUT. harness says
-whether the change edits the restore acceptance harness.
+Writes code, tests, release and harness (each "true" or "false") to $GITHUB_OUTPUT. harness says
+whether the change edits the restore acceptance harness, for the restore workflow.
 """
 
 import json
@@ -107,29 +105,14 @@ RESTORE_HARNESS = [
     "integration/server-client-e2e/src/test/kotlin/app/logdate/integration/e2e/harness/**",
 ]
 
-# Product and build code whose behavior restore acceptance verifies. A change here runs the
-# acceptance lanes in the merge queue and on main.
-RESTORE_PRODUCT = [
-    "app/android-main/src/main/**",
-    "app/compose-main/src/androidMain/**",
-    "app/compose-main/src/commonMain/**",
-    "client/**",
-    "build-logic/src/**/GenerateAndroidShortcuts*",
-    "build-logic/src/main/kotlin/app/logdate/LogDateReleasePlugin.kt",
-    "scripts/ci/start-test-services.py",
-    "scripts/ci/screenshot-build-cache.gradle.kts",
-    "scripts/tests/ci/test-acceptance-parallelism.py",
-    "server/**",
-    "shared/model/**",
-    "integration/server-client-e2e/build.gradle.kts",
-    "build.gradle.kts",
+# What can break a shrunk release while debug builds and unit tests still pass.
+RELEASE_ONLY = [
+    "**/proguard-rules.pro",
+    "client/sync/proguard-rules/**",
+    "app/*/build.gradle.kts",
+    "build-logic/src/main/**",
+    "gradle/libs.versions.toml",
 ]
-
-# Restore acceptance is out of the merge queue (2026-12-11), per "A flaky slow lane leaves the queue,
-# not CI". It failed 8 of its last 9 runs on main (2026-12-08 to 2026-12-11), in a different scenario
-# almost every time, so it would have failed every queue entry whatever the entry changed. It still
-# runs on every main push. Set this back to True once restore acceptance passes 10 main runs in a row.
-RESTORE_GATES_QUEUE = False
 
 DOCS_ONLY = re.compile(r"\.md$|^docs/")
 # The compare API lists at most 300 files; a longer list may be missing a path that matters.
@@ -157,7 +140,7 @@ def glob_regex(pattern):
 
 
 HARNESS = [glob_regex(p) for p in RESTORE_HARNESS]
-PRODUCT = [glob_regex(p) for p in RESTORE_PRODUCT]
+RELEASE = [glob_regex(p) for p in RELEASE_ONLY]
 
 
 def matches(files, patterns):
@@ -165,15 +148,16 @@ def matches(files, patterns):
 
 
 def decide(event, files):
-    """Return the tiers for a run. files is the changed paths, or None when they aren't known."""
-    code = True
-    if event == "pull_request" and files and all(DOCS_ONLY.search(f) for f in files):
-        code = False
-    heavy = event != "pull_request"
+    """Return what a run needs. files is the changed paths, or None when they aren't known."""
+    code = not (event == "pull_request" and files and all(DOCS_ONLY.search(f) for f in files))
+    release = event == "push" or (event == "pull_request" and (files is None or matches(files, RELEASE)))
     harness = files is None or matches(files, HARNESS)
-    in_queue = event != "merge_group" or RESTORE_GATES_QUEUE
-    restore = heavy and in_queue and (files is None or matches(files, HARNESS + PRODUCT))
-    return {"code": code, "heavy": heavy, "restore": code and restore, "harness": code and harness}
+    return {
+        "code": code,
+        "tests": code and event != "merge_group",
+        "release": code and release,
+        "harness": code and harness,
+    }
 
 
 def gh_json(path):
@@ -210,7 +194,7 @@ def main():
     env = os.environ
     files = changed_files(env)
     tiers = decide(env.get("EVENT", ""), files)
-    shown = "unknown, so every tier runs" if files is None else f"{len(files)} changed files"
+    shown = "unknown" if files is None else f"{len(files)} changed files"
     print(f"{env.get('EVENT')}: {shown}")
     lines = []
     for name, value in tiers.items():

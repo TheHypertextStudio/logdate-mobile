@@ -1,13 +1,42 @@
 name: Native Android restore acceptance
 run-name: Native Android restore acceptance for ${{ github.sha }}
 
-# CI calls this workflow (logdate-web docs/ci.md, "Tiered checks") in the merge queue and on main when
-# code it covers changed. A pull request that edits the harness runs it here instead, once the pull
-# request is ready for review: a draft is still changing, and each run holds hosted emulators for up
-# to 75 minutes. scripts/ci/ci-changes.py holds the path lists. Dispatch it by hand to run it on any
-# branch.
+# Runs on main when a change touches storage, sync, backup, restore or key code, and once a day whatever
+# changed. No merge waits for it: it takes over an hour and fails on main more often than not, so a
+# failure keeps an issue open instead. A pull request that edits the harness runs it once it is ready
+# for review: a draft is still changing, and each run holds hosted emulators for up to 75 minutes.
+# scripts/ci/ci-changes.py holds the harness list. Dispatch it by hand to run it on any branch.
 on:
-  workflow_call:
+  schedule:
+    - cron: '17 8 * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'app/android-main/src/main/AndroidManifest.xml'
+      - 'app/android-main/src/main/res/xml/*_rules.xml'
+      - 'app/compose-main/src/androidMain/**/restore/**'
+      - 'client/data/src/*Main/**/restore/**'
+      - 'client/database/schemas/**'
+      - 'client/database/src/*Main/**'
+      - 'client/device/src/*Main/**/crypto/**'
+      - 'client/device/src/*Main/**/identity/**'
+      - 'client/device/src/*Main/**/restore/**'
+      - 'client/domain/src/*Main/**/export/**'
+      - 'client/domain/src/*Main/**/restore/**'
+      - 'client/feature/core/src/*Main/**/backup/**'
+      - 'client/feature/core/src/*Main/**/export/**'
+      - 'client/feature/core/src/*Main/**/restore/**'
+      - 'client/sync/src/*Main/**'
+      - 'server/src/main/**/accountkeys/**'
+      - 'server/src/main/**/devices/**'
+      - 'server/src/main/**/enrollment/**'
+      - 'server/src/main/**/space/**'
+      - 'server/src/main/**/sync/**'
+      - 'server/src/main/**/transfer/**'
+      - '.github/workflows/native-restore-acceptance.yml'
+      - 'scripts/tests/native-backup/**'
+      - 'tests/e2e/**'
+      - 'tools/native-restore-driver/**'
   workflow_dispatch:
   pull_request:
     branches: [main]
@@ -27,17 +56,16 @@ on:
 # Superseded PR runs use disposable hosted emulators and can release their runners.
 # A pull request run is grouped by its number, not its ref: an event that arrives after the pull
 # request merged reports main as its ref, and would otherwise join main's group and cancel main's run.
-# A merge queue or main run is grouped by its CI run alone, so CI's own concurrency decides what
-# runs and a pending run here can never be dropped while CI waits on it.
+# Main runs one at a time and never cancels the run in progress. A newer push replaces a waiting run.
 concurrency:
-  group: native-restore-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.event_name == 'workflow_dispatch' && github.ref || github.run_id }}
+  group: native-restore-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
-  # Pull requests only: CI already decided to call this workflow for the merge queue and main.
+  # Pull requests only: the paths above already decided that main needs this run.
   changes:
     name: Detect code changes
     if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
@@ -104,6 +132,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6.4.0
+        with:
+          cache-read-only: true
 
       - name: Fit Gradle to the runner
         uses: ./.github/actions/fit-gradle-to-runner
@@ -165,6 +195,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6.4.0
+        with:
+          cache-read-only: true
 
       - name: Fit Gradle to the runner
         uses: ./.github/actions/fit-gradle-to-runner
@@ -487,6 +519,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6.4.0
+        with:
+          cache-read-only: true
 
       - name: Fit Gradle to the runner
         uses: ./.github/actions/fit-gradle-to-runner
@@ -653,11 +687,7 @@ jobs:
 
   native-transfer-api-36-1:
     name: Verify Android 16 QPR2 restore callback on emulators
-    # Quarantined from the merge queue (2026-12-05): it failed 13 of its last 22 finished runs, mostly
-    # on emulator install and backup-transport setup rather than app behavior, and would stall every
-    # merge. It still runs on main and on ready harness pull requests. Return it to the queue once it passes
-    # 10 main runs in a row.
-    if: ${{ !cancelled() && needs.native-apks.result == 'success' && github.event_name != 'merge_group' }}
+    if: ${{ !cancelled() && needs.native-apks.result == 'success' }}
     # Studio platform gap (logdate-web docs/ci.md): x86_64 Android emulators need KVM and sudo.
     runs-on: ubuntu-latest
     needs: native-apks
@@ -687,6 +717,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6.4.0
+        with:
+          cache-read-only: true
 
       - name: Fit Gradle to the runner
         uses: ./.github/actions/fit-gradle-to-runner
@@ -770,3 +802,24 @@ jobs:
             ${{ runner.temp }}/native-restore-api36-1/**
           if-no-files-found: warn
           retention-days: 14
+
+  report:
+    name: Report restore acceptance on main
+    needs: [managed-startup, native-transfer, native-transfer-api-36-1]
+    if: ${{ always() && github.ref == 'refs/heads/main' && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check out the report action
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions
+      - name: Open, update or close the restore issue
+        uses: ./.github/actions/report-to-issue
+        with:
+          title: Restore acceptance fails on main
+          result: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'skipped')) && 'failure' || 'success' }}
