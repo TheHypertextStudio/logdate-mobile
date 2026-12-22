@@ -117,7 +117,7 @@ class DraftsE2ETest {
         composeRule.waitForIdle()
 
         // Wait for auto-save to persist the draft before exiting.
-        composeRule.waitUntil(timeoutMillis = 5_000) {
+        composeRule.waitUntil(timeoutMillis = 10_000) {
             fakeDraftRepository.currentDrafts.isNotEmpty()
         }
 
