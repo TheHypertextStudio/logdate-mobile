@@ -30,6 +30,7 @@ val libraryFeatureModule: Module =
                 indexedMediaRepository = get(),
                 resolveLocationToPlaceUseCase = get(),
                 remoteDisplayManager = get(),
+                transcriptionRepository = get(),
             )
         }
     }

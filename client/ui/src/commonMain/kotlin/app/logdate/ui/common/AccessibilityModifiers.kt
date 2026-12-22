@@ -62,11 +62,12 @@ fun Modifier.clickableButton(
 /**
  * [clickableButton] with a second action on long press.
  *
- * @param onLongClickLabel What a long press does. Screen readers offer it by this name, so it is required.
+ * @param onLongClickLabel What a long press does. Screen readers offer it by this name, so leave it null only
+ *   while a long press changes nothing, such as holding an item that is already picked.
  * @param onLongClick The second action, or null when this item has none right now.
  */
 fun Modifier.clickableButton(
-    onLongClickLabel: String,
+    onLongClickLabel: String?,
     onLongClick: (() -> Unit)?,
     enabled: Boolean = true,
     onClickLabel: String? = null,
