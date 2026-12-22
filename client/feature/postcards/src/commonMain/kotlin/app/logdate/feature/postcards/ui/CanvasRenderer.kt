@@ -3,7 +3,6 @@ package app.logdate.feature.postcards.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -39,6 +38,7 @@ import app.logdate.feature.postcards.model.ElementTransform
 import app.logdate.feature.postcards.model.InkTool
 import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.feature.postcards.model.ShapeKind
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -137,7 +137,7 @@ private fun ElementWrapper(
     Box(
         modifier =
             Modifier
-                .then(if (isTappable) Modifier.clickable(onClick = onTap) else Modifier)
+                .then(if (isTappable) Modifier.clickableButton(onClick = onTap) else Modifier)
                 .canvasElementSemantics(element, isSelected, actions),
     ) {
         content()
