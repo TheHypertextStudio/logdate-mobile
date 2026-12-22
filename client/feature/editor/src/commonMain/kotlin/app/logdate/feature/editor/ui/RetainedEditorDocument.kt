@@ -2,6 +2,7 @@
 
 package app.logdate.feature.editor.ui
 
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -33,6 +34,7 @@ import app.logdate.feature.editor.ui.layout.EditorBlockMinHeight
 import app.logdate.feature.editor.ui.layout.EntryPageRailMaxWidth
 import app.logdate.feature.editor.ui.layout.LocalEntryContentBottom
 import app.logdate.feature.editor.ui.layout.LocalEntryContentInsets
+import app.logdate.feature.editor.ui.layout.entryPageColumnsMotion
 import app.logdate.feature.editor.ui.state.BlocksUiState
 import app.logdate.ui.foldable.FoldableSplitLayout
 import kotlinx.coroutines.launch
@@ -76,6 +78,8 @@ internal fun RetainedEditorDocument(
     val readingWidth =
         book?.let { minOf(viewport.width - right, with(density) { it.leftPane.right.roundToPx() }) - readingLeft - gutter } ?: railWidth
     val readingBottom = if (book != null) gutter + safe.getBottom(density) else 0
+    // Notes can load after the page opens. The entry glides aside to make room; a resized window places it at once.
+    val placedWritingLeft = key(viewport) { animateIntAsState(writingLeft, entryPageColumnsMotion(), label = "entry column") }
     val scope = rememberCoroutineScope()
     val focusedId = continuity.focusedId
     val maximumProgress = continuity.progress.values.maxOrNull() ?: 0f
@@ -238,6 +242,7 @@ internal fun RetainedEditorDocument(
                 val documentHeight = maxOf(next + dockPlaceable.height, contentTop + read.height + readingBottom)
                 // Counter-placement keeps focus fixed without resetting or clamping the overview bookmark.
                 val height = if (moving) maxOf(documentHeight, state.scroll.value + viewport.height) else documentHeight
+                val entryLeft = if (lookahead) writingLeft else placedWritingLeft.value
                 layout(constraints.maxWidth, height) {
                     val documentTop = state.viewportTop - state.scroll.value + if (state.pull > 0f) state.pull else state.pull * 0.35f
                     val passiveAlpha =
@@ -259,12 +264,12 @@ internal fun RetainedEditorDocument(
                                 clip = false
                             }
                         }
-                        now.placeWithLayer(writingLeft, nowTop) {
+                        now.placeWithLayer(entryLeft, nowTop) {
                             alpha = passiveAlpha
                             clearEntryDock(documentTop + nowTop, state.dockTop, gutter.toFloat())
                         }
                         val dockY = if (lookahead) next else blocksTop + presence.y(DockKey, next - blocksTop, maximumProgress == 0f)
-                        dockPlaceable.placeWithLayer(writingLeft, dockY) { alpha = passiveAlpha }
+                        dockPlaceable.placeWithLayer(entryLeft, dockY) { alpha = passiveAlpha }
                     }
                     blocks.forEachIndexed { index, child ->
                         val block = ui.blocks[index]
@@ -283,11 +288,11 @@ internal fun RetainedEditorDocument(
                             val measure = continuity.host.measure(block.id)
                             val x =
                                 if (lookahead) {
-                                    interpolate(writingLeft + gutter, 0, progress)
+                                    interpolate(entryLeft + gutter, 0, progress)
                                 } else {
                                     measure.x
                                         .approach(
-                                            (writingLeft + gutter).toFloat(),
+                                            (entryLeft + gutter).toFloat(),
                                             0f,
                                             progress,
                                         ).roundToInt()

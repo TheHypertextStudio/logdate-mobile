@@ -22,12 +22,14 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.History
@@ -63,6 +65,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -78,7 +81,6 @@ import app.logdate.feature.editor.ui.LocalSharedTransitionScope
 import app.logdate.feature.editor.ui.RetainedEditorDocument
 import app.logdate.feature.editor.ui.blocks.MemoryBlockContent
 import app.logdate.feature.editor.ui.blocks.MemoryBlockSurface
-import app.logdate.feature.editor.ui.content.EarlierEntryContext
 import app.logdate.feature.editor.ui.content.blockType
 import app.logdate.feature.editor.ui.editor.BlockType
 import app.logdate.feature.editor.ui.editor.HandwritingBlockUiState
@@ -86,14 +88,13 @@ import app.logdate.feature.editor.ui.editor.TextBlockUiState
 import app.logdate.feature.editor.ui.editor.delegate.PendingAudioResolver
 import app.logdate.feature.editor.ui.editorBlockFocusElement
 import app.logdate.feature.editor.ui.layout.EditorBlockCornerRadius
+import app.logdate.feature.editor.ui.layout.EntryPageContentTop
 import app.logdate.feature.editor.ui.layout.EntryPageRailMaxWidth
 import app.logdate.feature.editor.ui.layout.LocalEntryChromeHeight
 import app.logdate.feature.editor.ui.layout.LocalEntryContentInsets
-import app.logdate.feature.editor.ui.layout.clipEntryContentToSafeWindow
+import app.logdate.feature.editor.ui.layout.entryPageColumns
 import app.logdate.feature.editor.ui.state.BlocksUiState
 import app.logdate.feature.editor.ui.text.TextBlockContent
-import app.logdate.ui.foldable.FoldableSplitLayout
-import app.logdate.ui.foldable.calculateFoldableSplitLayout
 import app.logdate.ui.foldable.relativeTo
 import app.logdate.ui.foldable.rememberFoldableLayoutInfo
 import app.logdate.ui.foldable.rememberWindowOrigin
@@ -107,7 +108,6 @@ import app.logdate.ui.theme.Spacing
 import kotlinx.coroutines.launch
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.entry_page_browse_earlier_today
-import logdate.client.feature.editor.generated.resources.entry_page_earlier_today
 import logdate.client.feature.editor.generated.resources.entry_page_now
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -155,7 +155,7 @@ internal fun EntryPageOverview(
 ) {
     val continuity = LocalEditorBlockContinuity.current
     val safeInsets = LocalEntryContentInsets.current.asPaddingValues()
-    val contentTop = 88.dp + safeInsets.calculateTopPadding()
+    val contentTop = EntryPageContentTop + safeInsets.calculateTopPadding()
     val scroll = state.scroll
     val earlierExpanded = state.earlierExpanded
     val browsing = rememberEarlierDayTransition(state)
@@ -299,28 +299,13 @@ internal fun EntryPageOverview(
             continuity?.let { it.focusedId != null || it.progress.values.any { progress -> progress > 0f } } == true,
         )
         state.viewportWidth = viewportWidthPx
-        val book =
-            calculateFoldableSplitLayout(maxWidth, maxHeight, fold.relativeTo(origin), minPaneWidth = 280.dp)
-                as? FoldableSplitLayout.Vertical
+        val book = entryPageColumns(maxWidth, maxHeight, fold.relativeTo(origin), hasEarlierNotes = notes.isNotEmpty())
         val reading: @Composable () -> Unit = {
             // Earlier notes land above a draft the page may scroll to, so their height is final on the first frame.
             Presence(visible = notes.isNotEmpty(), axis = PresenceAxis.Fade) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp).clipEntryContentToSafeWindow(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            stringResource(Res.string.entry_page_earlier_today),
-                            Modifier.weight(1f),
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                        FilledTonalIconButton(onClick = { state.earlierExpanded = true }) {
-                            Icon(Icons.Outlined.History, stringResource(Res.string.entry_page_browse_earlier_today))
-                        }
-                    }
-                    Box(Modifier.padding(horizontal = Spacing.lg)) {
-                        EarlierEntryContext(notes, showHeading = false)
+                EarlierTodayColumn(notes, headingGap = if (book != null) EntryPageHeadingGap else 8.dp) {
+                    FilledTonalIconButton(onClick = { state.earlierExpanded = true }) {
+                        Icon(Icons.Outlined.History, stringResource(Res.string.entry_page_browse_earlier_today))
                     }
                 }
             }
@@ -329,7 +314,7 @@ internal fun EntryPageOverview(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     stringResource(Res.string.entry_page_now),
-                    headingBounds,
+                    headingBounds.semantics { heading() },
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -373,7 +358,10 @@ internal fun EntryPageOverview(
                 heading = {
                     Text(
                         stringResource(Res.string.entry_page_now),
-                        headingBounds,
+                        Modifier
+                            .then(if (book != null) Modifier.heightIn(min = EntryPageHeadingMinHeight).wrapContentHeight() else Modifier)
+                            .then(headingBounds)
+                            .semantics { heading() },
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

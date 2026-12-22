@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import app.logdate.client.repository.journals.JournalNote
 import app.logdate.feature.editor.ui.audio.AudioBlockEditor
 import app.logdate.feature.editor.ui.blocks.EntryContextPreview
 import app.logdate.feature.editor.ui.blocks.MemoryBlockContent
@@ -35,6 +36,7 @@ import app.logdate.feature.editor.ui.editor.HandwritingBlockUiState
 import app.logdate.feature.editor.ui.editor.ImageBlockUiState
 import app.logdate.feature.editor.ui.editor.TextBlockUiState
 import app.logdate.feature.editor.ui.editor.delegate.PendingAudioResolver
+import app.logdate.feature.editor.ui.handwriting.EarlierTodayPane
 import app.logdate.feature.editor.ui.image.ImageBlockPreview
 import app.logdate.feature.editor.ui.layout.EditorBlockMinHeight
 import app.logdate.feature.editor.ui.layout.FocusedBlockChromePolicy
@@ -76,6 +78,7 @@ internal class RetainedBlockMeasure {
 /** One permanent document owns each surface and input. Focus changes their geometry, never their parent. */
 internal class RetainedEditorBlocks(
     private val ui: State<BlocksUiState>,
+    private val earlierNotes: State<List<JournalNote>>,
     private val resolver: State<(Uuid, PendingAudioResolver) -> Unit>,
 ) {
     private val measurements = mutableMapOf<Uuid, RetainedBlockMeasure>()
@@ -128,7 +131,7 @@ internal class RetainedEditorBlocks(
                     // Fixed for a block's type, so the same input stays composed; the swap only keys it.
                     ContentSwap(targetState = block is TextBlockUiState || block.id in state.blockPresentations) { framed ->
                         if (framed) {
-                            RetainedFramedInput(block, expanded, placement, state, resolver.value)
+                            RetainedFramedInput(block, expanded, placement, state, earlierNotes.value, resolver.value)
                         } else {
                             RetainedBlockInput(block, placement, state, resolver.value)
                         }
@@ -139,13 +142,14 @@ internal class RetainedEditorBlocks(
     }
 }
 
-/** Words and custom presentations sit in the focused layout, beside a photo or the entry's context on a book fold. */
+/** Words and custom presentations sit in the focused layout, beside a photo, earlier today, or the rest of the entry. */
 @Composable
 private fun RetainedFramedInput(
     block: EntryBlockUiState,
     expanded: Boolean,
     placement: BlockPlacement,
     state: BlocksUiState,
+    earlierNotes: List<JournalNote>,
     onAudioResolverReady: (Uuid, PendingAudioResolver) -> Unit,
 ) {
     val photo =
@@ -156,12 +160,15 @@ private fun RetainedFramedInput(
         } else {
             null
         }
+    val showEarlier = photo == null && block is TextBlockUiState && earlierNotes.isNotEmpty()
     val showContext = rememberFoldableLayoutInfo().hinge?.isSeparating == true
     val preview: (@Composable () -> Unit)? =
         when {
             !expanded -> null
 
             photo != null -> ({ ImageBlockPreview(photo, modifier = Modifier.fillMaxSize()) })
+
+            showEarlier -> ({ EarlierTodayPane(earlierNotes) })
 
             showContext -> (
                 {
@@ -177,6 +184,7 @@ private fun RetainedFramedInput(
     FocusedBlockLayout(
         preview = preview,
         textEditor = true,
+        pageColumns = showEarlier,
         contentPadding = 0.dp,
         expanded = expanded,
         editor = { RetainedBlockInput(block, placement, state, onAudioResolverReady) },
@@ -186,11 +194,13 @@ private fun RetainedFramedInput(
 @Composable
 internal fun rememberRetainedEditorBlocks(
     uiState: BlocksUiState,
+    earlierNotes: List<JournalNote> = emptyList(),
     onAudioResolverReady: (Uuid, PendingAudioResolver) -> Unit,
 ): RetainedEditorBlocks {
     val ui = rememberUpdatedState(uiState)
+    val earlier = rememberUpdatedState(earlierNotes)
     val resolver = rememberUpdatedState(onAudioResolverReady)
-    return remember { RetainedEditorBlocks(ui, resolver) }
+    return remember { RetainedEditorBlocks(ui, earlier, resolver) }
 }
 
 @Composable

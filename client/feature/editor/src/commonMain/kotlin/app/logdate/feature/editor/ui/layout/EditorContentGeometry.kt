@@ -9,3 +9,6 @@ internal val EditorSurfaceInset = 8.dp
 internal val EditorBlockMinHeight = 120.dp
 
 internal val EntryPageRailMaxWidth = 640.dp
+
+/** Where the page starts below the safe area, clear of its header. */
+internal val EntryPageContentTop = 88.dp
