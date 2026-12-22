@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import app.logdate.client.media.MediaManager
 import app.logdate.client.repository.user.UserStateRepository
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.theme.LogDateTheme
 import kotlinx.coroutines.flow.first
@@ -143,7 +144,11 @@ private fun NewEntrySetup(
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Scaffold(
             modifier = Modifier.widthIn(max = 600.dp).fillMaxHeight().fillMaxWidth(),
-            topBar = { TopAppBar(title = { Text(stringResource(R.string.widget_config_new_entry_title)) }) },
+            topBar = {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.widget_config_new_entry_title), modifier = Modifier.headingText()) },
+                )
+            },
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp)) {
                 WidgetSetupRecoveryBanner(recoveryState, onManageStorage)
@@ -156,7 +161,7 @@ private fun NewEntrySetup(
                 Text(
                     stringResource(R.string.widget_config_shape),
                     style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(start = 4.dp),
+                    modifier = Modifier.headingText().padding(start = 4.dp),
                 )
                 Spacer(Modifier.height(16.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

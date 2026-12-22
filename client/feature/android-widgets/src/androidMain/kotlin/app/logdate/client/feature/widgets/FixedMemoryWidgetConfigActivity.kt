@@ -65,6 +65,7 @@ import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.client.repository.transcription.TranscriptionRepository
 import app.logdate.client.repository.user.UserStateRepository
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -165,7 +166,11 @@ private fun FixedMemorySetup(
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Scaffold(
             modifier = Modifier.widthIn(max = 600.dp).fillMaxHeight().fillMaxWidth(),
-            topBar = { TopAppBar(title = { Text(stringResource(R.string.widget_config_fixed_memory_title)) }) },
+            topBar = {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.widget_config_fixed_memory_title), modifier = Modifier.headingText()) },
+                )
+            },
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp)) {
                 WidgetSetupRecoveryBanner(recoveryState, onManageStorage)
