@@ -70,6 +70,8 @@ import kotlin.uuid.Uuid
  *   that much later, and an item picked from under it scrolls clear.
  * @param onPhotoSizeChange Asks for another [photoSize]. The caller keeps the choice.
  * @param openItem The item open beside the grid. It is outlined, and scrolls into view when it changes.
+ * @param itemToShow An item, or an entry that holds one, to scroll to as soon as it is in the grid.
+ * @param onItemShown Called once [itemToShow] is in view.
  */
 @Composable
 fun MediaThumbnailGrid(
@@ -81,6 +83,8 @@ fun MediaThumbnailGrid(
     photoSize: LibraryPhotoSize = LibraryPhotoSize.Medium,
     onPhotoSizeChange: (LibraryPhotoSize) -> Unit = {},
     openItem: Uuid? = null,
+    itemToShow: Uuid? = null,
+    onItemShown: (Uuid) -> Unit = {},
 ) {
     val place = remember { PhotoGridPlace() }
     val changeSize = { step: PhotoSizeStep, at: Offset? ->
@@ -115,6 +119,8 @@ fun MediaThumbnailGrid(
                     modifier = Modifier.fillMaxSize(),
                     bottomClearance = bottomClearance,
                     openItem = openItem,
+                    itemToShow = itemToShow.takeIf { shownSize == photoSize },
+                    onItemShown = onItemShown,
                     monthActions =
                         monthActions(
                             onBigger = { changeSize(PhotoSizeStep.Bigger, null) }.takeIf { photoSize.bigger != photoSize },
@@ -164,8 +170,11 @@ private fun MediaThumbnailGridPane(
     bottomClearance: Dp = 0.dp,
     monthActions: List<CustomAccessibilityAction> = emptyList(),
     openItem: Uuid? = null,
+    itemToShow: Uuid? = null,
+    onItemShown: (Uuid) -> Unit = {},
 ) {
     KeepInView(openItem, groups, tiles, rowWidth, gridState)
+    ShowOnce(itemToShow, groups, tiles, gridState, onItemShown)
     val windowInfo = LocalWindowInfo.current
     val clearance = rememberGridClearance(bottomClearance, gridState, multiSelectState)
     val pickLabel = stringResource(Res.string.library_pick)
@@ -223,8 +232,8 @@ private fun MediaThumbnailGridPane(
 }
 
 /**
- * Scrolls to [openItem] when it changes or the grid changes width, unless all of it is on screen
- * already. Photos arriving in the Library never move the grid.
+ * Scrolls to [openItem] when it changes or the grid changes width. Photos arriving in the Library
+ * never move the grid, except the ones the person just added, which [ShowOnce] scrolls to.
  */
 @Composable
 private fun KeepInView(
@@ -237,17 +246,48 @@ private fun KeepInView(
     val latestGroups by rememberUpdatedState(groups)
     val latestTiles by rememberUpdatedState(tiles)
     LaunchedEffect(openItem, rowWidth) {
-        val height = latestTiles[openItem]?.height ?: return@LaunchedEffect
-        val keys = latestGroups.flatMap { group -> listOf(null) + group.items.map { it.uid } }
-        // The grid has not been measured with these tiles yet when it has only just changed width.
-        withFrameNanos {}
-        val layout = gridState.layoutInfo
-        val shown = layout.visibleItemsInfo.firstOrNull { it.key == openItem }
-        val top = shown?.offset?.y
-        if (top != null && top >= layout.viewportStartOffset && top + height <= layout.viewportEndOffset) return@LaunchedEffect
-        val centered = (height - (layout.viewportEndOffset - layout.viewportStartOffset)) / 2
-        gridState.animateScrollToItem(keys.indexOf(openItem), centered)
+        if (openItem != null) gridState.scrollIntoView(openItem, latestGroups, latestTiles)
     }
+}
+
+/** Scrolls to the photo with the id [itemToShow], or whose entry has it, once it is in the grid. */
+@Composable
+private fun ShowOnce(
+    itemToShow: Uuid?,
+    groups: List<LibraryGridGroup>,
+    tiles: Map<Uuid, PhotoTileSize>,
+    gridState: LazyGridState,
+    onItemShown: (Uuid) -> Unit,
+) {
+    val item =
+        remember(itemToShow, groups) {
+            itemToShow?.let { id -> groups.firstNotNullOfOrNull { group -> group.items.find { it.uid == id || id in it.noteIds } }?.uid }
+        }
+    val latestGroups by rememberUpdatedState(groups)
+    val latestTiles by rememberUpdatedState(tiles)
+    LaunchedEffect(itemToShow, item) {
+        if (itemToShow == null || item == null) return@LaunchedEffect
+        gridState.scrollIntoView(item, latestGroups, latestTiles)
+        onItemShown(itemToShow)
+    }
+}
+
+/** Scrolls until [item] is in the middle, unless all of it is on screen already. */
+private suspend fun LazyGridState.scrollIntoView(
+    item: Uuid,
+    groups: List<LibraryGridGroup>,
+    tiles: Map<Uuid, PhotoTileSize>,
+) {
+    val height = tiles[item]?.height ?: return
+    // The grid has not been measured with these tiles yet when it has only just changed.
+    withFrameNanos {}
+    val layout = layoutInfo
+    val shown = layout.visibleItemsInfo.firstOrNull { it.key == item }
+    val top = shown?.offset?.y
+    if (top != null && top >= layout.viewportStartOffset && top + height <= layout.viewportEndOffset) return
+    val centered = (height - (layout.viewportEndOffset - layout.viewportStartOffset)) / 2
+    val keys = groups.flatMap { group -> listOf(null) + group.items.map { it.uid } }
+    animateScrollToItem(keys.indexOf(item), centered)
 }
 
 /** Draws a tile at [tile]'s size at the start of its slot, which also holds the gap after it. */

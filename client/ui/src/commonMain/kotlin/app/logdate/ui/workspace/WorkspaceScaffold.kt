@@ -41,6 +41,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuOpen
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -67,6 +68,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
@@ -78,6 +80,7 @@ import app.logdate.ui.common.headingText
 import app.logdate.ui.creation.rememberEntryCreationSource
 import app.logdate.ui.foldable.rememberFoldableLayoutInfo
 import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.PlatformIcons
@@ -112,6 +115,13 @@ data class WorkspaceDestination(
     val unselectedIcon: ImageVector = icon,
 )
 
+/** What one destination adds to the header, such as adding photos to the Library. */
+data class WorkspaceDestinationAction(
+    val label: String,
+    val icon: Painter,
+    val onClick: () -> Unit,
+)
+
 /** A journal the expanded rail links to; [id] is handed back to [WorkspaceRailJournals.onOpen]. */
 data class WorkspaceRailJournal(
     val id: String,
@@ -140,6 +150,10 @@ data class WorkspaceRailJournals(
  *
  * A destination gets this by scrolling with a standard scrolling container, such as `LazyColumn` or
  * `Modifier.verticalScroll`. It adds no bar of its own and no padding for this one.
+ *
+ * @param destinationAction What the selected destination adds to the header. On phones it takes the
+ *   place of the create button, so the header holds one main action. Rails keep theirs beside it.
+ * @param createDrop Lets files and text dropped on the create button start something new.
  */
 @Composable
 fun WorkspaceScaffold(
@@ -157,6 +171,8 @@ fun WorkspaceScaffold(
     bottomEdge: WorkspaceBottomEdge? = null,
     journals: WorkspaceRailJournals? = null,
     createOnPull: Boolean = false,
+    destinationAction: WorkspaceDestinationAction? = null,
+    createDrop: WorkspaceCreateDrop? = null,
     content: @Composable () -> Unit,
 ) {
     val selected = destinations.firstOrNull { it.key == selectedKey } ?: destinations.firstOrNull() ?: return
@@ -167,7 +183,7 @@ fun WorkspaceScaffold(
         val navigation = workspaceNavigationMode(maxWidth, maxHeight, posture)
         val rail = !navigation.isBar
         val largeText = LocalDensity.current.fontScale >= 1.5f
-        val headerCreate = !rail
+        val headerCreate = !rail && destinationAction == null
         val canvas = MaterialTheme.colorScheme.workspaceContainer(WorkspaceSurface.Canvas)
         val edge = bottomEdge ?: rememberWorkspaceBottomEdge(selected.key)
         // On phones the app bar and navigation bar step aside while the content scrolls into
@@ -193,15 +209,33 @@ fun WorkspaceScaffold(
                     enter = fadeIn(navigationMotion(reduceMotion)) + expandHorizontally(navigationMotion(reduceMotion)),
                     exit = fadeOut(navigationMotion(reduceMotion)) + shrinkHorizontally(navigationMotion(reduceMotion)),
                 ) {
-                    WorkspaceCreateAction(it, createLabel, createEntryTransition, entryCreateSource, active = headerCreate)
+                    WorkspaceCreateAction(
+                        it,
+                        createLabel,
+                        createEntryTransition,
+                        entryCreateSource,
+                        active = headerCreate,
+                        drop = createDrop,
+                    )
                 }
+            }
+            Presence(value = destinationAction, axis = PresenceAxis.Horizontal) { action ->
+                FilledTonalIconButton(onClick = action.onClick) { Icon(action.icon, action.label) }
             }
             actions()
         }
         val railCreate: (@Composable (Boolean) -> Unit)? =
             onCreate?.let { create ->
                 { extended ->
-                    WorkspaceCreateAction(create, createLabel, createEntryTransition, entryCreateSource, extended = extended, active = rail)
+                    WorkspaceCreateAction(
+                        create,
+                        createLabel,
+                        createEntryTransition,
+                        entryCreateSource,
+                        extended = extended,
+                        active = rail,
+                        drop = createDrop,
+                    )
                 }
             }
         Scaffold(
