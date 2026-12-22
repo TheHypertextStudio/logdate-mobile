@@ -129,7 +129,16 @@ data class WorkspaceRailJournals(
     }
 }
 
-/** The only Home owner of navigation, system insets, destination header and creation placement. */
+/**
+ * The only Home owner of navigation, system insets, destination header and creation placement.
+ *
+ * On phones, the app bar and bottom navigation hide while [content] scrolls on and return when it
+ * scrolls back, as [WorkspaceChromeScroll] describes. The bottom navigation gives up its height as it
+ * leaves, so [content] grows into the room gradually. Rails stay in place.
+ *
+ * A destination gets this by scrolling with a standard scrolling container, such as `LazyColumn` or
+ * `Modifier.verticalScroll`. It adds no bar of its own and no padding for this one.
+ */
 @Composable
 fun WorkspaceScaffold(
     destinations: List<WorkspaceDestination>,

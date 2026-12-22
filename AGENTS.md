@@ -282,7 +282,9 @@ and release it on disposal; do not introduce a second panel field. Default searc
 Keep search and account actions on one app-bar row, including compact screens and large text.
 On phones, where navigation is the short bar, the shell hides the app bar and navigation bar while
 the destination's content scrolls into itself and shows them again on any scroll back, at the top,
-or on a new destination (`WorkspaceChromeScroll`). Rails and wide layouts keep their chrome in place.
+or on a new destination (`WorkspaceChromeScroll`). Rails and wide layouts keep their chrome in place,
+and so does a phone with a screen reader on. `WorkspaceChromeScroll` covers Home's two bars only. Bars on
+other screens decide for themselves when to show.
 Use `WorkspaceSectionSwitch` as a compact selector in the supporting panel header. Use the shared
 `WorkspaceSupportingSheet` header/actions slots; never put day/place modes in a separate row above
 the map or stretch them into full-width tabs. The Home destination label is Places; preserve its

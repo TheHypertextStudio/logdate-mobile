@@ -13,10 +13,18 @@ import app.logdate.ui.platform.rememberScreenReaderActive
 import kotlin.math.sign
 
 /**
- * Whether a phone's app bar and navigation bar step aside so the content has the whole screen.
- * They hide once the content has scrolled further into itself by [threshold] pixels and come back
- * as soon as it scrolls back the same distance, or when the content can scroll no further back.
- * Content that settles the other way after a drag, as a snapping list does, leaves them as they are.
+ * Whether a phone's app bar and bottom navigation step aside so the content has the whole screen.
+ *
+ * - They hide once the content has scrolled further into itself by [threshold] pixels.
+ * - They return once it scrolls back by the same distance, or when it can scroll no further back.
+ * - Reaching the end of the content does not bring them back.
+ * - Content that settles the other way after a drag, as a snapping list does, leaves them as they are.
+ *
+ * This covers Home's two bars only. Bars on other screens decide for themselves when to show.
+ *
+ * [WorkspaceScaffold] owns the one instance and attaches [connection] around its content.
+ *
+ * @param threshold How far, in pixels, the content scrolls one way before the bars hide or return.
  */
 class WorkspaceChromeScroll(
     private val threshold: Float = DEFAULT_THRESHOLD_PX,
@@ -26,11 +34,13 @@ class WorkspaceChromeScroll(
 
     private var away by mutableStateOf(false)
 
+    /** Whether the bars are off screen, or on their way off. */
     val hidden: Boolean get() = enabled && away
 
     private var travel = 0f
     private var dragDirection = 0f
 
+    /** Watches the scrolling content inside it. It never takes any of the scroll for itself. */
     val connection =
         object : NestedScrollConnection {
             override fun onPostScroll(
@@ -68,6 +78,7 @@ class WorkspaceChromeScroll(
         }
     }
 
+    /** Brings the bars back at once, wherever the content is. */
     fun show() {
         away = false
         travel = 0f
@@ -79,8 +90,13 @@ class WorkspaceChromeScroll(
 }
 
 /**
- * A fresh chrome state per destination, so switching destinations always shows the chrome. It hides
- * only where [allowed], and never while a screen reader is on.
+ * Remembers the [WorkspaceChromeScroll] for one destination.
+ *
+ * The bars never hide while a screen reader is on, because a control that has left the screen can't
+ * be found by touch.
+ *
+ * @param key The destination on screen. A new one starts with the bars showing.
+ * @param allowed Whether the bars may hide at all. Off for rails, which take no height from content.
  */
 @Composable
 fun rememberWorkspaceChromeScroll(
