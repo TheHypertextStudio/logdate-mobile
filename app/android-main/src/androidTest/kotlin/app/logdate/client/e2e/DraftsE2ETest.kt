@@ -294,7 +294,7 @@ class DraftsE2ETest {
         composeRule.onNodeWithTag("entry_open_drafts").assertIsNotEnabled()
     }
 
-    /** Opens the entry's options, which the entry shows only while no piece of it is open. */
+    /** Opens the entry's options, shown on the entry page and while an open piece of writing is still untouched. */
     private fun openEntryOptions() {
         composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.onAllNodesWithContentDescription(RETURN_TO_ENTRY).fetchSemanticsNodes().isNotEmpty() ||

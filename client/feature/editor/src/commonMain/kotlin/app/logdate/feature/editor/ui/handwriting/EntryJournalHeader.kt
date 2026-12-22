@@ -14,10 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.PictureInPictureAlt
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -27,10 +24,6 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
@@ -46,7 +39,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.layout.LocalEntryChromeHeight
 import app.logdate.shared.model.Journal
-import app.logdate.ui.common.DropdownMenu
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.StaticBranch
@@ -55,10 +47,7 @@ import app.logdate.ui.theme.Spacing
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.close
 import logdate.client.feature.editor.generated.resources.entry_page_choose_journal
-import logdate.client.feature.editor.generated.resources.entry_page_drafts_count
 import logdate.client.feature.editor.generated.resources.entry_page_entry
-import logdate.client.feature.editor.generated.resources.entry_page_float
-import logdate.client.feature.editor.generated.resources.entry_page_options
 import logdate.client.feature.editor.generated.resources.entry_page_save
 import logdate.client.feature.editor.generated.resources.save_entry
 import logdate.client.feature.editor.generated.resources.saving
@@ -80,7 +69,6 @@ internal fun EntryJournalHeader(
     modifier: Modifier = Modifier,
     onFloat: (() -> Unit)? = null,
 ) {
-    var optionsOpen by remember { mutableStateOf(false) }
     val largeText = LocalDensity.current.fontScale >= 1.5f
     val entryTitle = stringResource(Res.string.entry_page_entry)
     val saveDescription = stringResource(Res.string.save_entry)
@@ -169,34 +157,7 @@ internal fun EntryJournalHeader(
                     }
                     @StaticBranch(StaticBranchReason.OptionalSlot)
                     if (onShowDrafts != null) {
-                        Box {
-                            FilledTonalIconButton(onClick = { optionsOpen = true }, modifier = Modifier.size(40.dp)) {
-                                Icon(Icons.Outlined.MoreVert, stringResource(Res.string.entry_page_options))
-                            }
-                            DropdownMenu(optionsOpen, { optionsOpen = false }) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(Res.string.entry_page_drafts_count, draftCount)) },
-                                    enabled = draftCount > 0,
-                                    modifier = Modifier.testTag("entry_open_drafts"),
-                                    onClick = {
-                                        optionsOpen = false
-                                        onShowDrafts()
-                                    },
-                                )
-                                @StaticBranch(StaticBranchReason.OptionalSlot)
-                                if (onFloat != null) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(Res.string.entry_page_float)) },
-                                        leadingIcon = { Icon(Icons.Outlined.PictureInPictureAlt, null) },
-                                        modifier = Modifier.testTag("entry_float"),
-                                        onClick = {
-                                            optionsOpen = false
-                                            onFloat()
-                                        },
-                                    )
-                                }
-                            }
-                        }
+                        EntryOptionsMenu(draftCount, onShowDrafts, onFloat)
                     }
                 }
             },

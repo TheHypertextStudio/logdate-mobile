@@ -47,5 +47,6 @@ internal fun EntryEditorTopBar(
         draftCount = state.availableDrafts.size,
         autoSaveStatus = autoSaveStatus,
         entryBlocks = state.blocks,
+        untouched = state.leavesUntouchedOnBack(),
     )
 }
