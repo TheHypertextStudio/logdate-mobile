@@ -49,6 +49,7 @@ kotlin {
             implementation(projects.client.feature.search)
             implementation(projects.client.feature.postcards)
             implementation(projects.client.feature.print)
+            implementation(projects.client.feature.stickers)
             implementation(projects.client.feature.events)
             implementation(projects.client.data)
             implementation(projects.client.database)

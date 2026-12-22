@@ -285,4 +285,5 @@
     <string name="media_edit_description">Edit description</string>
     <string name="media_description_field">Description</string>
     <string name="media_description_help">Read aloud to people who can't see it. It doesn't show on the page.</string>
+    <string name="make_sticker">Make a sticker</string>
 </resources>

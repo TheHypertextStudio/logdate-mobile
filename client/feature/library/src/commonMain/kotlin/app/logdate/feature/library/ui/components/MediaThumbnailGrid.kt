@@ -50,6 +50,7 @@ import logdate.client.feature.library.generated.resources.library_bigger_photos
 import logdate.client.feature.library.generated.resources.library_pick
 import logdate.client.feature.library.generated.resources.library_smaller_photos
 import logdate.client.feature.library.generated.resources.library_unpick
+import logdate.client.feature.library.generated.resources.make_sticker
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
@@ -88,6 +89,7 @@ fun MediaThumbnailGrid(
     itemToShow: Uuid? = null,
     onItemShown: (Uuid) -> Unit = {},
     shrinksWhenFast: Boolean = true,
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     val place = remember { PhotoGridPlace() }
     val changeSize = { step: PhotoSizeStep, at: Offset? ->
@@ -132,6 +134,7 @@ fun MediaThumbnailGrid(
                         openItem = openItem,
                         itemToShow = itemToShow.takeIf { shownSize == photoSize },
                         onItemShown = onItemShown,
+                        onMakeSticker = onMakeSticker,
                         titleActions =
                             titleActions(
                                 onBigger = { changeSize(PhotoSizeStep.Bigger, null) }.takeIf { photoSize.bigger != photoSize },
@@ -184,6 +187,7 @@ private fun MediaThumbnailGridPane(
     openItem: Uuid? = null,
     itemToShow: Uuid? = null,
     onItemShown: (Uuid) -> Unit = {},
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     KeepInView(openItem, groups, tiles, rowWidth, gridState)
     ShowOnce(itemToShow, groups, tiles, gridState, onItemShown)
@@ -196,6 +200,7 @@ private fun MediaThumbnailGridPane(
             val uris = groups.flatMap { it.items }.filter { it.uri.isNotEmpty() }.associate { it.uid.toString() to it.uri }
             multiSelectState.selectedIds.mapNotNull(uris::get)
         }
+    val makeStickerLabel = stringResource(Res.string.make_sticker)
     LazyVerticalGrid(
         // One column for each pixel, so a tile can span exactly as wide as its photo.
         columns = GridCells.Fixed(rowWidth.coerceAtLeast(1)),
@@ -232,7 +237,7 @@ private fun MediaThumbnailGridPane(
                     contextMenuItems =
                         listOf(ContextMenuItem(if (isPicked) unpickLabel else pickLabel) { multiSelectState.toggle(id) })
                             .takeIf { item.canBePicked }
-                            .orEmpty(),
+                            .orEmpty() + stickerMenuItems(item, makeStickerLabel, onMakeSticker),
                     isSelected = isPicked,
                     modifier = Modifier.tileSize(tile),
                     isPicking = multiSelectState.hasSelection,

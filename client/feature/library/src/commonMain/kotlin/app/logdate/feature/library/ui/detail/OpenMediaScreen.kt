@@ -22,6 +22,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ScreenShare
 import androidx.compose.material.icons.automirrored.filled.StopScreenShare
+import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material3.Icon
@@ -74,6 +75,7 @@ import logdate.client.feature.library.generated.resources.cd_share_memory
 import logdate.client.feature.library.generated.resources.cd_show_details
 import logdate.client.feature.library.generated.resources.cd_stop_presenting
 import logdate.client.feature.library.generated.resources.cd_view_full_screen
+import logdate.client.feature.library.generated.resources.make_sticker
 import org.jetbrains.compose.resources.stringResource
 import kotlin.uuid.Uuid
 
@@ -262,6 +264,14 @@ private fun TopControls(
         Presence(value = actions.onPrint, axis = PresenceAxis.Horizontal) {
             MediaButton(rememberVectorPainter(Icons.Outlined.Print), stringResource(Res.string.cd_print_postcard), it)
         }
+        Presence(value = actions.onMakeSticker, axis = PresenceAxis.Horizontal) {
+            MediaButton(
+                rememberVectorPainter(Icons.Filled.ContentCut),
+                stringResource(Res.string.make_sticker),
+                it,
+                Modifier.testTag(OpenMediaTags.MAKE_STICKER),
+            )
+        }
         Presence(value = onShowDetails, axis = PresenceAxis.Horizontal) {
             MediaButton(PlatformIcons.info(), stringResource(Res.string.cd_show_details), it)
         }
@@ -335,6 +345,7 @@ private fun Modifier.mediaKeys(
 internal object OpenMediaTags {
     const val PAGER = "open_media_pager"
     const val SHARE = "media_detail_share_action"
+    const val MAKE_STICKER = "media_detail_make_sticker"
     const val WORDS = "open_media_words"
     const val DETAILS = "open_media_details"
 }

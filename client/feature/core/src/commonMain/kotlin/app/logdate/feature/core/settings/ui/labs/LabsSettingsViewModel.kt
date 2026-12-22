@@ -72,7 +72,8 @@ class LabsSettingsViewModel(
  * iPhone and a desktop has none, so a switch for it elsewhere would do nothing either. People is
  * offered on Android only for now: importing contacts works only there, and a desktop would show
  * import controls that do nothing. Postcards and carousels, and printing, are offered on Android only,
- * because they are being released there first.
+ * because they are being released there first. Stickers are offered where photos can become stickers,
+ * which a desktop cannot do.
  */
 fun labsFlags(
     platform: PlatformKind,
@@ -87,6 +88,8 @@ private fun FeatureFlag.existsOn(platform: PlatformKind): Boolean =
         FeatureFlag.CANVAS_EDITOR,
         FeatureFlag.PRINTING,
         -> platform == PlatformKind.Android
+
+        FeatureFlag.STICKERS -> platform != PlatformKind.Desktop
 
         else -> true
     }
