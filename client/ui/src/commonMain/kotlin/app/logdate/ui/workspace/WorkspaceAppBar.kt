@@ -143,7 +143,8 @@ fun WorkspaceSearchBar(
                         stringResource(Res.string.workspace_search_hint),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
+                        // Three words, so the largest text can give each its own line instead of cutting one short.
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

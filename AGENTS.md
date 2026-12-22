@@ -17,6 +17,9 @@ the story to writing entries or treat sharing as incidental. Ground each feature
 what a person wants to preserve, revisit, understand, or share. Keep platform and release
 availability claims accurate; the product purpose does not establish that a feature has shipped.
 
+App text never says "a log", "your log" or "search your log": there is no such thing in LogDate. Say
+"memories", "timeline", "journal" or "entries". `scripts/check_app_wording.py` fails CI on it.
+
 Continuously explore creative ways to record memories. Capture should be opinionated, fun, and
 playful, with meaningful results people can preserve and revisit over a long time. Design the
 recording experience and its lasting result together; avoid a collection of disconnected novelty

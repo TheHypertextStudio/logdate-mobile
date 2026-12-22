@@ -227,10 +227,10 @@
 
     <!-- Overview screen -->
     <string name="onboarding_overview_title">Here&apos;s how this works</string>
-    <string name="onboarding_overview_card_log_title">Add things to your Log</string>
+    <string name="onboarding_overview_card_log_title">Add to your timeline</string>
     <string
     name="onboarding_overview_card_log_description"
-  >Your Log is your personal timeline. Write things and add photos or even voice memos. Everything is private to you by default.</string>
+  >Write, add photos or record a voice memo. Everything is private to you by default.</string>
     <string name="onboarding_overview_card_journals_title">Make journals for your memories</string>
     <string
     name="onboarding_overview_card_journals_description"

@@ -110,13 +110,13 @@ class NativeProbesSafety:
         self,
     ):
         hierarchy = (
-            b'<hierarchy><node text="Search your log"/><node text="Timeline"/>'
+            b'<hierarchy><node text="Search your memories"/><node text="Timeline"/>'
             b'<node text="Text retained through native backup"/></hierarchy>'
         )
         self.assertTrue(HARNESS.timeline_is_open(hierarchy))
         self.assertFalse(
             HARNESS.timeline_is_open(
-                b'<hierarchy><node text="Search your log"/><node text="Timeline"/></hierarchy>'
+                b'<hierarchy><node text="Search your memories"/><node text="Timeline"/></hierarchy>'
             )
         )
 
@@ -130,9 +130,9 @@ class NativeProbesSafety:
             self.assertEqual(0o600, stat.S_IMODE(path.stat().st_mode))
 
     def test_timeline_wait_keeps_polling_until_restored_content_is_visible(self):
-        loading = b'<hierarchy><node text="Search your log"/><node text="Timeline"/><node text="Loading"/></hierarchy>'
+        loading = b'<hierarchy><node text="Search your memories"/><node text="Timeline"/><node text="Loading"/></hierarchy>'
         timeline = (
-            b'<hierarchy><node text="Search your log"/><node text="Timeline"/>'
+            b'<hierarchy><node text="Search your memories"/><node text="Timeline"/>'
             b'<node text="Text retained through native backup"/></hierarchy>'
         )
         with (

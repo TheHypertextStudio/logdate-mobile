@@ -102,7 +102,7 @@ class UiFlowRecordingTest {
     @Test(timeout = 120_000)
     fun flowSearch() =
         record("search") {
-            await(By.text("Search your log"), "the workspace search bar").click()
+            await(By.text("Search your memories"), "the workspace search bar").click()
             await(By.focused(true), "the focused search field")
             for (letter in "park") {
                 device.executeShellCommand("input text $letter")

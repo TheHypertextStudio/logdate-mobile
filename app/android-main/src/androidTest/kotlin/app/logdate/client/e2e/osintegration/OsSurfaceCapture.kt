@@ -555,7 +555,7 @@ object OsSurfaceCapture {
      */
     fun returnHome() {
         repeat(RETURN_HOME_STEPS) {
-            if (device.hasObject(By.text("Search your log"))) return
+            if (device.hasObject(By.text("Search your memories"))) return
             if (device.currentPackageName != packageName) {
                 openMainActivity()
                 return@repeat
@@ -564,7 +564,7 @@ object OsSurfaceCapture {
             device.waitForIdle()
             Thread.sleep(1_000L)
         }
-        waitForText("Search your log")
+        waitForText("Search your memories")
     }
 
     /** Opens LogDate's main screen. */
