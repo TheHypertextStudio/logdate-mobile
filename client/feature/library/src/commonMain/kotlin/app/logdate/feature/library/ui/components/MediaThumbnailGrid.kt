@@ -55,10 +55,10 @@ import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
 
 /**
- * Every photo, video and recording by month, each in its own shape, in rows that fill the width.
+ * Everything in the Library by month or place, each in its own shape, in rows that fill the width.
  *
  * Pinching makes photos bigger or smaller. Ctrl or Cmd does the same with the scroll wheel and with
- * plus and minus, and each month's name offers it to screen readers. What is under the fingers or
+ * plus and minus, and each title offers it to screen readers. What is under the fingers or
  * the pointer stays there.
  *
  * Holding an item picks it. Once something is picked, a tap picks or unpicks instead of opening.
@@ -70,6 +70,9 @@ import kotlin.uuid.Uuid
  *   that much later, and an item picked from under it scrolls clear.
  * @param onPhotoSizeChange Asks for another [photoSize]. The caller keeps the choice.
  * @param openItem The item open beside the grid. It is outlined, and scrolls into view when it changes.
+ * @param itemToShow An item, or an entry that holds one, to scroll to as soon as it is in the grid.
+ * @param onItemShown Called once [itemToShow] is in view.
+ * @param shrinksWhenFast Whether photos shrink to months and years while someone scrolls fast.
  */
 @Composable
 fun MediaThumbnailGrid(
@@ -81,6 +84,9 @@ fun MediaThumbnailGrid(
     photoSize: LibraryPhotoSize = LibraryPhotoSize.Medium,
     onPhotoSizeChange: (LibraryPhotoSize) -> Unit = {},
     openItem: Uuid? = null,
+    itemToShow: Uuid? = null,
+    onItemShown: (Uuid) -> Unit = {},
+    shrinksWhenFast: Boolean = true,
 ) {
     val place = remember { PhotoGridPlace() }
     val changeSize = { step: PhotoSizeStep, at: Offset? ->
@@ -105,28 +111,39 @@ fun MediaThumbnailGrid(
             // Only the size on its way in takes part in opening a photo, or each photo would be there twice.
             val sharedTransition = LocalSharedTransitionScope.current.takeIf { shownSize == photoSize }
             CompositionLocalProvider(LocalSharedTransitionScope provides sharedTransition) {
-                MediaThumbnailGridPane(
+                val gridState = place.rememberGridState(tiles, isShown = shownSize == photoSize)
+                FastScrollZoom(
                     groups = groups,
-                    tiles = tiles,
-                    rowWidth = rowWidth,
-                    gridState = place.rememberGridState(tiles, isShown = shownSize == photoSize),
-                    onItemClick = onItemClick,
-                    multiSelectState = multiSelectState,
-                    modifier = Modifier.fillMaxSize(),
-                    bottomClearance = bottomClearance,
-                    openItem = openItem,
-                    monthActions =
-                        monthActions(
-                            onBigger = { changeSize(PhotoSizeStep.Bigger, null) }.takeIf { photoSize.bigger != photoSize },
-                            onSmaller = { changeSize(PhotoSizeStep.Smaller, null) }.takeIf { photoSize.smaller != photoSize },
-                        ),
-                )
+                    photoHeight = shownSize.rowHeight(panelWidth, panelHeight),
+                    gridState = gridState,
+                    tileHeight = { tiles[it]?.height ?: 0 },
+                    enabled = shrinksWhenFast,
+                ) {
+                    MediaThumbnailGridPane(
+                        groups = groups,
+                        tiles = tiles,
+                        rowWidth = rowWidth,
+                        gridState = gridState,
+                        onItemClick = onItemClick,
+                        multiSelectState = multiSelectState,
+                        modifier = Modifier.fillMaxSize(),
+                        bottomClearance = bottomClearance,
+                        openItem = openItem,
+                        itemToShow = itemToShow.takeIf { shownSize == photoSize },
+                        onItemShown = onItemShown,
+                        titleActions =
+                            titleActions(
+                                onBigger = { changeSize(PhotoSizeStep.Bigger, null) }.takeIf { photoSize.bigger != photoSize },
+                                onSmaller = { changeSize(PhotoSizeStep.Smaller, null) }.takeIf { photoSize.smaller != photoSize },
+                            ),
+                    )
+                }
             }
         }
     }
 }
 
-/** The size of every item's tile, by item id. Each month starts a new row. */
+/** The size of every item's tile, by item id. Each group starts a new row. */
 private fun List<LibraryGridGroup>.tileSizes(
     rowWidth: Int,
     rowHeight: Int,
@@ -140,7 +157,7 @@ private fun List<LibraryGridGroup>.tileSizes(
     }
 
 @Composable
-private fun monthActions(
+private fun titleActions(
     onBigger: (() -> Unit)?,
     onSmaller: (() -> Unit)?,
 ): List<CustomAccessibilityAction> {
@@ -162,17 +179,20 @@ private fun MediaThumbnailGridPane(
     multiSelectState: MultiSelectState,
     modifier: Modifier = Modifier,
     bottomClearance: Dp = 0.dp,
-    monthActions: List<CustomAccessibilityAction> = emptyList(),
+    titleActions: List<CustomAccessibilityAction> = emptyList(),
     openItem: Uuid? = null,
+    itemToShow: Uuid? = null,
+    onItemShown: (Uuid) -> Unit = {},
 ) {
     KeepInView(openItem, groups, tiles, rowWidth, gridState)
+    ShowOnce(itemToShow, groups, tiles, gridState, onItemShown)
     val windowInfo = LocalWindowInfo.current
     val clearance = rememberGridClearance(bottomClearance, gridState, multiSelectState)
     val pickLabel = stringResource(Res.string.library_pick)
     val unpickLabel = stringResource(Res.string.library_unpick)
     val pickedUris =
         remember(groups, multiSelectState.selectedIds) {
-            val uris = groups.flatMap { it.items }.associate { it.uid.toString() to it.uri }
+            val uris = groups.flatMap { it.items }.filter { it.uri.isNotEmpty() }.associate { it.uid.toString() to it.uri }
             multiSelectState.selectedIds.mapNotNull(uris::get)
         }
     LazyVerticalGrid(
@@ -185,10 +205,10 @@ private fun MediaThumbnailGridPane(
     ) {
         groups.forEach { group ->
             item(
-                key = "header-${group.month}",
+                key = "header-${group.title}",
                 span = { GridItemSpan(maxLineSpan) },
             ) {
-                DateGroupHeader(month = group.month, actions = monthActions)
+                LibraryGroupHeader(title = group.title, actions = titleActions)
             }
             items(
                 items = group.items,
@@ -223,8 +243,8 @@ private fun MediaThumbnailGridPane(
 }
 
 /**
- * Scrolls to [openItem] when it changes or the grid changes width, unless all of it is on screen
- * already. Photos arriving in the Library never move the grid.
+ * Scrolls to [openItem] when it changes or the grid changes width. Photos arriving in the Library
+ * never move the grid, except the ones the person just added, which [ShowOnce] scrolls to.
  */
 @Composable
 private fun KeepInView(
@@ -237,17 +257,48 @@ private fun KeepInView(
     val latestGroups by rememberUpdatedState(groups)
     val latestTiles by rememberUpdatedState(tiles)
     LaunchedEffect(openItem, rowWidth) {
-        val height = latestTiles[openItem]?.height ?: return@LaunchedEffect
-        val keys = latestGroups.flatMap { group -> listOf(null) + group.items.map { it.uid } }
-        // The grid has not been measured with these tiles yet when it has only just changed width.
-        withFrameNanos {}
-        val layout = gridState.layoutInfo
-        val shown = layout.visibleItemsInfo.firstOrNull { it.key == openItem }
-        val top = shown?.offset?.y
-        if (top != null && top >= layout.viewportStartOffset && top + height <= layout.viewportEndOffset) return@LaunchedEffect
-        val centered = (height - (layout.viewportEndOffset - layout.viewportStartOffset)) / 2
-        gridState.animateScrollToItem(keys.indexOf(openItem), centered)
+        if (openItem != null) gridState.scrollIntoView(openItem, latestGroups, latestTiles)
     }
+}
+
+/** Scrolls to the photo with the id [itemToShow], or whose entry has it, once it is in the grid. */
+@Composable
+private fun ShowOnce(
+    itemToShow: Uuid?,
+    groups: List<LibraryGridGroup>,
+    tiles: Map<Uuid, PhotoTileSize>,
+    gridState: LazyGridState,
+    onItemShown: (Uuid) -> Unit,
+) {
+    val item =
+        remember(itemToShow, groups) {
+            itemToShow?.let { id -> groups.firstNotNullOfOrNull { group -> group.items.find { it.uid == id || id in it.noteIds } }?.uid }
+        }
+    val latestGroups by rememberUpdatedState(groups)
+    val latestTiles by rememberUpdatedState(tiles)
+    LaunchedEffect(itemToShow, item) {
+        if (itemToShow == null || item == null) return@LaunchedEffect
+        gridState.scrollIntoView(item, latestGroups, latestTiles)
+        onItemShown(itemToShow)
+    }
+}
+
+/** Scrolls until [item] is in the middle, unless all of it is on screen already. */
+private suspend fun LazyGridState.scrollIntoView(
+    item: Uuid,
+    groups: List<LibraryGridGroup>,
+    tiles: Map<Uuid, PhotoTileSize>,
+) {
+    val height = tiles[item]?.height ?: return
+    // The grid has not been measured with these tiles yet when it has only just changed.
+    withFrameNanos {}
+    val layout = layoutInfo
+    val shown = layout.visibleItemsInfo.firstOrNull { it.key == item }
+    val top = shown?.offset?.y
+    if (top != null && top >= layout.viewportStartOffset && top + height <= layout.viewportEndOffset) return
+    val centered = (height - (layout.viewportEndOffset - layout.viewportStartOffset)) / 2
+    val keys = groups.flatMap { group -> listOf(null) + group.items.map { it.uid } }
+    animateScrollToItem(keys.indexOf(item), centered)
 }
 
 /** Draws a tile at [tile]'s size at the start of its slot, which also holds the gap after it. */

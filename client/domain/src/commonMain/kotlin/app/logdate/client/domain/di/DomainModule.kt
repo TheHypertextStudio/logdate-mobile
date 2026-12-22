@@ -39,6 +39,7 @@ import app.logdate.client.domain.journals.MergeJournalsUseCase
 import app.logdate.client.domain.journals.SuggestJournalsUseCase
 import app.logdate.client.domain.journals.UpdateJournalUseCase
 import app.logdate.client.domain.location.ObserveLocationStopsUseCase
+import app.logdate.client.domain.media.AddMediaUseCase
 import app.logdate.client.domain.media.IndexMediaForPeriodUseCase
 import app.logdate.client.domain.media.SaveDeviceMediaUseCase
 import app.logdate.client.domain.moments.EnrichMarkLocationUseCase
@@ -57,6 +58,7 @@ import app.logdate.client.domain.notes.drafts.FetchMostRecentDraftUseCase
 import app.logdate.client.domain.notes.drafts.GetAllDraftsUseCase
 import app.logdate.client.domain.notes.drafts.UpdateEntryDraftUseCase
 import app.logdate.client.domain.onboarding.ProcessPersonalIntroductionUseCase
+import app.logdate.client.domain.places.NamePlacesUseCase
 import app.logdate.client.domain.places.ObserveCapturePlaceUseCase
 import app.logdate.client.domain.places.PlaceResolutionCache
 import app.logdate.client.domain.places.ResolveLocationToPlaceUseCase
@@ -255,6 +257,17 @@ val domainModule: Module =
             )
         }
 
+        factory {
+            val importer = get<ManagedMediaImporter>()
+            AddMediaUseCase(
+                notesRepository = get(),
+                indexedMediaRepository = get(),
+                detailsReader = get(),
+                copyIntoLogDate = importer::import,
+                discardCopy = importer::discard,
+            )
+        }
+
         // Create the GenerateBasicRewindUseCase with all its dependencies
         factory { GenerateBasicRewindUseCase(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
 
@@ -338,6 +351,7 @@ val domainModule: Module =
             val placeResolutionCache: PlaceResolutionCache = get()
             ObserveCapturePlaceUseCase(get(), placeResolutionCache::resolve, get())
         }
+        single { NamePlacesUseCase(userPlacesRepository = get(), geocoder = get(), store = getOrNull()) }
 
         // Profile
         factory { UpdateProfileUseCase(get()) }

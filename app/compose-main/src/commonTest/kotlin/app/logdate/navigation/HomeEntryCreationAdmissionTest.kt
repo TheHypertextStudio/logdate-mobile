@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.NavKey
 import app.logdate.feature.core.main.HomeRoute
 import app.logdate.feature.core.settings.navigation.SettingsRoute
 import app.logdate.feature.editor.navigation.EntryEditorRoute
+import app.logdate.feature.library.navigation.MediaDetailRoute
 import app.logdate.ui.creation.EntryCreationLauncher
 import app.logdate.ui.creation.EntryCreationShape
 import kotlin.test.Test
@@ -54,6 +55,17 @@ class HomeEntryCreationAdmissionTest {
         val before = stack.toList()
         assertFalse(stack.tryLaunchHomeEditor("stale-home-action"))
         assertEquals(before, stack)
+    }
+
+    @Test
+    fun homeCreatesAnEntryWhileALibraryPhotoIsOpenBesideTheGrid() {
+        val photo = MediaDetailRoute("a", fromLibrary = true)
+        val beside = mutableListOf<NavKey>(HomeRoute, photo)
+        assertTrue(beside.tryLaunchHomeEditor("rail"))
+        assertEquals("rail", (beside.last() as EntryEditorRoute).creationTransitionId)
+
+        val fullScreen = mutableListOf<NavKey>(HomeRoute, photo, photo)
+        assertFalse(fullScreen.tryLaunchHomeEditor("stale-home-action"))
     }
 
     @Test

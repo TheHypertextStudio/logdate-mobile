@@ -6,8 +6,10 @@ import app.logdate.client.location.places.PlaceSuggestion
 import app.logdate.client.location.places.ReverseGeocodingProvider
 import app.logdate.client.media.display.UnavailableRemoteDisplayManager
 import app.logdate.client.repository.journals.JournalNote
+import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.client.repository.journals.NoteCoordinates
 import app.logdate.client.repository.journals.NoteLocation
+import app.logdate.client.repository.journals.NotePlace
 import app.logdate.client.repository.media.ExifMetadata
 import app.logdate.client.repository.media.IndexedMedia
 import app.logdate.client.repository.media.IndexedMediaRepository
@@ -20,8 +22,13 @@ import app.logdate.feature.library.fakes.FakeIndexedMediaRepository
 import app.logdate.feature.library.fakes.FakeJournalContentRepository
 import app.logdate.feature.library.fakes.FakeJournalNotesRepository
 import app.logdate.feature.library.fakes.FakeTranscriptionRepository
+import app.logdate.feature.library.fakes.fakeLibraryContents
+import app.logdate.feature.library.ui.arrange.LibraryContents
+import app.logdate.feature.library.ui.arrange.LibraryKind
+import app.logdate.feature.library.ui.arrange.LibraryOrder
 import app.logdate.feature.library.ui.detail.MediaDetailUiState
 import app.logdate.feature.library.ui.detail.MediaDetailViewModel
+import app.logdate.shared.model.HandwritingDocument
 import app.logdate.shared.model.Journal
 import app.logdate.shared.model.Location
 import app.logdate.shared.model.Place
@@ -43,6 +50,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -905,6 +913,42 @@ class MediaDetailViewModelTest {
         }
 
     @Test
+    fun `the next item is the one beside it in the grid`() =
+        runTest(testDispatcher) {
+            val time = Instant.fromEpochMilliseconds(1710000000000)
+
+            fun photo(
+                hour: Int,
+                place: String,
+            ) = JournalNote.Image(
+                creationTimestamp = time + hour.hours,
+                lastUpdated = time,
+                mediaRef = "$place-$hour",
+                location = NoteLocation(place = NotePlace(Uuid.random(), place)),
+            )
+            val photos = listOf(photo(0, "Beach"), photo(1, "Home"), photo(2, "Beach"))
+            val page = JournalNote.Handwriting(creationTimestamp = time, lastUpdated = time, document = HandwritingDocument())
+            val notes = FakeJournalNotesRepository(photos + page)
+            val grid = fakeLibraryContents(notes)
+            grid.arrangement.arrangeBy(LibraryOrder.Place)
+            grid.arrangement.show(LibraryKind.Photo)
+            val viewModel = openedAt(photos[2].uid, notes, grid)
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf(photos[2], photos[0], photos[1]).map { it.uid },
+                viewModel.viewerState.value.mediaItems
+                    .map { it.uid },
+            )
+
+            // The grid no longer has this one, so it is found among everything.
+            viewModel.show(page.uid)
+            advanceUntilIdle()
+            assertEquals(page.uid, assertIs<MediaDetailUiState.HandwritingContent>(viewModel.uiState.value).mediaId)
+            assertEquals(4, viewModel.viewerState.value.totalItems)
+        }
+
+    @Test
     fun `share hands over the open file`() =
         runTest(testDispatcher) {
             val viewModel = openedAt(twoImages().first)
@@ -928,18 +972,22 @@ class MediaDetailViewModelTest {
             assertFalse(viewModel.shareFailed.value)
         }
 
-    private fun openedAt(id: Uuid) =
-        MediaDetailViewModel(
-            id,
-            FakeJournalNotesRepository(emptyList()),
-            contentRepository,
-            indexedMediaRepository,
-            resolveLocationUseCase,
-            remoteDisplayManager,
-            FakeTranscriptionRepository(),
-            sharing,
-            workContext = testDispatcher,
-        )
+    private fun openedAt(
+        id: Uuid,
+        notes: JournalNotesRepository = FakeJournalNotesRepository(),
+        grid: LibraryContents? = null,
+    ) = MediaDetailViewModel(
+        id,
+        notes,
+        contentRepository,
+        indexedMediaRepository,
+        resolveLocationUseCase,
+        remoteDisplayManager,
+        FakeTranscriptionRepository(),
+        sharing,
+        workContext = testDispatcher,
+        gridContents = grid,
+    )
 
     private val sharing =
         object : SharingLauncher by NoOpSharingLauncher {

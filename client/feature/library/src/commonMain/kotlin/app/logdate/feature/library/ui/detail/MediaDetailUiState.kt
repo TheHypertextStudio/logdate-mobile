@@ -45,6 +45,15 @@ sealed interface MediaDetailUiState {
         val locationDisplayName: String? = null,
         val journals: List<JournalReference> = emptyList(),
     ) : MediaDetailUiState
+
+    /** A handwritten page, which has no file. Its ink is read by the entry's id. */
+    data class HandwritingContent(
+        val mediaId: Uuid,
+        val createdAt: Instant,
+        val location: NoteLocation?,
+        val locationDisplayName: String? = null,
+        val journals: List<JournalReference> = emptyList(),
+    ) : MediaDetailUiState
 }
 
 /**
@@ -83,6 +92,7 @@ data class PresenterState(
  */
 data class MediaViewerItem(
     val uid: Uuid,
+    /** The file it is kept in. Empty for handwriting, which has none. */
     val uri: String,
     val isVideo: Boolean,
     val isAudio: Boolean = false,
@@ -93,6 +103,8 @@ data class MediaViewerItem(
     val capturedAt: Instant? = null,
     /** Width over height as it is shown, or null when that is not known. */
     val shape: Float? = null,
+    /** True for a handwritten page, which is drawn from its ink. */
+    val isHandwriting: Boolean = false,
 )
 
 /**

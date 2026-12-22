@@ -48,6 +48,8 @@ import app.logdate.feature.editor.ui.common.MediaFrameDefaults
 import app.logdate.feature.editor.ui.common.mediaCaptionShade
 import app.logdate.feature.editor.ui.video.CaptionedPlayer
 import app.logdate.feature.editor.ui.video.VideoPlayerContent
+import app.logdate.feature.library.ui.arrange.HANDWRITTEN_PAGE_SHAPE
+import app.logdate.feature.library.ui.arrange.HandwrittenPage
 import app.logdate.shared.model.PhotoPresentation
 import app.logdate.ui.common.IconTooltip
 import app.logdate.ui.common.formatting.dateAndClockTime
@@ -70,6 +72,7 @@ import logdate.client.feature.library.generated.resources.cd_library_video_badge
 import logdate.client.feature.library.generated.resources.cd_zoom_in
 import logdate.client.feature.library.generated.resources.cd_zoom_out
 import logdate.client.feature.library.generated.resources.library_audio_recording
+import logdate.client.feature.library.generated.resources.library_metadata_type_handwriting
 import logdate.client.feature.library.generated.resources.library_open_day
 import logdate.client.feature.library.generated.resources.library_place_and_date
 import org.jetbrains.compose.resources.stringResource
@@ -77,7 +80,7 @@ import kotlin.math.abs
 import kotlin.time.Instant
 
 /**
- * One photo or video, whole and as large as its page allows, with its words over its bottom edge.
+ * One photo, video or handwritten page, whole and as large as its page allows, with its words over its bottom edge.
  *
  * @param place where it was taken, or null while that is not known.
  * @param wordsVisible turn off to show the picture alone.
@@ -118,7 +121,7 @@ internal fun OpenMediaPage(
                     )
                 }
             } else {
-                ZoomablePhoto(
+                ZoomablePicture(
                     item = item,
                     wordsVisible = wordsVisible,
                     words = words,
@@ -158,7 +161,7 @@ private fun MediaWords(
 }
 
 @Composable
-private fun ZoomablePhoto(
+private fun ZoomablePicture(
     item: MediaViewerItem,
     wordsVisible: Boolean,
     words: @Composable (Color) -> Unit,
@@ -166,10 +169,10 @@ private fun ZoomablePhoto(
     onZoomChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var scale by remember(item.uri) { mutableFloatStateOf(1f) }
-    var offset by remember(item.uri) { mutableStateOf(Offset.Zero) }
+    var scale by remember(item.uid) { mutableFloatStateOf(1f) }
+    var offset by remember(item.uid) { mutableStateOf(Offset.Zero) }
     var pageSize by remember { mutableStateOf(IntSize.Zero) }
-    var readShape by remember(item.uri) { mutableStateOf<Float?>(null) }
+    var readShape by remember(item.uid) { mutableStateOf<Float?>(null) }
     val latestOnTap by rememberUpdatedState(onTap)
     val transformableState =
         rememberTransformableState { _, zoomChange, panChange, _ ->
@@ -184,16 +187,16 @@ private fun ZoomablePhoto(
         offset = clampPhotoOffset((center - at) * (scale - 1f), pageSize, scale)
         onZoomChange(scale > 1f)
     }
-    LaunchedEffect(item.uri) { onZoomChange(false) }
+    LaunchedEffect(item.uid) { onZoomChange(false) }
 
     Box(
         modifier
             .onSizeChanged { pageSize = it }
             .transformable(transformableState, canPan = { scale > 1f })
-            .pointerInput(item.uri) { detectTapGestures(onTap = { latestOnTap() }, onDoubleTap = ::toggleZoom) },
+            .pointerInput(item.uid) { detectTapGestures(onTap = { latestOnTap() }, onDoubleTap = ::toggleZoom) },
         contentAlignment = Alignment.Center,
     ) {
-        val shape = item.shape ?: readShape ?: MediaFrameDefaults.LOADING_RATIO
+        val shape = if (item.isHandwriting) HANDWRITTEN_PAGE_SHAPE else item.shape ?: readShape ?: MediaFrameDefaults.LOADING_RATIO
         // The words stop short of the zoom button only where the photo reaches under it.
         val zoomButtonCoversWords =
             with(LocalDensity.current) {
@@ -218,19 +221,25 @@ private fun ZoomablePhoto(
                     translationY = offset.y
                 },
         ) {
-            AsyncImage(
-                model = item.uri,
-                contentDescription = item.description(),
-                // A saved shape that turns out wrong shows bars, never a cut-off photo.
-                contentScale = ContentScale.Fit,
-                onSuccess = { loaded ->
-                    readShape =
-                        loaded.painter.intrinsicSize
-                            .let { it.width / it.height }
-                            .takeIf(Float::isFinite)
-                },
-                modifier = Modifier.fillMaxSize(),
-            )
+            ContentSwap(targetState = item.isHandwriting) { isHandwriting ->
+                if (isHandwriting) {
+                    HandwrittenPage(item.uid, Modifier.fillMaxSize())
+                } else {
+                    AsyncImage(
+                        model = item.uri,
+                        contentDescription = item.description(),
+                        // A saved shape that turns out wrong shows bars, never a cut-off photo.
+                        contentScale = ContentScale.Fit,
+                        onSuccess = { loaded ->
+                            readShape =
+                                loaded.painter.intrinsicSize
+                                    .let { it.width / it.height }
+                                    .takeIf(Float::isFinite)
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
         }
         // Pinching and double tapping are hard or impossible for some people.
         Presence(
@@ -260,6 +269,7 @@ internal fun MediaViewerItem.description(): String =
     listOfNotNull(
         stringResource(
             when {
+                isHandwriting -> Res.string.library_metadata_type_handwriting
                 isAudio -> Res.string.library_audio_recording
                 isVideo -> Res.string.cd_library_video_badge
                 else -> Res.string.cd_library_photo_full

@@ -61,7 +61,7 @@ jobs:
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v6.4.0
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-read-only: true
       - name: Fit Gradle to the runner
         uses: ./.github/actions/fit-gradle-to-runner
       - name: Record flows on the managed target phone
@@ -129,7 +129,7 @@ jobs:
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v6.4.0
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+          cache-read-only: true
       - name: Fit Gradle to the runner
         uses: ./.github/actions/fit-gradle-to-runner
       - name: Install the Android Emulator

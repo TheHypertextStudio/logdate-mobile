@@ -301,9 +301,11 @@ Tests run automatically on pull requests and main branch:
 | Stage            | Tests               | Command                                         |
 | ---------------- | ------------------- | ----------------------------------------------- |
 | **Pull Request** | Unit + Integration  | `./gradlew test`                                |
-| **Pull Request** | Phone screenshots   | `:app:android-main:validateDebugScreenshotTest` |
-| **Pull Request** | Wear OS screenshots | `:app:wear:validateDebugScreenshotTest`         |
-| **Main Branch**  | Full suite          | All tests + coverage checks                     |
+| **Merge queue**  | Build only          | `./gradlew testClasses`                         |
+| **Main Branch**  | Full suite          | All tests + release build                       |
+| **Daily**        | Phone screenshots   | `:app:android-main:validateDebugScreenshotTest` |
+| **Daily**        | Wear OS screenshots | `:app:wear:validateDebugScreenshotTest`         |
+| **Daily**        | Coverage            | `./gradlew :koverVerify`                        |
 
 Configuration: `.github/workflows/ci.yml`
 

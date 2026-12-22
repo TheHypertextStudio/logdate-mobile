@@ -32,6 +32,7 @@ import app.logdate.client.repository.media.IndexedMedia
 import app.logdate.client.repository.media.IndexedMediaRepository
 import app.logdate.client.repository.media.MediaPixelSize
 import app.logdate.client.sync.SyncTransactionManager
+import app.logdate.shared.model.HandwritingDocument
 import app.logdate.shared.model.Journal
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -46,6 +47,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /**
@@ -163,6 +165,32 @@ class OfflineFirstJournalNotesRepositoryTest {
             assertEquals(listOf(image.uid), notes.map { it.uid })
             assertEquals(0, textNoteDao.wholeTableReads)
         }
+
+    @Test
+    fun `handwriting observed lists handwritten pages without reading other text notes`() =
+        runTest {
+            val place = NoteLocation(coordinates = NoteCoordinates(latitude = 37.7, longitude = -122.5))
+            val older = handwriting(Instant.fromEpochMilliseconds(1_000), place)
+            val newer = handwriting(Instant.fromEpochMilliseconds(2_000), location = null)
+            textNoteDao.addNote(createTestTextNote().toEntity())
+            textNoteDao.addNote(older.toEntity())
+            textNoteDao.addNote(newer.toEntity())
+
+            val pages = repository.handwritingObserved.first()
+
+            assertEquals(listOf(newer.uid to null, older.uid to place), pages.map { it.noteId to it.location })
+            assertEquals(0, textNoteDao.wholeTableReads)
+        }
+
+    private fun handwriting(
+        createdAt: Instant,
+        location: NoteLocation?,
+    ) = JournalNote.Handwriting(
+        creationTimestamp = createdAt,
+        lastUpdated = createdAt,
+        document = HandwritingDocument(),
+        location = location,
+    )
 
     /**
      * Tests that the repository correctly combines text and image notes from different DAOs.

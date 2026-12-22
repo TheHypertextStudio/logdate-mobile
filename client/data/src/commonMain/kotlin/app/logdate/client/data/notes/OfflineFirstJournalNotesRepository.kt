@@ -17,6 +17,7 @@ import app.logdate.client.media.storage.MediaReference
 import app.logdate.client.media.storage.StoredMediaReferences
 import app.logdate.client.repository.journals.EntryDraft
 import app.logdate.client.repository.journals.ExportableJournalContentRepository
+import app.logdate.client.repository.journals.HandwritingEntry
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.client.repository.journals.JournalRepository
@@ -137,6 +138,9 @@ class OfflineFirstJournalNotesRepository(
 
     override val mediaNotesObserved: Flow<List<JournalNote>>
         get() = queries.mediaNotesObserved
+
+    override val handwritingObserved: Flow<List<HandwritingEntry>>
+        get() = queries.handwritingObserved
 
     override fun observeNotesInJournal(journalId: Uuid): Flow<List<JournalNote>> = queries.observeNotesInJournal(journalId)
 

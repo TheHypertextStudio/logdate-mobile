@@ -11,7 +11,9 @@ import androidx.compose.ui.Modifier
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.workspace.AdaptiveWorkspaceLayout
 import app.logdate.ui.workspace.PanelConstraints
+import app.logdate.ui.workspace.WorkspaceCreateDrop
 import app.logdate.ui.workspace.WorkspaceDestination
+import app.logdate.ui.workspace.WorkspaceDestinationAction
 import app.logdate.ui.workspace.WorkspaceListDetailLayout
 import app.logdate.ui.workspace.WorkspaceRailJournals
 import app.logdate.ui.workspace.WorkspaceScaffold
@@ -47,6 +49,8 @@ fun HomeWorkspaceComposition(
     snackbarHost: @Composable () -> Unit = {},
     journals: WorkspaceRailJournals? = null,
     createOnPull: Boolean = false,
+    destinationAction: WorkspaceDestinationAction? = null,
+    createDrop: WorkspaceCreateDrop? = null,
     content: @Composable () -> Unit,
 ) {
     WorkspaceScaffold(
@@ -63,6 +67,8 @@ fun HomeWorkspaceComposition(
         snackbarHost = snackbarHost,
         journals = journals,
         createOnPull = createOnPull,
+        destinationAction = destinationAction,
+        createDrop = createDrop,
     ) {
         // Each destination keeps rendering in its own panel while it leaves; [LocalHomeDestinationKey] tells the
         // content which destination that panel shows.

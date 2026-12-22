@@ -47,6 +47,7 @@ import app.logdate.feature.editor.ui.content.entryDayContext
 import app.logdate.feature.editor.ui.dialog.DraftsBottomSheet
 import app.logdate.feature.editor.ui.dialog.alert.ConfirmEntryExitDialog
 import app.logdate.feature.editor.ui.drop.EntryKeyboardContentReceiver
+import app.logdate.feature.editor.ui.drop.MediaImportProblem
 import app.logdate.feature.editor.ui.drop.entryDropTarget
 import app.logdate.feature.editor.ui.drop.entryPasteTarget
 import app.logdate.feature.editor.ui.editor.DraftState
@@ -100,6 +101,7 @@ fun EntryEditorContent(
     modifier: Modifier = Modifier,
     viewModel: EntryEditorViewModel = koinViewModel(),
     handwritingEnabled: Boolean = false,
+    attachmentProblem: MediaImportProblem? = null,
 ) {
     val editorState by viewModel.editorState.collectAsState()
     val renderedInputTokens = editorState.creationInputTokens
@@ -111,6 +113,7 @@ fun EntryEditorContent(
     val focus = editorState.editorFocus()
     val page = rememberEntryPageState()
     val snackbarHostState = remember { SnackbarHostState() }
+    AttachmentProblemEffect(attachmentProblem, snackbarHostState)
     val shouldReturnToPickerOnBack = editorState.shouldReturnToPickerOnBack()
     val haptics = rememberLogDateHaptics()
 

@@ -18,12 +18,14 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.library.ui.components.MediaThumbnailGrid
+import app.logdate.ui.LocalSharedTransitionScope
 import app.logdate.ui.common.MultiSelectState
 import app.logdate.ui.common.StatusMessage
 import app.logdate.ui.common.loadingDescription
@@ -59,7 +61,9 @@ const val LIBRARY_ADD_PHOTOS_TAG = "library_add_photos"
  * @param picks What is picked in the grid.
  * @param bottomClearance The height of anything floating over the bottom of the panel.
  * @param photoSize How big photos are drawn.
+ * @param shrinksWhenFast Whether photos shrink to months and years during a fast scroll.
  * @param openItem The item open beside the grid.
+ * @param itemToShow An item, or an entry that holds one, to scroll to as soon as it is in the grid.
  */
 @Composable
 fun LibraryPanel(
@@ -71,16 +75,21 @@ fun LibraryPanel(
     picks: MultiSelectState = rememberMultiSelectState(),
     bottomClearance: Dp = 0.dp,
     photoSize: LibraryPhotoSize = LibraryPhotoSize.Medium,
+    shrinksWhenFast: Boolean = true,
     onPhotoSizeChange: (LibraryPhotoSize) -> Unit = {},
     openItem: Uuid? = null,
+    itemToShow: Uuid? = null,
+    onItemShown: (Uuid) -> Unit = {},
 ) {
     // LibraryScreenContent already places this inside the collection panel; a second panel here
     // nested its own bounds inside the first and added nothing the person could see.
     ContentSwap(
         targetState = state,
         modifier = modifier,
-        contentKey = { it::class },
+        contentKey = LibraryUiState::contentKey,
     ) { shownState ->
+        // While one order or kind replaces another, a photo in both would be there twice.
+        val sharedTransition = LocalSharedTransitionScope.current.takeIf { shownState.contentKey() == state.contentKey() }
         when (shownState) {
             is LibraryUiState.Loading -> {
                 LibraryLoading()
@@ -110,20 +119,32 @@ fun LibraryPanel(
             }
 
             is LibraryUiState.Content -> {
-                MediaThumbnailGrid(
-                    groups = shownState.groups,
-                    onItemClick = onItemClick,
-                    modifier = Modifier.fillMaxSize(),
-                    multiSelectState = picks,
-                    bottomClearance = bottomClearance,
-                    photoSize = photoSize,
-                    onPhotoSizeChange = onPhotoSizeChange,
-                    openItem = openItem,
-                )
+                CompositionLocalProvider(LocalSharedTransitionScope provides sharedTransition) {
+                    MediaThumbnailGrid(
+                        groups = shownState.groups,
+                        onItemClick = onItemClick,
+                        modifier = Modifier.fillMaxSize(),
+                        multiSelectState = picks,
+                        bottomClearance = bottomClearance,
+                        photoSize = photoSize,
+                        shrinksWhenFast = shrinksWhenFast,
+                        onPhotoSizeChange = onPhotoSizeChange,
+                        openItem = openItem,
+                        itemToShow = itemToShow,
+                        onItemShown = onItemShown,
+                    )
+                }
             }
         }
     }
 }
+
+/** Changes with what is on show, so choosing another order or kind starts at the top of it. */
+private fun LibraryUiState.contentKey(): Any =
+    when (this) {
+        is LibraryUiState.Content -> menus.kind to groups.firstOrNull()?.title?.let { it::class }
+        else -> this::class
+    }
 
 /** Shown while the Library reads its media, so the panel is never empty and unexplained. */
 @Composable

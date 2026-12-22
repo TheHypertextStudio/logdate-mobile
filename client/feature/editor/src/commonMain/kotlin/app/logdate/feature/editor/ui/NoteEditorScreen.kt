@@ -17,6 +17,7 @@ import app.logdate.client.datastore.EntryStartMode
 import app.logdate.client.media.audio.AudioRecordingManager
 import app.logdate.client.repository.moments.MarkedMomentRepository
 import app.logdate.feature.editor.navigation.EditorLaunchMode
+import app.logdate.feature.editor.ui.drop.MediaImportProblem
 import app.logdate.feature.editor.ui.editor.EntryEditorViewModel
 import app.logdate.shared.model.location.VisitMemoryContext
 import io.github.aakira.napier.Napier
@@ -52,6 +53,7 @@ import kotlin.uuid.Uuid
  *        for photos or video. Ignored when editing existing entries.
  * @param promptPhotoUri A photo to start a new entry with, followed by text or (in voice mode) a
  *        recording. Ignored when editing existing entries.
+ * @param attachmentProblem Why some files meant for [attachments] are missing, which the editor says once.
  * @param viewModel The ViewModel managing editor state and operations. Typically injected via Koin.
  */
 @Suppress("ktlint:standard:function-naming")
@@ -72,6 +74,7 @@ fun NoteEditorScreen(
     viewModel: EntryEditorViewModel = koinViewModel(),
     visitContext: VisitMemoryContext? = null,
     markId: Uuid? = null,
+    attachmentProblem: MediaImportProblem? = null,
 ) {
     val recorder: AudioRecordingManager = koinInject()
     // Capture once per visit. A later stop must not turn a resumed draft into a new entry.
@@ -202,5 +205,6 @@ fun NoteEditorScreen(
         modifier = modifier,
         viewModel = viewModel,
         handwritingEnabled = true,
+        attachmentProblem = attachmentProblem,
     )
 }

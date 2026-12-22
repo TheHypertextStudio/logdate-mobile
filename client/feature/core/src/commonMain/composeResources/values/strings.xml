@@ -254,6 +254,9 @@
     <string name="library_settings_enable">Enable Library</string>
     <string name="library_settings_tab_visible">Library tab is visible in navigation</string>
     <string name="library_settings_tab_hidden">Library tab is hidden from navigation</string>
+    <string name="library_settings_browsing">Browsing</string>
+    <string name="library_settings_shrink_when_fast">Shrink photos when scrolling fast</string>
+    <string name="library_settings_shrink_when_fast_description">Shows months, then years. Stays off while your device reduces motion.</string>
 
     <!-- Common actions -->
     <string name="check">Check</string>
@@ -388,4 +391,5 @@
     <string name="bluesky_check_handle">Check your Bluesky handle.</string>
     <string name="bluesky_check_profile">Check your name and LogDate username.</string>
     <string name="bluesky_unavailable">Bluesky sign-in is unavailable right now.</string>
+    <string name="library_add_photos">Add photos</string>
 </resources>

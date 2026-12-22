@@ -94,7 +94,7 @@ class NativeWorkflowSafety:
         self.assertIn("PostRestoreType.CONTENT_RESTORED", probe)
         self.assertIn("native-transfer-api-36-1:", workflow)
         self.assertIn("platforms;android-36.1", workflow)
-        # CI runs the lanes when a file on scripts/ci/ci-changes.py's restore lists changes.
+        # CI runs the lanes when a file on scripts/ci/ci-changes.py's harness list changes.
         tiers = (ROOT / "scripts/ci/ci-changes.py").read_text()
         self.assertIn("NativeBackgroundCredentialCallbackTest", tiers)
 
@@ -203,13 +203,14 @@ class NativeWorkflowSafety:
             '"missing-media": "native-missing-media-acceptance.py"', controller
         )
         self.assertIn('"--synthetic-data"', controller)
-        # CI runs the lanes when a file on scripts/ci/ci-changes.py's restore lists changes.
+        # CI runs the lanes when a file on scripts/ci/ci-changes.py's harness list changes.
         tiers = (ROOT / "scripts/ci/ci-changes.py").read_text()
         self.assertIn("ArchiveMediaRecoveryE2ETest.kt", tiers)
         self.assertIn("CloudArchiveWorkerFixture.kt", tiers)
-        self.assertIn("app/compose-main/src/androidMain/", tiers)
-        self.assertIn("client/**", tiers)
-        self.assertIn("shared/model/**", tiers)
+        # Main also runs them when storage, sync, backup or key code changes, and once a day.
+        self.assertIn("schedule:", workflow)
+        for path in ("client/sync/src/", "client/database/src/", "server/src/main/**/sync/"):
+            self.assertIn(path, workflow)
 
     def test_modern_callback_contract_covers_every_source_case_without_a_stale_driver_count(
         self,

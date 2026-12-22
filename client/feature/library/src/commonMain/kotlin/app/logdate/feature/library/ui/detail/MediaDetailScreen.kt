@@ -23,6 +23,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -38,6 +39,7 @@ import app.logdate.client.media.audio.AudioPlaybackManager
 import app.logdate.client.media.audio.AudioPlaybackMetadata
 import app.logdate.client.media.device.AudioRouteRepository
 import app.logdate.client.media.device.MediaDeviceSelectionUiState
+import app.logdate.feature.library.ui.arrange.LocalHandwrittenPages
 import app.logdate.ui.adaptive.ActivityRouteFrame
 import app.logdate.ui.common.formatting.dateAndClockTime
 import app.logdate.ui.common.headingText
@@ -74,6 +76,7 @@ import kotlin.uuid.Uuid
  *
  * @param onOpenDay opens the day it was taken in Timeline.
  * @param besideGrid whether it sits in a panel beside the Library's grid.
+ * @param followsGrid whether it was opened from the grid, so the next item is the next one there.
  * @param selectedId what the Library's grid says is open. Changing it shows that item instead.
  * @param onShown called with the item on screen each time it changes, so the grid can mark it.
  * @param onFullScreen offered beside the grid, to give the item on screen the whole screen.
@@ -86,12 +89,13 @@ fun MediaDetailScreen(
     onOpenDay: ((LocalDate) -> Unit)? = null,
     modifier: Modifier = Modifier,
     besideGrid: Boolean = false,
+    followsGrid: Boolean = false,
     selectedId: Uuid? = null,
     onShown: (Uuid) -> Unit = {},
     onFullScreen: ((Uuid) -> Unit)? = null,
     viewModel: MediaDetailViewModel =
         koinViewModel(
-            parameters = { parametersOf(mediaId) },
+            parameters = { parametersOf(mediaId, followsGrid) },
         ),
 ) {
     val audioRouteRepository: AudioRouteRepository = koinInject()
@@ -128,34 +132,36 @@ fun MediaDetailScreen(
         }
     }
 
-    MediaDetailContent(
-        state = uiState,
-        viewerState = viewerState,
-        presenterState = presenterState,
-        outputSelection = outputSelection,
-        onOutputDeviceSelected = audioRouteRepository::selectOutputDevice,
-        onBack = {
-            viewModel.stopPresenting()
-            onBack()
-        },
-        onSelectMedia = viewModel::selectMedia,
-        onNavigateToJournal = onNavigateToJournal,
-        onOpenDay = onOpenDay,
-        onShare = if (viewModel.canShare) viewModel::share else null,
-        onFullScreen = onFullScreen?.let { open -> { open(shownId) } },
-        problem = if (shareFailed) stringResource(Res.string.library_pick_problem_share) else null,
-        besideGrid = besideGrid,
-        onStartPresenting = viewModel::startPresenting,
-        onStopPresenting = viewModel::stopPresenting,
-        onPresentItem = viewModel::presentItem,
-        audioProgress = audioProgress,
-        isAudioPlaying = { it == playingAudioUri },
-        onToggleAudio = ::toggleAudio,
-        onSeekAudio = { uri, position, duration ->
-            if (playingAudioUri == uri && duration > 0L) audioPlaybackManager.seekTo(position)
-        },
-        modifier = modifier.fillMaxSize(),
-    )
+    CompositionLocalProvider(LocalHandwrittenPages provides viewModel.handwrittenPages) {
+        MediaDetailContent(
+            state = uiState,
+            viewerState = viewerState,
+            presenterState = presenterState,
+            outputSelection = outputSelection,
+            onOutputDeviceSelected = audioRouteRepository::selectOutputDevice,
+            onBack = {
+                viewModel.stopPresenting()
+                onBack()
+            },
+            onSelectMedia = viewModel::selectMedia,
+            onNavigateToJournal = onNavigateToJournal,
+            onOpenDay = onOpenDay,
+            onShare = if (viewModel.canShare) viewModel::share else null,
+            onFullScreen = onFullScreen?.let { open -> { open(shownId) } },
+            problem = if (shareFailed) stringResource(Res.string.library_pick_problem_share) else null,
+            besideGrid = besideGrid,
+            onStartPresenting = viewModel::startPresenting,
+            onStopPresenting = viewModel::stopPresenting,
+            onPresentItem = viewModel::presentItem,
+            audioProgress = audioProgress,
+            isAudioPlaying = { it == playingAudioUri },
+            onToggleAudio = ::toggleAudio,
+            onSeekAudio = { uri, position, duration ->
+                if (playingAudioUri == uri && duration > 0L) audioPlaybackManager.seekTo(position)
+            },
+            modifier = modifier.fillMaxSize(),
+        )
+    }
 }
 
 /**
@@ -178,7 +184,7 @@ internal fun KeepGridInStep(
 /**
  * Shows an open photo, video or recording from its state.
  *
- * Photos and videos are drawn by [OpenMediaScreen]. A recording, and the message when nothing could
+ * Photos, videos and handwriting are drawn by [OpenMediaScreen]. A recording, and the message when nothing could
  * be opened, fill a panel.
  *
  * @param onShare shares the file at the given reference. Null where this device can't share files.
@@ -211,7 +217,7 @@ fun MediaDetailContent(
     ContentSwap(
         targetState = state,
         modifier = modifier,
-        contentKey = { if (it.openItem() != null) OPEN_PHOTO_OR_VIDEO else it::class },
+        contentKey = { if (it.openItem() != null) FILLS_PAGE else it::class },
     ) { shown ->
         val openItem = shown.openItem()
         if (openItem != null) {
@@ -222,7 +228,7 @@ fun MediaDetailContent(
                         onBack = onBack,
                         onOpenJournal = onNavigateToJournal,
                         onOpenDay = onOpenDay,
-                        onShare = onShare?.let { share -> { share(openItem.uri) } },
+                        onShare = onShare.takeUnless { openItem.isHandwriting }?.let { share -> { share(openItem.uri) } },
                         onFullScreen = onFullScreen,
                     ),
                 items = viewerState.mediaItems.ifEmpty { listOf(openItem) },
@@ -232,7 +238,12 @@ fun MediaDetailContent(
                 problem = problem,
                 presenter =
                     OpenMediaPresenter(
-                        state = presenterState,
+                        // Another screen can't show handwriting yet, so starting there is not offered.
+                        state =
+                            presenterState.copy(
+                                isExternalDisplayAvailable =
+                                    presenterState.isExternalDisplayAvailable && (presenterState.isPresenting || !openItem.isHandwriting),
+                            ),
                         outputSelection = outputSelection,
                         onOutputDeviceSelected = onOutputDeviceSelected,
                         onStart = onStartPresenting,
@@ -269,19 +280,38 @@ private fun MediaLoading(besideGrid: Boolean) {
     }
 }
 
-/** The photo or video this shows, for when the Library's other items have not loaded. Null for anything else. */
+/** The photo, video or handwritten page this shows, for when the Library's other items have not loaded. Null for anything else. */
 private fun MediaDetailUiState.openItem(): MediaViewerItem? =
     when (this) {
-        is MediaDetailUiState.ImageContent -> MediaViewerItem(mediaId, mediaRef, isVideo = false, capturedAt = createdAt)
-        is MediaDetailUiState.VideoContent -> MediaViewerItem(mediaId, mediaRef, isVideo = true, capturedAt = createdAt)
-        else -> null
+        is MediaDetailUiState.ImageContent -> {
+            MediaViewerItem(mediaId, mediaRef, isVideo = false, capturedAt = createdAt)
+        }
+
+        is MediaDetailUiState.VideoContent -> {
+            MediaViewerItem(mediaId, mediaRef, isVideo = true, capturedAt = createdAt)
+        }
+
+        is MediaDetailUiState.HandwritingContent -> {
+            MediaViewerItem(
+                mediaId,
+                uri = "",
+                isVideo = false,
+                capturedAt = createdAt,
+                isHandwriting = true,
+            )
+        }
+
+        else -> {
+            null
+        }
     }
 
 private fun MediaDetailUiState.details(): OpenMediaDetails =
     when (this) {
         is MediaDetailUiState.ImageContent -> OpenMediaDetails(false, createdAt, locationDisplayName, journals, exif)
         is MediaDetailUiState.VideoContent -> OpenMediaDetails(true, createdAt, locationDisplayName, journals)
-        else -> error("Only photos and videos have details")
+        is MediaDetailUiState.HandwritingContent -> OpenMediaDetails(false, createdAt, locationDisplayName, journals, isHandwriting = true)
+        else -> error("Only what fills the page has details")
     }
 
 /** A panel with a way back, for what is not a picture. */
@@ -376,4 +406,4 @@ private fun AudioMediaDetailContent(
     }
 }
 
-private const val OPEN_PHOTO_OR_VIDEO = "photo-or-video"
+private const val FILLS_PAGE = "fills-page"

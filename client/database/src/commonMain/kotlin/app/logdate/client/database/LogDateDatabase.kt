@@ -171,6 +171,7 @@ import app.logdate.client.database.migrations.MIGRATION_63_64
 import app.logdate.client.database.migrations.MIGRATION_64_65
 import app.logdate.client.database.migrations.MIGRATION_65_66
 import app.logdate.client.database.migrations.MIGRATION_66_67
+import app.logdate.client.database.migrations.MIGRATION_67_68
 import app.logdate.client.database.migrations.MIGRATION_6_7
 import app.logdate.client.database.migrations.MIGRATION_7_8
 import app.logdate.client.database.migrations.MIGRATION_8_9
@@ -357,7 +358,7 @@ abstract class LogDateDatabase : RoomDatabase() {
  * The name of the [LogDateDatabase] file.
  */
 internal const val DATABASE_NAME = "logdate"
-internal const val DATABASE_VERSION = 67
+internal const val DATABASE_VERSION = 68
 
 internal expect val roomDatabaseDispatcher: CoroutineDispatcher
 
@@ -477,4 +478,5 @@ private val DATABASE_MIGRATIONS =
         MIGRATION_64_65,
         MIGRATION_65_66,
         MIGRATION_66_67,
+        MIGRATION_67_68,
     )
