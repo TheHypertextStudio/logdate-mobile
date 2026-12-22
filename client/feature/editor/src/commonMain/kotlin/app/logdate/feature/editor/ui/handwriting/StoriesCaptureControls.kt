@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.IconButtonColors
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,6 +32,8 @@ import app.logdate.feature.editor.ui.layout.LocalEntryChromeHeight
 import app.logdate.shared.model.Journal
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceAxis
 import kotlin.math.abs
 
 internal enum class StoryCaptureMode { Write, Handwrite, Camera, Voice, Photos }
@@ -62,8 +66,15 @@ internal fun EntryFocusPrototypeHeader(
     draftCount: Int = 0,
     autoSaveStatus: app.logdate.feature.editor.ui.editor.AutoSaveStatus = app.logdate.feature.editor.ui.editor.AutoSaveStatus.IDLE,
     entryBlocks: List<EntryBlockUiState> = emptyList(),
+    untouched: Boolean = false,
 ) {
     val focused = block != null
+    // Back leaves an untouched entry, so its options have to be reachable from here.
+    val options: @Composable (IconButtonColors) -> Unit = { colors ->
+        Presence(value = onShowDrafts?.takeIf { untouched && !recording }, axis = PresenceAxis.Horizontal) { showDrafts ->
+            EntryOptionsMenu(draftCount, showDrafts, onFloat, colors = colors)
+        }
+    }
     val header: @Composable () -> Unit = {
         // An empty camera block shows the camera's header until its shot exists, then the block's own header.
         ContentSwap(
@@ -77,9 +88,31 @@ internal fun EntryFocusPrototypeHeader(
             },
         ) { shown ->
             if (shown is CameraBlockUiState && shown.uri == null) {
-                CameraEntryHeader(shown, entryBlocks, recording, onReturnToEntry)
+                CameraEntryHeader(
+                    camera = shown,
+                    entryBlocks = entryBlocks,
+                    recording = recording,
+                    onDone = onReturnToEntry,
+                    options = {
+                        options(
+                            IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = CameraHeaderGlass,
+                                contentColor = Color.White,
+                            ),
+                        )
+                    },
+                )
             } else if (shown != null) {
-                FocusedEntryHeader(shown, recording, onReturnToEntry, onSave, saveEnabled, saveInProgress, autoSaveStatus)
+                FocusedEntryHeader(
+                    block = shown,
+                    recording = recording,
+                    onDone = onReturnToEntry,
+                    onSave = onSave,
+                    saveEnabled = saveEnabled,
+                    saving = saveInProgress,
+                    draftStatus = autoSaveStatus,
+                    options = { options(IconButtonDefaults.filledTonalIconButtonColors()) },
+                )
             }
         }
     }

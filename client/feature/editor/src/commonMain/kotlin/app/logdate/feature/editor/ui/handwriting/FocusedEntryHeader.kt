@@ -66,6 +66,7 @@ internal fun FocusedEntryHeader(
     saveEnabled: Boolean,
     saving: Boolean,
     draftStatus: AutoSaveStatus,
+    options: @Composable () -> Unit = {},
 ) {
     val focusBookmarks = LocalEditorInputFocusBookmarks.current
     val returnDescription = stringResource(Res.string.entry_page_return_to_entry)
@@ -132,5 +133,6 @@ internal fun FocusedEntryHeader(
                 }
             }
         }
+        options()
     }
 }

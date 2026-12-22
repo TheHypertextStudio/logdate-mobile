@@ -115,6 +115,7 @@ internal fun CameraEntryHeader(
     entryBlocks: List<EntryBlockUiState>,
     recording: Boolean,
     onDone: () -> Unit,
+    options: @Composable () -> Unit = {},
 ) {
     val focusBookmarks = LocalEditorInputFocusBookmarks.current
     val returnDescription = stringResource(Res.string.entry_page_return_to_entry)
@@ -135,7 +136,7 @@ internal fun CameraEntryHeader(
             .padding(horizontal = 12.dp)
             .testTag("entry_camera_header")
             .semantics { paneTitle = focusTitle },
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = PresenceArrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconTooltip(returnDescription) {
@@ -182,6 +183,7 @@ internal fun CameraEntryHeader(
             }
             Presence(visible = memories.isNotEmpty()) { CameraFilmstrip(memories) }
         }
+        options()
     }
 }
 
@@ -263,7 +265,7 @@ private fun CameraPlaceLine(
 
 /** The camera page is always dark, whatever the theme, so its header text is light. */
 private val CameraHeaderMuted = Color.White.copy(alpha = 0.72f)
-private val CameraHeaderGlass = Color.White.copy(alpha = 0.18f)
+internal val CameraHeaderGlass = Color.White.copy(alpha = 0.18f)
 private val CameraFilmstripTile = Color.White.copy(alpha = 0.16f)
 private val CameraFilmstripSize = 28.dp
 
