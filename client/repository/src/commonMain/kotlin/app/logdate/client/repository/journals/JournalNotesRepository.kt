@@ -31,6 +31,18 @@ data class NoteCounts(
 interface JournalNotesRepository {
     val allNotesObserved: Flow<List<JournalNote>>
 
+    /**
+     * Observes every photo, video and recording, in no particular order.
+     *
+     * Prefer this to filtering [allNotesObserved]: text notes are never loaded, and editing one does
+     * not emit again.
+     */
+    val mediaNotesObserved: Flow<List<JournalNote>>
+        get() =
+            allNotesObserved
+                .map { notes -> notes.filter { it is JournalNote.Image || it is JournalNote.Video || it is JournalNote.Audio } }
+                .distinctUntilChanged()
+
     fun observeNotesInJournal(journalId: Uuid): Flow<List<JournalNote>>
 
     /**

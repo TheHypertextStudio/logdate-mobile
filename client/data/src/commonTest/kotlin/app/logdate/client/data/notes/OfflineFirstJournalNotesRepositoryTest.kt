@@ -151,6 +151,18 @@ class OfflineFirstJournalNotesRepositoryTest {
             assertTrue(notes.isEmpty())
         }
 
+    @Test
+    fun `media notes observed never reads text notes`() =
+        runTest {
+            val image = createTestImageNote()
+            imageNoteDao.addNote(image.toEntity())
+
+            val notes = repository.mediaNotesObserved.first()
+
+            assertEquals(listOf(image.uid), notes.map { it.uid })
+            assertEquals(0, textNoteDao.wholeTableReads)
+        }
+
     /**
      * Tests that the repository correctly combines text and image notes from different DAOs.
      *
