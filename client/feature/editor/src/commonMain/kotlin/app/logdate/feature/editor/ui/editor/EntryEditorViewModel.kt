@@ -11,6 +11,7 @@ import app.logdate.client.domain.editor.SaveEntryUseCase
 import app.logdate.client.domain.places.CapturePlace
 import app.logdate.client.domain.places.ObserveCapturePlaceUseCase
 import app.logdate.client.media.audio.AudioDurationResolver
+import app.logdate.client.repository.journals.OpenEntryDrafts
 import app.logdate.feature.editor.navigation.EditorLaunchMode
 import app.logdate.feature.editor.ui.camera.CapturedMediaType
 import app.logdate.feature.editor.ui.editor.delegate.AudioBlockFinalizer
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -75,6 +77,7 @@ class EntryEditorViewModel(
     internal val preferences: LogdatePreferencesDataSource? = null,
     internal val savedStateHandle: SavedStateHandle = SavedStateHandle(),
     observeCapturePlace: ObserveCapturePlaceUseCase? = null,
+    internal val openDrafts: OpenEntryDrafts? = null,
 ) : ViewModel() {
     /** Draft identity restored before launch-mode effects, so process recreation cannot start another take. */
     val recoverableDraftId: Uuid? get() = savedStateHandle.get<String>("editor.draftId")?.let { runCatching { Uuid.parse(it) }.getOrNull() }
@@ -160,6 +163,13 @@ class EntryEditorViewModel(
     internal var initializedPhotoPromptUri: String? = null
 
     init {
+        openDrafts?.let { open ->
+            viewModelScope.launch {
+                mutableEditorState.map { it.draftState }.distinctUntilChanged().collect { draft ->
+                    if (draft is DraftState.Active) open.open(editor = this@EntryEditorViewModel, id = draft.id)
+                }
+            }
+        }
         viewModelScope.launch {
             val defaults = contentLoader.loadDefaultJournals()
             if (defaults.isNotEmpty()) {
@@ -354,6 +364,11 @@ class EntryEditorViewModel(
         entryId: Uuid,
         journalId: Uuid? = null,
     ) = loadExistingEntryImpl(entryId, journalId)
+
+    override fun onCleared() {
+        openDrafts?.close(editor = this)
+        super.onCleared()
+    }
 
     internal companion object {
         /**

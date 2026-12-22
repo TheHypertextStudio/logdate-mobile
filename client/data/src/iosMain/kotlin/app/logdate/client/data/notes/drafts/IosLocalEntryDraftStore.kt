@@ -9,6 +9,8 @@ import io.github.aakira.napier.Napier
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonObject
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.setValue
 import kotlin.time.Instant
@@ -24,7 +26,7 @@ class IosLocalEntryDraftStore : LocalEntryDraftStore {
     private val draftsIndexKey = "entry_drafts_index"
 
     /**
-     * Serializable version of EntryDraft for storage
+     * The format drafts were stored in before the whole [EntryDraft] was; still read, never written.
      */
     @Serializable
     private data class SerializableEntryDraft(
@@ -49,50 +51,6 @@ class IosLocalEntryDraftStore : LocalEntryDraftStore {
         val caption: String = "",
         val timeZoneId: String? = null,
     )
-
-    private fun EntryDraft.toSerializable(): SerializableEntryDraft =
-        SerializableEntryDraft(
-            id = id.toString(),
-            notes = notes.map { it.toSerializable() },
-            createdAt = createdAt.toEpochMilliseconds(),
-            updatedAt = updatedAt.toEpochMilliseconds(),
-            pendingMedia = pendingMedia,
-            selectedJournalIds = selectedJournalIds.map { it.toString() },
-        )
-
-    private fun JournalNote.toSerializable(): SerializableJournalNote {
-        val noteContent =
-            when (this) {
-                is JournalNote.Handwriting -> unreadableContent ?: document.encode()
-                is JournalNote.Text -> this.content
-                is JournalNote.Audio -> this.mediaRef
-                is JournalNote.Image -> this.mediaRef
-                is JournalNote.Video -> this.mediaRef
-            }
-
-        return SerializableJournalNote(
-            id = this.uid.toString(),
-            type = this.type.toString(),
-            content = noteContent,
-            createdAt = this.creationTimestamp.toEpochMilliseconds(),
-            lastUpdated = this.lastUpdated.toEpochMilliseconds(),
-            syncVersion = this.syncVersion,
-            location = this.location,
-            timeZoneId = this.timeZoneId,
-            durationMs = (this as? JournalNote.Audio)?.durationMs ?: 0,
-            caption =
-                when (this) {
-                    is JournalNote.Image -> caption
-
-                    is JournalNote.Video -> caption
-
-                    is JournalNote.Handwriting,
-                    is JournalNote.Text,
-                    is JournalNote.Audio,
-                    -> ""
-                },
-        )
-    }
 
     private fun SerializableEntryDraft.toDomain(): EntryDraft =
         EntryDraft(
@@ -207,7 +165,7 @@ class IosLocalEntryDraftStore : LocalEntryDraftStore {
 
     override suspend fun saveDraft(draft: EntryDraft) {
         val key = draftsKeyPrefix + draft.id.toString()
-        val serializedDraft = json.encodeToString(draft.toSerializable())
+        val serializedDraft = json.encodeToString(draft)
         // Validate every byte that this operation depends on before changing any stored value.
         if (userDefaults.stringForKey(key) != null) {
             getDraft(draft.id)
@@ -238,8 +196,12 @@ class IosLocalEntryDraftStore : LocalEntryDraftStore {
         val serialized = userDefaults.stringForKey(key) ?: return null
 
         return try {
-            val serializedDraft = json.decodeFromString<SerializableEntryDraft>(serialized)
-            serializedDraft.toDomain()
+            val stored = json.parseToJsonElement(serialized).jsonObject
+            if (stored.isWholeEntryDraft()) {
+                json.decodeFromJsonElement<EntryDraft>(stored)
+            } else {
+                json.decodeFromJsonElement<SerializableEntryDraft>(stored).toDomain()
+            }
         } catch (e: Exception) {
             Napier.e("Failed to read local draft $id", e)
             throw EntryDraftStorageException("Local draft $id is unreadable", e)
