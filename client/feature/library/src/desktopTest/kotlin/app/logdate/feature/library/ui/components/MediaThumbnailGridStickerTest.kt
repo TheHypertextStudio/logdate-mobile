@@ -10,6 +10,7 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import app.logdate.feature.library.ui.LibraryGridGroup
 import app.logdate.feature.library.ui.LibraryMediaItem
 import app.logdate.ui.theme.LogDateTheme
+import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
@@ -30,7 +31,7 @@ class MediaThumbnailGridStickerTest {
             setContent {
                 LogDateTheme {
                     MediaThumbnailGrid(
-                        groups = listOf(LibraryGridGroup("March 2026", listOf(photo, clip))),
+                        groups = listOf(LibraryGridGroup(YearMonth(2026, 3), listOf(photo, clip))),
                         onItemClick = {},
                         onMakeSticker = { uri, note -> made = uri to note },
                     )
@@ -49,7 +50,7 @@ class MediaThumbnailGridStickerTest {
             setContent {
                 LogDateTheme {
                     MediaThumbnailGrid(
-                        groups = listOf(LibraryGridGroup("March 2026", listOf(photo, clip))),
+                        groups = listOf(LibraryGridGroup(YearMonth(2026, 3), listOf(photo, clip))),
                         onItemClick = {},
                         onMakeSticker = { _, _ -> },
                     )
