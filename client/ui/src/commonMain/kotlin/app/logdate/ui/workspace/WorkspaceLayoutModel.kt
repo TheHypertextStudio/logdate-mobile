@@ -44,7 +44,19 @@ data class WorkspaceComposition(
     val focus: PanelBounds,
     val browse: PanelBounds? = null,
     val inspector: PanelBounds? = null,
-)
+) {
+    /**
+     * This composition above a navigation bar. The bar keeps its own distance from its labels, so a panel
+     * that stops one gutter short of [height] runs on to the bar instead of leaving an empty strip.
+     */
+    internal fun downToBar(height: Dp): WorkspaceComposition {
+        fun PanelBounds.extended() = if (y + this.height >= height - PANEL_GUTTER) copy(height = height - y) else this
+        return WorkspaceComposition(focus.extended(), browse?.extended(), inspector?.extended())
+    }
+}
+
+/** The space between panels, and between a panel and the edge of the workspace. */
+private val PANEL_GUTTER = 16.dp
 
 fun resolveWorkspaceComposition(
     width: Dp,
@@ -82,7 +94,7 @@ fun resolveWorkspaceComposition(
             else -> {
                 emptyList()
             }
-        }.map { it.inset(16.dp) }
+        }.map { it.inset(PANEL_GUTTER) }
     if (regions.size == 2) {
         return resolveHingeComposition(
             regions,
@@ -134,7 +146,7 @@ private fun resolveLinearComposition(
     inspector: PanelConstraints?,
     browseOnStart: Boolean,
 ): WorkspaceComposition {
-    val gutter = 16.dp
+    val gutter = PANEL_GUTTER
     val available = width - gutter * 2
     val fitBrowse = height >= 212.dp && browse != null && available >= focus.minimumWidth + browse.minimumWidth + gutter
     val fitInspector =

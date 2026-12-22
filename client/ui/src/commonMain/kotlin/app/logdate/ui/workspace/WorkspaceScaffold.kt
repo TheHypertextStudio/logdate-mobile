@@ -338,6 +338,7 @@ fun WorkspaceScaffold(
                                 val viewport: @Composable () -> Unit = {
                                     CompositionLocalProvider(
                                         LocalWorkspaceHosted provides true,
+                                        LocalWorkspaceOverBar provides navigation.isBar,
                                         LocalWorkspaceNavigationCover provides navigationCover,
                                     ) {
                                         holder.SaveableStateProvider(selected.key) { content() }

@@ -46,7 +46,7 @@ fun AdaptiveWorkspaceLayout(
                 origin,
                 browseOnStart,
                 direction,
-            )
+            ).aboveNavigation(maxHeight)
         val placement =
             if (composition.focus.x == DpOffset.Zero.x && composition.browse == null && composition.inspector == null) {
                 PanelPlacement.EdgeAttached

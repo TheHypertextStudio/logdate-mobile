@@ -21,6 +21,24 @@ class WorkspaceCompositionTest {
         assertEquals(16.dp, result.focus.x)
     }
 
+    @Test fun panelsRunDownToTheNavigationBar() {
+        val alone = resolveWorkspaceComposition(891.dp, 280.dp, PanelConstraints.Visual)
+        assertEquals(264.dp, alone.focus.height)
+        assertEquals(PanelBounds(16.dp, 0.dp, 859.dp, 280.dp), alone.downToBar(280.dp).focus)
+
+        val beside = resolveWorkspaceComposition(891.dp, 280.dp, PanelConstraints.Visual, PanelConstraints.Browse).downToBar(280.dp)
+        assertEquals(listOf(280.dp, 280.dp), listOf(beside.focus.height, beside.browse?.height))
+    }
+
+    @Test fun onlyTheLowerHalfReachesTheNavigationBarOnAHalfFoldedDevice() {
+        val fold = fold(FoldableHingeOrientation.Horizontal, 0, 350, 700, 350)
+        val halves = resolveWorkspaceComposition(700.dp, 700.dp, browse = PanelConstraints.Browse, foldable = fold)
+        val overBar = halves.downToBar(700.dp)
+        val panels = listOfNotNull(overBar.focus, overBar.browse).sortedBy { it.y.value }
+        assertEquals(334.dp, panels.first().let { it.y + it.height })
+        assertEquals(700.dp, panels.last().let { it.y + it.height })
+    }
+
     @Test fun boundedCollectionStillFillsACompactPhone() {
         val result = resolveWorkspaceComposition(411.dp, 700.dp, PanelConstraints.Reading.copy(maximumWidth = 560.dp))
         assertEquals(411.dp, result.focus.width)

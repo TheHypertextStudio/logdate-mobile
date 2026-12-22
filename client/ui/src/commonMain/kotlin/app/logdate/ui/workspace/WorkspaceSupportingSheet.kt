@@ -108,7 +108,7 @@ fun WorkspaceSupportingSheet(
                 foldable = foldable,
                 origin = origin,
                 layoutDirection = direction,
-            )
+            ).aboveNavigation(maxHeight)
         val mapBounds = composition.focus
         val anchors = supportingSheetAnchors(mapBounds.height, 160.dp * density.fontScale.coerceAtMost(2f))
         val side = composition.browse.takeIf { focusAvailable }
