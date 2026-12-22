@@ -47,6 +47,7 @@ import logdate.client.feature.library.generated.resources.library_bigger_photos
 import logdate.client.feature.library.generated.resources.library_pick
 import logdate.client.feature.library.generated.resources.library_smaller_photos
 import logdate.client.feature.library.generated.resources.library_unpick
+import logdate.client.feature.library.generated.resources.make_sticker
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
@@ -76,6 +77,7 @@ fun MediaThumbnailGrid(
     bottomClearance: Dp = 0.dp,
     photoSize: LibraryPhotoSize = LibraryPhotoSize.Medium,
     onPhotoSizeChange: (LibraryPhotoSize) -> Unit = {},
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     val place = remember { PhotoGridPlace() }
     val changeSize = { step: PhotoSizeStep, at: Offset? ->
@@ -109,6 +111,7 @@ fun MediaThumbnailGrid(
                     multiSelectState = multiSelectState,
                     modifier = Modifier.fillMaxSize(),
                     bottomClearance = bottomClearance,
+                    onMakeSticker = onMakeSticker,
                     monthActions =
                         monthActions(
                             onBigger = { changeSize(PhotoSizeStep.Bigger, null) }.takeIf { photoSize.bigger != photoSize },
@@ -157,6 +160,7 @@ private fun MediaThumbnailGridPane(
     modifier: Modifier = Modifier,
     bottomClearance: Dp = 0.dp,
     monthActions: List<CustomAccessibilityAction> = emptyList(),
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     val windowInfo = LocalWindowInfo.current
     val clearance = rememberGridClearance(bottomClearance, gridState, multiSelectState)
@@ -167,6 +171,7 @@ private fun MediaThumbnailGridPane(
             val uris = groups.flatMap { it.items }.associate { it.uid.toString() to it.uri }
             multiSelectState.selectedIds.mapNotNull(uris::get)
         }
+    val makeStickerLabel = stringResource(Res.string.make_sticker)
     LazyVerticalGrid(
         // One column for each pixel, so a tile can span exactly as wide as its photo.
         columns = GridCells.Fixed(rowWidth.coerceAtLeast(1)),
@@ -200,7 +205,8 @@ private fun MediaThumbnailGridPane(
                         }
                     },
                     contextMenuItems =
-                        listOf(ContextMenuItem(if (isPicked) unpickLabel else pickLabel) { multiSelectState.toggle(id) }),
+                        listOf(ContextMenuItem(if (isPicked) unpickLabel else pickLabel) { multiSelectState.toggle(id) }) +
+                            stickerMenuItems(item, makeStickerLabel, onMakeSticker),
                     isSelected = isPicked,
                     modifier = Modifier.tileSize(tile),
                     isPicking = multiSelectState.hasSelection,

@@ -77,6 +77,7 @@ fun LibraryScreen(
     onMakePostcard: ((List<Uuid>) -> Unit)? = null,
     onMakeCarousel: ((List<Uuid>) -> Unit)? = null,
     pickViewModel: LibraryPickViewModel = koinViewModel(),
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val photoSize by viewModel.photoSize.collectAsStateWithLifecycle()
@@ -113,6 +114,7 @@ fun LibraryScreen(
         pickProblem = pickState.problemText(),
         photoSize = photoSize ?: LibraryPhotoSize.Medium,
         onPhotoSizeChange = viewModel::setPhotoSize,
+        onMakeSticker = onMakeSticker,
     )
     LibraryPickOutcomes(pickState, pickViewModel, picks, onWriteAbout, onCreateJournal)
 }
@@ -147,6 +149,7 @@ fun LibraryScreenContent(
     pickProblem: String? = null,
     photoSize: LibraryPhotoSize = LibraryPhotoSize.Medium,
     onPhotoSizeChange: (LibraryPhotoSize) -> Unit = {},
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     val openSearch = LocalWorkspaceSearchAction.current ?: onOpenSearch
     @StaticBranch(StaticBranchReason.LayoutStructure)
@@ -182,6 +185,7 @@ fun LibraryScreenContent(
                     bottomClearance = if (picked.isEmpty()) 0.dp else with(LocalDensity.current) { pickBarHeight.toDp() },
                     photoSize = photoSize,
                     onPhotoSizeChange = onPhotoSizeChange,
+                    onMakeSticker = onMakeSticker,
                 )
             }
             HingeAwareBottomBar {

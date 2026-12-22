@@ -75,6 +75,7 @@ import app.logdate.ui.theme.onMediaScrim
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.entry_page_focus_block
 import logdate.client.feature.editor.generated.resources.ink_add
+import logdate.client.feature.editor.generated.resources.make_sticker
 import logdate.client.feature.editor.generated.resources.memory_audio
 import logdate.client.feature.editor.generated.resources.memory_camera
 import logdate.client.feature.editor.generated.resources.memory_edit
@@ -106,6 +107,8 @@ internal fun MemoryBlockSurface(
     var menuOpen by remember { mutableStateOf(false) }
     var describing by rememberSaveable(block.id.toString()) { mutableStateOf(false) }
     val recordingActive = LocalEditorRecordingActive.current
+    val makeSticker = LocalEditorMakeSticker.current
+    val stickerSource = if (makeSticker != null) stickerSourceUri(block) else null
     LaunchedEffect(recordingActive) {
         if (recordingActive) menuOpen = false
     }
@@ -258,6 +261,16 @@ internal fun MemoryBlockSurface(
                                         menuOpen = false
                                         describing = true
                                     },
+                                )
+                            }
+                            Presence(value = stickerSource) { source ->
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(Res.string.make_sticker)) },
+                                    onClick = {
+                                        menuOpen = false
+                                        makeSticker?.invoke(source, null)
+                                    },
+                                    modifier = Modifier.testTag(MAKE_STICKER_MENU_TAG),
                                 )
                             }
                             DropdownMenuItem(text = { Text(stringResource(Res.string.memory_remove)) }, onClick = {

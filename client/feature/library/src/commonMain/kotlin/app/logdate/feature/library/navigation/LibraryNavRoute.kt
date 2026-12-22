@@ -23,7 +23,7 @@ data class MediaDetailRoute(
     constructor(id: Uuid) : this(id.toString())
 }
 
-/** Registers the Library overview entry. */
+/** Registers the Library overview entry. [onMakeSticker] adds Make a sticker to photos' right-click menu. */
 fun EntryProviderScope<NavKey>.libraryOverviewEntry(
     onOpenMediaDetail: (Uuid) -> Unit,
     onWriteAbout: (List<String>) -> Unit,
@@ -31,6 +31,7 @@ fun EntryProviderScope<NavKey>.libraryOverviewEntry(
     onOpenPostcards: (() -> Unit)? = null,
     onMakePostcard: ((List<Uuid>) -> Unit)? = null,
     onMakeCarousel: ((List<Uuid>) -> Unit)? = null,
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     taggedEntry<LibraryOverviewRoute>(metadata = ActivityPresentation.Collection("library").asMetadata()) {
         LibraryScreen(
@@ -40,18 +41,23 @@ fun EntryProviderScope<NavKey>.libraryOverviewEntry(
             onOpenPostcards = onOpenPostcards,
             onMakePostcard = onMakePostcard,
             onMakeCarousel = onMakeCarousel,
+            onMakeSticker = onMakeSticker,
         )
     }
 }
 
-/** Registers the Media detail entry. */
-fun EntryProviderScope<NavKey>.mediaDetailEntry(onBack: () -> Unit) {
+/** Registers the Media detail entry. [onMakeSticker] adds Make a sticker to photos; null hides it. */
+fun EntryProviderScope<NavKey>.mediaDetailEntry(
+    onBack: () -> Unit,
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
+) {
     taggedEntry<MediaDetailRoute>(metadata = ActivityPresentation.Detail("library").asMetadata()) { route ->
         val mediaId = Uuid.parse(route.id)
         MediaDetailScreen(
             mediaId = mediaId,
             onBack = onBack,
             modifier = Modifier.openedPageBounds(TransitionKeys.libraryMediaTransition(mediaId)),
+            onMakeSticker = onMakeSticker,
         )
     }
 }
@@ -65,7 +71,16 @@ fun EntryProviderScope<NavKey>.libraryEntries(
     onOpenPostcards: (() -> Unit)? = null,
     onMakePostcard: ((List<Uuid>) -> Unit)? = null,
     onMakeCarousel: ((List<Uuid>) -> Unit)? = null,
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
-    libraryOverviewEntry(onOpenMediaDetail, onWriteAbout, onCreateJournal, onOpenPostcards, onMakePostcard, onMakeCarousel)
-    mediaDetailEntry(onBack = onBack)
+    libraryOverviewEntry(
+        onOpenMediaDetail = onOpenMediaDetail,
+        onWriteAbout = onWriteAbout,
+        onCreateJournal = onCreateJournal,
+        onOpenPostcards = onOpenPostcards,
+        onMakePostcard = onMakePostcard,
+        onMakeCarousel = onMakeCarousel,
+        onMakeSticker = onMakeSticker,
+    )
+    mediaDetailEntry(onBack = onBack, onMakeSticker = onMakeSticker)
 }

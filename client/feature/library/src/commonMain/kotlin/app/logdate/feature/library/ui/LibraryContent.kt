@@ -71,6 +71,7 @@ fun LibraryPanel(
     bottomClearance: Dp = 0.dp,
     photoSize: LibraryPhotoSize = LibraryPhotoSize.Medium,
     onPhotoSizeChange: (LibraryPhotoSize) -> Unit = {},
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     // LibraryScreenContent already places this inside the collection panel; a second panel here
     // nested its own bounds inside the first and added nothing the person could see.
@@ -116,6 +117,7 @@ fun LibraryPanel(
                     bottomClearance = bottomClearance,
                     photoSize = photoSize,
                     onPhotoSizeChange = onPhotoSizeChange,
+                    onMakeSticker = onMakeSticker,
                 )
             }
         }

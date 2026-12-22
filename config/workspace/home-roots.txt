@@ -18,3 +18,4 @@ app/compose-main/src/commonMain/kotlin/app/logdate/navigation/WorkspaceRouteDeco
 client/feature/journal/src/commonMain/kotlin/app/logdate/feature/journals/ui/JournalFilterBar.kt|JournalFilterBar
 client/feature/journal/src/commonMain/kotlin/app/logdate/feature/journals/ui/merge/JournalMergeScreen.kt|JournalMergeScreenContent
 client/feature/core/src/commonMain/kotlin/app/logdate/feature/core/main/HomeWorkspaceComposition.kt|HomeWorkspaceComposition
+client/feature/stickers/src/commonMain/kotlin/app/logdate/feature/stickers/maker/ui/StickerMakerScreen.kt|StickerMakerScreen,StickerMakerContent

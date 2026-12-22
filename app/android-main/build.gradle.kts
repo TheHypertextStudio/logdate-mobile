@@ -473,6 +473,7 @@ dependencies {
     androidTestImplementation(projects.client.device)
     androidTestImplementation(projects.client.util)
     androidTestImplementation(projects.client.feature.rewind)
+    androidTestImplementation(projects.client.feature.stickers)
     androidTestImplementation(projects.shared.config)
     androidTestImplementation(projects.shared.model)
     androidTestImplementation(libs.nav3.runtime)

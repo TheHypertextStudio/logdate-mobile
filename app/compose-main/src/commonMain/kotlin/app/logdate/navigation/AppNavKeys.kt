@@ -101,6 +101,7 @@ import app.logdate.feature.postcards.navigation.PostcardEditorRoute
 import app.logdate.feature.postcards.navigation.PostcardViewerRoute
 import app.logdate.feature.postcards.navigation.PostcardsCollectionRoute
 import app.logdate.feature.rewind.navigation.RewindDetailRoute
+import app.logdate.feature.stickers.navigation.StickerMakerRoute
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -230,6 +231,9 @@ val appNavSavedStateConfiguration: SavedStateConfiguration =
                     subclass(PostcardsCollectionRoute::class, PostcardsCollectionRoute.serializer())
                     subclass(PostcardEditorRoute::class, PostcardEditorRoute.serializer())
                     subclass(PostcardViewerRoute::class, PostcardViewerRoute.serializer())
+
+                    // Stickers
+                    subclass(StickerMakerRoute::class, StickerMakerRoute.serializer())
 
                     // Rewind
                     subclass(RewindDetailRoute::class, RewindDetailRoute.serializer())
