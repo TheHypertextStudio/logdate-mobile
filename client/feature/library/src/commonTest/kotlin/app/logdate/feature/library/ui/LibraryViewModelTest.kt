@@ -4,6 +4,8 @@ import app.logdate.client.datastore.LogdatePreferencesDataSource
 import app.logdate.client.media.MediaSizeReader
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
+import app.logdate.client.repository.journals.NoteLocation
+import app.logdate.client.repository.journals.NotePlace
 import app.logdate.client.repository.media.IndexedMedia
 import app.logdate.client.repository.media.IndexedMediaRepository
 import app.logdate.client.repository.media.MediaPixelSize
@@ -11,6 +13,11 @@ import app.logdate.feature.library.fakes.FakeIndexedMediaRepository
 import app.logdate.feature.library.fakes.FakeJournalNotesRepository
 import app.logdate.feature.library.fakes.FakeMediaSizeReader
 import app.logdate.feature.library.fakes.InMemoryPreferences
+import app.logdate.feature.library.fakes.fakeLibraryContents
+import app.logdate.feature.library.ui.arrange.HandwrittenPages
+import app.logdate.feature.library.ui.arrange.LibraryKind
+import app.logdate.feature.library.ui.arrange.LibraryMenuState
+import app.logdate.feature.library.ui.arrange.LibraryOrder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -256,7 +263,10 @@ class LibraryViewModelTest {
 
             val state = viewModel.uiState.value
             assertIs<LibraryUiState.Content>(state)
-            assertEquals(listOf(YearMonth(2024, 3), YearMonth(2024, 1)), state.groups.map { it.month })
+            assertEquals(
+                listOf(YearMonth(2024, 3), YearMonth(2024, 1)).map(LibraryGroupTitle::Month),
+                state.groups.map { it.title },
+            )
             collectJob.cancel()
         }
 
@@ -456,13 +466,59 @@ class LibraryViewModelTest {
             )
         }
 
+    @Test
+    fun `the order is kept for next time and the kind is not`() =
+        runTest(testDispatcher) {
+            val home = NoteLocation(place = NotePlace(Uuid.random(), "Home"))
+            val time = Instant.fromEpochMilliseconds(1710000000000)
+            val notes =
+                FakeJournalNotesRepository(
+                    listOf(
+                        JournalNote.Image(creationTimestamp = time, lastUpdated = time, mediaRef = "photo", location = home),
+                        JournalNote.Video(creationTimestamp = time, lastUpdated = time, mediaRef = "video"),
+                    ),
+                )
+            val first = libraryViewModel(notes, FakeIndexedMediaRepository())
+            first.arrangeBy(LibraryOrder.Place)
+            first.showKind(LibraryKind.Photo)
+            assertEquals(LibraryKind.Photo, shownMenus(first).kind)
+
+            val menus = shownMenus(libraryViewModel(notes, FakeIndexedMediaRepository()))
+
+            assertEquals(LibraryOrder.Place, menus.order)
+            assertEquals(null, menus.kind)
+            assertEquals(listOf(LibraryKind.Photo, LibraryKind.Video), menus.kinds)
+        }
+
+    @Test
+    fun `place is not offered while nothing has one`() =
+        runTest(testDispatcher) {
+            val viewModel = libraryViewModel(FakeJournalNotesRepository(), FakeIndexedMediaRepository(listOf(photo("one"))))
+            assertEquals(listOf(LibraryOrder.Date), shownMenus(viewModel).orders)
+        }
+
+    private fun TestScope.shownMenus(viewModel: LibraryViewModel): LibraryMenuState {
+        val collectJob = launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+        val menus = assertIs<LibraryUiState.Content>(viewModel.uiState.value).menus
+        collectJob.cancel()
+        return menus
+    }
+
     private val preferences = LogdatePreferencesDataSource(InMemoryPreferences())
 
     private fun libraryViewModel(
         notesRepository: JournalNotesRepository,
         indexedMediaRepository: IndexedMediaRepository,
         sizeReader: MediaSizeReader = FakeMediaSizeReader(emptyMap()),
-    ) = LibraryViewModel(notesRepository, indexedMediaRepository, preferences, sizeReader, testDispatcher)
+    ) = LibraryViewModel(
+        contents = fakeLibraryContents(notesRepository, indexedMediaRepository, preferences),
+        handwrittenPages = HandwrittenPages(notesRepository),
+        indexedMediaRepository = indexedMediaRepository,
+        preferences = preferences,
+        sizeReader = sizeReader,
+        workContext = testDispatcher,
+    )
 
     private fun photo(name: String) =
         IndexedMedia.Image(

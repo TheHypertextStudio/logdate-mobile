@@ -4,6 +4,7 @@ package app.logdate.feature.library.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,6 +14,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -39,6 +41,11 @@ import app.logdate.feature.library.ui.add.LibraryAddViewModel
 import app.logdate.feature.library.ui.add.LibraryDropHint
 import app.logdate.feature.library.ui.add.addDropped
 import app.logdate.feature.library.ui.add.belongsInLibrary
+import app.logdate.feature.library.ui.arrange.LibraryKind
+import app.logdate.feature.library.ui.arrange.LibraryKindMenu
+import app.logdate.feature.library.ui.arrange.LibraryOrder
+import app.logdate.feature.library.ui.arrange.LibraryOrderMenu
+import app.logdate.feature.library.ui.arrange.LocalHandwrittenPages
 import app.logdate.feature.library.ui.pick.LibraryPickOutcomes
 import app.logdate.feature.library.ui.pick.LibraryPickViewModel
 import app.logdate.feature.library.ui.pick.libraryPickActions
@@ -56,6 +63,7 @@ import app.logdate.ui.common.dropHighlight
 import app.logdate.ui.common.dropTarget
 import app.logdate.ui.common.rememberMultiSelectState
 import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
@@ -124,36 +132,45 @@ fun LibraryScreen(
         if (newest != null) fillOtherHalf?.invoke(newest)
     }
 
-    LibraryScreenContent(
-        state = state,
-        onItemClick = onOpenMediaDetail,
-        onOpenSearch = onOpenSearch,
-        onOpenPostcards = onOpenPostcards,
-        onRetry = viewModel::retry,
-        modifier = modifier,
-        onAddPhotos = onAddPhotos,
-        picks = picks,
-        pickActions = { picked ->
-            libraryPickActions(
-                picked = picked,
-                onShare = if (pickViewModel.canShare) pickViewModel::share else null,
-                onWrite = if (onWriteAbout != null) pickViewModel::writeAbout else null,
-                onAddToJournal = pickViewModel::openJournals,
-                onMakePostcard = onMakePostcard?.let(::leaveWith),
-                onMakeCarousel = onMakeCarousel?.let(::leaveWith),
-            )
-        },
-        pickProgress = pickState.progressText(),
-        pickProblem = pickState.problemText(),
-        photoSize = photoSize ?: LibraryPhotoSize.Medium,
-        onPhotoSizeChange = viewModel::setPhotoSize,
-        openItem = openItem.takeIf { LocalWorkspacePane.current == WorkspacePane.List },
-        itemToShow = addState.itemToShow,
-        onItemShown = addViewModel::onItemShown,
-        onDrop = addViewModel::addDropped,
-        addProgress = addState.progress,
-        messages = addMessages,
-    )
+    LaunchedEffect(addState.itemToShow) {
+        // What was just added may be of another kind than the one on show.
+        if (addState.itemToShow != null) viewModel.showKind(null)
+    }
+
+    CompositionLocalProvider(LocalHandwrittenPages provides viewModel.handwrittenPages) {
+        LibraryScreenContent(
+            state = state,
+            onItemClick = onOpenMediaDetail,
+            onOpenSearch = onOpenSearch,
+            onOpenPostcards = onOpenPostcards,
+            onRetry = viewModel::retry,
+            modifier = modifier,
+            onAddPhotos = onAddPhotos,
+            picks = picks,
+            pickActions = { picked ->
+                libraryPickActions(
+                    picked = picked,
+                    onShare = if (pickViewModel.canShare) pickViewModel::share else null,
+                    onWrite = if (onWriteAbout != null) pickViewModel::writeAbout else null,
+                    onAddToJournal = pickViewModel::openJournals,
+                    onMakePostcard = onMakePostcard?.let(::leaveWith),
+                    onMakeCarousel = onMakeCarousel?.let(::leaveWith),
+                )
+            },
+            pickProgress = pickState.progressText(),
+            pickProblem = pickState.problemText(),
+            photoSize = photoSize ?: LibraryPhotoSize.Medium,
+            onPhotoSizeChange = viewModel::setPhotoSize,
+            openItem = openItem.takeIf { LocalWorkspacePane.current == WorkspacePane.List },
+            itemToShow = addState.itemToShow,
+            onItemShown = addViewModel::onItemShown,
+            onDrop = addViewModel::addDropped,
+            addProgress = addState.progress,
+            messages = addMessages,
+            onOrderChange = viewModel::arrangeBy,
+            onKindChange = viewModel::showKind,
+        )
+    }
     LibraryAddOutcomes(addState.outcome, addMessages, addViewModel::undo, addViewModel::show, addViewModel::onOutcomeShown)
     LibraryPickOutcomes(pickState, pickViewModel, picks, onWriteAbout, onCreateJournal)
 }
@@ -178,6 +195,8 @@ fun LibraryScreen(
  *   nothing can be dropped here.
  * @param addProgress How far along adding files is, or null when none are being added.
  * @param messages Where to say what became of files that were added.
+ * @param onOrderChange Asks for another order. The menus above the grid show the one in the state.
+ * @param onKindChange Asks to show only one kind, or everything when it is null.
  * @param dropIsOver Whether files that can be added are being dragged over the Library.
  */
 @Composable
@@ -202,6 +221,8 @@ fun LibraryScreenContent(
     addProgress: LibraryAddProgress? = null,
     messages: SnackbarHostState = remember { SnackbarHostState() },
     dropIsOver: MutableState<Boolean> = remember { mutableStateOf(false) },
+    onOrderChange: (LibraryOrder) -> Unit = {},
+    onKindChange: (LibraryKind?) -> Unit = {},
 ) {
     val openSearch = LocalWorkspaceSearchAction.current ?: onOpenSearch
     @StaticBranch(StaticBranchReason.LayoutStructure)
@@ -231,13 +252,23 @@ fun LibraryScreenContent(
                 .clearOnEscape(picks),
         ) {
             Column(Modifier.fillMaxSize()) {
-                @StaticBranch(StaticBranchReason.OptionalSlot)
-                if (onOpenPostcards != null) {
-                    AssistChip(
-                        onClick = onOpenPostcards,
-                        label = { Text(stringResource(Res.string.library_postcards)) },
-                        modifier = Modifier.padding(horizontal = Spacing.lg),
-                    )
+                FlowRow(
+                    modifier = Modifier.padding(horizontal = Spacing.lg),
+                    horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
+                ) {
+                    // Another order or kind would take picked things off the screen, so both wait.
+                    val canArrange = picked.isEmpty()
+                    val menus = (state as? LibraryUiState.Content)?.menus
+                    Presence(value = menus, axis = PresenceAxis.Fade) {
+                        LibraryOrderMenu(it, photoSize, onOrderChange, onPhotoSizeChange, enabled = canArrange)
+                    }
+                    Presence(value = menus?.takeIf { it.kinds.size > 1 }, axis = PresenceAxis.Horizontal) {
+                        LibraryKindMenu(it, onKindChange, enabled = canArrange)
+                    }
+                    @StaticBranch(StaticBranchReason.OptionalSlot)
+                    if (onOpenPostcards != null) {
+                        AssistChip(onClick = onOpenPostcards, label = { Text(stringResource(Res.string.library_postcards)) })
+                    }
                 }
                 LibraryPanel(
                     state = state,
@@ -278,7 +309,7 @@ fun LibraryScreenContent(
 /** The newest photo or video, or the newest recording when there is nothing else. */
 private fun LibraryUiState.newestItem(): Uuid? {
     val items = (this as? LibraryUiState.Content)?.groups.orEmpty().flatMap { it.items }
-    return (items.firstOrNull { !it.isAudio } ?: items.firstOrNull())?.uid
+    return (items.filter { !it.isAudio }.maxByOrNull { it.timestamp } ?: items.maxByOrNull { it.timestamp })?.uid
 }
 
 private fun Modifier.clearOnEscape(picks: MultiSelectState): Modifier =

@@ -1,5 +1,6 @@
 package app.logdate.client.data.fakes
 
+import app.logdate.client.database.dao.HandwritingRow
 import app.logdate.client.database.dao.TextNoteDao
 import app.logdate.client.database.entities.TextNoteEntity
 import kotlinx.coroutines.flow.Flow
@@ -45,6 +46,22 @@ class FakeTextNoteDao : TextNoteDao {
     override fun getAllNotes(): Flow<List<TextNoteEntity>> = notesFlow.onStart { wholeTableReads++ }
 
     override fun observeCreatedTimestamps(): Flow<List<Long>> = notesFlow.map { notes -> notes.map { it.created.toEpochMilliseconds() } }
+
+    override fun observeHandwriting(): Flow<List<HandwritingRow>> =
+        notesFlow.map { notes ->
+            notes.filter { it.contentFormat == "handwriting" }.sortedByDescending { it.created }.map {
+                HandwritingRow(
+                    uid = it.uid,
+                    created = it.created,
+                    latitude = it.latitude,
+                    longitude = it.longitude,
+                    altitude = it.altitude,
+                    locationAccuracy = it.locationAccuracy,
+                    placeId = it.placeId,
+                    locationMetadata = it.locationMetadata,
+                )
+            }
+        }
 
     override suspend fun getAll(): List<TextNoteEntity> = notes.values.toList()
 

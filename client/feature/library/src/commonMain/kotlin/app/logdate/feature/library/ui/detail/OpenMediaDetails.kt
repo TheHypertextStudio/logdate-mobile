@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.StopScreenShare
 import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.FilledTonalButton
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -53,10 +55,12 @@ import androidx.compose.ui.unit.dp
 import app.logdate.client.media.device.MediaDeviceKind
 import app.logdate.client.media.device.MediaDeviceSelectionUiState
 import app.logdate.client.media.device.systemControlledSelection
+import app.logdate.feature.library.ui.arrange.HandwrittenPage
 import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.formatting.dateAndClockTime
 import app.logdate.ui.common.headingText
 import app.logdate.ui.media.MediaDeviceSelector
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -77,20 +81,23 @@ import logdate.client.feature.library.generated.resources.library_metadata_camer
 import logdate.client.feature.library.generated.resources.library_metadata_captured
 import logdate.client.feature.library.generated.resources.library_metadata_location
 import logdate.client.feature.library.generated.resources.library_metadata_type
+import logdate.client.feature.library.generated.resources.library_metadata_type_handwriting
 import logdate.client.feature.library.generated.resources.library_metadata_type_photo
 import logdate.client.feature.library.generated.resources.library_metadata_type_video
 import logdate.client.feature.library.generated.resources.library_stop_presenting
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
-/** What is known about an open photo or video. */
+/** What is known about an open photo, video or handwritten page. */
 data class OpenMediaDetails(
     val isVideo: Boolean,
     val takenAt: Instant,
     val place: String? = null,
     val journals: List<JournalReference> = emptyList(),
     val exif: ExifDisplayData? = null,
+    val isHandwriting: Boolean = false,
 )
 
 /** Where an open photo or video leads. An action that is null is not offered. */
@@ -167,9 +174,9 @@ internal fun MediaDetails(
             value = details.takenAt.dateAndClockTime(),
         )
         MetadataRow(
-            icon = { Icon(if (details.isVideo) Icons.Filled.Videocam else Icons.Filled.Image, contentDescription = null) },
+            icon = { Icon(details.typeIcon, contentDescription = null) },
             label = stringResource(Res.string.library_metadata_type),
-            value = stringResource(if (details.isVideo) Res.string.library_metadata_type_video else Res.string.library_metadata_type_photo),
+            value = stringResource(details.typeName),
         )
         Presence(value = details.place) { name ->
             MetadataRow(
@@ -190,6 +197,22 @@ internal fun MediaDetails(
         }
     }
 }
+
+private val OpenMediaDetails.typeIcon: ImageVector
+    get() =
+        when {
+            isHandwriting -> Icons.Filled.Draw
+            isVideo -> Icons.Filled.Videocam
+            else -> Icons.Filled.Image
+        }
+
+private val OpenMediaDetails.typeName: StringResource
+    get() =
+        when {
+            isHandwriting -> Res.string.library_metadata_type_handwriting
+            isVideo -> Res.string.library_metadata_type_video
+            else -> Res.string.library_metadata_type_photo
+        }
 
 /** The camera, then its settings on a second line. Null when the file says neither. */
 private fun ExifDisplayData.summary(): String? {
@@ -299,12 +322,18 @@ internal fun PresenterNavigationStrip(
                                     },
                                 ).selectable(selected = isSelected, role = Role.Button) { onSelectItem(index) },
                     ) {
-                        AsyncImage(
-                            model = item.uri,
-                            contentDescription = item.description(),
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
+                        ContentSwap(targetState = item.isHandwriting) { isHandwriting ->
+                            if (isHandwriting) {
+                                HandwrittenPage(item.uid, Modifier.fillMaxSize())
+                            } else {
+                                AsyncImage(
+                                    model = item.uri,
+                                    contentDescription = item.description(),
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                        }
                     }
                 }
             }

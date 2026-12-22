@@ -84,6 +84,7 @@ class LogdatePreferencesDataSource(
         // Journal UI keys
         val JOURNAL_LAYOUT_MODE = stringPreferencesKey("journal_layout_mode")
         val LIBRARY_PHOTO_SIZE = stringPreferencesKey("library_photo_size")
+        val LIBRARY_ORDER = stringPreferencesKey("library_order")
 
         // Profile keys
         val DISPLAY_NAME = stringPreferencesKey("display_name")
@@ -256,6 +257,13 @@ class LogdatePreferencesDataSource(
 
     suspend fun setLibraryPhotoSize(sizeName: String) {
         userPreferences.updateData { it.toMutablePreferences().apply { this[LIBRARY_PHOTO_SIZE] = sizeName } }
+    }
+
+    /** The order the Library shows things in on this device, or null before anyone has changed it. */
+    fun observeLibraryOrder(): Flow<String?> = userPreferences.data.map { it[LIBRARY_ORDER] }
+
+    suspend fun setLibraryOrder(orderName: String) {
+        userPreferences.updateData { it.toMutablePreferences().apply { this[LIBRARY_ORDER] = orderName } }
     }
 
     fun observeJournalLayoutMode(): Flow<String> =

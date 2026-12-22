@@ -1,7 +1,10 @@
 package app.logdate.feature.library.ui
 
+import app.logdate.client.repository.journals.HandwritingEntry
 import app.logdate.client.repository.journals.JournalNote
+import app.logdate.client.repository.journals.NoteLocation
 import app.logdate.client.repository.media.IndexedMedia
+import app.logdate.feature.library.ui.arrange.LibraryKind
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -21,7 +24,28 @@ internal data class LibraryMediaSource(
     val durationMs: Long,
     val indexedMedia: IndexedMedia?,
     val matchingNotes: List<JournalNote>,
+    /** The handwritten page this is, or null for anything kept in a file. */
+    val handwriting: HandwritingEntry? = null,
 ) {
+    val isHandwriting: Boolean get() = handwriting != null
+
+    val kind: LibraryKind
+        get() =
+            when {
+                isHandwriting -> LibraryKind.Handwriting
+                isAudio -> LibraryKind.Recording
+                isVideo -> LibraryKind.Video
+                else -> LibraryKind.Photo
+            }
+
+    /** The entries that hold it, newest first. Empty when it is only a link to the phone's gallery. */
+    val noteIds: List<Uuid> get() = handwriting?.let { listOf(it.noteId) } ?: matchingNotes.map { it.uid }
+
+    /** Where it was made, when one of its entries knows. */
+    val location: NoteLocation?
+        get() =
+            (matchingNotes.map { it.location } + handwriting?.location).firstOrNull { it?.hasLocation == true }
+
     /** The first caption the person wrote for this media, or an empty string. */
     fun caption(): String =
         matchingNotes
@@ -48,7 +72,7 @@ internal data class LibraryMediaSource(
 }
 
 /**
- * Builds the user-visible Library dataset from indexed media plus note-backed image/video notes.
+ * Builds the user-visible Library dataset from indexed media, notes that hold media, and handwriting.
  *
  * Duplicates are collapsed by URI, and indexed records win when both sources describe the same
  * media. Note-only items remain visible so the Library does not regress while older data is still
@@ -57,6 +81,7 @@ internal data class LibraryMediaSource(
 internal fun buildLibraryMediaSources(
     indexedMedia: List<IndexedMedia>,
     notes: List<JournalNote>,
+    handwriting: List<HandwritingEntry> = emptyList(),
 ): List<LibraryMediaSource> {
     val noteMediaByUri =
         notes
@@ -102,7 +127,7 @@ internal fun buildLibraryMediaSources(
                 )
             }
 
-    return (indexedSources + noteOnlySources).sortedByDescending { it.timestamp }
+    return (indexedSources + noteOnlySources + handwriting.map { it.asLibrarySource() }).sortedByDescending { it.timestamp }
 }
 
 /**
@@ -115,7 +140,7 @@ internal class LibraryMediaIndex(
     private val positionById: Map<Uuid, Int> =
         buildMap {
             sources.forEachIndexed { position, source ->
-                source.matchingNotes.forEach { note -> getOrPut(note.uid) { position } }
+                source.noteIds.forEach { noteId -> getOrPut(noteId) { position } }
             }
             sources.forEachIndexed { position, source -> put(source.id, position) }
         }
@@ -132,6 +157,19 @@ private data class LibraryNoteMedia(
     val isAudio: Boolean = false,
     val durationMs: Long = 0L,
 )
+
+private fun HandwritingEntry.asLibrarySource() =
+    LibraryMediaSource(
+        id = noteId,
+        uri = "",
+        timestamp = createdAt,
+        isVideo = false,
+        isAudio = false,
+        durationMs = 0L,
+        indexedMedia = null,
+        matchingNotes = emptyList(),
+        handwriting = this,
+    )
 
 private fun JournalNote.asLibraryNoteMedia(): LibraryNoteMedia? =
     when (this) {

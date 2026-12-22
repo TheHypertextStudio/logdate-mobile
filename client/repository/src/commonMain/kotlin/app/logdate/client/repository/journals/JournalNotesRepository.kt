@@ -28,6 +28,13 @@ data class NoteCounts(
     val withMedia: Int,
 )
 
+/** When and where a handwritten page was written, without its ink. */
+data class HandwritingEntry(
+    val noteId: Uuid,
+    val createdAt: Instant,
+    val location: NoteLocation?,
+)
+
 interface JournalNotesRepository {
     val allNotesObserved: Flow<List<JournalNote>>
 
@@ -42,6 +49,21 @@ interface JournalNotesRepository {
             allNotesObserved
                 .map { notes -> notes.filter { it is JournalNote.Image || it is JournalNote.Video || it is JournalNote.Audio } }
                 .distinctUntilChanged()
+
+    /**
+     * Observes when and where every handwritten page was written, newest first.
+     *
+     * A page of ink is large, so it is left out. Read it with [getNoteById] when it is about to be shown.
+     */
+    val handwritingObserved: Flow<List<HandwritingEntry>>
+        get() =
+            allNotesObserved
+                .map { notes ->
+                    notes
+                        .filterIsInstance<JournalNote.Handwriting>()
+                        .sortedByDescending(JournalNote::creationTimestamp)
+                        .map { HandwritingEntry(it.uid, it.creationTimestamp, it.location) }
+                }.distinctUntilChanged()
 
     fun observeNotesInJournal(journalId: Uuid): Flow<List<JournalNote>>
 
