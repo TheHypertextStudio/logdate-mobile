@@ -6,7 +6,6 @@ package app.logdate.feature.rewind.ui.detail
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +39,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.logdate.feature.rewind.ui.RewindPanelUiState
 import app.logdate.shared.model.RewindSurfaceTone
+import app.logdate.ui.common.clickableButton
+import app.logdate.ui.common.headingText
+import app.logdate.ui.common.touchShortcut
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.workspace.LocalWorkspacePlaybackInsets
 import logdate.client.feature.rewind.generated.resources.Res
@@ -68,7 +70,7 @@ internal fun RewindChaptersOverlay(
             modifier
                 .fillMaxSize()
                 .background(Color(0xEC180D14))
-                .clickable(onClick = onDismiss)
+                .touchShortcut(onTap = onDismiss)
                 .windowInsetsPadding(
                     LocalWorkspacePlaybackInsets.current.only(
                         WindowInsetsSides.Vertical + WindowInsetsSides.Horizontal,
@@ -86,6 +88,7 @@ internal fun RewindChaptersOverlay(
                     style = MaterialTheme.typography.headlineMedium,
                     color = Color(0xFFFFF3E6),
                     fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.headingText(),
                 )
                 TextButton(onClick = onDismiss) {
                     Text(stringResource(Res.string.rewind_chapters_close), color = Color(0xFFFFF3E6))
@@ -131,7 +134,7 @@ internal fun RewindChaptersOverlay(
                                     } else {
                                         Modifier
                                     },
-                                ).clickable { onSelectPanel(index) }
+                                ).clickableButton { onSelectPanel(index) }
                                 .padding(14.dp),
                     ) {
                         Text(

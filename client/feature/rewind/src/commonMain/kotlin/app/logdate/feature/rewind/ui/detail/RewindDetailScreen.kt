@@ -46,6 +46,7 @@ import app.logdate.feature.rewind.ui.RewindPanelUiState
 import app.logdate.feature.rewind.ui.UndoHideState
 import app.logdate.feature.rewind.ui.rewindSceneBounds
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -220,7 +221,7 @@ fun RewindDetailScreen(
     if (deletePromptVisible) {
         AlertDialog(
             onDismissRequest = viewModel::onDeleteCancelled,
-            title = { Text(stringResource(Res.string.delete_rewind_dialog_title)) },
+            title = { Text(stringResource(Res.string.delete_rewind_dialog_title), modifier = Modifier.headingText()) },
             text = { Text(stringResource(Res.string.delete_rewind_dialog_message)) },
             confirmButton = {
                 TextButton(

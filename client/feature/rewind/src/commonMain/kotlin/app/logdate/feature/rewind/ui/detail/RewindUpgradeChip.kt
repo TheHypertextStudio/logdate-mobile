@@ -3,7 +3,6 @@
 package app.logdate.feature.rewind.ui.detail
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.clickableButton
 import logdate.client.feature.rewind.generated.resources.Res
 import logdate.client.feature.rewind.generated.resources.rewind_upgrade_chip_action
 import logdate.client.feature.rewind.generated.resources.rewind_upgrade_chip_message
@@ -39,7 +39,7 @@ fun RewindUpgradeChip(
             modifier
                 .clip(RoundedCornerShape(20.dp))
                 .background(Color.White.copy(alpha = 0.15f))
-                .clickable(onClick = onUpgradeClick)
+                .clickableButton(onClick = onUpgradeClick)
                 .padding(PaddingValues(horizontal = 16.dp, vertical = 10.dp)),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {

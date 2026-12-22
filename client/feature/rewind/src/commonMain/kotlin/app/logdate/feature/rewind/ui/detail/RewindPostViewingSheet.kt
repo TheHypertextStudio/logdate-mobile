@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.platform.PlatformSheet
@@ -96,6 +97,7 @@ fun RewindPostViewingSheet(
             Text(
                 text = stringResource(Res.string.post_viewing_title),
                 style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.headingText(),
             )
             Presence(
                 value = closingNote as? ClosingNoteEditor.Enabled,

@@ -28,6 +28,7 @@ import app.logdate.ui.common.SettingsFeatureGroup
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.ToggleSettingsItem
 import app.logdate.ui.common.disabledAlpha
+import app.logdate.ui.common.headingText
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.rewind.generated.resources.Res
 import logdate.client.feature.rewind.generated.resources.rewind_settings_auto_generation_helper
@@ -244,6 +245,7 @@ private fun RewindCurationSection(
                     style = MaterialTheme.typography.titleSmall,
                     modifier =
                         Modifier
+                            .headingText()
                             .disabledAlpha(enabled)
                             .padding(horizontal = Spacing.lg),
                 )

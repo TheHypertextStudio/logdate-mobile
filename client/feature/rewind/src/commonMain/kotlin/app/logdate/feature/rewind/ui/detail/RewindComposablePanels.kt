@@ -4,7 +4,6 @@ package app.logdate.feature.rewind.ui.detail
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -141,7 +142,7 @@ internal fun PeriodBreakdownPanel(
                                 .fillMaxHeight(fraction)
                                 .clip(RoundedCornerShape(3.dp))
                                 .background(color.copy(alpha = if (isSelected) 1f else 0.78f))
-                                .clickable { selectedIndex = index }
+                                .selectable(selected = isSelected, role = Role.Tab) { selectedIndex = index }
                                 .padding(bottom = 8.dp),
                     ) {
                         Text(
