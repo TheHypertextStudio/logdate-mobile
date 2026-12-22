@@ -46,8 +46,9 @@ class LogDateCloudApiClient(
         app.logdate.shared.model.diagnostics.SyncDiagnosticEvent,
         app.logdate.client.sync.diagnostics.DiagnosticSource?,
     ) -> Unit = { _, _ -> },
+    deviceId: suspend () -> String? = { null },
 ) : CloudApiClient {
-    internal val transport = SafeCloudTransport(httpClient, diagnostics, diagnosticSource, scopedDiagnostics)
+    internal val transport = SafeCloudTransport(httpClient, diagnostics, diagnosticSource, scopedDiagnostics, deviceId)
     private val errorJson = Json { ignoreUnknownKeys = true }
 
     internal suspend fun getBaseUrl(

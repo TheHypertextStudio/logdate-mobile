@@ -56,6 +56,27 @@ class SlidingWindowRateLimiter {
         return allowed
     }
 
+    /** Whether [key] has used up its quota, without spending any of it. */
+    fun isExhausted(
+        key: String,
+        policy: RateLimitPolicy,
+        nowEpochMillis: Long = Clock.System.now().toEpochMilliseconds(),
+    ): Boolean {
+        var exhausted = false
+        requestsByKey.computeIfPresent(key) { _, window ->
+            window.windowMillis = policy.windowSeconds * 1000L
+            window.trim(nowEpochMillis)
+            exhausted = window.timestamps.size >= policy.maxRequests
+            window.takeIf { it.timestamps.isNotEmpty() }
+        }
+        return exhausted
+    }
+
+    /** Gives [key] its whole quota back. */
+    fun reset(key: String) {
+        requestsByKey.remove(key)
+    }
+
     /**
      * Returns how many seconds a caller rejected by [allow] should wait before their oldest
      * tracked request falls out of the window and frees a slot. Used to populate the

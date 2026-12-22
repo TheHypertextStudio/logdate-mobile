@@ -19,6 +19,47 @@ import kotlin.uuid.Uuid
 
 class SafeCloudTransportTest {
     @Test
+    fun `every request names this device when a device ID is known`() =
+        runTest {
+            val sent = mutableListOf<String?>()
+            val client =
+                HttpClient(
+                    MockEngine { request ->
+                        respond("", HttpStatusCode.OK).also { sent += request.headers[DEVICE_ID_HEADER] }
+                    },
+                )
+            try {
+                val transport = SafeCloudTransport(client, deviceId = { DEVICE })
+                transport.get("https://fixture.test/api/v1/contents?since=0") { headers.append(DEVICE_ID_HEADER, "stale") }
+                transport.put("https://fixture.test/api/v1/contents/entry")
+                transport.streamGet("https://fixture.test/api/v1/backups/backup/binary", {}) { }
+
+                assertEquals(listOf<String?>(DEVICE, DEVICE, DEVICE), sent)
+            } finally {
+                client.close()
+            }
+        }
+
+    @Test
+    fun `requests carry no device header when no device ID is known`() =
+        runTest {
+            val sent = mutableListOf<String?>()
+            val client =
+                HttpClient(
+                    MockEngine { request ->
+                        respond("", HttpStatusCode.OK).also { sent += request.headers[DEVICE_ID_HEADER] }
+                    },
+                )
+            try {
+                SafeCloudTransport(client).get("https://fixture.test/api/v1/journals?since=0")
+
+                assertEquals(listOf<String?>(null), sent)
+            } finally {
+                client.close()
+            }
+        }
+
+    @Test
     fun `known archive and media routes keep their phase without exposing identifiers`() =
         runTest {
             val events = mutableListOf<SyncDiagnosticEvent>()
@@ -223,4 +264,8 @@ class SafeCloudTransportTest {
                 client.close()
             }
         }
+
+    private companion object {
+        const val DEVICE = "6f1c2a4e-6f4b-4d6e-9a43-1d2c3b4a5e6f"
+    }
 }

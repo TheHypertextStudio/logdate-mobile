@@ -45,10 +45,11 @@ internal fun Route.syncMomentRoutes(
     storageModes: AccountStorageModes?,
     metrics: SyncMetricsRegistry,
     momentsRepository: LogDateMomentsRepository,
+    emptyPulls: EmptyPullThrottle? = null,
 ) {
     route("/moments") {
         upsertMomentRoute(accessTokenVerifier, storageModes, metrics, momentsRepository)
-        listMomentChangesRoute(accessTokenVerifier, storageModes, metrics, momentsRepository)
+        listMomentChangesRoute(accessTokenVerifier, storageModes, metrics, momentsRepository, emptyPulls)
         getMomentRoute(accessTokenVerifier, storageModes, metrics, momentsRepository)
         patchMomentRoute(accessTokenVerifier, storageModes, metrics, momentsRepository)
         deleteMomentRoute(accessTokenVerifier, storageModes, metrics, momentsRepository)
@@ -104,14 +105,17 @@ private fun Route.listMomentChangesRoute(
     storageModes: AccountStorageModes?,
     metrics: SyncMetricsRegistry,
     repository: LogDateMomentsRepository,
+    emptyPulls: EmptyPullThrottle?,
 ) {
     get(SyncMomentDocs.listMomentChanges) {
         val start = System.currentTimeMillis()
         var success = false
         try {
             val userId = extractSyncUserId(call, verifier, storageModes) ?: return@get
+            if (emptyPulls?.refuse(call, userId) == true) return@get
             val since = parseSinceParameter(call) ?: return@get
             val changeSet = repository.momentChanges(userId, since, call.resolvePageSize())
+            emptyPulls?.record(call, userId, empty = changeSet.changes.isEmpty() && changeSet.deletions.isEmpty())
             call.respond(
                 MomentChangesResponse(
                     changes = changeSet.changes.map(LogDateMoment::toMomentChange),

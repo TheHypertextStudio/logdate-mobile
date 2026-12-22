@@ -63,6 +63,26 @@ class SlidingWindowRateLimiterTest {
     }
 
     @Test
+    fun `isExhausted reports a used-up quota without spending any of it`() {
+        val limiter = SlidingWindowRateLimiter()
+        repeat(10) { assertFalse(limiter.isExhausted("alice", policy, nowEpochMillis = 0)) }
+        repeat(3) { assertTrue(limiter.allow("alice", policy, nowEpochMillis = 0)) }
+
+        assertTrue(limiter.isExhausted("alice", policy, nowEpochMillis = 30_000))
+        assertFalse(limiter.isExhausted("alice", policy, nowEpochMillis = 60_001))
+    }
+
+    @Test
+    fun `reset gives a key its whole quota back`() {
+        val limiter = SlidingWindowRateLimiter()
+        repeat(3) { limiter.allow("alice", policy, nowEpochMillis = 0) }
+
+        limiter.reset("alice")
+
+        repeat(3) { assertTrue(limiter.allow("alice", policy, nowEpochMillis = 1)) }
+    }
+
+    @Test
     fun `idle keys are swept so they don't stay in memory`() {
         val limiter = SlidingWindowRateLimiter()
         repeat(1_023) { assertTrue(limiter.allow("visitor-$it", policy, nowEpochMillis = 0)) }

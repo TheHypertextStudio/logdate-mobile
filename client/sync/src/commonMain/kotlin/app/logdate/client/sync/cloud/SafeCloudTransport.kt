@@ -23,12 +23,21 @@ import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlin.uuid.Uuid
 
-/** Transport diagnostics accept only the shared allowlist, never URL or response content. */
+/** The header that names this installation on every LogDate Cloud request; the server counts empty sync pages by it. */
+internal const val DEVICE_ID_HEADER = "X-LogDate-Device"
+
+/**
+ * Transport diagnostics accept only the shared allowlist, never URL or response content.
+ *
+ * Every request carries [DEVICE_ID_HEADER] when [deviceId] returns one, so the server can slow one
+ * device stuck in a sync loop without affecting the account's other devices.
+ */
 internal class SafeCloudTransport(
     private val client: HttpClient,
     private val record: (SyncDiagnosticEvent) -> Unit = {},
     private val source: suspend () -> app.logdate.client.sync.diagnostics.DiagnosticSource? = { null },
     private val scopedRecord: (SyncDiagnosticEvent, app.logdate.client.sync.diagnostics.DiagnosticSource?) -> Unit = { _, _ -> },
+    private val deviceId: suspend () -> String? = { null },
 ) {
     suspend fun get(
         url: String,
@@ -66,12 +75,12 @@ internal class SafeCloudTransport(
         block: HttpRequestBuilder.() -> Unit,
     ): HttpResponse =
         observe(route(url), method == HttpMethod.Get || method == HttpMethod.Head) { requestId, received ->
+            val device = deviceId()
             client
                 .request(url) {
                     this.method = method
                     block()
-                    headers.remove("X-Request-ID")
-                    header("X-Request-ID", requestId)
+                    identify(requestId, device)
                 }.also(received)
         }
 
@@ -81,17 +90,27 @@ internal class SafeCloudTransport(
         consume: suspend (HttpResponse) -> T,
     ): T =
         observe(route(url), true) { requestId, received ->
+            val device = deviceId()
             client
                 .prepareGet(url) {
                     block()
-                    headers.remove("X-Request-ID")
-                    header("X-Request-ID", requestId)
+                    identify(requestId, device)
                 }.execute { response ->
                     val result = consume(response)
                     received(response)
                     result
                 }
         }
+
+    private fun HttpRequestBuilder.identify(
+        requestId: String,
+        device: String?,
+    ) {
+        headers.remove("X-Request-ID")
+        header("X-Request-ID", requestId)
+        headers.remove(DEVICE_ID_HEADER)
+        device?.let { header(DEVICE_ID_HEADER, it) }
+    }
 
     private fun route(url: String): DiagnosticRoute =
         runCatching { diagnosticRoute(Url(url).encodedPath) }.getOrDefault(DiagnosticRoute.UNKNOWN)

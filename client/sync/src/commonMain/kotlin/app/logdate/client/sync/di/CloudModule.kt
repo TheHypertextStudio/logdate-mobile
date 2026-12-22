@@ -227,12 +227,15 @@ val cloudModule =
         single<CloudApiClient> {
             val recorder = get<app.logdate.client.sync.diagnostics.SyncDiagnosticRecorder>()
             val sources = get<app.logdate.client.sync.diagnostics.DiagnosticSourceProvider>()
+            // iOS binds its device ID provider only under a qualifier; it sends no device header yet.
+            val devices = getOrNull<DeviceIdProvider>()
             LogDateCloudApiClient(
                 configRepository = get(),
                 httpClient = get(),
                 sessionStorage = get<SessionStorage>(),
                 diagnosticSource = { sources.current() },
                 scopedDiagnostics = { event, source -> recorder.record(event, source?.scope, source?.epoch) },
+                deviceId = { devices?.getDeviceId()?.value?.toString() },
             )
         }
 
