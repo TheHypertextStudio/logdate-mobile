@@ -3,7 +3,6 @@
 package app.logdate.feature.location.timeline.ui.history
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,7 +47,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -57,6 +55,9 @@ import androidx.compose.ui.unit.dp
 import app.logdate.client.text.asString
 import app.logdate.shared.model.location.TravelMode
 import app.logdate.ui.audio.MomentAudioCard
+import app.logdate.ui.common.buttonRole
+import app.logdate.ui.common.clickableButton
+import app.logdate.ui.common.headingText
 import app.logdate.ui.handwriting.HandwritingPreview
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -135,7 +136,8 @@ internal fun HistoryTimelineItem(
                 Modifier
                     .weight(1f)
                     .padding(bottom = if (item.kind == HistoryItemKind.Visit) 4.dp else 0.dp)
-                    .semantics { selected = isSelected },
+                    .semantics { selected = isSelected }
+                    .buttonRole(),
             shape = RoundedCornerShape(if (item.kind == HistoryItemKind.Visit && isSelected) 24.dp else 12.dp),
             color =
                 when {
@@ -178,22 +180,22 @@ private fun HistoryVisit(
                 Text(
                     item.timeLabel.asString(),
                     style = MaterialTheme.typography.labelMedium,
-                    color = LocalContentColor.current.copy(alpha = 0.74f),
+                    color = LocalContentColor.current,
                 )
                 Text(
                     item.title.asString(),
-                    Modifier.semantics { heading() },
+                    Modifier.headingText(),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = LocalContentColor.current,
                 )
             }
-            IconButton(onClick = { actions.onOpenDetail(item.id) }, modifier = Modifier.size(44.dp)) {
+            IconButton(onClick = { actions.onOpenDetail(item.id) }, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(Res.string.history_details))
             }
         }
         Presence(value = supporting.takeIf { it.isNotBlank() }) { supportingText ->
-            Text(supportingText, style = MaterialTheme.typography.bodySmall, color = LocalContentColor.current.copy(alpha = 0.74f))
+            Text(supportingText, style = MaterialTheme.typography.bodySmall, color = LocalContentColor.current)
         }
         val confirmPlace =
             actions.onConfirmPlace
@@ -215,7 +217,9 @@ private fun HistoryVisit(
             val overflow = visuals.size - shown.size
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 items(shown, key = { it.id }) { memory ->
-                    Surface(onClick = { actions.onOpenMemory(memory.id) }, shape = RoundedCornerShape(12.dp), color = Color.Transparent) {
+                    Surface(onClick = {
+                        actions.onOpenMemory(memory.id)
+                    }, modifier = Modifier.buttonRole(), shape = RoundedCornerShape(12.dp), color = Color.Transparent) {
                         HistoryMemoryThumbnail(memory.thumbnailUri.orEmpty(), memory.kind == HistoryMemoryKind.Video, 64.dp)
                     }
                 }
@@ -223,7 +227,7 @@ private fun HistoryVisit(
                     item(key = "overflow") {
                         Surface(
                             onClick = { actions.onOpenDetail(item.id) },
-                            modifier = Modifier.size(64.dp),
+                            modifier = Modifier.size(64.dp).buttonRole(),
                             shape = RoundedCornerShape(12.dp),
                             color = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -292,14 +296,14 @@ internal fun HistoryMemoryPreview(
                 MomentAudioCard(
                     audio = audio,
                     timeOfDay = null,
-                    modifier = Modifier.fillMaxWidth().clickable { onOpenMemory(shown.id) },
+                    modifier = Modifier.fillMaxWidth().clickableButton { onOpenMemory(shown.id) },
                 )
             }
 
             thumbnailUri != null -> {
                 Surface(
                     onClick = { onOpenMemory(shown.id) },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().buttonRole(),
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                 ) {
@@ -332,7 +336,7 @@ internal fun HistoryMemoryPreview(
             handwriting != null && !shown.handwritingUnreadable -> {
                 Surface(
                     onClick = { onOpenMemory(shown.id) },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().buttonRole(),
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,
                 ) {

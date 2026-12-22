@@ -37,6 +37,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.logdate.client.text.asString
+import app.logdate.ui.common.buttonRole
+import app.logdate.ui.common.headingText
 import app.logdate.ui.common.rememberControlledSliderState
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -99,7 +101,7 @@ private fun HistoryDateButton(
 ) {
     Surface(
         onClick = actions.onCalendar,
-        modifier = modifier,
+        modifier = modifier.buttonRole(),
         shape = MaterialTheme.shapes.small,
         color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.primary,
@@ -119,6 +121,7 @@ private fun HistoryDateButton(
                     textAlign = TextAlign.Start,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
+                    modifier = Modifier.headingText(),
                 )
                 Presence(value = state.timezoneBadgeLabel, axis = PresenceAxis.Horizontal) { badge ->
                     Surface(
@@ -152,7 +155,11 @@ internal fun HistoryDayList(
         if (state.items.isEmpty()) {
             item(key = HISTORY_EMPTY_DAY_KEY) {
                 Column(Modifier.animateItem().padding(24.dp), verticalArrangement = PresenceArrangement.spacedBy(12.dp)) {
-                    Text(stringResource(Res.string.history_empty_day), style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        stringResource(Res.string.history_empty_day),
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.headingText(),
+                    )
                     Text(stringResource(Res.string.history_empty_day_body))
                     val latestDate = state.latestRecordedDate
                     val selectedDate = state.selectedDate
