@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.adaptive.FoldableTabletopLayout
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import io.github.aakira.napier.Napier
@@ -130,6 +131,7 @@ private fun RecoveryPhraseEntryTopPane(
         Text(
             text = stringResource(Res.string.enter_recovery_phrase),
             style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.headingText(),
         )
 
         Text(
@@ -305,6 +307,7 @@ private fun RecoveryPhraseEntryCompactContent(
         Text(
             text = stringResource(Res.string.enter_recovery_phrase),
             style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.headingText(),
         )
         Text(
             text = stringResource(Res.string.enter_your_12_word_recovery_phrase_to_restore_your_encryption_keys_and_decrypt_your_data),

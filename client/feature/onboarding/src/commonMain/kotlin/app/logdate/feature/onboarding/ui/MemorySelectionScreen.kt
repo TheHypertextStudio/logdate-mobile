@@ -20,7 +20,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +45,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -85,7 +85,9 @@ import app.logdate.client.permissions.MediaLibraryPermissionState
 import app.logdate.client.permissions.rememberMediaLibraryPermissionState
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.adaptive.FoldableTabletopLayout
-import app.logdate.ui.common.formatting.dateAndClockTime
+import app.logdate.ui.common.headingText
+import app.logdate.ui.common.touchShortcut
+import app.logdate.ui.media.mediaDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -103,6 +105,7 @@ import logdate.client.feature.onboarding.generated.resources.*
 import logdate.client.feature.onboarding.generated.resources.Res
 import logdate.client.feature.onboarding.generated.resources.memory_selection_image_placeholder
 import logdate.client.ui.generated.resources.common_back
+import logdate.client.ui.generated.resources.common_close
 import logdate.client.ui.generated.resources.common_retry
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
@@ -172,7 +175,7 @@ fun MemorySelectionScreen(
                 modifier = modifier,
                 topBar = {
                     TopAppBar(
-                        title = { Text(stringResource(Res.string.select_memories)) },
+                        title = { Text(stringResource(Res.string.select_memories), modifier = Modifier.headingText()) },
                         navigationIcon = {
                             IconButton(onClick = onBack) {
                                 Icon(
@@ -346,6 +349,7 @@ private fun MemorySelectionTopPane(
                 text = stringResource(Res.string.select_memories),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Medium,
+                modifier = Modifier.headingText(),
             )
         }
 
@@ -392,6 +396,7 @@ private fun MemorySelectionTopPane(
                         text = stringResource(Res.string.moments_that_might_matter_most),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.headingText(),
                     )
                 }
             }
@@ -453,6 +458,7 @@ private fun SharedTransitionScope.MemorySelectionBottomPane(
                             text = stringResource(Res.string.all_memories),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.headingText(),
                         )
                     }
                     item {
@@ -730,6 +736,7 @@ private fun SharedTransitionScope.AICuratedMemoriesSection(
                 text = stringResource(Res.string.moments_that_might_matter_most),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.headingText(),
             )
         }
 
@@ -863,10 +870,7 @@ internal fun MediaObject.getNativeAspectRatio(): Float {
 /** What a screen reader says for [memory]: its kind and when it was taken. */
 @Composable
 private fun memoryDescription(memory: MediaObject): String =
-    stringResource(
-        if (memory is MediaObject.Video) Res.string.cd_memory_video else Res.string.cd_memory_photo,
-        memory.timestamp.dateAndClockTime(),
-    )
+    mediaDescription(isVideo = memory is MediaObject.Video, capturedAt = memory.timestamp)
 
 /**
  * A thumbnail for a memory (photo or video) with selection state and long press support.
@@ -1022,7 +1026,7 @@ private fun SharedTransitionScope.ExpandedMemoryOverlay(
             modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.7f))
-                .clickable { onDismiss() },
+                .touchShortcut(onTap = onDismiss),
         contentAlignment = Alignment.Center,
     ) {
         Card(
@@ -1033,8 +1037,9 @@ private fun SharedTransitionScope.ExpandedMemoryOverlay(
                     .sharedElement(
                         rememberSharedContentState("memory-${memory.uri}"),
                         animatedVisibilityScope,
-                    ).clickable { },
-            // Prevent dismissing when clicking on the card itself
+                    )
+                    // A tap on the picture itself keeps it open.
+                    .touchShortcut { },
             colors =
                 CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -1051,6 +1056,9 @@ private fun SharedTransitionScope.ExpandedMemoryOverlay(
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center,
             ) {
+                IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd)) {
+                    Icon(Icons.Default.Close, contentDescription = stringResource(UiRes.string.common_close))
+                }
                 ContentSwap(targetState = memory, contentAlignment = Alignment.Center, contentKey = { it::class }) { shown ->
                     when (shown) {
                         is MediaObject.Video -> {

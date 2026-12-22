@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.adaptive.FoldableTabletopLayout
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.platform.plainTextClipEntry
@@ -85,6 +86,7 @@ fun RecoveryPhraseSetupScreen(
                     Text(
                         text = stringResource(Res.string.your_recovery_phrase),
                         style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.headingText(),
                     )
                     Text(
                         text = stringResource(error),
@@ -169,6 +171,7 @@ private fun RecoveryPhrasePane(
         Text(
             text = stringResource(Res.string.your_recovery_phrase),
             style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.headingText(),
         )
         Text(
             text = stringResource(Res.string.recovery_phrase_setup_intro),
