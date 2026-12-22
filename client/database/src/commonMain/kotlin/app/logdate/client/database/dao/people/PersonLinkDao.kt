@@ -17,7 +17,8 @@ interface PersonLinkDao {
     @Update
     suspend fun update(link: PersonLinkEntity)
 
-    @Query("SELECT * FROM person_links WHERE person_id = :personId AND status = :status ORDER BY last_updated DESC")
+    // Nearly every link is active, so the plus sign keeps SQLite off the status index and on the person's own links.
+    @Query("SELECT * FROM person_links WHERE person_id = :personId AND +status = :status ORDER BY last_updated DESC")
     fun observeForPerson(
         personId: Uuid,
         status: String = "ACTIVE",
