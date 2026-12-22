@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.DialogProperties
 import app.logdate.ui.common.DatePickerDialog
+import app.logdate.ui.common.LabeledCheckbox
 import app.logdate.ui.common.formatting.clockTime
 import app.logdate.ui.common.formatting.currentHourCycle
 import app.logdate.ui.motion.Presence
@@ -108,14 +108,7 @@ internal fun EventTimeRangeSection(
                 )
             }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                Checkbox(
-                    checked = endTime == null,
-                    onCheckedChange = onTogglePointInTime,
-                )
+            LabeledCheckbox(checked = endTime == null, onCheckedChange = onTogglePointInTime) {
                 Text(
                     text = stringResource(Res.string.event_detail_point_in_time),
                     style = MaterialTheme.typography.bodyMedium,

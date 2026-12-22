@@ -70,4 +70,10 @@
     <string name="events_calendar_previous_month">Previous month</string>
     <string name="events_calendar_next_month">Next month</string>
     <string name="events_calendar_empty_day">Nothing on this day yet.</string>
+    <plurals name="events_calendar_day_event_count">
+        <item quantity="one">%1$d event</item>
+        <item quantity="other">%1$d events</item>
+    </plurals>
+    <string name="event_detail_change_cover_image">Change cover image</string>
+    <string name="event_detail_remove_cover_image">Remove cover image</string>
 </resources>

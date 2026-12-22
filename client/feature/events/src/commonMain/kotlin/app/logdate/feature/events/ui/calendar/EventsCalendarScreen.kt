@@ -3,7 +3,6 @@
 package app.logdate.feature.events.ui.calendar
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,13 +36,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.logdate.shared.model.Event
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.adaptive.FoldableTabletopLayout
 import app.logdate.ui.common.ClassicListItem
+import app.logdate.ui.common.calendarDay
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.formatting.dateAndClockTimeRange
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.theme.Spacing
@@ -52,11 +55,13 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 import logdate.client.feature.events.generated.resources.Res
+import logdate.client.feature.events.generated.resources.events_calendar_day_event_count
 import logdate.client.feature.events.generated.resources.events_calendar_empty_day
 import logdate.client.feature.events.generated.resources.events_calendar_next_month
 import logdate.client.feature.events.generated.resources.events_calendar_previous_month
 import logdate.client.feature.events.generated.resources.events_calendar_title
 import logdate.client.ui.generated.resources.common_back
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.uuid.Uuid
@@ -120,7 +125,7 @@ fun EventsCalendarContent(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(Res.string.events_calendar_title)) },
+                title = { Text(stringResource(Res.string.events_calendar_title), modifier = Modifier.headingText()) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -269,7 +274,7 @@ private fun MonthHeader(
         Text(
             text = "${displayedMonth.month.name.lowercase().replaceFirstChar { it.uppercase() }} ${displayedMonth.year}",
             style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).headingText(),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
         IconButton(onClick = onNext) {
@@ -287,7 +292,8 @@ private fun WeekdayHeaderRow() {
     // proper localized version (e.g. via java.text.DateFormatSymbols on Android) is a
     // good follow-up but matches the rest of the app's English-only screens for now.
     val labels = listOf("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
-    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.sm)) {
+    // Each day already says its weekday, so the column letters are only for the eye.
+    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.sm).clearAndSetSemantics { }) {
         labels.forEach { label ->
             Box(
                 modifier = Modifier.weight(1f).padding(vertical = Spacing.xs),
@@ -322,7 +328,7 @@ private fun MonthGrid(
                     DayCell(
                         day = day,
                         isInDisplayedMonth = day.month == displayedMonth.month && day.year == displayedMonth.year,
-                        isToday = day == today,
+                        today = today,
                         isSelected = day == selectedDay,
                         eventCount = eventsByDay[day]?.size ?: 0,
                         onClick = { onSelectDay(day) },
@@ -338,12 +344,13 @@ private fun MonthGrid(
 private fun DayCell(
     day: LocalDate,
     isInDisplayedMonth: Boolean,
-    isToday: Boolean,
+    today: LocalDate,
     isSelected: Boolean,
     eventCount: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val isToday = day == today
     val cellBackground =
         when {
             isSelected -> MaterialTheme.colorScheme.primaryContainer
@@ -353,7 +360,7 @@ private fun DayCell(
     val numberColor =
         when {
             isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
-            !isInDisplayedMonth -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+            !isInDisplayedMonth -> MaterialTheme.colorScheme.onSurfaceVariant
             else -> MaterialTheme.colorScheme.onSurface
         }
     Box(
@@ -363,7 +370,16 @@ private fun DayCell(
                 .padding(2.dp)
                 .clip(MaterialTheme.shapes.small)
                 .background(cellBackground)
-                .clickable(onClick = onClick),
+                .calendarDay(
+                    date = day,
+                    selected = isSelected,
+                    onClick = onClick,
+                    today = today,
+                    detail =
+                        eventCount.takeIf { it > 0 }?.let {
+                            pluralStringResource(Res.plurals.events_calendar_day_event_count, it, it)
+                        },
+                ),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -437,7 +453,7 @@ private fun DayEventsList(
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .clickable { onNavigateToEvent(event.id) }
+                                    .clickableButton { onNavigateToEvent(event.id) }
                                     .padding(horizontal = Spacing.lg),
                         )
                     }

@@ -28,6 +28,7 @@ import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.ToggleSettingsItem
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
@@ -199,6 +200,7 @@ private fun CalendarsSummaryHeader(state: CalendarSyncCalendarsUiState) {
             Text(
                 text = stringResource(Res.string.calendar_sync_calendars_title),
                 style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.headingText(),
             )
             Text(
                 text = selectionLabel,

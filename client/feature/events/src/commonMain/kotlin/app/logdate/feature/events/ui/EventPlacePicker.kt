@@ -24,6 +24,7 @@ import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_EXPANDED_L
 import app.logdate.shared.model.Place
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.ClassicListItem
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
@@ -68,7 +69,7 @@ internal fun EventPlacePicker(
     if (isExpanded) {
         AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text(stringResource(Res.string.event_detail_choose_place)) },
+            title = { Text(stringResource(Res.string.event_detail_choose_place), modifier = Modifier.headingText()) },
             text = {
                 PlacePickerContent(
                     availablePlaces = availablePlaces,
@@ -93,7 +94,7 @@ internal fun EventPlacePicker(
                 Text(
                     text = stringResource(Res.string.event_detail_choose_place),
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                    modifier = Modifier.headingText().padding(horizontal = Spacing.lg, vertical = Spacing.md),
                 )
                 PlacePickerContent(
                     availablePlaces = availablePlaces,
