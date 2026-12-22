@@ -106,6 +106,7 @@ internal class OpenMediaActions(
     val onOpenJournal: (Uuid) -> Unit,
     val onOpenDay: ((LocalDate) -> Unit)?,
     val onShare: (() -> Unit)?,
+    val onMakeSticker: (() -> Unit)?,
     val onFullScreen: (() -> Unit)?,
 )
 

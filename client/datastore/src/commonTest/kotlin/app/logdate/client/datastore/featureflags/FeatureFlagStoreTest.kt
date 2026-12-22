@@ -308,6 +308,24 @@ class FeatureFlagStoreTest {
         }
 
     @Test
+    fun `stickers are off on a fresh install`() =
+        runTest {
+            assertEquals("stickers_enabled", FeatureFlag.STICKERS.key)
+            assertFalse(FeatureFlag.STICKERS.defaultEnabled)
+            assertTrue(FeatureFlag.STICKERS.availableForLaunch)
+            assertFalse(store.isEnabled(FeatureFlag.STICKERS))
+        }
+
+    @Test
+    fun `stickers turn on when the preference is set for dogfooding`() =
+        runTest {
+            store.setEnabled(FeatureFlag.STICKERS, enabled = true)
+
+            assertTrue(store.isEnabled(FeatureFlag.STICKERS))
+            assertTrue(store.observe(FeatureFlag.STICKERS).first())
+        }
+
+    @Test
     fun `OS integration surfaces stay off until they are turned on`() =
         runTest {
             val surfaces =

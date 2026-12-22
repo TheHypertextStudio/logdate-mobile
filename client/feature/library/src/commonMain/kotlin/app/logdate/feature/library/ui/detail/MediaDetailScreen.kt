@@ -87,6 +87,7 @@ fun MediaDetailScreen(
     onBack: () -> Unit,
     onNavigateToJournal: (Uuid) -> Unit = {},
     onOpenDay: ((LocalDate) -> Unit)? = null,
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
     modifier: Modifier = Modifier,
     besideGrid: Boolean = false,
     followsGrid: Boolean = false,
@@ -147,6 +148,7 @@ fun MediaDetailScreen(
             onNavigateToJournal = onNavigateToJournal,
             onOpenDay = onOpenDay,
             onShare = if (viewModel.canShare) viewModel::share else null,
+            onMakeSticker = onMakeSticker,
             onFullScreen = onFullScreen?.let { open -> { open(shownId) } },
             problem = if (shareFailed) stringResource(Res.string.library_pick_problem_share) else null,
             besideGrid = besideGrid,
@@ -188,6 +190,7 @@ internal fun KeepGridInStep(
  * be opened, fill a panel.
  *
  * @param onShare shares the file at the given reference. Null where this device can't share files.
+ * @param onMakeSticker makes a sticker from a photo and the note it belongs to. Null hides the action.
  * @param problem why the last action did not work, and what to do about it.
  */
 @Composable
@@ -202,6 +205,7 @@ fun MediaDetailContent(
     onNavigateToJournal: (Uuid) -> Unit = {},
     onOpenDay: ((LocalDate) -> Unit)? = null,
     onShare: ((String) -> Unit)? = null,
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
     onFullScreen: (() -> Unit)? = null,
     problem: String? = null,
     besideGrid: Boolean = false,
@@ -229,6 +233,7 @@ fun MediaDetailContent(
                         onOpenJournal = onNavigateToJournal,
                         onOpenDay = onOpenDay,
                         onShare = onShare.takeUnless { openItem.isHandwriting }?.let { share -> { share(openItem.uri) } },
+                        onMakeSticker = onMakeSticker.forPhoto(shown),
                         onFullScreen = onFullScreen,
                     ),
                 items = viewerState.mediaItems.ifEmpty { listOf(openItem) },
@@ -269,6 +274,10 @@ fun MediaDetailContent(
         }
     }
 }
+
+/** Makes a sticker from the open photo. Null for anything that isn't one. */
+private fun ((String, Uuid?) -> Unit)?.forPhoto(state: MediaDetailUiState): (() -> Unit)? =
+    (state as? MediaDetailUiState.ImageContent)?.let { photo -> this?.let { make -> { make(photo.mediaRef, photo.sourceNoteId) } } }
 
 /** Most of what opens is a photo, so a page that is still loading is as dark as one. */
 @Composable

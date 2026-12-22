@@ -176,4 +176,5 @@
     <string name="content_picker_selected_count">%1$d selected</string>
     <string name="content_picker_adding">Adding…</string>
     <string name="content_picker_add_count">Add %1$d</string>
+    <string name="make_sticker">Make a sticker</string>
 </resources>

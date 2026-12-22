@@ -70,6 +70,16 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlin.uuid.Uuid
 
+/** The host's Make a sticker action for a photo note, or null for any other note. */
+internal fun noteViewerStickerAction(
+    state: NoteViewerUiState,
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)?,
+): (() -> Unit)? {
+    val make = onMakeSticker ?: return null
+    val photo = state as? NoteViewerUiState.ImageContent ?: return null
+    return { make(photo.mediaRef, photo.shared.noteId) }
+}
+
 /**
  * Viewer screen that renders notes with type-specific presentation.
  *
@@ -85,6 +95,7 @@ fun NoteViewerScreen(
     enableSharedBounds: Boolean = journalId != null,
     onOpenLocationTimeline: (() -> Unit)? = null,
     onNavigateToNote: (Uuid) -> Unit = {},
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
     modifier: Modifier = Modifier,
     viewModel: NoteViewerViewModel =
         koinViewModel(
@@ -169,6 +180,7 @@ fun NoteViewerScreen(
                     onNavigateToNote = onNavigateToNote,
                     onShowAddToJournal = { showAddToJournal = true },
                     onShare = shareCurrentNote,
+                    onMakeSticker = noteViewerStickerAction(state, onMakeSticker),
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     ImageNoteViewer(

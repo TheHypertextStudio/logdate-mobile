@@ -84,7 +84,7 @@ class LabsSettingsViewModelTest {
     }
 
     @Test
-    fun `Android lists People first then the watch app and activity awareness and LogDate Cloud storage`() {
+    fun `Android lists People first then the watch app and activity awareness and LogDate Cloud storage and stickers`() {
         assertEquals(
             listOf(
                 FeatureFlag.PEOPLE,
@@ -92,6 +92,7 @@ class LabsSettingsViewModelTest {
                 FeatureFlag.ACTIVITY_AWARENESS,
                 FeatureFlag.CLOUD_PLANS,
                 FeatureFlag.STORAGE_CLEANUP,
+                FeatureFlag.STICKERS,
             ),
             labsFlags(PlatformKind.Android),
         )
@@ -129,6 +130,14 @@ class LabsSettingsViewModelTest {
         assertTrue(withoutWording.none { it in offered })
         assertFalse(FeatureFlag.JOURNAL_MERGE in offered, "journal merge stays gated until the server passes acceptance")
         assertFalse(FeatureFlag.EDITOR_HANDOFF in offered, "an unverified feature is not offered")
+    }
+
+    @Test
+    fun `stickers are offered wherever photos can become stickers`() {
+        listOf(PlatformKind.Android, PlatformKind.Ios, PlatformKind.IpadOs, PlatformKind.MacCatalyst).forEach { platform ->
+            assertTrue(FeatureFlag.STICKERS in labsFlags(platform), "$platform does not offer stickers")
+        }
+        assertFalse(FeatureFlag.STICKERS in labsFlags(PlatformKind.Desktop), "a desktop cannot make stickers")
     }
 
     @Test
