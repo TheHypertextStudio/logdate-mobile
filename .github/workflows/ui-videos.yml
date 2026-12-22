@@ -3,10 +3,12 @@ run-name: UI videos for ${{ github.sha }}
 
 # Records each named UI flow in UiFlowRecordingTest of the real app on a Gradle Managed
 # Device and uploads one video per flow. The Apple apps record the same flow names in logdate-apple.
+# Each run holds two hosted runners for about 35 minutes in total and no merge waits for it, so main
+# is recorded once a day instead of on every push, which would take runners from the merge queue.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
+  schedule:
+    - cron: '17 12 * * *'
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:

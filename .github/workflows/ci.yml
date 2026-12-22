@@ -564,7 +564,7 @@ jobs:
         run: shellcheck -x -e SC1091 run scripts/lib/*.sh scripts/setup/*.sh scripts/setup/steps/*.sh
 
       - name: Test the shared CI scripts
-        run: python3 -B -m unittest scripts/ci/tests/test_warnings_gate.py scripts/ci/tests/test_macrobenchmark_summary.py scripts/ci/tests/test_ci_changes.py scripts/ci/tests/test_restore_main_alert.py
+        run: python3 -B -m unittest scripts/ci/tests/test_warnings_gate.py scripts/ci/tests/test_macrobenchmark_summary.py scripts/ci/tests/test_ci_changes.py scripts/ci/tests/test_restore_main_alert.py scripts/ci/tests/test_feature_flag_lanes.py
 
   # Restore acceptance is out of the merge queue while it fails on main (ci-changes.py,
   # RESTORE_GATES_QUEUE), so a main failure keeps one issue open instead of passing unnoticed. Not a
