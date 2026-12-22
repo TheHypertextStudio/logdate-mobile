@@ -605,6 +605,7 @@ media records use the same checksummed JSON as Android's backup files
 | Database while the app is closed | `logdate.enc`                                                                                                       |
 | `logdate.enc` layout             | A 12-byte nonce followed by AES-256-GCM ciphertext of the whole database file, with no AAD                          |
 | Staging files                    | `logdate.unsealing` while decrypting, `logdate.enc.sealing` while encrypting                                        |
+| Lock file                        | `logdate.lock`, empty, locked by the running copy of the app until it exits                                         |
 
 Sources:
 [`DesktopDatabaseVault`](../../client/database/src/jvmMain/kotlin/app/logdate/client/database/DesktopDatabaseVault.kt)
@@ -621,7 +622,8 @@ The database directory depends on the operating system:
 
 At launch, if `logdate` is absent and `logdate.enc` exists, the vault decrypts the sealed copy to
 the staging file and moves it into place. A sealed copy that fails authentication stops startup and
-is left unchanged. If `logdate` already exists, the vault uses it and does not touch the sealed
+is left unchanged. If the decrypted database then cannot be opened, the vault removes it again and
+keeps the sealed copy. If `logdate` already exists, the vault uses it and does not touch the sealed
 copy.
 
 At exit, a shutdown hook closes the database and seals it. Sealing is skipped, and the database is
@@ -629,4 +631,8 @@ left unencrypted, if a non-empty `-wal` file remains, because those pages have n
 file yet. Otherwise the vault encrypts to the staging file, moves it over `logdate.enc`, and only
 then deletes `logdate` and its `-wal` and `-shm` files. A device key file that exists and is not
 exactly 32 bytes stops startup, because replacing it would make everything already encrypted
-unreadable. Nothing changes the key of an existing vault.
+unreadable. A missing key file also stops startup when only `logdate.enc` exists. Nothing changes
+the key of an existing vault.
+
+A new device key is written in full to a temporary file beside `secure-storage.key` and then linked
+to that name, so an interrupted first launch cannot leave a short key file.

@@ -6,11 +6,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import java.io.FileOutputStream
 import java.io.FilterOutputStream
+import java.io.IOException
 import java.io.OutputStream
+import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
-import java.nio.file.attribute.PosixFilePermissions
 import java.security.SecureRandom
 import java.util.Base64
 import java.util.prefs.Preferences
@@ -21,11 +22,31 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
+/** The device key that unlocks everything encrypted on this computer is missing, damaged or unreadable. */
+class DeviceKeyUnavailableException(
+    message: String,
+    cause: Throwable? = null,
+) : IllegalStateException(message, cause)
+
+/**
+ * Throws [DeviceKeyUnavailableException] when no device key exists. Call this before the first
+ * [DesktopSecureStorage] when something is already encrypted, because that would otherwise create a new key
+ * that cannot open it.
+ */
+fun requireExistingDeviceKey(baseDirectory: Path = DEVICE_KEY_DIRECTORY) {
+    val keyPath = baseDirectory.resolve(DEVICE_KEY_FILE)
+    if (!Files.exists(keyPath)) throw DeviceKeyUnavailableException("The device key at $keyPath is missing")
+}
+
+private val DEVICE_KEY_DIRECTORY: Path
+    get() = Path.of(System.getProperty("user.home"), ".logdate")
+private const val DEVICE_KEY_FILE = "secure-storage.key"
+
 class DesktopSecureStorage(
-    baseDirectory: Path = Path.of(System.getProperty("user.home"), ".logdate"),
+    baseDirectory: Path = DEVICE_KEY_DIRECTORY,
 ) : SecureStorage,
     DesktopFileCipher {
-    private val keyPath = baseDirectory.resolve("secure-storage.key")
+    private val keyPath = baseDirectory.resolve(DEVICE_KEY_FILE)
     private val preferences = Preferences.userRoot().node("app.logdate.secure")
     private val secretKey: SecretKey = loadOrCreateKey()
 
@@ -98,18 +119,41 @@ class DesktopSecureStorage(
      * stops startup: replacing it would make everything already encrypted unreadable.
      */
     private fun loadOrCreateKey(): SecretKey {
-        if (Files.exists(keyPath)) {
-            val keyBytes = Files.readAllBytes(keyPath)
-            check(keyBytes.size == KEY_LENGTH_BYTES) { "The device key at $keyPath is damaged (${keyBytes.size} bytes)" }
-            return SecretKeySpec(keyBytes, "AES")
+        val keyBytes =
+            try {
+                if (!Files.exists(keyPath)) publishNewKey()
+                Files.readAllBytes(keyPath)
+            } catch (failure: IOException) {
+                throw DeviceKeyUnavailableException("The device key at $keyPath could not be read", failure)
+            }
+        if (keyBytes.size != KEY_LENGTH_BYTES) {
+            throw DeviceKeyUnavailableException("The device key at $keyPath is damaged (${keyBytes.size} bytes)")
         }
+        return SecretKeySpec(keyBytes, "AES")
+    }
+
+    /**
+     * Writes a complete key to a private file first and then gives it its real name, so a crash partway never
+     * leaves a short key behind. If another copy of the app published a key in the meantime, that key stays.
+     */
+    private fun publishNewKey() {
         Files.createDirectories(keyPath.parent)
         val keyBytes = ByteArray(KEY_LENGTH_BYTES).also { SecureRandom().nextBytes(it) }
-        Files.write(keyPath, keyBytes, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE, StandardOpenOption.SYNC)
-        runCatching {
-            Files.setPosixFilePermissions(keyPath, PosixFilePermissions.fromString("rw-------"))
-        }.onFailure { Napier.w("The device key permissions could not be restricted on this filesystem", it) }
-        return SecretKeySpec(keyBytes, "AES")
+        // Temporary files are created readable only by their owner where the filesystem supports it.
+        val staging = Files.createTempFile(keyPath.parent, DEVICE_KEY_FILE, ".new")
+        try {
+            Files.write(staging, keyBytes, StandardOpenOption.WRITE, StandardOpenOption.SYNC)
+            try {
+                // A link fails when the name is taken; a rename would replace the other key.
+                Files.createLink(keyPath, staging)
+            } catch (_: UnsupportedOperationException) {
+                Files.move(staging, keyPath)
+            }
+        } catch (_: FileAlreadyExistsException) {
+            Napier.i("Another copy of the app created the device key first")
+        } finally {
+            Files.deleteIfExists(staging)
+        }
     }
 
     override fun encryptFile(
