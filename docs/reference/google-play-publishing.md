@@ -167,6 +167,24 @@ Rules:
 5. The first-ever Play upload must still be done manually in Play Console
    before Gradle Play Publisher can publish subsequent releases.
 
+## Background location disclosure
+
+The phone app declares `ACCESS_BACKGROUND_LOCATION`, so Google Play requires a
+[prominent disclosure](https://support.google.com/googleplay/android-developer/answer/9799150)
+inside the app before any prompt or settings screen that can grant location
+access. The text is `background_location_disclosure` in `:client:ui`, and it
+appears in three places:
+
+- onboarding, after the person taps **Enable location**
+- Places, in the **Remember your day** dialog
+- moment reminders, after the person chooses to set up Places
+
+The sentence must keep the words "collects location data" and "even when the app
+is closed or not in use", and it must name every feature that uses location in
+the background. Use `rememberDisclosedLocationRequest` for any new location
+prompt on Android. When the text changes, update the location declaration in Play
+Console to match and record a new video of the disclosure.
+
 ## Native debug symbols
 
 Keep native debug symbols with the exact signed bundle they describe. The R8

@@ -17,6 +17,8 @@ internal data class HistoryRecordingAccess(
     val resolve: () -> Unit = {},
     val openSettings: (() -> Unit)? = null,
     val captureStatus: LocationCaptureStatus = LocationCaptureStatus.Stopped,
+    /** Shown before any location prompt, on platforms whose store requires one. */
+    val disclosure: UiText? = null,
 )
 
 @Composable

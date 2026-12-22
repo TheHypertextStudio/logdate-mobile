@@ -40,7 +40,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
 import logdate.client.feature.location.timeline.generated.resources.Res
-import logdate.client.feature.location.timeline.generated.resources.history_app_permission_settings
 import logdate.client.feature.location.timeline.generated.resources.history_cancel
 import logdate.client.feature.location.timeline.generated.resources.history_conflicts_dialog_body
 import logdate.client.feature.location.timeline.generated.resources.history_conflicts_dialog_title
@@ -61,10 +60,8 @@ import logdate.client.feature.location.timeline.generated.resources.history_link
 import logdate.client.feature.location.timeline.generated.resources.history_link_memory_empty
 import logdate.client.feature.location.timeline.generated.resources.history_link_memory_title
 import logdate.client.feature.location.timeline.generated.resources.history_more_options
-import logdate.client.feature.location.timeline.generated.resources.history_pause_recording
 import logdate.client.feature.location.timeline.generated.resources.history_recording_interrupted_banner
 import logdate.client.feature.location.timeline.generated.resources.history_recording_settings
-import logdate.client.feature.location.timeline.generated.resources.history_remember_day_title
 import logdate.client.feature.location.timeline.generated.resources.history_resume_recording
 import logdate.client.feature.location.timeline.generated.resources.history_review_changes
 import logdate.client.feature.location.timeline.generated.resources.history_saved_place_fallback
@@ -195,7 +192,7 @@ fun HumanLocationHistoryScreen(
                 onRecover = {
                     when {
                         state.isRetryRecovery -> viewModel.retry()
-                        recordingEnabled && !access.ready -> access.resolve()
+                        recordingEnabled && !access.ready -> recording = true
                         interrupted -> access.resolve()
                         snapshot?.conflicts?.isNotEmpty() == true -> reviewingChanges = true
                         else -> recording = true
@@ -327,34 +324,12 @@ fun HumanLocationHistoryScreen(
         )
     }
     if (recording) {
-        AlertDialog(
-            onDismissRequest = { recording = false },
-            title = { Text(stringResource(Res.string.history_remember_day_title)) },
-            text = {
-                Column {
-                    Text(access.message.asString())
-                    Presence(value = access.openSettings) { open ->
-                        TextButton(onClick = open) { Text(stringResource(Res.string.history_app_permission_settings)) }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    if (access.ready) {
-                        viewModel.enableRecording()
-                        access.resolve()
-                        recording = false
-                    } else {
-                        access.resolve()
-                    }
-                }) { Text(access.actionLabel.asString()) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    viewModel.pauseRecording()
-                    recording = false
-                }) { Text(stringResource(Res.string.history_pause_recording)) }
-            },
+        RememberDayDialog(
+            access = access,
+            recordingEnabled = recordingEnabled,
+            onStart = viewModel::enableRecording,
+            onPause = viewModel::pauseRecording,
+            onDismiss = { recording = false },
         )
     }
     edit?.let { (id, action) ->
