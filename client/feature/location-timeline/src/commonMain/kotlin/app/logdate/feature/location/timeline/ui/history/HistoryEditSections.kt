@@ -59,6 +59,7 @@ import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.headingText
 import app.logdate.ui.common.rememberControlledSliderState
+import app.logdate.ui.common.sliderValue
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -67,6 +68,8 @@ import app.logdate.ui.theme.Spacing
 import kotlinx.datetime.LocalDate
 import logdate.client.feature.location.timeline.generated.resources.Res
 import logdate.client.feature.location.timeline.generated.resources.history_arrived_date
+import logdate.client.feature.location.timeline.generated.resources.history_boundary_radius_name
+import logdate.client.feature.location.timeline.generated.resources.history_boundary_radius_value
 import logdate.client.feature.location.timeline.generated.resources.history_category_coffee
 import logdate.client.feature.location.timeline.generated.resources.history_category_fitness
 import logdate.client.feature.location.timeline.generated.resources.history_category_food
@@ -407,6 +410,11 @@ internal fun ColumnScope.HistoryPlaceEditSection(
             Slider(
                 state = rememberControlledSliderState(value = radiusMeters, valueRange = 30f..500f),
                 onValueChange = onRadiusChange,
+                modifier =
+                    Modifier.sliderValue(
+                        name = stringResource(Res.string.history_boundary_radius_name),
+                        value = stringResource(Res.string.history_boundary_radius_value, radiusMeters.roundToInt()),
+                    ),
             )
         }
     }

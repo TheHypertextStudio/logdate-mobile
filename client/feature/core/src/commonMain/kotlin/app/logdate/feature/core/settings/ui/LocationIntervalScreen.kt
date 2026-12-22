@@ -25,12 +25,15 @@ import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.rememberControlledSliderState
+import app.logdate.ui.common.sliderValue
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
+import logdate.client.feature.core.generated.resources.location_interval_name
 import logdate.client.feature.core.generated.resources.location_interval_selected_frequency
+import logdate.client.feature.core.generated.resources.location_interval_value
 import logdate.client.feature.core.generated.resources.location_tracking_battery_note
 import logdate.client.feature.core.generated.resources.location_update_frequency
 import logdate.client.feature.core.generated.resources.location_update_interval
@@ -176,7 +179,11 @@ private fun LocationIntervalSlider(
             onValueChange = { selectedIndex = it },
             onValueChangeFinished = { onUpdate(intervalOptions[selectedIndex.toInt().coerceIn(0, intervalOptions.lastIndex)]) },
             enabled = !available.isSaving(LocationSetting.INTERVAL),
-            modifier = Modifier.fillMaxWidth(),
+            modifier =
+                Modifier.fillMaxWidth().sliderValue(
+                    name = stringResource(Res.string.location_interval_name),
+                    value = stringResource(Res.string.location_interval_value, selectedMinutes),
+                ),
         )
         Presence(value = selectedMinutes.takeIf { it != persistedMinutes }) { shownMinutes ->
             Text(

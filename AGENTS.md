@@ -316,6 +316,29 @@ plain branches because their window animates itself. `@StaticBranch(reason)` is 
 change on screen, and `config/compose/static-branch-budget.txt` caps it. Read
 [Compose visibility](docs/reference/standards/compose-visibility.md) before adding UI state.
 
+## Accessibility contract
+
+Everyone can use every feature with a screen reader, a switch, a keyboard, or 200% text. Build with the
+shared pieces, which already get it right, instead of raw Material or Foundation:
+
+| Need                         | Use                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------- |
+| Tappable row, card, picture  | `Modifier.clickableButton`; `buttonRole` on a Material `onClick` surface  |
+| Screen, dialog, section title | `Modifier.headingText`, or `AppBarTitle` in an app bar                    |
+| Checkbox with its label      | `LabeledCheckbox`                                                         |
+| Link in text                 | `TextLink`                                                                |
+| Slider                       | `Modifier.sliderValue`; `PlaybackSlider` for recordings                   |
+| Photo or video               | `mediaDescription`, with the person's `altText` before the caption        |
+| Handwriting                  | `handwritingDescription`                                                  |
+| Text on a color you computed | `readableInkOn` or `readableOn` (4.5:1)                                   |
+| Controls that hide           | `AutoHidingControls`, which stays put while a screen reader is on         |
+| Watch prompts that time out  | `TimeToAct`                                                               |
+
+Repeated controls name what they act on ("Remove lake from recent searches"). Touch areas are at least
+48dp. Give text room with `heightIn`, never a fixed `height`. Every drag has a button or custom action
+that does the same. `scripts/check_accessibility_contract.py` fails CI on unlabeled taps, checkboxes, and
+sliders.
+
 ## Persistent state budgets
 
 Background work that rewrites an ever-growing file freezes the app: sync diagnostics once grew to

@@ -42,6 +42,7 @@ import app.logdate.shared.model.location.SemanticPlace
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.headingText
 import app.logdate.ui.common.rememberControlledSliderState
+import app.logdate.ui.common.sliderValue
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -52,6 +53,8 @@ import app.logdate.ui.workspace.PanelHeader
 import app.logdate.util.toReadableDateShort
 import logdate.client.feature.location.timeline.generated.resources.Res
 import logdate.client.feature.location.timeline.generated.resources.history_boundary_radius_label
+import logdate.client.feature.location.timeline.generated.resources.history_boundary_radius_name
+import logdate.client.feature.location.timeline.generated.resources.history_boundary_radius_value
 import logdate.client.feature.location.timeline.generated.resources.history_cancel
 import logdate.client.feature.location.timeline.generated.resources.history_category_label
 import logdate.client.feature.location.timeline.generated.resources.history_close_place
@@ -251,6 +254,11 @@ internal fun HumanPlaceDetail(
                             state = rememberControlledSliderState(value = sliderRadius, valueRange = 30f..500f),
                             onValueChange = { sliderRadius = it },
                             onValueChangeFinished = { updateRadius(placeId, sliderRadius.toDouble()) },
+                            modifier =
+                                Modifier.sliderValue(
+                                    name = stringResource(Res.string.history_boundary_radius_name),
+                                    value = stringResource(Res.string.history_boundary_radius_value, sliderRadius.roundToInt()),
+                                ),
                         )
                     }
                 }
