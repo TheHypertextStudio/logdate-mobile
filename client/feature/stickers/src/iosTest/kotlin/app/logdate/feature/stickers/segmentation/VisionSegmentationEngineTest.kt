@@ -12,8 +12,8 @@ import app.logdate.client.media.storage.MediaFileResolver
 import app.logdate.feature.stickers.vision.VisionRaster
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import platform.Foundation.NSData
@@ -100,13 +100,13 @@ class VisionSegmentationEngineTest {
         runTest {
             val png = requireNotNull(SkiaRasters.encodePng(white(24, 12)))
             val released = mutableListOf<VisionRaster>()
-            lateinit var caller: Job
-            caller =
+            val caller =
                 launch {
+                    val decoding = coroutineContext.job
                     val engine =
                         engine(
                             readMedia = {
-                                caller.cancel()
+                                decoding.cancel()
                                 png
                             },
                             releaseRaster = { raster ->

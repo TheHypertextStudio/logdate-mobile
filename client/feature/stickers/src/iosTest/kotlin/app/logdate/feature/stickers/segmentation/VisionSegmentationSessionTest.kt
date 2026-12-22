@@ -148,17 +148,18 @@ class VisionSegmentationSessionTest {
         runTest {
             val events = mutableListOf<String>()
             val instances = halves(onClose = { events += "vision" })
-            lateinit var session: VisionSegmentationSession
-            session =
+            var openSession: VisionSegmentationSession? = null
+            val session =
                 VisionSegmentationSession(
                     redRaster(),
                     findInstances = {
-                        session.close()
+                        openSession?.close()
                         events += "closed"
                         Result.success(instances)
                     },
                     onClose = { events += "photo" },
                 )
+            openSession = session
 
             val error = assertIs<SegmentationException>(session.subjects().exceptionOrNull()).error
 
