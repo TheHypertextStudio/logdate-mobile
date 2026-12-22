@@ -129,7 +129,7 @@ private fun RewindCoverStory(
             Text(
                 text = rewind.label,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (rewind.rewindAvailable) onBackground else MaterialTheme.colorScheme.outline,
+                color = if (rewind.rewindAvailable) onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Presence(visible = !rewind.rewindAvailable, axis = PresenceAxis.Horizontal) {
                 Surface(
