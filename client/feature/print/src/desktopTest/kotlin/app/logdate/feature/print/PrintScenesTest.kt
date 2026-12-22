@@ -3,24 +3,15 @@
 package app.logdate.feature.print
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.asSkiaBitmap
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.ComposeUiTest
-import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import app.logdate.feature.print.address.MailingAddress
@@ -43,26 +34,17 @@ import app.logdate.feature.print.ui.OrderPage
 import app.logdate.feature.print.ui.OrdersContent
 import app.logdate.feature.print.ui.OrdersState
 import app.logdate.feature.print.ui.OrdersViewModel
-import app.logdate.feature.print.ui.flowActions
 import app.logdate.feature.print.ui.PostcardMailContent
 import app.logdate.feature.print.ui.PostcardMailViewModel
 import app.logdate.feature.print.ui.PostcardStart
 import app.logdate.feature.print.ui.actions
-import app.logdate.ui.foldable.FoldableHingeBounds
-import app.logdate.ui.foldable.FoldableHingeInfo
-import app.logdate.ui.foldable.FoldableHingeOrientation
-import app.logdate.ui.foldable.FoldableHingeState
-import app.logdate.ui.foldable.FoldableLayoutInfo
-import app.logdate.ui.foldable.FoldableOcclusionType
+import app.logdate.feature.print.ui.flowActions
 import app.logdate.ui.foldable.FoldablePosture
-import app.logdate.ui.foldable.provideFoldableLayoutInfo
-import app.logdate.ui.theme.LogDateTheme
 import kotlinx.coroutines.cancel
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
-import org.jetbrains.skia.Image
 import java.io.File
 import kotlin.test.Test
 import kotlin.time.Clock
@@ -143,7 +125,7 @@ class PrintScenesTest {
         to: MailingAddress = ana,
         act: ComposeUiTest.() -> Unit = {},
         prepare: PostcardMailViewModel.() -> Unit = {},
-    ) = runDesktopComposeUiTest(width = width * SCALE, height = height * SCALE) {
+    ) = runDesktopComposeUiTest(width = width * SCENE_SCALE, height = height * SCENE_SCALE) {
         val model =
             PostcardMailViewModel(
                 start = PostcardStart(photos[photo % photos.size].uri, card = card(photo), to = to),
@@ -203,42 +185,12 @@ class PrintScenesTest {
         all: List<PrintOrder> = sampleOrders,
         open: PrintStatus? = null,
         change: (OrdersState) -> OrdersState = { it },
-    ) = runDesktopComposeUiTest(width = width * SCALE, height = height * SCALE) {
+    ) = runDesktopComposeUiTest(width = width * SCENE_SCALE, height = height * SCENE_SCALE) {
         val printer = PretendPrinter(FakeOrderStore())
         val state = change(OrdersState(printer.info, all, all.find { it.status == open }?.id))
         val model = OrdersViewModel(printer)
         draw(name, posture, width, height, isDark, fontScale) { OrdersContent(state, model.actions({}, {})) }
         model.viewModelScope.cancel()
-    }
-
-    private fun DesktopComposeUiTest.draw(
-        name: String,
-        posture: FoldablePosture?,
-        width: Int,
-        height: Int,
-        isDark: Boolean,
-        fontScale: Float,
-        direction: LayoutDirection = LayoutDirection.Ltr,
-        act: ComposeUiTest.() -> Unit = {},
-        prepare: () -> Unit = {},
-        content: @Composable () -> Unit,
-    ) {
-        setContent {
-            CompositionLocalProvider(
-                LocalDensity provides Density(SCALE.toFloat(), fontScale),
-                LocalLayoutDirection provides direction,
-            ) {
-                provideFoldableLayoutInfo(foldInfo(posture, width, height)) {
-                    LogDateTheme(dynamicColor = false, darkTheme = isDark, content = content)
-                }
-            }
-        }
-        settle()
-        prepare()
-        settle()
-        act()
-        settle()
-        save(name)
     }
 
     @Composable
@@ -256,21 +208,7 @@ class PrintScenesTest {
         )
     }
 
-    private fun DesktopComposeUiTest.save(name: String) {
-        val output = File("build/reports/print/$name.png")
-        output.parentFile.mkdirs()
-        output.writeBytes(Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData()!!.bytes)
-    }
-
-    /** Pictures load on other threads, which the test clock doesn't wait for. */
-    private fun DesktopComposeUiTest.settle() {
-        waitForIdle()
-        Thread.sleep(500)
-        waitForIdle()
-    }
-
     private companion object {
-        const val SCALE = 2
         val pdf = "%PDF-1.4".encodeToByteArray()
         val ana = MailingAddress("Ana Ruiz", "18 Alder Street", "", "Portland", "OR", "97205", "US")
         val needsUnit = MailingAddress("Grandma", "402 Vine Road", "", "Ojai", "CA", "00001", "US")
@@ -320,32 +258,5 @@ class PrintScenesTest {
                     returnedAt = Clock.System.now().takeIf { status == PrintStatus.Returned },
                 )
             }
-
-        fun foldInfo(
-            posture: FoldablePosture?,
-            width: Int,
-            height: Int,
-        ): FoldableLayoutInfo {
-            if (posture == null) return FoldableLayoutInfo()
-            val isBook = posture == FoldablePosture.Book
-            val bounds =
-                if (isBook) {
-                    FoldableHingeBounds((width / 2).dp, 0.dp, (width / 2).dp, height.dp, 0.dp, height.dp)
-                } else {
-                    FoldableHingeBounds(0.dp, (height / 2).dp, width.dp, (height / 2).dp, width.dp, 0.dp)
-                }
-            return FoldableLayoutInfo(
-                isFoldable = true,
-                posture = posture,
-                hinge =
-                    FoldableHingeInfo(
-                        orientation = if (isBook) FoldableHingeOrientation.Vertical else FoldableHingeOrientation.Horizontal,
-                        state = FoldableHingeState.HalfOpened,
-                        occlusionType = FoldableOcclusionType.None,
-                        bounds = bounds,
-                        isSeparating = true,
-                    ),
-            )
-        }
     }
 }

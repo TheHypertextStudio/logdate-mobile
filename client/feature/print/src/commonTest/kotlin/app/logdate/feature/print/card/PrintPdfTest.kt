@@ -30,6 +30,18 @@ class PrintPdfTest {
     }
 
     @Test
+    fun cutsInsideAPageHaveAnInkOfTheirOwnMeasuredFromTheBottom() {
+        val square = floatArrayOf(1f, 1f, 2f, 1f, 2f, 2f, 1f, 2f)
+        val sheet = printPdf(PrintProducts.stickerSheets(1), listOf(PrintPage(byteArrayOf(1), 1749, 2475, listOf(square)))).decodeToString()
+
+        assertContains(sheet, "/Separation /CutContour")
+        assertContains(sheet, "72.0 522.0 m 144.0 522.0 l 144.0 450.0 l 72.0 450.0 l h S")
+        val stream = sheet.substringAfter("stream\n").substringBefore("\nendstream")
+        assertContains(sheet, "/Length ${stream.length} >>")
+        assertFalse(text.contains("CutContour"), "A card has nothing to cut inside the page")
+    }
+
+    @Test
     fun nothingAboutThePersonIsWrittenIntoTheFile() {
         for (word in listOf("/Info", "/Author", "/Title", "/CreationDate", "/Producer", "/Metadata", "LogDate")) {
             assertFalse(text.contains(word), word)

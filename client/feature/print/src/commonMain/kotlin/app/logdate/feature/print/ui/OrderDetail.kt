@@ -42,7 +42,6 @@ import logdate.client.feature.print.generated.resources.print_choose_fix
 import logdate.client.feature.print.generated.resources.print_included
 import logdate.client.feature.print.generated.resources.print_mail_again
 import logdate.client.feature.print.generated.resources.print_mailing_again
-import logdate.client.feature.print.generated.resources.print_mails_on
 import logdate.client.feature.print.generated.resources.print_next
 import logdate.client.feature.print.generated.resources.print_not_charged
 import logdate.client.feature.print.generated.resources.print_on_its_way
@@ -94,6 +93,7 @@ internal class OrderActions(
     val onApplyFix: () -> Unit,
     val onReceipt: () -> Unit,
     val onOrderAgain: (PrintOrder) -> Unit,
+    val onNewSheet: (() -> Unit)?,
 )
 
 /** Where [order] is now and what can be done about it, or the page opened from there. */
@@ -168,7 +168,7 @@ private fun PrintOrder.headline(): Pair<String, String?> =
 
         PrintStatus.Printing -> {
             stringResource(if (run.isAgain) Res.string.print_mailing_again else Res.string.print_printing_now) to
-                stringResource(Res.string.print_mails_on, run.mailsOn.toReadableDateShort())
+                stringResource(item.leavesOn, run.mailsOn.toReadableDateShort())
         }
 
         PrintStatus.Mailed -> {

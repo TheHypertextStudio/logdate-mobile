@@ -66,4 +66,16 @@ object PrintProducts {
             // 3.2835 by 2.375 inches, 0.275 from the right edge of the page and 0.25 from the bottom.
             addressArea = PrintArea(left = 2.6915f, top = 1.625f, width = 3.2835f, height = 2.375f),
         )
+
+    /** [count] sheets of 5.83 by 8.25 inches. Nothing is printed up to the edge, so there is no bleed. */
+    fun stickerSheets(count: Int) =
+        PrintProduct(
+            id = "sticker-sheet-6x8",
+            trimWidth = 5.83f,
+            trimHeight = 8.25f,
+            bleed = 0f,
+            safeMargin = 0.25f,
+            pageCount = count,
+            addressArea = null,
+        )
 }

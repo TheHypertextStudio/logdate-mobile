@@ -37,6 +37,33 @@
     <string name="print_typed">Typed</string>
     <string name="print_message_long">This doesn’t fit. Shorten it to print all of it.</string>
 
+    <!-- Sticker sheets -->
+    <string name="print_step_sheet">Sticker sheet</string>
+    <string name="print_sticker">Sticker</string>
+    <string name="print_your_stickers">Your stickers</string>
+    <string name="print_new_sticker">New</string>
+    <string name="print_new_sticker_label">New sticker</string>
+    <string name="print_add_sticker">Add %1$s</string>
+    <plurals name="print_on_sheet">
+        <item quantity="one">%1$d on the sheet</item>
+        <item quantity="other">%1$d on the sheet</item>
+    </plurals>
+    <string name="print_more_stickers">More</string>
+    <string name="print_no_stickers">You don’t have any stickers yet.</string>
+    <string name="print_fill_sheet">Fill sheet</string>
+    <string name="print_sheet_full">An order holds up to %1$d stickers.</string>
+    <string name="print_size_small">Small</string>
+    <string name="print_size_medium">Medium</string>
+    <string name="print_size_large">Large</string>
+    <string name="print_add_another">Add another</string>
+    <string name="print_remove">Remove</string>
+    <string name="print_empty_sheet">Empty sheet</string>
+    <string name="print_sheet_number">Sheet %1$d of %2$d</string>
+    <string name="print_previous_sheet">Previous sheet</string>
+    <string name="print_next_sheet">Next sheet</string>
+    <string name="print_peel">Peel</string>
+    <string name="print_sheet_file_name">Stickers.pdf</string>
+
     <!-- Addresses -->
     <string name="print_send_to">Send to</string>
     <string name="print_new_address">New address</string>
@@ -70,6 +97,16 @@
         <item quantity="one">%1$d postcard</item>
         <item quantity="other">%1$d postcards</item>
     </plurals>
+    <plurals name="print_sheets">
+        <item quantity="one">%1$d sheet</item>
+        <item quantity="other">%1$d sheets</item>
+    </plurals>
+    <plurals name="print_stickers">
+        <item quantity="one">%1$d sticker</item>
+        <item quantity="other">%1$d stickers</item>
+    </plurals>
+    <string name="print_sheets_and_stickers">%1$s, %2$s</string>
+    <string name="print_shipping_label">Shipping</string>
     <string name="print_postage_label">Postage</string>
     <string name="print_included">Included</string>
     <string name="print_tax">Tax</string>
@@ -79,6 +116,7 @@
     <string name="print_pay">Pay $%1$s</string>
     <string name="print_paying">Paying\u2026</string>
     <string name="print_privacy">%1$s prints and mails this. It gets the photo, message and address, and deletes them after %2$d days.</string>
+    <string name="print_privacy_stickers">%1$s prints and ships this. It gets the stickers and address, and deletes them after %2$d days.</string>
     <string name="print_test_note">This is a test. Nothing is printed, mailed or charged.</string>
     <string name="print_declined">Your bank declined %1$s.</string>
     <string name="print_declined_detail">You weren’t charged. Choose another card.</string>
@@ -92,6 +130,8 @@
     <!-- After ordering -->
     <string name="print_postcard_to">Postcard to %1$s</string>
     <string name="print_postcards_to">Postcards to %1$d people</string>
+    <string name="print_sheet_to">Sticker sheet to %1$s</string>
+    <string name="print_sheets_to">Sticker sheets to %1$d people</string>
     <string name="print_order_placed">Order placed</string>
     <string name="print_cancel_until">You can cancel until %1$s.</string>
     <string name="print_cancel_order">Cancel order</string>
@@ -102,6 +142,7 @@
     <string name="print_track_printing">Printing</string>
     <string name="print_track_printed">Printed</string>
     <string name="print_track_mailed">Mailed</string>
+    <string name="print_track_shipped">Shipped</string>
     <string name="print_track_arrives">Arrives</string>
     <string name="print_track_arrived">Arrived</string>
     <string name="print_track_returned">Returned</string>
@@ -121,6 +162,7 @@
     <string name="print_printing_starts">Printing starts at %1$s</string>
     <string name="print_printing_now">Printing</string>
     <string name="print_mails_on">It’s mailed %1$s.</string>
+    <string name="print_ships_on">It ships %1$s.</string>
     <string name="print_on_its_way">On its way</string>
     <string name="print_arrives_dates">Arrives %1$s to %2$s</string>
     <string name="print_arrives_sentence">Arrives %1$s to %2$s.</string>
@@ -128,6 +170,7 @@
     <string name="print_arrived_by">Arrived by %1$s</string>
     <string name="print_returned_row">Returned to sender</string>
     <string name="print_returned">%1$s’s postcard was returned</string>
+    <string name="print_returned_sheet">%1$s’s sticker sheet was returned</string>
     <string name="print_returned_detail">The post office couldn’t deliver it. Check the address, then mail it again for free.</string>
     <string name="print_mailing_again">Mailing again</string>
     <string name="print_refunded">Refunded</string>

@@ -6,6 +6,7 @@ package app.logdate.feature.print.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Button
@@ -26,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,8 +50,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.logdate.feature.print.order.Price
 import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
@@ -180,7 +183,11 @@ internal fun <T> JoinedChoice(
                         role = Role.RadioButton
                         this.selected = isSelected
                     },
-            ) { Text(label(option), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                contentPadding = PaddingValues(horizontal = Spacing.sm),
+            ) {
+                // Shrinks a long word rather than cutting it off in large text.
+                Text(label(option), maxLines = 1, autoSize = TextAutoSize.StepBased(MinChoiceText, LocalTextStyle.current.fontSize))
+            }
         }
     }
 }
@@ -308,3 +315,4 @@ internal val SmallActionHeight = 48.dp
 private val PreviewWidth = 64.dp
 internal val OuterCorner = 24.dp
 private val InnerCorner = 6.dp
+private val MinChoiceText = 12.sp

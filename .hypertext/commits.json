@@ -110,7 +110,7 @@
     },
     "stickers": {
       "description": "Personal stickers",
-      "includes": ["sticker extraction", "sticker collection"],
+      "includes": ["sticker extraction", "sticker collection", "sticker sheet printing"],
       "excludes": ["postcard layout", "general media browsing"],
       "technical": false
     },

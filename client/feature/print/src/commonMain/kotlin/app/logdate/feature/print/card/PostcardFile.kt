@@ -50,13 +50,14 @@ suspend fun postcardFile(
     return printPdf(product, listOf(front, back))
 }
 
-private suspend fun PrintProduct.drawPage(
+internal suspend fun PrintProduct.drawPage(
     layoutDirection: LayoutDirection,
+    cuts: List<FloatArray> = emptyList(),
     draw: DrawScope.() -> Unit,
 ): PrintPage {
     val image = ImageBitmap(pageWidthPx, pageHeightPx)
     CanvasDrawScope().draw(Density(1f), layoutDirection, Canvas(image), Size(pageWidthPx.toFloat(), pageHeightPx.toFloat()), draw)
-    return PrintPage(image.toJpeg(), pageWidthPx, pageHeightPx)
+    return PrintPage(image.toJpeg(), pageWidthPx, pageHeightPx, cuts)
 }
 
 /** The picture as a JPEG with nothing in it but the picture. */

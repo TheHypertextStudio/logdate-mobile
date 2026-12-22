@@ -43,6 +43,7 @@ import logdate.client.feature.stickers.generated.resources.sticker_maker_done
 import logdate.client.feature.stickers.generated.resources.sticker_maker_downloading_detail
 import logdate.client.feature.stickers.generated.resources.sticker_maker_make_another
 import logdate.client.feature.stickers.generated.resources.sticker_maker_no_source
+import logdate.client.feature.stickers.generated.resources.sticker_maker_print
 import logdate.client.feature.stickers.generated.resources.sticker_maker_saved_title
 import logdate.client.feature.stickers.generated.resources.sticker_maker_share
 import logdate.client.feature.stickers.generated.resources.sticker_maker_start_body
@@ -158,6 +159,11 @@ internal fun StickerSavedContent(
         Presence(value = actions.onShare) { share ->
             OutlinedButton(onClick = { share(state.stickerId) }, modifier = Modifier.fillMaxWidth().testTag(SHARE_TAG)) {
                 Text(stringResource(Res.string.sticker_maker_share))
+            }
+        }
+        Presence(value = actions.onPrint) { print ->
+            OutlinedButton(onClick = { print(state.stickerId) }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(Res.string.sticker_maker_print))
             }
         }
         Presence(visible = actions.onChoosePhoto != null) {
