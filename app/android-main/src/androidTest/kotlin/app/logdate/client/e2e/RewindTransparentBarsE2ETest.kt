@@ -60,7 +60,8 @@ class RewindTransparentBarsE2ETest {
         }
         awaitState("Map loaded")
         val scene = compose.onNodeWithTag("rewind-story-focus").fetchSemanticsNode().boundsInRoot
-        assertEquals(scene, compose.onNodeWithTag("rewind-native-map").fetchSemanticsNode().boundsInRoot)
+        val map = compose.onNodeWithTag("rewind-native-map").fetchSemanticsNode().boundsInRoot
+        assertTrue("The stage must show above and below the map card", map.top > scene.top && map.bottom < scene.bottom)
         assertTransparentWindow()
         capture("map")
     }
