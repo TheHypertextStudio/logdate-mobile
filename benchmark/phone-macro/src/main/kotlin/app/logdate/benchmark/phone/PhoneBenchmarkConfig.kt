@@ -27,9 +27,10 @@ internal object PhoneBenchmarkConfig {
     private const val HOME_SEARCH_HINT = "Search your log"
     private const val HOME_AFTER_BACK_TIMEOUT_MS = 30_000L
     private const val DIALOG_POLL_MS = 1_000L
-    private const val KEYBOARD_WAIT_MS = 8_000L
+    private const val KEYBOARD_REQUEST_WAIT_MS = 8_000L
+    private const val KEYBOARD_DRAW_WAIT_MS = 30_000L
     private const val KEYBOARD_POLL_MS = 250L
-    private const val KEYBOARD_HIDE_WAIT_MS = 3_000L
+    private const val KEYBOARD_HIDE_WAIT_MS = 10_000L
     private const val KEYBOARD_CLOSE_ATTEMPTS = 2
     private const val EDITOR_WRITE_TOOL = "Write"
     private const val EDITOR_READY_TIMEOUT_MS = 45_000L
@@ -156,35 +157,41 @@ internal object PhoneBenchmarkConfig {
     }
 
     /**
-     * Closes the soft keyboard the editor may focus on open. The keyboard can arrive seconds after
-     * the editor on a hosted emulator, so this waits for it.
+     * Closes the soft keyboard the editor may focus on open. Android can report the keyboard as
+     * open seconds before a slow emulator draws it, and Back pressed in between leaves the editor
+     * instead, so this waits until the keyboard is on screen.
      */
     private fun MacrobenchmarkScope.closeKeyboard() {
-        val deadline = System.currentTimeMillis() + KEYBOARD_WAIT_MS
-        while (!isKeyboardShown()) {
-            if (System.currentTimeMillis() > deadline) return
-            Thread.sleep(KEYBOARD_POLL_MS)
+        if (!waitUntil(KEYBOARD_REQUEST_WAIT_MS) { isKeyboardRequested() }) return
+        val keyboard = By.pkg(keyboardPackage())
+        check(waitPastSystemDialogs(keyboard, KEYBOARD_DRAW_WAIT_MS)) {
+            "The keyboard never appeared; screen saved as ${saveScreenEvidence(device, "keyboard-missing")}"
         }
-        // A slow emulator can take seconds to hide the keyboard or miss the first Back.
         repeat(KEYBOARD_CLOSE_ATTEMPTS) {
             dismissEmulatorSystemDialog(device)
             device.pressBack()
-            if (waitForKeyboardHidden()) return
+            if (waitUntil(KEYBOARD_HIDE_WAIT_MS) { !isKeyboardRequested() && !device.hasObject(keyboard) }) return
         }
         error("The keyboard stayed open; screen saved as ${saveScreenEvidence(device, "keyboard-open")}")
     }
 
-    private fun MacrobenchmarkScope.waitForKeyboardHidden(): Boolean {
-        val deadline = System.currentTimeMillis() + KEYBOARD_HIDE_WAIT_MS
-        while (isKeyboardShown()) {
+    private inline fun waitUntil(
+        timeoutMs: Long,
+        condition: () -> Boolean,
+    ): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (!condition()) {
             if (System.currentTimeMillis() > deadline) return false
             Thread.sleep(KEYBOARD_POLL_MS)
         }
         return true
     }
 
-    private fun MacrobenchmarkScope.isKeyboardShown(): Boolean =
+    private fun MacrobenchmarkScope.isKeyboardRequested(): Boolean =
         device.executeShellCommand("dumpsys input_method").lineSequence().any { "mInputShown=true" in it }
+
+    private fun MacrobenchmarkScope.keyboardPackage(): String =
+        device.executeShellCommand("settings get secure default_input_method").trim().substringBefore('/')
 
     /**
      * Answers "Wait" on a hosted emulator's own "System UI isn't responding"-style dialog, which
