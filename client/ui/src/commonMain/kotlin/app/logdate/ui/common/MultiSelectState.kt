@@ -31,7 +31,6 @@ class MultiSelectState {
         private set
 
     val hasSelection: Boolean get() = selectedIds.isNotEmpty()
-    val selectionCount: Int get() = selectedIds.size
 
     /** Selects [id] and leaves it selected if it already was. */
     fun select(id: String) {

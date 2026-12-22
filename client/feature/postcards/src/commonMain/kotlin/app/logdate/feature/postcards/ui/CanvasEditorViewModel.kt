@@ -273,11 +273,6 @@ class CanvasEditorViewModel(
 
     fun setBackground(color: String) = edit { copy(background = CanvasBackground.SolidColor(color)) }
 
-    fun setTextColor(
-        elementId: Uuid,
-        color: String,
-    ) = edit { changeText(elementId) { it.copy(color = color) } }
-
     // --- Words ---
 
     fun startTextEditing(elementId: Uuid? = null) {

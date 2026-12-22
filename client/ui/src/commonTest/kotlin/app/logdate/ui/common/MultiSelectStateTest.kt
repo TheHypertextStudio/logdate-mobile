@@ -12,7 +12,7 @@ class MultiSelectStateTest {
         state.select("a")
         state.select("a")
         assertTrue(state.isSelected("a"))
-        assertEquals(1, state.selectionCount)
+        assertEquals(1, state.selectedIds.size)
     }
 
     @Test
