@@ -8,14 +8,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -26,6 +32,13 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.logdate.feature.library.ui.add.LibraryAddOutcomes
+import app.logdate.feature.library.ui.add.LibraryAddProgress
+import app.logdate.feature.library.ui.add.LibraryAddProgressPill
+import app.logdate.feature.library.ui.add.LibraryAddViewModel
+import app.logdate.feature.library.ui.add.LibraryDropHint
+import app.logdate.feature.library.ui.add.addDropped
+import app.logdate.feature.library.ui.add.belongsInLibrary
 import app.logdate.feature.library.ui.pick.LibraryPickOutcomes
 import app.logdate.feature.library.ui.pick.LibraryPickViewModel
 import app.logdate.feature.library.ui.pick.libraryPickActions
@@ -34,10 +47,13 @@ import app.logdate.feature.library.ui.pick.pickedItems
 import app.logdate.feature.library.ui.pick.problemText
 import app.logdate.feature.library.ui.pick.progressText
 import app.logdate.ui.adaptive.HingeAwareBottomBar
+import app.logdate.ui.common.DroppedItems
 import app.logdate.ui.common.MultiSelectState
 import app.logdate.ui.common.PlatformBackHandler
 import app.logdate.ui.common.SelectionAction
 import app.logdate.ui.common.SelectionBar
+import app.logdate.ui.common.dropHighlight
+import app.logdate.ui.common.dropTarget
 import app.logdate.ui.common.rememberMultiSelectState
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -62,6 +78,7 @@ import kotlin.uuid.Uuid
 /**
  * Stateful Library screen that injects the ViewModels and lists media in the panel it is given.
  *
+ * @param onAddPhotos Lets the person choose photos to add. Give them to [addViewModel].
  * @param onWriteAbout Opens a new entry with these files attached, in the order they were picked.
  * @param onMakePostcard Opens a new postcard with these photos on it, in the order they were picked.
  * @param onMakeCarousel Opens a new carousel with these photos on it, in the order they were picked.
@@ -83,12 +100,15 @@ fun LibraryScreen(
     onMakePostcard: ((List<Uuid>) -> Unit)? = null,
     onMakeCarousel: ((List<Uuid>) -> Unit)? = null,
     pickViewModel: LibraryPickViewModel = koinViewModel(),
+    addViewModel: LibraryAddViewModel = koinViewModel(),
     openItem: Uuid? = null,
     onFillOtherHalf: ((Uuid) -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val photoSize by viewModel.photoSize.collectAsStateWithLifecycle()
     val pickState by pickViewModel.uiState.collectAsStateWithLifecycle()
+    val addState by addViewModel.uiState.collectAsStateWithLifecycle()
+    val addMessages = remember { SnackbarHostState() }
     val picks = rememberMultiSelectState()
     LaunchedEffect(picks.selectedIds) { pickViewModel.clearProblem() }
 
@@ -128,7 +148,13 @@ fun LibraryScreen(
         photoSize = photoSize ?: LibraryPhotoSize.Medium,
         onPhotoSizeChange = viewModel::setPhotoSize,
         openItem = openItem.takeIf { LocalWorkspacePane.current == WorkspacePane.List },
+        itemToShow = addState.itemToShow,
+        onItemShown = addViewModel::onItemShown,
+        onDrop = addViewModel::addDropped,
+        addProgress = addState.progress,
+        messages = addMessages,
     )
+    LibraryAddOutcomes(addState.outcome, addMessages, addViewModel::undo, addViewModel::show, addViewModel::onOutcomeShown)
     LibraryPickOutcomes(pickState, pickViewModel, picks, onWriteAbout, onCreateJournal)
 }
 
@@ -147,6 +173,12 @@ fun LibraryScreen(
  * @param pickProblem Why the last action did not finish, and what to do about it.
  * @param photoSize How big photos are drawn.
  * @param openItem The item open beside the grid, which marks it and keeps it in view.
+ * @param itemToShow An item, or an entry that holds one, to scroll to as soon as it is in the grid.
+ * @param onDrop Takes files dropped from another app, and answers whether there were any. Null when
+ *   nothing can be dropped here.
+ * @param addProgress How far along adding files is, or null when none are being added.
+ * @param messages Where to say what became of files that were added.
+ * @param dropIsOver Whether files that can be added are being dragged over the Library.
  */
 @Composable
 fun LibraryScreenContent(
@@ -164,6 +196,12 @@ fun LibraryScreenContent(
     photoSize: LibraryPhotoSize = LibraryPhotoSize.Medium,
     onPhotoSizeChange: (LibraryPhotoSize) -> Unit = {},
     openItem: Uuid? = null,
+    itemToShow: Uuid? = null,
+    onItemShown: (Uuid) -> Unit = {},
+    onDrop: ((DroppedItems) -> Boolean)? = null,
+    addProgress: LibraryAddProgress? = null,
+    messages: SnackbarHostState = remember { SnackbarHostState() },
+    dropIsOver: MutableState<Boolean> = remember { mutableStateOf(false) },
 ) {
     val openSearch = LocalWorkspaceSearchAction.current ?: onOpenSearch
     @StaticBranch(StaticBranchReason.LayoutStructure)
@@ -178,8 +216,20 @@ fun LibraryScreenContent(
     }
     CoverWorkspaceNavigation(picked.isNotEmpty())
     PlatformBackHandler(enabled = picked.isNotEmpty(), onBack = picks::clear)
+    val dropModifier =
+        Modifier.dropTarget(
+            accepts = { onDrop != null && it.belongsInLibrary() },
+            onActiveChanged = { dropIsOver.value = it },
+            onDrop = { onDrop?.invoke(it) == true },
+        )
     WorkspacePanel(modifier, containment = PanelContainment.Collection) {
-        Box(Modifier.fillMaxSize().clearOnEscape(picks)) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .then(dropModifier)
+                .dropHighlight(dropIsOver.value, MaterialTheme.shapes.large)
+                .clearOnEscape(picks),
+        ) {
             Column(Modifier.fillMaxSize()) {
                 @StaticBranch(StaticBranchReason.OptionalSlot)
                 if (onOpenPostcards != null) {
@@ -200,18 +250,25 @@ fun LibraryScreenContent(
                     photoSize = photoSize,
                     onPhotoSizeChange = onPhotoSizeChange,
                     openItem = openItem,
+                    itemToShow = itemToShow,
+                    onItemShown = onItemShown,
                 )
             }
             HingeAwareBottomBar {
-                Presence(value = picked.takeIf { it.isNotEmpty() }, axis = PresenceAxis.None) { shown ->
-                    SelectionBar(
-                        count = shown.size,
-                        actions = pickActions(shown),
-                        onClear = picks::clear,
-                        modifier = Modifier.onSizeChanged { pickBarHeight = it.height },
-                        progress = pickProgress,
-                        problem = pickProblem,
-                    )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    SnackbarHost(messages)
+                    Presence(visible = dropIsOver.value) { LibraryDropHint() }
+                    Presence(value = addProgress.takeIf { !dropIsOver.value }) { LibraryAddProgressPill(it) }
+                    Presence(value = picked.takeIf { it.isNotEmpty() }, axis = PresenceAxis.None) { shown ->
+                        SelectionBar(
+                            count = shown.size,
+                            actions = pickActions(shown),
+                            onClear = picks::clear,
+                            modifier = Modifier.onSizeChanged { pickBarHeight = it.height },
+                            progress = pickProgress,
+                            problem = pickProblem,
+                        )
+                    }
                 }
             }
         }

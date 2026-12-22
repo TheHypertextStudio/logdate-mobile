@@ -154,7 +154,7 @@ private fun Context.mediaTransferData(uris: List<String>): DragAndDropTransferDa
     if (files.isEmpty()) {
         return DragAndDropTransferData(clipData = ClipData.newPlainText("media", uris.joinToString("\n")))
     }
-    val description = ClipDescription("LogDate media", files.map { (_, mimeType) -> mimeType }.distinct().toTypedArray())
+    val description = ClipDescription(LOGDATE_MEDIA_DRAG_LABEL, files.map { (_, mimeType) -> mimeType }.distinct().toTypedArray())
     val clipData = ClipData(description, ClipData.Item(files.first().first))
     files.drop(1).forEach { (shareable, _) -> clipData.addItem(ClipData.Item(shareable)) }
     return DragAndDropTransferData(clipData = clipData, flags = View.DRAG_FLAG_GLOBAL or View.DRAG_FLAG_GLOBAL_URI_READ)

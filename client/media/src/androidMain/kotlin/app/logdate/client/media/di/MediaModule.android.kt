@@ -2,10 +2,12 @@ package app.logdate.client.media.di
 
 import android.content.ContentResolver
 import app.logdate.client.media.AndroidMediaCleaner
+import app.logdate.client.media.AndroidMediaDetailsReader
 import app.logdate.client.media.AndroidMediaManager
 import app.logdate.client.media.AndroidMediaSizeReader
 import app.logdate.client.media.AndroidPhotoLibraryMediaManager
 import app.logdate.client.media.MediaCleaner
+import app.logdate.client.media.MediaDetailsReader
 import app.logdate.client.media.MediaManager
 import app.logdate.client.media.MediaSizeReader
 import app.logdate.client.media.audio.transcription.AndroidTranscriptionManager
@@ -60,6 +62,7 @@ actual val mediaModule: Module =
             )
         }
         single<MediaSizeReader> { AndroidMediaSizeReader(androidContext(), get()) }
+        single<MediaDetailsReader> { AndroidMediaDetailsReader(androidContext()) }
         single<MediaCleaner> { AndroidMediaCleaner(get()) }
         factory {
             val manager = get<MediaManager>()

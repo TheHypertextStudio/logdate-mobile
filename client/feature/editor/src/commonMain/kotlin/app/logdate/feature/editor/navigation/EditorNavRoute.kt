@@ -14,6 +14,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import app.logdate.feature.editor.ui.NoteEditorScreen
+import app.logdate.feature.editor.ui.drop.MediaImportProblem
 import app.logdate.feature.editor.ui.editor.DraftState
 import app.logdate.feature.editor.ui.editor.EntryEditorViewModel
 import app.logdate.shared.model.location.VisitMemoryContext
@@ -45,6 +46,7 @@ import app.logdate.feature.editor.ui.LocalSharedTransitionScope as EditorLocalSh
  *   be saved on its own.
  * @property attachments Photos, videos and recordings already in LogDate to start a new entry with,
  *   in order. The Library uses it to write about what is picked there.
+ * @property attachmentProblem Why some files dropped on New entry are not among [attachments].
  */
 @Serializable
 data class EntryEditorRoute(
@@ -61,6 +63,7 @@ data class EntryEditorRoute(
     val creationTransitionId: String? = null,
     val creationTransitionShape: EntryCreationShape = EntryCreationShape.Large,
     val attachments: List<String> = emptyList(),
+    val attachmentProblem: MediaImportProblem? = null,
 ) : NavKey
 
 /**
@@ -115,6 +118,7 @@ fun EntryProviderScope<NavKey>.editorEntry(
                 promptPhotoUri = route.promptPhotoUri,
                 initialTextContent = route.initialText,
                 attachments = route.attachments,
+                attachmentProblem = route.attachmentProblem,
                 markId = route.markId?.let(Uuid::parse),
                 modifier = sharedBoundsModifier,
             )

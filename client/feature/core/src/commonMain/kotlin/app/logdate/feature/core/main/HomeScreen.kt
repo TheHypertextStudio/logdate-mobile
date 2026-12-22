@@ -39,9 +39,12 @@ import app.logdate.ui.keyboard.AppShortcutScope
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
+import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.timeline.TimelinePane
 import app.logdate.ui.timeline.TimelineUiState
+import app.logdate.ui.workspace.WorkspaceCreateDrop
 import app.logdate.ui.workspace.WorkspaceDestination
+import app.logdate.ui.workspace.WorkspaceDestinationAction
 import app.logdate.ui.workspace.WorkspaceRailJournal
 import app.logdate.ui.workspace.WorkspaceRailJournals
 import kotlinx.coroutines.flow.map
@@ -49,6 +52,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.action_create_journal
+import logdate.client.feature.core.generated.resources.library_add_photos
 import logdate.client.feature.core.generated.resources.workspace_add_a_memory
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -58,6 +62,10 @@ import kotlin.uuid.Uuid
 @Composable
 fun HomeScreen(
     onNewEntry: () -> Unit,
+    /** Lets people start an entry by dropping files or text on the New entry button. */
+    newEntryDrop: WorkspaceCreateDrop? = null,
+    /** Where Home says what happened. */
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onOpenJournal: JournalClickCallback,
     onCreateJournal: () -> Unit,
     onBrowseJournals: () -> Unit,
@@ -82,6 +90,8 @@ fun HomeScreen(
     onRecordVoice: () -> Unit = onNewEntry,
     locationContent: @Composable (Modifier) -> Unit = {},
     libraryContent: @Composable (Modifier) -> Unit = {},
+    /** Lets the person choose photos to add to the Library. */
+    onAddToLibrary: (() -> Unit)? = null,
     /** Shown above the weeks in Rewind. */
     aboveRewindWeeks: (@Composable () -> Unit)? = null,
     /** Called when another Home tab is chosen, so an item open beside the last one closes. */
@@ -110,7 +120,6 @@ fun HomeScreen(
             navigation.select(destination)
             true
         }
-    val snackbarHostState = remember { SnackbarHostState() }
     QuietSaveReturnEffect(snackbarHostState, onOpenDraft)
     val appUpdates: AppUpdateController = koinInject()
     val appUpdateState by appUpdates.uiState.collectAsStateWithLifecycle()
@@ -162,6 +171,11 @@ fun HomeScreen(
             ),
         createEntryTransition = currentDestination != HomeRouteDestination.Journals,
         createOnPull = currentDestination == HomeRouteDestination.Timeline,
+        destinationAction =
+            onAddToLibrary?.takeIf { currentDestination == HomeRouteDestination.Library }?.let { add ->
+                WorkspaceDestinationAction(stringResource(Res.string.library_add_photos), PlatformIcons.add(), add)
+            },
+        createDrop = newEntryDrop.takeIf { currentDestination != HomeRouteDestination.Journals },
         onSearch = onOpenSearch,
         actions = {
             HomeWorkspaceAccountAction(

@@ -39,6 +39,7 @@ import app.logdate.client.domain.journals.MergeJournalsUseCase
 import app.logdate.client.domain.journals.SuggestJournalsUseCase
 import app.logdate.client.domain.journals.UpdateJournalUseCase
 import app.logdate.client.domain.location.ObserveLocationStopsUseCase
+import app.logdate.client.domain.media.AddMediaUseCase
 import app.logdate.client.domain.media.IndexMediaForPeriodUseCase
 import app.logdate.client.domain.media.SaveDeviceMediaUseCase
 import app.logdate.client.domain.moments.EnrichMarkLocationUseCase
@@ -252,6 +253,17 @@ val domainModule: Module =
                 copyIntoLogDate = importer::import,
                 discardCopy = importer::discard,
                 isLogDateFile = { uri -> mediaFiles.storedReference(uri).startsWith("${LocalMediaRef.SCHEME}:") },
+            )
+        }
+
+        factory {
+            val importer = get<ManagedMediaImporter>()
+            AddMediaUseCase(
+                notesRepository = get(),
+                indexedMediaRepository = get(),
+                detailsReader = get(),
+                copyIntoLogDate = importer::import,
+                discardCopy = importer::discard,
             )
         }
 

@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.logdate.client.media.ManagedMediaPublicationCustody
 import app.logdate.client.media.MediaManager
+import app.logdate.ui.common.droppedItems
 import kotlinx.coroutines.launch
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.paste_as_attachment
