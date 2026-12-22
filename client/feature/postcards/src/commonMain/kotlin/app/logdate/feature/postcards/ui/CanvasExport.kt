@@ -21,10 +21,10 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
 
-/** Keeps finished images where other apps can open them. */
+/** Keeps finished images until they are shared or saved. */
 interface CanvasImageFiles {
     /**
-     * Writes [image] and returns an address other apps can read, or null when it can't be written.
+     * Writes [image] and returns its file address, or null when it can't be written.
      *
      * The file holds only the drawn picture. Locations, camera details and other data from the original
      * photos are never copied into it.
