@@ -189,6 +189,7 @@ deliver on the next run.
 
 ```bash
 cd infra/monitor
+pnpm install && pnpm exec cf auth login   # once per machine
 ./setup.sh   # deploy, create the heartbeat token and topic
 # On the Studio: write heartbeat.env (see heartbeat.sh), then
 ./install-heartbeat.sh
