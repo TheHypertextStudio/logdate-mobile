@@ -19,6 +19,8 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import app.logdate.client.repository.postcards.Postcard
+import app.logdate.client.repository.postcards.PostcardRepository
 import app.logdate.feature.postcards.fakes.FakeCanvasGuideSettings
 import app.logdate.feature.postcards.fakes.FakeCanvasMemories
 import app.logdate.feature.postcards.fakes.FakePostcardRepository
@@ -134,6 +136,22 @@ class CanvasEditorInteractionTest {
             assertEquals(0, haptics.ticks)
         }
 
+    @Test
+    fun `a save that fails says what to do and offers another try`() {
+        val full =
+            object : PostcardRepository by FakePostcardRepository() {
+                override suspend fun createPostcard(postcard: Postcard): Unit = error("disk full")
+            }
+        editorTest(CanvasStart.Blank, full) { editor ->
+            editor.addPhoto(photos.first(), 0f, 0f)
+            editor.close {}
+            waitForIdle()
+
+            onNodeWithText("Not saved. Free up some storage, then try again.").assertExists()
+            onNodeWithText("Retry").assertExists()
+        }
+    }
+
     /** Puts one photo a little to the side of a slide's middle, away from every line, and returns that middle. */
     private fun ComposeUiTest.placePhotoBesideMiddle(editor: CanvasEditorViewModel): Float {
         editor.setFormat(CanvasFormat.CAROUSEL, null)
@@ -172,12 +190,13 @@ class CanvasEditorInteractionTest {
 
     private fun editorTest(
         start: CanvasStart,
+        postcards: PostcardRepository = FakePostcardRepository(),
         check: ComposeUiTest.(CanvasEditorViewModel) -> Unit,
     ) = runDesktopComposeUiTest(width = 400, height = 860) {
         val editor =
             CanvasEditorViewModel(
                 target = PostcardEditorTarget(postcardId = Uuid.random(), start = start),
-                postcardRepository = FakePostcardRepository(),
+                postcardRepository = postcards,
                 stickerRepository = FakeStickerRepository(),
                 memories = FakeCanvasMemories(photos),
                 guideSettings = FakeCanvasGuideSettings(),

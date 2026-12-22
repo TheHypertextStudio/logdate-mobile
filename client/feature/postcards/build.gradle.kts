@@ -39,6 +39,13 @@ kotlin {
             implementation(libs.compose.ui.test)
             implementation(libs.compose.desktop)
         }
+        findByName("androidHostTest")?.dependencies {
+            implementation(libs.androidx.test.core)
+            implementation(libs.robolectric)
+            implementation(libs.kotlin.test)
+            implementation(libs.kotlin.test.junit)
+            implementation(libs.kotlinx.coroutines.test)
+        }
         androidMain.dependencies {
             implementation(libs.compose.ui.tooling.preview)
             implementation(libs.koin.android)
