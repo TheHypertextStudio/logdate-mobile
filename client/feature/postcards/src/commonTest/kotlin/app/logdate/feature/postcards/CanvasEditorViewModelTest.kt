@@ -2,10 +2,10 @@ package app.logdate.feature.postcards
 
 import app.logdate.client.repository.postcards.Postcard
 import app.logdate.client.repository.postcards.PostcardRepository
-import app.logdate.client.repository.stickers.Sticker
 import app.logdate.feature.postcards.fakes.FakeCanvasMemories
 import app.logdate.feature.postcards.fakes.FakePostcardRepository
 import app.logdate.feature.postcards.fakes.FakeStickerRepository
+import app.logdate.feature.postcards.fakes.testSticker
 import app.logdate.feature.postcards.memories.DayMaterial
 import app.logdate.feature.postcards.memories.MemoryPhoto
 import app.logdate.feature.postcards.model.CanvasElement
@@ -346,7 +346,7 @@ class CanvasEditorViewModelTest {
     @Test
     fun `stickers come from the library and go on the canvas`() =
         runTest {
-            val sticker = Sticker(Uuid.random(), "file:///stickers/cat.png", "Cat")
+            val sticker = testSticker(id = Uuid.random(), artworkUri = "file:///stickers/cat.png", label = "Cat")
             val editor = editor(stickers = FakeStickerRepository(listOf(sticker)))
 
             editor.addSticker(sticker.id, 0f, 0f)
@@ -357,7 +357,7 @@ class CanvasEditorViewModelTest {
                     .single()
                     .label,
             )
-            assertEquals(sticker.imageUri, editor.state.value.stickerUriMap[sticker.id])
+            assertEquals(sticker.artwork.uri, editor.state.value.stickerUriMap[sticker.id])
             assertEquals(sticker.id, assertIs<CanvasElement.Sticker>(editor.document.elements.single()).stickerRef)
         }
 
