@@ -168,7 +168,7 @@ fun TextBlockContent(
                         Text(
                             text = fieldName,
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
                     innerTextField()

@@ -30,6 +30,7 @@ import app.logdate.client.repository.journals.JournalNote
 import app.logdate.feature.editor.ui.layout.LocalEntryContentInsets
 import app.logdate.feature.editor.ui.layout.clipEntryContentToSafeWindow
 import app.logdate.ui.common.formatting.clockTime
+import app.logdate.ui.common.headingText
 import app.logdate.ui.foldable.FoldableSplitLayout
 import app.logdate.ui.foldable.calculateFoldableSplitLayout
 import app.logdate.ui.foldable.relativeTo
@@ -71,6 +72,7 @@ internal fun EarlierDayHeading(modifier: Modifier = Modifier) {
                 stringResource(Res.string.entry_page_earlier_today),
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.headingText(),
             )
             Text(
                 "${date.month.name.lowercase().replaceFirstChar { it.uppercase() }} ${date.year}",
@@ -116,6 +118,7 @@ internal fun EarlierDayBrowser(
                                     stringResource(Res.string.entry_page_later_entries),
                                     style = MaterialTheme.typography.headlineMedium,
                                     color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.headingText(),
                                 )
                             }
                         }

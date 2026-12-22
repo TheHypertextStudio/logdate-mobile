@@ -31,6 +31,7 @@ import app.logdate.feature.editor.ui.editor.EntryBlockUiState
 import app.logdate.feature.editor.ui.editor.HandwritingBlockUiState
 import app.logdate.feature.editor.ui.editor.ImageBlockUiState
 import app.logdate.feature.editor.ui.editor.TextBlockUiState
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.entry_start_earlier_today
@@ -118,7 +119,11 @@ internal fun EntryStartContent(
 
 @Composable
 private fun EarlierTodayHeading() {
-    Text(stringResource(Res.string.entry_start_earlier_today), style = MaterialTheme.typography.titleSmall)
+    Text(
+        stringResource(Res.string.entry_start_earlier_today),
+        style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.headingText(),
+    )
 }
 
 @Composable

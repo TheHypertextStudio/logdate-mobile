@@ -2,7 +2,6 @@ package app.logdate.feature.editor.ui.blocks
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,6 +49,7 @@ import app.logdate.feature.editor.ui.video.VideoPickerContent
 import app.logdate.feature.editor.ui.video.VideoPlayerContent
 import app.logdate.shared.model.PhotoPresentation
 import app.logdate.ui.common.MarkdownText
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -92,7 +92,7 @@ internal fun MemoryBlockContent(
                 is HandwritingBlockUiState -> {
                     HandwritingCanvas(
                         current.page,
-                        Modifier.fillMaxWidth().height(240.dp).clickable(onClick = onSelect),
+                        Modifier.fillMaxWidth().height(240.dp).clickableButton(onClick = onSelect),
                         description = stringResource(Res.string.ink_preview_description),
                     )
                 }

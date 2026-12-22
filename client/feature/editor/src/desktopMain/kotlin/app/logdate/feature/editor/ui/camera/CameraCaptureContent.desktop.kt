@@ -62,7 +62,7 @@ actual fun CameraCaptureContent(
                 Text(
                     text = stringResource(Res.string.camera_not_available_on_desktop),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

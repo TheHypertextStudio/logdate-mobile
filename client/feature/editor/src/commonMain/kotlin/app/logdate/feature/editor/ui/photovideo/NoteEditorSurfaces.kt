@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.buttonRole
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
@@ -49,7 +50,7 @@ internal fun NoteEditorSurface(
                 .heightIn(
                     min = if (isExpanded) 240.dp else 80.dp,
                     max = if (isExpanded) Int.MAX_VALUE.dp else 240.dp, // TODO: Use factor of screen size for max expanded height
-                ),
+                ).buttonRole(),
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
         shape = MaterialTheme.shapes.medium,

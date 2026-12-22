@@ -36,12 +36,12 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.formatMediaDuration
+import app.logdate.ui.media.playbackPosition
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -50,7 +50,6 @@ import app.logdate.ui.motion.StaticBranchReason
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.pause
 import logdate.client.feature.editor.generated.resources.play
-import logdate.client.feature.editor.generated.resources.playback_position
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -74,7 +73,6 @@ internal fun CompletedAudioTransport(
     val controlSize = containerSize.height
     val elapsed = formatMediaDuration((durationMs * safeProgress).toLong(), true)
     val total = formatMediaDuration(durationMs, true)
-    val playbackPositionDescription = stringResource(Res.string.playback_position)
     val playPauseDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(
@@ -141,10 +139,10 @@ internal fun CompletedAudioTransport(
                         },
                         enabled = durationMs > 0,
                         modifier =
-                            Modifier.fillMaxSize().testTag("completed_audio_waveform").semantics {
-                                contentDescription = playbackPositionDescription
-                                stateDescription = "$elapsed / $total"
-                            },
+                            Modifier
+                                .fillMaxSize()
+                                .testTag("completed_audio_waveform")
+                                .playbackPosition(sliderState.value, durationMs),
                         thumb = { _ ->
                             Box(
                                 Modifier
