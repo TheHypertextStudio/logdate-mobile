@@ -32,6 +32,9 @@ and watch. Only that built bundle defaults to the redesigned Watch experience; a
 turned it off explicitly in Labs keeps their choice. Ordinary builds retain the flag's
 declared default of off. Internal and production tracks remain separate.
 
+The phone bundle also sets `-Plogdate.stickersDefault=true`, so Make a sticker is on for
+testers. Promoting that bundle to production turns stickers on for everyone who gets it.
+
 Production is the same bundle, promoted from internal testing by explicit
 workflow dispatches that name its tested `android-v*` tag and version code. Nothing is
 rebuilt for production.
@@ -241,6 +244,7 @@ The workflow has two publish paths:
     to `gradle.properties` can never retarget Play builds
   - `-Plogdate.watchExperienceDefault=true`, so the internal phone and watch
     open the redesigned companion by default
+  - `-Plogdate.stickersDefault=true` on the phone bundle, so testers have Make a sticker
   - `LOGDATE_PLAY_TRACK=internal`
   - `LOGDATE_VERSION_NAME=<derived>` (Play assigns the `versionCode`)
   - `--release-name "<internal release name with short SHA>"`
