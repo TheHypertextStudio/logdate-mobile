@@ -7,6 +7,8 @@ import io.github.aakira.napier.Napier
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonObject
 import java.io.File
 import java.nio.file.Paths
 import kotlin.io.path.createDirectories
@@ -40,7 +42,7 @@ class DesktopLocalEntryDraftStore(
     }
 
     /**
-     * Serializable version of EntryDraft for storage
+     * The format drafts were stored in before the whole [EntryDraft] was; still read, never written.
      */
     @Serializable
     private data class SerializableEntryDraft(
@@ -51,16 +53,6 @@ class DesktopLocalEntryDraftStore(
         val pendingMedia: List<PendingMediaRecord> = emptyList(),
         val selectedJournalIds: List<String> = emptyList(),
     )
-
-    private fun EntryDraft.toSerializable(): SerializableEntryDraft =
-        SerializableEntryDraft(
-            id = id.toString(),
-            notes = notes,
-            createdAt = createdAt.toEpochMilliseconds(),
-            updatedAt = updatedAt.toEpochMilliseconds(),
-            pendingMedia = pendingMedia,
-            selectedJournalIds = selectedJournalIds.map { it.toString() },
-        )
 
     private fun SerializableEntryDraft.toDomain(): EntryDraft =
         EntryDraft(
@@ -101,7 +93,7 @@ class DesktopLocalEntryDraftStore(
 
     override suspend fun saveDraft(draft: EntryDraft) {
         val draftFile = getDraftFile(draft.id)
-        val serializedDraft = json.encodeToString(draft.toSerializable())
+        val serializedDraft = json.encodeToString(draft)
 
         draftFile.writeText(serializedDraft)
 
@@ -121,8 +113,12 @@ class DesktopLocalEntryDraftStore(
 
         return try {
             val content = draftFile.readText()
-            val serializedDraft = json.decodeFromString<SerializableEntryDraft>(content)
-            serializedDraft.toDomain()
+            val stored = json.parseToJsonElement(content).jsonObject
+            if (stored.isWholeEntryDraft()) {
+                json.decodeFromJsonElement<EntryDraft>(stored)
+            } else {
+                json.decodeFromJsonElement<SerializableEntryDraft>(stored).toDomain()
+            }
         } catch (e: Exception) {
             Napier.e("Failed to read local draft $id", e)
             throw EntryDraftStorageException("Local draft $id is unreadable", e)

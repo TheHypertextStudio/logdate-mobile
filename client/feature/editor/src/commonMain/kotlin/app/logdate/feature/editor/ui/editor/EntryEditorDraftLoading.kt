@@ -135,6 +135,8 @@ internal fun EntryEditorViewModel.resumeFirstEntryDraftImpl() {
 
 internal fun EntryEditorViewModel.loadDraftImpl(draftId: Uuid) {
     val load = beginEditorContentLoad(LoadRequest.Draft(draftId)) ?: return
+    // Held before it is read, so nothing replaces it between the read and the editor showing it.
+    openDrafts?.open(editor = this, id = draftId)
     viewModelScope.launch {
         var accepted = false
         try {

@@ -18,6 +18,13 @@ internal object NativeArchive3EditorDrafts {
         val selectedOwner = "${ownerId.length}:$ownerId:${serverOrigin.length}:$serverOrigin"
         val legacyOwner = preferences[stringPreferencesKey("editor_drafts_legacy_owner")]
         val selected = mutableListOf<EditorDraft>()
+        // An older copy of a draft deleted from the selected account must not travel in its place.
+        val deleted =
+            if (ownerBound) {
+                ArchiveDraftStorageState.decode(Json, preferences[stringPreferencesKey(selectedScope)]).localDeletionIds
+            } else {
+                emptySet()
+            }
         preferences.asMap().forEach { (key, value) ->
             val name = key.name
             when {
@@ -31,13 +38,13 @@ internal object NativeArchive3EditorDrafts {
                 name == "editor_drafts" || name == "editor_drafts_anonymous" || name.startsWith("editor_drafts_scope_") -> {
                     check(value is String)
                     val state = ArchiveDraftStorageState.decode(Json, value)
-                    check(state.custodyCopies.isEmpty() && state.pendingMutations.isEmpty() && state.localDeletionIds.isEmpty()) {
+                    check(state.custodyCopies.isEmpty() && state.pendingMutations.isEmpty()) {
                         "Editor draft custody is not yet portable"
                     }
                     if (name == "editor_drafts" && legacyOwner != null && legacyOwner != selectedOwner) {
                         check(state.drafts.isEmpty()) { "A different owner has legacy editor drafts" }
                     } else if ((name == selectedScope && ownerBound) || name in setOf("editor_drafts", "editor_drafts_anonymous")) {
-                        selected += state.drafts
+                        selected += if (name == selectedScope) state.drafts else state.drafts.filter { it.id.toString() !in deleted }
                     } else {
                         check(state.drafts.isEmpty()) { "A different owner has editor drafts" }
                     }
@@ -53,3 +60,7 @@ internal object NativeArchive3EditorDrafts {
         return byId.values.map { it.first() }
     }
 }
+
+/** One draft for each identity: the one saved last, or the first listed when both were saved together. */
+internal fun newestDrafts(drafts: List<EditorDraft>): List<EditorDraft> =
+    drafts.groupBy(EditorDraft::id).values.map { copies -> copies.maxBy(EditorDraft::lastModifiedAt) }

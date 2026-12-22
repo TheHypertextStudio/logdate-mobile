@@ -35,7 +35,8 @@ class EntryDraftMirrorPlanTest {
         account: EditorDraft?,
         last: MirroredDraft?,
         owner: String? = OWNER,
-    ) = planDraftMirror(device, account, last, owner, now)
+        accountDeleted: Boolean = true,
+    ) = planDraftMirror(device, account, last, owner, now, accountDeleted)
 
     @Test
     fun `a new draft on either side goes to the other`() {
@@ -76,6 +77,11 @@ class EntryDraftMirrorPlanTest {
         assertEquals(DraftMirrorStep.DeleteFromAccount, plan(null, account, matched))
         assertEquals(DraftMirrorStep.DeleteFromDevice, plan(device, null, matched))
         assertEquals(DraftMirrorStep.Forget, plan(null, null, matched))
+    }
+
+    @Test
+    fun `a draft missing from the account without a deletion is saved there again`() {
+        assertEquals(DraftMirrorStep.SaveToAccount(account), plan(device, null, matched, accountDeleted = false))
     }
 
     @Test

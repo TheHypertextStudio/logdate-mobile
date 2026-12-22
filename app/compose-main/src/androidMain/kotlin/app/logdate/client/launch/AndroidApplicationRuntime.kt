@@ -7,6 +7,7 @@ import app.logdate.client.ambient.AmbientPromptSchedulingObserver
 import app.logdate.client.calendar.CalendarImportScheduler
 import app.logdate.client.data.account.RestoreCredentialLifecycle
 import app.logdate.client.data.notes.StoredMediaReferenceMigrationLauncher
+import app.logdate.client.data.notes.drafts.EntryDraftMirror
 import app.logdate.client.data.search.AndroidPlatformSearchIndexManager
 import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.datastore.featureflags.FeatureFlagStore
@@ -62,6 +63,9 @@ internal class AndroidApplicationRuntime(
             resolve<StoredMediaReferenceMigrationLauncher>().start()
         }
         cleanupExpiredDraftsInBackground()
+        isolated("Failed to start matching drafts with the account") {
+            resolve<EntryDraftMirror>().start()
+        }
         isolated("Failed to initialize ambient prompt scheduling") { startAmbientScheduling() }
         isolated("Failed to observe reminder signals") {
             resolve<ReminderSignalObserver>().start()
