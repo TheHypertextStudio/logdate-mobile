@@ -55,10 +55,10 @@ import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
 
 /**
- * Every photo, video and recording by month, each in its own shape, in rows that fill the width.
+ * Everything in the Library by month or place, each in its own shape, in rows that fill the width.
  *
  * Pinching makes photos bigger or smaller. Ctrl or Cmd does the same with the scroll wheel and with
- * plus and minus, and each month's name offers it to screen readers. What is under the fingers or
+ * plus and minus, and each title offers it to screen readers. What is under the fingers or
  * the pointer stays there.
  *
  * Holding an item picks it. Once something is picked, a tap picks or unpicks instead of opening.
@@ -121,8 +121,8 @@ fun MediaThumbnailGrid(
                     openItem = openItem,
                     itemToShow = itemToShow.takeIf { shownSize == photoSize },
                     onItemShown = onItemShown,
-                    monthActions =
-                        monthActions(
+                    titleActions =
+                        titleActions(
                             onBigger = { changeSize(PhotoSizeStep.Bigger, null) }.takeIf { photoSize.bigger != photoSize },
                             onSmaller = { changeSize(PhotoSizeStep.Smaller, null) }.takeIf { photoSize.smaller != photoSize },
                         ),
@@ -132,7 +132,7 @@ fun MediaThumbnailGrid(
     }
 }
 
-/** The size of every item's tile, by item id. Each month starts a new row. */
+/** The size of every item's tile, by item id. Each group starts a new row. */
 private fun List<LibraryGridGroup>.tileSizes(
     rowWidth: Int,
     rowHeight: Int,
@@ -146,7 +146,7 @@ private fun List<LibraryGridGroup>.tileSizes(
     }
 
 @Composable
-private fun monthActions(
+private fun titleActions(
     onBigger: (() -> Unit)?,
     onSmaller: (() -> Unit)?,
 ): List<CustomAccessibilityAction> {
@@ -168,7 +168,7 @@ private fun MediaThumbnailGridPane(
     multiSelectState: MultiSelectState,
     modifier: Modifier = Modifier,
     bottomClearance: Dp = 0.dp,
-    monthActions: List<CustomAccessibilityAction> = emptyList(),
+    titleActions: List<CustomAccessibilityAction> = emptyList(),
     openItem: Uuid? = null,
     itemToShow: Uuid? = null,
     onItemShown: (Uuid) -> Unit = {},
@@ -181,7 +181,7 @@ private fun MediaThumbnailGridPane(
     val unpickLabel = stringResource(Res.string.library_unpick)
     val pickedUris =
         remember(groups, multiSelectState.selectedIds) {
-            val uris = groups.flatMap { it.items }.associate { it.uid.toString() to it.uri }
+            val uris = groups.flatMap { it.items }.filter { it.uri.isNotEmpty() }.associate { it.uid.toString() to it.uri }
             multiSelectState.selectedIds.mapNotNull(uris::get)
         }
     LazyVerticalGrid(
@@ -194,10 +194,10 @@ private fun MediaThumbnailGridPane(
     ) {
         groups.forEach { group ->
             item(
-                key = "header-${group.month}",
+                key = "header-${group.title}",
                 span = { GridItemSpan(maxLineSpan) },
             ) {
-                DateGroupHeader(month = group.month, actions = monthActions)
+                LibraryGroupHeader(title = group.title, actions = titleActions)
             }
             items(
                 items = group.items,

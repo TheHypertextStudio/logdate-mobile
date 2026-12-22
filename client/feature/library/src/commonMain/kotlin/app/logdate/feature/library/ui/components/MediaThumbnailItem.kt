@@ -4,6 +4,7 @@ package app.logdate.feature.library.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -28,12 +29,15 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.util.lerp
 import app.logdate.feature.library.ui.LibraryMediaItem
+import app.logdate.feature.library.ui.arrange.HandwrittenPage
 import app.logdate.ui.common.ContextMenuArea
 import app.logdate.ui.common.ContextMenuItem
 import app.logdate.ui.common.clickableButton
@@ -54,6 +58,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import logdate.client.feature.library.generated.resources.Res
 import logdate.client.feature.library.generated.resources.cd_library_audio
+import logdate.client.feature.library.generated.resources.cd_library_handwriting
 import logdate.client.feature.library.generated.resources.cd_library_photo
 import logdate.client.feature.library.generated.resources.cd_library_video
 import logdate.client.feature.library.generated.resources.cd_library_video_badge
@@ -160,7 +165,7 @@ fun MediaThumbnailItem(
                         onLongClickLabel = pickLabel.takeIf { onItemHold != null && !isSelected },
                         onLongClick = onItemHold?.let { hold -> { hold(item.uid) } },
                         onClick = { onItemClick(item.uid) },
-                    ).mediaDragSource(draggedUris),
+                    ).then(if (item.isHandwriting) Modifier else Modifier.mediaDragSource(draggedUris)),
         ) {
             val capturedAt =
                 remember(item.timestamp) {
@@ -169,14 +174,24 @@ fun MediaThumbnailItem(
             val description =
                 stringResource(
                     when {
+                        item.isHandwriting -> Res.string.cd_library_handwriting
                         item.isAudio -> Res.string.cd_library_audio
                         item.isVideo -> Res.string.cd_library_video
                         else -> Res.string.cd_library_photo
                     },
                     capturedAt,
                 )
-            ContentSwap(targetState = item.isAudio) { isAudio ->
-                if (isAudio) {
+            ContentSwap(targetState = item.isHandwriting to item.isAudio) { (isHandwriting, isAudio) ->
+                if (isHandwriting) {
+                    HandwrittenPage(
+                        noteId = item.uid,
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(ThumbnailCornerRadius))
+                                .clearAndSetSemantics { contentDescription = description },
+                    )
+                } else if (isAudio) {
                     // A recording shows its own waveform and length, not a stock audio-file icon.
                     NoteAudioThumbnail(
                         mediaRef = item.uri,

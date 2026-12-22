@@ -15,6 +15,8 @@ import app.logdate.client.repository.transcription.TranscriptionRepository
 import app.logdate.client.sharing.SharingLauncher
 import app.logdate.feature.library.ui.LibraryMediaIndex
 import app.logdate.feature.library.ui.LibraryMediaSource
+import app.logdate.feature.library.ui.arrange.HandwrittenPages
+import app.logdate.feature.library.ui.arrange.LibraryContents
 import app.logdate.feature.library.ui.buildLibraryMediaSources
 import app.logdate.feature.library.ui.savedShape
 import app.logdate.shared.model.AltitudeUnit
@@ -24,6 +26,7 @@ import io.github.aakira.napier.Napier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -43,10 +46,12 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.uuid.Uuid
 
 /**
- * ViewModel for the media detail screen.
+ * Loads one thing in the Library by its id, with where it was made, the journals it is in, and what
+ * is before and after it.
  *
- * Loads a single indexed image or video by its ID and exposes its content, indexed metadata,
- * optional journal-derived enrichment, and resolved location names.
+ * @param handwrittenPages Where the ink of handwritten pages is read from.
+ * @param gridContents What the Library's grid shows, when this was opened from it. The items before and
+ *   after are then the ones beside it in the grid. Otherwise they are the next newest and next oldest.
  */
 class MediaDetailViewModel(
     private val mediaId: Uuid,
@@ -58,6 +63,8 @@ class MediaDetailViewModel(
     private val transcriptionRepository: TranscriptionRepository,
     private val sharingLauncher: SharingLauncher,
     private val workContext: CoroutineContext = Dispatchers.Default,
+    val handwrittenPages: HandwrittenPages? = null,
+    private val gridContents: LibraryContents? = null,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<MediaDetailUiState>(MediaDetailUiState.Loading)
     val uiState: StateFlow<MediaDetailUiState> = _uiState.asStateFlow()
@@ -132,7 +139,7 @@ class MediaDetailViewModel(
                 val displays = remoteDisplayManager.observeExternalDisplays().first()
                 val displayId = displays.firstOrNull()?.id ?: return@launch
                 val item = viewerState.value.mediaItems.getOrNull(viewerState.value.currentIndex) ?: return@launch
-                if (item.isAudio) return@launch
+                if (!item.canBePresented) return@launch
                 val mimeType = if (item.isVideo) "video/*" else "image/*"
                 remoteDisplayManager.present(displayId, item.uri, mimeType)
             } catch (e: Exception) {
@@ -161,18 +168,14 @@ class MediaDetailViewModel(
     }
 
     private fun observeMedia() {
-        val library =
-            combine(indexedMediaRepository.observeAllMedia(), notesRepository.mediaNotesObserved) { mediaItems, notes ->
-                LibraryMediaIndex(buildLibraryMediaSources(mediaItems, notes))
-            }.flowOn(workContext)
-                .map { index -> index to index.viewerItems() }
         viewModelScope.launch {
-            combine(library, currentMediaId) { (index, viewerItems), selectedMediaId ->
-                Selection(index, viewerItems, selectedMediaId)
+            combine(observeRuns().flowOn(workContext), currentMediaId) { runs, selectedMediaId ->
+                Selection(runs.firstOrNull { it.index.find(selectedMediaId) != null } ?: runs.first(), selectedMediaId)
             }.catch { error ->
                 Napier.e("Failed to load media detail", error)
                 _uiState.value = MediaDetailUiState.Error(Res.string.library_media_detail_error_load_failed)
-            }.collectLatest { (index, viewerItems, selectedMediaId) ->
+            }.collectLatest { (run, selectedMediaId) ->
+                val (index, viewerItems) = run
                 val media = index.find(selectedMediaId)
                 if (media == null) {
                     _viewerState.value = MediaViewerState()
@@ -193,31 +196,38 @@ class MediaDetailViewModel(
         }
     }
 
-    private data class Selection(
+    /**
+     * What can be paged through. What the grid shows comes first, then everything by date, for an item
+     * that the grid has no place for, such as one that was opened before another kind was chosen.
+     */
+    private fun observeRuns(): Flow<List<MediaRun>> =
+        gridContents?.observeArranged()?.map { library ->
+            val everything = MediaRun(library.all)
+            if (library.sources == library.all) listOf(everything) else listOf(MediaRun(library.sources), everything)
+        } ?: combine(
+            indexedMediaRepository.observeAllMedia(),
+            notesRepository.mediaNotesObserved,
+            notesRepository.handwritingObserved,
+        ) { media, notes, handwriting -> listOf(MediaRun(buildLibraryMediaSources(media, notes, handwriting))) }
+
+    /** Items that follow one another, found by id. */
+    private data class MediaRun(
         val index: LibraryMediaIndex,
         val viewerItems: List<MediaViewerItem>,
+    ) {
+        constructor(sources: List<LibraryMediaSource>) : this(LibraryMediaIndex(sources), sources.map { it.toViewerItem() })
+    }
+
+    private data class Selection(
+        val run: MediaRun,
         val selectedMediaId: Uuid,
     )
-
-    private fun LibraryMediaIndex.viewerItems(): List<MediaViewerItem> =
-        sources.map { media ->
-            MediaViewerItem(
-                uid = media.id,
-                uri = media.uri,
-                isVideo = media.isVideo,
-                isAudio = media.isAudio,
-                caption = media.caption(),
-                altText = media.altText(),
-                capturedAt = media.timestamp,
-                shape = media.savedShape(),
-            )
-        }
 
     private suspend fun updateForMedia(media: LibraryMediaSource) =
         coroutineScope {
             val primaryNote = media.matchingNotes.firstOrNull()
 
-            val journalsDeferred = async { loadJournals(media.matchingNotes) }
+            val journalsDeferred = async { loadJournals(media.noteIds) }
             val exifDeferred =
                 async {
                     if (media.indexedMedia is IndexedMedia.Image) {
@@ -226,7 +236,7 @@ class MediaDetailViewModel(
                         null
                     }
                 }
-            val locationDeferred = async { resolveLocationName(primaryNote?.location) }
+            val locationDeferred = async { resolveLocationName(media.handwriting?.location ?: primaryNote?.location) }
 
             val transcriptDeferred = async { if (media.isAudio) loadTranscript(media.matchingNotes) else null }
 
@@ -236,6 +246,16 @@ class MediaDetailViewModel(
 
             _uiState.value =
                 when {
+                    media.handwriting != null -> {
+                        MediaDetailUiState.HandwritingContent(
+                            mediaId = media.id,
+                            createdAt = media.timestamp,
+                            location = media.handwriting.location,
+                            locationDisplayName = locationDisplayName,
+                            journals = journals,
+                        )
+                    }
+
                     media.isVideo -> {
                         MediaDetailUiState.VideoContent(
                             mediaId = media.id,
@@ -258,10 +278,6 @@ class MediaDetailViewModel(
                             locationDisplayName = locationDisplayName,
                             journals = journals,
                         )
-                    }
-
-                    media.indexedMedia is IndexedMedia.Image -> {
-                        imageContentState(media, primaryNote, locationDisplayName, journals, exif)
                     }
 
                     else -> {
@@ -287,11 +303,11 @@ class MediaDetailViewModel(
             exif = exif,
         )
 
-    private suspend fun loadJournals(notes: List<JournalNote>): List<JournalReference> =
-        notes
-            .flatMap { note ->
+    private suspend fun loadJournals(noteIds: List<Uuid>): List<JournalReference> =
+        noteIds
+            .flatMap { noteId ->
                 try {
-                    journalContentRepository.observeJournalsForContent(note.uid).first()
+                    journalContentRepository.observeJournalsForContent(noteId).first()
                 } catch (e: Exception) {
                     Napier.e("Failed to load cross-references", e)
                     emptyList()
@@ -385,9 +401,25 @@ class MediaDetailViewModel(
         }
 
         if (updatePresentation) {
-            if (item.isAudio) return
+            if (!item.canBePresented) return
             val mimeType = if (item.isVideo) "video/*" else "image/*"
             remoteDisplayManager.updatePresentation(item.uri, mimeType)
         }
     }
 }
+
+private fun LibraryMediaSource.toViewerItem() =
+    MediaViewerItem(
+        uid = id,
+        uri = uri,
+        isVideo = isVideo,
+        isAudio = isAudio,
+        caption = caption(),
+        altText = altText(),
+        capturedAt = timestamp,
+        shape = savedShape(),
+        isHandwriting = isHandwriting,
+    )
+
+/** Whether another screen can show it. That screen is given a picture or a video file. */
+private val MediaViewerItem.canBePresented: Boolean get() = !isAudio && !isHandwriting

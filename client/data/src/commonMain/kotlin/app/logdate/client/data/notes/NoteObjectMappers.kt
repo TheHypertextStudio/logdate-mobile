@@ -1,6 +1,7 @@
 package app.logdate.client.data.notes
 
 import app.logdate.client.data.LenientJson
+import app.logdate.client.database.dao.HandwritingRow
 import app.logdate.client.database.entities.AudioNoteEntity
 import app.logdate.client.database.entities.GenericNoteData
 import app.logdate.client.database.entities.ImageNoteEntity
@@ -9,6 +10,7 @@ import app.logdate.client.database.entities.TextNoteEntity
 import app.logdate.client.database.entities.VideoNoteEntity
 import app.logdate.client.repository.journals.CaptureActivity
 import app.logdate.client.repository.journals.CaptureDevice
+import app.logdate.client.repository.journals.HandwritingEntry
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.NoteCoordinates
 import app.logdate.client.repository.journals.NoteLocation
@@ -83,7 +85,12 @@ private fun mapLocation(
     )
 }
 
-internal fun GenericNoteData.referencedPlaceId(): Uuid? {
+internal fun GenericNoteData.referencedPlaceId(): Uuid? = referencedPlaceId(locationMetadata, placeId)
+
+private fun referencedPlaceId(
+    locationMetadata: String?,
+    placeId: Uuid?,
+): Uuid? {
     val stored = locationMetadata?.decodeLocation()
     return if (stored != null) stored.place?.id else placeId
 }
@@ -134,6 +141,16 @@ fun TextNoteEntity.toModel(place: NotePlace? = null): JournalNote =
             capturedDuring = CaptureActivity.fromWireName(capturedDuring),
         )
     }
+
+/** @param places The saved places a page may refer to, by id. */
+internal fun HandwritingRow.toModel(places: Map<Uuid, NotePlace>): HandwritingEntry {
+    val place = referencedPlaceId(locationMetadata, placeId)?.let(places::get)
+    return HandwritingEntry(
+        noteId = uid,
+        createdAt = created,
+        location = mapLocation(latitude, longitude, altitude, locationAccuracy, place, placeId, locationMetadata),
+    )
+}
 
 fun JournalNote.Text.toEntity(
     linkedPlaceId: Uuid? = null,

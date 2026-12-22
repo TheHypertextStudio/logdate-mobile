@@ -12,6 +12,7 @@ import app.logdate.client.database.entities.ImageNoteEntity
 import app.logdate.client.database.entities.MediaCaptionEntity
 import app.logdate.client.database.entities.TextNoteEntity
 import app.logdate.client.database.entities.VideoNoteEntity
+import app.logdate.client.repository.journals.HandwritingEntry
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.NoteCounts
 import app.logdate.client.repository.journals.NotePlace
@@ -52,6 +53,11 @@ internal class JournalNoteQueries(
 
     /** Every photo, video and recording. Text notes are never read, so editing one does not run this again. */
     val mediaNotesObserved: Flow<List<JournalNote>> by lazy { observeAllNotes(textFlow = flowOf(emptyList())) }
+
+    val handwritingObserved: Flow<List<HandwritingEntry>> =
+        combine(notePlaceResolver.observeAll(), textNoteDao.observeHandwriting()) { places, pages ->
+            pages.map { it.toModel(places) }
+        }.distinctUntilChanged()
 
     private fun observeAllNotes(textFlow: Flow<List<TextNoteEntity>>): Flow<List<JournalNote>> =
         notePlaceResolver

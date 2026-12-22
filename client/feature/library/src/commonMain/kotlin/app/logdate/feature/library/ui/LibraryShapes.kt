@@ -4,6 +4,7 @@ import app.logdate.client.media.MediaSizeReader
 import app.logdate.client.repository.media.IndexedMedia
 import app.logdate.client.repository.media.IndexedMediaRepository
 import app.logdate.client.repository.media.MediaPixelSize
+import app.logdate.feature.library.ui.arrange.HANDWRITTEN_PAGE_SHAPE
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
@@ -40,8 +41,8 @@ internal class LibraryShapes(
      */
     fun observe(sources: List<LibraryMediaSource>): Flow<LibraryShapeLookup> =
         channelFlow {
-            val unsaved = sources.filter { !it.isAudio && it.savedSize() == null }
-            val firstSeen = sources.take(FIRST_BATCH).filter { !it.isAudio && it.savedSize() == null }.map { it.uri }
+            val unsaved = sources.filter { it.isPicture && it.savedSize() == null }
+            val firstSeen = sources.take(FIRST_BATCH).filter { it.isPicture && it.savedSize() == null }.map { it.uri }
             launch { readAndSave(unsaved) }
             withTimeoutOrNull(FIRST_WAIT) { readSizes.first { read -> firstSeen.all(read::containsKey) } }
             readSizes.collect { read -> send(LibraryShapeLookup(read)) }
@@ -116,6 +117,7 @@ internal class LibraryShapeLookup(
     fun shapeOf(source: LibraryMediaSource): Float? =
         when {
             source.isAudio -> RECORDING_SHAPE
+            source.isHandwriting -> HANDWRITTEN_PAGE_SHAPE
             else -> (source.savedSize() ?: read[source.uri])?.let { it.widthPx.toFloat() / it.heightPx }
         }
 
@@ -127,6 +129,9 @@ internal class LibraryShapeLookup(
 
 /** Width over height from the media index, or null when nobody has read it yet. */
 internal fun LibraryMediaSource.savedShape(): Float? = savedSize()?.let { it.widthPx.toFloat() / it.heightPx }
+
+/** Whether it is a photo or a video, whose file says how large it is. */
+private val LibraryMediaSource.isPicture: Boolean get() = !isAudio && !isHandwriting
 
 private fun LibraryMediaSource.savedSize(): MediaPixelSize? {
     val (width, height) =

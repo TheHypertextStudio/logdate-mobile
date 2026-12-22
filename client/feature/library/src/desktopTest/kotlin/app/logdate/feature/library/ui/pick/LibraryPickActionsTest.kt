@@ -45,6 +45,7 @@ class LibraryPickActionsTest {
             )
         }
     private val video = item("file:///video.mp4", isVideo = true)
+    private val page = item("", noteIds = listOf(Uuid.random())).copy(isHandwriting = true)
     private val carousels = mutableListOf<List<Uuid>>()
 
     @Test
@@ -61,6 +62,13 @@ class LibraryPickActionsTest {
             onNodeWithText("Share").assertIsDisplayed()
             onNodeWithText("Postcard").assertDoesNotExist()
             onNodeWithText("Carousel").assertDoesNotExist()
+        }
+
+    @Test
+    fun `handwriting can be put in a journal but has no file to share`() =
+        library(listOf(page)) {
+            onNodeWithText("Add to journal").assertIsDisplayed()
+            listOf("Share", "Write", "Postcard", "Carousel").forEach { onNodeWithText(it).assertDoesNotExist() }
         }
 
     @Test
@@ -90,7 +98,11 @@ class LibraryPickActionsTest {
             CompositionLocalProvider(LocalDensity provides Density(SCALE.toFloat(), fontScale)) {
                 LogDateTheme(dynamicColor = false) {
                     LibraryScreenContent(
-                        state = LibraryUiState.Content(listOf(LibraryGridGroup(YearMonth(2026, 12), photos + video)), photos.size + 1),
+                        state =
+                            LibraryUiState.Content(
+                                listOf(LibraryGridGroup(YearMonth(2026, 12), photos + video + page)),
+                                photos.size + 2,
+                            ),
                         onItemClick = {},
                         onOpenPostcards = {},
                         picks = picks,

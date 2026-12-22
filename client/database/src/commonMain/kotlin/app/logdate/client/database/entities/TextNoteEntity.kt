@@ -22,6 +22,7 @@ import kotlin.uuid.Uuid
         Index("place_id"),
         Index("latitude", "longitude"),
         Index("created"),
+        Index("content_format", "created"),
     ],
 )
 data class TextNoteEntity(
