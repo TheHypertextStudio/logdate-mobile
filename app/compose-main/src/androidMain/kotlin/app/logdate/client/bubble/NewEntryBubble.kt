@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.annotation.DrawableRes
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
@@ -16,6 +17,7 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.fragment.app.FragmentActivity
+import app.logdate.client.handwriting.MlKitHandwritingReader
 import app.logdate.client.launch.whenApplicationReady
 import app.logdate.client.notifications.LogDateNotificationChannelKey
 import app.logdate.client.notifications.LogDateNotificationRegistrar
@@ -23,6 +25,7 @@ import app.logdate.feature.editor.navigation.EditorLaunchMode
 import app.logdate.feature.editor.navigation.EntryFloater
 import app.logdate.feature.editor.navigation.NewEntryFlow
 import app.logdate.feature.editor.navigation.NewEntryRequest
+import app.logdate.ui.handwriting.LocalHandwritingReader
 import app.logdate.ui.platform.enableTransparentSystemBars
 import app.logdate.ui.theme.LogDateTheme
 import io.github.aakira.napier.Napier
@@ -64,7 +67,9 @@ class NewEntryBubbleActivity : FragmentActivity() {
             val request = NewEntryRequest(launchMode = launchModeFrom(intent), draftId = draftIdFrom(intent)?.toString())
             setContent {
                 LogDateTheme {
-                    NewEntryFlow(request = request, onBack = ::close, onSaved = ::close)
+                    CompositionLocalProvider(LocalHandwritingReader provides MlKitHandwritingReader) {
+                        NewEntryFlow(request = request, onBack = ::close, onSaved = ::close)
+                    }
                 }
             }
         }

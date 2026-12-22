@@ -115,6 +115,8 @@ kotlin {
             implementation(libs.kotlinx.coroutines.android)
             implementation(libs.kotlinx.coroutines.play.services)
             implementation(libs.play.services.location)
+            // Reads handwriting aloud for people using a screen reader. Runs on the device.
+            implementation(libs.mlkit.digital.ink)
             implementation(libs.koin.android)
             implementation(libs.koin.androidx.workmanager)
             implementation(projects.client.feature.androidWidgets)

@@ -12,6 +12,7 @@ import android.view.Menu
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -19,6 +20,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.window.layout.WindowMetricsCalculator
 import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.client.editor.editorWindowTitle
+import app.logdate.client.handwriting.MlKitHandwritingReader
 import app.logdate.client.launch.whenApplicationReady
 import app.logdate.client.location.tracking.LocationTrackingManager
 import app.logdate.feature.editor.handoff.DraftRefreshResult
@@ -29,6 +31,7 @@ import app.logdate.feature.editor.ui.NoteEditorScreen
 import app.logdate.feature.editor.ui.editor.EditorState
 import app.logdate.feature.editor.ui.editor.EntryEditorViewModel
 import app.logdate.feature.editor.ui.editor.TextBlockUiState
+import app.logdate.ui.handwriting.LocalHandwritingReader
 import app.logdate.ui.keyboard.AppShortcutScope
 import app.logdate.ui.keyboard.appKeyboardShortcutGroups
 import app.logdate.ui.motion.StaticBranch
@@ -117,20 +120,22 @@ class EditorActivity : FragmentActivity() {
         setContent {
             LogDateTheme {
                 val editor: @Composable (Uuid?) -> Unit = { draftId ->
-                    NoteEditorScreen(
-                        onNavigateBack = { finish() },
-                        onEntrySaved = {
-                            setResult(RESULT_OK)
-                            finish()
-                        },
-                        entryId = entryId,
-                        draftId = draftId,
-                        journalId = journalId,
-                        journalIds = initialJournalIds,
-                        initialTextContent = initialText,
-                        attachments = attachmentUris,
-                        viewModel = viewModel,
-                    )
+                    CompositionLocalProvider(LocalHandwritingReader provides MlKitHandwritingReader) {
+                        NoteEditorScreen(
+                            onNavigateBack = { finish() },
+                            onEntrySaved = {
+                                setResult(RESULT_OK)
+                                finish()
+                            },
+                            entryId = entryId,
+                            draftId = draftId,
+                            journalId = journalId,
+                            journalIds = initialJournalIds,
+                            initialTextContent = initialText,
+                            attachments = attachmentUris,
+                            viewModel = viewModel,
+                        )
+                    }
                 }
                 @StaticBranch(StaticBranchReason.OptionalSlot)
                 if (handoffDraftId != null) {

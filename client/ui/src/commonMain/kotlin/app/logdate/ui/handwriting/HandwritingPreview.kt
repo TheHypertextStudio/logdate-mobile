@@ -36,7 +36,7 @@ fun HandwritingPreview(
         )
         return
     }
-    val description = stringResource(Res.string.original_handwriting)
+    val description = handwritingDescription(document, stringResource(Res.string.original_handwriting)) { document }
     Canvas(modifier.clipToBounds().background(Color.White).semantics { contentDescription = description }) {
         val fit = minOf(size.width / document.width, size.height / document.height)
         withTransform({
