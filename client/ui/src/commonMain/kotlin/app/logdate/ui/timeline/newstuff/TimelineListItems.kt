@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.formatting.LocalToday
 import app.logdate.ui.common.formatting.asRelativeDate
+import app.logdate.ui.common.formatting.dateAndClockTime
 import app.logdate.ui.common.transitions.TransitionKeys
 import app.logdate.ui.common.transitions.openedPageBounds
 import app.logdate.ui.motion.ContentSwap
@@ -249,6 +250,15 @@ internal fun TimelineDayHeaderBar(
     }
 }
 
+/** What a screen reader says for [media]: its kind, the person's caption, and when it was taken. */
+@Composable
+private fun timelineMediaDescription(media: TimelineMediaItemUiState): String =
+    listOfNotNull(
+        stringResource(if (media.isVideo) Res.string.cd_timeline_video else Res.string.cd_timeline_photo),
+        media.caption.trim().ifEmpty { null },
+        media.capturedAt?.dateAndClockTime(),
+    ).joinToString(", ")
+
 @Composable
 fun TimelineMediaTile(
     media: TimelineMediaItemUiState,
@@ -266,7 +276,7 @@ fun TimelineMediaTile(
                 .aspectRatio(aspectRatio)
                 .then(if (noteId == null) Modifier else Modifier.clickable { onOpenNote(noteId) }),
     ) {
-        val description = stringResource(if (media.isVideo) Res.string.cd_timeline_video else Res.string.cd_timeline_photo)
+        val description = timelineMediaDescription(media)
         @StaticBranch(StaticBranchReason.OptionalSlot)
         if (previewPainter != null) {
             Image(

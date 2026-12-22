@@ -42,7 +42,7 @@ class TimelineTextEntryTapTest {
                     )
                 }
             }
-            onNodeWithContentDescription("Photo on the timeline").performTouchInput { click() }
+            onNodeWithContentDescription("Photo, ", substring = true).performTouchInput { click() }
             assertEquals(listOf(noteId), opened)
             assertEquals(emptyList(), days)
         }
