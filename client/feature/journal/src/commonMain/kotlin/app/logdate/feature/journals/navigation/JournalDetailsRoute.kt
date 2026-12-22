@@ -1,5 +1,7 @@
 package app.logdate.feature.journals.navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -7,10 +9,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import app.logdate.client.repository.journals.JournalRepository
 import app.logdate.feature.journals.ui.detail.JournalDetailScreen
+import app.logdate.ui.common.transitions.TransitionKeys
+import app.logdate.ui.common.transitions.openedPageBounds
 import app.logdate.ui.navigation.ActivityPresentation
 import app.logdate.ui.navigation.RouteContent
 import app.logdate.ui.navigation.RouteLoad
@@ -57,24 +62,26 @@ fun EntryProviderScope<NavKey>.journalDetailsEntry(
         }
         // A redirect replaces this route; until it does, keep the loading state rather than the old journal.
         val load = if (redirectTarget != null) RouteLoad.Loading else destination
-        RouteContent(
-            load = load,
-            route = "JournalDetails",
-            onBack = onBack,
-            onRetry = { attempt++ },
-        ) { journalId ->
-            JournalDetailScreen(
-                journalId = journalId,
-                mergedSourceTitle = route.mergedSourceTitle,
-                onNavigateToMerge = onMergeJournal,
-                onGoBack = onBack,
-                onJournalDeleted = onJournalDeleted,
-                onNavigateToNoteDetail = { onOpenNote(it, journalId) },
-                onOpenEditor = onOpenEditor,
-                onOpenContentPicker = onOpenContentPicker,
-                onNavigateToSettings = onOpenSettings,
-                onNavigateToShare = onShareJournal,
-            )
+        Box(Modifier.fillMaxSize().openedPageBounds(TransitionKeys.journalContainerTransition(requestedId))) {
+            RouteContent(
+                load = load,
+                route = "JournalDetails",
+                onBack = onBack,
+                onRetry = { attempt++ },
+            ) { journalId ->
+                JournalDetailScreen(
+                    journalId = journalId,
+                    mergedSourceTitle = route.mergedSourceTitle,
+                    onNavigateToMerge = onMergeJournal,
+                    onGoBack = onBack,
+                    onJournalDeleted = onJournalDeleted,
+                    onNavigateToNoteDetail = { onOpenNote(it, journalId) },
+                    onOpenEditor = onOpenEditor,
+                    onOpenContentPicker = onOpenContentPicker,
+                    onNavigateToSettings = onOpenSettings,
+                    onNavigateToShare = onShareJournal,
+                )
+            }
         }
     }
 }

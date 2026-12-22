@@ -10,8 +10,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import app.logdate.feature.core.main.TimelineDayViewModel
+import app.logdate.ui.common.transitions.TransitionKeys
+import app.logdate.ui.common.transitions.openedPageBounds
 import app.logdate.ui.navigation.RouteContent
-import app.logdate.ui.timeline.timelineDayBounds
 import kotlinx.datetime.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -36,7 +37,7 @@ internal fun TimelineDetailEntry(
     val transcriptionState by viewModel.transcriptionState.collectAsState()
     // The bounds wrap the loading state too, so the day grows from the timeline before its
     // entries have been read.
-    Box(Modifier.fillMaxSize().timelineDayBounds(date)) {
+    Box(Modifier.fillMaxSize().openedPageBounds(TransitionKeys.timelineDayTransition(date))) {
         RouteContent(load = load, route = "TimelineDetail", onBack = onClose) { selected ->
             LaunchedEffect(selected) {
                 viewModel.updateVisibleAudioNoteIds(

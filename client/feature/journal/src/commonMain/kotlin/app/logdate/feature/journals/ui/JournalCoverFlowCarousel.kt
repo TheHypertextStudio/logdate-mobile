@@ -127,6 +127,7 @@ fun JournalCoverFlowCarousel(
                                     journal = shownItem.data,
                                     onClick = { onOpenJournal(shownItem.data.id) },
                                     contextMenuItems = journalContextMenuItems(shownItem.data, onOpenJournal),
+                                    opensJournal = true,
                                     modifier =
                                         Modifier
                                             .width(carouselCardWidth)

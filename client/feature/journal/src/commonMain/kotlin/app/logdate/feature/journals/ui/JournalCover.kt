@@ -39,13 +39,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.shared.model.Journal
-import app.logdate.ui.LocalNavAnimatedVisibilityScope
 import app.logdate.ui.LocalSharedTransitionScope
 import app.logdate.ui.common.AspectRatios
 import app.logdate.ui.common.ContextMenuArea
 import app.logdate.ui.common.ContextMenuItem
 import app.logdate.ui.common.focusRing
 import app.logdate.ui.common.transitions.TransitionKeys
+import app.logdate.ui.common.transitions.openedPageBounds
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -83,6 +83,8 @@ internal val JournalShape =
  * The cover color is derived deterministically from the journal's ID,
  * giving each journal a unique visual identity. Text color adapts
  * based on background luminance.
+ *
+ * @param opensJournal Whether tapping this cover opens its journal, so the cover grows into the page.
  */
 @Composable
 fun JournalCover(
@@ -93,6 +95,7 @@ fun JournalCover(
     enabled: Boolean = true,
     elevation: Dp = 0.dp,
     showLastUpdated: Boolean = true,
+    opensJournal: Boolean = false,
 ) {
     BoxWithConstraints(modifier) {
         JournalCoverFace(
@@ -103,6 +106,7 @@ fun JournalCover(
             enabled,
             elevation,
             showLastUpdated = showLastUpdated,
+            opensJournal = opensJournal,
         )
     }
 }
@@ -116,9 +120,9 @@ private fun JournalCoverFace(
     enabled: Boolean,
     elevation: Dp,
     showLastUpdated: Boolean = true,
+    opensJournal: Boolean,
 ) {
     val callerTransition = LocalJournalCoverTransition.current
-    val animatedVisibilityScope = LocalNavAnimatedVisibilityScope.current
     val sharedTransitionScope = LocalSharedTransitionScope.current
 
     val coverColor = remember(journal.id) { deriveCoverColor(journal.id) }
@@ -155,34 +159,26 @@ private fun JournalCoverFace(
 
     ContextMenuArea(items = contextMenuItems) {
         @StaticBranch(StaticBranchReason.OptionalSlot)
-        if (sharedTransitionScope != null && (animatedVisibilityScope != null || callerTransition != null)) {
+        if (sharedTransitionScope != null && callerTransition != null) {
             with(sharedTransitionScope) {
                 Box(
                     modifier =
-                        if (callerTransition != null) {
-                            baseModifier.sharedElementWithCallerManagedVisibility(
-                                rememberSharedContentState(TransitionKeys.journalContainerTransition(journal.id)),
-                                visible = callerTransition.visible,
-                                boundsTransform =
-                                    BoundsTransform {
-                                        _,
-                                        _,
-                                        ->
-                                        tween(callerTransition.durationMillis, easing = FastOutSlowInEasing)
-                                    },
-                            )
-                        } else {
-                            baseModifier.sharedElement(
-                                rememberSharedContentState(TransitionKeys.journalContainerTransition(journal.id)),
-                                requireNotNull(animatedVisibilityScope),
-                            )
-                        },
+                        baseModifier.sharedElementWithCallerManagedVisibility(
+                            rememberSharedContentState(TransitionKeys.journalContainerTransition(journal.id)),
+                            visible = callerTransition.visible,
+                            boundsTransform =
+                                BoundsTransform { _, _ ->
+                                    tween(callerTransition.durationMillis, easing = FastOutSlowInEasing)
+                                },
+                        ),
                 ) {
                     JournalCoverContent(journal, textColor, showLastUpdated)
                 }
             }
         } else {
-            Box(modifier = baseModifier) {
+            val pageBounds =
+                if (opensJournal) Modifier.openedPageBounds(TransitionKeys.journalContainerTransition(journal.id)) else Modifier
+            Box(modifier = pageBounds.then(baseModifier)) {
                 JournalCoverContent(journal, textColor, showLastUpdated)
             }
         }

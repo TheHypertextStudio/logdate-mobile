@@ -1,13 +1,6 @@
-@file:OptIn(ExperimentalSharedTransitionApi::class)
-
 package app.logdate.feature.library.ui.components
 
-import androidx.compose.animation.BoundsTransform
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
@@ -31,13 +24,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.library.ui.LibraryMediaItem
-import app.logdate.ui.LocalNavAnimatedVisibilityScope
-import app.logdate.ui.LocalSharedTransitionScope
 import app.logdate.ui.common.ContextMenuArea
 import app.logdate.ui.common.ContextMenuItem
 import app.logdate.ui.common.focusableWithRing
 import app.logdate.ui.common.mediaDragSource
 import app.logdate.ui.common.transitions.TransitionKeys
+import app.logdate.ui.common.transitions.openedPageBounds
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -56,20 +48,11 @@ import logdate.client.feature.library.generated.resources.cd_library_video_badge
 import org.jetbrains.compose.resources.stringResource
 import kotlin.uuid.Uuid
 
-/**
- * Bounds transform for the thumbnail-to-detail transition.
- * Uses a smooth ease-in-out curve for a polished feel.
- */
-val MediaBoundsTransform =
-    BoundsTransform { _, _ ->
-        tween(durationMillis = 400, easing = FastOutSlowInEasing)
-    }
-
 private val ThumbnailShape = RoundedCornerShape(4.dp)
 
 /**
  * A single thumbnail in the media grid, displaying an image preview with a video badge overlay
- * when the item is a video. Participates in shared element transitions with the detail view.
+ * when the item is a video. The tile grows into the photo or video's own page when it opens.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
@@ -80,25 +63,6 @@ fun MediaThumbnailItem(
     isSelected: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    val sharedTransitionScope = LocalSharedTransitionScope.current
-    val animatedVisibilityScope = LocalNavAnimatedVisibilityScope.current
-
-    val sharedModifier =
-        if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-            with(sharedTransitionScope) {
-                Modifier.sharedBounds(
-                    rememberSharedContentState(key = "${TransitionKeys.LIBRARY_MEDIA_TRANSITION}-${item.uid}"),
-                    animatedVisibilityScope,
-                    boundsTransform = MediaBoundsTransform,
-                    clipInOverlayDuringTransition =
-                        OverlayClip(ThumbnailShape),
-                    resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
-                )
-            }
-        } else {
-            Modifier
-        }
-
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
     val scale by animateFloatAsState(
@@ -113,7 +77,7 @@ fun MediaThumbnailItem(
                 modifier
                     .aspectRatio(1f)
                     .graphicsLayer(scaleX = scale, scaleY = scale)
-                    .then(sharedModifier)
+                    .openedPageBounds(TransitionKeys.libraryMediaTransition(item.uid))
                     .clip(ThumbnailShape)
                     .then(
                         if (isSelected) {
@@ -152,7 +116,7 @@ fun MediaThumbnailItem(
                     )
                 } else {
                     NoteMediaImage(
-                        mediaRef = item.thumbnailUri ?: item.uri,
+                        mediaRef = item.uri,
                         kind = if (item.isVideo) NoteMediaKind.Video else NoteMediaKind.Photo,
                         contentDescription = description,
                         modifier = Modifier.fillMaxSize(),
