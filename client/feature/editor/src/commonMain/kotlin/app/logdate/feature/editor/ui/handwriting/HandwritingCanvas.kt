@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import app.logdate.feature.postcards.model.InkPoint
 import app.logdate.feature.postcards.model.InkTool
 import app.logdate.feature.postcards.ui.rememberInkCaptureState
+import app.logdate.ui.handwriting.handwritingDescription
 
 /** Shared page coordinates keep inline, focused, and resized views of the same ink aligned. */
 @Composable
@@ -47,6 +48,7 @@ internal fun HandwritingCanvas(
     adaptInkToPaper: Boolean = false,
     onStroke: (List<InkPoint>, InkTool) -> Unit = { _, _ -> },
 ) {
+    val spoken = handwritingDescription(page, description) { page.toDocument() }
     val capture = rememberInkCaptureState()
     val completeStroke by rememberUpdatedState(onStroke)
     val input =
@@ -104,7 +106,7 @@ internal fun HandwritingCanvas(
             .then(input)
             .testTag(if (inputEnabled) "handwriting_canvas" else "handwriting_preview")
             .semantics {
-                contentDescription = description
+                contentDescription = spoken
                 if (inputEnabled && !captureEnabled) disabled()
             },
     ) {

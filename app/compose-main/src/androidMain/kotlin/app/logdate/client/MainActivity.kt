@@ -33,6 +33,7 @@ import app.logdate.client.device.restore.PostRestoreDetector
 import app.logdate.client.device.restore.retainedJournalWorkspace
 import app.logdate.client.domain.dayboundary.DayBoundarySettingsRepository
 import app.logdate.client.domain.recommendation.MemoriesSettingsRepository
+import app.logdate.client.handwriting.MlKitHandwritingReader
 import app.logdate.client.launch.LaunchBootstrapState
 import app.logdate.client.launch.LaunchStage
 import app.logdate.client.launch.LaunchStageTracker
@@ -79,6 +80,7 @@ import app.logdate.navigation.resolveAccountBrowserReturn
 import app.logdate.ui.common.HomeScreenPins
 import app.logdate.ui.common.LocalEditorWindows
 import app.logdate.ui.common.LocalHomeScreenPins
+import app.logdate.ui.handwriting.LocalHandwritingReader
 import app.logdate.ui.keyboard.AppShortcutScope
 import app.logdate.ui.keyboard.appKeyboardShortcutGroups
 import app.logdate.ui.platform.enableTransparentSystemBars
@@ -233,6 +235,7 @@ class MainActivity : FragmentActivity() {
                     LocalEditorWindows provides remember { editorWindows() },
                     LocalEntryFloater provides entryBubbles.takeIf { bubblesOn },
                     LocalHomeScreenPins provides homeScreenPins,
+                    LocalHandwritingReader provides MlKitHandwritingReader,
                     LocalAccountConnectionProvider provides { AndroidAccountConnection() },
                 ) {
                     MainActivityContent(

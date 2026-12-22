@@ -89,6 +89,7 @@ playFeatureDelivery = '2.1.0'
 billingKtx = '9.1.0'
 accompanist = '0.37.3'
 firebase-bom = '35.2.0'
+mlkitDigitalInk = '19.0.0'
 zxing = '3.5.4'
 googleCodeScanner = '16.1.0'
 commonsCompress = '1.28.0'
@@ -297,6 +298,7 @@ firebase-analytics = { group = 'com.google.firebase', name = 'firebase-analytics
 firebase-bom = { group = 'com.google.firebase', name = 'firebase-bom', version.ref = 'firebase-bom' }
 firebase-crashlytics = { group = 'com.google.firebase', name = 'firebase-crashlytics' }
 firebase-installations = { group = 'com.google.firebase', name = 'firebase-installations' }
+mlkit-digital-ink = { group = 'com.google.mlkit', name = 'digital-ink-recognition', version.ref = 'mlkitDigitalInk' }
 google-code-scanner = { group = 'com.google.android.gms', name = 'play-services-code-scanner', version.ref = 'googleCodeScanner' }
 google-maps-compose = { group = 'com.google.maps.android', name = 'maps-compose', version.ref = 'googleMapsCompose' }
 google-maps-places = { group = 'com.google.android.libraries.places', name = 'places', version.ref = 'googleMapsPlaces' }
