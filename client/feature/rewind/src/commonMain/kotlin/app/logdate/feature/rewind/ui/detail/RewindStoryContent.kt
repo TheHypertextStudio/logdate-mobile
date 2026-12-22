@@ -136,6 +136,7 @@ fun RewindStoryContent(
                 ImageNotePanel(
                     imageUri = shown.imageUri,
                     caption = shown.caption,
+                    altText = shown.altText,
                     dateFormatted = shown.dateFormatted.asString(),
                     isVideoFrame = shown.isVideoFrame,
                     modifier = modifier,

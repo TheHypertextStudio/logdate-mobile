@@ -55,4 +55,7 @@ data class VideoNoteEntity(
     /** "Framed" or "EdgeToEdge", the same values a photo stores. */
     @ColumnInfo(defaultValue = "'EdgeToEdge'")
     val presentation: String = "EdgeToEdge",
+    /** What the picture shows, for people who can't see it. */
+    @ColumnInfo(name = "alt_text", defaultValue = "''")
+    val altText: String = "",
 ) : GenericNoteData()

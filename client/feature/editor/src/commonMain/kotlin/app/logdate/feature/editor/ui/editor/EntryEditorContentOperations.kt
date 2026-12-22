@@ -216,6 +216,7 @@ private fun EntryEditorViewModel.applyCameraChanges(
         durationMs = changed(existing.durationMs, updated.durationMs, base.durationMs),
         noteLocation = changed(existing.noteLocation, updated.noteLocation, base.noteLocation),
         presentation = changed(existing.presentation, updated.presentation, base.presentation),
+        altText = changed(existing.altText, updated.altText, base.altText),
     )
 
 internal fun EntryEditorViewModel.applyBlockChanges(
@@ -244,6 +245,7 @@ internal fun EntryEditorViewModel.applyBlockChanges(
                 uri = changed(existing.uri, updated.uri, base.uri),
                 caption = changed(existing.caption, updated.caption, base.caption),
                 presentation = changed(existing.presentation, updated.presentation, base.presentation),
+                altText = changed(existing.altText, updated.altText, base.altText),
                 noteLocation = changed(existing.noteLocation, updated.noteLocation, base.noteLocation),
             )
         }
@@ -260,6 +262,7 @@ internal fun EntryEditorViewModel.applyBlockChanges(
                 durationMs = changed(existing.durationMs, updated.durationMs, base.durationMs),
                 noteLocation = changed(existing.noteLocation, updated.noteLocation, base.noteLocation),
                 presentation = changed(existing.presentation, updated.presentation, base.presentation),
+                altText = changed(existing.altText, updated.altText, base.altText),
             )
         }
 

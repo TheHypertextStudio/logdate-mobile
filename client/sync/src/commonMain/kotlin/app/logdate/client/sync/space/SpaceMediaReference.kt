@@ -31,8 +31,9 @@ import kotlin.uuid.Uuid
  * @property mimeType the type of the decrypted file, such as `image/jpeg`.
  * @property storedSize the size of the stored ciphertext in bytes.
  * @property size the size of the decrypted file in bytes, when known.
- * @property alt the text alternative another device wrote for the file, which the note has no field
- *   for, so the reference keeps it and the next upload writes it back.
+ * @property alt the text alternative another device wrote for a file whose item has no field for it,
+ *   such as a recording, so the reference keeps it and the next upload writes it back. Photos and
+ *   videos keep theirs on the note instead; see [describedAs].
  * @property aspectRatio the width and height ratio another device recorded, kept the same way.
  */
 data class SpaceMediaReference(
@@ -172,6 +173,15 @@ fun SpaceMediaResolver.mediaFor(
     owner: String,
     alt: String? = null,
 ): DefsMedia = uploadedOrRetry(mediaRef, owner).toMedia(owner, alt)
+
+/**
+ * This photo or video with the person's [altText]. References saved before notes had a field for it
+ * still carry one, which is used until the person writes their own.
+ */
+internal fun DefsMedia.describedAs(altText: String): DefsMedia = copy(alt = altText.ifEmpty { alt })
+
+/** This photo or video for a reference, which leaves the description to the note that owns it. */
+internal fun DefsMedia.withoutDescription(): DefsMedia = copy(alt = null)
 
 /** The content identifier of the uploaded file [mediaRef] names, for the record's blob list. */
 fun SpaceMediaResolver.blobCidFor(

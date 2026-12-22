@@ -43,6 +43,9 @@ sealed interface EntryBlockUiState {
 sealed interface MediaBlockUiState : EntryBlockUiState {
     val uri: String?
     val caption: String
+
+    /** What the picture shows, for people who can't see it. It is read aloud and never drawn. Empty for audio. */
+    val altText: String get() = ""
 }
 
 /**
@@ -68,6 +71,7 @@ data class ImageBlockUiState(
     override val uri: String? = null,
     override val caption: String = "",
     val presentation: PhotoPresentation = PhotoPresentation.EdgeToEdge,
+    override val altText: String = "",
     override val timeZoneId: String? = SystemCaptureTimeZone.currentTimeZoneId(),
     /** Where the media was captured, as saved with the note: coordinates and, when known, the person's place. */
     val noteLocation: NoteLocation? = null,
@@ -103,6 +107,7 @@ data class CameraBlockUiState(
     val noteLocation: NoteLocation? = null,
     /** How a captured photo is shown: framed like a print, or edge to edge with its caption over it. */
     val presentation: PhotoPresentation = PhotoPresentation.EdgeToEdge,
+    override val altText: String = "",
 ) : MediaBlockUiState {
     override fun hasContent(): Boolean = uri != null
 
@@ -140,6 +145,7 @@ data class VideoBlockUiState(
     /** Where the media was captured, as saved with the note: coordinates and, when known, the person's place. */
     val noteLocation: NoteLocation? = null,
     val presentation: PhotoPresentation = PhotoPresentation.EdgeToEdge,
+    override val altText: String = "",
 ) : MediaBlockUiState {
     override fun hasContent(): Boolean = uri != null
 
@@ -210,3 +216,20 @@ internal fun EntryBlockUiState.withMediaPresentation(presentation: PhotoPresenta
         is CameraBlockUiState -> copy(presentation = presentation)
         else -> this
     }
+
+/** What this photo or video shows, in the person's words; empty when they haven't said, or for anything else. */
+internal val EntryBlockUiState.mediaAltText: String
+    get() = (this as? MediaBlockUiState)?.altText.orEmpty()
+
+/** This block described as [altText], when it is a photo or a video. */
+internal fun EntryBlockUiState.withMediaAltText(altText: String): EntryBlockUiState =
+    when (this) {
+        is ImageBlockUiState -> copy(altText = altText)
+        is VideoBlockUiState -> copy(altText = altText)
+        is CameraBlockUiState -> copy(altText = altText)
+        else -> this
+    }
+
+/** True for a video, whether it was chosen or recorded here. */
+internal val EntryBlockUiState.isVideo: Boolean
+    get() = this is VideoBlockUiState || (this is CameraBlockUiState && mediaType == CapturedMediaType.VIDEO)

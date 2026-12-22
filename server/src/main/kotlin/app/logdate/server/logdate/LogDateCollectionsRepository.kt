@@ -24,6 +24,8 @@ data class LogDateEntry(
     /** User-authored caption for image and video entries. */
     val caption: String? = null,
     val photoPresentation: String? = null,
+    /** What a photo or video shows, encrypted by the app; the server stores and returns it without reading it. */
+    val altText: String? = null,
     /** Encrypted note location; the server stores and returns it without interpreting it. */
     val location: String? = null,
     /** Opaque encrypted structured audio transcript. */

@@ -243,7 +243,14 @@ fun DeletionRecoveryContent(
 
                             is app.logdate.shared.model.SerializableImageBlock -> {
                                 block.uri?.let {
-                                    JournalNote.Image(block.id, block.timestamp, block.timestamp, it, block.caption)
+                                    JournalNote.Image(
+                                        block.id,
+                                        block.timestamp,
+                                        block.timestamp,
+                                        it,
+                                        block.caption,
+                                        altText = block.altText,
+                                    )
                                 }
                             }
 
@@ -260,7 +267,14 @@ fun DeletionRecoveryContent(
 
                             is app.logdate.shared.model.SerializableVideoBlock -> {
                                 block.uri?.let {
-                                    JournalNote.Video(block.id, block.timestamp, block.timestamp, it, block.caption)
+                                    JournalNote.Video(
+                                        block.id,
+                                        block.timestamp,
+                                        block.timestamp,
+                                        it,
+                                        block.caption,
+                                        altText = block.altText,
+                                    )
                                 }
                             }
 

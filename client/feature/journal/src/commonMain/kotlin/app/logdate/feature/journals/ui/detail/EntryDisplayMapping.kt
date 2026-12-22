@@ -38,6 +38,7 @@ internal fun JournalNote.toEntryDisplayData(otherJournals: List<JournalReference
                 timestamp = creationTimestamp,
                 mediaRef = mediaRef,
                 caption = caption,
+                altText = altText,
                 presentation = presentation,
                 otherJournals = otherJournals,
                 capturedOnWatch = isCapturedOnWatch,
@@ -46,16 +47,7 @@ internal fun JournalNote.toEntryDisplayData(otherJournals: List<JournalReference
         }
 
         is JournalNote.Video -> {
-            EntryDisplayData.VideoEntry(
-                id = uid,
-                timestamp = creationTimestamp,
-                mediaRef = mediaRef,
-                caption = caption,
-                presentation = presentation,
-                otherJournals = otherJournals,
-                capturedOnWatch = isCapturedOnWatch,
-                capturedDuring = capturedDuring,
-            )
+            toVideoEntry(otherJournals)
         }
 
         is JournalNote.Audio -> {
@@ -71,3 +63,16 @@ internal fun JournalNote.toEntryDisplayData(otherJournals: List<JournalReference
             )
         }
     }
+
+private fun JournalNote.Video.toVideoEntry(otherJournals: List<JournalReference>) =
+    EntryDisplayData.VideoEntry(
+        id = uid,
+        timestamp = creationTimestamp,
+        mediaRef = mediaRef,
+        caption = caption,
+        altText = altText,
+        presentation = presentation,
+        otherJournals = otherJournals,
+        capturedOnWatch = isCapturedOnWatch,
+        capturedDuring = capturedDuring,
+    )

@@ -1,12 +1,14 @@
 package app.logdate.feature.rewind.ui.overview
 
 import app.logdate.shared.model.RewindContent
+import app.logdate.ui.media.spokenMediaWords
 
 /** Read-only samples of the week's original memories, without generated cover copy. */
 sealed interface RewindSceneMemory {
     data class Visual(
         val uri: String,
-        val caption: String? = null,
+        /** What it shows and its caption, read aloud and never drawn. */
+        val words: String? = null,
         val isVideo: Boolean = false,
     ) : RewindSceneMemory
 
@@ -37,11 +39,11 @@ internal fun List<RewindContent>.toSceneMemories(): List<RewindSceneMemory> {
         .map {
             when (it) {
                 is RewindContent.Image -> {
-                    RewindSceneMemory.Visual(it.uri, it.caption.ifBlank { null })
+                    RewindSceneMemory.Visual(it.uri, spokenMediaWords(it.altText, it.caption).ifEmpty { null })
                 }
 
                 is RewindContent.Video -> {
-                    RewindSceneMemory.Visual(it.uri, it.caption.ifBlank { null }, isVideo = true)
+                    RewindSceneMemory.Visual(it.uri, spokenMediaWords(it.altText, it.caption).ifEmpty { null }, isVideo = true)
                 }
 
                 is RewindContent.TextNote -> {

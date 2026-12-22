@@ -300,7 +300,7 @@ private fun PrintCard(
         Column(modifier = Modifier.padding(12.dp)) {
             AsyncImage(
                 model = item.uri,
-                contentDescription = item.placeLabel.ifBlank { item.title },
+                contentDescription = item.altText.ifBlank { item.placeLabel }.ifBlank { item.title },
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxWidth().height(210.dp),
             )

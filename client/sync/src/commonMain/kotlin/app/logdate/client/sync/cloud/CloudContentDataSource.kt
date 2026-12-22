@@ -79,6 +79,11 @@ data class ContentSyncResult(
     val unreadable: List<Uuid> = emptyList(),
     val failures: List<RemoteRecordFailure> = emptyList(),
     val unreadableVersions: Map<Uuid, Long> = emptyMap(),
+    /**
+     * Photos and videos whose record says nothing about their description, because a server or app from
+     * before descriptions wrote it. That is different from a description somebody cleared.
+     */
+    val withoutDescription: Set<Uuid> = emptySet(),
 )
 
 /**
@@ -201,6 +206,12 @@ class DefaultCloudContentDataSource(
                     is JournalNote.Video -> presentation.name
                     else -> null
                 },
+            altText =
+                when (this) {
+                    is JournalNote.Image -> encryptNoteAltText(uid, altText)
+                    is JournalNote.Video -> encryptNoteAltText(uid, altText)
+                    else -> null
+                },
             location = encryptNoteLocation(uid, location),
             transcript = (this as? JournalNote.Audio)?.transcript?.let { encryptNoteTranscript(uid, it) },
             capturedOn = capturedOn?.let { encryptNoteCapturedOn(uid, it) },
@@ -248,6 +259,12 @@ class DefaultCloudContentDataSource(
                     is JournalNote.Video -> presentation.name
                     else -> null
                 },
+            altText =
+                when (this) {
+                    is JournalNote.Image -> encryptNoteAltText(uid, altText)
+                    is JournalNote.Video -> encryptNoteAltText(uid, altText)
+                    else -> null
+                },
             location = encryptNoteLocation(uid, location),
             transcript = (this as? JournalNote.Audio)?.transcript?.let { encryptNoteTranscript(uid, it) },
             capturedOn = capturedOn?.let { encryptNoteCapturedOn(uid, it) },
@@ -265,6 +282,7 @@ class DefaultCloudContentDataSource(
             unreadable = records.unreadable,
             unreadableVersions = records.unreadableVersions,
             failures = records.failures + removed.failures,
+            withoutDescription = changes.filter { it.altText == null }.mapNotNullTo(mutableSetOf()) { Uuid.parseOrNull(it.id) },
         )
     }
 
@@ -303,6 +321,7 @@ class DefaultCloudContentDataSource(
                     mediaRef = mediaUri ?: "",
                     caption = decryptNoteCaption(uid, caption.orEmpty()),
                     presentation = PhotoPresentation.entries.firstOrNull { it.name == photoPresentation } ?: PhotoPresentation.EdgeToEdge,
+                    altText = decryptNoteAltText(uid, altText),
                     location = decryptNoteLocation(uid, location),
                     syncVersion = serverVersion,
                     capturedOn = decryptNoteCapturedOn(uid, capturedOn),
@@ -344,6 +363,7 @@ class DefaultCloudContentDataSource(
             mediaRef = mediaUri ?: "",
             caption = decryptNoteCaption(uid, caption.orEmpty()),
             presentation = PhotoPresentation.entries.firstOrNull { it.name == photoPresentation } ?: PhotoPresentation.EdgeToEdge,
+            altText = decryptNoteAltText(uid, altText),
             location = decryptNoteLocation(uid, location),
             syncVersion = serverVersion,
             capturedOn = decryptNoteCapturedOn(uid, capturedOn),
@@ -392,6 +412,18 @@ class DefaultCloudContentDataSource(
         noteId: Uuid,
         caption: String,
     ): String = syncPayloadCipher?.decryptString(noteCaptionFieldId(noteId), caption) ?: caption
+
+    private suspend fun encryptNoteAltText(
+        noteId: Uuid,
+        altText: String,
+    ): String = syncPayloadCipher?.encryptString(noteAltTextFieldId(noteId), altText) ?: altText
+
+    private suspend fun decryptNoteAltText(
+        noteId: Uuid,
+        altText: String?,
+    ): String = altText?.let { syncPayloadCipher?.decryptString(noteAltTextFieldId(noteId), it) ?: it }.orEmpty()
+
+    private fun noteAltTextFieldId(noteId: Uuid): String = "sync:note:$noteId:altText"
 
     private fun noteCaptionFieldId(noteId: Uuid): String = "sync:note:$noteId:caption"
 

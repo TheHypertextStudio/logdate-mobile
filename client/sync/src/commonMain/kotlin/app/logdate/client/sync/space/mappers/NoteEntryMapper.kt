@@ -15,6 +15,7 @@ import app.logdate.client.sync.space.blobCidFor
 import app.logdate.client.sync.space.canonicalRecordKey
 import app.logdate.client.sync.space.centimetersToMeters
 import app.logdate.client.sync.space.decodeRecord
+import app.logdate.client.sync.space.describedAs
 import app.logdate.client.sync.space.encodeRecord
 import app.logdate.client.sync.space.mediaFor
 import app.logdate.client.sync.space.parseDatetime
@@ -25,6 +26,7 @@ import app.logdate.client.sync.space.sameRecordKey
 import app.logdate.client.sync.space.toCentimeters
 import app.logdate.client.sync.space.toDatetime
 import app.logdate.client.sync.space.toDecimalString
+import app.logdate.client.sync.space.withoutDescription
 import app.logdate.lexicon.app.logdate.DefsLocation
 import app.logdate.lexicon.app.logdate.DefsMedia
 import app.logdate.lexicon.app.logdate.DefsPlaceDetails
@@ -149,7 +151,7 @@ class NoteEntryMapper(
                 EntryBlocksItem.ImageBlock(
                     EntryImageBlock(
                         id = id,
-                        media = mediaOf(note.mediaRef, owner),
+                        media = mediaOf(note.mediaRef, owner)?.describedAs(note.altText),
                         caption = note.caption.ifEmpty { null },
                         presentation = presentationValue(note.presentation),
                     ),
@@ -160,7 +162,7 @@ class NoteEntryMapper(
                 EntryBlocksItem.VideoBlock(
                     EntryVideoBlock(
                         id = id,
-                        media = mediaOf(note.mediaRef, owner),
+                        media = mediaOf(note.mediaRef, owner)?.describedAs(note.altText),
                         caption = note.caption.ifEmpty { null },
                         durationMs = note.durationMs?.also { requireDuration(it, owner) },
                         presentation = note.presentation.takeIf { it == PhotoPresentation.Framed }?.let(::presentationValue),
@@ -271,9 +273,10 @@ class NoteEntryMapper(
             uid = context.uid,
             creationTimestamp = context.created,
             lastUpdated = context.updated,
-            mediaRef = localUriOf(block.media, context.uid),
+            mediaRef = localUriOf(block.media?.withoutDescription(), context.uid),
             caption = block.caption.orEmpty(),
             presentation = photoPresentationOf(block.presentation),
+            altText = block.media?.alt.orEmpty(),
             location = context.location,
             timeZoneId = context.timeZoneId,
             capturedOn = context.capturedOn,
@@ -291,10 +294,11 @@ class NoteEntryMapper(
             uid = context.uid,
             creationTimestamp = context.created,
             lastUpdated = context.updated,
-            mediaRef = localUriOf(block.media, context.uid),
+            mediaRef = localUriOf(block.media?.withoutDescription(), context.uid),
             caption = block.caption.orEmpty(),
             durationMs = block.durationMs,
             presentation = photoPresentationOf(block.presentation),
+            altText = block.media?.alt.orEmpty(),
             location = context.location,
             timeZoneId = context.timeZoneId,
             capturedOn = context.capturedOn,

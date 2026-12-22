@@ -335,58 +335,63 @@ internal fun getEditorDraftFingerprint(state: EditorState): String =
         appendFingerprintField("blocks")
         state.blocks
             .filterNot { state.isReadOnly(it.id) }
-            .forEach { block ->
-                when (block) {
-                    is HandwritingBlockUiState -> {
-                        appendFingerprintField("handwriting")
-                        appendCommonBlockFields(block)
-                        appendFingerprintField(block.page.encode())
-                    }
-
-                    is TextBlockUiState -> {
-                        appendFingerprintField("text")
-                        appendCommonBlockFields(block)
-                        appendFingerprintField(block.content)
-                    }
-
-                    is ImageBlockUiState -> {
-                        appendFingerprintField("image")
-                        appendCommonBlockFields(block)
-                        appendFingerprintField(block.uri)
-                        appendFingerprintField(block.caption)
-                        appendFingerprintField(block.presentation)
-                    }
-
-                    is VideoBlockUiState -> {
-                        appendFingerprintField("video")
-                        appendCommonBlockFields(block)
-                        appendFingerprintField(block.uri)
-                        appendFingerprintField(block.caption)
-                        appendFingerprintField(block.durationMs)
-                        appendFingerprintField(block.presentation)
-                    }
-
-                    is AudioBlockUiState -> {
-                        appendFingerprintField("audio")
-                        appendCommonBlockFields(block)
-                        appendFingerprintField(block.captureState)
-                        appendFingerprintField(block.caption)
-                        appendFingerprintField(block.transcription)
-                    }
-
-                    is CameraBlockUiState -> {
-                        appendFingerprintField("camera")
-                        appendCommonBlockFields(block)
-                        appendFingerprintField(block.uri)
-                        appendFingerprintField(block.pendingFilePath)
-                        appendFingerprintField(block.caption)
-                        appendFingerprintField(block.mediaType)
-                        appendFingerprintField(block.durationMs)
-                        appendFingerprintField(block.presentation)
-                    }
-                }
-            }
+            .forEach { appendBlockFields(it) }
     }
+
+private fun StringBuilder.appendBlockFields(block: EntryBlockUiState) {
+    when (block) {
+        is HandwritingBlockUiState -> {
+            appendFingerprintField("handwriting")
+            appendCommonBlockFields(block)
+            appendFingerprintField(block.page.encode())
+        }
+
+        is TextBlockUiState -> {
+            appendFingerprintField("text")
+            appendCommonBlockFields(block)
+            appendFingerprintField(block.content)
+        }
+
+        is ImageBlockUiState -> {
+            appendFingerprintField("image")
+            appendCommonBlockFields(block)
+            appendFingerprintField(block.uri)
+            appendFingerprintField(block.caption)
+            appendFingerprintField(block.presentation)
+            appendFingerprintField(block.altText)
+        }
+
+        is VideoBlockUiState -> {
+            appendFingerprintField("video")
+            appendCommonBlockFields(block)
+            appendFingerprintField(block.uri)
+            appendFingerprintField(block.caption)
+            appendFingerprintField(block.durationMs)
+            appendFingerprintField(block.presentation)
+            appendFingerprintField(block.altText)
+        }
+
+        is AudioBlockUiState -> {
+            appendFingerprintField("audio")
+            appendCommonBlockFields(block)
+            appendFingerprintField(block.captureState)
+            appendFingerprintField(block.caption)
+            appendFingerprintField(block.transcription)
+        }
+
+        is CameraBlockUiState -> {
+            appendFingerprintField("camera")
+            appendCommonBlockFields(block)
+            appendFingerprintField(block.uri)
+            appendFingerprintField(block.pendingFilePath)
+            appendFingerprintField(block.caption)
+            appendFingerprintField(block.mediaType)
+            appendFingerprintField(block.durationMs)
+            appendFingerprintField(block.presentation)
+            appendFingerprintField(block.altText)
+        }
+    }
+}
 
 private fun StringBuilder.appendCommonBlockFields(block: EntryBlockUiState) {
     appendFingerprintField(block.id)

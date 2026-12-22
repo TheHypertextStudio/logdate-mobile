@@ -13,21 +13,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import app.logdate.shared.model.PhotoPresentation
 import app.logdate.ui.common.DropdownMenu
-import app.logdate.ui.motion.Presence
-import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.mediaScrim
 import app.logdate.ui.theme.onMediaScrim
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.more_options
-import logdate.client.feature.editor.generated.resources.photo_edge_to_edge
-import logdate.client.feature.editor.generated.resources.photo_framed
 import org.jetbrains.compose.resources.stringResource
 
 @Suppress("ktlint:standard:function-naming")
@@ -35,11 +32,15 @@ import org.jetbrains.compose.resources.stringResource
 internal fun MediaActionsMenu(
     presentation: PhotoPresentation,
     onPresentationChange: (PhotoPresentation) -> Unit,
+    isVideo: Boolean,
+    altText: String,
+    onAltTextChange: (String) -> Unit,
     deleteLabel: String,
     onDeleteRequested: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var describing by rememberSaveable { mutableStateOf(false) }
     Box(modifier.padding(8.dp)) {
         FilledIconButton(
             onClick = { expanded = true },
@@ -53,30 +54,19 @@ internal fun MediaActionsMenu(
             Icon(PlatformIcons.more(), stringResource(Res.string.more_options))
         }
         DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-            PhotoPresentation.entries.forEach { choice ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            stringResource(
-                                if (choice == PhotoPresentation.Framed) {
-                                    Res.string.photo_framed
-                                } else {
-                                    Res.string.photo_edge_to_edge
-                                },
-                            ),
-                        )
-                    },
-                    trailingIcon = {
-                        Presence(visible = presentation == choice, axis = PresenceAxis.None) {
-                            Icon(PlatformIcons.check(), contentDescription = null)
-                        }
-                    },
-                    onClick = {
-                        onPresentationChange(choice)
-                        expanded = false
-                    },
-                )
-            }
+            MediaMenuItems(
+                presentation = presentation,
+                onPresentationChange = {
+                    onPresentationChange(it)
+                    expanded = false
+                },
+                isVideo = isVideo,
+                altText = altText,
+                onDescribe = {
+                    expanded = false
+                    describing = true
+                },
+            )
             HorizontalDivider()
             DropdownMenuItem(
                 text = { Text(deleteLabel) },
@@ -87,5 +77,16 @@ internal fun MediaActionsMenu(
                 },
             )
         }
+    }
+    if (describing) {
+        MediaDescriptionDialog(
+            isVideo = isVideo,
+            altText = altText,
+            onSave = {
+                onAltTextChange(it)
+                describing = false
+            },
+            onDismiss = { describing = false },
+        )
     }
 }

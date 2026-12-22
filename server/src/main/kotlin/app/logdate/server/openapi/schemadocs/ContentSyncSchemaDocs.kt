@@ -21,6 +21,8 @@ internal object ContentSyncSchemaDocs {
                         "deviceId" to DEVICE_ID,
                         "photoPresentation" to
                             "Photo or video layout: `EdgeToEdge` or `Framed`. Omit on updates to preserve the current layout.",
+                        "altText" to
+                            "What a photo or video shows, for people who can't see it. Omit on updates to keep the current one. $ENCRYPTED_BY_APPS",
                         "caption" to "Caption for an image or video, or `null`. $ENCRYPTED_BY_APPS",
                         "location" to "Where the entry was written, or `null`. $ENCRYPTED_BY_APPS",
                         "transcript" to
@@ -52,6 +54,8 @@ internal object ContentSyncSchemaDocs {
                         "versionConstraint" to "Optional conflict check; see `VersionConstraint`.",
                         "photoPresentation" to
                             "Photo or video layout: `EdgeToEdge` or `Framed`. Omit on updates to preserve the current layout.",
+                        "altText" to
+                            "What a photo or video shows, for people who can't see it. Omit on updates to keep the current one. $ENCRYPTED_BY_APPS",
                         "caption" to "New caption, or omit to keep the current one. $ENCRYPTED_BY_APPS",
                         "location" to "New location, or omit to keep the current one. $ENCRYPTED_BY_APPS",
                         "transcript" to "Encrypted audio transcript; omit to preserve it while media is unchanged. $ENCRYPTED_BY_APPS",
@@ -93,6 +97,8 @@ internal object ContentSyncSchemaDocs {
                         "isDeleted" to IS_DELETED_ALWAYS_FALSE,
                         "photoPresentation" to
                             "Photo or video layout: `EdgeToEdge` or `Framed`. Omit on updates to preserve the current layout.",
+                        "altText" to
+                            "What a photo or video shows, for people who can't see it. Omit on updates to keep the current one. $ENCRYPTED_BY_APPS",
                         "caption" to "Caption for an image or video, or `null`. $ENCRYPTED_BY_APPS",
                         "location" to "Where the entry was written, or `null`. $ENCRYPTED_BY_APPS",
                         "transcript" to

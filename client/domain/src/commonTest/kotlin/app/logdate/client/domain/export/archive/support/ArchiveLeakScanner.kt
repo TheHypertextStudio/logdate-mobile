@@ -16,7 +16,19 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 object ArchiveLeakScanner {
     private val userText =
-        setOf("text", "caption", "title", "description", "bio", "originalBio", "transcription", "displayName", "placeName", "name")
+        setOf(
+            "text",
+            "caption",
+            "altText",
+            "title",
+            "description",
+            "bio",
+            "originalBio",
+            "transcription",
+            "displayName",
+            "placeName",
+            "name",
+        )
 
     /** Identifiers that name a standard rather than a place: a JSON Schema dialect is not fetched. */
     private val standardIdentifiers = setOf("\$schema")

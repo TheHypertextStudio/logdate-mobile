@@ -99,6 +99,7 @@ import app.logdate.ui.common.formatting.dateAndClockTime
 import app.logdate.ui.common.headingText
 import app.logdate.ui.media.MediaDeviceSelector
 import app.logdate.ui.media.PlaybackSlider
+import app.logdate.ui.media.spokenMediaWords
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -931,7 +932,7 @@ private fun defaultLibraryOutputSelection(): MediaDeviceSelectionUiState =
         MediaDeviceKind.AUDIO_OUTPUT,
     )
 
-/** What a screen reader says for this item: its kind, the person's caption, and when it was taken. */
+/** What a screen reader says for this item: its kind, the person's words for it, and when it was taken. */
 @Composable
 private fun MediaViewerItem.description(): String =
     listOfNotNull(
@@ -942,7 +943,7 @@ private fun MediaViewerItem.description(): String =
                 else -> Res.string.cd_library_photo_full
             },
         ),
-        caption.trim().ifEmpty { null },
+        spokenMediaWords(altText, caption).ifEmpty { null },
         capturedAt?.dateAndClockTime(),
     ).joinToString(", ")
 

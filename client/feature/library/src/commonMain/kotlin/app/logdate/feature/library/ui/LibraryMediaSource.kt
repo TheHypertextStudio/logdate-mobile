@@ -34,6 +34,17 @@ internal data class LibraryMediaSource(
             }.plus(indexedMedia?.caption.orEmpty())
             .firstOrNull { it.isNotBlank() }
             .orEmpty()
+
+    /** What the person said this photo or video shows, or an empty string. */
+    fun altText(): String =
+        matchingNotes
+            .firstNotNullOfOrNull { note ->
+                when (note) {
+                    is JournalNote.Image -> note.altText
+                    is JournalNote.Video -> note.altText
+                    else -> ""
+                }.ifBlank { null }
+            }.orEmpty()
 }
 
 /**

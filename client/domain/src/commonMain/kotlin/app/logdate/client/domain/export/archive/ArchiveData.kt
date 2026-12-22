@@ -51,6 +51,8 @@ data class ArchiveNote(
     val textFormat: ArchiveTextFormat? = null,
     val caption: String? = null,
     val photoPresentation: String? = null,
+    /** What the photo or video shows, for people who can't see it. */
+    val altText: String? = null,
     /** The kind of device the note was captured on, `phone` or `watch`. Absent when it was not recorded. */
     val capturedOn: String? = null,
     /** What the person was doing at capture, `moving` or `in_vehicle`. Absent when it was not recorded. */
@@ -146,6 +148,8 @@ data class ArchiveDraftBlock(
     val media: ArchiveMediaRef? = null,
     val caption: String? = null,
     val photoPresentation: String? = null,
+    /** What the photo or video shows, for people who can't see it. */
+    val altText: String? = null,
     val durationMs: Long? = null,
     val transcription: String? = null,
     val location: ArchiveLocation? = null,
