@@ -103,6 +103,7 @@ internal object NativeArchive3SourceCensus {
             "entries_fts_docsize",
             "entries_fts_idx",
             "entries_fts_vocab",
+            "search_documents",
             "storage_metadata",
             "user_devices",
             // Rebuilt from each transcript document, which travels on its note.

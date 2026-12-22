@@ -142,6 +142,7 @@ class NativeArchive3SourceCensusTest {
                 "entries_fts_docsize" to 1L,
                 "entries_fts_idx" to 1L,
                 "entries_fts_vocab" to 1L,
+                "search_documents" to 2L,
                 "entries_fts_future" to 1L,
                 "indexed_media" to 3L,
                 "storage_metadata" to 1L,

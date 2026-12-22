@@ -396,14 +396,10 @@ fun getRoomDatabase(
 }
 
 /**
- * Ensures the `entries_fts` FTS5 virtual table exists on every database open.
+ * Ensures the search tables and triggers match the code on every database open.
  *
- * The table is normally created by MIGRATION_19_20, but won't exist when:
- * - A new installation creates the current schema without running migrations
- * - A test explicitly recreates its disposable database
- *
- * `CREATE VIRTUAL TABLE IF NOT EXISTS` is idempotent — it's a no-op when
- * the table already exists.
+ * Room does not manage them, so they are missing on a new installation, and in an older form after
+ * an update or a migration. When they already match, this changes nothing.
  */
 private object FtsTableCallback : Callback() {
     override fun onOpen(connection: SQLiteConnection) {
