@@ -61,6 +61,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
@@ -172,6 +173,7 @@ fun WorkspaceScaffold(
         // itself and return on any scroll back, at the top, or on a new destination.
         val chromeScroll = rememberWorkspaceChromeScroll(selected.key, allowed = !rail)
         val chromeHidden = chromeScroll.hidden
+        val navigationCover = remember { WorkspaceNavigationCover() }
         val reduceMotion = rememberSystemReduceMotion().value
         val barColor by animateColorAsState(
             MaterialTheme.colorScheme.workspaceContainer(if (edge.reached) WorkspaceSurface.Panel else WorkspaceSurface.Canvas),
@@ -208,7 +210,7 @@ fun WorkspaceScaffold(
                 if (appBarInCaption != null) WindowInsets.safeDrawing.exclude(WindowInsets.captionBar) else WindowInsets.safeDrawing,
             bottomBar = {
                 AnimatedVisibility(
-                    !rail && !chromeHidden,
+                    !rail && !chromeHidden && !navigationCover.active,
                     // The bar gives up its height as it slides, so the content grows into the room it leaves.
                     enter =
                         fadeIn(navigationMotion(reduceMotion)) +
@@ -299,7 +301,10 @@ fun WorkspaceScaffold(
                                     .nestedScroll(chromeScroll.connection),
                             ) {
                                 val viewport: @Composable () -> Unit = {
-                                    CompositionLocalProvider(LocalWorkspaceHosted provides true) {
+                                    CompositionLocalProvider(
+                                        LocalWorkspaceHosted provides true,
+                                        LocalWorkspaceNavigationCover provides navigationCover,
+                                    ) {
                                         holder.SaveableStateProvider(selected.key) { content() }
                                     }
                                 }

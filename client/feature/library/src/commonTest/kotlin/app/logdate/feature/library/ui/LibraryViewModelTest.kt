@@ -71,7 +71,7 @@ class LibraryViewModelTest {
                     .single()
                     .items
                     .single()
-            assertEquals(note.uid, item.noteId)
+            assertEquals(note.uid, item.noteIds.firstOrNull())
             collectJob.cancel()
         }
 

@@ -26,6 +26,7 @@
     <string name="select_notes">Select notes</string>
     <string name="add_to_journal">Add to journal</string>
     <string name="no_other_journals">No other journals available</string>
+    <string name="no_journals_yet">You have no journals yet</string>
     <string name="notes_selected">%1$d selected</string>
     <string name="all_journals">All Journals</string>
     <string

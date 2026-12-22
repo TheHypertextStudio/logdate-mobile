@@ -40,6 +40,7 @@ import app.logdate.client.domain.journals.SuggestJournalsUseCase
 import app.logdate.client.domain.journals.UpdateJournalUseCase
 import app.logdate.client.domain.location.ObserveLocationStopsUseCase
 import app.logdate.client.domain.media.IndexMediaForPeriodUseCase
+import app.logdate.client.domain.media.SaveDeviceMediaUseCase
 import app.logdate.client.domain.moments.EnrichMarkLocationUseCase
 import app.logdate.client.domain.notes.AddNoteUseCase
 import app.logdate.client.domain.notes.FetchEntryUseCase
@@ -117,6 +118,8 @@ import app.logdate.client.domain.watch.WatchPreferencesRepository
 import app.logdate.client.intelligence.availability.RewindAIAvailability
 import app.logdate.client.intelligence.curation.CurationConfigProvider
 import app.logdate.client.intelligence.events.EventNamingExtractor
+import app.logdate.client.media.ManagedMediaImporter
+import app.logdate.client.media.storage.LocalMediaRef
 import app.logdate.client.media.storage.MediaFileResolver
 import app.logdate.client.media.storage.StoredMediaReferences
 import app.logdate.client.repository.journals.JournalNotesRepository
@@ -240,6 +243,17 @@ val domainModule: Module =
 
         // Media indexing
         factory { IndexMediaForPeriodUseCase(get(), get()) }
+        factory {
+            val importer = get<ManagedMediaImporter>()
+            val mediaFiles = get<StoredMediaReferences>()
+            SaveDeviceMediaUseCase(
+                notesRepository = get(),
+                indexedMediaRepository = get(),
+                copyIntoLogDate = importer::import,
+                discardCopy = importer::discard,
+                isLogDateFile = { uri -> mediaFiles.storedReference(uri).startsWith("${LocalMediaRef.SCHEME}:") },
+            )
+        }
 
         // Create the GenerateBasicRewindUseCase with all its dependencies
         factory { GenerateBasicRewindUseCase(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }

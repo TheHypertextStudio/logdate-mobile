@@ -5,18 +5,23 @@ package app.logdate.ui.adaptive
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import app.logdate.ui.foldable.FoldableLayoutInfo
 import app.logdate.ui.foldable.FoldableSplitLayout
 import app.logdate.ui.foldable.calculateFoldableSplitLayout
+import app.logdate.ui.foldable.relativeTo
 import app.logdate.ui.foldable.rememberFoldableLayoutInfo
+import app.logdate.ui.foldable.rememberWindowOrigin
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
 
@@ -90,3 +95,48 @@ fun HingeAwareOverlay(
         )
     }
 }
+
+/**
+ * Places a floating bar at the bottom center of the space it fills, inside one half of a screen that
+ * is folded like a book.
+ *
+ * The bar goes in the wider half, and in the right half when both are equal, so it never crosses the
+ * fold. Folded like a laptop, the bottom of the screen is already clear of the fold. The hinge is
+ * measured from this container's own corner, so it holds beside a navigation rail or below an app bar.
+ *
+ * Draws nothing itself and takes no touches outside [content].
+ */
+@Composable
+fun HingeAwareBottomBar(
+    modifier: Modifier = Modifier,
+    foldableLayoutInfo: FoldableLayoutInfo = rememberFoldableLayoutInfo(),
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val (origin, originModifier) = rememberWindowOrigin()
+    BoxWithConstraints(modifier.fillMaxSize().then(originModifier)) {
+        val split =
+            calculateFoldableSplitLayout(
+                containerWidth = maxWidth,
+                containerHeight = maxHeight,
+                layoutInfo = foldableLayoutInfo.relativeTo(origin),
+                minPaneWidth = MIN_BAR_PANE_WIDTH,
+            )
+        val pane =
+            (split as? FoldableSplitLayout.Vertical)?.let { halves ->
+                if (halves.leftPane.width > halves.rightPane.width) halves.leftPane else halves.rightPane
+            }
+        Box(
+            modifier =
+                Modifier
+                    .align(AbsoluteAlignment.TopLeft)
+                    .absoluteOffset(x = pane?.left ?: 0.dp)
+                    .width(pane?.width ?: maxWidth)
+                    .fillMaxHeight(),
+            contentAlignment = Alignment.BottomCenter,
+            content = content,
+        )
+    }
+}
+
+/** Narrower than this, a half is a sliver beside the fold and the bar uses the whole width. */
+private val MIN_BAR_PANE_WIDTH = 160.dp

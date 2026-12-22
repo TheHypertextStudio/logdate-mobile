@@ -50,6 +50,27 @@ class WorkspaceNavigationMotionTest {
             onAllNodesWithText("Journals").assertCountEquals(1)
         }
 
+    @Test fun contentWithItsOwnBottomBarTakesTheNavigationBarsPlace() =
+        runDesktopComposeUiTest(width = 400, height = 900) {
+            var covered by mutableStateOf(false)
+            setContent {
+                LogDateTheme { WorkspaceScaffold(destinations, "day", {}) { CoverWorkspaceNavigation(covered) } }
+            }
+            onAllNodesWithText("Journals").assertCountEquals(1)
+            covered = true
+            waitForIdle()
+            onAllNodesWithText("Journals").assertCountEquals(0)
+            covered = false
+            waitForIdle()
+            onAllNodesWithText("Journals").assertCountEquals(1)
+        }
+
+    @Test fun aRailStaysBesideContentWithItsOwnBottomBar() =
+        runDesktopComposeUiTest(width = 900, height = 900) {
+            setContent { LogDateTheme { WorkspaceScaffold(destinations, "day", {}) { CoverWorkspaceNavigation(true) } } }
+            onAllNodesWithText("Journals").assertCountEquals(1)
+        }
+
     @Test fun reducedMotionSwitchesNavigationWithoutAnOverlap() =
         runDesktopComposeUiTest(width = 900, height = 900) {
             var width by mutableStateOf(400.dp)

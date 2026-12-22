@@ -15,7 +15,7 @@ class MediaStickerMenuTest {
             uri = "file:///lake.jpg",
             isVideo = false,
             timestamp = Instant.parse("2026-03-01T12:00:00Z"),
-            noteId = noteId,
+            noteIds = listOf(noteId),
         )
 
     @Test

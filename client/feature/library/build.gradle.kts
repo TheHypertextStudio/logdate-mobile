@@ -21,7 +21,9 @@ kotlin {
             implementation(projects.client.location)
             implementation(projects.client.media)
             implementation(projects.client.util)
+            implementation(projects.client.sharing)
             implementation(projects.client.feature.editor)
+            implementation(projects.client.feature.journal)
             // Compose
             implementation(libs.compose.material.icons.extended)
             implementation(libs.material3.adaptive)

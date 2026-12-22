@@ -131,19 +131,3 @@ private fun Modifier.contextMenuGestures(
             }
         }
     }
-
-/** True when the press lifts, or moves past the touch slop, before the long-press timeout. */
-private suspend fun AwaitPointerEventScope.endsBeforeLongPress(down: PointerInputChange): Boolean =
-    withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-        var ended = false
-        while (!ended) {
-            val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id }
-            ended = change == null || !change.pressed || movedPastSlop(change, down)
-        }
-        true
-    } ?: false
-
-private fun AwaitPointerEventScope.movedPastSlop(
-    change: PointerInputChange,
-    down: PointerInputChange,
-): Boolean = (change.position - down.position).getDistance() > viewConfiguration.touchSlop

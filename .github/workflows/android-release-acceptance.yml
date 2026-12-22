@@ -74,6 +74,8 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      # The organization gets 20 hosted jobs at once for every product, so this takes only a few.
+      max-parallel: 3
       matrix:
         journey: ${{ fromJSON(needs.plan.outputs.journeys) }}
     env:

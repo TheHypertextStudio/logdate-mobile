@@ -43,5 +43,23 @@
     <string name="library_metadata_location">Location</string>
     <string name="library_metadata_camera">Camera</string>
     <string name="library_appears_in">Appears in</string>
+    <string name="library_pick">Select</string>
+    <string name="library_unpick">Unselect</string>
+    <string name="library_pick_share">Share</string>
+    <string name="library_pick_write">Write</string>
+    <string name="library_pick_add_to_journal">Add to journal</string>
+    <plurals name="library_pick_saving">
+        <item quantity="one">Saving %1$d item to LogDate</item>
+        <item quantity="other">Saving %1$d items to LogDate</item>
+    </plurals>
+    <string
+    name="library_pick_problem_share"
+  >Couldn&apos;t share these. A photo may have been deleted from this device. Unselect it, then tap Share again.</string>
+    <string
+    name="library_pick_problem_write"
+  >Couldn&apos;t copy a photo from this device. It may have been deleted. Unselect it, then tap Write again.</string>
+    <string
+    name="library_pick_problem_journal"
+  >Couldn&apos;t copy a photo from this device. It may have been deleted. Unselect it, then tap Add to journal again.</string>
     <string name="make_sticker">Make a sticker</string>
 </resources>

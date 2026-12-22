@@ -27,6 +27,8 @@ class DesktopSharingLauncher(
     private val coroutineScope: CoroutineScope = CoroutineScope(Dispatchers.Main),
     private val mediaFiles: MediaFileResolver = desktopMediaFileResolver(),
 ) : SharingLauncher {
+    override val canShareMedia: Boolean = false
+
     override fun shareContent(
         text: String?,
         mediaUris: List<String>,

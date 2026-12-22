@@ -6,8 +6,8 @@ import kotlin.uuid.Uuid
 
 /**
  * Context menu actions for a grid item: Make a sticker, for photos only, when stickers are offered.
- * The grid's menu opens on right-click only, because a long press drags the photo out; on touch
- * screens Make a sticker is reached from media detail.
+ * The grid's menu opens on right-click only, because holding an item picks it; on touch screens
+ * Make a sticker is reached from media detail.
  */
 internal fun stickerMenuItems(
     item: LibraryMediaItem,
@@ -15,5 +15,5 @@ internal fun stickerMenuItems(
     onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)?,
 ): List<ContextMenuItem> {
     if (onMakeSticker == null || item.isVideo || item.isAudio) return emptyList()
-    return listOf(ContextMenuItem(label = label, onClick = { onMakeSticker(item.uri, item.noteId) }))
+    return listOf(ContextMenuItem(label = label, onClick = { onMakeSticker(item.uri, item.noteIds.firstOrNull()) }))
 }

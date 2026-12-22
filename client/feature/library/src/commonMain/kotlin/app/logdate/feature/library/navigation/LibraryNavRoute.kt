@@ -26,10 +26,17 @@ data class MediaDetailRoute(
 /** Registers the Library overview entry. [onMakeSticker] adds Make a sticker to photos' right-click menu. */
 fun EntryProviderScope<NavKey>.libraryOverviewEntry(
     onOpenMediaDetail: (Uuid) -> Unit,
+    onWriteAbout: (List<String>) -> Unit,
+    onCreateJournal: () -> Unit,
     onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     taggedEntry<LibraryOverviewRoute>(metadata = ActivityPresentation.Collection("library").asMetadata()) {
-        LibraryScreen(onOpenMediaDetail = onOpenMediaDetail, onMakeSticker = onMakeSticker)
+        LibraryScreen(
+            onOpenMediaDetail = onOpenMediaDetail,
+            onWriteAbout = onWriteAbout,
+            onCreateJournal = onCreateJournal,
+            onMakeSticker = onMakeSticker,
+        )
     }
 }
 
@@ -52,9 +59,16 @@ fun EntryProviderScope<NavKey>.mediaDetailEntry(
 /** Convenience to register both Library entries at once. */
 fun EntryProviderScope<NavKey>.libraryEntries(
     onOpenMediaDetail: (Uuid) -> Unit,
+    onWriteAbout: (List<String>) -> Unit,
+    onCreateJournal: () -> Unit,
     onBack: () -> Unit,
     onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
-    libraryOverviewEntry(onOpenMediaDetail = onOpenMediaDetail, onMakeSticker = onMakeSticker)
+    libraryOverviewEntry(
+        onOpenMediaDetail = onOpenMediaDetail,
+        onWriteAbout = onWriteAbout,
+        onCreateJournal = onCreateJournal,
+        onMakeSticker = onMakeSticker,
+    )
     mediaDetailEntry(onBack = onBack, onMakeSticker = onMakeSticker)
 }

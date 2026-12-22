@@ -137,6 +137,8 @@ jobs:
     timeout-minutes: 55
     strategy:
       fail-fast: false
+      # The organization gets 20 hosted jobs at once for every product, so this takes only a few.
+      max-parallel: 2
       matrix:
         # The phone previews are split across runners so that each one finishes within its
         # memory and time limits. The last shard takes everything the others do not, so new
