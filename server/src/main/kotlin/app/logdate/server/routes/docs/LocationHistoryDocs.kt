@@ -3,6 +3,8 @@ package app.logdate.server.routes.docs
 import app.logdate.server.openapi.ApiTags
 import app.logdate.server.routes.ErrorCase
 import app.logdate.server.routes.bearerOperation
+import app.logdate.server.routes.deviceIdHeader
+import app.logdate.server.routes.emptyPullsRefused
 import app.logdate.server.routes.jsonBody
 import app.logdate.server.routes.ok
 import app.logdate.server.routes.syncError
@@ -115,6 +117,7 @@ internal object LocationHistoryDocs {
                 required = false
                 example("Default") { value = 100 }
             }
+            deviceIdHeader()
         }
         response {
             ok("One page of ciphertext and tombstones.", LocationHistoryChangesResponse(listOf(deletedRecord), 8, false))
@@ -124,6 +127,7 @@ internal object LocationHistoryDocs {
                 HttpStatusCode.BadRequest,
                 ErrorCase("VALIDATION_ERROR", "Correct the since or limit query parameter.", "Invalid page parameters"),
             )
+            emptyPullsRefused()
         }
     }
 }

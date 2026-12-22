@@ -31,6 +31,7 @@ internal fun Route.locationHistoryRoutes(
     tokenService: TokenService?,
     repository: LocationHistoryRepository,
     storageModes: AccountStorageModes? = null,
+    emptyPulls: EmptyPullThrottle? = null,
 ) {
     route("/location-history") {
         put(LocationHistoryDocs.upload) {
@@ -42,6 +43,7 @@ internal fun Route.locationHistoryRoutes(
                 }
                 val request = locationHistoryJson.decodeFromString<LocationHistoryBatchRequest>(body.decodeToString())
                 val accepted = withContext(Dispatchers.IO) { repository.upload(userId, request.records) }
+                if (accepted.isNotEmpty()) emptyPulls?.madeProgress(call, userId)
                 call.respond(LocationHistoryBatchResponse(accepted))
             } catch (failure: IdentityWriteRefusedException) {
                 call.respondIdentityWriteRefusal(failure)
@@ -64,7 +66,10 @@ internal fun Route.locationHistoryRoutes(
             ) {
                 return@get call.respond(HttpStatusCode.BadRequest, error("VALIDATION_ERROR", "Invalid page parameters"))
             }
-            call.respond(repository.changes(userId, since, limit))
+            if (emptyPulls?.refuse(call, userId) == true) return@get
+            val page = repository.changes(userId, since, limit)
+            emptyPulls?.record(call, userId, empty = page.records.isEmpty())
+            call.respond(page)
         }
     }
 }

@@ -648,6 +648,7 @@ internal suspend fun respondRateLimited(
     rateLimiter: SlidingWindowRateLimiter,
     key: String,
     policy: RateLimitPolicy,
+    message: (retryAfterSeconds: Long) -> String = { "Too many uploads. Try again in $it seconds." },
 ) {
     val retryAfter = rateLimiter.retryAfterSeconds(key, policy)
     AuditLogger.emit(
@@ -664,7 +665,7 @@ internal suspend fun respondRateLimited(
         HttpStatusCode.TooManyRequests,
         error(
             code = "RATE_LIMIT_EXCEEDED",
-            message = "Too many uploads. Try again in $retryAfter seconds.",
+            message = message(retryAfter),
             details = mapOf("retryAfterSeconds" to retryAfter.toString()),
         ),
     )

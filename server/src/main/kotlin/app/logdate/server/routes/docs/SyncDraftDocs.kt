@@ -2,6 +2,8 @@ package app.logdate.server.routes.docs
 
 import app.logdate.server.openapi.ApiTags
 import app.logdate.server.routes.bearerOperation
+import app.logdate.server.routes.deviceIdHeader
+import app.logdate.server.routes.emptyPullsRefused
 import app.logdate.server.routes.jsonBody
 import app.logdate.server.routes.noContent
 import app.logdate.server.routes.ok
@@ -78,7 +80,10 @@ internal object SyncDraftDocs {
             instead of being rejected.
             """,
         )
-        request { sinceAndLimit(DRAFT_SYNC_PAGE_SIZE, null) }
+        request {
+            sinceAndLimit(DRAFT_SYNC_PAGE_SIZE, null)
+            deviceIdHeader()
+        }
         response {
             ok(
                 "Drafts changed since the cursor.",
@@ -100,6 +105,7 @@ internal object SyncDraftDocs {
             )
             syncUnauthorized()
             syncStorageModeMismatch()
+            emptyPullsRefused()
             syncServerError()
         }
     }

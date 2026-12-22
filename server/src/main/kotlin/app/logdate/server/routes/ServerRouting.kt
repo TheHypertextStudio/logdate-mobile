@@ -65,6 +65,7 @@ import app.logdate.server.passkeys.WebAuthnConfig
 import app.logdate.server.passkeys.WebAuthnPasskeyService
 import app.logdate.server.passkeys.WebAuthnPasskeyStepUp
 import app.logdate.server.ratelimit.SlidingWindowRateLimiter
+import app.logdate.server.routes.sync.EmptyPullThrottle
 import app.logdate.server.routes.sync.locationHistoryRoutes
 import app.logdate.server.routes.sync.spaceMigrationRoutes
 import app.logdate.server.space.SpaceStore
@@ -329,12 +330,13 @@ internal fun Application.contentApiRoutes() {
     val accessTokenVerifier by inject<AccessTokenVerifier>()
     val momentsRepository by inject<LogDateMomentsRepository>()
     val syncRateLimiter = SlidingWindowRateLimiter()
+    val emptyPullThrottle = EmptyPullThrottle()
     val transfers by inject<TransferSlots>()
     val accountAccess = accountRouteAccess(accountRepository, accessTokenVerifier)
 
     routing {
         route("/api/v1") {
-            locationHistoryRoutes(tokenService, locationHistoryRepository, accountAccess.storageModes)
+            locationHistoryRoutes(tokenService, locationHistoryRepository, accountAccess.storageModes, emptyPullThrottle)
             syncRoutes(
                 tokenService = tokenService,
                 mediaStorage = blobStorage,
@@ -351,6 +353,7 @@ internal fun Application.contentApiRoutes() {
                 transfers = transfers,
                 objectUploads = objectUploads,
                 backupAccountAuth = accountAccess.auth,
+                emptyPullThrottle = emptyPullThrottle,
             )
             quotaRoutes(
                 tokenService = tokenService,

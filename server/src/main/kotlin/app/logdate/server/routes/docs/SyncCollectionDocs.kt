@@ -4,6 +4,8 @@ import app.logdate.server.openapi.ApiTags
 import app.logdate.server.routes.ErrorCase
 import app.logdate.server.routes.bearerOperation
 import app.logdate.server.routes.created
+import app.logdate.server.routes.deviceIdHeader
+import app.logdate.server.routes.emptyPullsRefused
 import app.logdate.server.routes.jsonBody
 import app.logdate.server.routes.noContent
 import app.logdate.server.routes.ok
@@ -142,7 +144,10 @@ internal object SyncCollectionDocs {
             entries appear only in `deletions`, never in `changes`.
             """,
         )
-        request { sinceAndLimit(DEFAULT_SYNC_PAGE_SIZE, MAX_SYNC_PAGE_SIZE) }
+        request {
+            sinceAndLimit(DEFAULT_SYNC_PAGE_SIZE, MAX_SYNC_PAGE_SIZE)
+            deviceIdHeader()
+        }
         response {
             ok(
                 "A page of changes. Send `lastTimestamp` back as the next `since`.",
@@ -156,6 +161,7 @@ internal object SyncCollectionDocs {
             syncError(HttpStatusCode.BadRequest, SyncExamples.invalidSince)
             syncUnauthorized()
             syncStorageModeMismatch()
+            emptyPullsRefused()
             syncServerError()
         }
     }
@@ -390,7 +396,10 @@ internal object SyncCollectionDocs {
             cursor value means the same point in time for both feeds.
             """,
         )
-        request { sinceAndLimit(DEFAULT_SYNC_PAGE_SIZE, MAX_SYNC_PAGE_SIZE) }
+        request {
+            sinceAndLimit(DEFAULT_SYNC_PAGE_SIZE, MAX_SYNC_PAGE_SIZE)
+            deviceIdHeader()
+        }
         response {
             ok(
                 "A page of changes. Send `lastTimestamp` back as the next `since`.",
@@ -404,6 +413,7 @@ internal object SyncCollectionDocs {
             syncError(HttpStatusCode.BadRequest, SyncExamples.invalidSince)
             syncUnauthorized()
             syncStorageModeMismatch()
+            emptyPullsRefused()
             syncServerError()
         }
     }

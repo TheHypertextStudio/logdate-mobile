@@ -50,11 +50,12 @@ internal fun Route.syncCollectionRoutes(
     storageModes: AccountStorageModes?,
     metrics: SyncMetricsRegistry,
     collectionsRepository: LogDateCollectionsRepository,
+    emptyPulls: EmptyPullThrottle? = null,
 ) {
-    contentRoutes(accessTokenVerifier, storageModes, metrics, collectionsRepository)
-    journalRoutes(accessTokenVerifier, storageModes, metrics, collectionsRepository)
-    associationRoutes(accessTokenVerifier, storageModes, metrics, collectionsRepository)
-    draftRoutes(accessTokenVerifier, storageModes, collectionsRepository)
+    contentRoutes(accessTokenVerifier, storageModes, metrics, collectionsRepository, emptyPulls)
+    journalRoutes(accessTokenVerifier, storageModes, metrics, collectionsRepository, emptyPulls)
+    associationRoutes(accessTokenVerifier, storageModes, metrics, collectionsRepository, emptyPulls)
+    draftRoutes(accessTokenVerifier, storageModes, collectionsRepository, emptyPulls)
 }
 
 private fun Route.contentRoutes(
@@ -62,6 +63,7 @@ private fun Route.contentRoutes(
     storageModes: AccountStorageModes?,
     metrics: SyncMetricsRegistry,
     collectionsRepository: LogDateCollectionsRepository,
+    emptyPulls: EmptyPullThrottle?,
 ) {
     route("/contents") {
         put("/{contentId}", SyncCollectionDocs.upsertContent) {
@@ -134,9 +136,11 @@ private fun Route.contentRoutes(
             var success = false
             try {
                 val userId = extractSyncUserId(call, accessTokenVerifier, storageModes) ?: return@get
+                if (emptyPulls?.refuse(call, userId) == true) return@get
                 val since = parseSinceParameter(call) ?: return@get
                 val pageSize = call.resolvePageSize()
                 val changeSet = collectionsRepository.entryChanges(userId, since, pageSize)
+                emptyPulls?.record(call, userId, empty = changeSet.changes.isEmpty() && changeSet.deletions.isEmpty())
                 val changes = changeSet.changes.map(LogDateEntry::toContentChange)
                 val deletions =
                     changeSet.deletions.map {
@@ -241,6 +245,7 @@ private fun Route.draftRoutes(
     accessTokenVerifier: AccessTokenVerifier?,
     storageModes: AccountStorageModes?,
     collectionsRepository: LogDateCollectionsRepository,
+    emptyPulls: EmptyPullThrottle?,
 ) {
     route("/drafts") {
         put("/{draftId}", SyncDraftDocs.upsertDraft) {
@@ -298,9 +303,11 @@ private fun Route.draftRoutes(
 
         get("/changes", SyncDraftDocs.listDraftChanges) {
             val userId = extractSyncUserId(call, accessTokenVerifier, storageModes) ?: return@get
+            if (emptyPulls?.refuse(call, userId) == true) return@get
             val since = call.request.queryParameters["since"]?.toLongOrNull() ?: 0L
             val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: DRAFT_SYNC_PAGE_SIZE
             val changeSet = collectionsRepository.draftChanges(userId, since, limit)
+            emptyPulls?.record(call, userId, empty = changeSet.changes.isEmpty() && changeSet.deletions.isEmpty())
             call.respond(
                 DraftChangesResponse(
                     drafts =

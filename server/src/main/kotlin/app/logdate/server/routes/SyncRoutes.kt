@@ -14,6 +14,7 @@ import app.logdate.server.logdate.LogDateCollectionsRepository
 import app.logdate.server.logdate.LogDateMediaBlobRepository
 import app.logdate.server.logdate.LogDateMomentsRepository
 import app.logdate.server.ratelimit.SlidingWindowRateLimiter
+import app.logdate.server.routes.sync.EmptyPullThrottle
 import app.logdate.server.routes.sync.SyncRouteConfig
 import app.logdate.server.routes.sync.diagnosticReportRoutes
 import app.logdate.server.routes.sync.syncBackupRoutes
@@ -67,11 +68,12 @@ fun Route.syncRoutes(
     transfers: TransferSlots = TransferSlots(),
     objectUploads: LegacyObjectUploads = LegacyObjectUploads.Direct,
     backupAccountAuth: LogDateAccountAuth? = null,
+    emptyPullThrottle: EmptyPullThrottle? = null,
 ) {
     val config = SyncRouteConfig(mediaAccessPolicy = mediaAccessPolicy)
     syncStatusRoutes(tokenService, accessTokenVerifier, metrics, collectionsRepository)
-    syncCollectionRoutes(accessTokenVerifier, storageModes, metrics, collectionsRepository)
-    if (momentsRepository != null) syncMomentRoutes(accessTokenVerifier, storageModes, metrics, momentsRepository)
+    syncCollectionRoutes(accessTokenVerifier, storageModes, metrics, collectionsRepository, emptyPullThrottle)
+    if (momentsRepository != null) syncMomentRoutes(accessTokenVerifier, storageModes, metrics, momentsRepository, emptyPullThrottle)
     syncMediaRoutes(
         accessTokenVerifier = accessTokenVerifier,
         storageModes = storageModes,

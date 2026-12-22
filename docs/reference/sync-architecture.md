@@ -335,6 +335,13 @@ The page size of 25 is deliberately small. The server reads each record out of t
 repository, and a page of 200 stopped finishing inside the request timeout once an account held a
 few hundred entries; a download that times out fails the whole sync.
 
+The server also limits a device that keeps asking when there is nothing new. After 20 empty pages
+from one change feed in 30 minutes, that feed answers `429` with `Retry-After` and reads nothing
+(`EmptyPullThrottle`). Any page with changes, and any accepted location history upload, clears the
+device's count on every feed, so a long backlog that takes many passes is not slowed. The app names
+its installation in the `X-LogDate-Device` header; requests without it, including every iOS request,
+share one count per account.
+
 ## The download inbox
 
 Applying a downloaded record can fail for reasons that have nothing to do with the network: the

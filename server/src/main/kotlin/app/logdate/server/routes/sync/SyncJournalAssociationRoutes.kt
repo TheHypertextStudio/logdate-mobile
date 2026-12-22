@@ -49,6 +49,7 @@ internal fun Route.journalRoutes(
     storageModes: AccountStorageModes?,
     metrics: SyncMetricsRegistry,
     collectionsRepository: LogDateCollectionsRepository,
+    emptyPulls: EmptyPullThrottle? = null,
 ) {
     route("/journals") {
         post("/{journalId}/merge", SyncJournalMergeDocs.merge) {
@@ -136,9 +137,11 @@ internal fun Route.journalRoutes(
             var success = false
             try {
                 val userId = extractSyncUserId(call, accessTokenVerifier, storageModes) ?: return@get
+                if (emptyPulls?.refuse(call, userId) == true) return@get
                 val since = parseSinceParameter(call) ?: return@get
                 val pageSize = call.resolvePageSize()
                 val changeSet = collectionsRepository.journalChanges(userId, since, pageSize)
+                emptyPulls?.record(call, userId, empty = changeSet.changes.isEmpty() && changeSet.deletions.isEmpty())
                 val changes = changeSet.changes.map(LogDateJournal::toJournalChange)
                 val deletions =
                     changeSet.deletions.map {
@@ -269,6 +272,7 @@ internal fun Route.associationRoutes(
     storageModes: AccountStorageModes?,
     metrics: SyncMetricsRegistry,
     collectionsRepository: LogDateCollectionsRepository,
+    emptyPulls: EmptyPullThrottle? = null,
 ) {
     route("/associations") {
         post(SyncAssociationDocs.uploadAssociations) {
@@ -323,9 +327,11 @@ internal fun Route.associationRoutes(
             var success = false
             try {
                 val userId = extractSyncUserId(call, accessTokenVerifier, storageModes) ?: return@get
+                if (emptyPulls?.refuse(call, userId) == true) return@get
                 val since = parseSinceParameter(call) ?: return@get
                 val pageSize = call.resolvePageSize()
                 val changeSet = collectionsRepository.associationChanges(userId, since, pageSize)
+                emptyPulls?.record(call, userId, empty = changeSet.changes.isEmpty() && changeSet.deletions.isEmpty())
                 val changes = changeSet.changes.map(LogDateAssociation::toAssociationChange)
                 val deletions =
                     changeSet.deletions.map {
