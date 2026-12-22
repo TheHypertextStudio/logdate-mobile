@@ -28,6 +28,7 @@ import app.logdate.client.device.restore.NativeRestorePrivacyMetadataRequiredExc
 import app.logdate.client.device.restore.retainedJournalWorkspace
 import app.logdate.client.restore.NativeMediaQuarantinePendingException
 import app.logdate.ui.GenericLoadingScreen
+import app.logdate.ui.common.headingText
 import app.logdate.ui.theme.LogDateTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -52,7 +53,7 @@ internal fun FragmentActivity.whenApplicationReady(onReady: () -> Unit) {
                     AlertDialog(
                         onDismissRequest = {},
                         title = {
-                            Text(stringResource(message.titleResource()))
+                            Text(stringResource(message.titleResource()), modifier = Modifier.headingText())
                         },
                         text = {
                             Text(
