@@ -4,11 +4,14 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Forward10
@@ -136,20 +139,17 @@ private fun PlayerBody(
     val blocked = playback is WearPlaybackUiState.BlockedOutput || state.output is AudioOutputState.Unavailable
     val controlsEnabled = active != null
 
-    Box(modifier = Modifier.height(TITLE_SLOT_HEIGHT).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-        Text(
-            text = memoryTitle(memory, timeZone),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-        )
+    // With the output button below, the player is taller than it is wide at the top, so it sits lower
+    // to keep its first line clear of the clock and the curve.
+    Spacer(Modifier.height(if (canChooseOutput) TOP_CLEARANCE else 0.dp))
+    Box(modifier = Modifier.heightIn(min = HEADER_MIN_HEIGHT).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+        PlayerHeader(playback = playback, blocked = blocked, memory = memory, title = memoryTitle(memory, timeZone))
     }
     ButtonGroup(
         modifier =
             Modifier
-                .fillMaxWidth(if (canChooseOutput) OUTPUT_CONTROLS_WIDTH_FRACTION else CONTROLS_WIDTH_FRACTION)
-                .padding(vertical = 6.dp),
+                .fillMaxWidth(CONTROLS_WIDTH_FRACTION)
+                .padding(vertical = 4.dp),
     ) {
         val backSource = remember { MutableInteractionSource() }
         val playSource = remember { MutableInteractionSource() }
@@ -177,21 +177,18 @@ private fun PlayerBody(
             interactionSource = forwardSource,
             modifier = Modifier.weight(SIDE_WEIGHT).animateWidth(forwardSource),
         )
-        @StaticBranch(StaticBranchReason.Platform)
-        if (canChooseOutput) {
-            val outputSource = remember { MutableInteractionSource() }
-            PlayerSideButton(
-                icon = Icons.AutoMirrored.Filled.VolumeUp,
-                description = R.string.wear_audio_output,
-                enabled = true,
-                onClick = onChooseOutput,
-                interactionSource = outputSource,
-                modifier = Modifier.weight(SIDE_WEIGHT).animateWidth(outputSource),
-            )
-        }
     }
-    Box(modifier = Modifier.height(STATUS_SLOT_HEIGHT).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        PlayerStatus(playback = playback, blocked = blocked, memory = memory)
+    // Four buttons in one row are too narrow to tap on a small watch, so this one has its own.
+    @StaticBranch(StaticBranchReason.Platform)
+    if (canChooseOutput) {
+        PlayerSideButton(
+            icon = Icons.AutoMirrored.Filled.VolumeUp,
+            description = R.string.wear_audio_output,
+            enabled = true,
+            onClick = onChooseOutput,
+            interactionSource = remember { MutableInteractionSource() },
+            modifier = Modifier.width(SIDE_BUTTON_SIZE),
+        )
     }
 }
 
@@ -246,15 +243,17 @@ private fun PlayerSideButton(
     }
 }
 
+/** The position over the recording's date, or what to do when it can't play. */
 @Composable
-private fun PlayerStatus(
+private fun PlayerHeader(
     playback: WearPlaybackUiState,
     blocked: Boolean,
     memory: VoiceMemoryItem,
+    title: String,
 ) {
     ContentSwap(
         targetState = PlayerStatusState(playback, blocked),
-        contentAlignment = Alignment.TopCenter,
+        contentAlignment = Alignment.BottomCenter,
         contentKey = { it.key },
     ) { shown ->
         when {
@@ -263,7 +262,7 @@ private fun PlayerStatus(
             }
 
             shown.playback is WearPlaybackUiState.Preparing -> {
-                PlayerMessage(stringResource(R.string.wear_playback_preparing_audio))
+                TitledStatus(title) { PlayerMessage(stringResource(R.string.wear_playback_preparing_audio)) }
             }
 
             shown.playback is WearPlaybackUiState.Error -> {
@@ -272,17 +271,37 @@ private fun PlayerStatus(
 
             shown.playback is WearPlaybackUiState.Active -> {
                 val position = (memory.durationMs * shown.playback.progress).toLong()
-                Text(
-                    text = stringResource(R.string.wear_player_position, formatDuration(position), formatDuration(memory.durationMs)),
-                    style = MaterialTheme.typography.numeralExtraSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                TitledStatus(title) {
+                    Text(
+                        text = stringResource(R.string.wear_player_position, formatDuration(position), formatDuration(memory.durationMs)),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             }
 
             else -> {
-                PlayerMessage(formatDuration(memory.durationMs))
+                TitledStatus(title) { PlayerMessage(formatDuration(memory.durationMs)) }
             }
         }
+    }
+}
+
+/** The wider date goes second, where a round screen has more room for it. */
+@Composable
+private fun TitledStatus(
+    title: String,
+    status: @Composable () -> Unit,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        status()
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+        )
     }
 }
 
@@ -323,12 +342,13 @@ private fun memoryTitle(
     return "${formatDayLabel(day)}, ${formatMemoryTime(memory, timeZone)}"
 }
 
-private val TITLE_SLOT_HEIGHT = 34.dp
-private val STATUS_SLOT_HEIGHT = 34.dp
-private val PLAY_BUTTON_SIZE = 64.dp
+private val TOP_CLEARANCE = 16.dp
+private val HEADER_MIN_HEIGHT = 34.dp
+private val PLAY_BUTTON_SIZE = 56.dp
 private val SIDE_BUTTON_SIZE = 48.dp
 private val PROGRESS_RING_INSET = 2.dp
-private const val CONTROLS_WIDTH_FRACTION = 0.86f
-private const val OUTPUT_CONTROLS_WIDTH_FRACTION = 0.96f
+
+/** With the weights below, the side buttons are at least 48dp wide on a 192dp screen. */
+private const val CONTROLS_WIDTH_FRACTION = 0.9f
 private const val SIDE_WEIGHT = 0.75f
-private const val PLAY_WEIGHT = 1.5f
+private const val PLAY_WEIGHT = 1f
