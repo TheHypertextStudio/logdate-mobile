@@ -77,8 +77,7 @@ class LibraryViewModelTest {
         runTest(testDispatcher) {
             val timestamp = Instant.parse("2024-03-09T00:00:00Z")
             val note = JournalNote.Image(creationTimestamp = timestamp, lastUpdated = timestamp, mediaRef = "file:///lake.jpg")
-            val viewModel =
-                LibraryViewModel(FakeJournalNotesRepository(listOf(note)), FakeIndexedMediaRepository(emptyList()), testDispatcher)
+            val viewModel = libraryViewModel(FakeJournalNotesRepository(listOf(note)), FakeIndexedMediaRepository(emptyList()))
 
             val collectJob = launch { viewModel.uiState.collect {} }
             advanceUntilIdle()
