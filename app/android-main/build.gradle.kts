@@ -420,6 +420,7 @@ dependencies {
     testImplementation(project.dependencies.platform(libs.koin.bom))
     testImplementation(libs.koin.core)
     testImplementation(libs.compose.runtime)
+    testImplementation(libs.compose.foundation)
     testImplementation(libs.nav3.runtime)
     testImplementation(libs.androidx.health.connect)
     testImplementation(libs.play.services.wearable)

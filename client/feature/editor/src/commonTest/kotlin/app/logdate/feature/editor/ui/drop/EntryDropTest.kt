@@ -1,5 +1,6 @@
 package app.logdate.feature.editor.ui.drop
 
+import app.logdate.ui.common.DroppedItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

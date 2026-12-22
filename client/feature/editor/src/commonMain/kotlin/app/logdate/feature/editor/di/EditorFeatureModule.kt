@@ -1,9 +1,11 @@
 package app.logdate.feature.editor.di
 
 import app.logdate.client.domain.di.domainModule
+import app.logdate.client.media.ManagedMediaImporter
 import app.logdate.client.repository.account.AccountRepository
 import app.logdate.feature.editor.ui.audio.audioModule
 import app.logdate.feature.editor.ui.camera.CameraViewModel
+import app.logdate.feature.editor.ui.drop.NewEntryDropViewModel
 import app.logdate.feature.editor.ui.editor.CaptureUsageReporter
 import app.logdate.feature.editor.ui.editor.EntryEditorViewModel
 import app.logdate.feature.editor.ui.editor.delegate.ContentLoader
@@ -48,6 +50,8 @@ val editorFeatureModule: Module =
                 cameraCaptureManager = get(),
             )
         }
+
+        viewModel { NewEntryDropViewModel(copyIntoLogDate = get<ManagedMediaImporter>()::import) }
 
         viewModel {
             EntryEditorViewModel(

@@ -1,6 +1,7 @@
 package app.logdate.feature.library.di
 
 import app.logdate.feature.library.ui.LibraryViewModel
+import app.logdate.feature.library.ui.add.LibraryAddViewModel
 import app.logdate.feature.library.ui.detail.MediaDetailViewModel
 import app.logdate.feature.library.ui.pick.LibraryPickViewModel
 import org.koin.core.module.Module
@@ -29,6 +30,7 @@ val libraryFeatureModule: Module =
                 sharingLauncher = get(),
             )
         }
+        viewModel { LibraryAddViewModel(addMedia = get()) }
         viewModel { (mediaId: Uuid) ->
             MediaDetailViewModel(
                 mediaId = mediaId,

@@ -60,6 +60,7 @@ const val LIBRARY_ADD_PHOTOS_TAG = "library_add_photos"
  * @param bottomClearance The height of anything floating over the bottom of the panel.
  * @param photoSize How big photos are drawn.
  * @param openItem The item open beside the grid.
+ * @param itemToShow An item, or an entry that holds one, to scroll to as soon as it is in the grid.
  */
 @Composable
 fun LibraryPanel(
@@ -73,6 +74,8 @@ fun LibraryPanel(
     photoSize: LibraryPhotoSize = LibraryPhotoSize.Medium,
     onPhotoSizeChange: (LibraryPhotoSize) -> Unit = {},
     openItem: Uuid? = null,
+    itemToShow: Uuid? = null,
+    onItemShown: (Uuid) -> Unit = {},
 ) {
     // LibraryScreenContent already places this inside the collection panel; a second panel here
     // nested its own bounds inside the first and added nothing the person could see.
@@ -119,6 +122,8 @@ fun LibraryPanel(
                     photoSize = photoSize,
                     onPhotoSizeChange = onPhotoSizeChange,
                     openItem = openItem,
+                    itemToShow = itemToShow,
+                    onItemShown = onItemShown,
                 )
             }
         }

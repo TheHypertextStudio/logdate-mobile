@@ -5,6 +5,7 @@ package app.logdate.navigation
 
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -92,7 +93,6 @@ import app.logdate.feature.library.navigation.LibraryOverviewRoute
 import app.logdate.feature.library.navigation.libraryEntries
 import app.logdate.feature.library.ui.LibraryScreen
 import app.logdate.feature.location.timeline.ui.LocationTimelineScreen
-import app.logdate.feature.onboarding.navigation.FirstEntryMemorySelection
 import app.logdate.feature.onboarding.navigation.onboardingEntries
 import app.logdate.feature.postcards.navigation.PostcardEditorRoute
 import app.logdate.feature.postcards.navigation.PostcardViewerRoute
@@ -289,8 +289,13 @@ fun LogDateNavDisplay(
                                     taggedEntry<HomeRoute>(
                                         metadata = ActivityPresentation.Home.asMetadata() + homeRouteTransitionMetadata,
                                     ) {
+                                        val addToLibrary = rememberLibraryPicker()
+                                        val homeMessages = remember { SnackbarHostState() }
                                         HomeScreen(
                                             onNewEntry = backStack.homeEntryCreation(creationLauncher),
+                                            newEntryDrop = rememberNewEntryDrop(homeMessages) { backStack.add(it) },
+                                            snackbarHostState = homeMessages,
+                                            onAddToLibrary = addToLibrary,
                                             onWriteMark = { backStack.add(EntryEditorRoute(markId = it.toString())) },
                                             onRecordVoice = { backStack.add(EntryEditorRoute(launchMode = EditorLaunchMode.Voice)) },
                                             onOpenJournal = { backStack.add(JournalDetailsRoute(it)) },
@@ -335,8 +340,7 @@ fun LogDateNavDisplay(
                                                         )
                                                     },
                                                     modifier = modifier,
-                                                    // The library is where photos already on the device are brought in.
-                                                    onAddPhotos = { backStack.add(FirstEntryMemorySelection) },
+                                                    onAddPhotos = addToLibrary,
                                                     onWriteAbout = { backStack.add(EntryEditorRoute(attachments = it)) },
                                                     onCreateJournal = { backStack.add(JournalCreationRoute()) },
                                                     onOpenPostcards = canvases?.openAll,
