@@ -203,7 +203,8 @@ enum class FeatureFlag(
     /**
      * Making carousels and postcards: "Make a carousel" on a day, and a carousel of the year in Rewind.
      *
-     * Off by default until the saved images have been posted from a real phone. The flag only hides the
+     * Off by default until the saved images have been posted from a real phone, and offered in Labs on
+     * Android. The flag only hides the
      * ways in. Carousels made while it was on stay stored and still open from search.
      */
     CANVAS_EDITOR(key = "canvas_editor_enabled", defaultEnabled = false),

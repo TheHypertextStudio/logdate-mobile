@@ -84,7 +84,16 @@ class LabsSettingsViewModelTest {
     }
 
     @Test
-    fun `Android lists People first then the watch app and activity awareness and LogDate Cloud storage`() {
+    fun `postcards and carousels are offered on Android only`() {
+        assertTrue(FeatureFlag.CANVAS_EDITOR in labsFlags(PlatformKind.Android))
+
+        PlatformKind.entries.filter { it != PlatformKind.Android }.forEach { platform ->
+            assertFalse(FeatureFlag.CANVAS_EDITOR in labsFlags(platform), "$platform offers postcards")
+        }
+    }
+
+    @Test
+    fun `Android lists People first then the watch app and activity awareness and the rest in order`() {
         assertEquals(
             listOf(
                 FeatureFlag.PEOPLE,
@@ -92,6 +101,7 @@ class LabsSettingsViewModelTest {
                 FeatureFlag.ACTIVITY_AWARENESS,
                 FeatureFlag.CLOUD_PLANS,
                 FeatureFlag.STORAGE_CLEANUP,
+                FeatureFlag.CANVAS_EDITOR,
             ),
             labsFlags(PlatformKind.Android),
         )
