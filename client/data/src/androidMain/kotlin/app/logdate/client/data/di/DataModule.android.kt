@@ -53,6 +53,7 @@ import app.logdate.client.data.timeline.OfflineFirstActivityTimelineRepository
 import app.logdate.client.data.transcription.OfflineFirstTranscriptionRepository
 import app.logdate.client.data.user.LocalUserDeviceRepository
 import app.logdate.client.data.user.OfflineFirstUserStateRepository
+import app.logdate.client.database.dao.StickerDao
 import app.logdate.client.database.databaseModule
 import app.logdate.client.datastore.SessionStorage
 import app.logdate.client.device.crypto.AccountKeyEnvelopeCipher
@@ -210,7 +211,9 @@ actual val dataModule: Module =
                     app.logdate.client.data.journals.RoomArchiveRecoveryReceipts(
                         get<app.logdate.client.database.LogDateDatabase>().downloadInboxDao(),
                     ),
-                retainedMedia = { getOrNull<SyncConflictStore>()?.retainedMediaReferences().orEmpty() },
+                retainedMedia = {
+                    getOrNull<SyncConflictStore>()?.retainedMediaReferences().orEmpty() + get<StickerDao>().mediaReferences()
+                },
                 automaticTranscriptionStartup = AutomaticTranscriptionStartup.DEFERRED,
             )
         }
@@ -280,7 +283,7 @@ actual val dataModule: Module =
 
         // Postcards and stickers
         single<PostcardRepository> { OfflineFirstPostcardRepository(get()) }
-        single<StickerRepository> { OfflineFirstStickerRepository(get(), mediaClaimFence = get()) }
+        single<StickerRepository> { OfflineFirstStickerRepository(get(), get(), get(), mediaReclamation = get(), mediaClaimFence = get()) }
 
         // Timeline
         single<ActivityTimelineRepository> { OfflineFirstActivityTimelineRepository() }

@@ -141,10 +141,10 @@ class CanvasEditorViewModel(
 
     private fun observeStickers() {
         stickerRepository
-            .observeAllStickers()
+            .observeStickers()
             .onEach { stickers ->
-                val items = stickers.map { StickerShelfItem(id = it.id, imageUri = it.imageUri, label = it.label) }
-                val uris = stickers.associate { it.id to it.imageUri }
+                val items = stickers.map { StickerShelfItem(id = it.id, imageUri = it.artwork.uri, label = it.label) }
+                val uris = stickers.associate { it.id to it.artwork.uri }
                 _state.update { it.copy(shelfStickers = items, stickerUriMap = uris) }
             }.launchIn(viewModelScope)
     }

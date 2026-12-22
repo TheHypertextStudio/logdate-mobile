@@ -29,8 +29,8 @@ class DayCanvasesViewModel(
     stickers: StickerRepository,
 ) : ViewModel() {
     val shelf: StateFlow<CanvasShelf> =
-        combine(finished.observeDay(day), stickers.observeAllStickers()) { canvases, all ->
-            CanvasShelf(canvases, all.associate { it.id to it.imageUri })
+        combine(finished.observeDay(day), stickers.observeStickers()) { canvases, all ->
+            CanvasShelf(canvases, all.associate { it.id to it.artwork.uri })
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CanvasShelf())
 }
 
@@ -61,11 +61,11 @@ class YearCarouselViewModel(
     val carousel: StateFlow<YearCarousel> =
         combine(
             finished.observeYear(year),
-            stickers.observeAllStickers(),
+            stickers.observeStickers(),
             flow { emit(memories.photoOfEachMonth(year).map { (_, photo) -> photo }) },
         ) { made, all, months ->
             when {
-                made.isNotEmpty() -> YearCarousel.Made(made.first(), all.associate { it.id to it.imageUri })
+                made.isNotEmpty() -> YearCarousel.Made(made.first(), all.associate { it.id to it.artwork.uri })
                 months.size >= MIN_MONTHS -> YearCarousel.Offer(months)
                 else -> YearCarousel.None
             }

@@ -107,7 +107,7 @@ interface SearchDetailsDao {
     suspend fun rewindDetails(ids: List<String>): List<RewindDetailRow>
 
     /** The art of each sticker. */
-    @Query("SELECT id AS id, image_uri AS imageUri FROM stickers WHERE id IN (:ids)")
+    @Query("SELECT id AS id, artwork_uri AS imageUri FROM stickers WHERE id IN (:ids)")
     suspend fun stickerDetails(ids: List<String>): List<StickerDetailRow>
 
     /** The edit time of each postcard, with the photo it was made from as a cover. */

@@ -1,42 +1,33 @@
 package app.logdate.client.database.dao
 
 import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Upsert
 import app.logdate.client.database.entities.StickerEntity
 import kotlinx.coroutines.flow.Flow
 import kotlin.uuid.Uuid
 
 @Dao
 interface StickerDao {
-    /**
-     * Returns all stickers ordered by most recently created.
-     */
+    /** Every sticker, newest first. */
     @Query("SELECT * FROM stickers ORDER BY created_at DESC")
-    fun getAllStickers(): Flow<List<StickerEntity>>
+    fun observeStickers(): Flow<List<StickerEntity>>
 
-    /**
-     * Fetches a single sticker by ID.
-     */
     @Query("SELECT * FROM stickers WHERE id = :id")
     suspend fun getSticker(id: Uuid): StickerEntity?
 
-    /**
-     * Returns stickers extracted from a specific moment.
-     */
-    @Query("SELECT * FROM stickers WHERE source_moment_ref = :momentRef ORDER BY created_at DESC")
-    fun getStickersForMoment(momentRef: Uuid): Flow<List<StickerEntity>>
+    /** Inserts [sticker], or updates the stored row that has its id. */
+    @Upsert
+    suspend fun upsert(sticker: StickerEntity)
 
     /**
-     * Inserts a new sticker. Ignores if a sticker with the same ID already exists.
+     * Every file a sticker uses as its artwork, mask or source photo.
+     *
+     * Media is stored content-addressed, so a sticker can share a file with an entry or another sticker.
      */
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insert(sticker: StickerEntity)
-
-    /**
-     * Deletes a sticker by ID.
-     */
-    @Query("DELETE FROM stickers WHERE id = :id")
-    suspend fun delete(id: Uuid)
+    @Query(
+        "SELECT artwork_uri FROM stickers UNION SELECT mask_uri FROM stickers WHERE mask_uri IS NOT NULL " +
+            "UNION SELECT source_media_ref FROM stickers WHERE source_media_ref IS NOT NULL",
+    )
+    suspend fun mediaReferences(): List<String>
 }
