@@ -63,6 +63,7 @@ class OpenMediaScreenTest {
     private var openedDay: LocalDate? = null
     private var openedJournal: Uuid? = null
     private var shared: String? = null
+    private var printed: Pair<String, LocalDate?>? = null
     private var backs = 0
 
     @Test
@@ -104,6 +105,16 @@ class OpenMediaScreenTest {
             onNodeWithTag(OpenMediaTags.SHARE).performClick()
             assertEquals("missing-photo-0", shared)
         }
+
+    @Test
+    fun printHandsOverTheOpenPhotoAndItsDay() =
+        openPhoto(canPrint = true) {
+            onNodeWithContentDescription("Print postcard").performClick()
+            assertEquals("missing-photo-0" to LocalDate(2026, 12, 14), printed)
+        }
+
+    @Test
+    fun printIsNotOfferedWhileItIsOff() = openPhoto { onAllNodesWithContentDescription("Print postcard").assertCountEquals(0) }
 
     @Test
     fun shareIsNotOfferedWhereTheDeviceCannotShare() =
@@ -226,10 +237,11 @@ class OpenMediaScreenTest {
         height: Int = 891,
         fold: FoldableLayoutInfo = FoldableLayoutInfo(),
         canShare: Boolean = true,
+        canPrint: Boolean = false,
         problem: String? = null,
         check: DesktopComposeUiTest.() -> Unit,
     ) = runDesktopComposeUiTest(width = width, height = height) {
-        setContent { provideFoldableLayoutInfo(fold) { LogDateTheme { OpenPhoto(canShare, problem) } } }
+        setContent { provideFoldableLayoutInfo(fold) { LogDateTheme { OpenPhoto(canShare, canPrint, problem) } } }
         waitForIdle()
         check()
     }
@@ -237,6 +249,7 @@ class OpenMediaScreenTest {
     @Composable
     private fun OpenPhoto(
         canShare: Boolean,
+        canPrint: Boolean,
         problem: String?,
     ) {
         val item = items[current]
@@ -256,6 +269,7 @@ class OpenMediaScreenTest {
             onNavigateToJournal = { openedJournal = it },
             onOpenDay = { openedDay = it },
             onShare = if (canShare) ({ shared = it }) else null,
+            onPrintPhoto = if (canPrint) ({ uri, day -> printed = uri to day }) else null,
             problem = problem,
         )
     }

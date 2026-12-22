@@ -66,6 +66,7 @@ import logdate.client.ui.generated.resources.Res as UiRes
  * leaving goes back to where it was opened.
  *
  * @param onOpenDay opens the day a photo was taken, or null where there is no such screen
+ * @param onPrint prints and mails a finished postcard, or null while that isn't offered
  */
 @Composable
 fun CanvasEditorScreen(
@@ -77,6 +78,7 @@ fun CanvasEditorScreen(
         ),
     onClose: () -> Unit = {},
     onOpenDay: ((LocalDate) -> Unit)? = null,
+    onPrint: ((String) -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsState()
     val painter = rememberCanvasPainter()
@@ -86,7 +88,7 @@ fun CanvasEditorScreen(
 
     ContentSwap(isSharing) { sharing ->
         if (sharing) {
-            CanvasShareScreen(state.document, state.stickerUriMap, painter, onBack = { isSharing = false })
+            CanvasShareScreen(state.document, state.stickerUriMap, painter, onBack = { isSharing = false }, onPrint = onPrint)
         } else {
             CanvasEditorContent(state, viewModel, painter, onClose = {
                 viewModel.close(onClose)

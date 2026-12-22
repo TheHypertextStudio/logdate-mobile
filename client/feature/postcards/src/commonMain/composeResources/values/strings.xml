@@ -84,6 +84,7 @@
     <string name="postcards_fits_instagram">Fits Instagram</string>
     <string name="postcards_instagram_crops">Instagram crops this shape. 4:5 and 3:4 fit whole.</string>
     <string name="postcards_no_locations">Photo locations are not included</string>
+    <string name="postcards_print_and_mail">Print and mail</string>
     <string name="postcards_save_images">Save to photos</string>
     <string name="postcards_saved_images">Saved</string>
     <string name="postcards_save_images_failed">Couldn’t save the images. Free up some storage, then try again.</string>

@@ -208,6 +208,15 @@ enum class FeatureFlag(
      * ways in. Carousels made while it was on stay stored and still open from search.
      */
     CANVAS_EDITOR(key = "canvas_editor_enabled", defaultEnabled = false),
+
+    /**
+     * Printing and mailing things made in LogDate, beginning with postcards: "Print postcard" on a photo,
+     * "Print and mail" on a finished postcard, and Orders in the account menu.
+     *
+     * Off by default while orders go to a test printer, which prints, mails and charges nothing. The flag
+     * only hides the ways in, so test orders are still there when it is turned back on.
+     */
+    PRINTING(key = "printing_enabled", defaultEnabled = false),
     ;
 
     /**

@@ -80,6 +80,7 @@ import kotlin.uuid.Uuid
  * @param selectedId what the Library's grid says is open. Changing it shows that item instead.
  * @param onShown called with the item on screen each time it changes, so the grid can mark it.
  * @param onFullScreen offered beside the grid, to give the item on screen the whole screen.
+ * @param onPrintPhoto starts a printed postcard from the photo at a reference, taken on a day. Null while it isn't offered.
  */
 @Composable
 fun MediaDetailScreen(
@@ -93,6 +94,7 @@ fun MediaDetailScreen(
     selectedId: Uuid? = null,
     onShown: (Uuid) -> Unit = {},
     onFullScreen: ((Uuid) -> Unit)? = null,
+    onPrintPhoto: ((String, LocalDate?) -> Unit)? = null,
     viewModel: MediaDetailViewModel =
         koinViewModel(
             parameters = { parametersOf(mediaId, followsGrid) },
@@ -148,6 +150,7 @@ fun MediaDetailScreen(
             onOpenDay = onOpenDay,
             onShare = if (viewModel.canShare) viewModel::share else null,
             onFullScreen = onFullScreen?.let { open -> { open(shownId) } },
+            onPrintPhoto = onPrintPhoto,
             problem = if (shareFailed) stringResource(Res.string.library_pick_problem_share) else null,
             besideGrid = besideGrid,
             onStartPresenting = viewModel::startPresenting,
@@ -203,6 +206,7 @@ fun MediaDetailContent(
     onOpenDay: ((LocalDate) -> Unit)? = null,
     onShare: ((String) -> Unit)? = null,
     onFullScreen: (() -> Unit)? = null,
+    onPrintPhoto: ((String, LocalDate?) -> Unit)? = null,
     problem: String? = null,
     besideGrid: Boolean = false,
     onStartPresenting: () -> Unit = {},
@@ -230,6 +234,10 @@ fun MediaDetailContent(
                         onOpenDay = onOpenDay,
                         onShare = onShare.takeUnless { openItem.isHandwriting }?.let { share -> { share(openItem.uri) } },
                         onFullScreen = onFullScreen,
+                        onPrint =
+                            onPrintPhoto?.takeUnless { openItem.isVideo || openItem.isHandwriting }?.let { print ->
+                                { print(openItem.uri, openItem.capturedAt?.toLocalDateTime(TimeZone.currentSystemDefault())?.date) }
+                            },
                     ),
                 items = viewerState.mediaItems.ifEmpty { listOf(openItem) },
                 currentIndex = viewerState.currentIndex,

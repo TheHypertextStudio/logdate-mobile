@@ -1,0 +1,72 @@
+package app.logdate.feature.print.address
+
+/** The two-letter codes the United States postal service accepts, with the names contacts store. */
+internal object UsStates {
+    private val names =
+        mapOf(
+            "AL" to "Alabama",
+            "AK" to "Alaska",
+            "AZ" to "Arizona",
+            "AR" to "Arkansas",
+            "CA" to "California",
+            "CO" to "Colorado",
+            "CT" to "Connecticut",
+            "DE" to "Delaware",
+            "DC" to "District of Columbia",
+            "FL" to "Florida",
+            "GA" to "Georgia",
+            "HI" to "Hawaii",
+            "ID" to "Idaho",
+            "IL" to "Illinois",
+            "IN" to "Indiana",
+            "IA" to "Iowa",
+            "KS" to "Kansas",
+            "KY" to "Kentucky",
+            "LA" to "Louisiana",
+            "ME" to "Maine",
+            "MD" to "Maryland",
+            "MA" to "Massachusetts",
+            "MI" to "Michigan",
+            "MN" to "Minnesota",
+            "MS" to "Mississippi",
+            "MO" to "Missouri",
+            "MT" to "Montana",
+            "NE" to "Nebraska",
+            "NV" to "Nevada",
+            "NH" to "New Hampshire",
+            "NJ" to "New Jersey",
+            "NM" to "New Mexico",
+            "NY" to "New York",
+            "NC" to "North Carolina",
+            "ND" to "North Dakota",
+            "OH" to "Ohio",
+            "OK" to "Oklahoma",
+            "OR" to "Oregon",
+            "PA" to "Pennsylvania",
+            "RI" to "Rhode Island",
+            "SC" to "South Carolina",
+            "SD" to "South Dakota",
+            "TN" to "Tennessee",
+            "TX" to "Texas",
+            "UT" to "Utah",
+            "VT" to "Vermont",
+            "VA" to "Virginia",
+            "WA" to "Washington",
+            "WV" to "West Virginia",
+            "WI" to "Wisconsin",
+            "WY" to "Wyoming",
+            "AS" to "American Samoa",
+            "GU" to "Guam",
+            "MP" to "Northern Mariana Islands",
+            "PR" to "Puerto Rico",
+            "VI" to "U.S. Virgin Islands",
+            "AA" to "Armed Forces Americas",
+            "AE" to "Armed Forces Europe",
+            "AP" to "Armed Forces Pacific",
+        )
+
+    /** The code for [region] written as a code or as a name, in any case. Null when it is neither. */
+    fun codeFor(region: String): String? =
+        region.uppercase().takeIf(names::containsKey)
+            ?: names.entries.firstOrNull { it.value.equals(region, ignoreCase = true) }?.key
+}

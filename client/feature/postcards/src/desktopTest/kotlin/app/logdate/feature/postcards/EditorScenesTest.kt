@@ -179,6 +179,18 @@ class EditorScenesTest {
 
     @Test fun phoneShare() = scene("phone-share", isSharing = true)
 
+    @Test fun phoneSharePostcard() = scene("phone-share-postcard", start = postcardStart, isSharing = true)
+
+    @Test fun phoneSharePostcardLargeText() =
+        scene(
+            "phone-share-postcard-large-text",
+            start = postcardStart,
+            isSharing = true,
+            fontScale = 2f,
+        )
+
+    @Test fun landscapePhoneSharePostcard() = scene("landscape-phone-share-postcard", 800, 360, start = postcardStart, isSharing = true)
+
     @Test fun phoneYear() = scene("phone-year", start = CanvasStart.Year(2026))
 
     @Test fun landscapePhone() = scene("landscape-phone", 800, 360)
@@ -402,6 +414,7 @@ class EditorScenesTest {
                     {},
                     {},
                     {},
+                    onPrint = {},
                 )
             } else {
                 CanvasEditorContent(state, editor, painter, onClose = {}, onShare = {}, onOpenDay = {})

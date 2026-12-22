@@ -126,7 +126,7 @@ private fun StepMarkTone.colors(): Pair<Color, Color> {
  * normalized to the unit square. A new instance per frame of the arrival is what tells the layer
  * its outline changed.
  */
-private data class MorphShape(
+data class MorphShape(
     private val morph: Morph,
     private val progress: Float,
 ) : Shape {

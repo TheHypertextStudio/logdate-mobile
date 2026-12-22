@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -34,6 +35,7 @@ import logdate.client.feature.core.generated.resources.sync_banner_manage
 import logdate.client.feature.core.generated.resources.sync_banner_review
 import logdate.client.feature.core.generated.resources.sync_feedback_sign_in_action
 import logdate.client.feature.core.generated.resources.workspace_journaling_streak
+import logdate.client.feature.core.generated.resources.workspace_print_orders
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -47,6 +49,7 @@ fun HomeWorkspaceAccountAction(
     accountStatus: AccountSyncStatus? = null,
     hasMergeRecovery: Boolean = false,
     canUpdateApp: Boolean = false,
+    onOpenOrders: (() -> Unit)? = null,
 ) {
     val summary =
         if (hasMergeRecovery) {
@@ -100,6 +103,16 @@ fun HomeWorkspaceAccountAction(
                 onClick = {
                     dismiss()
                     onOpenStreak()
+                },
+            )
+        }
+        Presence(value = onOpenOrders) { openOrders ->
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.workspace_print_orders)) },
+                leadingIcon = { Icon(Icons.Outlined.LocalShipping, null) },
+                onClick = {
+                    dismiss()
+                    openOrders()
                 },
             )
         }

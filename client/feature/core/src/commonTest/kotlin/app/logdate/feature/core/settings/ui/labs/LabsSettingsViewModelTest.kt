@@ -93,6 +93,16 @@ class LabsSettingsViewModelTest {
     }
 
     @Test
+    fun `printing is off until turned on and is offered on Android only`() {
+        assertFalse(FeatureFlag.PRINTING.defaultEnabled)
+        assertTrue(FeatureFlag.PRINTING in labsFlags(PlatformKind.Android))
+
+        PlatformKind.entries.filter { it != PlatformKind.Android }.forEach { platform ->
+            assertFalse(FeatureFlag.PRINTING in labsFlags(platform), "$platform offers printing")
+        }
+    }
+
+    @Test
     fun `Android lists People first then the watch app and activity awareness and the rest in order`() {
         assertEquals(
             listOf(
@@ -102,6 +112,7 @@ class LabsSettingsViewModelTest {
                 FeatureFlag.CLOUD_PLANS,
                 FeatureFlag.STORAGE_CLEANUP,
                 FeatureFlag.CANVAS_EDITOR,
+                FeatureFlag.PRINTING,
             ),
             labsFlags(PlatformKind.Android),
         )

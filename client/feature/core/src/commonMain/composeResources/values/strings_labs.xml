@@ -23,6 +23,8 @@
     <string
     name="labs_storage_cleanup_description"
   >Delete your largest items to free space.</string>
+    <string name="labs_printing_title">Print and mail</string>
+    <string name="labs_printing_description">Make a postcard from a photo. Orders are a test, so nothing is printed, mailed or charged.</string>
     <string name="labs_identity_recovery_key_title">Move with your recovery phrase</string>
     <string
     name="labs_identity_recovery_key_description"

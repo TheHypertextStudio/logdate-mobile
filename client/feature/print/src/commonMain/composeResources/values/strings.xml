@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Steps -->
+    <string name="print_step_front">Front</string>
+    <string name="print_step_back">Back</string>
+    <string name="print_step_address">Address</string>
+    <string name="print_step_review">Review</string>
+    <string name="print_step_of">%1$d of %2$d</string>
+    <string name="print_next">Next</string>
+    <string name="print_preview">Preview</string>
+    <string name="print_turn_over">Turn over</string>
+
+    <!-- The card -->
+    <string name="print_front_of_card">Front of the postcard</string>
+    <string name="print_front_showing">Front of the postcard: %1$s</string>
+    <string name="print_back_of_card">Back of the postcard: %1$s</string>
+    <string name="print_back_empty">Back of the postcard, no message yet</string>
+    <string name="print_postage">Postage\npaid</string>
+    <string name="print_photo">Photo</string>
+    <string name="print_photo_number">Photo %1$d</string>
+    <string name="print_edge_to_edge">Edge to edge</string>
+    <string name="print_framed">Framed</string>
+    <string name="print_caption">Caption</string>
+    <string name="print_optional">Optional</string>
+    <string name="print_reposition">Drag to reposition.</string>
+    <string name="print_small_photo">This photo is small, so it may print soft.</string>
+    <string name="print_canvas_front">Made in the canvas editor.</string>
+    <string name="print_move_left">Move photo left</string>
+    <string name="print_move_right">Move photo right</string>
+    <string name="print_move_up">Move photo up</string>
+    <string name="print_move_down">Move photo down</string>
+    <string name="print_zoom_in">Zoom in</string>
+    <string name="print_zoom_out">Zoom out</string>
+    <string name="print_message">Message</string>
+    <string name="print_message_hint">Write something</string>
+    <string name="print_handwritten">Handwritten</string>
+    <string name="print_typed">Typed</string>
+    <string name="print_message_long">This doesn’t fit. Shorten it to print all of it.</string>
+
+    <!-- Addresses -->
+    <string name="print_send_to">Send to</string>
+    <string name="print_new_address">New address</string>
+    <string name="print_contacts">Contacts</string>
+    <string name="print_add">Add</string>
+    <string name="print_change">Change</string>
+    <string name="print_name">Name</string>
+    <string name="print_street">Street</string>
+    <string name="print_unit">Apartment or unit</string>
+    <string name="print_unit_example">For example, 4B</string>
+    <string name="print_city">City</string>
+    <string name="print_state">State</string>
+    <string name="print_region">State or region</string>
+    <string name="print_zip">ZIP</string>
+    <string name="print_postal_code">Postal code</string>
+    <string name="print_country">Country</string>
+    <string name="print_problem_missing">Needed</string>
+    <string name="print_problem_long">Too long</string>
+    <string name="print_problem_state">Use a state, such as CA</string>
+    <string name="print_problem_zip">Use 5 digits</string>
+    <string name="print_no_contact">That contact’s address couldn’t be read. Type it instead.</string>
+    <string name="print_unknown_address">The printer can’t find %1$s’s address. Check the street and ZIP.</string>
+    <string name="print_needs_unit">%1$s’s address needs a unit number.</string>
+    <string name="print_needs_unit_detail">%1$s has more than one.</string>
+    <string name="print_no_unit">No unit number</string>
+
+    <!-- Review -->
+    <string name="print_to">To</string>
+    <string name="print_people_count">%1$d people</string>
+    <plurals name="print_postcards">
+        <item quantity="one">%1$d postcard</item>
+        <item quantity="other">%1$d postcards</item>
+    </plurals>
+    <string name="print_postage_label">Postage</string>
+    <string name="print_included">Included</string>
+    <string name="print_tax">Tax</string>
+    <string name="print_total">Total</string>
+    <string name="print_price">$%1$s</string>
+    <string name="print_pay_with">Pay with</string>
+    <string name="print_pay">Pay $%1$s</string>
+    <string name="print_paying">Paying\u2026</string>
+    <string name="print_privacy">%1$s prints and mails this. It gets the photo, message and address, and deletes them after %2$d days.</string>
+    <string name="print_test_note">This is a test. Nothing is printed, mailed or charged.</string>
+    <string name="print_declined">Your bank declined %1$s.</string>
+    <string name="print_declined_detail">You weren’t charged. Choose another card.</string>
+    <string name="print_not_sent">The order didn’t go through.</string>
+    <string name="print_not_sent_detail">You weren’t charged. Tap Pay to try again.</string>
+    <string name="print_save_file">Save print file</string>
+    <string name="print_saved">Saved</string>
+    <string name="print_not_saved">The file wasn’t saved. Tap Save print file and choose another folder.</string>
+    <string name="print_file_name">Postcard.pdf</string>
+
+    <!-- After ordering -->
+    <string name="print_postcard_to">Postcard to %1$s</string>
+    <string name="print_postcards_to">Postcards to %1$d people</string>
+    <string name="print_order_placed">Order placed</string>
+    <string name="print_cancel_until">You can cancel until %1$s.</string>
+    <string name="print_cancel_order">Cancel order</string>
+    <string name="print_too_late">It’s already printing, so it can’t be cancelled.</string>
+    <string name="print_cancelled">Cancelled</string>
+    <string name="print_not_charged">You weren’t charged.</string>
+    <string name="print_track_paid">Paid</string>
+    <string name="print_track_printing">Printing</string>
+    <string name="print_track_printed">Printed</string>
+    <string name="print_track_mailed">Mailed</string>
+    <string name="print_track_arrives">Arrives</string>
+    <string name="print_track_arrived">Arrived</string>
+    <string name="print_track_returned">Returned</string>
+    <string name="print_starts_at">Starts at %1$s</string>
+    <string name="print_dates">%1$s to %2$s</string>
+    <string name="print_step_done">Done</string>
+    <string name="print_step_now">Now</string>
+    <string name="print_step_ahead">Not yet</string>
+
+    <!-- Orders -->
+    <string name="print_orders">Orders</string>
+    <string name="print_no_orders">No orders yet</string>
+    <string name="print_no_orders_detail">Open a photo and choose Print postcard.</string>
+    <string name="print_print_postcard">Print postcard</string>
+    <string name="print_can_cancel_until">You can cancel until %1$s</string>
+    <string name="print_open_detail">You can change or cancel it until then.</string>
+    <string name="print_printing_starts">Printing starts at %1$s</string>
+    <string name="print_printing_now">Printing</string>
+    <string name="print_mails_on">It’s mailed %1$s.</string>
+    <string name="print_on_its_way">On its way</string>
+    <string name="print_arrives_dates">Arrives %1$s to %2$s</string>
+    <string name="print_arrives_sentence">Arrives %1$s to %2$s.</string>
+    <string name="print_arrived">Arrived</string>
+    <string name="print_arrived_by">Arrived by %1$s</string>
+    <string name="print_returned_row">Returned to sender</string>
+    <string name="print_returned">%1$s’s postcard was returned</string>
+    <string name="print_returned_detail">The post office couldn’t deliver it. Check the address, then mail it again for free.</string>
+    <string name="print_mailing_again">Mailing again</string>
+    <string name="print_refunded">Refunded</string>
+    <string name="print_refunded_amount">Refunded $%1$s</string>
+    <string name="print_refunded_detail">It can take up to 10 days to appear.</string>
+    <string name="print_cancelled_row">Cancelled, not charged</string>
+    <string name="print_needs_attention">Needs attention</string>
+    <string name="print_mail_again">Mail again</string>
+    <string name="print_order_again">Order again</string>
+    <string name="print_change_address">Change address</string>
+    <string name="print_save_address">Save address</string>
+    <string name="print_report_problem">Report a problem</string>
+    <string name="print_receipt">Receipt</string>
+    <string name="print_what_wrong">What went wrong?</string>
+    <string name="print_wrong_missing">It didn’t arrive</string>
+    <string name="print_wrong_damaged">It arrived damaged</string>
+    <string name="print_wrong_print">The print looks wrong</string>
+    <string name="print_wrong_other">Something else</string>
+    <string name="print_choose_fix">Choose a fix</string>
+    <string name="print_reprint">Reprint</string>
+    <string name="print_reprint_detail">Free, mailed again</string>
+    <string name="print_refund">Refund $%1$s</string>
+    <string name="print_refund_detail">To %1$s</string>
+    <string name="print_order_number">Order</string>
+    <string name="print_paid_with">Paid with</string>
+    <string name="print_printed_by">Printed by</string>
+    <string name="print_order_changed">This order just changed, so that didn’t work. Here is where it is now.</string>
+</resources>
