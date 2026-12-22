@@ -1,8 +1,6 @@
 package app.logdate.feature.print.order
 
 import app.logdate.feature.print.address.MailingAddress
-import app.logdate.feature.print.card.PostcardDraft
-import app.logdate.feature.print.product.PrintProduct
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
@@ -64,16 +62,16 @@ data class PrinterInfo(
 )
 
 /**
- * One finished print file, and the card it was made from.
+ * One finished print file, and what it was made from.
  *
  * @property id Stays the same when a failed order is tried again.
- * @property card Holds the people it goes to.
+ * @property recipients Everyone who gets one.
  */
 class PrintRequest(
     val id: Uuid,
-    val product: PrintProduct,
+    val item: PrintedItem,
     val file: ByteArray,
-    val card: PostcardDraft,
+    val recipients: List<MailingAddress>,
     val payment: PaymentMethod,
 )
 
@@ -94,7 +92,7 @@ enum class PrintStatus {
 /**
  * When one print of an order happens.
  *
- * @property isAgain Whether this replaces a card that was returned or that came out wrong.
+ * @property isAgain Whether this replaces one that was returned or that came out wrong.
  */
 data class PrintRun(
     val startedAt: Instant,
@@ -106,17 +104,17 @@ data class PrintRun(
 )
 
 /**
- * One card to one person. A card sent to three people is three orders, because each is printed,
+ * One thing to one person. A card sent to three people is three orders, because each is printed,
  * mailed and maybe returned on its own.
  *
- * @property card The card as it was sent, so it can be shown and sent again.
+ * @property item What was sent, so it can be shown and sent again.
  * @property returnedAt When it came back, or null when it hasn't.
  */
 data class PrintOrder(
     val id: Uuid,
     val number: String,
     val recipient: MailingAddress,
-    val card: PostcardDraft,
+    val item: PrintedItem,
     val quote: Quote,
     val payment: PaymentMethod,
     val status: PrintStatus,
@@ -125,7 +123,7 @@ data class PrintOrder(
 )
 
 sealed interface SubmitResult {
-    /** One order for each person the card goes to, in the same order. */
+    /** One order for each person, in the same order. */
     data class Accepted(
         val orders: List<PrintOrder>,
     ) : SubmitResult
@@ -159,9 +157,9 @@ interface PrintProvider {
     /** What someone can pay with. The first is chosen until they pick another. */
     val paymentMethods: List<PaymentMethod>
 
-    /** What one [product] costs, mailed to [address]. */
+    /** What one [item] costs, mailed to [address]. */
     fun quote(
-        product: PrintProduct,
+        item: PrintedItem,
         address: MailingAddress,
     ): Quote
 
@@ -169,7 +167,7 @@ interface PrintProvider {
     fun observeOrders(): Flow<List<PrintOrder>>
 
     /**
-     * Places one order for each person on the card, or none. Sending the same [PrintRequest.id] again
+     * Places one order for each person, or none. Sending the same [PrintRequest.id] again
      * returns the first orders instead of printing twice.
      */
     suspend fun submit(request: PrintRequest): SubmitResult
@@ -191,6 +189,6 @@ interface PrintProvider {
 }
 
 fun PrintProvider.quote(
-    product: PrintProduct,
+    item: PrintedItem,
     recipients: List<MailingAddress>,
-): Quote = recipients.fold(Quote.Nothing) { sum, address -> sum + quote(product, address) }
+): Quote = recipients.fold(Quote.Nothing) { sum, address -> sum + quote(item, address) }

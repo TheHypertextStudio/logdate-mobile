@@ -1,7 +1,6 @@
 package app.logdate.feature.print.order
 
 import app.logdate.feature.print.address.MailingAddress
-import app.logdate.feature.print.product.PrintProduct
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -44,10 +43,13 @@ class PretendPrinter(
     private val changes = Mutex()
 
     override fun quote(
-        product: PrintProduct,
+        item: PrintedItem,
         address: MailingAddress,
     ): Quote {
-        val price = if (address.isUnitedStates) HOME_CENTS else ABROAD_CENTS
+        val price =
+            when (item) {
+                is PrintedItem.Postcard -> if (address.isUnitedStates) CARD_HOME_CENTS else CARD_ABROAD_CENTS
+            }
         val taxRate = if (address.isUnitedStates) SAMPLE_TAX_RATES[address.region] ?: 0 else 0
         return Quote(items = Price(price), tax = Price((price * taxRate + HALF_CENT) / TEN_THOUSAND))
     }
@@ -75,7 +77,7 @@ class PretendPrinter(
     }
 
     private suspend fun place(request: PrintRequest): SubmitResult {
-        val people = request.card.recipients
+        val people = request.recipients
         if (people.isEmpty() || !request.file.isPdf()) {
             Napier.e("The print file or the recipients are missing")
             return SubmitResult.Failed
@@ -90,8 +92,8 @@ class PretendPrinter(
                     id = Uuid.random(),
                     requestId = request.id,
                     recipient = person,
-                    card = request.card.copy(recipients = listOf(person)),
-                    quote = quote(request.product, person),
+                    item = request.item,
+                    quote = quote(request.item, person),
                     payment = request.payment,
                     startedAt = now,
                 )
@@ -107,11 +109,10 @@ class PretendPrinter(
         address: MailingAddress,
     ): Boolean =
         change(orderId, PrintStatus.Open, PrintStatus.Returned) {
-            // Without this, a returned card sent to a new address would start over as if it were just ordered.
+            // Without this, a returned order sent to a new address would start over as if it were just ordered.
             val isReturned = it.status(clock.now(), timeZone()) == PrintStatus.Returned
             it.copy(
                 recipient = address,
-                card = it.card.copy(recipients = listOf(address)),
                 startedAt = if (isReturned) clock.now() else it.startedAt,
                 isAgain = isReturned,
             )
@@ -148,8 +149,8 @@ class PretendPrinter(
     private fun MailingAddress.hasZip(zip: String): Boolean = isUnitedStates && postalCode == zip
 
     private companion object {
-        const val HOME_CENTS = 200
-        const val ABROAD_CENTS = 350
+        const val CARD_HOME_CENTS = 200
+        const val CARD_ABROAD_CENTS = 350
         const val DECLINED_METHOD = "test-declined"
 
         /** Made-up tax in hundredths of a percent, so a receipt can be seen with and without it. */

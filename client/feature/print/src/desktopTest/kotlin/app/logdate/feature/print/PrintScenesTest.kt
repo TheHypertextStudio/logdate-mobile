@@ -35,15 +35,15 @@ import app.logdate.feature.print.order.Price
 import app.logdate.feature.print.order.PrintOrder
 import app.logdate.feature.print.order.PrintRun
 import app.logdate.feature.print.order.PrintStatus
+import app.logdate.feature.print.order.PrintedItem
 import app.logdate.feature.print.order.Quote
 import app.logdate.feature.print.photos.CardPhoto
 import app.logdate.feature.print.photos.CardPhotos
-import app.logdate.feature.print.ui.AddressActions
 import app.logdate.feature.print.ui.OrderPage
 import app.logdate.feature.print.ui.OrdersContent
 import app.logdate.feature.print.ui.OrdersState
 import app.logdate.feature.print.ui.OrdersViewModel
-import app.logdate.feature.print.ui.PostcardActions
+import app.logdate.feature.print.ui.flowActions
 import app.logdate.feature.print.ui.PostcardMailContent
 import app.logdate.feature.print.ui.PostcardMailViewModel
 import app.logdate.feature.print.ui.PostcardStart
@@ -146,7 +146,7 @@ class PrintScenesTest {
     ) = runDesktopComposeUiTest(width = width * SCALE, height = height * SCALE) {
         val model =
             PostcardMailViewModel(
-                start = PostcardStart(photos[photo % photos.size].uri, card = card(photo).copy(recipients = listOf(to))),
+                start = PostcardStart(photos[photo % photos.size].uri, card = card(photo), to = to),
                 printer = PretendPrinter(FakeOrderStore()),
                 photos = CardPhotos { _, _ -> photos },
                 savedState = SavedStateHandle(),
@@ -244,33 +244,15 @@ class PrintScenesTest {
     @Composable
     private fun Postcard(model: PostcardMailViewModel) {
         val state by model.state.collectAsState()
+        val pictures by model.photos.collectAsState()
         PostcardMailContent(
             state = state,
+            photos = pictures,
             photo = rememberCardPhoto(state.draft.photoUri),
             sample = rememberPhotoSample(state.draft.photoUri),
-            actions =
-                PostcardActions(
-                    onBack = { model.back() },
-                    onClose = {},
-                    onNext = model::next,
-                    onEdit = model::edit,
-                    onChoosePhoto = model::choosePhoto,
-                    addresses =
-                        AddressActions(
-                            model::togglePerson,
-                            model::addPerson,
-                            {},
-                            model::editForm,
-                            { model.addFromForm() },
-                            model::closeForm,
-                        ),
-                    onAnswerUnit = model::answerUnit,
-                    onChangePayment = model::changePayment,
-                    onChoosePayment = model::choosePayment,
-                    onPay = {},
-                    onSaveFile = {},
-                    onCancelOrder = model::cancelOrder,
-                ),
+            actions = model.flowActions(onClose = {}, onContacts = {}, onPay = {}, onSaveFile = {}),
+            onEdit = model::edit,
+            onChoosePhoto = model::choosePhoto,
         )
     }
 
@@ -322,7 +304,7 @@ class PrintScenesTest {
                     id = Uuid.random(),
                     number = "LD-20${40 - index}",
                     recipient = person,
-                    card = card(listOf(1, 0, 2, 3)[index]).copy(recipients = listOf(person)),
+                    item = PrintedItem.Postcard(card(listOf(1, 0, 2, 3)[index])),
                     quote = Quote(Price(200), Price(16)),
                     payment = PaymentMethod("test", "Test card 1", ""),
                     status = status,

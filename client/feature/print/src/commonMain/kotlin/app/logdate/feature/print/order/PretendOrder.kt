@@ -18,7 +18,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
-/** ZIP codes that don't exist, each trying out something that can happen to a card. */
+/** ZIP codes that don't exist, each trying out something that can happen to an order. */
 internal object PretendZip {
     /** The printer doesn't know the address. */
     const val UNKNOWN = "00000"
@@ -26,20 +26,25 @@ internal object PretendZip {
     /** The printer asks for an apartment or unit. */
     const val NEEDS_UNIT = "00001"
 
-    /** The card comes back a minute after it is ordered. */
+    /** It comes back a minute after it is ordered. */
     const val RETURNED = "00002"
 
-    /** The card arrives a minute after it is ordered. */
+    /** It arrives a minute after it is ordered. */
     const val ARRIVES = "00003"
 }
 
-/** What [PretendPrinter] remembers about an order. Where it has got to follows from the time. */
+/**
+ * What [PretendPrinter] remembers about an order. Where it has got to follows from the time.
+ *
+ * @property card What orders were kept as while postcards were all there was.
+ */
 @Serializable
 internal data class PretendOrder(
     val id: Uuid,
     val requestId: Uuid,
     val recipient: MailingAddress,
-    val card: PostcardDraft,
+    val item: PrintedItem? = null,
+    val card: PostcardDraft? = null,
     val quote: Quote,
     val payment: PaymentMethod,
     val startedAt: Instant,
@@ -47,10 +52,14 @@ internal data class PretendOrder(
     val isCancelled: Boolean = false,
     val isRefunded: Boolean = false,
 ) {
+    init {
+        require(item != null || card != null) { "An order has to say what it is for" }
+    }
+
     /** Printing again starts right away, because there is nothing left to change. */
     private val printsAt: Instant get() = if (isAgain) startedAt else startedAt + CANCEL_WINDOW
 
-    /** Cards sent to a [PretendZip] move after a minute, so nobody waits a week to see what happens. */
+    /** Orders sent to a [PretendZip] move after a minute, so nobody waits a week to see what happens. */
     private val movesAt: Instant get() = startedAt + 1.minutes
 
     fun status(
@@ -88,7 +97,7 @@ internal data class PretendOrder(
             id = id,
             number = "T-${id.toString().take(NUMBER_LENGTH).uppercase()}",
             recipient = recipient,
-            card = card,
+            item = item ?: PrintedItem.Postcard(requireNotNull(card)),
             quote = quote,
             payment = payment,
             status = status,

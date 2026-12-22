@@ -2,7 +2,6 @@ package app.logdate.feature.print.order
 
 import app.logdate.feature.print.address.MailingAddress
 import app.logdate.feature.print.card.PostcardDraft
-import app.logdate.feature.print.product.PrintProducts
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -30,7 +29,7 @@ class PretendPrinterTest {
     @Test
     fun priceAndTaxFollowWhereEachCardGoes() =
         runTest {
-            val quote = printer().quote(PrintProducts.Postcard, listOf(ana, aoife, ana.copy(region = "NY")))
+            val quote = printer().quote(card(), listOf(ana, aoife, ana.copy(region = "NY")))
 
             assertEquals("7.50", quote.items.amount)
             assertEquals("0.16", quote.tax.amount)
@@ -161,6 +160,17 @@ class PretendPrinterTest {
         }
 
     @Test
+    fun cardsOrderedBeforeThereWasAnythingElseAreStillRead() =
+        runTest {
+            printer().accept(request())
+            val saved = assertNotNull(store.saved)
+            store.saved = saved.replace(Regex(""""item":\{"type":"postcard","card":(\{[^}]*\})\}"""), """"card":$1""")
+
+            assertTrue(""""item"""" !in store.saved.orEmpty())
+            assertEquals(card("The lake was warm."), printer().only().item)
+        }
+
+    @Test
     fun storedOrdersStaySmall() =
         runTest {
             val printer = printer()
@@ -171,6 +181,8 @@ class PretendPrinterTest {
             assertTrue(PretendOrderCodec.decode(saved).size in 10..PretendOrderCodec.MAX_ORDERS)
         }
 
+    private fun card(message: String = "") = PrintedItem.Postcard(PostcardDraft("file:///lake.jpg", message = message))
+
     private fun request(
         recipients: List<MailingAddress> = listOf(ana),
         file: String = "%PDF-1.4 test",
@@ -178,9 +190,9 @@ class PretendPrinterTest {
         payment: PaymentMethod = PaymentMethod("test-accepted", "Test card", ""),
     ) = PrintRequest(
         id = Uuid.random(),
-        product = PrintProducts.Postcard,
+        item = card(message),
         file = file.encodeToByteArray(),
-        card = PostcardDraft("file:///lake.jpg", message = message, recipients = recipients),
+        recipients = recipients,
         payment = payment,
     )
 

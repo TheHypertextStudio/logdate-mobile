@@ -48,14 +48,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import app.logdate.feature.print.card.PostcardPainter
-import app.logdate.feature.print.card.THUMB_PX
-import app.logdate.feature.print.card.rememberCardPhoto
-import app.logdate.feature.print.card.rememberPhotoSample
-import app.logdate.feature.print.card.rememberPostcardPainter
 import app.logdate.feature.print.order.PrintOrder
 import app.logdate.feature.print.order.PrintStatus
-import app.logdate.feature.print.theme.PrintTheme
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.adaptive.FoldableTabletopLayout
 import app.logdate.ui.common.PlatformBackHandler
@@ -78,7 +72,6 @@ import logdate.client.feature.print.generated.resources.print_needs_attention
 import logdate.client.feature.print.generated.resources.print_no_orders
 import logdate.client.feature.print.generated.resources.print_no_orders_detail
 import logdate.client.feature.print.generated.resources.print_orders
-import logdate.client.feature.print.generated.resources.print_postcard_to
 import logdate.client.feature.print.generated.resources.print_printing_now
 import logdate.client.feature.print.generated.resources.print_refunded
 import logdate.client.feature.print.generated.resources.print_returned_row
@@ -125,20 +118,19 @@ internal fun OrdersContent(
     actions: OrderActions,
 ) {
     PlatformBackHandler(enabled = true, onBack = actions.onBack)
-    val painter = rememberPostcardPainter(MaterialTheme.typography.bodyLarge)
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)) {
         FoldableTabletopLayout(
             topPane = {
                 WithOrder(state) { order ->
-                    OnOrder(order, painter) { card ->
+                    OnOrder(order) { stage ->
                         Column(
                             Modifier
                                 .fillMaxSize()
                                 .background(MaterialTheme.colorScheme.primaryContainer)
                                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
                         ) {
-                            PrintTopBar(order.title(), actions.onBack)
-                            PostcardStage(card, StageRoom.Beside, Modifier.weight(1f).fillMaxWidth().padding(Spacing.xl))
+                            PrintTopBar(order.item.title(listOf(order.recipient)), actions.onBack)
+                            stage(Modifier.weight(1f).fillMaxWidth().padding(Spacing.xl), StageRoom.Beside)
                         }
                     }
                 }
@@ -150,30 +142,26 @@ internal fun OrdersContent(
                         .background(MaterialTheme.colorScheme.surface)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
                 ) {
-                    OrderList(state, painter, actions.onOpen, MaterialTheme.colorScheme.surfaceContainer, Modifier.weight(1f))
+                    OrderList(state, actions.onOpen, MaterialTheme.colorScheme.surfaceContainer, Modifier.weight(1f))
                     WithOrder(state, Modifier.weight(1f)) { order ->
-                        OnOrder(
-                            order,
-                            painter,
-                        ) { PanelColumn({ OrderPanel(state, order, actions) }, { OrderButtons(state, order, actions) }) }
+                        OnOrder(order) { PanelColumn({ OrderPanel(state, order, actions) }, { OrderButtons(state, order, actions) }) }
                     }
                 }
             },
             standardContent = {
                 FoldableBookLayout(
-                    startPane = { ListPane(state, painter, actions, Modifier.fillMaxSize()) },
-                    endPane = { DetailPane(state, painter, actions, RectangleShape, Modifier.fillMaxSize()) },
+                    startPane = { ListPane(state, actions, Modifier.fillMaxSize()) },
+                    endPane = { DetailPane(state, actions, RectangleShape, Modifier.fillMaxSize()) },
                     standardContent = {
                         BoxWithConstraints(Modifier.fillMaxSize()) {
                             val listWidth = minOf(maxWidth * LIST_SHARE, ListMaxWidth)
                             @StaticBranch(StaticBranchReason.LayoutStructure)
                             if (maxWidth >= WideWidth) {
                                 Row {
-                                    ListPane(state, painter, actions, Modifier.width(listWidth).fillMaxHeight())
+                                    ListPane(state, actions, Modifier.width(listWidth).fillMaxHeight())
                                     DetailPane(
                                         state,
-                                        painter,
-                                        actions,
+                                                    actions,
                                         RoundedCornerShape(PanelCorner),
                                         Modifier
                                             .weight(1f)
@@ -184,7 +172,7 @@ internal fun OrdersContent(
                                     )
                                 }
                             } else {
-                                PhoneOrders(state, painter, actions)
+                                PhoneOrders(state, actions)
                             }
                         }
                     },
@@ -198,7 +186,6 @@ internal fun OrdersContent(
 @Composable
 private fun PhoneOrders(
     state: OrdersState,
-    painter: PostcardPainter,
     actions: OrderActions,
 ) {
     ContentSwap(state.open, Modifier.fillMaxSize(), contentKey = { it?.id }) { order ->
@@ -213,13 +200,13 @@ private fun PhoneOrders(
                     Modifier.weight(1f).fillMaxWidth(),
                     shape = RoundedCornerShape(topStart = PanelCorner, topEnd = PanelCorner),
                     color = MaterialTheme.colorScheme.surface,
-                ) { OrderList(state, painter, actions.onOpen, MaterialTheme.colorScheme.surfaceContainer, isOpenMarked = false) }
+                ) { OrderList(state, actions.onOpen, MaterialTheme.colorScheme.surfaceContainer, isOpenMarked = false) }
             }
         } else {
-            OnOrder(order, painter) { card ->
+            OnOrder(order) { stage ->
                 PrintLayout(
-                    topBar = { PrintTopBar(order.title(), actions.onBack, it) },
-                    stage = { modifier, room -> PostcardStage(card, room, modifier) },
+                    topBar = { PrintTopBar(order.item.title(listOf(order.recipient)), actions.onBack, it) },
+                    stage = stage,
                     panel = { OrderPanel(state, order, actions) },
                     actions = { OrderButtons(state, order, actions) },
                 )
@@ -231,13 +218,12 @@ private fun PhoneOrders(
 @Composable
 private fun ListPane(
     state: OrdersState,
-    painter: PostcardPainter,
     actions: OrderActions,
     modifier: Modifier,
 ) {
     Column(modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Start))) {
         PrintTopBar(stringResource(Res.string.print_orders), actions.onBack)
-        OrderList(state, painter, actions.onOpen, MaterialTheme.colorScheme.surface, Modifier.weight(1f))
+        OrderList(state, actions.onOpen, MaterialTheme.colorScheme.surface, Modifier.weight(1f))
     }
 }
 
@@ -245,13 +231,12 @@ private fun ListPane(
 @Composable
 private fun DetailPane(
     state: OrdersState,
-    painter: PostcardPainter,
     actions: OrderActions,
     shape: Shape,
     modifier: Modifier,
 ) {
     WithOrder(state, modifier) { order ->
-        OnOrder(order, painter) { card ->
+        OnOrder(order) { stage ->
             Surface(Modifier.fillMaxSize(), shape = shape, color = MaterialTheme.colorScheme.surface) {
                 BoxWithConstraints {
                     val panel = @Composable { PanelColumn({ OrderPanel(state, order, actions) }, { OrderButtons(state, order, actions) }) }
@@ -261,22 +246,20 @@ private fun DetailPane(
                     when {
                         maxWidth >= SideBySideWidth -> {
                             Row {
-                                PostcardStage(card, StageRoom.Stacked, ground.weight(1f).fillMaxHeight().padding(Spacing.xl))
+                                stage(ground.weight(1f).fillMaxHeight().padding(Spacing.xl), StageRoom.Stacked)
                                 Box(Modifier.width(InfoWidth)) { panel() }
                             }
                         }
 
                         maxHeight >= ShortHeight -> {
                             Column {
-                                PostcardStage(
-                                    card,
-                                    StageRoom.One,
+                                stage(
                                     ground
                                         .fillMaxWidth()
-                                        .height(
-                                            pictureHeight,
-                                        ).padding(horizontal = Spacing.xl)
+                                        .height(pictureHeight)
+                                        .padding(horizontal = Spacing.xl)
                                         .padding(top = Spacing.xl, bottom = Spacing.sm),
+                                    StageRoom.One,
                                 )
                                 Box(Modifier.weight(1f)) { panel() }
                             }
@@ -304,23 +287,9 @@ private fun WithOrder(
     }
 }
 
-/** The colors of an order's card, and the card itself. */
-@Composable
-private fun OnOrder(
-    order: PrintOrder,
-    painter: PostcardPainter,
-    content: @Composable (CardOnStage) -> Unit,
-) {
-    val photo = rememberCardPhoto(order.card.photoUri)
-    PrintTheme(rememberPhotoSample(order.card.photoUri)) {
-        content(CardOnStage(order.card, photo, painter, listOf(order.recipient.name) + order.recipient.lines()))
-    }
-}
-
 @Composable
 private fun OrderList(
     state: OrdersState,
-    painter: PostcardPainter,
     onOpen: (PrintOrder) -> Unit,
     rowColor: Color,
     modifier: Modifier = Modifier,
@@ -348,7 +317,6 @@ private fun OrderList(
                     itemsIndexed(orders, key = { _, order -> order.id.toString() }) { index, order ->
                         OrderRow(
                             order,
-                            painter,
                             isOpen = isOpenMarked && order.id == state.openOrNewest?.id,
                             shape = joinedRowShape(index, orders.size, isOpenMarked && order.id == state.openOrNewest?.id),
                             color = rowColor,
@@ -365,7 +333,6 @@ private fun OrderList(
 @Composable
 private fun OrderRow(
     order: PrintOrder,
-    painter: PostcardPainter,
     isOpen: Boolean,
     shape: Shape,
     color: Color,
@@ -388,13 +355,12 @@ private fun OrderRow(
             horizontalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val photo = rememberCardPhoto(order.card.photoUri, THUMB_PX)
             // The row already says who the card is for.
             Box(Modifier.size(ThumbWidth, ThumbHeight).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-                CardFront(order.card, photo, painter, Modifier.floating())
+                OrderThumb(order.item)
             }
             Column(Modifier.weight(1f)) {
-                Text(order.title(), style = MaterialTheme.typography.titleMedium)
+                Text(order.item.title(listOf(order.recipient)), style = MaterialTheme.typography.titleMedium)
                 Text(order.summary(), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
             Presence(visible = order.status == PrintStatus.Returned, axis = PresenceAxis.Fade) {
@@ -413,9 +379,6 @@ private fun OrderRow(
         }
     }
 }
-
-@Composable
-private fun PrintOrder.title(): String = stringResource(Res.string.print_postcard_to, recipient.shortName)
 
 @Composable
 private fun PrintOrder.summary(): String =

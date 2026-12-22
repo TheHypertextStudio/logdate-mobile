@@ -49,10 +49,10 @@ class PostcardMailViewModelTest {
 
         model.next()
         model.next()
-        assertEquals(PostcardStep.Address, model.step)
+        assertEquals(PrintStep.Address, model.step)
         assertTrue(model.back())
         assertTrue(model.back())
-        assertEquals(PostcardStep.Front, model.step)
+        assertEquals(PrintStep.Front, model.step)
         assertFalse(model.back(), "Nothing comes before the front, so the screen closes")
     }
 
@@ -64,7 +64,7 @@ class PostcardMailViewModelTest {
 
         model.next()
 
-        assertEquals(PostcardStep.Address, model.step)
+        assertEquals(PrintStep.Address, model.step)
         assertTrue(model.state.value.showsFormProblems)
     }
 
@@ -78,8 +78,8 @@ class PostcardMailViewModelTest {
 
         model.next()
 
-        assertEquals(PostcardStep.Review, model.step)
-        assertEquals(listOf(ana, aoife), model.state.value.draft.recipients)
+        assertEquals(PrintStep.Review, model.step)
+        assertEquals(listOf(ana, aoife), model.state.value.recipients)
         assertEquals("5.50", model.state.value.quote.total.amount)
     }
 
@@ -92,7 +92,7 @@ class PostcardMailViewModelTest {
 
         model.next()
 
-        assertEquals(PostcardStep.Review, model.step)
+        assertEquals(PrintStep.Review, model.step)
     }
 
     @Test
@@ -102,11 +102,11 @@ class PostcardMailViewModelTest {
         model.addFromForm()
 
         model.togglePerson(ana)
-        assertEquals(emptyList(), model.state.value.draft.recipients)
+        assertEquals(emptyList(), model.state.value.recipients)
         assertEquals(listOf(ana), model.state.value.people)
 
         model.togglePerson(ana)
-        assertEquals(listOf(ana), model.state.value.draft.recipients)
+        assertEquals(listOf(ana), model.state.value.recipients)
     }
 
     @Test
@@ -120,7 +120,7 @@ class PostcardMailViewModelTest {
             advanceTimeBy(1.seconds)
 
             assertEquals(listOf(ana), next.state.value.people)
-            assertEquals(emptyList(), next.state.value.draft.recipients)
+            assertEquals(emptyList(), next.state.value.recipients)
         }
 
     @Test
@@ -130,9 +130,9 @@ class PostcardMailViewModelTest {
         model.useContact(ana.copy(region = "Oregon", countryCode = ""))
 
         assertEquals(ana, model.state.value.form)
-        assertEquals(PostcardStep.Address, model.step)
+        assertEquals(PrintStep.Address, model.step)
         model.useContact(null)
-        assertEquals(PostcardNotice.NoContact, model.state.value.notice)
+        assertEquals(PrintNotice.NoContact, model.state.value.notice)
     }
 
     @Test
@@ -143,7 +143,7 @@ class PostcardMailViewModelTest {
             advanceTimeBy(1.seconds)
 
             model.choosePhoto(
-                model.state.value.photos
+                model.photos.value
                     .last(),
             )
 
@@ -177,7 +177,7 @@ class PostcardMailViewModelTest {
             model.pay { file }
             advanceTimeBy(5.seconds)
 
-            assertEquals(PostcardStep.Placed, model.step)
+            assertEquals(PrintStep.Placed, model.step)
             assertEquals(
                 PrintStatus.Open,
                 model.state.value.orders
@@ -204,10 +204,10 @@ class PostcardMailViewModelTest {
             model.pay { file }
             advanceTimeBy(5.seconds)
 
-            assertEquals(PostcardStep.Address, model.step)
+            assertEquals(PrintStep.Address, model.step)
             assertEquals(nowhere, model.state.value.form)
-            assertEquals(PostcardNotice.UnknownAddress("Ana"), model.state.value.notice)
-            assertEquals(emptyList(), model.state.value.draft.recipients)
+            assertEquals(PrintNotice.UnknownAddress("Ana"), model.state.value.notice)
+            assertEquals(emptyList(), model.state.value.recipients)
         }
 
     @Test
@@ -218,19 +218,19 @@ class PostcardMailViewModelTest {
 
             model.pay { file }
             advanceTimeBy(5.seconds)
-            assertEquals(PostcardNotice.NeedsUnit(flats), model.state.value.notice)
+            assertEquals(PrintNotice.NeedsUnit(flats), model.state.value.notice)
             assertFalse(model.state.value.canPay)
 
             model.answerUnit("4B")
             assertEquals(
                 "4B",
-                model.state.value.draft.recipients
+                model.state.value.recipients
                     .single()
                     .line2,
             )
             model.pay { file }
             advanceTimeBy(5.seconds)
-            assertEquals(PostcardStep.Placed, model.step)
+            assertEquals(PrintStep.Placed, model.step)
         }
 
     @Test
@@ -244,7 +244,7 @@ class PostcardMailViewModelTest {
             model.pay { file }
             advanceTimeBy(5.seconds)
 
-            assertEquals(PostcardStep.Placed, model.step)
+            assertEquals(PrintStep.Placed, model.step)
         }
 
     @Test
@@ -256,14 +256,14 @@ class PostcardMailViewModelTest {
 
             model.pay { file }
             advanceTimeBy(5.seconds)
-            assertEquals(PostcardNotice.Declined(declines), model.state.value.notice)
+            assertEquals(PrintNotice.Declined(declines), model.state.value.notice)
             assertTrue(model.state.value.isChoosingPayment)
             assertFalse(model.state.value.canPay)
 
             model.choosePayment(works)
             model.pay { file }
             advanceTimeBy(5.seconds)
-            assertEquals(PostcardStep.Placed, model.step)
+            assertEquals(PrintStep.Placed, model.step)
         }
 
     @Test
@@ -274,7 +274,7 @@ class PostcardMailViewModelTest {
 
             model.pay { file }
             advanceTimeBy(5.seconds)
-            assertEquals(PostcardNotice.NotSent, model.state.value.notice)
+            assertEquals(PrintNotice.NotSent, model.state.value.notice)
             model.pay { file }
             advanceTimeBy(5.seconds)
 
@@ -298,7 +298,7 @@ class PostcardMailViewModelTest {
             advanceTimeBy(5.seconds)
 
             assertEquals(emptyList(), printer.requests)
-            assertEquals(PostcardNotice.NotSent, model.state.value.notice)
+            assertEquals(PrintNotice.NotSent, model.state.value.notice)
         }
 
     @Test
@@ -308,11 +308,11 @@ class PostcardMailViewModelTest {
 
             model.save({ file }) { false }
             advanceTimeBy(1.seconds)
-            assertEquals(PostcardNotice.NotSaved, model.state.value.notice)
+            assertEquals(PrintNotice.NotSaved, model.state.value.notice)
 
             model.save({ file }) { it.contentEquals(file) }
             advanceTimeBy(1.seconds)
-            assertEquals(PostcardNotice.Saved, model.state.value.notice)
+            assertEquals(PrintNotice.Saved, model.state.value.notice)
         }
 
     @Test
@@ -339,12 +339,13 @@ class PostcardMailViewModelTest {
 
     @Test
     fun sendingAgainStartsFromTheCardThatWasSent() {
-        val sent = PostcardDraft("file:///lake.jpg", message = "Come visit", recipients = listOf(ana))
-        val start = PostcardStart(sent.photoUri, card = sent)
+        val sent = PostcardDraft("file:///lake.jpg", message = "Come visit")
+        val start = PostcardStart(sent.photoUri, card = sent, to = ana)
 
         val model = PostcardMailViewModel(start, pretendPrinter(), photos, savedState, homeCountry = "US")
 
         assertEquals(sent, model.state.value.draft)
+        assertEquals(listOf(ana), model.state.value.recipients)
     }
 
     private val file = "%PDF-1.4 test".encodeToByteArray()

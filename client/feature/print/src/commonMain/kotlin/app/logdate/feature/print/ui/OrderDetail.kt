@@ -51,8 +51,6 @@ import logdate.client.feature.print.generated.resources.print_order_again
 import logdate.client.feature.print.generated.resources.print_order_changed
 import logdate.client.feature.print.generated.resources.print_order_number
 import logdate.client.feature.print.generated.resources.print_paid_with
-import logdate.client.feature.print.generated.resources.print_postage_label
-import logdate.client.feature.print.generated.resources.print_postcards
 import logdate.client.feature.print.generated.resources.print_price
 import logdate.client.feature.print.generated.resources.print_printed_by
 import logdate.client.feature.print.generated.resources.print_printing_now
@@ -65,7 +63,6 @@ import logdate.client.feature.print.generated.resources.print_refunded_detail
 import logdate.client.feature.print.generated.resources.print_report_problem
 import logdate.client.feature.print.generated.resources.print_reprint
 import logdate.client.feature.print.generated.resources.print_reprint_detail
-import logdate.client.feature.print.generated.resources.print_returned
 import logdate.client.feature.print.generated.resources.print_returned_detail
 import logdate.client.feature.print.generated.resources.print_save_address
 import logdate.client.feature.print.generated.resources.print_tax
@@ -78,7 +75,6 @@ import logdate.client.feature.print.generated.resources.print_wrong_print
 import logdate.client.ui.generated.resources.common_back
 import logdate.client.ui.generated.resources.common_close
 import logdate.client.ui.generated.resources.common_done
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import logdate.client.ui.generated.resources.Res as UiRes
 
@@ -189,7 +185,7 @@ private fun PrintOrder.headline(): Pair<String, String?> =
         }
 
         PrintStatus.Returned -> {
-            stringResource(Res.string.print_returned, recipient.shortName) to stringResource(Res.string.print_returned_detail)
+            stringResource(item.returnedTitle, recipient.shortName) to stringResource(Res.string.print_returned_detail)
         }
 
         PrintStatus.Cancelled -> {
@@ -295,8 +291,8 @@ private fun Receipt(
 ) {
     Headline(stringResource(Res.string.print_receipt), detail = null)
     DetailRow(stringResource(Res.string.print_order_number), order.number)
-    DetailRow(pluralStringResource(Res.plurals.print_postcards, 1, 1), stringResource(Res.string.print_price, order.quote.items.amount))
-    DetailRow(stringResource(Res.string.print_postage_label), stringResource(Res.string.print_included))
+    DetailRow(order.item.contents(1), stringResource(Res.string.print_price, order.quote.items.amount))
+    DetailRow(stringResource(order.item.shippingLabel), stringResource(Res.string.print_included))
     DetailRow(stringResource(Res.string.print_tax), stringResource(Res.string.print_price, order.quote.tax.amount))
     TotalRow(order.quote.total)
     DetailRow(stringResource(Res.string.print_paid_with), order.payment.name)
