@@ -53,6 +53,7 @@ kotlin {
             implementation(libs.koin.android)
             // Live Update builder methods (setRequestPromotedOngoing) need core 1.17 or later.
             implementation(libs.androidx.core.ktx)
+            implementation(libs.androidx.exifinterface)
             implementation(projects.client.networking)
             implementation(projects.client.notifications)
             implementation(libs.androidx.work.runtime)
@@ -75,6 +76,8 @@ kotlin {
             implementation(libs.commons.compress)
         }
         findByName("androidHostTest")?.dependencies {
+            implementation(libs.androidx.test.core)
+            implementation(libs.robolectric)
             implementation(libs.mockk)
             implementation(libs.kotlin.test)
             implementation(libs.kotlin.test.junit)

@@ -3,6 +3,7 @@ package app.logdate.feature.postcards.fakes
 import app.logdate.client.repository.media.ExifMetadata
 import app.logdate.client.repository.media.IndexedMedia
 import app.logdate.client.repository.media.IndexedMediaRepository
+import app.logdate.client.repository.media.MediaPixelSize
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -62,4 +63,6 @@ class FakeIndexedMediaRepository(
     override fun getMediaCount(): Flow<Int> = media.map { it.size }
 
     override suspend fun getExifMetadata(uid: Uuid): ExifMetadata? = null
+
+    override suspend fun saveSizes(sizes: Map<Uuid, MediaPixelSize>) = Unit
 }

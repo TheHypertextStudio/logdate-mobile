@@ -2,6 +2,8 @@ package app.logdate.feature.library.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.logdate.client.datastore.LogdatePreferencesDataSource
+import app.logdate.client.media.MediaSizeReader
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.client.repository.media.IndexedMediaRepository
 import io.github.aakira.napier.Napier
@@ -10,15 +12,22 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.yearMonth
+import kotlinx.io.IOException
 import kotlin.coroutines.CoroutineContext
 
 /**
@@ -31,9 +40,41 @@ import kotlin.coroutines.CoroutineContext
 class LibraryViewModel(
     private val notesRepository: JournalNotesRepository,
     private val indexedMediaRepository: IndexedMediaRepository,
+    private val preferences: LogdatePreferencesDataSource,
+    sizeReader: MediaSizeReader,
     private val workContext: CoroutineContext = Dispatchers.Default,
 ) : ViewModel() {
+    private val shapes = LibraryShapes(sizeReader, indexedMediaRepository)
     private val retryRequests = MutableStateFlow(0)
+    private val chosenPhotoSize = MutableStateFlow<LibraryPhotoSize?>(null)
+
+    /** How big to draw photos: the last choice made on this device. Null until it has been read. */
+    val photoSize: StateFlow<LibraryPhotoSize?> = chosenPhotoSize.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            val saved =
+                preferences
+                    .observeLibraryPhotoSize()
+                    .catch { e ->
+                        Napier.w("Couldn't read the Library's photo size", e)
+                        emit(null)
+                    }.first()
+            chosenPhotoSize.compareAndSet(null, LibraryPhotoSize.named(saved))
+        }
+    }
+
+    /** Draws photos at [size] from now on, also the next time the Library opens. */
+    fun setPhotoSize(size: LibraryPhotoSize) {
+        chosenPhotoSize.value = size
+        viewModelScope.launch {
+            try {
+                preferences.setLibraryPhotoSize(size.name)
+            } catch (e: IOException) {
+                Napier.w("Couldn't save the Library's photo size", e)
+            }
+        }
+    }
 
     fun retry() {
         retryRequests.value += 1
@@ -45,8 +86,12 @@ class LibraryViewModel(
                 combine(
                     indexedMediaRepository.observeAllMedia(),
                     notesRepository.mediaNotesObserved.distinctUntilChanged(),
-                ) { indexedMedia, notes ->
-                    toUiState(buildLibraryMediaSources(indexedMedia, notes))
+                    ::buildLibraryMediaSources,
+                ).flatMapLatest { sources ->
+                    shapes.observe(sources).map { known -> toUiState(sources, known) }
+                }.onStart {
+                    // Photos appear at the size last chosen, never at another one first.
+                    chosenPhotoSize.filterNotNull().first()
                 }.flowOn(workContext)
                     .onStart { emit(LibraryUiState.Loading) }
                     .catch { e ->
@@ -59,36 +104,34 @@ class LibraryViewModel(
                 initialValue = LibraryUiState.Loading,
             )
 
-    private fun toUiState(mediaSources: List<LibraryMediaSource>): LibraryUiState =
+    private fun toUiState(
+        mediaSources: List<LibraryMediaSource>,
+        known: LibraryShapeLookup,
+    ): LibraryUiState =
         if (mediaSources.isEmpty()) {
             LibraryUiState.Empty
         } else {
             LibraryUiState.Content(
-                groups = groupByMonth(mediaSources),
+                groups = groupByMonth(mediaSources, known),
                 totalCount = mediaSources.size,
             )
         }
 
     /** Groups media that [buildLibraryMediaSources] already returns newest first. */
-    private fun groupByMonth(mediaItems: List<LibraryMediaSource>): List<LibraryGridGroup> {
+    private fun groupByMonth(
+        mediaItems: List<LibraryMediaSource>,
+        known: LibraryShapeLookup,
+    ): List<LibraryGridGroup> {
         val timeZone = TimeZone.currentSystemDefault()
-        val grouped =
-            mediaItems.groupBy { media ->
-                val localDate = media.timestamp.toLocalDateTime(timeZone)
-                "${localDate.year}-${localDate.month}"
-            }
-        return grouped.map { (_, items) ->
-            val firstItem = items.first()
-            val localDate = firstItem.timestamp.toLocalDateTime(timeZone)
-            val label = "${localDate.month.name.lowercase().replaceFirstChar { it.uppercase() }} ${localDate.year}"
-            LibraryGridGroup(
-                label = label,
-                items = items.map { it.toGridItem() },
-            )
-        }
+        return mediaItems
+            .groupBy { media ->
+                media.timestamp
+                    .toLocalDateTime(timeZone)
+                    .date.yearMonth
+            }.map { (month, items) -> LibraryGridGroup(month, items.map { it.toGridItem(known.shapeOf(it)) }) }
     }
 
-    private fun LibraryMediaSource.toGridItem(): LibraryMediaItem =
+    private fun LibraryMediaSource.toGridItem(shape: Float?): LibraryMediaItem =
         LibraryMediaItem(
             uid = id,
             uri = uri,
@@ -97,5 +140,6 @@ class LibraryViewModel(
             durationMs = durationMs,
             timestamp = timestamp,
             noteIds = matchingNotes.map { it.uid },
+            shape = shape,
         )
 }

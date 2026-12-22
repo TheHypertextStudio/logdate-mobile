@@ -9,6 +9,7 @@ import app.logdate.client.media.storage.MediaClaimFence
 import app.logdate.client.repository.media.ExifMetadata
 import app.logdate.client.repository.media.IndexedMedia
 import app.logdate.client.repository.media.IndexedMediaRepository
+import app.logdate.client.repository.media.MediaPixelSize
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -233,6 +234,11 @@ class OfflineIndexedMediaRepository(
             Napier.e("Failed to load EXIF metadata", e)
             null
         }
+
+    override suspend fun saveSizes(sizes: Map<Uuid, MediaPixelSize>) {
+        if (sizes.isEmpty()) return
+        indexedMediaDao.setSizes(sizes.mapValues { (_, size) -> MediaDimensions(size.widthPx, size.heightPx) })
+    }
 
     // Helper methods to map database entities to domain models
 

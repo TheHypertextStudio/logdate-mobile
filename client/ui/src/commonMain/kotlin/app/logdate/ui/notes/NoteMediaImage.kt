@@ -46,6 +46,9 @@ import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
+import coil3.size.Scale
 import io.github.aakira.napier.Napier
 import logdate.client.ui.generated.resources.Res
 import logdate.client.ui.generated.resources.note_block_loading
@@ -77,6 +80,9 @@ object NoteMediaTags {
  *   accessible description instead.
  * @param showVideoBadge Draw the play mark over a video's frame. Callers that draw their own
  *   video badge turn it off.
+ * @param shorterSidePx How many pixels the shorter side of a small tile is drawn with. The media is
+ *   then read at the nearest of a few fixed sizes, so a tile that changes size a little, as in a
+ *   grid that reflows, reuses the picture it has. Leave it out to read the exact size on screen.
  */
 @Composable
 fun NoteMediaImage(
@@ -87,6 +93,7 @@ fun NoteMediaImage(
     contentScale: ContentScale = ContentScale.Crop,
     compact: Boolean = false,
     showVideoBadge: Boolean = kind == NoteMediaKind.Video,
+    shorterSidePx: Int? = null,
     onLoaded: (Painter) -> Unit = {},
 ) {
     // Where this platform can't decode a frame from a clip, a video is shown as a video (its
@@ -130,7 +137,7 @@ fun NoteMediaImage(
             axis = PresenceAxis.None,
         ) {
             AsyncImage(
-                model = mediaRef,
+                model = rememberMediaRequest(mediaRef, shorterSidePx),
                 contentDescription = contentDescription,
                 contentScale = contentScale,
                 modifier = Modifier.fillMaxSize(),
@@ -160,6 +167,30 @@ fun NoteMediaImage(
         }
     }
 }
+
+/** What to load for [mediaRef]: the reference itself, or a request for one of the fixed tile sizes. */
+@Composable
+private fun rememberMediaRequest(
+    mediaRef: String,
+    shorterSidePx: Int?,
+): Any {
+    val context = LocalPlatformContext.current
+    val size = shorterSidePx?.let(::tileReadSize) ?: return mediaRef
+    return remember(context, mediaRef, size) {
+        ImageRequest
+            .Builder(context)
+            .data(mediaRef)
+            .size(size, size)
+            .scale(Scale.FILL)
+            .build()
+    }
+}
+
+/** The smallest fixed size that covers [shorterSidePx], or null when the tile is larger than all of them. */
+internal fun tileReadSize(shorterSidePx: Int): Int? = TILE_READ_SIZES.firstOrNull { it >= shorterSidePx }
+
+/** Up to the largest size whose decoded picture is kept between launches. */
+private val TILE_READ_SIZES = listOf(160, 240, 360, 480, 640)
 
 /**
  * A photo or video frame at its own proportions across the available width, bounded by

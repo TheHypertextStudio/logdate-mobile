@@ -27,6 +27,8 @@ internal actual fun platformFormatMonthDay(
     includeYear: Boolean,
 ): String = intlMonthDay(date.year, date.month.number - 1, date.day, includeYear)
 
+internal actual fun platformFormatMonthYear(date: LocalDate): String = intlMonthYear(date.year, date.month.number - 1)
+
 private fun intlUsesTwelveHour(): Boolean = js("new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 === true")
 
 // The parameters are read by name inside the JavaScript, which detekt cannot see.
@@ -54,4 +56,15 @@ private fun intlMonthDay(
         "new Intl.DateTimeFormat(undefined, " +
             "{ year: includeYear ? 'numeric' : undefined, month: 'long', day: 'numeric', timeZone: 'UTC' })" +
             ".format(new Date(Date.UTC(year, monthIndex, day)))",
+    )
+
+// The parameters are read by name inside the JavaScript, which detekt cannot see.
+@Suppress("UnusedParameter")
+private fun intlMonthYear(
+    year: Int,
+    monthIndex: Int,
+): String =
+    js(
+        "new Intl.DateTimeFormat(undefined, { year: 'numeric', month: 'long', timeZone: 'UTC' })" +
+            ".format(new Date(Date.UTC(year, monthIndex, 1)))",
     )

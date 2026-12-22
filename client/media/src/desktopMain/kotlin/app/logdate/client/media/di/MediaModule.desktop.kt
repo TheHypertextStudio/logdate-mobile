@@ -1,8 +1,10 @@
 package app.logdate.client.media.di
 
 import app.logdate.client.media.DesktopMediaManager
+import app.logdate.client.media.DesktopMediaSizeReader
 import app.logdate.client.media.MediaCleaner
 import app.logdate.client.media.MediaManager
+import app.logdate.client.media.MediaSizeReader
 import app.logdate.client.media.NoOpMediaCleaner
 import app.logdate.client.media.audio.transcription.DesktopTranscriptionManager
 import app.logdate.client.media.audio.transcription.TranscriptionManager
@@ -34,6 +36,7 @@ actual val mediaModule: Module =
         single { desktopMediaFileResolver() }
         single<StoredMediaReferences> { get<MediaFileResolver>() }
         single<MediaManager> { DesktopMediaManager(get()) }
+        single<MediaSizeReader> { DesktopMediaSizeReader(get()) }
         single<MediaCleaner> { NoOpMediaCleaner }
 
         // Transcription manager for desktop
