@@ -1,6 +1,7 @@
 package app.logdate.client.database.entities.sync
 
 import androidx.room.Entity
+import androidx.room.Index
 
 /**
  * Where one record stands on its way between this device and its peer, so a delivery decision
@@ -16,6 +17,7 @@ import androidx.room.Entity
 @Entity(
     tableName = "peer_delivery",
     primaryKeys = ["peerScope", "direction", "entityType", "entityId"],
+    indices = [Index(value = ["peerScope", "direction", "nextAttemptAt"])],
 )
 data class PeerDeliveryEntity(
     val peerScope: String,

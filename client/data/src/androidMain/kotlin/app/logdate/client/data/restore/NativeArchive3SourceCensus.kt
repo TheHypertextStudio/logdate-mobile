@@ -64,9 +64,9 @@ internal object NativeArchive3SourceCensus {
             }
         }
 
-    // Source columns were reviewed against the exported Room 65 schema before claiming complete scope.
+    // Source columns were reviewed against the exported Room 66 schema before claiming complete scope.
     // NativeArchive3SourceCensusTest fails when a newer schema is exported, so each schema change is reviewed here.
-    internal const val REVIEWED_ROOM_IDENTITY = "fa286968fb1b1d6dcbc79663b55e1fe4"
+    internal const val REVIEWED_ROOM_IDENTITY = "1a4a944510b9a3a004508e224b8d0006"
     private const val SYNC_RECORDS_IMPORT_MARKER = "sync_records_imported_from_preferences_v1"
     private val ignorablePreference =
         Regex(
