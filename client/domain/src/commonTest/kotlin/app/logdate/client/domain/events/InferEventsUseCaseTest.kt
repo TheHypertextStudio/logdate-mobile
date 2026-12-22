@@ -16,6 +16,7 @@ import app.logdate.client.repository.location.LocationCapturePipeline
 import app.logdate.client.repository.media.ExifMetadata
 import app.logdate.client.repository.media.IndexedMedia
 import app.logdate.client.repository.media.IndexedMediaRepository
+import app.logdate.client.repository.media.MediaPixelSize
 import app.logdate.shared.model.AltitudeUnit
 import app.logdate.shared.model.Event
 import app.logdate.shared.model.Location
@@ -390,6 +391,8 @@ class InferEventsUseCaseTest {
         override fun getMediaCount(): Flow<Int> = flowOf(media.size)
 
         override suspend fun getExifMetadata(uid: Uuid): ExifMetadata? = null
+
+        override suspend fun saveSizes(sizes: Map<Uuid, MediaPixelSize>) = Unit
     }
 
     private class NotesInRange(

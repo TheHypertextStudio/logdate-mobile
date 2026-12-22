@@ -12,6 +12,9 @@ internal object DatePatterns {
     private const val TWELVE_HOUR_FIELDS = "hK"
     private const val TWENTY_FOUR_HOUR_FIELDS = "Hk"
     private const val YEAR_FIELDS = "yuY"
+    private const val DAY_FIELD = 'd'
+    private const val MONTH_FIELD = 'M'
+    private const val STANDALONE_MONTH_FIELD = 'L'
 
     /** Whether [pattern] shows hours on a 24-hour clock. */
     fun usesTwentyFourHour(pattern: String): Boolean = tokenize(pattern).any { it is Token.Field && it.letter in TWENTY_FOUR_HOUR_FIELDS }
@@ -53,6 +56,24 @@ internal object DatePatterns {
             }
         }
         return tokens.joinToString(separator = "") { it.text }
+    }
+
+    /**
+     * Returns [pattern] without its day and the separators that belong to it, so "MMMM d, y"
+     * becomes "LLLL y" and "y年M月d日" becomes "y年L月". The month stands alone, because some
+     * languages name it differently beside a day.
+     */
+    fun monthAndYear(pattern: String): String {
+        val tokens = tokenize(pattern).toMutableList()
+        val day = tokens.indexOfFirst { it is Token.Field && it.letter == DAY_FIELD }
+        if (day >= 0) {
+            tokens.removeAt(day)
+            while (day < tokens.size && tokens[day] is Token.Literal) tokens.removeAt(day)
+        }
+        return tokens
+            .joinToString(separator = "") { token ->
+                if (token is Token.Field && token.letter == MONTH_FIELD) token.copy(letter = STANDALONE_MONTH_FIELD).text else token.text
+            }.trim()
     }
 
     private fun toTwentyFourHour(tokens: List<Token>): String {

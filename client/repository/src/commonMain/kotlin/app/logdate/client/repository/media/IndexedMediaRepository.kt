@@ -137,7 +137,22 @@ interface IndexedMediaRepository {
      * @return The EXIF metadata, or null if not yet extracted
      */
     suspend fun getExifMetadata(uid: Uuid): ExifMetadata?
+
+    /**
+     * Records how large media is, so a layout can keep its shape without opening the file again.
+     *
+     * All of [sizes] are saved at once, so whoever observes the index hears about them once.
+     *
+     * @param sizes The size of each item, by its unique identifier. An unknown identifier is ignored.
+     */
+    suspend fun saveSizes(sizes: Map<Uuid, MediaPixelSize>)
 }
+
+/** How large a photo or video is as it is shown, after any rotation recorded in the file. */
+data class MediaPixelSize(
+    val widthPx: Int,
+    val heightPx: Int,
+)
 
 /**
  * Camera metadata extracted from a media file's EXIF data.

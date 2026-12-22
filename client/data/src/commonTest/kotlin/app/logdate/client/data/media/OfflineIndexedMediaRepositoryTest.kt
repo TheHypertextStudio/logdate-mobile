@@ -8,12 +8,15 @@ import app.logdate.client.database.entities.media.IndexedImageEntity
 import app.logdate.client.database.entities.media.IndexedVideoEntity
 import app.logdate.client.database.entities.media.MediaDimensions
 import app.logdate.client.database.entities.media.MediaExifMetadataEntity
+import app.logdate.client.repository.media.IndexedMedia
+import app.logdate.client.repository.media.MediaPixelSize
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -62,6 +65,22 @@ class OfflineIndexedMediaRepositoryTest {
 
             val media = flow.first { it.size == 2 }
             assertEquals(listOf("image-1", "video-1"), media.map { it.uri.substringAfterLast('/') })
+        }
+
+    @Test
+    fun `saved sizes are read back with the media`() =
+        runTest {
+            val dao = FakeIndexedMediaDao()
+            val repository = OfflineIndexedMediaRepository(dao, FakeMediaExifDao())
+            val photo = repository.indexImage("content://media/photo", PERIOD_START)
+            val video = repository.indexVideo("content://media/video", PERIOD_START, 5.seconds)
+
+            repository.saveSizes(mapOf(photo.uid to MediaPixelSize(3000, 4000), video.uid to MediaPixelSize(1920, 1080)))
+
+            val savedPhoto = assertIs<IndexedMedia.Image>(repository.getByUid(photo.uid))
+            assertEquals(3000 to 4000, savedPhoto.widthPx to savedPhoto.heightPx)
+            val savedVideo = assertIs<IndexedMedia.Video>(repository.getByUid(video.uid))
+            assertEquals(1920 to 1080, savedVideo.widthPx to savedVideo.heightPx)
         }
 
     private companion object {
@@ -135,6 +154,24 @@ private class FakeIndexedMediaDao : IndexedMediaDao {
 
     override suspend fun insertVideo(video: IndexedVideoEntity) {
         videos.value = videos.value + video
+    }
+
+    override suspend fun setImageSize(
+        uid: Uuid,
+        width: Int,
+        height: Int,
+    ): Int {
+        images.value = images.value.map { if (it.uid == uid) it.copy(dimensions = MediaDimensions(width, height)) else it }
+        return images.value.count { it.uid == uid }
+    }
+
+    override suspend fun setVideoSize(
+        uid: Uuid,
+        width: Int,
+        height: Int,
+    ): Int {
+        videos.value = videos.value.map { if (it.uid == uid) it.copy(dimensions = MediaDimensions(width, height)) else it }
+        return videos.value.count { it.uid == uid }
     }
 
     override suspend fun removeImage(uid: Uuid): Int {

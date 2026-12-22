@@ -2,6 +2,7 @@ package app.logdate.util
 
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.YearMonth
 import java.util.Locale
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -61,6 +62,24 @@ class LocaleClockFormattingTest {
 
         Locale.setDefault(Locale.JAPAN)
         assertEquals("3月5日", platformFormatMonthDay(date, includeYear = false))
+    }
+
+    @Test
+    fun `month and year follow the locale`() {
+        val month = YearMonth(2026, 12)
+
+        Locale.setDefault(Locale.US)
+        assertEquals("December 2026", formatMonthYearLocalized(month))
+
+        Locale.setDefault(Locale.FRANCE)
+        assertEquals("décembre 2026", formatMonthYearLocalized(month))
+
+        Locale.setDefault(Locale.JAPAN)
+        assertEquals("2026年12月", formatMonthYearLocalized(month))
+
+        // Russian names a month differently on its own than beside a day.
+        Locale.setDefault(Locale.forLanguageTag("ru-RU"))
+        assertEquals("декабрь 2026 г.", formatMonthYearLocalized(month).withPlainSpaces())
     }
 
     private fun String.withPlainSpaces(): String = replace('\u202F', ' ').replace('\u00A0', ' ')

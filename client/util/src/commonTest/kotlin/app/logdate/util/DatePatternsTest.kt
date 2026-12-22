@@ -48,4 +48,15 @@ class DatePatternsTest {
         assertEquals("M월 d일", DatePatterns.withoutYear("y년 M월 d일"))
         assertEquals("MMMM d", DatePatterns.withoutYear("MMMM d"))
     }
+
+    @Test
+    fun `day and its separators are removed in each locale order`() {
+        assertEquals("LLLL y", DatePatterns.monthAndYear("MMMM d, y"))
+        assertEquals("LLLL y", DatePatterns.monthAndYear("d. MMMM y"))
+        assertEquals("LLLL 'de' y", DatePatterns.monthAndYear("d 'de' MMMM 'de' y"))
+        assertEquals("LLLL y 'г'.", DatePatterns.monthAndYear("d MMMM y 'г'."))
+        assertEquals("y年L月", DatePatterns.monthAndYear("y年M月d日"))
+        assertEquals("y년 L월", DatePatterns.monthAndYear("y년 M월 d일"))
+        assertEquals("y. LLLL", DatePatterns.monthAndYear("y. MMMM d."))
+    }
 }

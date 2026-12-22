@@ -30,6 +30,7 @@ import app.logdate.client.repository.journals.PendingMediaType
 import app.logdate.client.repository.media.ExifMetadata
 import app.logdate.client.repository.media.IndexedMedia
 import app.logdate.client.repository.media.IndexedMediaRepository
+import app.logdate.client.repository.media.MediaPixelSize
 import app.logdate.client.sync.SyncTransactionManager
 import app.logdate.shared.model.Journal
 import kotlinx.coroutines.flow.Flow
@@ -1145,6 +1146,8 @@ class OfflineFirstJournalNotesRepositoryTest {
         override fun getMediaCount(): Flow<Int> = flowOf(media.size)
 
         override suspend fun getExifMetadata(uid: Uuid): ExifMetadata? = null
+
+        override suspend fun saveSizes(sizes: Map<Uuid, MediaPixelSize>) = Unit
 
         fun snapshot(): List<IndexedMedia> = media.toList()
 

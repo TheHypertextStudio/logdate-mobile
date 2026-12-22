@@ -3,6 +3,7 @@ package app.logdate.feature.library.fakes
 import app.logdate.client.repository.media.ExifMetadata
 import app.logdate.client.repository.media.IndexedMedia
 import app.logdate.client.repository.media.IndexedMediaRepository
+import app.logdate.client.repository.media.MediaPixelSize
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -77,4 +78,15 @@ class FakeIndexedMediaRepository(
     override fun getMediaCount(): Flow<Int> = mediaFlow.map { it.size }
 
     override suspend fun getExifMetadata(uid: Uuid): ExifMetadata? = exifMetadataByUid[uid]
+
+    override suspend fun saveSizes(sizes: Map<Uuid, MediaPixelSize>) {
+        mediaFlow.value =
+            mediaFlow.value.map { media ->
+                val size = sizes[media.uid] ?: return@map media
+                when (media) {
+                    is IndexedMedia.Image -> media.copy(widthPx = size.widthPx, heightPx = size.heightPx)
+                    is IndexedMedia.Video -> media.copy(widthPx = size.widthPx, heightPx = size.heightPx)
+                }
+            }
+    }
 }

@@ -8,11 +8,15 @@ import app.logdate.feature.library.ui.detail.JournalReference
 import app.logdate.feature.library.ui.detail.MediaDetailUiState
 import app.logdate.feature.library.ui.detail.PresenterMediaItem
 import app.logdate.feature.library.ui.detail.PresenterState
+import kotlinx.datetime.YearMonth
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 object LibraryScreenshotData {
     private val march2026 = Instant.fromEpochMilliseconds(1_741_000_000_000L)
+
+    /** Portrait, landscape, square, wide video. */
+    private val shapes = listOf(0.75f, 1.33f, 1f, 1.78f)
 
     private val sampleItems =
         (1..9).map { index ->
@@ -21,6 +25,7 @@ object LibraryScreenshotData {
                 uri = "content://media/external/images/media/$index",
                 isVideo = index == 3 || index == 7,
                 timestamp = march2026,
+                shape = shapes[index % shapes.size],
             )
         }
 
@@ -28,8 +33,8 @@ object LibraryScreenshotData {
         LibraryUiState.Content(
             groups =
                 listOf(
-                    LibraryGridGroup(label = "March 2026", items = sampleItems.take(6)),
-                    LibraryGridGroup(label = "February 2026", items = sampleItems.drop(6)),
+                    LibraryGridGroup(month = YearMonth(2026, 3), items = sampleItems.take(6)),
+                    LibraryGridGroup(month = YearMonth(2026, 2), items = sampleItems.drop(6)),
                 ),
             totalCount = sampleItems.size,
         )
@@ -39,7 +44,7 @@ object LibraryScreenshotData {
             groups =
                 listOf(
                     LibraryGridGroup(
-                        label = "March 2026",
+                        month = YearMonth(2026, 3),
                         items =
                             listOf(
                                 LibraryMediaItem(

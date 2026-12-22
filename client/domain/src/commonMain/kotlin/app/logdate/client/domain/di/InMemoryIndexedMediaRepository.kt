@@ -3,6 +3,7 @@ package app.logdate.client.domain.di
 import app.logdate.client.repository.media.ExifMetadata
 import app.logdate.client.repository.media.IndexedMedia
 import app.logdate.client.repository.media.IndexedMediaRepository
+import app.logdate.client.repository.media.MediaPixelSize
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlin.time.Duration
@@ -60,4 +61,6 @@ class InMemoryIndexedMediaRepository : IndexedMediaRepository {
     override fun getMediaCount(): Flow<Int> = flowOf(0)
 
     override suspend fun getExifMetadata(uid: Uuid): ExifMetadata? = null
+
+    override suspend fun saveSizes(sizes: Map<Uuid, MediaPixelSize>) = Unit
 }

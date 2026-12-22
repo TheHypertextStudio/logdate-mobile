@@ -1,25 +1,36 @@
 package app.logdate.feature.library.ui
 
+import app.logdate.client.datastore.LogdatePreferencesDataSource
+import app.logdate.client.media.MediaSizeReader
 import app.logdate.client.repository.journals.JournalNote
+import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.client.repository.media.IndexedMedia
 import app.logdate.client.repository.media.IndexedMediaRepository
+import app.logdate.client.repository.media.MediaPixelSize
 import app.logdate.feature.library.fakes.FakeIndexedMediaRepository
 import app.logdate.feature.library.fakes.FakeJournalNotesRepository
+import app.logdate.feature.library.fakes.FakeMediaSizeReader
+import app.logdate.feature.library.fakes.InMemoryPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.YearMonth
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -50,7 +61,7 @@ class LibraryViewModelTest {
         runTest(testDispatcher) {
             val notesRepository = FakeJournalNotesRepository()
             val repository = FakeIndexedMediaRepository()
-            val viewModel = LibraryViewModel(notesRepository, repository, testDispatcher)
+            val viewModel = libraryViewModel(notesRepository, repository)
             assertEquals(LibraryUiState.Loading, viewModel.uiState.value)
         }
 
@@ -59,7 +70,7 @@ class LibraryViewModelTest {
         runTest(testDispatcher) {
             val notesRepository = FakeJournalNotesRepository(emptyList())
             val repository = FakeIndexedMediaRepository(emptyList())
-            val viewModel = LibraryViewModel(notesRepository, repository, testDispatcher)
+            val viewModel = libraryViewModel(notesRepository, repository)
 
             val collectJob = launch { viewModel.uiState.collect {} }
             advanceUntilIdle()
@@ -75,7 +86,7 @@ class LibraryViewModelTest {
                 object : IndexedMediaRepository by FakeIndexedMediaRepository() {
                     override fun observeAllMedia() = flow<List<IndexedMedia>> { error("database unavailable") }
                 }
-            val viewModel = LibraryViewModel(FakeJournalNotesRepository(), failingRepository, testDispatcher)
+            val viewModel = libraryViewModel(FakeJournalNotesRepository(), failingRepository)
 
             val collectJob = launch { viewModel.uiState.collect {} }
             advanceUntilIdle()
@@ -101,7 +112,7 @@ class LibraryViewModelTest {
                     override fun observeAllMedia() =
                         if (failing) flow<List<IndexedMedia>> { error("database unavailable") } else flowOf(media)
                 }
-            val viewModel = LibraryViewModel(FakeJournalNotesRepository(), repository, testDispatcher)
+            val viewModel = libraryViewModel(FakeJournalNotesRepository(), repository)
             val collectJob = launch { viewModel.uiState.collect {} }
             advanceUntilIdle()
             assertIs<LibraryUiState.Error>(viewModel.uiState.value)
@@ -132,7 +143,7 @@ class LibraryViewModelTest {
                     ),
                 )
             val repository = FakeIndexedMediaRepository(media)
-            val viewModel = LibraryViewModel(FakeJournalNotesRepository(emptyList()), repository, testDispatcher)
+            val viewModel = libraryViewModel(FakeJournalNotesRepository(emptyList()), repository)
 
             val collectJob = launch { viewModel.uiState.collect {} }
             advanceUntilIdle()
@@ -158,10 +169,9 @@ class LibraryViewModelTest {
                     ),
                 )
             val viewModel =
-                LibraryViewModel(
+                libraryViewModel(
                     FakeJournalNotesRepository(notes),
                     FakeIndexedMediaRepository(emptyList()),
-                    testDispatcher,
                 )
 
             val collectJob = launch { viewModel.uiState.collect {} }
@@ -202,10 +212,9 @@ class LibraryViewModelTest {
                     ),
                 )
             val viewModel =
-                LibraryViewModel(
+                libraryViewModel(
                     FakeJournalNotesRepository(notes),
                     FakeIndexedMediaRepository(indexedMedia),
-                    testDispatcher,
                 )
 
             val collectJob = launch { viewModel.uiState.collect {} }
@@ -240,14 +249,14 @@ class LibraryViewModelTest {
                     ),
                 )
             val repository = FakeIndexedMediaRepository(media)
-            val viewModel = LibraryViewModel(FakeJournalNotesRepository(emptyList()), repository, testDispatcher)
+            val viewModel = libraryViewModel(FakeJournalNotesRepository(emptyList()), repository)
 
             val collectJob = launch { viewModel.uiState.collect {} }
             advanceUntilIdle()
 
             val state = viewModel.uiState.value
             assertIs<LibraryUiState.Content>(state)
-            assertEquals(2, state.groups.size)
+            assertEquals(listOf(YearMonth(2024, 3), YearMonth(2024, 1)), state.groups.map { it.month })
             collectJob.cancel()
         }
 
@@ -264,7 +273,7 @@ class LibraryViewModelTest {
                     ),
                 )
             val repository = FakeIndexedMediaRepository(media)
-            val viewModel = LibraryViewModel(FakeJournalNotesRepository(emptyList()), repository, testDispatcher)
+            val viewModel = libraryViewModel(FakeJournalNotesRepository(emptyList()), repository)
 
             val collectJob = launch { viewModel.uiState.collect {} }
             advanceUntilIdle()
@@ -290,10 +299,9 @@ class LibraryViewModelTest {
                     ),
                 )
             val viewModel =
-                LibraryViewModel(
+                libraryViewModel(
                     FakeJournalNotesRepository(notes),
                     FakeIndexedMediaRepository(emptyList()),
-                    testDispatcher,
                 )
 
             val collectJob = launch { viewModel.uiState.collect {} }
@@ -311,4 +319,169 @@ class LibraryViewModelTest {
             assertEquals(12_500, item.durationMs)
             collectJob.cancel()
         }
+
+    @Test
+    fun `a photo keeps the shape its file has and the size is saved so it is read once`() =
+        runTest(testDispatcher) {
+            val photo = photo("tall")
+            val repository = FakeIndexedMediaRepository(listOf(photo))
+            val reader = FakeMediaSizeReader(mapOf(photo.uri to MediaPixelSize(3000, 4000)))
+
+            assertEquals(listOf<Float?>(0.75f), shownShapes(libraryViewModel(FakeJournalNotesRepository(), repository, reader)))
+            assertEquals(listOf<Float?>(0.75f), shownShapes(libraryViewModel(FakeJournalNotesRepository(), repository, reader)))
+
+            assertEquals(listOf(photo.uri), reader.opened)
+        }
+
+    @Test
+    fun `media that is only in an entry keeps its shape too`() =
+        runTest(testDispatcher) {
+            val note =
+                JournalNote.Image(
+                    uid = Uuid.random(),
+                    creationTimestamp = Instant.fromEpochMilliseconds(1710000000000),
+                    lastUpdated = Instant.fromEpochMilliseconds(1710000000000),
+                    mediaRef = "content://media/external/images/note-only",
+                )
+            val reader = FakeMediaSizeReader(mapOf(note.mediaRef to MediaPixelSize(1600, 900)))
+
+            val shapes = shownShapes(libraryViewModel(FakeJournalNotesRepository(listOf(note)), FakeIndexedMediaRepository(), reader))
+
+            assertEquals(listOf<Float?>(16f / 9f), shapes)
+        }
+
+    @Test
+    fun `a file that can not be read still shows and is not opened again and again`() =
+        runTest(testDispatcher) {
+            val broken = photo("broken")
+            val repository = FakeIndexedMediaRepository(listOf(broken))
+            val reader = FakeMediaSizeReader(emptyMap())
+            val viewModel = libraryViewModel(FakeJournalNotesRepository(), repository, reader)
+            val collectJob = launch { viewModel.uiState.collect {} }
+            advanceUntilIdle()
+
+            repository.setMedia(listOf(broken, photo("another")))
+            advanceUntilIdle()
+
+            assertEquals(2, assertIs<LibraryUiState.Content>(viewModel.uiState.value).totalCount)
+            assertEquals(1, reader.opened.count { it == broken.uri })
+            collectJob.cancel()
+        }
+
+    @Test
+    fun `the library opens with the photos at the top already in shape`() =
+        runTest(testDispatcher) {
+            val photos = List(100) { photo("$it") }
+            val reader = FakeMediaSizeReader(photos.associate { it.uri to MediaPixelSize(3000, 4000) }, delayMillis = 1)
+            val viewModel = libraryViewModel(FakeJournalNotesRepository(), FakeIndexedMediaRepository(photos), reader)
+            val shown = mutableListOf<LibraryUiState.Content>()
+            val collectJob = launch { viewModel.uiState.collect { if (it is LibraryUiState.Content) shown += it } }
+            advanceUntilIdle()
+
+            assertTrue(
+                shown
+                    .first()
+                    .items()
+                    .take(60)
+                    .all { it.shape == 0.75f },
+            )
+            assertTrue(shown.last().items().all { it.shape == 0.75f })
+            collectJob.cancel()
+        }
+
+    @Test
+    fun `a slow file does not hold the library back`() =
+        runTest(testDispatcher) {
+            val slow = photo("slow")
+            val reader = FakeMediaSizeReader(mapOf(slow.uri to MediaPixelSize(3000, 4000)), delayMillis = 60_000)
+            val viewModel = libraryViewModel(FakeJournalNotesRepository(), FakeIndexedMediaRepository(listOf(slow)), reader)
+            val collectJob = launch { viewModel.uiState.collect {} }
+
+            advanceTimeBy(1_000)
+            assertEquals(listOf<Float?>(null), assertIs<LibraryUiState.Content>(viewModel.uiState.value).items().map { it.shape })
+
+            advanceUntilIdle()
+            assertEquals(listOf<Float?>(0.75f), assertIs<LibraryUiState.Content>(viewModel.uiState.value).items().map { it.shape })
+            collectJob.cancel()
+        }
+
+    @Test
+    fun `a library that keeps changing does not open the same files over and over`() =
+        runTest(testDispatcher) {
+            val photos = List(300) { photo("$it") }
+            val repository = FakeIndexedMediaRepository(photos)
+            val reader = FakeMediaSizeReader(photos.associate { it.uri to MediaPixelSize(3000, 4000) }, delayMillis = 100)
+            val viewModel = libraryViewModel(FakeJournalNotesRepository(), repository, reader)
+            val collectJob = launch { viewModel.uiState.collect {} }
+
+            repeat(CHANGES) { change ->
+                advanceTimeBy(1_000)
+                repository.setMedia(repository.observeAllMedia().first() + photo("new $change"))
+            }
+            advanceUntilIdle()
+
+            val opens = photos.map { photo -> reader.opened.count { it == photo.uri } }
+            // Each change can stop the few files being read at that moment.
+            assertTrue(opens.sum() <= photos.size + CHANGES * 4, "Opened ${photos.size} files ${opens.sum()} times")
+            assertTrue(assertIs<LibraryUiState.Content>(viewModel.uiState.value).items().count { it.shape == 0.75f } == photos.size)
+            collectJob.cancel()
+        }
+
+    @Test
+    fun `sizes that can not be saved still shape the photos`() =
+        runTest(testDispatcher) {
+            val photo = photo("tall")
+            val repository =
+                object : IndexedMediaRepository by FakeIndexedMediaRepository(listOf(photo)) {
+                    override suspend fun saveSizes(sizes: Map<Uuid, MediaPixelSize>): Unit = error("disk full")
+                }
+            val reader = FakeMediaSizeReader(mapOf(photo.uri to MediaPixelSize(3000, 4000)))
+
+            assertEquals(listOf<Float?>(0.75f), shownShapes(libraryViewModel(FakeJournalNotesRepository(), repository, reader)))
+        }
+
+    @Test
+    fun `the chosen photo size is kept for next time`() =
+        runTest(testDispatcher) {
+            val first = libraryViewModel(FakeJournalNotesRepository(), FakeIndexedMediaRepository())
+            assertEquals(LibraryPhotoSize.Medium, first.photoSize.value)
+
+            first.setPhotoSize(LibraryPhotoSize.Large)
+            advanceUntilIdle()
+
+            assertEquals(LibraryPhotoSize.Large, first.photoSize.value)
+            assertEquals(
+                LibraryPhotoSize.Large,
+                libraryViewModel(FakeJournalNotesRepository(), FakeIndexedMediaRepository()).photoSize.value,
+            )
+        }
+
+    private val preferences = LogdatePreferencesDataSource(InMemoryPreferences())
+
+    private fun libraryViewModel(
+        notesRepository: JournalNotesRepository,
+        indexedMediaRepository: IndexedMediaRepository,
+        sizeReader: MediaSizeReader = FakeMediaSizeReader(emptyMap()),
+    ) = LibraryViewModel(notesRepository, indexedMediaRepository, preferences, sizeReader, testDispatcher)
+
+    private fun photo(name: String) =
+        IndexedMedia.Image(
+            uid = Uuid.random(),
+            uri = "content://media/external/images/$name",
+            timestamp = Instant.fromEpochMilliseconds(1710000000000),
+        )
+
+    private fun LibraryUiState.Content.items() = groups.flatMap { it.items }
+
+    private fun TestScope.shownShapes(viewModel: LibraryViewModel): List<Float?> {
+        val collectJob = launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+        val shapes = assertIs<LibraryUiState.Content>(viewModel.uiState.value).items().map { it.shape }
+        collectJob.cancel()
+        return shapes
+    }
+
+    private companion object {
+        const val CHANGES = 20
+    }
 }

@@ -20,9 +20,11 @@ commonMain/
   ui/LibraryMediaSource.kt        builds the list of items from notes and the media index
   ui/LibraryViewModel.kt          turns that list into LibraryUiState; retry() restarts collection
   ui/LibraryUiState.kt            Loading, PermissionRequired, Empty, Error, Content
-  ui/LibraryScreen.kt             adapts the grid column count; hosts search and Postcards entry
+  ui/LibraryShapes.kt             reads each file's size once and saves it with the media index
+  ui/LibraryPhotoSize.kt          the three sizes photos can be drawn at
+  ui/LibraryScreen.kt             hosts search, the Postcards entry and picking
   ui/LibraryContent.kt            the panel that renders each state
-  ui/components/                  month headers, the thumbnail grid and its tiles
+  ui/components/                  month headers, the row layout, the grid, its tiles and size input
   ui/pick/                        what can be done with picked items
   ui/detail/                      MediaDetailViewModel, MediaDetailUiState, MediaDetailScreen
   navigation/LibraryNavRoute.kt   LibraryOverviewRoute and MediaDetailRoute (Navigation 3)
@@ -68,14 +70,34 @@ repeated taps replace the previous collection instead of adding a second one.
 
 ## The grid
 
-`MediaThumbnailGrid` lays tiles out in a `LazyVerticalGrid`, keyed by item id so scroll position and tile state survive
-regrouping. The column count comes from the panel's own measured width: one column per 140 dp, at least two.
+`MediaThumbnailGrid` shows every item in its own shape. Items sit in rows that fill the panel, and everything in a row
+has the same height. Months start a new row under their name, written the way the person's language writes it.
 
-- Images show the file itself. Videos add a play badge. Audio has no picture, so it shows an audio icon tile.
+- `layOutPhotoRows` decides which items share a row. It works from shapes alone, so the whole Library is laid out
+  without opening a file. A row takes items until it is no taller than about the size asked for. The last row of a month
+  keeps that size and ends early. Panoramas are cut at 3:1 and tall screenshots at 1:2, so no tile gets too thin to tap.
+- The grid is a `LazyVerticalGrid` with one column for each pixel, so a tile spans exactly as wide as its photo. Items
+  are still keyed by id, so scroll position and tile state survive when rows change.
+- There are three sizes (`LibraryPhotoSize`). Large panels get slightly bigger photos and many more of them. Pinching
+  steps through the sizes. So do Ctrl or Cmd with the scroll wheel or with plus and minus, and the actions a screen
+  reader offers on each month's name. The photo under the fingers or the pointer stays there. The choice is kept on
+  the device.
+- Tiles ask for their picture at one of a few fixed sizes, so a row that changes a little doesn't decode it again.
+- Videos add a play badge. Audio has no picture, so it shows its waveform and length in a wide tile.
 - Every tile has a content description built from its kind and capture date.
 - Tapping opens the detail view. Holding picks the item, so the context menu opens on right click only.
 - Image and video tiles take part in a shared-bounds transition into the detail view, described in
   [Navigation motion](../../../docs/reference/architecture/navigation-motion.md).
+
+### Where shapes come from
+
+`LibraryShapes` opens each photo and video once, reads its size from the start of the file with `MediaSizeReader`
+(`:client:media`), and saves it with the media index. Later launches read only the index.
+
+- The Library waits up to half a second for the newest 60 items, so it opens with them in place. The rest follow in
+  batches, newest first, and move into shape as they are read.
+- An item that is only in a note has no index row to save to. Its size is read again each time the Library is opened.
+- A file that can't be read gets a square tile. So do videos on desktop, which has no video decoder.
 
 ## Picking
 

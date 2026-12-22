@@ -1,5 +1,6 @@
 package app.logdate.feature.library.ui
 
+import kotlinx.datetime.YearMonth
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -26,7 +27,7 @@ sealed interface LibraryUiState {
  * A group of media items sharing the same month, displayed under a date header in the grid.
  */
 data class LibraryGridGroup(
-    val label: String,
+    val month: YearMonth,
     val items: List<LibraryMediaItem>,
 )
 
@@ -43,4 +44,6 @@ data class LibraryMediaItem(
     val durationMs: Long = 0L,
     /** The entries that hold this item, newest first. Empty when it is only a link to the phone's gallery. */
     val noteIds: List<Uuid> = emptyList(),
+    /** Width over height as it is shown, or null when that is not known. */
+    val shape: Float? = null,
 )
