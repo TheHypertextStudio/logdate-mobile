@@ -123,8 +123,9 @@ For staging safety and commit mechanics, see [
 ### 8. Land Through a Pull Request
 
 Rebase the branch onto `origin/main` (never merge `main` into it), push it, and open a pull request
-against `main`. Write the description from the repository's pull request template, or use
-`## TL;DR`, `## Changes`, and `## Follow-ups and Next Work` when there is none. Once CI passes,
+against `main`. A pull request exists to give other developers understanding, so write the
+description from [the Studio's template](https://github.com/TheHypertextStudio/.github/blob/main/.github/pull_request_template.md),
+which never appears in a clone, and match its depth to the size of the change. Once CI passes,
 merge with **Rebase and merge** so history stays linear. Agents ask the developer before pushing a
 branch or opening a pull request.
 
