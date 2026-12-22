@@ -18,7 +18,6 @@ JournalDao.localFileCovers: background repair of old file paths
 AudioTagDao.findNotesBySoundName: matches sound names in any letter case, which the index cannot do
 HistoryOwnerAdoptionDao.localHistoryCount: counts what will move when someone signs in
 HistoryOwnerAdoptionDao.malformedLocalDeletions: runs once when someone signs in
-LocationActivityDao.latestBefore: needs an index on user_id, device_id, timestamp and id at the next schema change
 LocationHistoryDao.maxIngestionSeq: takes one step for each device, and people have a few
 SearchDetailsDao.journalDetails: counts the entries of the journals on screen
 SearchDetailsDao.latestJournalEntries: sorts the entries of one journal
@@ -41,4 +40,3 @@ DownloadInboxDao.count: counts the changes of one account
 DownloadInboxDao.recoveryCounts: counts the changes of one account
 DownloadInboxDao.countNeedingAttention: counts the changes of one account
 DownloadInboxDao.pruneApplied: cleanup
-PeerDeliveryDao.due: nothing calls it yet; it needs an index on nextAttemptAt before the watch sync uses it
