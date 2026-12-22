@@ -173,6 +173,8 @@ class MediaDetailViewModel(
                 uri = media.uri,
                 isVideo = media.isVideo,
                 isAudio = media.isAudio,
+                caption = media.caption(),
+                capturedAt = media.timestamp,
             )
         }
 

@@ -21,7 +21,20 @@ internal data class LibraryMediaSource(
     val durationMs: Long,
     val indexedMedia: IndexedMedia?,
     val matchingNotes: List<JournalNote>,
-)
+) {
+    /** The first caption the person wrote for this media, or an empty string. */
+    fun caption(): String =
+        matchingNotes
+            .map { note ->
+                when (note) {
+                    is JournalNote.Image -> note.caption
+                    is JournalNote.Video -> note.caption
+                    else -> ""
+                }
+            }.plus(indexedMedia?.caption.orEmpty())
+            .firstOrNull { it.isNotBlank() }
+            .orEmpty()
+}
 
 /**
  * Builds the user-visible Library dataset from indexed media plus note-backed image/video notes.
