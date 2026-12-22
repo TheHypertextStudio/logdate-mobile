@@ -95,6 +95,9 @@ class ManagedMediaImporter(
         return claimed
     }
 
+    /** Removes a copy made by [import] that nothing ended up using. */
+    suspend fun discard(managedUri: String) = discardManagedMedia(managedUri)
+
     suspend fun import(sourceUri: String): String {
         require(sourceUri.isNotBlank()) { "Source URI cannot be blank" }
         val stagedMedia = source.stage(sourceUri)

@@ -43,6 +43,8 @@ import app.logdate.feature.editor.ui.LocalSharedTransitionScope as EditorLocalSh
  *   [EditorLaunchMode.Voice], a recording. The New entry widget uses it for its photo prompts.
  * @property initialText Text to start a new entry with, such as a notification reply that could not
  *   be saved on its own.
+ * @property attachments Photos, videos and recordings already in LogDate to start a new entry with,
+ *   in order. The Library uses it to write about what is picked there.
  */
 @Serializable
 data class EntryEditorRoute(
@@ -58,6 +60,7 @@ data class EntryEditorRoute(
     val resumeRecording: Boolean = false,
     val creationTransitionId: String? = null,
     val creationTransitionShape: EntryCreationShape = EntryCreationShape.Large,
+    val attachments: List<String> = emptyList(),
 ) : NavKey
 
 /**
@@ -111,6 +114,7 @@ fun EntryProviderScope<NavKey>.editorEntry(
                 launchMode = route.launchMode,
                 promptPhotoUri = route.promptPhotoUri,
                 initialTextContent = route.initialText,
+                attachments = route.attachments,
                 markId = route.markId?.let(Uuid::parse),
                 modifier = sharedBoundsModifier,
             )

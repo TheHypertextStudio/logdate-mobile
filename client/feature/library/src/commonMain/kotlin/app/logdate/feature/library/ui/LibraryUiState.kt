@@ -41,4 +41,6 @@ data class LibraryMediaItem(
     /** True for voice/audio entries, which do not have an image thumbnail. */
     val isAudio: Boolean = false,
     val durationMs: Long = 0L,
+    /** The entries that hold this item, newest first. Empty when it is only a link to the phone's gallery. */
+    val noteIds: List<Uuid> = emptyList(),
 )

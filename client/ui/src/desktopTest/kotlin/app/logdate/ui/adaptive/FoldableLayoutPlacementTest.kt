@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
@@ -48,6 +49,38 @@ class FoldableLayoutPlacementTest {
 
             assertEquals(438.dp, onNodeWithTag("top").getBoundsInRoot().bottom)
             assertEquals(462.dp, onNodeWithTag("bottom").getBoundsInRoot().top)
+        }
+
+    @Test
+    fun `a bottom bar stays in one half of a book beside a rail`() =
+        runDesktopComposeUiTest(width = 1440, height = 900) {
+            setContent {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    Box(modifier = Modifier.width(80.dp))
+                    HingeAwareBottomBar(foldableLayoutInfo = book) {
+                        Box(modifier = Modifier.fillMaxWidth().height(64.dp).testTag("bar"))
+                    }
+                }
+            }
+
+            val bar = onNodeWithTag("bar").getBoundsInRoot()
+            assertEquals(book.hinge?.bounds?.right, bar.left)
+            assertEquals(1440.dp, bar.right)
+            assertEquals(900.dp, bar.bottom)
+        }
+
+    @Test
+    fun `a bottom bar uses the whole width folded like a laptop`() =
+        runDesktopComposeUiTest(width = 1440, height = 900) {
+            setContent {
+                HingeAwareBottomBar(foldableLayoutInfo = tabletop) {
+                    Box(modifier = Modifier.fillMaxWidth().height(64.dp).testTag("bar"))
+                }
+            }
+
+            val bar = onNodeWithTag("bar").getBoundsInRoot()
+            assertEquals(1440.dp, bar.right - bar.left)
+            assertEquals(900.dp, bar.bottom)
         }
 
     @Test
