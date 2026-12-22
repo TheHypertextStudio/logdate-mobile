@@ -991,6 +991,9 @@ class OsSurfaceScreenshotsTest {
         // The main window can come back on an editor an earlier test left open.
         OsSurfaceCapture.openMainActivity()
         OsSurfaceCapture.returnHome()
+        // An editor window opened while a recording is still ending opens on that recording's draft.
+        check(OsSurfaceCapture.stopRecording()) { "An earlier test's recording is still ending" }
+        OsSurfaceCapture.clearDrafts()
         OsSurfaceCapture.shell("am start -n $pkg/$EDITOR_ACTIVITY -f 0x10000000")
         OsSurfaceCapture.waitForText(VOICE).click()
         // The audio block opens ready to record; recording starts from its record button.
