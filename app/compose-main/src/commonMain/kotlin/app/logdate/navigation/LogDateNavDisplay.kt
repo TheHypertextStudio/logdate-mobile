@@ -101,6 +101,7 @@ import app.logdate.feature.print.navigation.printEntries
 import app.logdate.feature.rewind.navigation.RewindDetailRoute
 import app.logdate.feature.rewind.navigation.rewindDetailEntry
 import app.logdate.feature.search.ui.SearchScreen
+import app.logdate.feature.stickers.navigation.stickerMakerEntry
 import app.logdate.feature.timeline.ui.details.PlaceLocationMap
 import app.logdate.navigation.scenes.RelatedContentSceneStrategy
 import app.logdate.ui.LocalNavAnimatedVisibilityScope
@@ -176,6 +177,7 @@ fun LogDateNavDisplay(
                 pendingNavKey = pendingNavKey,
             ),
         )
+    val makeSticker = rememberMakeStickerAction { route -> backStack.pushIfNotTop(route) }
     val placesEnabled by rememberPlacesBetaNavigation(workspaceFlags, backStack, appUiState.isOnboarded, appUiState.requiresUnlock)
 
     val canvases = rememberCanvasNavigation(workspaceFlags, backStack)
@@ -256,6 +258,7 @@ fun LogDateNavDisplay(
                         rememberPerVisitViewModelsDecorator(),
                         rememberNavAnimatedVisibilityScopeEntryDecorator(),
                         rememberWorkspaceRouteDecorator(),
+                        rememberStickerEntryPointDecorator(enabled = makeSticker != null),
                     )
                 LockableContent(
                     isLocked = appUiState.requiresUnlock,
@@ -327,10 +330,12 @@ fun LogDateNavDisplay(
                                             aboveRewindWeeks = canvases?.let { { YearCarousel(it) } },
                                             onLeaveDestination = library::onLeaveLibrary,
                                             libraryContent = { modifier ->
+                                                StickerModelPrefetchEffect(enabled = makeSticker != null)
                                                 LibraryScreen(
                                                     onOpenMediaDetail = library::open,
                                                     openItem = library.openItem,
                                                     onFillOtherHalf = if (gridLeavesHalfEmpty) library::openForFold else null,
+                                                    onMakeSticker = makeSticker,
                                                     onOpenSearch = {
                                                         backStack.add(
                                                             SearchRoute(
@@ -388,6 +393,7 @@ fun LogDateNavDisplay(
                                         onJournalRedirected = { sourceId, destinationId ->
                                             backStack.redirectJournalDetail(sourceId, destinationId)
                                         },
+                                        onMakeSticker = makeSticker,
                                     )
                                     libraryEntries(
                                         openItem = library.openItem,
@@ -404,6 +410,7 @@ fun LogDateNavDisplay(
                                         onMakeCarousel = canvases?.let { it::makeCarousel },
                                         onPrintPhoto = printing?.let { it::mailPhoto },
                                         onBack = { backStack.removeLastOrNull() },
+                                        onMakeSticker = makeSticker,
                                     )
                                     editorEntry(
                                         onNavigateBack = { backStack.removeLastOrNull() },
@@ -415,6 +422,7 @@ fun LogDateNavDisplay(
                                             }
                                         },
                                         metadata = editorRouteTransitionMetadata,
+                                        onMakeSticker = makeSticker,
                                     )
                                     eventDetailEntry(
                                         onGoBack = { backStack.removeLastOrNull() },
@@ -542,6 +550,7 @@ fun LogDateNavDisplay(
                                         onBack = { backStack.removeLastOrNull() },
                                         onOrderAgain = { backStack.add(it) },
                                     )
+                                    stickerMakerEntry(onClose = { backStack.removeLastOrNull() })
                                     // Search
                                     taggedEntry<SearchRoute> { route ->
                                         SearchScreen(

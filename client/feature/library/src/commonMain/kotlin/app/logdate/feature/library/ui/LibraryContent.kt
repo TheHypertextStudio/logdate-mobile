@@ -78,6 +78,7 @@ fun LibraryPanel(
     shrinksWhenFast: Boolean = true,
     onPhotoSizeChange: (LibraryPhotoSize) -> Unit = {},
     openItem: Uuid? = null,
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
     itemToShow: Uuid? = null,
     onItemShown: (Uuid) -> Unit = {},
 ) {
@@ -132,6 +133,7 @@ fun LibraryPanel(
                         openItem = openItem,
                         itemToShow = itemToShow,
                         onItemShown = onItemShown,
+                        onMakeSticker = onMakeSticker,
                     )
                 }
             }
