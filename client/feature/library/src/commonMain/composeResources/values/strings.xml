@@ -26,18 +26,12 @@
     <string name="library_audio_recording">Audio recording</string>
     <string name="library_stop_presenting">Stop Presenting</string>
     <string name="library_permission_required_headline">Let&apos;s get started</string>
-    <string
-    name="library_permission_required_body"
-  >Grant photo and video access so your library can show your memories.</string>
+    <string name="library_permission_required_body">Allow access to photos and videos.</string>
     <string name="library_empty_headline">Your memories live here</string>
-    <string name="library_empty_add_photos">Add photos from this device</string>
-    <string
-    name="library_empty_body"
-  >Photos and videos you capture in LogDate will show up in your library. Go snap something!</string>
+    <string name="library_empty_add_photos">Add photos</string>
+    <string name="library_empty_body">Everything you add shows up here.</string>
     <string name="library_error_headline">Library couldn&apos;t load</string>
-    <string
-    name="library_error_body"
-  >Your entries are still saved. Try loading your library again.</string>
+    <string name="library_error_body">Your entries are still saved.</string>
     <string name="library_recording_playback_title">LogDate recording</string>
     <string name="cd_back_to_library">Back to library</string>
     <string name="cd_print_postcard">Print postcard</string>
@@ -71,58 +65,52 @@
     <string name="library_pick_postcard">Postcard</string>
     <string name="library_pick_carousel">Carousel</string>
     <plurals name="library_pick_saving">
-        <item quantity="one">Saving %1$d item to LogDate</item>
-        <item quantity="other">Saving %1$d items to LogDate</item>
+        <item quantity="one">Copying %1$d item</item>
+        <item quantity="other">Copying %1$d items</item>
     </plurals>
-    <string
-    name="library_pick_problem_share"
-  >Couldn&apos;t share these. A photo may have been deleted from this device. Unselect it, then tap Share again.</string>
-    <string
-    name="library_pick_problem_write"
-  >Couldn&apos;t copy a photo from this device. It may have been deleted. Unselect it, then tap Write again.</string>
-    <string
-    name="library_pick_problem_journal"
-  >Couldn&apos;t copy a photo from this device. It may have been deleted. Unselect it, then tap Add to journal again.</string>
+    <string name="library_pick_problem_share">Couldn&apos;t share. Unselect deleted photos.</string>
+    <string name="library_pick_problem_write">Couldn&apos;t open. Unselect deleted photos.</string>
+    <string name="library_pick_problem_journal">Couldn&apos;t add. Unselect deleted photos.</string>
     <string name="cd_zoom_in">Zoom in</string>
     <string name="cd_zoom_out">Zoom out</string>
-    <string name="library_drop_here">Add to Library</string>
-    <string name="library_adding">Adding %1$d of %2$d</string>
+    <string name="library_drop_here">Copy to LogDate</string>
+    <string name="library_adding">Copying %1$d of %2$d</string>
     <plurals name="library_added_photos">
-        <item quantity="one">%1$d photo added</item>
-        <item quantity="other">%1$d photos added</item>
+        <item quantity="one">%1$d photo saved</item>
+        <item quantity="other">%1$d photos saved</item>
     </plurals>
     <plurals name="library_added_photos_to">
-        <item quantity="one">%1$d photo added to %2$s</item>
-        <item quantity="other">%1$d photos added to %2$s</item>
+        <item quantity="one">%1$d photo saved to %2$s</item>
+        <item quantity="other">%1$d photos saved to %2$s</item>
     </plurals>
     <plurals name="library_added_videos">
-        <item quantity="one">%1$d video added</item>
-        <item quantity="other">%1$d videos added</item>
+        <item quantity="one">%1$d video saved</item>
+        <item quantity="other">%1$d videos saved</item>
     </plurals>
     <plurals name="library_added_videos_to">
-        <item quantity="one">%1$d video added to %2$s</item>
-        <item quantity="other">%1$d videos added to %2$s</item>
+        <item quantity="one">%1$d video saved to %2$s</item>
+        <item quantity="other">%1$d videos saved to %2$s</item>
     </plurals>
     <plurals name="library_added_items">
-        <item quantity="one">%1$d item added</item>
-        <item quantity="other">%1$d items added</item>
+        <item quantity="one">%1$d item saved</item>
+        <item quantity="other">%1$d items saved</item>
     </plurals>
     <plurals name="library_added_items_to">
-        <item quantity="one">%1$d item added to %2$s</item>
-        <item quantity="other">%1$d items added to %2$s</item>
+        <item quantity="one">%1$d item saved to %2$s</item>
+        <item quantity="other">%1$d items saved to %2$s</item>
     </plurals>
     <string name="library_add_undo">Undo</string>
     <string name="library_add_show">Show</string>
     <string name="library_add_try_again">Try again</string>
-    <string name="library_add_existing">Already in your Library</string>
+    <string name="library_add_existing">Already saved</string>
     <string name="library_add_and_problem">%1$s. %2$s</string>
-    <string name="library_add_undo_failed">Couldn&apos;t undo. Some are still in your Library.</string>
+    <string name="library_add_undo_failed">Couldn&apos;t undo everything</string>
     <plurals name="library_add_unsupported">
-        <item quantity="one">%1$d file wasn&apos;t added. Library holds photos, videos and recordings.</item>
-        <item quantity="other">%1$d files weren&apos;t added. Library holds photos, videos and recordings.</item>
+        <item quantity="one">%1$d file not supported</item>
+        <item quantity="other">%1$d files not supported</item>
     </plurals>
     <plurals name="library_add_unreadable">
-        <item quantity="one">%1$d file couldn&apos;t be read. Save it to this device, then tap Add photos.</item>
-        <item quantity="other">%1$d files couldn&apos;t be read. Save them to this device, then tap Add photos.</item>
+        <item quantity="one">%1$d file needs downloading first</item>
+        <item quantity="other">%1$d files need downloading first</item>
     </plurals>
 </resources>

@@ -23,6 +23,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.logdate.client.domain.media.AddMediaOutcome
+import app.logdate.client.domain.media.AddMediaProgress
 import app.logdate.client.domain.media.AddMediaResult
 import app.logdate.client.domain.media.AddedMedia
 import app.logdate.client.media.MediaKind
@@ -70,11 +72,11 @@ internal fun LibraryAddViewModel.addDropped(dropped: DroppedItems): Boolean {
 /** Says what became of the files that were added, with Undo, or with Show for one that was here before. */
 @Composable
 internal fun LibraryAddOutcomes(
-    outcome: LibraryAddOutcome?,
+    outcome: AddMediaOutcome?,
     snackbar: SnackbarHostState,
     onUndo: (AddMediaResult) -> Unit,
     onShow: (Uuid) -> Unit,
-    onShown: (LibraryAddOutcome) -> Unit,
+    onShown: (AddMediaOutcome) -> Unit,
 ) {
     LaunchedEffect(outcome) {
         if (outcome == null) return@LaunchedEffect
@@ -85,16 +87,16 @@ internal fun LibraryAddOutcomes(
     }
 }
 
-private suspend fun LibraryAddOutcome.action(
+private suspend fun AddMediaOutcome.action(
     onUndo: (AddMediaResult) -> Unit,
     onShow: (Uuid) -> Unit,
 ): Pair<String?, () -> Unit> =
     when (this) {
-        is LibraryAddOutcome.UndoFailed -> {
+        is AddMediaOutcome.UndoFailed -> {
             getString(Res.string.library_add_try_again) to { onUndo(result) }
         }
 
-        is LibraryAddOutcome.Finished -> {
+        is AddMediaOutcome.Finished -> {
             val existing = result.existing.firstOrNull()
             when {
                 result.added.isNotEmpty() -> getString(Res.string.library_add_undo) to { onUndo(result) }
@@ -104,16 +106,18 @@ private suspend fun LibraryAddOutcome.action(
         }
     }
 
-private suspend fun LibraryAddOutcome.message(): String =
+private suspend fun AddMediaOutcome.message(): String =
     when (this) {
-        is LibraryAddOutcome.UndoFailed -> {
+        is AddMediaOutcome.UndoFailed -> {
             getString(Res.string.library_add_undo_failed)
         }
 
-        is LibraryAddOutcome.Finished -> {
+        is AddMediaOutcome.Finished -> {
+            // With a problem to report too, the month would be too much to read.
+            val nameMonth = result.unreadable + result.unsupported == 0
             val done =
                 when {
-                    result.added.isNotEmpty() -> result.added.summary()
+                    result.added.isNotEmpty() -> result.added.summary(nameMonth)
                     result.existing.isNotEmpty() -> getString(Res.string.library_add_existing)
                     else -> null
                 }
@@ -127,14 +131,14 @@ private suspend fun LibraryAddOutcome.message(): String =
         }
     }
 
-/** "3 photos added to July 2026", or without the month when they were taken in different ones. */
-private suspend fun List<AddedMedia>.summary(): String {
+/** "3 photos saved to July 2026", or without the month when they were taken in different ones. */
+private suspend fun List<AddedMedia>.summary(nameMonth: Boolean): String {
     val month =
         map {
             it.takenAt
                 .toLocalDateTime(TimeZone.currentSystemDefault())
                 .date.yearMonth
-        }.distinct().singleOrNull()?.let(::formatMonthYearLocalized)
+        }.distinct().singleOrNull()?.takeIf { nameMonth }?.let(::formatMonthYearLocalized)
     val (plain, toMonth) =
         when (map { it.kind }.distinct().singleOrNull()) {
             MediaKind.Photo -> Res.plurals.library_added_photos to Res.plurals.library_added_photos_to
@@ -144,10 +148,10 @@ private suspend fun List<AddedMedia>.summary(): String {
     return if (month == null) getPluralString(plain, size, size) else getPluralString(toMonth, size, size, month)
 }
 
-/** Says how far along adding is. */
+/** Says how far along copying is. The account button says the same after the Library is left. */
 @Composable
 internal fun LibraryAddProgressPill(
-    progress: LibraryAddProgress,
+    progress: AddMediaProgress,
     modifier: Modifier = Modifier,
 ) {
     LibraryPill(modifier) {

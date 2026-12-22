@@ -11,6 +11,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import app.logdate.client.domain.media.AddMediaOutcome
+import app.logdate.client.domain.media.AddMediaProgress
 import app.logdate.client.domain.media.AddMediaResult
 import app.logdate.client.domain.media.AddedMedia
 import app.logdate.client.media.MediaKind
@@ -30,8 +32,8 @@ import kotlin.uuid.Uuid
 class LibraryAddingTest {
     private var items by mutableStateOf(List(27) { photo(day = 28 - it) })
     private var itemToShow by mutableStateOf<Uuid?>(null)
-    private var progress by mutableStateOf<LibraryAddProgress?>(null)
-    private var outcome by mutableStateOf<LibraryAddOutcome?>(null)
+    private var progress by mutableStateOf<AddMediaProgress?>(null)
+    private var outcome by mutableStateOf<AddMediaOutcome?>(null)
     private val dropIsOver = mutableStateOf(false)
     private val undone = mutableListOf<AddMediaResult>()
     private val shown = mutableListOf<Uuid>()
@@ -41,13 +43,13 @@ class LibraryAddingTest {
         library {
             dropIsOver.value = true
             waitForIdle()
-            onNodeWithText("Add to Library").assertIsDisplayed()
+            onNodeWithText("Copy to LogDate").assertIsDisplayed()
 
             dropIsOver.value = false
-            progress = LibraryAddProgress(2, 12)
+            progress = AddMediaProgress(2, 12)
             waitForIdle()
-            onNodeWithText("Add to Library").assertDoesNotExist()
-            onNodeWithText("Adding 2 of 12").assertIsDisplayed()
+            onNodeWithText("Copy to LogDate").assertDoesNotExist()
+            onNodeWithText("Copying 2 of 12").assertIsDisplayed()
         }
 
     @Test
@@ -55,17 +57,24 @@ class LibraryAddingTest {
         library {
             val result = AddMediaResult(added = listOf(added("2026-07-04"), added("2026-07-09")))
             say(result)
-            onNodeWithText("2 photos added to July 2026").assertIsDisplayed()
+            onNodeWithText("2 photos saved to July 2026").assertIsDisplayed()
             onNodeWithText("Undo").performClick()
             waitForIdle()
             assertEquals(listOf(result), undone)
         }
 
     @Test
-    fun `different months are not named and a file left out is explained`() =
+    fun `different months are not named`() =
         library {
-            say(AddMediaResult(added = listOf(added("2026-07-04"), added("2025-01-09", MediaKind.Video)), unsupported = 1))
-            onNodeWithText("2 items added. 1 file wasn't added. Library holds photos, videos and recordings.").assertIsDisplayed()
+            say(AddMediaResult(added = listOf(added("2026-07-04"), added("2025-01-09", MediaKind.Video))))
+            onNodeWithText("2 items saved").assertIsDisplayed()
+        }
+
+    @Test
+    fun `a file left out takes the month's place`() =
+        library {
+            say(AddMediaResult(added = listOf(added("2026-07-04"), added("2026-07-09")), unsupported = 1))
+            onNodeWithText("2 photos saved. 1 file not supported").assertIsDisplayed()
         }
 
     @Test
@@ -73,7 +82,7 @@ class LibraryAddingTest {
         library {
             val note = Uuid.random()
             say(AddMediaResult(existing = listOf(note)))
-            onNodeWithText("Already in your Library").assertIsDisplayed()
+            onNodeWithText("Already saved").assertIsDisplayed()
             onNodeWithText("Show").performClick()
             waitForIdle()
             assertEquals(listOf(note), shown)
@@ -83,7 +92,7 @@ class LibraryAddingTest {
     fun `files that can't be read say what to do`() =
         library {
             say(AddMediaResult(unreadable = 2))
-            onNodeWithText("2 files couldn't be read. Save them to this device, then tap Add photos.").assertIsDisplayed()
+            onNodeWithText("2 files need downloading first").assertIsDisplayed()
             onNodeWithText("Undo").assertDoesNotExist()
         }
 
@@ -102,7 +111,7 @@ class LibraryAddingTest {
         }
 
     private fun ComposeUiTest.say(result: AddMediaResult) {
-        outcome = LibraryAddOutcome.Finished(result)
+        outcome = AddMediaOutcome.Finished(result)
         waitForIdle()
     }
 

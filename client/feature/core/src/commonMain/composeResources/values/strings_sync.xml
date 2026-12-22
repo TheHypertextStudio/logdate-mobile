@@ -396,6 +396,7 @@
     <string name="sync_diagnostic_action_update_app">Update LogDate</string>
     <string name="sync_diagnostic_action_review_conflict">Review the affected entry</string>
     <string name="sync_diagnostic_action_contact_support">Contact support</string>
+    <string name="account_copying">Copying %1$d of %2$d to LogDate</string>
     <string name="sync_account_retrying">Sync is retrying automatically.</string>
     <string name="sync_account_mobile_data">Sync using mobile data</string>
     <string name="sync_account_checking">Preparing to sync…</string>

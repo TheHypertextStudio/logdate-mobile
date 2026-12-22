@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.logdate.client.domain.media.AddMediaProgress
 import app.logdate.feature.core.sync.AccountSyncStatus
 import app.logdate.feature.core.sync.SyncAction
 import app.logdate.feature.core.sync.SyncPresentation
@@ -25,6 +26,7 @@ import app.logdate.ui.streak.CampfirePresentation
 import app.logdate.ui.workspace.WorkspaceAccountAction
 import app.logdate.ui.workspace.WorkspaceAccountIndicator
 import logdate.client.feature.core.generated.resources.Res
+import logdate.client.feature.core.generated.resources.account_copying
 import logdate.client.feature.core.generated.resources.journal_merge_recovery_status
 import logdate.client.feature.core.generated.resources.journal_merge_recovery_title
 import logdate.client.feature.core.generated.resources.settings
@@ -50,7 +52,10 @@ fun HomeWorkspaceAccountAction(
     hasMergeRecovery: Boolean = false,
     canUpdateApp: Boolean = false,
     onOpenOrders: (() -> Unit)? = null,
+    /** Photos, videos and recordings being copied into LogDate, or null when none are. */
+    copying: AddMediaProgress? = null,
 ) {
+    val copyingText = copying?.let { stringResource(Res.string.account_copying, it.current, it.total) }
     val summary =
         if (hasMergeRecovery) {
             stringResource(Res.string.journal_merge_recovery_status)
@@ -65,12 +70,12 @@ fun HomeWorkspaceAccountAction(
         } else {
             accountStatus?.indicator() ?: sync.accountIndicator()
         }
-    WorkspaceAccountAction(indicator, summary) { dismiss ->
-        Presence(value = summary) { shown ->
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Text(shown, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-            }
-        }
+    // Copying comes first and sync follows, so the same marker covers both. A problem still wins.
+    val shownIndicator =
+        if (copying != null && indicator != WorkspaceAccountIndicator.Attention) WorkspaceAccountIndicator.Working else indicator
+    WorkspaceAccountAction(shownIndicator, listOfNotNull(copyingText, summary).joinToString(". ").ifEmpty { null }) { dismiss ->
+        Presence(value = copyingText) { shown -> AccountStatusLine(shown) }
+        Presence(value = summary) { shown -> AccountStatusLine(shown) }
         Presence(visible = accountStatus == AccountSyncStatus.WAITING_FOR_WIFI) {
             DropdownMenuItem(
                 text = { Text(stringResource(Res.string.sync_account_mobile_data)) },
@@ -124,6 +129,13 @@ fun HomeWorkspaceAccountAction(
                 onOpenSettings()
             },
         )
+    }
+}
+
+@Composable
+private fun AccountStatusLine(text: String) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 

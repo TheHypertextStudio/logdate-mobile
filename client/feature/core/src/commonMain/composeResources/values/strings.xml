@@ -256,7 +256,8 @@
     <string name="library_settings_tab_hidden">Library tab is hidden from navigation</string>
     <string name="library_settings_browsing">Browsing</string>
     <string name="library_settings_shrink_when_fast">Shrink photos when scrolling fast</string>
-    <string name="library_settings_shrink_when_fast_description">Shows months, then years. Stays off while your device reduces motion.</string>
+    <string name="library_settings_shrink_when_fast_description">Shows months, then years</string>
+    <string name="library_settings_shrink_when_fast_reduced">Off while your device reduces motion</string>
 
     <!-- Common actions -->
     <string name="check">Check</string>

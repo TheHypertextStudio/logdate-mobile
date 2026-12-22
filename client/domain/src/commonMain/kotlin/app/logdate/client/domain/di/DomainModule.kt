@@ -39,6 +39,7 @@ import app.logdate.client.domain.journals.MergeJournalsUseCase
 import app.logdate.client.domain.journals.SuggestJournalsUseCase
 import app.logdate.client.domain.journals.UpdateJournalUseCase
 import app.logdate.client.domain.location.ObserveLocationStopsUseCase
+import app.logdate.client.domain.media.AddMediaQueue
 import app.logdate.client.domain.media.AddMediaUseCase
 import app.logdate.client.domain.media.IndexMediaForPeriodUseCase
 import app.logdate.client.domain.media.SaveDeviceMediaUseCase
@@ -128,6 +129,9 @@ import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.client.repository.journals.JournalRepository
 import app.logdate.client.repository.user.UserStateRepository
 import app.logdate.client.sync.peer.state.PeerRole
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import org.koin.core.module.Module
@@ -267,6 +271,8 @@ val domainModule: Module =
                 discardCopy = importer::discard,
             )
         }
+        // One for the app, so a copy goes on and stays visible when the screen that started it is left.
+        single { AddMediaQueue(addMedia = get(), scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
 
         // Create the GenerateBasicRewindUseCase with all its dependencies
         factory { GenerateBasicRewindUseCase(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
