@@ -80,7 +80,7 @@ enum class AutomaticTranscriptionStartup {
  * @property draftSnapshots Returns current editor drafts so their media is preserved on delete, or null when unavailable.
  * @property journalCoverUris Returns current journal cover URIs so cover media is preserved on delete, or null when unavailable.
  * @property mediaReclamation Records owned media candidates before note deletion commits.
- * @property retainedMedia Returns media references held by retained conflict edits.
+ * @property retainedMedia Returns media references held by retained conflict edits and stickers.
  * @property mediaClaimFence Serializes note media creation and reclamation against concurrent cleanup.
  * @param automaticTranscriptionStartup Controls whether automatic audio transcription starts on init or waits for deferred startup.
  */
@@ -277,7 +277,7 @@ class OfflineFirstJournalNotesRepository(
         return noteId
     }
 
-    /** Deletes owned media only when notes, editor drafts, and journal covers no longer name it. */
+    /** Deletes owned media only when notes, editor drafts, journal covers, and stickers no longer name it. */
     private suspend fun deleteMediaIfUnreferenced(contentUri: String?) {
         if (contentUri.isNullOrEmpty()) return
         val manager = mediaManager ?: return

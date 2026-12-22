@@ -8,29 +8,61 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /**
- * Room entity for a user-extracted sticker.
+ * Room row for one of the person's stickers.
  *
- * Stickers are created by running on-device segmentation on a photo to extract
- * a subject (person, pet, object). The extracted image is stored as a PNG with
- * transparency at [imageUri].
+ * [kind] is the `StickerKind` name. [sourceJson] and [styleJson] hold the serialized source and style.
+ * The source moment is also copied into [sourceMediaRef], [sourceNoteId], [sourceCapturedAt],
+ * [sourcePlaceId] and [sourcePlaceName] so stickers can be filtered without parsing JSON or
+ * reading the note tables. [artworkUri], [maskUri] and [sourceMediaRef] are the files this sticker uses;
+ * anything that deletes a stored file must check them first.
  */
 @Entity(
     tableName = "stickers",
     indices = [
         Index("created_at"),
-        Index("source_moment_ref"),
+        Index("source_note_id"),
+        Index("source_captured_at"),
+        Index("source_place_id"),
+        Index("source_media_ref"),
     ],
 )
 data class StickerEntity(
     @PrimaryKey
     val id: Uuid,
-    @ColumnInfo(name = "source_photo_uri")
-    val sourcePhotoUri: String,
-    @ColumnInfo(name = "source_moment_ref")
-    val sourceMomentRef: Uuid? = null,
-    @ColumnInfo(name = "image_uri")
-    val imageUri: String,
+    val kind: String,
+    @ColumnInfo(name = "artwork_uri")
+    val artworkUri: String,
+    @ColumnInfo(name = "artwork_sha256")
+    val artworkSha256: String,
+    @ColumnInfo(name = "artwork_width")
+    val artworkWidth: Int,
+    @ColumnInfo(name = "artwork_height")
+    val artworkHeight: Int,
+    @ColumnInfo(name = "mask_uri")
+    val maskUri: String?,
+    @ColumnInfo(name = "source_json")
+    val sourceJson: String,
+    @ColumnInfo(name = "source_media_ref")
+    val sourceMediaRef: String?,
+    @ColumnInfo(name = "source_note_id")
+    val sourceNoteId: Uuid?,
+    @ColumnInfo(name = "source_captured_at")
+    val sourceCapturedAt: Instant?,
+    @ColumnInfo(name = "source_place_id")
+    val sourcePlaceId: Uuid?,
+    @ColumnInfo(name = "source_place_name")
+    val sourcePlaceName: String?,
+    val favorite: Boolean,
+    @ColumnInfo(name = "style_json")
+    val styleJson: String,
+    @ColumnInfo(name = "style_version")
+    val styleVersion: Int,
+    val label: String?,
+    val description: String?,
     @ColumnInfo(name = "created_at")
     val createdAt: Instant,
-    val label: String? = null,
+    @ColumnInfo(name = "updated_at")
+    val updatedAt: Instant,
+    @ColumnInfo(name = "sync_version")
+    val syncVersion: Long,
 )

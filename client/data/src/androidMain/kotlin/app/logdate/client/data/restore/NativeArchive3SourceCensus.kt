@@ -64,10 +64,10 @@ internal object NativeArchive3SourceCensus {
             }
         }
 
-    // Source columns were reviewed against the exported Room 67 schema before claiming complete scope.
+    // Source columns were reviewed against the exported Room 68 schema before claiming complete scope.
     // Descriptions of photos and videos (alt_text) travel inside the caption; see NativeArchive3SnapshotWriter.
     // NativeArchive3SourceCensusTest fails when a newer schema is exported, so each schema change is reviewed here.
-    internal const val REVIEWED_ROOM_IDENTITY = "bf88cdf891561b5dacca452e38116f41"
+    internal const val REVIEWED_ROOM_IDENTITY = "e90fe3ffc620931b18fdfc4253796cc6"
     private const val SYNC_RECORDS_IMPORT_MARKER = "sync_records_imported_from_preferences_v1"
     private val ignorablePreference =
         Regex(

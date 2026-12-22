@@ -16,7 +16,7 @@ class PostcardsCollectionViewModel(
 ) : ViewModel() {
     /** Null until they have been read. */
     val shelf: StateFlow<CanvasShelf?> =
-        combine(finished.observeAll(), stickers.observeAllStickers()) { canvases, all ->
-            CanvasShelf(canvases, all.associate { it.id to it.imageUri })
+        combine(finished.observeAll(), stickers.observeStickers()) { canvases, all ->
+            CanvasShelf(canvases, all.associate { it.id to it.artwork.uri })
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
