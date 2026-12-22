@@ -113,6 +113,13 @@ extensions.configure<ApplicationExtension> {
                 .map(String::toBooleanStrict)
                 .getOrElse(true)
                 .toString()
+        // Stickers stay off unless a build passes -Plogdate.stickersDefault=true, as Play testing builds do.
+        manifestPlaceholders["stickersDefault"] =
+            providers
+                .gradleProperty("logdate.stickersDefault")
+                .map(String::toBooleanStrict)
+                .getOrElse(false)
+                .toString()
         // Maps and Places use a dedicated Android-restricted credential. Never fall back to the
         // general Firebase API key generated from google-services.json.
         resValue("string", "google_maps_api_key", resolvedGoogleMapsApiKey)

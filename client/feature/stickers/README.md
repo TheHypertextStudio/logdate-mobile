@@ -11,7 +11,8 @@ The host app owns the entry points. `rememberMakeStickerAction` in `:app:compose
 `onMakeSticker` callback that the photo viewer, the Library's right-click menu, a photo note and a
 photo in the editor take. It returns null, which hides the action, when either of these is true:
 
-- The `STICKERS` flag is off. It is off by default, and Labs turns it on.
+- The `STICKERS` flag is off. It is off by default. Labs turns it on, and so does an Android build
+  made with `-Plogdate.stickersDefault=true`, as Play testing builds are.
 - The segmentation engine reports that this device cannot make stickers.
 
 While the flag is off the engine is never resolved, so Android does not check Google Play services

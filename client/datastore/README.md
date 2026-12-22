@@ -23,7 +23,7 @@ Everything is under `app.logdate.client.datastore`, except the Koin module, whic
 
 `FeatureFlag` states that a flag is temporary: when a feature ships to everyone, the flag and its branches should be deleted. A flag's `key` is permanent once released, because changing it resets everyone who had set it. `DataStoreFeatureFlagStore` clears the stored value when a flag is set back to its effective default, so the flag follows the build default again.
 
-`commonDatastoreModule` registers the main DataStore, a `KeyValueStorage`, the `deviceKeyValueStorage` and `userKeyValueStorage` named storages, `LogdatePreferencesDataSource`, `FeatureFlagStore` and `LogDateConfigDataSource`. The Android `datastoreModule` also reads the `app.logdate.watchExperienceDefault` and `app.logdate.quietSaveDefault` manifest metadata and passes them to the flag store as default overrides.
+`commonDatastoreModule` registers the main DataStore, a `KeyValueStorage`, the `deviceKeyValueStorage` and `userKeyValueStorage` named storages, `LogdatePreferencesDataSource`, `FeatureFlagStore` and `LogDateConfigDataSource`. The Android `datastoreModule` also reads the `app.logdate.watchExperienceDefault`, `app.logdate.quietSaveDefault` and `app.logdate.stickersDefault` manifest metadata and passes them to the flag store as default overrides.
 
 ## Storage locations
 
