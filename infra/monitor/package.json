@@ -3,6 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "cf build",
+    "deploy": "./setup.sh",
     "test": "node --test test/*.test.js"
-  }
+  },
+  "devDependencies": {
+    "cf": "1.1.0",
+    "wrangler": "4.173.1"
+  },
+  "packageManager": "pnpm@12.11.2"
 }

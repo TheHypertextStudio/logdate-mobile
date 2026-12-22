@@ -1,3 +1,5 @@
 monitor.local.env
 heartbeat.env
+node_modules/
+.cloudflare/
 .wrangler/
