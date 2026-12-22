@@ -1,6 +1,21 @@
 import org.gradle.api.tasks.testing.Test
 import org.gradle.jvm.tasks.Jar
 
+buildscript {
+    // The Ktor plugin accepts any commons-lang3 from 3.18.0 up, so Gradle has to download the list of
+    // published versions to pick one. When a repository fails that request, Gradle 9 stops with
+    // "Problems writing to Binary store" instead of naming it. An exact version needs no list, and
+    // failOnDynamicVersions rejects a plugin update that adds another open-ended version.
+    dependencies {
+        constraints {
+            "classpath"(libs.commons.lang3)
+        }
+    }
+    configurations.named("classpath") {
+        resolutionStrategy.failOnDynamicVersions()
+    }
+}
+
 plugins {
     id("app.logdate.jvm-service")
     alias(libs.plugins.kotlinx.serialization)

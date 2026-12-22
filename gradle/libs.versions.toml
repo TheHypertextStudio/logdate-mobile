@@ -92,6 +92,7 @@ firebase-bom = '35.2.0'
 zxing = '3.5.4'
 googleCodeScanner = '16.1.0'
 commonsCompress = '1.28.0'
+commonsLang3 = { strictly = '3.22.0' }
 androidxAppFunctions = '1.0.0-rc01'
 
 # Wear OS
@@ -291,6 +292,7 @@ androidx-health-services-client = { group = 'androidx.health', name = 'health-se
 androidx-work-runtime = { group = 'androidx.work', name = 'work-runtime-ktx', version.ref = 'androidxWork' }
 androidx-work-testing = { group = 'androidx.work', name = 'work-testing', version.ref = 'androidxWork' }
 commons-compress = { group = 'org.apache.commons', name = 'commons-compress', version.ref = 'commonsCompress' }
+commons-lang3 = { group = 'org.apache.commons', name = 'commons-lang3', version.ref = 'commonsLang3' }
 firebase-analytics = { group = 'com.google.firebase', name = 'firebase-analytics' }
 firebase-bom = { group = 'com.google.firebase', name = 'firebase-bom', version.ref = 'firebase-bom' }
 firebase-crashlytics = { group = 'com.google.firebase', name = 'firebase-crashlytics' }
