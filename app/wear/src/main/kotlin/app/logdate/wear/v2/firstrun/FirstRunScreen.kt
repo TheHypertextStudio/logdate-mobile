@@ -108,7 +108,7 @@ fun FirstRunScreen(
             Button(
                 onClick = { step.onPrimary?.invoke(actions) },
                 enabled = step.onPrimary != null,
-                modifier = Modifier.fillMaxWidth().testTag(FirstRunTags.PRIMARY),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).testTag(FirstRunTags.PRIMARY),
             ) {
                 Text(stringResource(step.primaryLabel))
             }
@@ -118,7 +118,7 @@ fun FirstRunScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().testTag(FirstRunTags.BODY),
             )
-            Box(modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp), contentAlignment = Alignment.Center) {
                 Presence(visible = step.canLeave, axis = PresenceAxis.None) {
                     CompactButton(
                         onClick = actions.onFinish,
