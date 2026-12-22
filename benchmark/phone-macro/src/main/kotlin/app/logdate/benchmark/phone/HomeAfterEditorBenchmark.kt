@@ -19,7 +19,10 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class HomeAfterEditorBenchmark {
-    @get:Rule
+    @get:Rule(order = 0)
+    val hiddenSystemDialogs = HiddenSystemDialogsRule()
+
+    @get:Rule(order = 1)
     val benchmarkRule = MacrobenchmarkRule()
 
     /** Home after the editor with ahead-of-time compiled profiles, as on a phone that has used LogDate a while. */

@@ -15,7 +15,10 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class PhoneBaselineProfileGenerator {
-    @get:Rule
+    @get:Rule(order = 0)
+    val hiddenSystemDialogs = HiddenSystemDialogsRule()
+
+    @get:Rule(order = 1)
     val baselineProfileRule = BaselineProfileRule()
 
     /** A cold start to Home. Only this path goes into the startup profile, which must stay small to help. */
