@@ -95,6 +95,7 @@ import app.logdate.feature.editor.ui.layout.LocalEntryContentInsets
 import app.logdate.feature.editor.ui.layout.entryPageColumns
 import app.logdate.feature.editor.ui.state.BlocksUiState
 import app.logdate.feature.editor.ui.text.TextBlockContent
+import app.logdate.ui.common.headingText
 import app.logdate.ui.foldable.relativeTo
 import app.logdate.ui.foldable.rememberFoldableLayoutInfo
 import app.logdate.ui.foldable.rememberWindowOrigin
