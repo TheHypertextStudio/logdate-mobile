@@ -18,7 +18,10 @@ import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class PhoneStartupBenchmark {
-    @get:Rule
+    @get:Rule(order = 0)
+    val hiddenSystemDialogs = HiddenSystemDialogsRule()
+
+    @get:Rule(order = 1)
     val benchmarkRule = MacrobenchmarkRule()
 
     @Test

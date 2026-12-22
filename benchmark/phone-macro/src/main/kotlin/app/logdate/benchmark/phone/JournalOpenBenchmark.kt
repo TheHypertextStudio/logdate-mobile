@@ -17,7 +17,10 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class JournalOpenBenchmark {
-    @get:Rule
+    @get:Rule(order = 0)
+    val hiddenSystemDialogs = HiddenSystemDialogsRule()
+
+    @get:Rule(order = 1)
     val benchmarkRule = MacrobenchmarkRule()
 
     @OptIn(ExperimentalMetricApi::class)
