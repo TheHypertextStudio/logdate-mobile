@@ -27,7 +27,6 @@ import logdate.client.feature.stickers.generated.resources.Res
 import logdate.client.feature.stickers.generated.resources.cd_sticker_preview
 import logdate.client.feature.stickers.generated.resources.sticker_maker_save
 import logdate.client.feature.stickers.generated.resources.sticker_maker_saving
-import logdate.client.feature.stickers.generated.resources.sticker_maker_styling_hint
 import org.jetbrains.compose.resources.stringResource
 
 internal const val SAVE_TAG = "sticker_save"
@@ -40,11 +39,6 @@ internal fun StickerStylingContent(
     StickerMakerStage(
         preview = { StickerPreview(state.bitmap, state.outline, state.style, Modifier.padding(Spacing.xl)) },
         controls = {
-            Text(
-                text = stringResource(Res.string.sticker_maker_styling_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             Button(onClick = actions.onSave, modifier = Modifier.fillMaxWidth().testTag(SAVE_TAG)) {
                 Text(stringResource(Res.string.sticker_maker_save))
             }

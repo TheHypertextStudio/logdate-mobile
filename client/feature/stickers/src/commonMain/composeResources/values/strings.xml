@@ -3,7 +3,7 @@
     <string name="sticker_maker_title">Make a sticker</string>
     <string name="sticker_maker_close">Close the sticker maker</string>
     <string name="sticker_maker_start_title">Start with a photo</string>
-    <string name="sticker_maker_start_body">Choose a photo with a clear subject. The background is removed for you.</string>
+    <string name="sticker_maker_start_body">Choose a photo with a clear subject.</string>
     <string name="sticker_maker_no_source">Stickers can be made on Android and iOS.</string>
     <string name="sticker_maker_choose_photo">Choose photo</string>
     <string name="sticker_maker_adding">Adding the photo…</string>
@@ -13,7 +13,6 @@
     <string name="sticker_maker_finding">Finding subjects…</string>
     <string name="sticker_maker_cutting">Cutting out the sticker…</string>
     <string name="sticker_maker_saving">Saving the sticker…</string>
-    <string name="sticker_maker_styling_hint">A white border, a paper shadow and a slight tilt are added for you.</string>
     <string name="sticker_maker_save">Save sticker</string>
     <string name="sticker_maker_saved_title">Sticker saved</string>
     <string name="sticker_maker_done">Done</string>
