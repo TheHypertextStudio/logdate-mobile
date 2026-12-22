@@ -195,6 +195,7 @@ fun PostcardViewerContent(
             document = document,
             stickerUriMap = stickerUriMap,
             viewportOffset = { viewportState.offset },
+            isTappable = { it is CanvasElement.Photo },
             onElementTap = { id ->
                 document.elements
                     .filterIsInstance<CanvasElement.Photo>()
