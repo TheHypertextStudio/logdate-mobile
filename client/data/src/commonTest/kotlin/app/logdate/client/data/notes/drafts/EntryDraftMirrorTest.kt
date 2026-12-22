@@ -14,6 +14,7 @@ import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.OpenEntryDrafts
 import app.logdate.client.sync.metadata.EntityType
 import app.logdate.client.sync.metadata.PendingOperation
+import app.logdate.client.sync.metadata.UploadScope
 import app.logdate.shared.model.EditorDraft
 import app.logdate.shared.model.SerializableTextBlock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -183,7 +184,7 @@ class EntryDraftMirrorTest {
     ) {
         var owner = "owner-a"
         val open = OpenEntryDrafts()
-        private val uploads = FakeSyncMetadataService()
+        private val uploads = ScopedUploads()
         private val dispatcher = StandardTestDispatcher(test.testScheduler)
         val drafts = OfflineFirstEntryDraftRepository(FakeLocalEntryDraftStore(), test.backgroundScope)
         val account = LocalFirstDraftRepository(storage, Json, currentScope = { DraftStorageScope(owner, ORIGIN) })
@@ -218,6 +219,16 @@ class EntryDraftMirrorTest {
 
         suspend fun queuedUpload(id: Uuid): PendingOperation? =
             uploads.getPendingUploads(EntityType.DRAFT).singleOrNull { it.entityId == id.toString() }?.operation
+    }
+
+    /** Accepts uploads queued for a named account, as the stored queue does. */
+    private class ScopedUploads : FakeSyncMetadataService() {
+        override suspend fun enqueuePendingForScope(
+            entityId: String,
+            entityType: EntityType,
+            operation: PendingOperation,
+            scope: UploadScope,
+        ) = enqueuePending(entityId, entityType, operation)
     }
 
     private fun text(content: String): JournalNote.Text {
