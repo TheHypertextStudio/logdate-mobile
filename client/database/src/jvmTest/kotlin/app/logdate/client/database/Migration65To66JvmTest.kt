@@ -108,10 +108,6 @@ class Migration65To66JvmTest {
 
     /** The search index and sticker triggers as version 65 of the app left them on a phone. */
     private fun SQLiteConnection.createOldSearchIndex() {
-        execSQL(
-            "CREATE TABLE search_index_metadata (id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1), " +
-                "schemaVersion INTEGER NOT NULL, generation INTEGER NOT NULL DEFAULT 0, lastRebuiltAt INTEGER NOT NULL)",
-        )
         execSQL("INSERT INTO search_index_metadata (id, schemaVersion, generation, lastRebuiltAt) VALUES (1, 5, 1, 0)")
         execSQL(
             "CREATE VIRTUAL TABLE entries_fts USING fts5(" +
