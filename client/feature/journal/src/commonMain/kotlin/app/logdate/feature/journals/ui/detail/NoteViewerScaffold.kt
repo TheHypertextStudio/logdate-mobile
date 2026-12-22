@@ -42,6 +42,7 @@ import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
+import app.logdate.ui.theme.readableOn
 import app.logdate.ui.workspace.WorkspacePanel
 import logdate.client.feature.journal.generated.resources.Res
 import logdate.client.feature.journal.generated.resources.add_to_journal
@@ -76,9 +77,10 @@ fun NoteViewerScaffoldContent(
     noteContent: @Composable () -> Unit,
 ) {
     val journalContext = shared.journalContext
+    val panelColor = MaterialTheme.colorScheme.surface
     val accentColor =
         journalContext?.let {
-            remember(it.journalId) { deriveCoverColor(it.journalId) }
+            remember(it.journalId, panelColor) { deriveCoverColor(it.journalId).readableOn(panelColor) }
         }
 
     WorkspacePanel(modifier) {

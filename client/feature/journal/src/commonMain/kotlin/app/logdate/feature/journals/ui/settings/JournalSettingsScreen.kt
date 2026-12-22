@@ -60,6 +60,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.applyScreenStyles
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -152,7 +153,7 @@ fun JournalSettingsScreenContent(
                 Scaffold(
                     topBar = {
                         TopAppBar(
-                            title = { Text(stringResource(Res.string.journal_settings_title)) },
+                            title = { Text(stringResource(Res.string.journal_settings_title), modifier = Modifier.headingText()) },
                             navigationIcon = {
                                 IconButton(onClick = onGoBack) {
                                     Icon(
@@ -327,6 +328,7 @@ private fun DeleteConfirmationCard(
             Text(
                 text = stringResource(Res.string.journal_delete_action),
                 style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.headingText(),
             )
             Text(
                 text = stringResource(Res.string.journal_delete_permanent_description),

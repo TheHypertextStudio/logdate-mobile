@@ -18,9 +18,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
@@ -41,7 +40,7 @@ internal fun JournalReadingHeader(
             IconButton(onClick = onGoBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, backDescription) }
         }
         val identity: @Composable (Modifier) -> Unit = { modifier ->
-            Text(title, modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            Text(title, modifier.headingText(), style = MaterialTheme.typography.titleLarge)
         }
         @StaticBranch(StaticBranchReason.LayoutStructure)
         if (stacked) {

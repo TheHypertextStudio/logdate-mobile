@@ -164,7 +164,7 @@
     <string name="content_picker_search_hint">Search content</string>
     <string name="content_picker_empty">No content available to add.</string>
     <string name="content_picker_no_matches">No matching content.</string>
-    <string name="content_picker_item_description">%1$s: %2$s. %3$s</string>
+    <string name="content_picker_item_description">%1$s: %2$s</string>
     <string name="content_picker_selected">Selected</string>
     <string name="content_picker_not_selected">Not selected</string>
     <string name="content_picker_kind_writing">Writing</string>

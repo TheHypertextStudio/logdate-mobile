@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.journals.CaptureActivity
 import app.logdate.ui.common.DropdownMenu
+import app.logdate.ui.common.buttonRole
 import app.logdate.ui.common.formatting.clockTime
 import app.logdate.ui.provenance.CaptureTimeLabel
 import app.logdate.ui.theme.Spacing
@@ -59,7 +60,7 @@ internal fun VerticalEntryCardShell(
 
         Card(
             onClick = onClick,
-            modifier = cardModifier.fillMaxWidth(),
+            modifier = cardModifier.fillMaxWidth().buttonRole(),
         ) {
             Column(modifier = Modifier.padding(contentPadding)) {
                 content()
@@ -104,7 +105,7 @@ internal fun InlineEntryCardShell(
 
         Card(
             onClick = onClick,
-            modifier = cardModifier.fillMaxWidth(),
+            modifier = cardModifier.fillMaxWidth().buttonRole(),
         ) {
             Row(
                 modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 4.dp),

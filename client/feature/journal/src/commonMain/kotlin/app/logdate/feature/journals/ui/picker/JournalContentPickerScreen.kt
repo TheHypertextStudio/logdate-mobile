@@ -4,7 +4,6 @@ package app.logdate.feature.journals.ui.picker
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,6 +22,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -83,9 +84,7 @@ import logdate.client.feature.journal.generated.resources.content_picker_kind_re
 import logdate.client.feature.journal.generated.resources.content_picker_kind_video
 import logdate.client.feature.journal.generated.resources.content_picker_kind_writing
 import logdate.client.feature.journal.generated.resources.content_picker_no_matches
-import logdate.client.feature.journal.generated.resources.content_picker_not_selected
 import logdate.client.feature.journal.generated.resources.content_picker_search_hint
-import logdate.client.feature.journal.generated.resources.content_picker_selected
 import logdate.client.feature.journal.generated.resources.content_picker_selected_count
 import logdate.client.feature.journal.generated.resources.content_picker_subtitle
 import logdate.client.feature.journal.generated.resources.content_picker_title
@@ -235,7 +234,7 @@ private fun PickerGallery(
                             Text(
                                 text = formatDateLocalized(group.date),
                                 style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.padding(top = Spacing.lg, bottom = Spacing.xs),
+                                modifier = Modifier.headingText().padding(top = Spacing.lg, bottom = Spacing.xs),
                             )
                         }
                         items(
@@ -265,22 +264,13 @@ private fun PickerItemTile(
 ) {
     val typeLabel = item.kind.label
     val title = item.displayTitle
-    val selectionLabel =
-        if (selected) {
-            stringResource(Res.string.content_picker_selected)
-        } else {
-            stringResource(Res.string.content_picker_not_selected)
-        }
-    val itemDescription = stringResource(Res.string.content_picker_item_description, typeLabel, title, selectionLabel)
+    val itemDescription = stringResource(Res.string.content_picker_item_description, typeLabel, title)
     Card(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .semantics {
-                    role = Role.Checkbox
-                    this.selected = selected
-                    contentDescription = itemDescription
-                }.clickable(onClick = onClick),
+                .semantics { contentDescription = itemDescription }
+                .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() }),
         colors =
             CardDefaults.cardColors(
                 containerColor =

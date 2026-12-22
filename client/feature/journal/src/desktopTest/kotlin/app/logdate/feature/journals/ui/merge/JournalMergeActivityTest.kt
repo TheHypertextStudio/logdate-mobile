@@ -153,15 +153,15 @@ class JournalMergeActivityTest {
                 }
             }
             val keep = onNodeWithTag("journal_merge_decision").getUnclippedBoundsInRoot()
-            val change = onNodeWithContentDescription("Change destination").getUnclippedBoundsInRoot()
+            val change = onNode(hasTapAction("Change destination")).getUnclippedBoundsInRoot()
             assertTrue(change.left >= keep.left && change.right <= keep.right)
             assertTrue(change.top >= keep.top && change.bottom <= keep.bottom)
             val books = onNodeWithTag("journal_merge_books")
             books.assert(!hasAnyDescendant(hasText("From")))
             books.assert(!hasAnyDescendant(hasText("Into")))
-            books.assert(!hasAnyDescendant(hasContentDescription("Change destination")))
+            books.assert(!hasAnyDescendant(hasTapAction("Change destination")))
             books.assert(!hasAnyDescendant(hasText("1 item")))
-            onNodeWithContentDescription("Change destination").performClick()
+            onNode(hasTapAction("Change destination")).performClick()
             assertEquals(1, changes)
         }
 
@@ -180,8 +180,8 @@ class JournalMergeActivityTest {
                     )
                 }
             }
-            val sourceCard = onNodeWithContentDescription("Change source journal", useUnmergedTree = true)
-            val destinationCard = onNodeWithContentDescription("Change destination", useUnmergedTree = true)
+            val sourceCard = onNode(hasTapAction("Change source journal"), useUnmergedTree = true)
+            val destinationCard = onNode(hasTapAction("Change destination"), useUnmergedTree = true)
             sourceCard.assert(hasClickAction())
             destinationCard.assert(hasClickAction())
             sourceCard.assert(hasAnyDescendant(hasText(source.title)))
@@ -226,8 +226,8 @@ class JournalMergeActivityTest {
             }
             onNodeWithTag("journal_merge_quantities").assertDoesNotExist()
             onNodeWithText("Items").assertDoesNotExist()
-            val from = onNodeWithContentDescription("Change source journal", useUnmergedTree = true)
-            val into = onNodeWithContentDescription("Change destination", useUnmergedTree = true)
+            val from = onNode(hasTapAction("Change source journal"), useUnmergedTree = true)
+            val into = onNode(hasTapAction("Change destination"), useUnmergedTree = true)
             from.assert(hasAnyDescendant(hasContentDescription("12 items in source journal")))
             from.assert(hasAnyDescendant(hasContentDescription("4 items in both journals")))
             into.assert(hasAnyDescendant(hasContentDescription("28 items in destination journal")))
@@ -447,7 +447,7 @@ class JournalMergeActivityTest {
             }
             onNodeWithText("Search journals").performTextInput("Journeys")
             onNodeWithText(destination.title).performClick()
-            onNodeWithContentDescription("Change destination").performClick()
+            onNode(hasTapAction("Change destination")).performClick()
             onNodeWithText("Journeys").assertIsDisplayed()
         }
 
@@ -503,9 +503,9 @@ class JournalMergeActivityTest {
             onRoot().performKeyInput { pressKey(Key.Tab) }
             onNodeWithText(destination.title).assertIsFocused()
             onRoot().performKeyInput { pressKey(Key.Enter) }
-            onNodeWithContentDescription("Change source journal").performSemanticsAction(SemanticsActions.RequestFocus) { it() }
+            onNode(hasTapAction("Change source journal")).performSemanticsAction(SemanticsActions.RequestFocus) { it() }
             onRoot().performKeyInput { pressKey(Key.Tab) }
-            onNodeWithContentDescription("Change destination").assertIsFocused()
+            onNode(hasTapAction("Change destination")).assertIsFocused()
             onRoot().performKeyInput { pressKey(Key.Tab) }
             onNodeWithText("Cancel").assertIsFocused()
             onRoot().performKeyInput { pressKey(Key.Tab) }
@@ -531,7 +531,7 @@ class JournalMergeActivityTest {
             val viewport = onRoot().getUnclippedBoundsInRoot()
             val merge = onNodeWithText("Merge journals").getUnclippedBoundsInRoot()
             assertTrue(merge.left >= viewport.left && merge.right <= viewport.right)
-            onNodeWithContentDescription("Change destination").performScrollTo().assertIsDisplayed()
+            onNode(hasTapAction("Change destination")).performScrollTo().assertIsDisplayed()
         }
 
     @Test

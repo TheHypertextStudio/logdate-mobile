@@ -24,10 +24,11 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.journals.JournalMergePreview
+import app.logdate.ui.common.buttonRole
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -93,7 +94,11 @@ private fun MergeJournalCard(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = actionLabel },
+        modifier =
+            Modifier.fillMaxWidth().buttonRole().semantics {
+                // Names what a tap does and keeps the journal's name and numbers readable.
+                onClick(label = actionLabel, action = null)
+            },
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {

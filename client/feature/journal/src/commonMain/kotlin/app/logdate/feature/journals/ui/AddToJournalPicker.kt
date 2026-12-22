@@ -4,15 +4,12 @@ package app.logdate.feature.journals.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -23,13 +20,13 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_EXPANDED_LOWER_BOUND
 import app.logdate.shared.model.Journal
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.LabeledCheckbox
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
@@ -121,7 +118,7 @@ private fun AddToJournalSheet(
         Text(
             text = stringResource(Res.string.add_to_journal),
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
+            modifier = Modifier.headingText().padding(horizontal = Spacing.lg, vertical = Spacing.md),
         )
         JournalPickerContent(
             journals = journals,
@@ -143,7 +140,7 @@ private fun AddToJournalDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.add_to_journal)) },
+        title = { Text(stringResource(Res.string.add_to_journal), Modifier.headingText()) },
         text = {
             JournalPickerContent(
                 journals = journals,
@@ -206,17 +203,12 @@ private fun JournalPickerRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange)
-                .heightIn(min = 56.dp)
-                .padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+    LabeledCheckbox(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        contentModifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
     ) {
-        Checkbox(checked = checked, onCheckedChange = null)
         JournalCover(
             journal = journal,
             modifier = Modifier.size(40.dp),
