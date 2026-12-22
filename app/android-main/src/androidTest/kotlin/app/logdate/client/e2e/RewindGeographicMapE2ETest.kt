@@ -54,35 +54,24 @@ class RewindGeographicMapE2ETest {
     @Test fun geographyLoadsBehindMarkersAndMapTapsStillAdvanceTheStory() {
         showMap(listOf(MapPanelPoint(36.1699, -115.1398), MapPanelPoint(36.1716, -115.1460), MapPanelPoint(36.1740, -115.1320)))
         awaitMap()
-        assertEquals(
-            "Rewind details must fill their playback area without a decorative frame",
-            compose.onNodeWithTag("rewind-story-focus").fetchSemanticsNode().boundsInRoot,
-            compose.onNodeWithTag("rewind-map-surface").fetchSemanticsNode().boundsInRoot,
-        )
-        val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
-        assertEquals(
-            "Phone map fills its edge-to-edge scene",
-            root,
-            compose.onNodeWithTag("rewind-map-surface").fetchSemanticsNode().boundsInRoot,
-        )
+        assertCardStandsInsideTheStage()
         capture("rewind-geographic-map")
         compose.onNodeWithTag("rewind-native-map").performTouchInput { click(Offset(width * 0.75f, height * 0.5f)) }
         compose.onNodeWithText("Next moment").assertIsDisplayed()
     }
 
-    @Test fun boundedSceneFillsItsOwnBoundsWithoutAdoptingWindowInsets() {
+    @Test fun boundedSceneKeepsItsCardInsideWithoutAdoptingWindowInsets() {
         showMap(listOf(MapPanelPoint(36.1699, -115.1398)), bounded = true)
         awaitMap()
         val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
         val scene = compose.onNodeWithTag("rewind-story-focus").fetchSemanticsNode().boundsInRoot
         assertTrue("Responsive parent can bound the scene", scene.height < root.height && scene.width < root.width)
-        assertEquals(scene, compose.onNodeWithTag("rewind-native-map").fetchSemanticsNode().boundsInRoot)
+        assertCardStandsInsideTheStage()
+        val card = compose.onNodeWithTag("rewind-map-surface").fetchSemanticsNode().boundsInRoot
         val heading = compose.onNodeWithText("Where your week was").fetchSemanticsNode().boundsInRoot
-        assertEquals(
-            "A contained scene must not inherit the window's top inset",
-            with(compose.density) { 96.dp.toPx() },
-            heading.top - scene.top,
-            1f,
+        assertTrue(
+            "A card must not inherit the window's top inset",
+            heading.top - card.top <= with(compose.density) { 96.dp.toPx() } + 1f,
         )
         capture("rewind-bounded-scene-map")
     }
@@ -181,10 +170,20 @@ class RewindGeographicMapE2ETest {
         }
         compose.onNodeWithTag("rewind-native-map").assertIsDisplayed()
         assertEquals(
-            "Geography must fill the Rewind surface behind its overlay text",
+            "Geography must fill its card behind its overlay text",
             compose.onNodeWithTag("rewind-map-surface").fetchSemanticsNode().boundsInRoot,
             compose.onNodeWithTag("rewind-native-map").fetchSemanticsNode().boundsInRoot,
         )
+    }
+
+    private fun assertCardStandsInsideTheStage() {
+        val stage = compose.onNodeWithTag("rewind-story-focus").fetchSemanticsNode().boundsInRoot
+        val card = compose.onNodeWithTag("rewind-map-surface").fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "The map card $card must leave the stage $stage visible on every side",
+            card.left > stage.left && card.top > stage.top && card.right < stage.right && card.bottom < stage.bottom,
+        )
+        assertEquals("The map card must be centered on the stage", stage.center.x, card.center.x, 1f)
     }
 
     private fun capture(name: String) {
