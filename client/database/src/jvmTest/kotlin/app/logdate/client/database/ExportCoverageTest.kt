@@ -70,7 +70,7 @@ class ExportCoverageTest {
             "rewind_video_content" to planned("Video blocks of a rewind."),
             "rewind_prompt_responses" to planned("The user's own written replies to rewind prompts."),
             "postcards" to planned("Postcards the user designed."),
-            "stickers" to planned("Stickers the user extracted from photos."),
+            "stickers" to planned("Stickers the user made, with their style and source moment."),
             "places" to derived("Federation-style places; nothing writes them yet, so note place ids are never set."),
             "indexed_media_images" to derived("Index of the device photo library; specific to this device."),
             "indexed_media_videos" to derived("Index of the device video library; specific to this device."),

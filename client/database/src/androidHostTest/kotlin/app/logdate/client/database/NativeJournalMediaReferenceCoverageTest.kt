@@ -17,7 +17,8 @@ class NativeJournalMediaReferenceCoverageTest {
                 "rewind_image_content.uri",
                 "rewind_video_content.uri",
                 "people.photo_uri",
-                "stickers.image_uri",
+                "stickers.artwork_uri",
+                "stickers.mask_uri",
             )
         val queried = mutableMapOf<String, String>()
         val references =
