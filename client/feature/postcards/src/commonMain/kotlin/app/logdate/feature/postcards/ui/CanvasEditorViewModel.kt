@@ -12,6 +12,7 @@ import app.logdate.feature.postcards.model.CanvasArea
 import app.logdate.feature.postcards.model.CanvasBackground
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.CanvasFormat
+import app.logdate.feature.postcards.model.CanvasGuide
 import app.logdate.feature.postcards.model.CanvasSize
 import app.logdate.feature.postcards.model.ElementTransform
 import app.logdate.feature.postcards.model.InkTool
@@ -63,6 +64,7 @@ class CanvasEditorViewModel(
     private val postcardRepository: PostcardRepository,
     private val stickerRepository: StickerRepository,
     private val memories: CanvasMemories,
+    private val guideSettings: CanvasGuideSettings,
     private val nameless: suspend () -> String = { getString(Res.string.postcards_untitled) },
 ) : ViewModel() {
     private val _state = MutableStateFlow(CanvasEditorState(document = newDocument(), load = CanvasLoad.Preparing))
@@ -83,6 +85,7 @@ class CanvasEditorViewModel(
         observeStickers()
         memories.observeAllPhotos().onEach { photos -> _state.update { it.copy(allPhotos = photos) } }.launchIn(viewModelScope)
         observeDay()
+        guideSettings.guides.onEach { guides -> _state.update { it.copy(guides = guides) } }.launchIn(viewModelScope)
         saveAfterChanges()
     }
 
@@ -355,6 +358,16 @@ class CanvasEditorViewModel(
     fun setShapeKind(kind: ShapeKind) = _state.update { it.copy(activeTool = CanvasTool.SHAPE, shapeKind = kind, selectedElementId = null) }
 
     fun setStrokeColor(color: String) = _state.update { it.copy(strokeColor = color) }
+
+    /** Turns a guide on or off, for this canvas and every other one. */
+    fun setGuide(
+        guide: CanvasGuide,
+        isOn: Boolean,
+    ) {
+        val guides = if (isOn) _state.value.guides + guide else _state.value.guides - guide
+        _state.update { it.copy(guides = guides) }
+        viewModelScope.launch { guideSettings.set(guides) }
+    }
 
     // --- Format, size and slides ---
 

@@ -17,6 +17,7 @@ kotlin {
             // Project dependencies
             implementation(projects.shared.model)
             implementation(projects.client.ui)
+            implementation(projects.client.datastore)
             implementation(projects.client.domain)
             implementation(projects.client.repository)
             implementation(projects.client.media)

@@ -38,12 +38,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import app.logdate.feature.postcards.model.CanvasArea
 import app.logdate.feature.postcards.model.CanvasElement
+import app.logdate.feature.postcards.model.CanvasGuide
 import app.logdate.feature.postcards.model.ElementSize
 import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.feature.postcards.model.exportArea
 import app.logdate.ui.common.clickableButton
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
+import app.logdate.ui.platform.rememberLogDateHaptics
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
@@ -58,6 +60,8 @@ class CanvasEditing(
     /** Draws handles on the frame's edges so its size can be dragged. */
     val isFrameResizable: Boolean = false,
     val onResizeFrame: (width: Float, height: Float) -> Unit = { _, _ -> },
+    /** The lines shown over the slides, and whether items line up as they are dragged. */
+    val guides: Set<CanvasGuide> = emptySet(),
 )
 
 /**
@@ -84,6 +88,8 @@ fun CanvasSurface(
 ) {
     val margin = with(LocalDensity.current) { SurfaceMargin.toPx() }
     var isTouched by remember { mutableStateOf(false) }
+    val snapLines = remember { SnapLines() }
+    val haptics = rememberLogDateHaptics()
 
     // While a finger is down the fit stays put, so a growing postcard never moves under the finger.
     val content = remember(document.elements, painter) { painter.contentArea(document) }
@@ -102,6 +108,8 @@ fun CanvasSurface(
                 editing,
                 onSlideChange,
                 onTouch = { isTouched = it },
+                snapLines = snapLines,
+                haptics = haptics,
             ),
         )
 
@@ -125,6 +133,9 @@ fun CanvasSurface(
         FrameOverlay(document, content, viewport)
         @StaticBranch(StaticBranchReason.OptionalSlot)
         if (editing != null) {
+            GuideOverlay(document, editing.guides, viewport)
+            SnapLineOverlay(snapLines, viewport)
+            PresetTick(document.frame, isDragged = isTouched && editing.isFrameResizable, haptics)
             SelectionOutline(document.elements.find { it.id == editing.selectedElementId }, painter, viewport)
             FrameHandles(document, slide, content, viewport, isVisible = editing.isFrameResizable)
         }

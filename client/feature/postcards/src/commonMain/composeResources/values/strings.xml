@@ -29,6 +29,10 @@
     <string name="postcards_size_custom">Custom</string>
     <string name="postcards_size_width">Width</string>
     <string name="postcards_size_height">Height</string>
+    <string name="postcards_guides">Guides</string>
+    <string name="postcards_guide_snap">Snap</string>
+    <string name="postcards_guide_grid">Grid</string>
+    <string name="postcards_guide_margins">Margins</string>
     <string name="postcards_size_drag">Or drag the edges of the canvas.</string>
     <string name="postcards_name">Name</string>
     <string name="postcards_slide_number">Slide %1$d of %2$d</string>

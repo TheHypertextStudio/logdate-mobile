@@ -42,6 +42,7 @@ import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.platform.rememberLogDateHaptics
 import kotlinx.datetime.LocalDate
 import logdate.client.feature.postcards.generated.resources.Res
 import logdate.client.feature.postcards.generated.resources.postcards_left_out
@@ -212,6 +213,7 @@ private fun EditorWorkspace(
     onOpenDay: ((LocalDate) -> Unit)?,
 ) {
     val viewport = rememberCanvasViewportState()
+    val haptics = rememberLogDateHaptics()
     val images = rememberCanvasImages(state.document, state.stickerUriMap)
     val content = painter.contentArea(state.document)
     val wordsSpot = state.document.spotForWords(state.slide, content)
@@ -375,6 +377,8 @@ private fun EditorWorkspace(
                         onFormat = { viewModel.setFormat(it, content) },
                         onSize = { viewModel.setSize(it, content) },
                         onTitle = viewModel::setTitle,
+                        guides = state.guides,
+                        onGuide = viewModel::setGuide,
                         onDone = { openPanel(null) },
                     )
                 }
@@ -383,7 +387,10 @@ private fun EditorWorkspace(
                     SlidesPanel(
                         frame = state.document.frame,
                         slide = state.slide,
-                        onMove = { viewModel.moveSlide(state.slide, it, painter::size) },
+                        onMove = {
+                            haptics.detentTick()
+                            viewModel.moveSlide(state.slide, it, painter::size)
+                        },
                         onRemove = { viewModel.removeSlide(state.slide, painter::size) },
                         onArrangeAgain = viewModel::arrangeAgain,
                         onDone = { openPanel(null) },

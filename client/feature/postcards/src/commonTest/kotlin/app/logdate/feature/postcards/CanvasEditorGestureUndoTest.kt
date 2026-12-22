@@ -1,6 +1,7 @@
 package app.logdate.feature.postcards
 
 import androidx.compose.ui.input.key.Key
+import app.logdate.feature.postcards.fakes.FakeCanvasGuideSettings
 import app.logdate.feature.postcards.fakes.FakeCanvasMemories
 import app.logdate.feature.postcards.fakes.FakePostcardRepository
 import app.logdate.feature.postcards.fakes.FakeStickerRepository
@@ -123,6 +124,7 @@ class CanvasEditorGestureUndoTest {
             postcardRepository = FakePostcardRepository(),
             stickerRepository = FakeStickerRepository(),
             memories = FakeCanvasMemories(),
+            guideSettings = FakeCanvasGuideSettings(),
         )
 
     private fun CanvasEditorViewModel.placePhoto(): Uuid {

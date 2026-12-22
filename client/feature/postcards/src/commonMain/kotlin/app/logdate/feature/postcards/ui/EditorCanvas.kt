@@ -77,6 +77,7 @@ internal fun EditorCanvas(
                     onOpen = { if (it is CanvasElement.Text) viewModel.startTextEditing(it.id) },
                     isFrameResizable = isFrameResizable,
                     onResizeFrame = viewModel::dragFrame,
+                    guides = state.guides,
                 ),
         )
         Presence(value = state.drawingTool, axis = PresenceAxis.None) { tool ->
