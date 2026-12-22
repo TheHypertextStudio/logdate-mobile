@@ -97,7 +97,6 @@ class LibraryViewModel(
         LibraryMediaItem(
             uid = id,
             uri = uri,
-            thumbnailUri = null,
             isVideo = isVideo,
             isAudio = isAudio,
             durationMs = durationMs,

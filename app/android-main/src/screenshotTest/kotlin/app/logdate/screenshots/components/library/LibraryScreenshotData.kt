@@ -19,7 +19,6 @@ object LibraryScreenshotData {
             LibraryMediaItem(
                 uid = Uuid.parse("00000000-0000-0000-0000-${index.toString().padStart(12, '0')}"),
                 uri = "content://media/external/images/media/$index",
-                thumbnailUri = null,
                 isVideo = index == 3 || index == 7,
                 timestamp = march2026,
             )
@@ -46,7 +45,6 @@ object LibraryScreenshotData {
                                 LibraryMediaItem(
                                     uid = Uuid.parse("00000000-0000-0000-0000-000000000110"),
                                     uri = "file:///recording.m4a",
-                                    thumbnailUri = null,
                                     isVideo = false,
                                     isAudio = true,
                                     durationMs = 12_500,

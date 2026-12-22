@@ -15,6 +15,8 @@ import org.koin.core.Koin
 
 private const val IMAGE_CACHE_DIR = "image_cache"
 private const val IMAGE_CACHE_MAX_BYTES = 250L * 1024 * 1024 // 250 MB
+private const val THUMBNAIL_DIR = "media_thumbnails"
+private const val THUMBNAIL_MAX_BYTES = 128L * 1024 * 1024 // 128 MB, several thousand tiles
 private const val IMAGE_CROSSFADE_MS = 200
 
 /** Threads image fetching and decoding may hold at once. */
@@ -38,6 +40,12 @@ fun createLogDateImageLoader(
     // A screen of slow thumbnails could fill it and leave the timeline waiting for its notes, so
     // images get their own bounded share of threads.
     val imageWork = Dispatchers.IO.limitedParallelism(IMAGE_WORK_PARALLELISM)
+    val thumbnails =
+        DiskCache
+            .Builder()
+            .directory(context.cacheDir.resolve(THUMBNAIL_DIR))
+            .maxSizeBytes(THUMBNAIL_MAX_BYTES)
+            .build()
     return ImageLoader
         .Builder(context)
         // Cross-fade every image as it loads. Without this, thumbnails
@@ -50,6 +58,8 @@ fun createLogDateImageLoader(
             // Stored media strings name files by LogDate reference or by a path that may come
             // from another install; resolve them before Coil's own file handling sees them.
             addLocalMedia(koin.get())
+            // Before the other decoders, so a tile drawn on an earlier launch skips the full-size file.
+            add(StoredThumbnailDecoderFactory(thumbnails))
             add(BoundedDecoderFactory(VideoFrameDecoder.Factory(), Semaphore(VIDEO_FRAME_PARALLELISM)))
             add(DataSaverImageInterceptor(koin.get<DataUsagePolicy>()))
         }.memoryCache {

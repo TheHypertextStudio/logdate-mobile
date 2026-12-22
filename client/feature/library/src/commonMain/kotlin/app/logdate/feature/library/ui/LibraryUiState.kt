@@ -36,7 +36,6 @@ data class LibraryGridGroup(
 data class LibraryMediaItem(
     val uid: Uuid,
     val uri: String,
-    val thumbnailUri: String?,
     val isVideo: Boolean,
     val timestamp: Instant,
     /** True for voice/audio entries, which do not have an image thumbnail. */

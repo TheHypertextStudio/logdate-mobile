@@ -31,7 +31,6 @@ class LibraryLayoutTest {
                     LibraryMediaItem(
                         uid = Uuid.random(),
                         uri = "file:///photo-$index.jpg",
-                        thumbnailUri = null,
                         isVideo = false,
                         timestamp = Instant.parse("2026-12-0${index % 9 + 1}T12:00:00Z"),
                     )
