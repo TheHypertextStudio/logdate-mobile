@@ -57,6 +57,7 @@ import app.logdate.client.media.device.MediaDeviceSelectionUiState
 import app.logdate.client.media.device.MediaDeviceUiState
 import app.logdate.client.text.asString
 import app.logdate.ui.common.ClassicListItem
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -112,7 +113,7 @@ fun MediaDeviceSelector(
         label = {
             Text(
                 text = chipLabel,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         },
@@ -193,7 +194,7 @@ fun MediaDeviceSelectorSheet(
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(bottom = 8.dp),
+            modifier = Modifier.headingText().padding(bottom = 8.dp),
         )
 
         Presence(value = selection.routeControlMessage) { message ->

@@ -74,6 +74,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.headingText
 import app.logdate.ui.creation.rememberEntryCreationSource
 import app.logdate.ui.foldable.rememberFoldableLayoutInfo
 import app.logdate.ui.motion.Presence
@@ -427,7 +428,7 @@ private fun RailJournals(journals: WorkspaceRailJournals) {
         stringResource(Res.string.workspace_journals_label),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = RAIL_ITEM_INSET + 16.dp, top = Spacing.md, bottom = Spacing.xs),
+        modifier = Modifier.headingText().padding(start = RAIL_ITEM_INSET + 16.dp, top = Spacing.md, bottom = Spacing.xs),
     )
     journals.items.take(WorkspaceRailJournals.MAX_VISIBLE).forEach { journal ->
         WideNavigationRailItem(

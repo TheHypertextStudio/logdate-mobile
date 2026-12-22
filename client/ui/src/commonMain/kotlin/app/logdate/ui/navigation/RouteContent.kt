@@ -23,9 +23,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.theme.Spacing
 import io.github.aakira.napier.Napier
@@ -93,10 +92,19 @@ fun <T> RouteContent(
         label = "RouteContent",
     ) { state ->
         when (state) {
-            RouteLoad.Loading -> RouteLoading()
-            is RouteLoad.Ready -> content(state.value)
-            RouteLoad.NotFound -> RouteMessage(title = stringResource(Res.string.route_not_found_title)) { RouteBack(onBack) }
-            RouteLoad.Failed ->
+            RouteLoad.Loading -> {
+                RouteLoading()
+            }
+
+            is RouteLoad.Ready -> {
+                content(state.value)
+            }
+
+            RouteLoad.NotFound -> {
+                RouteMessage(title = stringResource(Res.string.route_not_found_title)) { RouteBack(onBack) }
+            }
+
+            RouteLoad.Failed -> {
                 RouteMessage(title = stringResource(Res.string.route_error_title)) {
                     FilledTonalButton(onClick = {
                         attempt++
@@ -104,6 +112,7 @@ fun <T> RouteContent(
                     }) { Text(stringResource(Res.string.common_try_again)) }
                     RouteBack(onBack)
                 }
+            }
         }
     }
 }
@@ -133,7 +142,7 @@ private fun RouteMessage(
             text = title,
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(bottom = Spacing.sm).semantics { heading() },
+            modifier = Modifier.padding(bottom = Spacing.sm).headingText(),
         )
         actions()
     }

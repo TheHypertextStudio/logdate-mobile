@@ -3,7 +3,6 @@
 package app.logdate.ui.audio.expansion
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +29,7 @@ import app.logdate.ui.audio.AudioTranscriptStatus
 import app.logdate.ui.audio.formatAudioDuration
 import app.logdate.ui.audio.model.AudioPalette
 import app.logdate.ui.audio.waveform.BezierAudioWaveform
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.platform.PlatformIcons
@@ -109,7 +109,7 @@ fun CollapsedAudioCard(
                             .size(36.dp)
                             .clip(CircleShape)
                             .background(accentColor.copy(alpha = 0.16f))
-                            .clickable(onClick = onPlayPause),
+                            .clickableButton(onClick = onPlayPause),
                     contentAlignment = Alignment.Center,
                 ) {
                     androidx.compose.material3.Icon(

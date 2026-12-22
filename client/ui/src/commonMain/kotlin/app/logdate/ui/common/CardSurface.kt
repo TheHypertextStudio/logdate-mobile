@@ -5,7 +5,6 @@ package app.logdate.ui.common
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -86,7 +85,7 @@ fun CardSurface(
                     width = border,
                     color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
                     shape = shape,
-                ).clickable(
+                ).clickableButton(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                 ) {

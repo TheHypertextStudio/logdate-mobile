@@ -30,8 +30,10 @@ import logdate.client.ui.generated.resources.date_formatting_september
 import logdate.client.ui.generated.resources.date_formatting_sunday
 import logdate.client.ui.generated.resources.date_formatting_thursday
 import logdate.client.ui.generated.resources.date_formatting_today
+import logdate.client.ui.generated.resources.date_formatting_today_date
 import logdate.client.ui.generated.resources.date_formatting_tuesday
 import logdate.client.ui.generated.resources.date_formatting_wednesday
+import logdate.client.ui.generated.resources.date_formatting_weekday_date
 import logdate.client.ui.generated.resources.date_formatting_yesterday
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -81,6 +83,23 @@ fun LocalDate.asRelativeDate(today: LocalDate): String {
             stringResource(Res.string.date_formatting_month_day_year, stringResource(month.nameResource()), day, year)
         }
     }
+}
+
+/**
+ * This date in full for a screen reader, such as "Friday, February 27" or "Today, Friday, February 27".
+ *
+ * The year is included when it isn't [today]'s year.
+ */
+@Composable
+fun LocalDate.spokenDate(today: LocalDate): String {
+    val monthDay =
+        if (year == today.year) {
+            stringResource(Res.string.date_formatting_month_day, stringResource(month.nameResource()), day)
+        } else {
+            stringResource(Res.string.date_formatting_month_day_year, stringResource(month.nameResource()), day, year)
+        }
+    val full = stringResource(Res.string.date_formatting_weekday_date, stringResource(dayOfWeek.nameResource()), monthDay)
+    return if (this == today) stringResource(Res.string.date_formatting_today_date, full) else full
 }
 
 private fun Month.nameResource(): StringResource =

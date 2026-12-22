@@ -65,6 +65,7 @@ fun SettingsSection(
             style = MaterialTheme.typography.titleMedium,
             modifier =
                 Modifier
+                    .headingText()
                     .padding(vertical = Spacing.sm)
                     .disabledAlpha(LocalSettingsEnabled.current),
         )

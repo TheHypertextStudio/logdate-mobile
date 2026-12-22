@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.AspectRatios
+import app.logdate.ui.common.headingText
 import app.logdate.ui.theme.Spacing
 import coil3.compose.AsyncImage
 import logdate.client.ui.generated.resources.Res
@@ -76,7 +77,7 @@ fun SpecialMessageSection(
             previewLabel = uiState.title,
             onDismiss = onDismiss,
         )
-        Text(uiState.title, style = MaterialTheme.typography.titleLarge)
+        Text(uiState.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.headingText())
         FilledTonalButton(onClick = onOpen) {
             Icon(
                 Icons.Default.Celebration,
