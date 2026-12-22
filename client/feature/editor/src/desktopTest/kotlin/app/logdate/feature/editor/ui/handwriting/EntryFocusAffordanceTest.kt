@@ -1,11 +1,15 @@
 package app.logdate.feature.editor.ui.handwriting
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.assertTouchWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
@@ -80,5 +84,33 @@ class EntryFocusAffordanceTest {
             onNodeWithText("Draft not saved").assertExists()
             onNodeWithContentDescription("Return to entry").assertIsNotEnabled()
             onNodeWithContentDescription("Save entry").assertIsNotEnabled()
+        }
+
+    @Test
+    fun untouchedEntryReachesDraftsUntilSomethingIsWritten() =
+        runDesktopComposeUiTest(width = 360, height = 800) {
+            val blank = TextBlockUiState()
+            var state by mutableStateOf(EditorState(blocks = listOf(blank), expandedBlockId = blank.id))
+            setContent {
+                LogDateTheme(dynamicColor = false) {
+                    EntryEditorTopBar(
+                        state = state,
+                        immersive = true,
+                        autoSaveStatus = AutoSaveStatus.IDLE,
+                        onBack = {},
+                        onReturnToEntry = {},
+                        onShowDrafts = {},
+                        onSave = {},
+                        onCaptureMode = {},
+                        onJournalSelection = {},
+                    )
+                }
+            }
+            onNodeWithContentDescription("Entry options").performClick()
+            onNodeWithTag("entry_open_drafts").assertExists()
+
+            state = EditorState(blocks = listOf(blank.copy(content = "A thought")), expandedBlockId = blank.id, isModified = true)
+            waitForIdle()
+            onNodeWithContentDescription("Entry options").assertDoesNotExist()
         }
 }

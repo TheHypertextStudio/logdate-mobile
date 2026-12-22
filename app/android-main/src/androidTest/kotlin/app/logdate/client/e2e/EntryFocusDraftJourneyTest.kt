@@ -226,7 +226,7 @@ class EntryFocusDraftJourneyTest {
             launch().use { scenario ->
                 evidence.recordingFailures {
                     waitForTextEditor()
-                    compose.onNodeWithContentDescription("Return to entry").performClick()
+                    // Nothing is written yet, so the open piece of writing offers the entry's options itself.
                     compose.onNodeWithContentDescription("Entry options").performClick()
                     compose.onNodeWithTag("entry_open_drafts").performClick()
                     compose.waitUntil(15_000) { compose.onAllNodesWithTag("draft_item_${saved.id}").fetchSemanticsNodes().isNotEmpty() }
