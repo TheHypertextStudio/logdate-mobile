@@ -61,7 +61,7 @@ class CarouselSaveAndShareE2ETest {
     private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
 
     @Test
-    fun aCarouselMadeFromADayIsSavedToPhotosAndShared() =
+    fun aCarouselMadeFromADayIsSavedToPhotosAndShared(): Unit =
         runBlocking {
             require(Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish")
             val notes = GlobalContext.get().get<JournalNotesRepository>()
@@ -108,6 +108,7 @@ class CarouselSaveAndShareE2ETest {
             setAttribute(ExifInterface.TAG_GPS_LATITUDE_REF, "N")
             saveAttributes()
         }
+        checkNotNull(ExifInterface(file.path).getAttribute(ExifInterface.TAG_GPS_LATITUDE)) { "The photo has no location to leak" }
         return file
     }
 
