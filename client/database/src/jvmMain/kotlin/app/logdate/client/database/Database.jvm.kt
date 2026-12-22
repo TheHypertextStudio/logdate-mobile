@@ -2,7 +2,6 @@ package app.logdate.client.database
 
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import app.logdate.client.device.storage.DesktopFileCipher
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
@@ -10,19 +9,14 @@ import kotlin.io.path.Path
 import kotlin.io.path.absolutePathString
 
 /**
- * Creates a database builder for the Haystack database.
- *
- * This creates the database at using the platform-specific [DATABASE_PATH].
+ * Creates a database builder for the Haystack database stored at [dbFile].
  */
-fun getDatabaseBuilder(): RoomDatabase.Builder<LogDateDatabase> {
-    val dbFile = DATABASE_PATH
-    return Room.databaseBuilder<LogDateDatabase>(
+internal fun getDatabaseBuilder(dbFile: Path): RoomDatabase.Builder<LogDateDatabase> =
+    Room.databaseBuilder<LogDateDatabase>(
         name = dbFile.absolutePathString(),
     )
-}
 
-fun protectDatabaseFile() {
-    val dbFile = DATABASE_PATH
+internal fun protectDatabaseFile(dbFile: Path) {
     if (!Files.exists(dbFile)) {
         return
     }
@@ -34,21 +28,16 @@ fun protectDatabaseFile() {
     }
 }
 
-/** The desktop database's encryption at rest, sealed with the device key while the app is closed. */
-fun desktopDatabaseVault(cipher: DesktopFileCipher): DesktopDatabaseVault = DesktopDatabaseVault(cipher, DATABASE_PATH)
-
-/** Closes [database] and seals it when the app exits, so every committed write is encrypted. */
-fun scheduleDatabaseEncryption(
-    database: LogDateDatabase,
-    vault: DesktopDatabaseVault,
-) {
-    Runtime.getRuntime().addShutdownHook(
-        Thread {
-            database.close()
-            vault.seal()
-        },
-    )
+/** Closes and seals [journal] when the app exits, so every committed write is encrypted. */
+internal fun closeAtExit(journal: DesktopJournal) {
+    Runtime.getRuntime().addShutdownHook(Thread { journal.close() })
 }
+
+/**
+ * True when the journal exists only as a sealed copy, so opening it needs the device key that sealed it. A new
+ * key could never open that copy.
+ */
+fun desktopJournalNeedsExistingKey(): Boolean = DesktopDatabaseVault.isSealed(DATABASE_PATH)
 
 /**
  * The location of the [HaystackDatabase] file.
@@ -56,7 +45,7 @@ fun scheduleDatabaseEncryption(
  * This is platform-specific and is determined by the operating system. Generally, it is located in
  * the user's home directory.
  */
-private val DATABASE_PATH: Path
+internal val DATABASE_PATH: Path
     get() =
         when {
             System.getProperty("os.name").contains("Windows", ignoreCase = true) -> {

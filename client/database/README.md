@@ -28,7 +28,7 @@ Room exports each schema version as JSON into `schemas/app.logdate.client.databa
 Each platform opens the database differently.
 
 - **Android** opens the database with SQLCipher (`sqlcipher-android`). The passphrase is stored in secure storage, with a recovery copy written by `PassphraseBackupStore` under `filesDir/db_recovery/` so a restored device can still open the journal. Installs that predate encryption have their plaintext database migrated to SQLCipher, and the original files are moved to timestamped backups first. The source set also contains the helpers that the native backup and transfer code in `:client:data` relies on: `openRetainedDatabaseCopy`, `captureNativeJournalDatabaseSnapshot`, `verifyNativePrivacyBeforeDatabaseOpen` and `requirePortableCloudBackupKey`.
-- **Desktop (JVM)** keeps the database under the user's home directory. `DesktopDatabaseVault` decrypts a sealed copy at launch and `scheduleDatabaseEncryption` seals the closed database when the app exits. A sealed copy that cannot be decrypted stops startup with `EncryptedDatabaseUnavailableException` and is never replaced.
+- **Desktop (JVM)** keeps the database under the user's home directory. `openDesktopJournal` claims the journal for one running copy of the app, decrypts the sealed copy through `DesktopDatabaseVault` and checks that the database opens. Closing the returned `DesktopJournal`, which happens when the app exits, closes the database, seals it and gives up the claim. A sealed copy that cannot be decrypted stops startup with `EncryptedDatabaseUnavailableException` and is never replaced.
 - **iOS** creates the database in the user's documents directory.
 
 ## How it fits with other modules

@@ -35,4 +35,14 @@
     <string name="desktop_menu_close_window">Close window</string>
     <string name="desktop_menu_quit">Quit LogDate</string>
     <string name="desktop_menu_cancel_quit">Cancel quit</string>
+
+    <!-- Desktop startup -->
+    <string name="desktop_startup_opening">Opening your journal…</string>
+    <string name="desktop_startup_problem_title">Couldn’t open your journal</string>
+    <string name="desktop_startup_journal_unreadable">LogDate couldn’t read your journal files. Nothing in your journal was changed.</string>
+    <string name="desktop_startup_key_unavailable">LogDate couldn’t read the key that unlocks your journal on this computer. Nothing in your journal was changed.</string>
+    <string name="desktop_startup_already_open_title">LogDate is already open</string>
+    <string name="desktop_startup_already_open">Close the other LogDate window, then try again.</string>
+    <string name="desktop_startup_retry">Try again</string>
+    <string name="desktop_startup_retrying">Trying again…</string>
 </resources>

@@ -269,6 +269,16 @@ copy into place, and at exit it encrypts the closed database and then removes th
 Neither step replaces data it could not read: an encrypted copy that fails to decrypt stops
 startup, and a database that cannot be encrypted is left as it is.
 
+The app opens the journal before it shows any of its own windows. If that fails, a startup window
+explains whether the journal files or the device key could not be read and offers to try again. If
+an encrypted copy exists and the key file is missing, the app reports that instead of creating a
+new key, because a new key could never open that copy.
+
+Only one running copy of the app can have the journal open
+([`DesktopJournal`](../../client/database/src/jvmMain/kotlin/app/logdate/client/database/DesktopJournal.kt)).
+Without that rule, the first copy to exit would encrypt and remove the database while the other was
+still writing to it.
+
 ### Media files
 
 Photos, videos and recordings are kept as files outside the database on every platform. Storing

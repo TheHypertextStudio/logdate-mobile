@@ -24,19 +24,31 @@ class DesktopDatabaseVault(
     private val cipher: DesktopFileCipher,
     private val databasePath: Path,
 ) {
-    private val sealedPath = databasePath.sibling(".enc")
+    private val sealedPath = databasePath.sealedCopy()
+    private var unsealedHere = false
 
     fun unseal() {
-        if (Files.exists(databasePath) || !Files.exists(sealedPath)) return
+        if (!isSealed(databasePath)) return
         Files.createDirectories(databasePath.parent)
         val staging = databasePath.sibling(".unsealing")
         try {
             cipher.decryptFile(sealedPath, staging)
             Files.move(staging, databasePath, StandardCopyOption.ATOMIC_MOVE)
+            unsealedHere = true
         } catch (failure: Exception) {
             Files.deleteIfExists(staging)
             throw EncryptedDatabaseUnavailableException(sealedPath, failure)
         }
+    }
+
+    /**
+     * Removes the copy [unseal] just decrypted, for when it could not be opened. The sealed copy is still
+     * complete, so nothing is lost. A database that was already unencrypted at launch is never removed.
+     */
+    fun discardUnsealed() {
+        if (!unsealedHere) return
+        listOf("-wal", "-shm", "").forEach { Files.deleteIfExists(databasePath.sibling(it)) }
+        unsealedHere = false
     }
 
     /** Seals the database. Call only after it is closed, so every committed write is in the main file. */
@@ -61,5 +73,12 @@ class DesktopDatabaseVault(
         Files.delete(databasePath)
     }
 
-    private fun Path.sibling(suffix: String): Path = resolveSibling("$fileName$suffix")
+    companion object {
+        /** True when the database at [databasePath] exists only as a sealed copy. */
+        fun isSealed(databasePath: Path): Boolean = !Files.exists(databasePath) && Files.exists(databasePath.sealedCopy())
+    }
 }
+
+private fun Path.sealedCopy(): Path = sibling(".enc")
+
+private fun Path.sibling(suffix: String): Path = resolveSibling("$fileName$suffix")
