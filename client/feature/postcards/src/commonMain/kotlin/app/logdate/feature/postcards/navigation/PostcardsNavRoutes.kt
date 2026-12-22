@@ -3,25 +3,31 @@ package app.logdate.feature.postcards.navigation
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import app.logdate.feature.postcards.ui.CanvasEditorScreen
+import app.logdate.feature.postcards.ui.CanvasStart
 import app.logdate.feature.postcards.ui.PostcardEditorTarget
 import app.logdate.feature.postcards.ui.PostcardViewerScreen
 import app.logdate.feature.postcards.ui.PostcardsCollectionScreen
 import app.logdate.ui.navigation.taggedEntry
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import kotlin.uuid.Uuid
 
-/**
- * Browse the user's postcard collection (grid of cards). Reachable from the Library tab.
- */
+/** Every postcard and carousel made so far. Opened from the Library. */
 @Serializable
 data object PostcardsCollectionRoute : NavKey
 
-/** Open the canvas editor for a new postcard, or for the existing one named by `postcardId`. */
+/**
+ * Open the canvas editor for the postcard or carousel [postcardId].
+ *
+ * A new one gets its id here and begins with [start], so going back to a new canvas after Android stopped the
+ * app finds the saved work instead of a second copy.
+ */
 @Serializable
 data class PostcardEditorRoute(
-    val postcardId: String? = null,
+    val postcardId: String = Uuid.random().toString(),
+    val start: CanvasStart = CanvasStart.Blank,
 ) : NavKey {
-    constructor(postcardId: Uuid?) : this(postcardId?.toString())
+    constructor(postcardId: Uuid) : this(postcardId.toString())
 }
 
 @Serializable
@@ -33,88 +39,62 @@ data class PostcardViewerRoute(
 
 /** Registers the Postcards collection entry. */
 fun EntryProviderScope<NavKey>.postcardsCollectionEntry(
+    onBack: () -> Unit,
     onOpenPostcard: (Uuid) -> Unit,
-    onEditPostcard: (Uuid) -> Unit,
     onCreateNew: () -> Unit,
 ) {
     taggedEntry<PostcardsCollectionRoute> {
         PostcardsCollectionScreen(
+            onBack = onBack,
             onOpenPostcard = onOpenPostcard,
-            onEditPostcard = onEditPostcard,
             onCreateNew = onCreateNew,
         )
     }
 }
 
-/**
- * Registers the Postcard editor entry. Platform-specific affordances (`onToggleFullscreen`)
- * stay opt-in via parameter so iOS/desktop pass `null`.
- */
+/** Registers the canvas editor entry. */
 fun EntryProviderScope<NavKey>.postcardEditorEntry(
-    onNavigateBack: () -> Unit,
-    onSaved: () -> Unit,
-    onToggleFullscreen: (() -> Unit)? = null,
+    onClose: () -> Unit,
+    onOpenDay: (LocalDate) -> Unit,
 ) {
     taggedEntry<PostcardEditorRoute> { route ->
         CanvasEditorScreen(
-            target = PostcardEditorTarget(postcardId = route.postcardId?.let(Uuid::parse)),
-            onNavigateBack = onNavigateBack,
-            onSaved = onSaved,
-            onToggleFullscreen = onToggleFullscreen,
+            target = PostcardEditorTarget(postcardId = Uuid.parse(route.postcardId), start = route.start),
+            onClose = onClose,
+            onOpenDay = onOpenDay,
         )
     }
 }
 
-/**
- * Registers the Postcard viewer entry. Platform-specific export hooks (`onSaveToFiles`,
- * `onPrint`) stay opt-in for iOS/desktop.
- */
+/** Registers the Postcard viewer entry. */
 fun EntryProviderScope<NavKey>.postcardViewerEntry(
     onNavigateBack: () -> Unit,
     onEditPostcard: (Uuid) -> Unit,
-    onShareUri: (String) -> Unit = {},
-    onSaveToFiles: ((String) -> Unit)? = null,
-    onPrint: ((String) -> Unit)? = null,
+    onOpenDay: (LocalDate) -> Unit,
 ) {
     taggedEntry<PostcardViewerRoute> { route ->
         PostcardViewerScreen(
             postcardId = Uuid.parse(route.postcardId),
             onNavigateBack = onNavigateBack,
             onEditPostcard = onEditPostcard,
-            onShareUri = onShareUri,
-            onSaveToFiles = onSaveToFiles,
-            onPrint = onPrint,
+            onOpenDay = onOpenDay,
         )
     }
 }
 
-/** Convenience to register all three Postcards entries at once. */
+/** Registers all three Postcards entries at once. */
 fun EntryProviderScope<NavKey>.postcardsEntries(
     onOpenPostcard: (Uuid) -> Unit,
     onEditPostcard: (Uuid) -> Unit,
     onCreateNew: () -> Unit,
     onNavigateBack: () -> Unit,
-    onSaved: () -> Unit,
-    onShareUri: (String) -> Unit = {},
-    onSaveToFiles: ((String) -> Unit)? = null,
-    onPrint: ((String) -> Unit)? = null,
-    onToggleFullscreen: (() -> Unit)? = null,
+    onOpenDay: (LocalDate) -> Unit,
 ) {
     postcardsCollectionEntry(
+        onBack = onNavigateBack,
         onOpenPostcard = onOpenPostcard,
-        onEditPostcard = onEditPostcard,
         onCreateNew = onCreateNew,
     )
-    postcardEditorEntry(
-        onNavigateBack = onNavigateBack,
-        onSaved = onSaved,
-        onToggleFullscreen = onToggleFullscreen,
-    )
-    postcardViewerEntry(
-        onNavigateBack = onNavigateBack,
-        onEditPostcard = onEditPostcard,
-        onShareUri = onShareUri,
-        onSaveToFiles = onSaveToFiles,
-        onPrint = onPrint,
-    )
+    postcardEditorEntry(onClose = onNavigateBack, onOpenDay = onOpenDay)
+    postcardViewerEntry(onNavigateBack = onNavigateBack, onEditPostcard = onEditPostcard, onOpenDay = onOpenDay)
 }

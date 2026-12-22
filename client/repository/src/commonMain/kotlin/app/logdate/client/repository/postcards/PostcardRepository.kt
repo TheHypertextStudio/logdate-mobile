@@ -37,4 +37,7 @@ interface PostcardRepository {
 
     /** Replaces the stored Postcard that has the same id. */
     suspend fun updatePostcard(postcard: Postcard)
+
+    /** Deletes the Postcard with [id]. The photos on it are not touched. */
+    suspend fun deletePostcard(id: Uuid)
 }

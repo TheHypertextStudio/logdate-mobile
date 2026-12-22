@@ -1,0 +1,392 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
+package app.logdate.feature.postcards.ui
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Redo
+import androidx.compose.material.icons.automirrored.outlined.Undo
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.logdate.feature.postcards.model.CanvasFormat
+import app.logdate.feature.postcards.model.CanvasFrame
+import app.logdate.feature.postcards.model.PostcardDocument
+import app.logdate.ui.common.clickableButton
+import app.logdate.ui.common.focusableWithRing
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
+import app.logdate.ui.theme.Spacing
+import logdate.client.feature.postcards.generated.resources.Res
+import logdate.client.feature.postcards.generated.resources.postcards_add_slide
+import logdate.client.feature.postcards.generated.resources.postcards_change_size
+import logdate.client.feature.postcards.generated.resources.postcards_format_carousel
+import logdate.client.feature.postcards.generated.resources.postcards_format_postcard
+import logdate.client.feature.postcards.generated.resources.postcards_format_with_size
+import logdate.client.feature.postcards.generated.resources.postcards_redo
+import logdate.client.feature.postcards.generated.resources.postcards_size_free
+import logdate.client.feature.postcards.generated.resources.postcards_slide_number
+import logdate.client.feature.postcards.generated.resources.postcards_undo
+import logdate.client.ui.generated.resources.common_back
+import logdate.client.ui.generated.resources.common_share
+import org.jetbrains.compose.resources.stringResource
+import logdate.client.ui.generated.resources.Res as UiRes
+
+/** Back, undo, redo and the size button. [trailing] holds Share where it sits in the same bar. */
+@Composable
+internal fun EditorTopBar(
+    frame: CanvasFrame,
+    canUndo: Boolean,
+    canRedo: Boolean,
+    isSizeOpen: Boolean,
+    onBack: () -> Unit,
+    onUndo: () -> Unit,
+    onRedo: () -> Unit,
+    onSize: () -> Unit,
+    modifier: Modifier = Modifier,
+    trailing: @Composable RowScope.() -> Unit = {},
+) {
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(UiRes.string.common_back))
+        }
+        IconButton(onClick = onUndo, enabled = canUndo) {
+            Icon(Icons.AutoMirrored.Outlined.Undo, stringResource(Res.string.postcards_undo))
+        }
+        IconButton(onClick = onRedo, enabled = canRedo) {
+            Icon(Icons.AutoMirrored.Outlined.Redo, stringResource(Res.string.postcards_redo))
+        }
+        BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            val style = MaterialTheme.typography.labelLarge
+            val label = frame.label()
+            val labelWidth =
+                with(LocalDensity.current) {
+                    rememberTextMeasurer()
+                        .measure(label, style, maxLines = 1)
+                        .size.width
+                        .toDp()
+                }
+            // With large text or little room, the size alone says more than a cut-off name.
+            val shownLabel = if (labelWidth + SizeButtonChrome <= maxWidth) label else frame.shortLabel()
+            val action = stringResource(Res.string.postcards_change_size)
+            val palette = MaterialTheme.colorScheme
+            FilledTonalButton(
+                onClick = onSize,
+                shapes = ButtonDefaults.shapes(),
+                colors =
+                    ButtonDefaults.filledTonalButtonColors(
+                        containerColor = if (isSizeOpen) palette.secondaryContainer else palette.surfaceContainerHighest,
+                        contentColor = if (isSizeOpen) palette.onSecondaryContainer else palette.onSurface,
+                    ),
+                contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
+                modifier = Modifier.semantics { contentDescription = action },
+            ) {
+                Text(
+                    shownLabel,
+                    style = style,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, Modifier.padding(start = Spacing.xs).size(18.dp))
+            }
+        }
+        trailing()
+    }
+}
+
+@Composable
+internal fun ShareButton(
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Button(onClick = onClick, enabled = enabled, shapes = ButtonDefaults.shapes(), modifier = modifier) {
+        Text(stringResource(UiRes.string.common_share), maxLines = 1)
+    }
+}
+
+/** What a frame is and its size, such as "Carousel 4:5". A free postcard is just "Postcard". */
+@Composable
+internal fun CanvasFrame.label(): String {
+    val name = stringResource(format.label)
+    val chosen = size ?: return name
+    return stringResource(Res.string.postcards_format_with_size, name, "${chosen.width}:${chosen.height}")
+}
+
+@Composable
+private fun CanvasFrame.shortLabel(): String = size?.let { "${it.width}:${it.height}" } ?: stringResource(Res.string.postcards_size_free)
+
+internal val CanvasFormat.label
+    get() =
+        when (this) {
+            CanvasFormat.POSTCARD -> Res.string.postcards_format_postcard
+            CanvasFormat.CAROUSEL -> Res.string.postcards_format_carousel
+        }
+
+/** Every slide as a small picture. Tapping one shows it. With [onAddSlide], the last item adds a slide. */
+@Composable
+internal fun SlideStrip(
+    document: PostcardDocument,
+    slide: Int,
+    painter: CanvasPainter,
+    images: CanvasImages,
+    onSlide: (Int) -> Unit,
+    onAddSlide: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(slide) {
+        // Leaves the slide before it in view, so it is clear there is more to go back to.
+        listState.animateScrollToItem((slide - 1).coerceAtLeast(0))
+    }
+    val content = painter.contentArea(document)
+    val areas = document.slideAreas(content)
+    LazyRow(
+        modifier.fillMaxWidth(),
+        state = listState,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+        contentPadding = PaddingValues(horizontal = Spacing.lg),
+    ) {
+        items(areas.size) { index ->
+            val isCurrent = index == slide
+            val name = stringResource(Res.string.postcards_slide_number, index + 1, areas.size)
+            val area = areas[index]
+            Box(
+                Modifier
+                    .height(StripHeight)
+                    .aspectRatio((area.width / area.height).coerceIn(0.4f, 2f))
+                    .border(
+                        width = 2.dp,
+                        color =
+                            if (isCurrent) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant.copy(
+                                    alpha = 0f,
+                                )
+                            },
+                        shape = MaterialTheme.shapes.medium,
+                    ).padding(3.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .focusableWithRing()
+                    .selectable(isCurrent, role = Role.Tab) { onSlide(index) }
+                    .semantics { contentDescription = name }
+                    .drawBehind { with(painter) { drawDocument(document, area, images) } },
+            )
+        }
+        if (onAddSlide != null) {
+            item(key = "add") {
+                FilledTonalIconButton(
+                    onClick = onAddSlide,
+                    enabled = areas.size < CanvasFrame.MAX_SLIDES,
+                    shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    Icon(Icons.Filled.Add, stringResource(Res.string.postcards_add_slide))
+                }
+            }
+        }
+    }
+}
+
+/** One labeled action in a tool bar. */
+internal data class EditorAction(
+    val icon: ImageVector,
+    val label: String,
+    val isSelected: Boolean = false,
+    val isEnabled: Boolean = true,
+    val onClick: () -> Unit,
+)
+
+/** The floating tool bar at the bottom of the editor. */
+@Composable
+internal fun EditorToolbar(
+    actions: List<EditorAction>,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.widthIn(max = ToolbarMaxWidth).fillMaxWidth(),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = 2.dp,
+    ) {
+        EditorActionRow(actions, Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs))
+    }
+}
+
+/** Labeled actions side by side, sharing the width. */
+@Composable
+internal fun EditorActionRow(
+    actions: List<EditorAction>,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier.fillMaxWidth()) {
+        actions.forEach { action ->
+            val contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (action.isEnabled) 1f else DISABLED_ALPHA)
+            val container =
+                if (action.isSelected) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.secondaryContainer
+                        .copy(
+                            alpha = 0f,
+                        )
+                }
+            Column(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = 56.dp)
+                    .clip(MaterialTheme.shapes.large)
+                    .focusableWithRing()
+                    .clickableButton(enabled = action.isEnabled, onClick = action.onClick)
+                    .semantics { selected = action.isSelected }
+                    .padding(vertical = Spacing.xs),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Box(
+                    Modifier
+                        .clip(CircleShape)
+                        .drawBehind { drawRect(container) }
+                        .padding(horizontal = Spacing.lg, vertical = 2.dp),
+                ) {
+                    Icon(action.icon, contentDescription = null, Modifier.size(24.dp), tint = contentColor)
+                }
+                Text(
+                    action.label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = contentColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    autoSize =
+                        TextAutoSize.StepBased(
+                            minFontSize = SMALLEST_LABEL,
+                            maxFontSize = MaterialTheme.typography.labelMedium.fontSize,
+                        ),
+                )
+            }
+        }
+    }
+}
+
+/** A choice between a few options, joined into one control. */
+@Composable
+internal fun <T> ConnectedChoice(
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ((T) -> ImageVector)? = null,
+) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        options.forEachIndexed { index, option ->
+            val isSelected = option == selected
+            ToggleButton(
+                checked = isSelected,
+                onCheckedChange = { onSelect(option) },
+                shapes =
+                    ToggleButtonShapes(
+                        shape =
+                            RoundedCornerShape(
+                                topStart = if (index == 0) 24.dp else 8.dp,
+                                bottomStart = if (index == 0) 24.dp else 8.dp,
+                                topEnd = if (index == options.lastIndex) 24.dp else 8.dp,
+                                bottomEnd = if (index == options.lastIndex) 24.dp else 8.dp,
+                            ),
+                        pressedShape = ToggleButtonDefaults.pressedShape,
+                        checkedShape = CircleShape,
+                    ),
+                modifier =
+                    Modifier.weight(1f).heightIn(min = 48.dp).semantics {
+                        role = Role.RadioButton
+                        this.selected = isSelected
+                    },
+            ) {
+                @StaticBranch(StaticBranchReason.OptionalSlot)
+                icon?.let { Icon(it(option), contentDescription = null, Modifier.padding(end = Spacing.sm).size(18.dp)) }
+                Text(label(option), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+/** Chips in a row that scrolls when it doesn't fit. */
+@Composable
+internal fun ScrollingRow(
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Row(
+        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+}
+
+/** The size button's padding and arrow. */
+private val SizeButtonChrome = 52.dp
+private val StripHeight = 64.dp
+private val ToolbarMaxWidth = 480.dp
+private val SMALLEST_LABEL = 9.sp
+private const val DISABLED_ALPHA = 0.38f

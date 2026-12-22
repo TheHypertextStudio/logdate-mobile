@@ -29,4 +29,8 @@ class FakePostcardRepository(
     override suspend fun updatePostcard(postcard: Postcard) {
         postcards.value = postcards.value.map { if (it.id == postcard.id) postcard else it }
     }
+
+    override suspend fun deletePostcard(id: Uuid) {
+        postcards.value = postcards.value.filterNot { it.id == id }
+    }
 }

@@ -28,6 +28,9 @@ fun EntryProviderScope<NavKey>.libraryOverviewEntry(
     onOpenMediaDetail: (Uuid) -> Unit,
     onWriteAbout: (List<String>) -> Unit,
     onCreateJournal: () -> Unit,
+    onOpenPostcards: (() -> Unit)? = null,
+    onMakePostcard: ((List<Uuid>) -> Unit)? = null,
+    onMakeCarousel: ((List<Uuid>) -> Unit)? = null,
     onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     taggedEntry<LibraryOverviewRoute>(metadata = ActivityPresentation.Collection("library").asMetadata()) {
@@ -35,6 +38,9 @@ fun EntryProviderScope<NavKey>.libraryOverviewEntry(
             onOpenMediaDetail = onOpenMediaDetail,
             onWriteAbout = onWriteAbout,
             onCreateJournal = onCreateJournal,
+            onOpenPostcards = onOpenPostcards,
+            onMakePostcard = onMakePostcard,
+            onMakeCarousel = onMakeCarousel,
             onMakeSticker = onMakeSticker,
         )
     }
@@ -62,12 +68,18 @@ fun EntryProviderScope<NavKey>.libraryEntries(
     onWriteAbout: (List<String>) -> Unit,
     onCreateJournal: () -> Unit,
     onBack: () -> Unit,
+    onOpenPostcards: (() -> Unit)? = null,
+    onMakePostcard: ((List<Uuid>) -> Unit)? = null,
+    onMakeCarousel: ((List<Uuid>) -> Unit)? = null,
     onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     libraryOverviewEntry(
         onOpenMediaDetail = onOpenMediaDetail,
         onWriteAbout = onWriteAbout,
         onCreateJournal = onCreateJournal,
+        onOpenPostcards = onOpenPostcards,
+        onMakePostcard = onMakePostcard,
+        onMakeCarousel = onMakeCarousel,
         onMakeSticker = onMakeSticker,
     )
     mediaDetailEntry(onBack = onBack, onMakeSticker = onMakeSticker)

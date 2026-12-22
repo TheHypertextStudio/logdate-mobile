@@ -179,6 +179,8 @@ fun LogDateNavDisplay(
     val makeSticker = rememberMakeStickerAction { route -> backStack.pushIfNotTop(route) }
     val placesEnabled by rememberPlacesBetaNavigation(workspaceFlags, backStack, appUiState.isOnboarded, appUiState.requiresUnlock)
 
+    val canvases = rememberCanvasNavigation(workspaceFlags, backStack)
+
     NavBootstrapEffect(
         backStack = backStack,
         pendingNavKey = pendingNavKey,
@@ -313,6 +315,7 @@ fun LogDateNavDisplay(
                                             onOpenStreak = { backStack.add(StreakSettingsRoute) },
                                             hasRetainedJournalRecovery = hasPendingRetainedJournalRecovery,
                                             onOpenRecoveryOptions = { backStack.add(DataSettingsRoute) },
+                                            aboveRewindWeeks = canvases?.let { { YearCarousel(it) } },
                                             libraryContent = { modifier ->
                                                 StickerModelPrefetchEffect(enabled = makeSticker != null)
                                                 LibraryScreen(
@@ -334,6 +337,9 @@ fun LogDateNavDisplay(
                                                     onAddPhotos = { backStack.add(FirstEntryMemorySelection) },
                                                     onWriteAbout = { backStack.add(EntryEditorRoute(attachments = it)) },
                                                     onCreateJournal = { backStack.add(JournalCreationRoute()) },
+                                                    onOpenPostcards = canvases?.openAll,
+                                                    onMakePostcard = canvases?.let { it::makePostcard },
+                                                    onMakeCarousel = canvases?.let { it::makeCarousel },
                                                 )
                                             },
                                             locationContent = { modifier ->
@@ -378,6 +384,9 @@ fun LogDateNavDisplay(
                                         onOpenMediaDetail = { backStack.add(MediaDetailRoute(it)) },
                                         onWriteAbout = { backStack.add(EntryEditorRoute(attachments = it)) },
                                         onCreateJournal = { backStack.add(JournalCreationRoute()) },
+                                        onOpenPostcards = canvases?.openAll,
+                                        onMakePostcard = canvases?.let { it::makePostcard },
+                                        onMakeCarousel = canvases?.let { it::makeCarousel },
                                         onBack = { backStack.removeLastOrNull() },
                                         onMakeSticker = makeSticker,
                                     )
@@ -512,7 +521,7 @@ fun LogDateNavDisplay(
                                         onEditPostcard = { backStack.add(PostcardEditorRoute(it)) },
                                         onCreateNew = { backStack.add(PostcardEditorRoute()) },
                                         onNavigateBack = { backStack.removeLastOrNull() },
-                                        onSaved = { backStack.removeLastOrNull() },
+                                        onOpenDay = { day -> backStack.add(TimelineDetailRoute(day.toString())) },
                                     )
                                     stickerMakerEntry(onClose = { backStack.removeLastOrNull() })
                                     // Search
@@ -564,6 +573,7 @@ fun LogDateNavDisplay(
                                             onOpenLocations = placesLocationAction(placesEnabled, backStack),
                                             onOpenEvent = { backStack.add(EventDetailRoute(it)) },
                                             onOpenNote = { backStack.navigateToNoteDetail(it) },
+                                            canvases = canvases,
                                         )
                                     }
                                 },

@@ -12,7 +12,6 @@ import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Camera
 import androidx.compose.material.icons.filled.Check
@@ -55,6 +54,8 @@ import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
+import androidx.compose.material.icons.outlined.CropOriginal
+import androidx.compose.material.icons.outlined.ViewCarousel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.painter.BitmapPainter
@@ -132,7 +133,9 @@ actual object PlatformIcons {
 
     @Composable actual fun history(): Painter = rememberSfSymbol("clock.arrow.circlepath", Icons.Filled.History)
 
-    @Composable actual fun brush(): Painter = rememberSfSymbol("paintbrush", Icons.Filled.Brush)
+    @Composable actual fun carousel(): Painter = rememberSfSymbol("rectangle.split.3x1", Icons.Outlined.ViewCarousel)
+
+    @Composable actual fun postcard(): Painter = rememberSfSymbol("photo.artframe", Icons.Outlined.CropOriginal)
 
     @Composable actual fun delete(): Painter = rememberSfSymbol("trash", Icons.Filled.Delete)
 

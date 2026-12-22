@@ -42,6 +42,7 @@ import kotlin.uuid.ExperimentalUuidApi
  * ```
  *
  * @param onOpenRewind Callback invoked when user selects a rewind card to view details
+ * @param aboveWeeks Shown between the week controls and the weeks, such as a look back on the year
  * @param viewModel The ViewModel managing rewind data (injected by Koin by default)
  */
 @Composable
@@ -50,6 +51,7 @@ fun RewindOverviewScreen(
     viewModel: RewindOverviewViewModel = koinViewModel(),
     modifier: Modifier = Modifier,
     onCreateMemory: (() -> Unit)? = null,
+    aboveWeeks: (@Composable () -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val period by viewModel.selectedPeriod.collectAsStateWithLifecycle()
@@ -64,6 +66,7 @@ fun RewindOverviewScreen(
         firstDayOfWeek = firstDayOfWeek,
         onCreateMemory = onCreateMemory,
         onGenerateAnnualRewind = null,
+        aboveWeeks = aboveWeeks,
         modifier = modifier.fillMaxSize(),
     )
 }

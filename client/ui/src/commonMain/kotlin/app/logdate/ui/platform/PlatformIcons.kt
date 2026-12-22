@@ -29,7 +29,9 @@ expect object PlatformIcons {
 
     @Composable fun history(): Painter
 
-    @Composable fun brush(): Painter
+    @Composable fun carousel(): Painter
+
+    @Composable fun postcard(): Painter
 
     @Composable fun delete(): Painter
 

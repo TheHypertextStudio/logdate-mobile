@@ -82,6 +82,8 @@ fun HomeScreen(
     onRecordVoice: () -> Unit = onNewEntry,
     locationContent: @Composable (Modifier) -> Unit = {},
     libraryContent: @Composable (Modifier) -> Unit = {},
+    /** Shown above the weeks in Rewind. */
+    aboveRewindWeeks: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = koinViewModel(),
     syncPresentationViewModel: SyncPresentationViewModel = koinViewModel(),
@@ -247,6 +249,7 @@ fun HomeScreen(
                             onOpenRewind,
                             modifier = Modifier.fillMaxSize(),
                             onCreateMemory = onNewEntry,
+                            aboveWeeks = aboveRewindWeeks,
                         )
                     }
                 }

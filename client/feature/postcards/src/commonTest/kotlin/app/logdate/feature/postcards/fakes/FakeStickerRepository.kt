@@ -44,6 +44,7 @@ class FakeStickerRepository(
 fun testSticker(
     id: Uuid,
     artworkUri: String,
+    label: String? = null,
 ) = Sticker(
     id = id,
     kind = StickerKind.CUTOUT,
@@ -54,7 +55,7 @@ fun testSticker(
     sourcePlace = null,
     favorite = false,
     style = StickerStyle.Default,
-    label = null,
+    label = label,
     description = null,
     createdAt = Instant.fromEpochMilliseconds(0),
     updatedAt = Instant.fromEpochMilliseconds(0),
