@@ -129,7 +129,7 @@ class MediaDetailViewModel(
 
     private fun observeMedia() {
         val library =
-            combine(indexedMediaRepository.observeAllMedia(), notesRepository.allNotesObserved) { mediaItems, notes ->
+            combine(indexedMediaRepository.observeAllMedia(), notesRepository.mediaNotesObserved) { mediaItems, notes ->
                 LibraryMediaIndex(buildLibraryMediaSources(mediaItems, notes))
             }.flowOn(workContext)
                 .map { index -> index to index.viewerItems() }

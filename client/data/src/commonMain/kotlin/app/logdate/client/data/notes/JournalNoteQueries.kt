@@ -48,12 +48,17 @@ internal class JournalNoteQueries(
     private val notePlaceResolver: NotePlaceResolver,
     private val transcriptionRepository: TranscriptionRepository?,
 ) {
-    val allNotesObserved: Flow<List<JournalNote>> by lazy {
+    val allNotesObserved: Flow<List<JournalNote>> by lazy { observeAllNotes(textFlow = textNoteDao.getAllNotes()) }
+
+    /** Every photo, video and recording. Text notes are never read, so editing one does not run this again. */
+    val mediaNotesObserved: Flow<List<JournalNote>> by lazy { observeAllNotes(textFlow = flowOf(emptyList())) }
+
+    private fun observeAllNotes(textFlow: Flow<List<TextNoteEntity>>): Flow<List<JournalNote>> =
         notePlaceResolver
             .observeAll()
             .combine(
                 observeNoteBuckets(
-                    textFlow = textNoteDao.getAllNotes(),
+                    textFlow = textFlow,
                     imageFlow = imageNoteDao.getAllNotes(),
                     audioFlow = audioNoteDao.getAllNotes(),
                     videoFlow = videoNoteDao.getAllNotes(),
@@ -64,7 +69,6 @@ internal class JournalNoteQueries(
                 val captionMap = captions.associate { it.noteId to it.caption }
                 notes.map { note -> note.withCaption(captionMap) }
             }.withTranscripts(transcriptionRepository)
-    }
 
     /** Reads only the notes linked to [journalId]; a journal too large for one query filters the full list. */
     @OptIn(ExperimentalCoroutinesApi::class)
