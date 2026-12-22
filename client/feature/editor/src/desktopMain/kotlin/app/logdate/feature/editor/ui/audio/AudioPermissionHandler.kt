@@ -19,6 +19,7 @@ import app.logdate.client.permissions.PermissionManager
 import app.logdate.client.permissions.PermissionStatus
 import app.logdate.client.permissions.PermissionType
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import io.github.aakira.napier.Napier
@@ -78,7 +79,7 @@ actual fun AudioPermissionWrapper(content: @Composable () -> Unit) {
                 // In a real implementation, we would check the result of a system permission request
                 permissionGranted = true
             },
-            title = { Text(stringResource(Res.string.microphone_access)) },
+            title = { Text(stringResource(Res.string.microphone_access), modifier = Modifier.headingText()) },
             text = {
                 Column {
                     Text(

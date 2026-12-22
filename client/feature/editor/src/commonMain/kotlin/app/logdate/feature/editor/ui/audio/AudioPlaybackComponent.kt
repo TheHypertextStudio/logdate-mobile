@@ -18,7 +18,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,7 +39,7 @@ import app.logdate.feature.editor.ui.formatMediaDuration
 import app.logdate.ui.audio.AudioContextProcessor
 import app.logdate.ui.audio.AudioWaveformComponent
 import app.logdate.ui.audio.rememberAudioContext
-import app.logdate.ui.common.rememberControlledSliderState
+import app.logdate.ui.media.PlaybackSlider
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -300,9 +299,10 @@ private fun AudioPlaybackControls(
                     )
                 }
 
-                Slider(
-                    state = rememberControlledSliderState(playbackState.progressPercentage),
-                    onValueChange = { playbackState.seekToPercentage(it) },
+                PlaybackSlider(
+                    progress = playbackState.progressPercentage,
+                    durationMs = playbackState.totalDuration.inWholeMilliseconds,
+                    onSeek = { playbackState.seekToPercentage(it) },
                     modifier =
                         Modifier
                             .fillMaxWidth()
@@ -378,9 +378,10 @@ private fun AudioPlaybackControls(
             // Only show slider if waveform is disabled
             ContentSwap(targetState = !waveformEnabled, modifier = Modifier.weight(1f)) { showSlider ->
                 if (showSlider) {
-                    Slider(
-                        state = rememberControlledSliderState(playbackState.progressPercentage),
-                        onValueChange = { playbackState.seekToPercentage(it) },
+                    PlaybackSlider(
+                        progress = playbackState.progressPercentage,
+                        durationMs = playbackState.totalDuration.inWholeMilliseconds,
+                        onSeek = { playbackState.seekToPercentage(it) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {

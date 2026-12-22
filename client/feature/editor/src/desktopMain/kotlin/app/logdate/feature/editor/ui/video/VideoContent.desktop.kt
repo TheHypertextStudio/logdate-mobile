@@ -1,14 +1,9 @@
 package app.logdate.feature.editor.ui.video
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,19 +14,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,7 +40,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.logdate.client.media.storage.MediaFileResolver
 import app.logdate.ui.common.AspectRatios
-import app.logdate.ui.common.rememberControlledSliderState
+import app.logdate.ui.common.clickableButton
+import app.logdate.ui.common.headingText
+import app.logdate.ui.media.rememberAutoHidingControls
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
 import io.github.aakira.napier.Napier
@@ -61,7 +52,6 @@ import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.add_a_video_to_your_entry
 import logdate.client.feature.editor.generated.resources.choose_from_gallery
 import logdate.client.feature.editor.generated.resources.editor_media_select_a_video_title
-import logdate.client.feature.editor.generated.resources.pause_video
 import logdate.client.feature.editor.generated.resources.play_video
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -75,7 +65,6 @@ import java.nio.file.Paths
 import javax.swing.SwingUtilities
 import kotlin.io.path.absolutePathString
 
-private const val CONTROLS_AUTO_HIDE_MS = 3000L
 private const val POSITION_POLL_MS = 250L
 
 @Suppress("ktlint:standard:function-naming")
@@ -98,8 +87,6 @@ actual fun VideoPlayerContent(
     var isMuted by remember(uri) { mutableStateOf(false) }
     var positionMs by remember(uri) { mutableLongStateOf(0L) }
     var durationMs by remember(uri) { mutableLongStateOf(0L) }
-    var controlsVisible by remember(uri) { mutableStateOf(true) }
-    var lastInteractionTick by remember(uri) { mutableLongStateOf(0L) }
     val mediaFiles = koinInject<MediaFileResolver>()
 
     // Load + parse the media so duration is available before play.
@@ -123,13 +110,6 @@ actual fun VideoPlayerContent(
         }
     }
 
-    LaunchedEffect(lastInteractionTick) {
-        if (controlsVisible) {
-            delay(CONTROLS_AUTO_HIDE_MS)
-            controlsVisible = false
-        }
-    }
-
     DisposableEffect(uri) {
         onDispose {
             runCatching {
@@ -141,113 +121,34 @@ actual fun VideoPlayerContent(
         }
     }
 
-    val playPauseLabel =
-        stringResource(if (isPlaying) Res.string.pause_video else Res.string.play_video)
-
     Box(
         modifier =
             modifier
                 .aspectRatio(AspectRatios.WIDESCREEN)
-                .background(Color.Black)
-                .clickable {
-                    controlsVisible = !controlsVisible
-                    if (controlsVisible) lastInteractionTick = lastInteractionTick + 1
-                },
+                .background(Color.Black),
     ) {
         SwingPanel(
             factory = { component },
             modifier = Modifier.fillMaxSize(),
         )
 
-        AnimatedVisibility(
-            visible = controlsVisible,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.35f))
-                        .padding(12.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Spacer(modifier = Modifier.height(1.dp))
-
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    val sliderMax = (durationMs.coerceAtLeast(1L)).toFloat()
-                    Slider(
-                        state =
-                            rememberControlledSliderState(
-                                value = positionMs.coerceIn(0L, durationMs).toFloat(),
-                                valueRange = 0f..sliderMax,
-                            ),
-                        onValueChange = { newMs ->
-                            positionMs = newMs.toLong()
-                            lastInteractionTick = lastInteractionTick + 1
-                        },
-                        onValueChangeFinished = {
-                            mediaPlayer.controls().setTime(positionMs)
-                        },
-                        colors =
-                            SliderDefaults.colors(
-                                thumbColor = Color.White,
-                                activeTrackColor = Color.White,
-                                inactiveTrackColor = Color.White.copy(alpha = 0.3f),
-                            ),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconButton(
-                            onClick = {
-                                if (isPlaying) {
-                                    mediaPlayer.controls().pause()
-                                    isPlaying = false
-                                } else {
-                                    mediaPlayer.controls().play()
-                                    isPlaying = true
-                                }
-                                lastInteractionTick = lastInteractionTick + 1
-                            },
-                        ) {
-                            Icon(
-                                imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = playPauseLabel,
-                                tint = Color.White,
-                                modifier = Modifier.size(36.dp),
-                            )
-                        }
-
-                        Text(
-                            text = formatTimestamp(positionMs) + " / " + formatTimestamp(durationMs),
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-
-                        IconButton(
-                            onClick = {
-                                isMuted = !isMuted
-                                mediaPlayer.audio().setMute(isMuted)
-                                lastInteractionTick = lastInteractionTick + 1
-                            },
-                        ) {
-                            Icon(
-                                imageVector = if (isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(28.dp),
-                            )
-                        }
-                    }
-                }
-            }
-        }
+        VideoControls(
+            controls = rememberAutoHidingControls(isPlaying),
+            isPlaying = isPlaying,
+            isMuted = isMuted,
+            positionMs = positionMs,
+            durationMs = durationMs,
+            onPlayPause = {
+                if (isPlaying) mediaPlayer.controls().pause() else mediaPlayer.controls().play()
+                isPlaying = !isPlaying
+            },
+            onSeek = { positionMs = it },
+            onSeekFinished = { mediaPlayer.controls().setTime(positionMs) },
+            onMutedChange = {
+                isMuted = it
+                mediaPlayer.audio().setMute(isMuted)
+            },
+        )
     }
 }
 
@@ -267,7 +168,7 @@ private fun ExternalPlayerFallback(
                 .clip(RoundedCornerShape(12.dp))
                 .background(Color.Black)
                 .aspectRatio(AspectRatios.WIDESCREEN)
-                .clickable { openVideo(uri) },
+                .clickableButton { openVideo(uri) },
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -282,13 +183,6 @@ private fun ExternalPlayerFallback(
             )
         }
     }
-}
-
-private fun formatTimestamp(ms: Long): String {
-    val totalSeconds = (ms / 1000).coerceAtLeast(0L)
-    val minutes = totalSeconds / 60
-    val seconds = totalSeconds % 60
-    return minutes.toString() + ":" + seconds.toString().padStart(2, '0')
 }
 
 /**
@@ -333,6 +227,7 @@ actual fun VideoPickerContent(
                     text = stringResource(Res.string.add_a_video_to_your_entry),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.headingText(),
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 OutlinedButton(

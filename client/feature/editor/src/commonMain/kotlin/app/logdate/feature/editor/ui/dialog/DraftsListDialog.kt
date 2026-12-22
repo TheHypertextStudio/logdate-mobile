@@ -2,7 +2,6 @@
 
 package app.logdate.feature.editor.ui.dialog
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +36,9 @@ import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.journals.EntryDraft
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.ui.common.SwipeToAction
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.formatting.dateAndClockTime
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -100,6 +101,7 @@ fun DraftsBottomSheet(
                     text = stringResource(Res.string.previous_drafts),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.headingText(),
                 )
 
                 Presence(visible = drafts.isNotEmpty() && !isLoading, axis = PresenceAxis.Horizontal) {
@@ -222,7 +224,7 @@ private fun DraftsEmptyState(modifier: Modifier = Modifier) {
             Text(
                 text = stringResource(Res.string.start_writing_to_create_your_first_draft),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -260,7 +262,7 @@ private fun SwipeToDeleteDraftItem(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .clickable { onDraftSelected() }
+                        .clickableButton { onDraftSelected() }
                         .padding(Spacing.md),
             ) {
                 DraftListItemContent(draft = draft)

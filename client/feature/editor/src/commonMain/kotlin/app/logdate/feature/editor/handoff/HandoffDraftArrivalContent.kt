@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.editor.generated.resources.Res
@@ -138,6 +139,7 @@ private fun Message(
             text = title,
             style = MaterialTheme.typography.headlineSmall.copy(textDirection = TextDirection.Content),
             textAlign = TextAlign.Center,
+            modifier = Modifier.headingText(),
         )
         Text(
             text = body,

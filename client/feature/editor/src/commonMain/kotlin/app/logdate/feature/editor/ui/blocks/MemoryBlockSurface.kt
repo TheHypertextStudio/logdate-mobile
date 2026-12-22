@@ -2,7 +2,6 @@ package app.logdate.feature.editor.ui.blocks
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -59,6 +58,7 @@ import app.logdate.feature.editor.ui.layout.isChoosingMedia
 import app.logdate.feature.editor.ui.video.LocalVideoPlayerTrailingActionInset
 import app.logdate.shared.model.PhotoPresentation
 import app.logdate.ui.common.DropdownMenu
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
@@ -129,7 +129,7 @@ internal fun MemoryBlockSurface(
                     "memory_block_${block.id}",
                 ).semantics { selected = isSelected }
                 .clip(surfaceShape)
-                .then(if (expanded) Modifier else Modifier.clickable(onClick = onSelect)),
+                .then(if (expanded) Modifier else Modifier.clickableButton(onClick = onSelect)),
         shape = surfaceShape,
         color =
             if (sharedPaper) {

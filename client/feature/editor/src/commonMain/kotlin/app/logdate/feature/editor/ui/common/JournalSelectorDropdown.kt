@@ -13,7 +13,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Card
@@ -44,12 +44,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.layout.LocalEditorIsCompact
 import app.logdate.shared.model.Journal
 import app.logdate.ui.common.ClassicListItem
+import app.logdate.ui.common.buttonRole
 import app.logdate.ui.content.JournalContentCover
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -176,7 +178,7 @@ private fun CollapsedSelectorCard(
                     .sharedBounds(
                         rememberSharedContentState(SELECTOR_SURFACE_KEY),
                         animatedVisibilityScope = animatedVisibilityScope,
-                    ),
+                    ).buttonRole(),
             colors = CardDefaults.cardColors(containerColor = collapsedColor),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
             shape = JournalSelectorShape,
@@ -407,7 +409,7 @@ private fun JournalSelectionText(
             Text(
                 text = stringResource(Res.string.journal_selector_selected_count, selectedCount),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         }
     }
@@ -607,6 +609,6 @@ private fun JournalItem(
             Modifier
                 .padding(horizontal = Spacing.xs, vertical = 2.dp)
                 .clip(MaterialTheme.shapes.medium)
-                .clickable(onClick = onClick),
+                .toggleable(value = isSelected, role = Role.Checkbox, onValueChange = { onClick() }),
     )
 }

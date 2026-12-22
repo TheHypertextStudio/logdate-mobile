@@ -2,7 +2,6 @@
 
 package app.logdate.feature.editor.ui.handwriting
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.LocalBlockFocusId
 import app.logdate.feature.editor.ui.LocalBlockFocusProgress
 import app.logdate.feature.editor.ui.LocalSharedTransitionScope
+import app.logdate.ui.common.clickableButton
 import kotlin.uuid.Uuid
 
 @Composable
@@ -55,9 +55,9 @@ internal fun InlineHandwritingBlock(
                 .height(height)
                 .then(
                     if (shareCanvas) {
-                        Modifier.clickable(enabled = !morphing, onClick = onFocus)
+                        Modifier.clickableButton(enabled = !morphing, onClick = onFocus)
                     } else {
-                        Modifier.clickable(interactionSource = interaction, indication = null, enabled = !morphing, onClick = onFocus)
+                        Modifier.clickableButton(interactionSource = interaction, indication = null, enabled = !morphing, onClick = onFocus)
                     },
                 ),
             presentationProgress = progress,

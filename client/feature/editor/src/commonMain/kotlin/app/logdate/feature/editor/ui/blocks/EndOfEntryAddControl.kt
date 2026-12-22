@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.LocalSharedTransitionScope
 import app.logdate.feature.editor.ui.editor.BlockType
 import app.logdate.feature.editor.ui.layout.LocalEditorCorners
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -349,7 +350,7 @@ private fun CreationChoice(
                     .then(sharedModifier)
                     .height(80.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .clickable(enabled = enabled) { onAdd(type) }
+                    .clickableButton(enabled = enabled) { onAdd(type) }
                     .testTag("add_memory_$type"),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,

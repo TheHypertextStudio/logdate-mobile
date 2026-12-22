@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -40,6 +39,7 @@ import app.logdate.client.media.device.MediaDeviceSelectionUiState
 import app.logdate.feature.editor.ui.LocalSharedTransitionScope
 import app.logdate.feature.editor.ui.editor.AudioBlockUiState
 import app.logdate.ui.common.MarkdownText
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.media.MediaDeviceSelector
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -305,7 +305,7 @@ private fun ExpandedAudioContent(
                                                 .fillMaxWidth()
                                                 .testTag("completed_audio_phrase_$index")
                                                 .semantics { selected = active }
-                                                .clickable(
+                                                .clickableButton(
                                                     enabled = block.duration > 0,
                                                     onClickLabel = stringResource(Res.string.play_from_this_phrase),
                                                 ) { onSeekTimestampClicked(utterance.startMs) },

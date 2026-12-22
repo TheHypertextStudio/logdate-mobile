@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
 import logdate.client.feature.editor.generated.resources.Res
@@ -50,7 +51,7 @@ internal fun ConfirmEntryExitDialog(
         }
 
     AlertDialog(
-        title = { Text(title) },
+        title = { Text(title, modifier = Modifier.headingText()) },
         text = { Text(description) },
         onDismissRequest = {
             if (actionsEnabled) onCancel()

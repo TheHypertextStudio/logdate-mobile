@@ -3,8 +3,6 @@
 package app.logdate.feature.editor.ui.audio.expansion
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,15 +16,11 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import app.logdate.client.awareness.daylight.DaylightPeriod
 import app.logdate.client.media.device.MediaDeviceSelectionUiState
@@ -34,8 +28,9 @@ import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.adaptive.FoldableTabletopLayout
 import app.logdate.ui.audio.model.AudioPalette
 import app.logdate.ui.audio.model.AudioSegment
+import app.logdate.ui.media.rememberAutoHidingControls
+import app.logdate.ui.media.togglesControls
 import app.logdate.ui.platform.PlatformIcons
-import kotlinx.coroutines.delay
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.close
 import org.jetbrains.compose.resources.stringResource
@@ -47,7 +42,7 @@ import kotlin.time.Instant
  * Features:
  * - Edge-to-edge palette gradient background
  * - Large waveform visualization
- * - Auto-hiding controls (show on tap)
+ * - Controls that hide while it plays, unless a screen reader is on
  * - Contextual time-of-day information
  */
 @Suppress("ktlint:standard:function-naming")
@@ -76,15 +71,11 @@ fun ImmersiveAudioScreen(
 ) {
     ImmersiveSystemBarEffect()
 
-    var controlsVisible by remember { mutableStateOf(true) }
-    val interactionSource = remember { MutableInteractionSource() }
+    val controls = rememberAutoHidingControls(isPlaying)
 
-    // Auto-hide controls after 4 seconds of playback
-    LaunchedEffect(isPlaying, controlsVisible) {
-        if (isPlaying && controlsVisible) {
-            delay(4000)
-            controlsVisible = false
-        }
+    val seek: (Float) -> Unit = {
+        controls.keepVisible()
+        onSeek(it)
     }
 
     val backgroundColor = Color(palette.immersiveBackground)
@@ -95,7 +86,7 @@ fun ImmersiveAudioScreen(
             colors =
                 listOf(
                     backgroundColor,
-                    Color(palette.waveformGradientStart).copy(alpha = 0.8f),
+                    lerp(backgroundColor, Color(palette.waveformGradientStart), 0.8f),
                     backgroundColor,
                 ),
         )
@@ -105,12 +96,7 @@ fun ImmersiveAudioScreen(
             modifier
                 .fillMaxSize()
                 .background(backgroundBrush)
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = null,
-                ) {
-                    controlsVisible = !controlsVisible
-                },
+                .togglesControls(controls),
     ) {
         // Close button (always visible)
         IconButton(
@@ -124,7 +110,7 @@ fun ImmersiveAudioScreen(
             Icon(
                 painter = PlatformIcons.close(),
                 contentDescription = stringResource(Res.string.close),
-                tint = onBackgroundColor.copy(alpha = 0.8f),
+                tint = onBackgroundColor,
             )
         }
 
@@ -141,9 +127,9 @@ fun ImmersiveAudioScreen(
                     segments = segments,
                     detectedSounds = detectedSounds,
                     onBackgroundColor = onBackgroundColor,
-                    onSeek = onSeek,
+                    onSeek = seek,
                     onDragStart = {
-                        controlsVisible = true
+                        controls.keepVisible()
                         onDragStart()
                     },
                     onDragEnd = onDragEnd,
@@ -162,12 +148,21 @@ fun ImmersiveAudioScreen(
                     palette = palette,
                     durationMs = durationMs,
                     onBackgroundColor = onBackgroundColor,
-                    controlsVisible = controlsVisible,
+                    controlsVisible = controls.visible,
                     outputSelection = outputSelection,
-                    onPlayPause = onPlayPause,
-                    onSeek = onSeek,
-                    onSkipBack = onSkipBack,
-                    onSkipForward = onSkipForward,
+                    onPlayPause = {
+                        controls.keepVisible()
+                        onPlayPause()
+                    },
+                    onSeek = seek,
+                    onSkipBack = {
+                        controls.keepVisible()
+                        onSkipBack()
+                    },
+                    onSkipForward = {
+                        controls.keepVisible()
+                        onSkipForward()
+                    },
                     onOutputDeviceSelected = onOutputDeviceSelected,
                     modifier =
                         Modifier
@@ -191,9 +186,9 @@ fun ImmersiveAudioScreen(
                             segments = segments,
                             detectedSounds = detectedSounds,
                             onBackgroundColor = onBackgroundColor,
-                            onSeek = onSeek,
+                            onSeek = seek,
                             onDragStart = {
-                                controlsVisible = true
+                                controls.keepVisible()
                                 onDragStart()
                             },
                             onDragEnd = onDragEnd,
@@ -213,12 +208,21 @@ fun ImmersiveAudioScreen(
                             palette = palette,
                             durationMs = durationMs,
                             onBackgroundColor = onBackgroundColor,
-                            controlsVisible = controlsVisible,
+                            controlsVisible = controls.visible,
                             outputSelection = outputSelection,
-                            onPlayPause = onPlayPause,
-                            onSeek = onSeek,
-                            onSkipBack = onSkipBack,
-                            onSkipForward = onSkipForward,
+                            onPlayPause = {
+                                controls.keepVisible()
+                                onPlayPause()
+                            },
+                            onSeek = seek,
+                            onSkipBack = {
+                                controls.keepVisible()
+                                onSkipBack()
+                            },
+                            onSkipForward = {
+                                controls.keepVisible()
+                                onSkipForward()
+                            },
                             onOutputDeviceSelected = onOutputDeviceSelected,
                             modifier =
                                 Modifier
@@ -249,9 +253,9 @@ fun ImmersiveAudioScreen(
                                 segments = segments,
                                 detectedSounds = detectedSounds,
                                 onBackgroundColor = onBackgroundColor,
-                                onSeek = onSeek,
+                                onSeek = seek,
                                 onDragStart = {
-                                    controlsVisible = true
+                                    controls.keepVisible()
                                     onDragStart()
                                 },
                                 onDragEnd = onDragEnd,
@@ -265,12 +269,21 @@ fun ImmersiveAudioScreen(
                                 palette = palette,
                                 durationMs = durationMs,
                                 onBackgroundColor = onBackgroundColor,
-                                controlsVisible = controlsVisible,
+                                controlsVisible = controls.visible,
                                 outputSelection = outputSelection,
-                                onPlayPause = onPlayPause,
-                                onSeek = onSeek,
-                                onSkipBack = onSkipBack,
-                                onSkipForward = onSkipForward,
+                                onPlayPause = {
+                                    controls.keepVisible()
+                                    onPlayPause()
+                                },
+                                onSeek = seek,
+                                onSkipBack = {
+                                    controls.keepVisible()
+                                    onSkipBack()
+                                },
+                                onSkipForward = {
+                                    controls.keepVisible()
+                                    onSkipForward()
+                                },
                                 onOutputDeviceSelected = onOutputDeviceSelected,
                                 modifier = Modifier.fillMaxWidth(),
                             )
