@@ -1,6 +1,8 @@
 """Count an Android acceptance journey as observed only when each of its classes passed a test."""
 
+import contextlib
 import importlib.util
+import io
 import json
 from pathlib import Path
 import tempfile
@@ -111,6 +113,16 @@ class AndroidAcceptanceRecordTest(unittest.TestCase):
             (Path(results) / "first-use").mkdir()
             (Path(results) / "first-use" / "TEST-device.xml").write_text('<testsuites tests="0" />')
             self.assertEqual(self.check(results, "first-use"), 1)
+
+    def test_journey_check_says_why_a_test_failed(self):
+        with tempfile.TemporaryDirectory() as results:
+            why = "<failure>java.lang.AssertionError: no entry shown\n\tat a.B.one(B.kt:12)</failure>"
+            write_report(Path(results) / "first-use", [("one", why)])
+            printed = io.StringIO()
+            with contextlib.redirect_stdout(printed):
+                self.assertEqual(self.check(results, "first-use"), 1)
+        self.assertIn("java.lang.AssertionError: no entry shown", printed.getvalue())
+        self.assertIn("at a.B.one(B.kt:12)", printed.getvalue())
 
     def test_manifest_classes_exist_in_the_android_test_sources(self):
         manifest = json.loads((ROOT / "tests/e2e/android-release-journeys.json").read_text())

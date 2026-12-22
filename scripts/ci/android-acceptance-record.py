@@ -19,6 +19,10 @@ INCOMPLETE = "incomplete"
 NOT_RUN = "not run"
 ELSEWHERE = "other lanes only"
 
+# Enough of a failure to act on from the job log, without downloading the results.
+REASON_LINES = 15
+REASON_WIDTH = 400
+
 
 def tally(directory):
     """Count each class's passed, failed and skipped test cases under one journey's results."""
@@ -39,6 +43,23 @@ def tally(directory):
             else:
                 counts["passed"] += 1
     return classes, failures, skips
+
+
+def reasons(directory):
+    """The opening lines of each failure under one journey's results, by test name."""
+    found = {}
+    reports = sorted(Path(directory).rglob("TEST-*.xml")) if Path(directory).is_dir() else []
+    for report in reports:
+        for case in ET.parse(report).getroot().iter("testcase"):
+            failure = case.find("failure")
+            if failure is None:
+                failure = case.find("error")
+            if failure is None:
+                continue
+            text = (failure.text or failure.get("message") or "").strip()
+            lines = [line.strip()[:REASON_WIDTH] for line in text.splitlines() if line.strip()]
+            found[f"{case.get('classname', '')}#{case.get('name', '')}"] = lines[:REASON_LINES]
+    return found
 
 
 def verdict(expected, classes):
@@ -110,8 +131,11 @@ def check_journey(manifest, results, journey_id):
     classes, failures, _ = tally(Path(results) / journey_id)
     result = verdict(journey["classes"], classes)
     print(f"{journey['title']}: {result} ({total(classes, 'passed')} passed, {total(classes, 'failed')} failed)")
+    why = reasons(Path(results) / journey_id)
     for name in failures:
         print(f"  failed: {name}")
+        for line in why.get(name, []):
+            print(f"    {line}")
     for name in journey["classes"]:
         if classes.get(name, {}).get("passed", 0) == 0:
             print(f"  passed no test: {name}")
