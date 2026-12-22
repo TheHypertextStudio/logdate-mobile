@@ -1,5 +1,11 @@
 package app.logdate.client.database
 
+/**
+ * Triggers that keep `search_documents` in step with the tables people write to.
+ *
+ * Every update trigger names the columns it copies, in `UPDATE OF` and in [anyChanged]. Sync stamps
+ * the same rows many times without changing a word, and those writes must not touch the index.
+ */
 internal val searchIndexContentTriggers =
     listOf(
         trackedSearchIndexTrigger(
@@ -8,7 +14,7 @@ internal val searchIndexContentTriggers =
         AFTER INSERT ON text_notes
         WHEN NEW.deletedAt IS NULL AND NEW.content_format = 'text'
         BEGIN
-            INSERT INTO entries_fts(uid, content, created, contentType)
+            INSERT INTO search_documents(uid, content, created, contentType)
             VALUES (NEW.uid, NEW.content, NEW.created, 'text_note');
         END
         """,
@@ -16,11 +22,11 @@ internal val searchIndexContentTriggers =
         trackedSearchIndexTrigger(
             """
         CREATE TRIGGER text_notes_fts_content_update
-        AFTER UPDATE ON text_notes
-        WHEN NEW.deletedAt IS NULL
+        AFTER UPDATE OF content, content_format, created, deletedAt ON text_notes
+        WHEN NEW.deletedAt IS NULL AND ${anyChanged("content", "content_format", "created", "deletedAt")}
         BEGIN
-            DELETE FROM entries_fts WHERE uid = OLD.uid;
-            INSERT INTO entries_fts(uid, content, created, contentType)
+            DELETE FROM search_documents WHERE uid = OLD.uid;
+            INSERT INTO search_documents(uid, content, created, contentType)
             SELECT NEW.uid, NEW.content, NEW.created, 'text_note' WHERE NEW.content_format = 'text';
         END
         """,
@@ -28,10 +34,10 @@ internal val searchIndexContentTriggers =
         trackedSearchIndexTrigger(
             """
         CREATE TRIGGER text_notes_fts_soft_delete
-        AFTER UPDATE ON text_notes
+        AFTER UPDATE OF deletedAt ON text_notes
         WHEN NEW.deletedAt IS NOT NULL AND OLD.deletedAt IS NULL
         BEGIN
-            DELETE FROM entries_fts WHERE uid = OLD.uid;
+            DELETE FROM search_documents WHERE uid = OLD.uid;
         END
         """,
         ),
@@ -40,7 +46,7 @@ internal val searchIndexContentTriggers =
         CREATE TRIGGER text_notes_fts_delete
         AFTER DELETE ON text_notes
         BEGIN
-            DELETE FROM entries_fts WHERE uid = OLD.uid;
+            DELETE FROM search_documents WHERE uid = OLD.uid;
         END
         """,
         ),
@@ -49,8 +55,8 @@ internal val searchIndexContentTriggers =
         CREATE TRIGGER transcriptions_fts_insert
         AFTER INSERT ON transcriptions
         BEGIN
-            DELETE FROM entries_fts WHERE uid = NEW.noteId AND contentType = 'transcription';
-            INSERT INTO entries_fts(uid, content, created, contentType)
+            DELETE FROM search_documents WHERE uid = NEW.noteId AND contentType = 'transcription';
+            INSERT INTO search_documents(uid, content, created, contentType)
             SELECT NEW.noteId, NEW.text, audio_notes.created, 'transcription'
             FROM audio_notes
             WHERE audio_notes.uid = NEW.noteId
@@ -63,10 +69,11 @@ internal val searchIndexContentTriggers =
         trackedSearchIndexTrigger(
             """
         CREATE TRIGGER transcriptions_fts_update
-        AFTER UPDATE ON transcriptions
+        AFTER UPDATE OF noteId, text, status ON transcriptions
+        WHEN ${anyChanged("noteId", "text", "status")}
         BEGIN
-            DELETE FROM entries_fts WHERE uid = OLD.noteId AND contentType = 'transcription';
-            INSERT INTO entries_fts(uid, content, created, contentType)
+            DELETE FROM search_documents WHERE uid = OLD.noteId AND contentType = 'transcription';
+            INSERT INTO search_documents(uid, content, created, contentType)
             SELECT NEW.noteId, NEW.text, audio_notes.created, 'transcription'
             FROM audio_notes
             WHERE audio_notes.uid = NEW.noteId
@@ -81,28 +88,28 @@ internal val searchIndexContentTriggers =
         CREATE TRIGGER transcriptions_fts_delete
         AFTER DELETE ON transcriptions
         BEGIN
-            DELETE FROM entries_fts WHERE uid = OLD.noteId AND contentType = 'transcription';
+            DELETE FROM search_documents WHERE uid = OLD.noteId AND contentType = 'transcription';
         END
         """,
         ),
         trackedSearchIndexTrigger(
             """
         CREATE TRIGGER audio_notes_transcriptions_fts_soft_delete
-        AFTER UPDATE ON audio_notes
+        AFTER UPDATE OF deletedAt ON audio_notes
         WHEN NEW.deletedAt IS NOT NULL AND OLD.deletedAt IS NULL
         BEGIN
-            DELETE FROM entries_fts WHERE uid = OLD.uid AND contentType = 'transcription';
+            DELETE FROM search_documents WHERE uid = OLD.uid AND contentType = 'transcription';
         END
         """,
         ),
         trackedSearchIndexTrigger(
             """
         CREATE TRIGGER audio_notes_transcriptions_fts_restore
-        AFTER UPDATE ON audio_notes
-        WHEN NEW.deletedAt IS NULL
+        AFTER UPDATE OF created, deletedAt ON audio_notes
+        WHEN NEW.deletedAt IS NULL AND ${anyChanged("created", "deletedAt")}
         BEGIN
-            DELETE FROM entries_fts WHERE uid = NEW.uid AND contentType = 'transcription';
-            INSERT INTO entries_fts(uid, content, created, contentType)
+            DELETE FROM search_documents WHERE uid = NEW.uid AND contentType = 'transcription';
+            INSERT INTO search_documents(uid, content, created, contentType)
             SELECT transcriptions.noteId, transcriptions.text, NEW.created, 'transcription'
             FROM transcriptions
             WHERE transcriptions.noteId = NEW.uid
@@ -116,7 +123,7 @@ internal val searchIndexContentTriggers =
         CREATE TRIGGER audio_notes_transcriptions_fts_delete
         AFTER DELETE ON audio_notes
         BEGIN
-            DELETE FROM entries_fts WHERE uid = OLD.uid AND contentType = 'transcription';
+            DELETE FROM search_documents WHERE uid = OLD.uid AND contentType = 'transcription';
         END
         """,
         ),
@@ -126,7 +133,7 @@ internal val searchIndexContentTriggers =
         AFTER INSERT ON journals
         WHEN NEW.deletedAt IS NULL
         BEGIN
-            INSERT INTO entries_fts(uid, content, created, contentType)
+            INSERT INTO search_documents(uid, content, created, contentType)
             VALUES (NEW.id, NEW.title || ' ' || COALESCE(NEW.description, ''), NEW.created, 'journal');
         END
         """,
@@ -134,11 +141,11 @@ internal val searchIndexContentTriggers =
         trackedSearchIndexTrigger(
             """
         CREATE TRIGGER journals_fts_content_update
-        AFTER UPDATE ON journals
-        WHEN NEW.deletedAt IS NULL
+        AFTER UPDATE OF title, description, created, deletedAt ON journals
+        WHEN NEW.deletedAt IS NULL AND ${anyChanged("title", "description", "created", "deletedAt")}
         BEGIN
-            DELETE FROM entries_fts WHERE uid = OLD.id AND contentType = 'journal';
-            INSERT INTO entries_fts(uid, content, created, contentType)
+            DELETE FROM search_documents WHERE uid = OLD.id AND contentType = 'journal';
+            INSERT INTO search_documents(uid, content, created, contentType)
             VALUES (NEW.id, NEW.title || ' ' || COALESCE(NEW.description, ''), NEW.created, 'journal');
         END
         """,
@@ -146,10 +153,10 @@ internal val searchIndexContentTriggers =
         trackedSearchIndexTrigger(
             """
         CREATE TRIGGER journals_fts_soft_delete
-        AFTER UPDATE ON journals
+        AFTER UPDATE OF deletedAt ON journals
         WHEN NEW.deletedAt IS NOT NULL AND OLD.deletedAt IS NULL
         BEGIN
-            DELETE FROM entries_fts WHERE uid = OLD.id AND contentType = 'journal';
+            DELETE FROM search_documents WHERE uid = OLD.id AND contentType = 'journal';
         END
         """,
         ),
@@ -158,7 +165,7 @@ internal val searchIndexContentTriggers =
         CREATE TRIGGER journals_fts_delete
         AFTER DELETE ON journals
         BEGIN
-            DELETE FROM entries_fts WHERE uid = OLD.id AND contentType = 'journal';
+            DELETE FROM search_documents WHERE uid = OLD.id AND contentType = 'journal';
         END
         """,
         ),
@@ -167,8 +174,8 @@ internal val searchIndexContentTriggers =
         CREATE TRIGGER media_captions_fts_insert
         AFTER INSERT ON media_captions
         BEGIN
-            DELETE FROM entries_fts WHERE uid = NEW.noteId AND contentType = 'media_caption';
-            INSERT INTO entries_fts(uid, content, created, contentType)
+            DELETE FROM search_documents WHERE uid = NEW.noteId AND contentType = 'media_caption';
+            INSERT INTO search_documents(uid, content, created, contentType)
             SELECT NEW.noteId,
                    NEW.caption,
                    COALESCE(image_notes.created, video_notes.created),
@@ -191,10 +198,11 @@ internal val searchIndexContentTriggers =
         trackedSearchIndexTrigger(
             """
         CREATE TRIGGER media_captions_fts_update
-        AFTER UPDATE ON media_captions
+        AFTER UPDATE OF noteId, caption ON media_captions
+        WHEN ${anyChanged("noteId", "caption")}
         BEGIN
-            DELETE FROM entries_fts WHERE uid = OLD.noteId AND contentType = 'media_caption';
-            INSERT INTO entries_fts(uid, content, created, contentType)
+            DELETE FROM search_documents WHERE uid = OLD.noteId AND contentType = 'media_caption';
+            INSERT INTO search_documents(uid, content, created, contentType)
             SELECT NEW.noteId,
                    NEW.caption,
                    COALESCE(image_notes.created, video_notes.created),
@@ -219,28 +227,28 @@ internal val searchIndexContentTriggers =
         CREATE TRIGGER media_captions_fts_delete
         AFTER DELETE ON media_captions
         BEGIN
-            DELETE FROM entries_fts WHERE uid = OLD.noteId AND contentType = 'media_caption';
+            DELETE FROM search_documents WHERE uid = OLD.noteId AND contentType = 'media_caption';
         END
         """,
         ),
         trackedSearchIndexTrigger(
             """
         CREATE TRIGGER image_notes_media_captions_fts_soft_delete
-        AFTER UPDATE ON image_notes
+        AFTER UPDATE OF deletedAt ON image_notes
         WHEN NEW.deletedAt IS NOT NULL AND OLD.deletedAt IS NULL
         BEGIN
-            DELETE FROM entries_fts WHERE uid = OLD.uid AND contentType = 'media_caption';
+            DELETE FROM search_documents WHERE uid = OLD.uid AND contentType = 'media_caption';
         END
         """,
         ),
         trackedSearchIndexTrigger(
             """
         CREATE TRIGGER image_notes_media_captions_fts_restore
-        AFTER UPDATE ON image_notes
-        WHEN NEW.deletedAt IS NULL
+        AFTER UPDATE OF created, deletedAt ON image_notes
+        WHEN NEW.deletedAt IS NULL AND ${anyChanged("created", "deletedAt")}
         BEGIN
-            DELETE FROM entries_fts WHERE uid = NEW.uid AND contentType = 'media_caption';
-            INSERT INTO entries_fts(uid, content, created, contentType)
+            DELETE FROM search_documents WHERE uid = NEW.uid AND contentType = 'media_caption';
+            INSERT INTO search_documents(uid, content, created, contentType)
             SELECT media_captions.noteId, media_captions.caption, NEW.created, 'media_caption'
             FROM media_captions
             WHERE media_captions.noteId = NEW.uid;
@@ -252,28 +260,28 @@ internal val searchIndexContentTriggers =
         CREATE TRIGGER image_notes_media_captions_fts_delete
         AFTER DELETE ON image_notes
         BEGIN
-            DELETE FROM entries_fts WHERE uid = OLD.uid AND contentType = 'media_caption';
+            DELETE FROM search_documents WHERE uid = OLD.uid AND contentType = 'media_caption';
         END
         """,
         ),
         trackedSearchIndexTrigger(
             """
         CREATE TRIGGER video_notes_media_captions_fts_soft_delete
-        AFTER UPDATE ON video_notes
+        AFTER UPDATE OF deletedAt ON video_notes
         WHEN NEW.deletedAt IS NOT NULL AND OLD.deletedAt IS NULL
         BEGIN
-            DELETE FROM entries_fts WHERE uid = OLD.uid AND contentType = 'media_caption';
+            DELETE FROM search_documents WHERE uid = OLD.uid AND contentType = 'media_caption';
         END
         """,
         ),
         trackedSearchIndexTrigger(
             """
         CREATE TRIGGER video_notes_media_captions_fts_restore
-        AFTER UPDATE ON video_notes
-        WHEN NEW.deletedAt IS NULL
+        AFTER UPDATE OF created, deletedAt ON video_notes
+        WHEN NEW.deletedAt IS NULL AND ${anyChanged("created", "deletedAt")}
         BEGIN
-            DELETE FROM entries_fts WHERE uid = NEW.uid AND contentType = 'media_caption';
-            INSERT INTO entries_fts(uid, content, created, contentType)
+            DELETE FROM search_documents WHERE uid = NEW.uid AND contentType = 'media_caption';
+            INSERT INTO search_documents(uid, content, created, contentType)
             SELECT media_captions.noteId, media_captions.caption, NEW.created, 'media_caption'
             FROM media_captions
             WHERE media_captions.noteId = NEW.uid;
@@ -285,11 +293,18 @@ internal val searchIndexContentTriggers =
         CREATE TRIGGER video_notes_media_captions_fts_delete
         AFTER DELETE ON video_notes
         BEGIN
-            DELETE FROM entries_fts WHERE uid = OLD.uid AND contentType = 'media_caption';
+            DELETE FROM search_documents WHERE uid = OLD.uid AND contentType = 'media_caption';
         END
         """,
         ),
     )
+
+/**
+ * A condition that is true when one of [columns] has a new value. `UPDATE OF` alone is not enough:
+ * it matches every column an update names, and Room's `@Update` names all of them.
+ */
+internal fun anyChanged(vararg columns: String): String =
+    columns.joinToString(separator = " OR ", prefix = "(", postfix = ")") { column -> "OLD.$column IS NOT NEW.$column" }
 
 internal fun trackedSearchIndexTrigger(definition: String): String {
     val trimmed = definition.trimIndent()

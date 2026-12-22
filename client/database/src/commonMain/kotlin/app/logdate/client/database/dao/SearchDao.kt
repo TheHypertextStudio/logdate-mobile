@@ -28,8 +28,9 @@ import kotlin.uuid.Uuid
  * Supports fuzzy matching, relevance ranking, and boolean operators.
  *
  * Note: @SkipQueryVerification is used because Room cannot validate runtime-managed FTS5
- * virtual tables at compile time. The entries_fts table and its triggers are created when the
- * database opens; [rebuildIfNeeded] fills it from existing content afterwards.
+ * virtual tables at compile time. The entries_fts table, the search_documents table it reads and
+ * their triggers are created when the database opens; [rebuildIfNeeded] fills them from existing
+ * content afterwards. Write to search_documents, never to entries_fts.
  */
 @Dao
 @SkipQueryVerification
@@ -46,7 +47,7 @@ interface SearchDao {
     @Query(SEARCH_SOURCE_ROWS_EXIST_SQL)
     suspend fun hasIndexableContent(): Boolean
 
-    @Query("DELETE FROM entries_fts")
+    @Query("DELETE FROM search_documents")
     suspend fun clearIndex()
 
     @Query(INDEX_TEXT_NOTES_SQL)
@@ -422,12 +423,18 @@ interface SearchDao {
 
     /**
      * Returns indexed terms for typo-tolerant fallback against the FTS vocabulary.
+     *
+     * The range finds the terms without reading the whole vocabulary, which `LIKE` alone would do.
+     * 1114111 is the highest code point, so it sorts after anything that can follow [prefix].
+     *
+     * @param prefix Lowercase, as the index stores its terms.
      */
     @Query(
         """
         SELECT term
         FROM entries_fts_vocab
-        WHERE term LIKE :prefix || '%'
+        WHERE term BETWEEN :prefix AND :prefix || char(1114111)
+          AND term LIKE :prefix || '%'
           AND length(term) BETWEEN :minLength AND :maxLength
         ORDER BY doc DESC, cnt DESC
         LIMIT :limit
