@@ -2,6 +2,7 @@ import com.android.build.api.dsl.ManagedVirtualDevice
 
 plugins {
     id("app.logdate.benchmark")
+    alias(libs.plugins.androidx.baselineprofile)
 }
 
 android {
@@ -36,6 +37,11 @@ android {
             }
         }
     }
+}
+
+baselineProfile {
+    managedDevices += "flagshipPhoneApi36"
+    useConnectedDevices = false
 }
 
 dependencies {

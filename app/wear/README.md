@@ -253,12 +253,11 @@ is already in progress alone.
 
 The activity is `app.logdate.wear.presentation.MainActivity`, and that fully qualified name cannot
 change, even though the class sits in the package that holds the current experience. It is written
-as a string, not a class reference, in four places that the compiler does not check:
+as a string, not a class reference, in three places that the compiler does not check:
 
 - [`MoodComplicationService`](src/main/kotlin/app/logdate/wear/complication/MoodComplicationService.kt)
 - [`QuickCaptureComplicationService`](src/main/kotlin/app/logdate/wear/complication/QuickCaptureComplicationService.kt)
 - [`benchmark/wear-macro`](../../benchmark/wear-macro/src/main/kotlin/app/logdate/benchmark/wear/WearBenchmarkConfig.kt)
-- [`benchmark/wear-baselineprofile`](../../benchmark/wear-baselineprofile/src/main/kotlin/app/logdate/benchmark/wear/WearBenchmarkConfig.kt)
 
 The `./run run:wear` command names it too, and it is the launcher component in the manifest.
 Tiles, the recording's watch face entry and launch intents refer to the class itself. Moving or

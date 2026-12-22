@@ -340,13 +340,13 @@ tasks.register("managedWearDebugAndroidTest") {
 tasks.register("managedPhoneBenchmark") {
     group = "verification"
     description = "Run phone macrobenchmarks on the shared managed benchmark device."
-    dependsOn(":benchmark:phone-macro:phoneBenchmarkDevicesGroupBenchmarkAndroidTest")
+    dependsOn(":benchmark:phone-macro:phoneBenchmarkDevicesGroupBenchmarkReleaseAndroidTest")
 }
 
 tasks.register("managedWearBenchmark") {
     group = "verification"
     description = "Run Wear OS macrobenchmarks on the shared managed benchmark device."
-    dependsOn(":benchmark:wear-macro:wearBenchmarkDevicesGroupBenchmarkAndroidTest")
+    dependsOn(":benchmark:wear-macro:wearBenchmarkDevicesGroupBenchmarkReleaseAndroidTest")
 }
 
 tasks.register("managedMicroBenchmark") {
@@ -451,14 +451,14 @@ tasks.register("managedAndroidPerformance") {
 
 tasks.register("generatePhoneBaselineProfile") {
     group = "verification"
-    description = "Generate and copy the phone app baseline profile."
-    dependsOn(":benchmark:phone-baselineprofile:collectNonMinifiedReleaseBaselineProfile")
+    description = "Record the phone app baseline and startup profiles and save them in its sources."
+    dependsOn(":app:android-main:generateBaselineProfile")
 }
 
 tasks.register("generateWearBaselineProfile") {
     group = "verification"
-    description = "Generate and copy the Wear app baseline profile."
-    dependsOn(":benchmark:wear-baselineprofile:collectNonMinifiedReleaseBaselineProfile")
+    description = "Record the Wear app baseline profile and save it in its sources."
+    dependsOn(":app:wear:generateBaselineProfile")
 }
 
 tasks.register("managedDeviceDebugAndroidTest") {

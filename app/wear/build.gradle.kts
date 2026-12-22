@@ -23,10 +23,13 @@ managedDeviceMatrix { wear() }
  */
 val release = the<LogDateReleaseExtension>()
 
-val baselineProfileRequested =
-    gradle.startParameter.taskNames.any { taskName ->
-        taskName.contains("BaselineProfile", ignoreCase = true)
-    }
+baselineProfile {
+    // The recorded profile is committed in src/main/generated/baselineProfiles and ships in every release.
+    // Record it with `./run perf:baseline:wear`; builds never start an emulator.
+    mergeIntoMain = true
+    saveInSrc = true
+    automaticGenerationDuringBuild = false
+}
 
 extensions.configure<ApplicationExtension> {
     namespace = "app.logdate.wear"
@@ -61,18 +64,10 @@ extensions.configure<ApplicationExtension> {
         }
         release {
             isMinifyEnabled = false
-            if (baselineProfileRequested) {
-                isProfileable = true
-            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-        }
-        create("benchmark") {
-            initWith(getByName("release"))
-            matchingFallbacks += listOf("release")
-            isProfileable = true
         }
         create("dogfood") {
             initWith(getByName("debug"))
@@ -121,7 +116,7 @@ dependencies {
     // Core library desugaring for health-connect
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(libs.androidx.profileinstaller)
-    baselineProfile(project(":benchmark:wear-baselineprofile"))
+    baselineProfile(project(":benchmark:wear-macro"))
 
     // Koin dependency injection
     implementation(project.dependencies.platform(libs.koin.bom))
