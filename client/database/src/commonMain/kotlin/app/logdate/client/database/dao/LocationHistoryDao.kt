@@ -66,7 +66,39 @@ interface LocationHistoryDao {
         limit: Int,
     ): List<LocationLogEntity>
 
-    @Query("SELECT COALESCE(MAX(ingestion_seq), 0) FROM location_logs")
+    /**
+     * The highest sequence number stored for any owner or device.
+     *
+     * Every new location asks for this. No index starts with `ingestion_seq`, so a plain `MAX` reads
+     * the whole history. This steps through the owner and device pairs in the index and reads the
+     * last entry of each.
+     */
+    @Query(
+        """
+        WITH RECURSIVE
+            owners(user_id) AS (
+                SELECT MIN(user_id) FROM location_logs
+                UNION ALL
+                SELECT (SELECT MIN(l.user_id) FROM location_logs l WHERE l.user_id > owners.user_id)
+                FROM owners WHERE owners.user_id IS NOT NULL
+            ),
+            devices(user_id, device_id) AS (
+                SELECT owners.user_id, (SELECT MIN(l.device_id) FROM location_logs l WHERE l.user_id = owners.user_id)
+                FROM owners WHERE owners.user_id IS NOT NULL
+                UNION ALL
+                SELECT devices.user_id, (
+                    SELECT MIN(l.device_id) FROM location_logs l
+                    WHERE l.user_id = devices.user_id AND l.device_id > devices.device_id
+                )
+                FROM devices WHERE devices.device_id IS NOT NULL
+            )
+        SELECT COALESCE(MAX((
+            SELECT MAX(l.ingestion_seq) FROM location_logs l
+            WHERE l.user_id = devices.user_id AND l.device_id = devices.device_id
+        )), 0)
+        FROM devices WHERE devices.device_id IS NOT NULL
+        """,
+    )
     suspend fun maxIngestionSeq(): Long
 
     @Transaction

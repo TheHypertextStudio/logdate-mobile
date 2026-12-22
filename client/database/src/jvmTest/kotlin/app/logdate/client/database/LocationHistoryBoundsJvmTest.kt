@@ -13,6 +13,54 @@ import kotlin.time.Instant
 
 class LocationHistoryBoundsJvmTest {
     @Test
+    fun highestSequenceCoversEveryOwnerAndDevice() =
+        runTest {
+            val file = Files.createTempFile("location-sequence", ".db")
+            val database = getRoomDatabase(Room.databaseBuilder<LogDateDatabase>(file.toString()))
+            try {
+                val dao = database.locationHistoryDao()
+                assertEquals(0L, dao.maxIngestionSeq())
+                val sequences =
+                    mapOf(
+                        ("a" to "phone") to 4L,
+                        ("a" to "watch") to 9L,
+                        ("b" to "phone") to 30L,
+                        ("b" to "tablet") to 2L,
+                        ("c" to "watch") to 7L,
+                    )
+                sequences.forEach { (owner, sequence) ->
+                    val (userId, deviceId) = owner
+                    dao.addLocationLogWithSequence(location(id = "$sequence", userId, deviceId, sequence))
+                }
+
+                assertEquals(30L, dao.maxIngestionSeq())
+                assertEquals(31L, dao.addLocationLogWithSequence(location(id = "next", userId = "a", deviceId = "phone")))
+            } finally {
+                database.close()
+                Files.deleteIfExists(file)
+            }
+        }
+
+    private fun location(
+        id: String,
+        userId: String,
+        deviceId: String,
+        sequence: Long = 0L,
+    ) = LocationLogEntity(
+        sampleId = id,
+        userId = userId,
+        deviceId = deviceId,
+        timestamp = Instant.fromEpochMilliseconds(1_000),
+        loggedAt = Instant.fromEpochMilliseconds(1_000),
+        location = Coordinates(36.0, -115.0, 0.0),
+        confidence = 1f,
+        isGenuine = true,
+        capturePipeline = "HIGH_DETAIL",
+        captureSource = "FOREGROUND_STREAM",
+        ingestionSeq = sequence,
+    )
+
+    @Test
     fun boundedHistoryIncludesStartAndExcludesNextDay() =
         runTest {
             val file = Files.createTempFile("location-history", ".db")
