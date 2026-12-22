@@ -20,9 +20,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.StaticBranch
@@ -114,7 +113,7 @@ fun PanelHeader(
                         } else {
                             MaterialTheme.typography.titleLarge
                         },
-                    modifier = Modifier.semantics { heading() },
+                    modifier = Modifier.headingText(),
                 )
                 Presence(value = subtitle) { shown ->
                     Text(shown, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

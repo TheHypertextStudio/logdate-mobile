@@ -27,6 +27,7 @@ import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
@@ -227,7 +228,7 @@ fun PrivacySettingsContent(
     if (showDisableBiometricsDialog) {
         AlertDialog(
             onDismissRequest = { showDisableBiometricsDialog = false },
-            title = { Text(stringResource(Res.string.disable_biometric_lock_title)) },
+            title = { Text(stringResource(Res.string.disable_biometric_lock_title), modifier = Modifier.headingText()) },
             text = { Text(stringResource(Res.string.disable_biometric_lock_message)) },
             confirmButton = {
                 TextButton(

@@ -6,6 +6,7 @@ import app.logdate.client.media.storage.MediaFileResolver
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.wear.capture.Feeling
+import app.logdate.wear.capture.TimeToAct
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -194,18 +195,36 @@ class AfterSaveControllerTest {
             assertTrue(savedFeelings.isEmpty())
         }
 
-    private fun TestScope.controller(mediaFiles: MediaFileResolver? = null) =
-        AfterSaveController(
-            scope = backgroundScope,
-            notesRepository = notesRepository,
-            removalNotifier = { removedNotes += it },
-            deleteFile = { deletedFiles += it },
-            mediaFiles = mediaFiles,
-            feelingSaver = { feeling ->
-                if (feelingSaves) savedFeelings += feeling
-                feelingSaves
-            },
-        )
+    @Test
+    fun `undo and the feelings wait longer for someone who needs more time`() =
+        runTest {
+            val controller = controller(timeToAct = { usual -> usual * 6 })
+            controller.open(noteId, offerFeelings = true)
+
+            advanceTimeBy(AfterSaveController.UNDO_WINDOW_MS + 1)
+            runCurrent()
+            assertTrue(controller.chooseFeeling(Feeling.GOOD))
+
+            advanceTimeBy(AfterSaveController.UNDO_WINDOW_MS * 5)
+            runCurrent()
+            assertNull(controller.window.value)
+        }
+
+    private fun TestScope.controller(
+        mediaFiles: MediaFileResolver? = null,
+        timeToAct: TimeToAct = TimeToAct.Usual,
+    ) = AfterSaveController(
+        scope = backgroundScope,
+        notesRepository = notesRepository,
+        removalNotifier = { removedNotes += it },
+        deleteFile = { deletedFiles += it },
+        mediaFiles = mediaFiles,
+        feelingSaver = { feeling ->
+            if (feelingSaves) savedFeelings += feeling
+            feelingSaves
+        },
+        timeToAct = timeToAct,
+    )
 
     private fun mediaFiles() =
         MediaFileResolver(

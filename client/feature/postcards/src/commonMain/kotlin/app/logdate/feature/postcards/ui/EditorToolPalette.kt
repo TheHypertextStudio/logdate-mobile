@@ -1,7 +1,6 @@
 package app.logdate.feature.postcards.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.TooltipBox
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.focusableWithRing
 import logdate.client.feature.postcards.generated.resources.Res
 import logdate.client.feature.postcards.generated.resources.postcards_tool_ink
@@ -132,11 +132,11 @@ private fun ToolButton(
                     .heightIn(min = 48.dp)
                     .widthIn(min = 48.dp)
                     .focusableWithRing()
-                    .clickable(onClick = onClick),
+                    .clickableButton(onClick = onClick),
         ) {
             Icon(
                 icon,
-                contentDescription = label,
+                contentDescription = null,
                 tint = tint,
                 modifier = Modifier.size(24.dp),
             )

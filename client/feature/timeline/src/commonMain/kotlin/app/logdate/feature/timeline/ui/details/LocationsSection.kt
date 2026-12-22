@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.AspectRatios
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -60,7 +61,11 @@ internal fun LocationsSection(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(Spacing.xs),
                 ) {
-                    Text(stringResource(Res.string.locations_visited), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(Res.string.locations_visited),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.headingText(),
+                    )
                     Text(
                         stringResource(Res.string.places_visited_count, locationsVisited),
                         style = MaterialTheme.typography.labelMedium,

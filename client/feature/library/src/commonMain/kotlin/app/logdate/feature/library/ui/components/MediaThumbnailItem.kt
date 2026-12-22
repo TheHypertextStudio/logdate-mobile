@@ -4,7 +4,6 @@ package app.logdate.feature.library.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -33,6 +32,7 @@ import androidx.compose.ui.util.lerp
 import app.logdate.feature.library.ui.LibraryMediaItem
 import app.logdate.ui.common.ContextMenuArea
 import app.logdate.ui.common.ContextMenuItem
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.focusableWithRing
 import app.logdate.ui.common.mediaDragSource
 import app.logdate.ui.common.transitions.TransitionKeys
@@ -117,7 +117,7 @@ fun MediaThumbnailItem(
                     }.hoverable(interactionSource)
                     .focusableWithRing()
                     .semantics { if (isPicking) selected = isSelected }
-                    .combinedClickable(
+                    .clickableButton(
                         onClickLabel =
                             if (!isPicking) {
                                 null

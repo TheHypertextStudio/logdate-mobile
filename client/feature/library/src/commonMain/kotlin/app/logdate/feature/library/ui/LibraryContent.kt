@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import app.logdate.feature.library.ui.components.MediaThumbnailGrid
 import app.logdate.ui.common.MultiSelectState
 import app.logdate.ui.common.StatusMessage
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.common.rememberMultiSelectState
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.StaticBranch
@@ -122,7 +123,7 @@ fun LibraryPanel(
 @Composable
 private fun LibraryLoading() {
     Box(Modifier.fillMaxSize().testTag(LIBRARY_LOADING_TAG), contentAlignment = Alignment.Center) {
-        LoadingIndicator()
+        LoadingIndicator(Modifier.loadingDescription())
     }
 }
 

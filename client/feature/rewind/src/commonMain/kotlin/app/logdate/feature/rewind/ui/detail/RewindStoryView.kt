@@ -577,6 +577,7 @@ fun RewindStoryView(
                                             }.clickable(
                                                 interactionSource = remember { MutableInteractionSource() },
                                                 indication = null,
+                                                role = Role.Button,
                                             ) {
                                                 promotePanel(panelIndex)
                                             }

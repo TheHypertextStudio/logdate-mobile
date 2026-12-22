@@ -33,4 +33,17 @@
     <string name="postcards_export_ready">Ready to share</string>
     <string name="postcards_export_save_to_files">Save to Files</string>
     <string name="postcards_export_print">Print</string>
+    <string name="postcards_element_photo">Photo</string>
+    <string name="postcards_element_drawing">Drawing</string>
+    <string name="postcards_move_up">Move up</string>
+    <string name="postcards_move_down">Move down</string>
+    <string name="postcards_move_left">Move left</string>
+    <string name="postcards_move_right">Move right</string>
+    <string name="postcards_size_larger">Make larger</string>
+    <string name="postcards_size_smaller">Make smaller</string>
+    <string name="postcards_turn_left">Turn left</string>
+    <string name="postcards_turn_right">Turn right</string>
+    <string name="postcards_shelf_photo">Photo %1$d of %2$d</string>
+    <string name="postcards_shelf_hide">Hide photos and stickers</string>
+    <string name="postcards_shelf_show">Show photos and stickers</string>
 </resources>

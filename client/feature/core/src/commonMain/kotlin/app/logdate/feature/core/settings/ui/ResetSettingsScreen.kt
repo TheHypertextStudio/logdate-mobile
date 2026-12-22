@@ -19,6 +19,7 @@ import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
+import app.logdate.ui.common.headingText
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.account_data_clear_action
@@ -80,11 +81,13 @@ private fun ResetSettingsIntroPane(modifier: Modifier = Modifier) {
         Text(
             text = stringResource(Res.string.reset),
             style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.headingText(),
         )
         Text(
             text = stringResource(Res.string.reset_options),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.headingText(),
         )
         Text(
             text = stringResource(Res.string.clear_all_your_data_while_keeping_your_account),

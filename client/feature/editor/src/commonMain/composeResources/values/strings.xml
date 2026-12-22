@@ -149,6 +149,10 @@
     <string name="handoff_start_new_entry">Start a new entry</string>
     <string name="unsaved_changes">Unsaved Changes</string>
     <string name="video">Video</string>
+    <string name="video_captions">Captions for speech</string>
+    <string name="video_captions_failed">Couldn&apos;t write captions. Tap to try again</string>
+    <string name="video_captions_no_speech">No speech in this video</string>
+    <string name="video_captions_writing">Writing captions…</string>
     <string name="video_not_available_on_desktop">Video not available on Desktop</string>
     <string name="video_not_available_on_ios_yet">Video not available on iOS yet</string>
     <string
@@ -276,5 +280,10 @@
     <string name="camera_start_recording">Start recording</string>
     <string name="camera_close">Close camera</string>
     <string name="camera_recording_locked">Recording hands-free</string>
+    <string name="media_describe_photo">Describe this photo</string>
+    <string name="media_describe_video">Describe this video</string>
+    <string name="media_edit_description">Edit description</string>
+    <string name="media_description_field">Description</string>
+    <string name="media_description_help">Read aloud to people who can't see it. It doesn't show on the page.</string>
     <string name="make_sticker">Make a sticker</string>
 </resources>

@@ -29,6 +29,7 @@ import androidx.compose.ui.viewinterop.UIKitView
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.ui.common.Dialog
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.motion.StaticBranch
@@ -159,7 +160,7 @@ private fun QrScannerDialog(
                     text = stringResource(Res.string.connect_device_scanner_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = Color.White,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.headingText().fillMaxWidth(),
                 )
                 Box(modifier = Modifier.weight(1f))
                 TextButton(onClick = onCancel) {

@@ -12,6 +12,7 @@ import app.logdate.client.repository.places.UserPlacesRepository
 import app.logdate.feature.library.fakes.FakeIndexedMediaRepository
 import app.logdate.feature.library.fakes.FakeJournalContentRepository
 import app.logdate.feature.library.fakes.FakeJournalNotesRepository
+import app.logdate.feature.library.fakes.FakeTranscriptionRepository
 import app.logdate.feature.library.ui.detail.MediaDetailUiState
 import app.logdate.feature.library.ui.detail.MediaDetailViewModel
 import app.logdate.shared.model.Location
@@ -91,6 +92,7 @@ class MediaDetailStickerSourceTest {
         media,
         noPlaces(),
         UnavailableRemoteDisplayManager(),
+        FakeTranscriptionRepository(),
         workContext = dispatcher,
     )
 

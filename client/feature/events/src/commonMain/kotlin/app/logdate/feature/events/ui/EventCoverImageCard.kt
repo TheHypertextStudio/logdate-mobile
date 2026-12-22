@@ -3,7 +3,6 @@
 package app.logdate.feature.events.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,12 +20,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
 import coil3.compose.AsyncImage
 import logdate.client.feature.events.generated.resources.Res
 import logdate.client.feature.events.generated.resources.event_detail_add_cover_image
+import logdate.client.feature.events.generated.resources.event_detail_change_cover_image
+import logdate.client.feature.events.generated.resources.event_detail_remove_cover_image
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -57,9 +59,10 @@ internal fun EventCoverImageCard(
                 .aspectRatio(16f / 9f)
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .combinedClickable(
-                    onClick = onPickImage,
+                .clickableButton(
+                    onLongClickLabel = stringResource(Res.string.event_detail_remove_cover_image),
                     onLongClick = if (coverImageUri != null) onClearImage else null,
+                    onClick = onPickImage,
                 ),
         contentAlignment = Alignment.Center,
     ) {
@@ -71,7 +74,7 @@ internal fun EventCoverImageCard(
             if (uri != null) {
                 AsyncImage(
                     model = uri,
-                    contentDescription = null,
+                    contentDescription = stringResource(Res.string.event_detail_change_cover_image),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )

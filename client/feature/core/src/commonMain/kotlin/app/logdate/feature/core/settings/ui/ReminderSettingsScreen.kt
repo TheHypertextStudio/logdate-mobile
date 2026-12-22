@@ -16,12 +16,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import app.logdate.client.domain.reminders.ReminderPreferences
 import app.logdate.client.domain.reminders.ReminderPreferencesState
 import app.logdate.client.location.settings.LocationTrackingSettings
 import app.logdate.client.location.settings.LocationTrackingSettingsRepository
 import app.logdate.client.repository.streak.StreakSettingsRepository
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import io.github.aakira.napier.Napier
@@ -99,7 +101,7 @@ internal fun ReminderSettingsScreen(
     if (placesConsent) {
         AlertDialog(
             onDismissRequest = { if (!busy) placesConsent = false },
-            title = { Text(stringResource(Res.string.phone_reminders_places_consent_title)) },
+            title = { Text(stringResource(Res.string.phone_reminders_places_consent_title), modifier = Modifier.headingText()) },
             text = {
                 Column {
                     Text(stringResource(Res.string.phone_reminders_places_consent_body))

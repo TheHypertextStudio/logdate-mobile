@@ -338,7 +338,7 @@ private fun DiscardQuestion() {
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.error,
         textAlign = TextAlign.Center,
-        maxLines = 1,
+        maxLines = 2,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
@@ -456,7 +456,7 @@ private fun RecorderControls(
                 SideSlot.ConfirmingDiscard -> {
                     SideControl(
                         icon = Icons.Default.DeleteForever,
-                        description = stringResource(R.string.wear_recorder_discard_confirm),
+                        description = stringResource(R.string.wear_recorder_discard),
                         onClick = onDiscard,
                         containerColor = MaterialTheme.colorScheme.errorContainer,
                     )

@@ -60,6 +60,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.applyScreenStyles
+import app.logdate.ui.common.headingText
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -72,7 +74,6 @@ import logdate.client.feature.journal.generated.resources.save_changes
 import logdate.client.ui.generated.resources.common_back
 import logdate.client.ui.generated.resources.common_cancel
 import logdate.client.ui.generated.resources.common_delete
-import logdate.client.ui.generated.resources.common_loading
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.uuid.Uuid
@@ -143,8 +144,7 @@ fun JournalSettingsScreenContent(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val loading = stringResource(UiRes.string.common_loading)
-                    LoadingIndicator(Modifier.semantics { contentDescription = loading })
+                    LoadingIndicator(Modifier.loadingDescription())
                 }
             }
 
@@ -152,7 +152,7 @@ fun JournalSettingsScreenContent(
                 Scaffold(
                     topBar = {
                         TopAppBar(
-                            title = { Text(stringResource(Res.string.journal_settings_title)) },
+                            title = { Text(stringResource(Res.string.journal_settings_title), modifier = Modifier.headingText()) },
                             navigationIcon = {
                                 IconButton(onClick = onGoBack) {
                                     Icon(
@@ -327,6 +327,7 @@ private fun DeleteConfirmationCard(
             Text(
                 text = stringResource(Res.string.journal_delete_action),
                 style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.headingText(),
             )
             Text(
                 text = stringResource(Res.string.journal_delete_permanent_description),

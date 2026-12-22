@@ -26,7 +26,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -141,29 +143,31 @@ internal data class PreviewNotification(
 
 /**
  * The notifications this step turns on, newest first, as they would pile up over a few days. Older
- * ones sit further back, so the stack reads as time passing rather than as a list.
+ * ones sit further back, so the stack reads as time passing rather than as a list. Only their
+ * surface fades: their words stay easy to read.
  */
 @Composable
 internal fun NotificationStack(notifications: List<PreviewNotification>) {
+    val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         notifications.forEachIndexed { age, notification ->
             NotificationPreview(
                 title = notification.title,
                 body = notification.body,
                 time = notification.time,
+                containerColor = lerp(colors.surfaceContainerHigh, colors.surface, STACK_FADES * age),
                 modifier =
                     Modifier.graphicsLayer {
                         val back = 1f - STACK_RECEDES * age
                         scaleX = back
                         scaleY = back
-                        alpha = 1f - STACK_FADES * age
                     },
             )
         }
     }
 }
 
-// Each older notification is this much smaller and this much fainter than the one above it.
+// Each older notification is this much smaller, and its surface this much fainter, than the one above it.
 private const val STACK_RECEDES = 0.05f
 private const val STACK_FADES = 0.3f
 
@@ -177,13 +181,14 @@ internal fun NotificationPreview(
     body: String,
     time: String,
     modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
 ) {
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.extraLarge)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .background(containerColor)
                 .padding(Spacing.lg),
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {

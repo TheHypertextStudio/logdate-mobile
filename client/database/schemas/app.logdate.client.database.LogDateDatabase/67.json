@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 67,
-    "identityHash": "e52d7c9d59151dfa46107048e7fc7375",
+    "identityHash": "bf88cdf891561b5dacca452e38116f41",
     "entities": [
       {
         "tableName": "text_notes",
@@ -153,7 +153,7 @@
       },
       {
         "tableName": "image_notes",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`contentUri` TEXT NOT NULL, `uid` TEXT NOT NULL, `lastUpdated` INTEGER NOT NULL, `created` INTEGER NOT NULL, `syncVersion` INTEGER NOT NULL, `lastSynced` INTEGER, `deletedAt` INTEGER, `latitude` REAL, `longitude` REAL, `altitude` REAL, `location_accuracy` REAL, `place_id` TEXT, `time_zone_id` TEXT, `presentation` TEXT NOT NULL DEFAULT 'EdgeToEdge', `captured_on` TEXT, `captured_during` TEXT, `location_metadata` TEXT, PRIMARY KEY(`uid`), FOREIGN KEY(`place_id`) REFERENCES `places`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`contentUri` TEXT NOT NULL, `uid` TEXT NOT NULL, `lastUpdated` INTEGER NOT NULL, `created` INTEGER NOT NULL, `syncVersion` INTEGER NOT NULL, `lastSynced` INTEGER, `deletedAt` INTEGER, `latitude` REAL, `longitude` REAL, `altitude` REAL, `location_accuracy` REAL, `place_id` TEXT, `time_zone_id` TEXT, `presentation` TEXT NOT NULL DEFAULT 'EdgeToEdge', `alt_text` TEXT NOT NULL DEFAULT '', `captured_on` TEXT, `captured_during` TEXT, `location_metadata` TEXT, PRIMARY KEY(`uid`), FOREIGN KEY(`place_id`) REFERENCES `places`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
         "fields": [
           {
             "fieldPath": "contentUri",
@@ -233,6 +233,13 @@
             "defaultValue": "'EdgeToEdge'"
           },
           {
+            "fieldPath": "altText",
+            "columnName": "alt_text",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
+          },
+          {
             "fieldPath": "capturedOn",
             "columnName": "captured_on",
             "affinity": "TEXT"
@@ -300,7 +307,7 @@
       },
       {
         "tableName": "video_notes",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`contentUri` TEXT NOT NULL, `durationMs` INTEGER, `uid` TEXT NOT NULL, `lastUpdated` INTEGER NOT NULL, `created` INTEGER NOT NULL, `syncVersion` INTEGER NOT NULL, `lastSynced` INTEGER, `deletedAt` INTEGER, `latitude` REAL, `longitude` REAL, `altitude` REAL, `location_accuracy` REAL, `place_id` TEXT, `time_zone_id` TEXT, `captured_on` TEXT, `captured_during` TEXT, `location_metadata` TEXT, `presentation` TEXT NOT NULL DEFAULT 'EdgeToEdge', PRIMARY KEY(`uid`), FOREIGN KEY(`place_id`) REFERENCES `places`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`contentUri` TEXT NOT NULL, `durationMs` INTEGER, `uid` TEXT NOT NULL, `lastUpdated` INTEGER NOT NULL, `created` INTEGER NOT NULL, `syncVersion` INTEGER NOT NULL, `lastSynced` INTEGER, `deletedAt` INTEGER, `latitude` REAL, `longitude` REAL, `altitude` REAL, `location_accuracy` REAL, `place_id` TEXT, `time_zone_id` TEXT, `captured_on` TEXT, `captured_during` TEXT, `location_metadata` TEXT, `presentation` TEXT NOT NULL DEFAULT 'EdgeToEdge', `alt_text` TEXT NOT NULL DEFAULT '', PRIMARY KEY(`uid`), FOREIGN KEY(`place_id`) REFERENCES `places`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
         "fields": [
           {
             "fieldPath": "contentUri",
@@ -398,6 +405,13 @@
             "affinity": "TEXT",
             "notNull": true,
             "defaultValue": "'EdgeToEdge'"
+          },
+          {
+            "fieldPath": "altText",
+            "columnName": "alt_text",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
           }
         ],
         "primaryKey": {
@@ -3168,7 +3182,7 @@
       },
       {
         "tableName": "stickers",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `kind` TEXT NOT NULL, `artwork_uri` TEXT NOT NULL, `artwork_sha256` TEXT NOT NULL, `artwork_width` INTEGER NOT NULL, `artwork_height` INTEGER NOT NULL, `mask_uri` TEXT, `source_json` TEXT NOT NULL, `source_media_ref` TEXT, `source_note_id` TEXT, `source_captured_at` INTEGER, `source_place_id` TEXT, `source_place_name` TEXT, `favorite` INTEGER NOT NULL, `style_json` TEXT NOT NULL, `style_version` INTEGER NOT NULL, `label` TEXT, `description` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `sync_version` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `source_photo_uri` TEXT NOT NULL, `source_moment_ref` TEXT, `image_uri` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `label` TEXT, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -3177,98 +3191,21 @@
             "notNull": true
           },
           {
-            "fieldPath": "kind",
-            "columnName": "kind",
+            "fieldPath": "sourcePhotoUri",
+            "columnName": "source_photo_uri",
             "affinity": "TEXT",
             "notNull": true
           },
           {
-            "fieldPath": "artworkUri",
-            "columnName": "artwork_uri",
+            "fieldPath": "sourceMomentRef",
+            "columnName": "source_moment_ref",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "imageUri",
+            "columnName": "image_uri",
             "affinity": "TEXT",
             "notNull": true
-          },
-          {
-            "fieldPath": "artworkSha256",
-            "columnName": "artwork_sha256",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "artworkWidth",
-            "columnName": "artwork_width",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "artworkHeight",
-            "columnName": "artwork_height",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "maskUri",
-            "columnName": "mask_uri",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "sourceJson",
-            "columnName": "source_json",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "sourceMediaRef",
-            "columnName": "source_media_ref",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "sourceNoteId",
-            "columnName": "source_note_id",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "sourceCapturedAt",
-            "columnName": "source_captured_at",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "sourcePlaceId",
-            "columnName": "source_place_id",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "sourcePlaceName",
-            "columnName": "source_place_name",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "favorite",
-            "columnName": "favorite",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "styleJson",
-            "columnName": "style_json",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "styleVersion",
-            "columnName": "style_version",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "label",
-            "columnName": "label",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "description",
-            "columnName": "description",
-            "affinity": "TEXT"
           },
           {
             "fieldPath": "createdAt",
@@ -3277,16 +3214,9 @@
             "notNull": true
           },
           {
-            "fieldPath": "updatedAt",
-            "columnName": "updated_at",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "syncVersion",
-            "columnName": "sync_version",
-            "affinity": "INTEGER",
-            "notNull": true
+            "fieldPath": "label",
+            "columnName": "label",
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -3306,40 +3236,13 @@
             "createSql": "CREATE INDEX IF NOT EXISTS `index_stickers_created_at` ON `${TABLE_NAME}` (`created_at`)"
           },
           {
-            "name": "index_stickers_source_note_id",
+            "name": "index_stickers_source_moment_ref",
             "unique": false,
             "columnNames": [
-              "source_note_id"
+              "source_moment_ref"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_stickers_source_note_id` ON `${TABLE_NAME}` (`source_note_id`)"
-          },
-          {
-            "name": "index_stickers_source_captured_at",
-            "unique": false,
-            "columnNames": [
-              "source_captured_at"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_stickers_source_captured_at` ON `${TABLE_NAME}` (`source_captured_at`)"
-          },
-          {
-            "name": "index_stickers_source_place_id",
-            "unique": false,
-            "columnNames": [
-              "source_place_id"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_stickers_source_place_id` ON `${TABLE_NAME}` (`source_place_id`)"
-          },
-          {
-            "name": "index_stickers_source_media_ref",
-            "unique": false,
-            "columnNames": [
-              "source_media_ref"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_stickers_source_media_ref` ON `${TABLE_NAME}` (`source_media_ref`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_stickers_source_moment_ref` ON `${TABLE_NAME}` (`source_moment_ref`)"
           }
         ]
       },
@@ -4422,7 +4325,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'e52d7c9d59151dfa46107048e7fc7375')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'bf88cdf891561b5dacca452e38116f41')"
     ]
   }
 }

@@ -22,6 +22,7 @@ import app.logdate.client.device.restore.NativeRestoreCustodyStatus
 import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -61,7 +62,7 @@ internal fun NativeBackupSettingsSection(
             },
         ).joinToString("\n")
     Column(modifier, verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
-        Text(stringResource(Res.string.native_backup_title), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(Res.string.native_backup_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.headingText())
         NativeBackupExplanation(
             title = stringResource(Res.string.native_backup_cloud_title),
             description = cloudDescription,

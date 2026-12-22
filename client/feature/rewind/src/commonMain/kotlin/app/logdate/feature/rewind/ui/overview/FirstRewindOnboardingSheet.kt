@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.headingText
 import logdate.client.feature.rewind.generated.resources.Res
 import logdate.client.feature.rewind.generated.resources.first_rewind_onboarding_cadence_body
 import logdate.client.feature.rewind.generated.resources.first_rewind_onboarding_cadence_heading
@@ -46,6 +47,7 @@ fun FirstRewindOnboardingSheetContent(
         Text(
             text = stringResource(Res.string.first_rewind_onboarding_title),
             style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.headingText(),
         )
 
         OnboardingSection(

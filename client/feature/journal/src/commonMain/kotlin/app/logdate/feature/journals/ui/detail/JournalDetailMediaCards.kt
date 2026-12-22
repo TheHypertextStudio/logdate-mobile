@@ -49,6 +49,7 @@ import app.logdate.ui.common.AspectRatios
 import app.logdate.ui.common.MarkdownPreviewText
 import app.logdate.ui.common.MarkdownText
 import app.logdate.ui.media.MediaDeviceSelector
+import app.logdate.ui.media.mediaDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -58,7 +59,6 @@ import app.logdate.ui.notes.NoteMediaKind
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.journal.generated.resources.Res
 import logdate.client.feature.journal.generated.resources.audio_output
-import logdate.client.feature.journal.generated.resources.video_note
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -153,7 +153,7 @@ internal fun VideoEntryCard(
             mediaRef = entry.mediaRef,
             kind = NoteMediaKind.Video,
             caption = entry.caption,
-            contentDescription = entry.caption.ifBlank { stringResource(Res.string.video_note) },
+            contentDescription = mediaDescription(isVideo = true, altText = entry.altText, capturedAt = entry.timestamp),
             presentation = entry.presentation,
             edgeToEdgeRatio = AspectRatios.RATIO_16_9,
         )

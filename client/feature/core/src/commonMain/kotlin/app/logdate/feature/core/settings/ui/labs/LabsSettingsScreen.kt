@@ -30,6 +30,7 @@ import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.common.ToggleSettingsItem
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.theme.Spacing
@@ -102,7 +103,7 @@ fun LabsSettingsContent(
                 Text(
                     text = stringResource(Res.string.labs_settings_title),
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = Spacing.lg),
+                    modifier = Modifier.headingText().padding(horizontal = Spacing.lg),
                 )
                 LabsIntro(modifier = Modifier.padding(horizontal = Spacing.lg))
             }

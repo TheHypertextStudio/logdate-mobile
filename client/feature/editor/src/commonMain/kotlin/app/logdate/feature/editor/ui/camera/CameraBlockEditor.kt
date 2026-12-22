@@ -32,6 +32,7 @@ import app.logdate.feature.editor.ui.formatMediaDuration
 import app.logdate.feature.editor.ui.image.MediaActionsMenu
 import app.logdate.feature.editor.ui.image.PhotoEditingControls
 import app.logdate.shared.model.PhotoPresentation
+import app.logdate.ui.media.spokenMediaWords
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.platform.rememberSystemReduceMotion
@@ -149,7 +150,8 @@ private fun CapturedMediaContent(
             else -> LOADING_RATIO
         }
     val presentation = block.presentation
-    val asPhoto = ImageBlockUiState(id = block.id, uri = block.uri, caption = block.caption, presentation = presentation)
+    val asPhoto =
+        ImageBlockUiState(id = block.id, uri = block.uri, caption = block.caption, altText = block.altText, presentation = presentation)
     val toCamera: (ImageBlockUiState) -> Unit = { onBlockUpdated(block.copy(caption = it.caption, presentation = it.presentation)) }
     Box(modifier.fillMaxSize()) {
         MediaFrame(
@@ -171,7 +173,11 @@ private fun CapturedMediaContent(
                                     .Builder(LocalPlatformContext.current)
                                     .data(media.uri)
                                     .build(),
-                            contentDescription = media.caption.ifBlank { stringResource(Res.string.captured_photo) },
+                            contentDescription =
+                                spokenMediaWords(
+                                    media.altText,
+                                    media.caption,
+                                ).ifBlank { stringResource(Res.string.captured_photo) },
                             contentScale = ContentScale.Fit,
                             onSuccess = { loaded ->
                                 val size = loaded.painter.intrinsicSize
@@ -207,6 +213,9 @@ private fun CapturedMediaContent(
             MediaActionsMenu(
                 presentation = presentation,
                 onPresentationChange = { onBlockUpdated(block.copy(presentation = it)) },
+                isVideo = block.mediaType == CapturedMediaType.VIDEO,
+                altText = block.altText,
+                onAltTextChange = { onBlockUpdated(block.copy(altText = it)) },
                 deleteLabel = stringResource(Res.string.delete_media),
                 onDeleteRequested = onDiscardMedia,
                 modifier = Modifier.align(Alignment.TopEnd),

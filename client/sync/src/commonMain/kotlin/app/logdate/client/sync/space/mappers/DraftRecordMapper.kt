@@ -6,6 +6,7 @@ import app.logdate.client.sync.space.SpaceRecordMappingException
 import app.logdate.client.sync.space.blobCidFor
 import app.logdate.client.sync.space.canonicalRecordKey
 import app.logdate.client.sync.space.decodeRecord
+import app.logdate.client.sync.space.describedAs
 import app.logdate.client.sync.space.encodeRecord
 import app.logdate.client.sync.space.mediaFor
 import app.logdate.client.sync.space.parseDatetime
@@ -14,6 +15,7 @@ import app.logdate.client.sync.space.parseUuidKey
 import app.logdate.client.sync.space.recordRef
 import app.logdate.client.sync.space.toDatetime
 import app.logdate.client.sync.space.toDecimalString
+import app.logdate.client.sync.space.withoutDescription
 import app.logdate.lexicon.app.logdate.DefsLocation
 import app.logdate.lexicon.app.logdate.DefsMedia
 import app.logdate.lexicon.app.logdate.journal.Draft
@@ -166,7 +168,7 @@ class DraftRecordMapper(
                         id = id,
                         createdAt = createdAt,
                         location = location,
-                        media = mediaOf(block.uri, owner),
+                        media = mediaOf(block.uri, owner)?.describedAs(block.altText),
                         caption = block.caption.ifEmpty { null },
                         presentation = presentationValue(block.presentation),
                     ),
@@ -179,7 +181,7 @@ class DraftRecordMapper(
                         id = id,
                         createdAt = createdAt,
                         location = location,
-                        media = mediaOf(block.uri, owner),
+                        media = mediaOf(block.uri, owner)?.describedAs(block.altText),
                         thumbnail = mediaOf(block.thumbnailUri, owner),
                         caption = block.caption.ifEmpty { null },
                         presentation = block.presentation.takeIf { it == PhotoPresentation.Framed }?.let(::presentationValue),
@@ -276,9 +278,10 @@ class DraftRecordMapper(
             locationLat = at.latitude,
             locationLng = at.longitude,
             altitude = at.altitude,
-            uri = uriOf(block.media, at.id),
+            uri = uriOf(block.media?.withoutDescription(), at.id),
             caption = block.caption.orEmpty(),
             presentation = photoPresentationOf(block.presentation),
+            altText = block.media?.alt.orEmpty(),
         )
     }
 
@@ -293,10 +296,11 @@ class DraftRecordMapper(
             locationLat = at.latitude,
             locationLng = at.longitude,
             altitude = at.altitude,
-            uri = uriOf(block.media, at.id),
+            uri = uriOf(block.media?.withoutDescription(), at.id),
             thumbnailUri = uriOf(block.thumbnail, at.id),
             caption = block.caption.orEmpty(),
             presentation = photoPresentationOf(block.presentation),
+            altText = block.media?.alt.orEmpty(),
         )
     }
 

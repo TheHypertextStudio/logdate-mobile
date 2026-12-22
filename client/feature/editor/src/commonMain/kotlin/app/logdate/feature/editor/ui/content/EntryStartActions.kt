@@ -32,6 +32,7 @@ import app.logdate.feature.editor.ui.editor.BlockType
 import app.logdate.feature.editor.ui.handwriting.HandwritingCanvas
 import app.logdate.feature.editor.ui.handwriting.HandwritingPage
 import app.logdate.feature.editor.ui.handwriting.handwritingSharedElement
+import app.logdate.ui.common.buttonRole
 import app.logdate.ui.common.handwritingDelegator
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -65,7 +66,8 @@ internal fun EntryStartActions(
                     .heightIn(min = if (compact) 120.dp else 200.dp)
                     .then(if (mode == EntryStartMode.HANDWRITING) Modifier else Modifier.startBlockBounds(ids.getValue(mode)))
                     .testTag(if (mode == EntryStartMode.TEXT) "entry_start_writing" else "entry_start_primary")
-                    .then(if (mode == EntryStartMode.TEXT) Modifier.handwritingDelegator { create(mode) } else Modifier),
+                    .then(if (mode == EntryStartMode.TEXT) Modifier.handwritingDelegator { create(mode) } else Modifier)
+                    .buttonRole(),
             shape = RoundedCornerShape(12.dp),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             color = MaterialTheme.colorScheme.surface,

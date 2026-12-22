@@ -49,7 +49,6 @@ import app.logdate.ui.timeline.ImageNoteUiState
 import app.logdate.ui.timeline.MomentMediaUiState
 import app.logdate.ui.timeline.MomentUiState
 import app.logdate.ui.timeline.TimelineDayUiState
-import app.logdate.ui.timeline.TimelineMediaItemUiState
 import app.logdate.ui.timeline.VideoNoteUiState
 import coil3.compose.AsyncImage
 import logdate.client.ui.generated.resources.Res
@@ -291,7 +290,7 @@ private fun SupportingMomentContainer(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     TimelineMediaTile(
-                        media = TimelineMediaItemUiState(uri = shown.media.first().uri, isVideo = shown.media.first().isVideo),
+                        media = shown.media.first().toMediaItem(),
                         onOpenNote = onOpenTextNote,
                         noteId = shown.media.first().noteId,
                         aspectRatio = 1f,
@@ -518,7 +517,7 @@ internal fun MomentMediaGrid(
 
             1 -> {
                 TimelineMediaTile(
-                    media = TimelineMediaItemUiState(uri = shown.first().uri, isVideo = shown.first().isVideo),
+                    media = shown.first().toMediaItem(),
                     onOpenNote = onOpenNote,
                     noteId = shown.first().noteId,
                     // A lone photo derives its height from its own width, so a portrait ratio that
@@ -541,14 +540,14 @@ internal fun MomentMediaGrid(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     TimelineMediaTile(
-                        media = TimelineMediaItemUiState(uri = shown[0].uri, isVideo = shown[0].isVideo),
+                        media = shown[0].toMediaItem(),
                         onOpenNote = onOpenNote,
                         noteId = shown[0].noteId,
                         aspectRatio = if (emphasized) 0.95f else 1f,
                         modifier = Modifier.weight(1.2f),
                     )
                     TimelineMediaTile(
-                        media = TimelineMediaItemUiState(uri = shown[1].uri, isVideo = shown[1].isVideo),
+                        media = shown[1].toMediaItem(),
                         onOpenNote = onOpenNote,
                         noteId = shown[1].noteId,
                         aspectRatio = if (layoutMode == TimelineDayLayoutMode.COMPACT) 0.95f else 1.15f,
@@ -563,7 +562,7 @@ internal fun MomentMediaGrid(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     TimelineMediaTile(
-                        media = TimelineMediaItemUiState(uri = shown.first().uri, isVideo = shown.first().isVideo),
+                        media = shown.first().toMediaItem(),
                         onOpenNote = onOpenNote,
                         noteId = shown.first().noteId,
                         aspectRatio = if (emphasized) 0.9f else 1.05f,
@@ -578,7 +577,7 @@ internal fun MomentMediaGrid(
                         tail.forEachIndexed { index, item ->
                             Box(Modifier.fillMaxWidth()) {
                                 TimelineMediaTile(
-                                    media = TimelineMediaItemUiState(uri = item.uri, isVideo = item.isVideo),
+                                    media = item.toMediaItem(),
                                     onOpenNote = onOpenNote,
                                     noteId = item.noteId,
                                     aspectRatio = 1.2f,

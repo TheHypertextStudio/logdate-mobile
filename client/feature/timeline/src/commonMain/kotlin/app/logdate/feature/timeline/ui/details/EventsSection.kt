@@ -3,7 +3,6 @@
 package app.logdate.feature.timeline.ui.details
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +14,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import app.logdate.ui.common.clickableButton
+import app.logdate.ui.common.headingText
 import app.logdate.ui.common.noteDropTarget
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -36,7 +37,7 @@ internal fun EventsSection(
         modifier = modifier.padding(horizontal = Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        Text(stringResource(Res.string.events), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(Res.string.events), style = MaterialTheme.typography.titleSmall, modifier = Modifier.headingText())
         events.forEach { event ->
             EventItem(
                 event = event,
@@ -60,7 +61,7 @@ private fun EventItem(
                 .clip(RoundedCornerShape(Spacing.md))
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 .noteDropTarget { droppedText -> onAttachNote(droppedText) }
-                .clickable { onOpenEvent() }
+                .clickableButton { onOpenEvent() }
                 .padding(Spacing.lg),
     ) {
         Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs)) {

@@ -110,18 +110,15 @@ internal fun HistoryMapFloatingControls(
         color = colors.workspaceContainer(WorkspaceSurface.Raised).copy(alpha = 0.94f),
         tonalElevation = 2.dp,
     ) {
-        Column(
-            modifier = Modifier.padding(4.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            IconButton(onClick = onFitDay, modifier = Modifier.size(40.dp)) {
+        Column {
+            IconButton(onClick = onFitDay) {
                 Icon(
                     Icons.Default.CenterFocusStrong,
                     contentDescription = stringResource(Res.string.history_fit_day_on_map),
                     modifier = Modifier.size(20.dp),
                 )
             }
-            IconButton(onClick = onToggleMapType, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onToggleMapType) {
                 Icon(
                     Icons.Default.Layers,
                     contentDescription =

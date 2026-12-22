@@ -16,10 +16,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import app.logdate.client.domain.watch.WatchAudioDownloadPolicy
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.SettingsChoiceItem
 import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import logdate.client.feature.core.generated.resources.Res
@@ -49,7 +51,7 @@ internal fun WatchAudioDownloadPolicyItem(
     if (choosing) {
         AlertDialog(
             onDismissRequest = { choosing = false },
-            title = { Text(stringResource(Res.string.watch_v2_audio)) },
+            title = { Text(stringResource(Res.string.watch_v2_audio), modifier = Modifier.headingText()) },
             text = {
                 Column {
                     Text(stringResource(Res.string.watch_audio_policy_description))

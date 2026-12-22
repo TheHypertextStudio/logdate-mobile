@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import app.logdate.client.billing.model.LogDateBackupPlanOption
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.adaptive.FoldableTabletopLayout
+import app.logdate.ui.common.buttonRole
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
@@ -120,7 +122,7 @@ private fun BackupSyncIntroPane(
     Scaffold(
         topBar = {
             LargeTopAppBar(
-                title = { Text(stringResource(Res.string.section_title_backup_sync)) },
+                title = { Text(stringResource(Res.string.section_title_backup_sync), modifier = Modifier.headingText()) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -177,7 +179,7 @@ private fun BackupSyncCompactContent(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             LargeTopAppBar(
-                title = { Text(stringResource(Res.string.section_title_backup_sync)) },
+                title = { Text(stringResource(Res.string.section_title_backup_sync), modifier = Modifier.headingText()) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -261,7 +263,7 @@ internal fun PlanContentCard(
 ) {
     Card(
         onClick = { onPlanSelected(option) },
-        modifier = Modifier.padding(Spacing.lg),
+        modifier = Modifier.padding(Spacing.lg).buttonRole(),
     ) {
         Column {
             Column(

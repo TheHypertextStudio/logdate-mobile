@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
@@ -25,7 +26,22 @@ import kotlin.uuid.Uuid
 class WorkspaceMediaPagingTest {
     @Test fun returningToTheFirstPhotoUpdatesItsDetails() =
         runDesktopComposeUiTest(width = 411, height = 700) {
-            val items = List(2) { MediaViewerItem(Uuid.random(), "missing-photo-$it", false) }
+            val items =
+                List(2) {
+                    MediaViewerItem(
+                        Uuid.random(),
+                        "missing-photo-$it",
+                        false,
+                        caption =
+                            if (it ==
+                                0
+                            ) {
+                                "First day home"
+                            } else {
+                                ""
+                            },
+                    )
+                }
             setContent {
                 LogDateTheme {
                     var state by remember { mutableStateOf(MediaViewerState(0, 2, items)) }
@@ -43,6 +59,7 @@ class WorkspaceMediaPagingTest {
                     }
                 }
             }
+            onNodeWithContentDescription("Photo, First day home").assertExists()
             onNodeWithTag("pager").performTouchInput { swipeLeft() }
             onNodeWithText("Selected photo 1").assertIsDisplayed()
             onNodeWithTag("pager").performTouchInput { swipeRight() }

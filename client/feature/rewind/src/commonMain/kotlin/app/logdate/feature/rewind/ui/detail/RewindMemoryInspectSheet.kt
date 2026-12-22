@@ -44,7 +44,10 @@ import app.logdate.feature.rewind.ui.PeriodBreakdownRewindPanelUiState
 import app.logdate.feature.rewind.ui.TextNoteRewindPanelUiState
 import app.logdate.feature.rewind.ui.TopListRewindPanelUiState
 import app.logdate.shared.model.Transcript
+import app.logdate.ui.common.headingText
 import app.logdate.ui.common.rememberControlledSliderState
+import app.logdate.ui.common.sliderValue
+import app.logdate.ui.media.mediaDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -55,7 +58,9 @@ import logdate.client.feature.rewind.generated.resources.rewind_hide_from_story
 import logdate.client.feature.rewind.generated.resources.rewind_inspect_memory
 import logdate.client.feature.rewind.generated.resources.rewind_inspect_voice_memo
 import logdate.client.feature.rewind.generated.resources.rewind_zoom_label
+import logdate.client.feature.rewind.generated.resources.rewind_zoom_value
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
 
 /**
@@ -91,6 +96,7 @@ internal fun RewindMemoryInspectSheet(
             Text(
                 text = stringResource(Res.string.rewind_inspect_memory),
                 style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.headingText(),
             )
             Spacer(Modifier.height(12.dp))
             HorizontalDivider()
@@ -110,6 +116,8 @@ internal fun RewindMemoryInspectSheet(
                                 InspectablePhotoContent(
                                     imageUri = shownPanel.imageUri,
                                     caption = shownPanel.caption,
+                                    altText = shownPanel.altText,
+                                    isVideo = shownPanel.isVideoFrame,
                                     zoom = zoom,
                                     onZoomChange = { zoom = it },
                                 )
@@ -121,6 +129,7 @@ internal fun RewindMemoryInspectSheet(
                                 InspectablePhotoContent(
                                     imageUri = shownPanel.imageUri,
                                     caption = shownPanel.caption,
+                                    altText = shownPanel.altText,
                                     zoom = zoom,
                                     onZoomChange = { zoom = it },
                                 )
@@ -210,13 +219,15 @@ internal fun RewindMemoryInspectSheet(
 private fun InspectablePhotoContent(
     imageUri: String,
     caption: String,
+    altText: String,
+    isVideo: Boolean = false,
     zoom: Float,
     onZoomChange: (Float) -> Unit,
 ) {
     Box(modifier = Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(8.dp))) {
         AsyncImage(
             model = imageUri,
-            contentDescription = caption,
+            contentDescription = mediaDescription(isVideo = isVideo, altText = altText),
             contentScale = ContentScale.Fit,
             modifier =
                 Modifier
@@ -233,7 +244,11 @@ private fun InspectablePhotoContent(
         Slider(
             state = rememberControlledSliderState(value = zoom, valueRange = 1f..2.5f),
             onValueChange = onZoomChange,
-            modifier = Modifier.weight(1f),
+            modifier =
+                Modifier.weight(1f).sliderValue(
+                    name = stringResource(Res.string.rewind_zoom_label),
+                    value = stringResource(Res.string.rewind_zoom_value, (zoom * 100).roundToInt()),
+                ),
         )
     }
     Presence(value = caption.takeIf { it.isNotBlank() }) { shownCaption ->

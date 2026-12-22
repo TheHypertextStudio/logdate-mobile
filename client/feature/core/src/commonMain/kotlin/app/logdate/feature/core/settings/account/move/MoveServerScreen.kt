@@ -46,6 +46,8 @@ import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.FilledTextField
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsSection
+import app.logdate.ui.common.headingText
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -166,7 +168,10 @@ fun MoveServerContent(
     ) { step ->
         when (step) {
             MoveServerUiState.Loading, MoveServerUiState.Closed -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) { LoadingIndicator(Modifier.loadingDescription()) }
             }
 
             is MoveServerUiState.ChooseServer -> {
@@ -408,7 +413,7 @@ private fun FinishedStep(
         AlertDialog(
             onDismissRequest = { confirming = null },
             icon = { Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-            title = { Text(stringResource(Res.string.move_done_confirm_title, source)) },
+            title = { Text(stringResource(Res.string.move_done_confirm_title, source), modifier = Modifier.headingText()) },
             text = { Text(stringResource(Res.string.move_done_confirm_message, source, destination)) },
             confirmButton = {
                 TextButton(

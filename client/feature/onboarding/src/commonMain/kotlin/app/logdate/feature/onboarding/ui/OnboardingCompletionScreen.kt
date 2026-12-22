@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Celebration
@@ -44,6 +43,7 @@ import app.logdate.feature.onboarding.flow.OnboardingCompletionCoordinator
 import app.logdate.feature.onboarding.flow.OnboardingFinishResult
 import app.logdate.feature.onboarding.flow.OnboardingStep
 import app.logdate.ui.GenericLoadingScreen
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.platform.rememberLogDateHaptics
 import app.logdate.ui.step.StepHero
@@ -261,6 +261,7 @@ private fun CompletionFinalContent() {
                 style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.headingText(),
             )
         }
     }

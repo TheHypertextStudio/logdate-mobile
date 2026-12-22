@@ -505,6 +505,7 @@ internal fun LogDateEntry.toContentChange(): ContentChange =
         isDeleted = false,
         caption = caption,
         photoPresentation = photoPresentation,
+        altText = altText,
         location = location,
         transcript = transcript,
         capturedOn = capturedOn,

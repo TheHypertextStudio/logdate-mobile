@@ -47,7 +47,7 @@ class CompletedAudioTimingDirectionTest {
             val layout = layouts.single()
             assertTrue(layout.getBoundingBox(0).left < layout.getBoundingBox(6).left, "The slash follows elapsed digits")
             onNodeWithTag("completed_audio_waveform", useUnmergedTree = true).assert(
-                SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "00:06 / 00:12"),
+                SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "6 seconds of 12 seconds"),
             )
         }
 }

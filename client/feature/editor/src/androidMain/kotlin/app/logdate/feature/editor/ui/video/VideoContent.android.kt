@@ -16,10 +16,10 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,15 +31,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -48,9 +49,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -60,6 +65,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
@@ -84,19 +90,26 @@ import app.logdate.client.media.ManagedMediaPublicationCustody
 import app.logdate.client.media.MediaManager
 import app.logdate.client.media.device.AudioRouteRepository
 import app.logdate.client.media.device.MediaDeviceKind
+import app.logdate.client.media.device.MediaDeviceSelectionUiState
 import app.logdate.client.media.device.systemControlledSelection
 import app.logdate.client.media.storage.MediaFileResolver
 import app.logdate.client.media.storage.playableUri
 import app.logdate.client.media.video.ExoPlayerPool
+import app.logdate.client.media.video.VideoCaptionState
+import app.logdate.client.media.video.VideoCaptions
 import app.logdate.feature.editor.ui.common.findActivity
 import app.logdate.feature.editor.ui.media.ManagedMediaSelectionController
 import app.logdate.feature.editor.ui.media.ManagedMediaSelectionState
+import app.logdate.ui.common.clickableButton
+import app.logdate.ui.common.headingText
 import app.logdate.ui.media.MediaDeviceSelector
+import app.logdate.ui.media.rememberAutoHidingControls
 import app.logdate.ui.motion.ContentSwap
-import app.logdate.ui.motion.Presence
-import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
+import app.logdate.ui.platform.rememberScreenReaderActive
+import app.logdate.ui.theme.mediaScrim
+import app.logdate.ui.theme.onMediaScrim
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
@@ -104,6 +117,7 @@ import coil3.request.crossfade
 import coil3.video.videoFramePercent
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import logdate.client.feature.editor.generated.resources.Res
@@ -113,19 +127,22 @@ import logdate.client.feature.editor.generated.resources.audio_output
 import logdate.client.feature.editor.generated.resources.choose_another_video
 import logdate.client.feature.editor.generated.resources.choose_from_gallery
 import logdate.client.feature.editor.generated.resources.enter_picture_in_picture
-import logdate.client.feature.editor.generated.resources.pause_video
 import logdate.client.feature.editor.generated.resources.play_video
 import logdate.client.feature.editor.generated.resources.selected_video_add_failed
-import logdate.client.feature.editor.generated.resources.video_thumbnail
 import logdate.client.ui.generated.resources.common_try_again
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import logdate.client.ui.generated.resources.Res as UiRes
 
+private const val POSITION_POLL_MS = 250L
+
+/** How long "No speech in this video" stays up. */
+private const val NOTICE_MS = 4_000L
+
 object VideoPlayerTags {
     const val ROOT = "VideoPlayer"
     const val PLAY_SURFACE = "VideoPlayer.PlaySurface"
-    const val PAUSE_SURFACE = "VideoPlayer.PauseSurface"
+    const val CONTROLS = "VideoPlayer.Controls"
     const val PLAYER_VIEW = "VideoPlayer.PlayerView"
     const val PIP_BUTTON = "VideoPlayer.PictureInPicture"
     const val STATE_PLAYING = "Playing"
@@ -160,10 +177,12 @@ actual fun VideoPlayerContent(
     val mediaFiles: MediaFileResolver = koinInject()
     val audioRouteRepository: AudioRouteRepository = koinInject()
     val outputSelection by audioRouteRepository.outputDevices.collectAsState()
-    val trailingActionInset = LocalVideoPlayerTrailingActionInset.current
 
     var isPlaying by remember { mutableStateOf(false) }
     var showThumbnail by remember { mutableStateOf(true) }
+    var isMuted by remember(uri) { mutableStateOf(false) }
+    var positionMs by remember(uri) { mutableLongStateOf(0L) }
+    var durationMs by remember(uri) { mutableLongStateOf(0L) }
     // Default to a landscape frame while metadata loads; the player updates this
     // as soon as it knows the real dimensions so portrait videos don't get
     // cropped into a 16:9 box.
@@ -213,6 +232,37 @@ actual fun VideoPlayerContent(
             }
         }
 
+    val videoCaptions: VideoCaptions = koinInject()
+    val accessibilityManager = LocalAccessibilityManager.current
+    val phoneCaptions = rememberPhoneCaptionPreference()
+    val captionsChoice by videoCaptions.shown.collectAsState()
+    val captionsShown = captionsChoice ?: phoneCaptions.enabled
+    var opened by remember(uri) { mutableStateOf(false) }
+    var captionAttempt by remember(uri) { mutableIntStateOf(0) }
+    // Captions are written once someone plays the clip, never for clips that only scroll past.
+    val captionState by
+        produceState<VideoCaptionState>(VideoCaptionState.Off, uri, captionsShown, opened, captionAttempt) {
+            if (captionsShown && opened) {
+                value = VideoCaptionState.Writing
+                value = videoCaptions.captionsFor(uri)
+                if (value == VideoCaptionState.NoSpeech) {
+                    delay(accessibilityManager?.calculateRecommendedTimeoutMillis(NOTICE_MS, containsText = true) ?: NOTICE_MS)
+                    value = VideoCaptionState.Off
+                }
+            } else {
+                value = VideoCaptionState.Off
+            }
+        }
+
+    LaunchedEffect(exoPlayer, isPlaying) {
+        if (isPlaying) opened = true
+        while (isPlaying) {
+            positionMs = exoPlayer.currentPosition.coerceAtLeast(0L)
+            durationMs = exoPlayer.duration.coerceAtLeast(0L)
+            delay(POSITION_POLL_MS)
+        }
+    }
+
     DisposableEffect(lifecycleOwner, activity, exoPlayer, pipAspectRatio) {
         val observer =
             LifecycleEventObserver { _, event ->
@@ -236,6 +286,8 @@ actual fun VideoPlayerContent(
 
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
+            // The next video gets this player with its sound on.
+            exoPlayer.volume = 1f
             exoPlayerPool.release(exoPlayer)
         }
     }
@@ -308,7 +360,7 @@ actual fun VideoPlayerContent(
                         Modifier
                             .fillMaxSize()
                             .testTag(VideoPlayerTags.PLAY_SURFACE)
-                            .clickable {
+                            .clickableButton {
                                 showThumbnail = false
                                 exoPlayer.play()
                             },
@@ -321,7 +373,7 @@ actual fun VideoPlayerContent(
                                 .crossfade(true)
                                 .videoFramePercent(0.1)
                                 .build(),
-                        contentDescription = stringResource(Res.string.video_thumbnail),
+                        contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -346,78 +398,104 @@ actual fun VideoPlayerContent(
                     }
                 }
             } else {
-                // Pause button overlay when playing
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .testTag(VideoPlayerTags.PAUSE_SURFACE)
-                            .clickable {
-                                if (isPlaying) {
-                                    exoPlayer.pause()
-                                    showThumbnail = true
-                                } else {
-                                    exoPlayer.play()
-                                }
-                            },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    // Semi-transparent pause indicator (briefly visible on tap)
-                    Presence(visible = !isPlaying, axis = PresenceAxis.None) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color.Black.copy(alpha = 0.5f),
-                            modifier = Modifier.size(64.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Default.Pause,
-                                    contentDescription = stringResource(Res.string.pause_video),
-                                    modifier = Modifier.size(36.dp),
-                                    tint = Color.White,
-                                )
-                            }
-                        }
-                    }
+                Box(Modifier.fillMaxSize()) {
+                    val controls = rememberAutoHidingControls(isPlaying)
+                    VideoControls(
+                        controls = controls,
+                        isPlaying = isPlaying,
+                        isMuted = isMuted,
+                        positionMs = positionMs,
+                        durationMs = durationMs,
+                        onPlayPause = { if (isPlaying) exoPlayer.pause() else exoPlayer.play() },
+                        onSeek = { target ->
+                            positionMs = target
+                            exoPlayer.seekTo(target)
+                        },
+                        onMutedChange = {
+                            isMuted = it
+                            exoPlayer.volume = if (it) 0f else 1f
+                        },
+                        captionsShown = captionsShown,
+                        onCaptionsShownChange = videoCaptions::show,
+                        modifier = Modifier.testTag(VideoPlayerTags.CONTROLS),
+                    )
+                    // Pushed up by the host's own caption, these would land on the slider. Controls never hide
+                    // for a screen reader, which reads both wherever they are drawn.
+                    val screenReaderOn by rememberScreenReaderActive()
+                    val roomForBoth = LocalVideoPlayerBottomInset.current == 0.dp || screenReaderOn
+                    SpokenCaptions(
+                        state = if (controls.visible && !roomForBoth) VideoCaptionState.Off else captionState,
+                        positionMs = positionMs,
+                        onRetry = { captionAttempt++ },
+                        look = phoneCaptions.look,
+                    )
                 }
             }
         }
 
-        MediaDeviceSelector(
-            selection = outputSelection,
+        VideoTopControls(
+            outputSelection = outputSelection,
             onDeviceSelected = audioRouteRepository::selectOutputDevice,
-            label = stringResource(Res.string.audio_output),
-            modifier =
-                Modifier
-                    .align(Alignment.TopStart)
-                    .padding(8.dp),
-        )
-
-        @StaticBranch(StaticBranchReason.Platform)
-        if (activity != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            IconButton(
-                onClick = {
+            pictureInPictureAvailable = activity != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O,
+            onPictureInPicture = {
+                if (activity != null) {
                     showThumbnail = false
                     exoPlayer.play()
-                    enterVideoPictureInPicture(
-                        activity = activity,
-                        aspectRatio = pipAspectRatio,
-                    )
-                },
-                modifier =
-                    Modifier
-                        .testTag(VideoPlayerTags.PIP_BUTTON)
-                        .align(Alignment.TopEnd)
-                        .padding(start = 8.dp, top = 8.dp, end = 8.dp + trailingActionInset, bottom = 8.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
-                            shape = CircleShape,
-                        ),
+                    enterVideoPictureInPicture(activity = activity, aspectRatio = pipAspectRatio)
+                }
+            },
+            modifier = Modifier.matchParentSize(),
+        )
+    }
+}
+
+/**
+ * Where the sound plays and the picture-in-picture button, along the player's top edge.
+ *
+ * They share one row, so a long device name shortens on a narrow clip instead of running under the
+ * buttons, and the row leaves [LocalVideoPlayerTrailingActionInset] to the host's own menu. Both sit
+ * on the media shade, which keeps them readable over any picture.
+ */
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun VideoTopControls(
+    outputSelection: MediaDeviceSelectionUiState,
+    onDeviceSelected: (String) -> Unit,
+    pictureInPictureAvailable: Boolean,
+    onPictureInPicture: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shade = MaterialTheme.colorScheme.mediaScrim
+    val ink = MaterialTheme.colorScheme.onMediaScrim
+    Row(
+        modifier = modifier.padding(start = 8.dp, top = 8.dp, end = 8.dp + LocalVideoPlayerTrailingActionInset.current),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Box(Modifier.weight(1f)) {
+            MediaDeviceSelector(
+                selection = outputSelection,
+                onDeviceSelected = onDeviceSelected,
+                label = stringResource(Res.string.audio_output),
+                colors =
+                    AssistChipDefaults.assistChipColors(
+                        containerColor = shade,
+                        labelColor = ink,
+                        leadingIconContentColor = ink,
+                    ),
+            )
+        }
+
+        @StaticBranch(StaticBranchReason.Platform)
+        if (pictureInPictureAvailable) {
+            IconButton(
+                onClick = onPictureInPicture,
+                modifier = Modifier.testTag(VideoPlayerTags.PIP_BUTTON),
+                colors = IconButtonDefaults.iconButtonColors(containerColor = shade, contentColor = ink),
             ) {
                 Icon(
                     imageVector = Icons.Default.PictureInPictureAlt,
                     contentDescription = stringResource(Res.string.enter_picture_in_picture),
-                    tint = MaterialTheme.colorScheme.onSurface,
                 )
             }
         }
@@ -673,6 +751,7 @@ private fun VideoPickerCard(
                 text = stringResource(Res.string.add_a_video_to_your_entry),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.headingText(),
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -737,7 +816,7 @@ private fun PreviewVideoPlayerContent(
         if (previewThumbnailModel != null) {
             AsyncImage(
                 model = previewThumbnailModel,
-                contentDescription = stringResource(Res.string.video_thumbnail),
+                contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -768,33 +847,13 @@ private fun PreviewVideoPlayerContent(
             }
         }
 
-        MediaDeviceSelector(
-            selection = previewVideoOutputSelection,
+        VideoTopControls(
+            outputSelection = previewVideoOutputSelection,
             onDeviceSelected = {},
-            label = stringResource(Res.string.audio_output),
-            modifier =
-                Modifier
-                    .align(Alignment.TopStart)
-                    .padding(8.dp),
+            pictureInPictureAvailable = true,
+            onPictureInPicture = {},
+            modifier = Modifier.matchParentSize(),
         )
-
-        IconButton(
-            onClick = {},
-            modifier =
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(8.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
-                        shape = CircleShape,
-                    ),
-        ) {
-            Icon(
-                imageVector = Icons.Default.PictureInPictureAlt,
-                contentDescription = stringResource(Res.string.enter_picture_in_picture),
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
-        }
     }
 }
 

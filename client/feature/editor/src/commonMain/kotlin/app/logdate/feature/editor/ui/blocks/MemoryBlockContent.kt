@@ -2,7 +2,6 @@ package app.logdate.feature.editor.ui.blocks
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,14 +41,17 @@ import app.logdate.feature.editor.ui.editor.mediaPresentation
 import app.logdate.feature.editor.ui.handwriting.HandwritingCanvas
 import app.logdate.feature.editor.ui.image.ImageBlockPreview
 import app.logdate.feature.editor.ui.image.ImagePickerContent
+import app.logdate.feature.editor.ui.image.describedAs
 import app.logdate.feature.editor.ui.layout.clipEntryContentToSafeWindow
 import app.logdate.feature.editor.ui.state.EditorBlockPresentation
 import app.logdate.feature.editor.ui.text.TextBlockContent
 import app.logdate.feature.editor.ui.text.rememberInlineMarkdownVisualTransformation
+import app.logdate.feature.editor.ui.video.CaptionedPlayer
 import app.logdate.feature.editor.ui.video.VideoPickerContent
 import app.logdate.feature.editor.ui.video.VideoPlayerContent
 import app.logdate.shared.model.PhotoPresentation
 import app.logdate.ui.common.MarkdownText
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -92,7 +94,7 @@ internal fun MemoryBlockContent(
                 is HandwritingBlockUiState -> {
                     HandwritingCanvas(
                         current.page,
-                        Modifier.fillMaxWidth().height(240.dp).clickable(onClick = onSelect),
+                        Modifier.fillMaxWidth().height(240.dp).clickableButton(onClick = onSelect),
                         description = stringResource(Res.string.ink_preview_description),
                     )
                 }
@@ -226,7 +228,13 @@ private fun MemoryCamera(
             val inset by animateDpAsState(if (framed) 12.dp else 0.dp, label = "cameraFrameInset")
             Box(Modifier.fillMaxWidth()) {
                 ImageBlockPreview(
-                    ImageBlockUiState(id = capture.id, uri = capture.uri, caption = capture.caption, presentation = capture.presentation),
+                    ImageBlockUiState(
+                        id = capture.id,
+                        uri = capture.uri,
+                        caption = capture.caption,
+                        altText = capture.altText,
+                        presentation = capture.presentation,
+                    ),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = inset),
                     wrapToImage = true,
                     onAspectRatioLoaded = { onPhotoAspectRatioLoaded(capture.id, it) },
@@ -310,7 +318,7 @@ internal fun MemoryCaptionField(
         decorationBox = { input ->
             Box {
                 Presence(visible = block.caption.isEmpty(), axis = PresenceAxis.None) {
-                    Text(stringResource(Res.string.add_a_caption), color = color.copy(alpha = 0.6f))
+                    Text(stringResource(Res.string.add_a_caption), color = color.copy(alpha = 0.8f))
                 }
                 input()
             }
@@ -335,18 +343,17 @@ private fun MemoryVideo(
     val framed = block.mediaPresentation == PhotoPresentation.Framed
     val inset by animateDpAsState(if (framed) 12.dp else 0.dp, label = "videoFrameInset")
     Box(Modifier.fillMaxWidth().padding(horizontal = inset), contentAlignment = Alignment.Center) {
-        Box {
-            VideoPlayerContent(uri, Modifier.heightIn(max = EntryVideoMaxHeight))
-            Box(Modifier.matchParentSize()) {
+        CaptionedPlayer(
+            player = { VideoPlayerContent(uri, Modifier.heightIn(max = EntryVideoMaxHeight).describedAs(block.altText)) },
+            caption = {
                 Presence(
                     visible = !framed && (block.caption.isNotBlank() || isSelected || editRequest > 0),
-                    modifier = Modifier.align(Alignment.BottomStart),
                     axis = PresenceAxis.None,
                 ) {
                     MemoryCaptionField(block, onSelect, onUpdate, editRequest, overlay = true)
                 }
-            }
-        }
+            },
+        )
     }
 }
 

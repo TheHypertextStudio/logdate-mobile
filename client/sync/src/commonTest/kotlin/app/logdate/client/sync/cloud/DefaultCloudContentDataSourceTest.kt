@@ -168,6 +168,7 @@ class DefaultCloudContentDataSourceTest {
                     lastUpdated = Clock.System.now(),
                     mediaRef = "file:///test/image.jpg",
                     caption = "Sunset from the ridge",
+                    altText = "Two people on a pier",
                     presentation = PhotoPresentation.Framed,
                 )
             mockApiClient.uploadContentResponse =
@@ -185,6 +186,7 @@ class DefaultCloudContentDataSourceTest {
             assertEquals("Sunset from the ridge", request.caption, "caption must reach the server")
 
             assertEquals("Framed", request.photoPresentation)
+            assertEquals("Two people on a pier", request.altText, "description must reach the server")
 
             // ...and come back on the device that did not write it.
             mockApiClient.contentChangesResponse =
@@ -201,6 +203,7 @@ class DefaultCloudContentDataSourceTest {
                                     serverVersion = 1,
                                     caption = "Sunset from the ridge",
                                     photoPresentation = "Framed",
+                                    altText = "Two people on a pier",
                                 ),
                             ),
                         deletions = emptyList(),
@@ -212,6 +215,7 @@ class DefaultCloudContentDataSourceTest {
             val image = downloaded.changes.single() as JournalNote.Image
             assertEquals("Sunset from the ridge", image.caption, "caption must survive download")
             assertEquals(PhotoPresentation.Framed, image.presentation)
+            assertEquals("Two people on a pier", image.altText, "description must survive download")
         }
 
     @Test

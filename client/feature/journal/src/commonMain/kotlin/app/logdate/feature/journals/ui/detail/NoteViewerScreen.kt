@@ -52,6 +52,7 @@ import app.logdate.ui.LocalSharedTransitionScope
 import app.logdate.ui.common.MarkdownText
 import app.logdate.ui.common.StatusMessage
 import app.logdate.ui.common.formatting.dateAndClockTime
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.common.transitions.TransitionKeys
 import app.logdate.ui.handwriting.HandwritingPreview
 import app.logdate.ui.motion.ContentSwap
@@ -278,7 +279,7 @@ fun TextNoteViewerContent(
                     Text(
                         text = shared.createdAt.dateAndClockTime(),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -331,7 +332,7 @@ private fun ImageNoteViewer(
         Text(
             text = shared.createdAt.dateAndClockTime(),
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+            color = MaterialTheme.colorScheme.onSurface,
         )
     }
 }
@@ -421,7 +422,7 @@ fun NoteViewerLoadingContent(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
-        LoadingIndicator()
+        LoadingIndicator(Modifier.loadingDescription())
     }
 }
 

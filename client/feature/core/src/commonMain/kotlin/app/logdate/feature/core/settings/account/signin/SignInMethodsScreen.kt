@@ -46,6 +46,8 @@ import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.common.formatting.LocalToday
 import app.logdate.ui.common.formatting.asRelativeDate
+import app.logdate.ui.common.headingText
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -167,7 +169,7 @@ fun SignInMethodsContent(
             SignInMethodsUiState.Loading -> {
                 item {
                     Box(modifier = Modifier.fillMaxWidth().padding(Spacing.xl), contentAlignment = Alignment.Center) {
-                        LoadingIndicator()
+                        LoadingIndicator(Modifier.loadingDescription())
                     }
                 }
             }
@@ -447,7 +449,11 @@ private fun LoadFailed(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.xl),
         verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
     ) {
-        Text(stringResource(Res.string.sign_in_methods_load_failed_title), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(Res.string.sign_in_methods_load_failed_title),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.headingText(),
+        )
         Text(
             text =
                 stringResource(

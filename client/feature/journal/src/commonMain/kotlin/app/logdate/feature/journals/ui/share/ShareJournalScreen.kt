@@ -53,7 +53,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -62,11 +61,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.journals.ui.JournalShape
 import app.logdate.feature.journals.ui.deriveCoverColor
+import app.logdate.feature.journals.ui.journalCoverInk
 import app.logdate.shared.model.Journal
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.AspectRatios
 import app.logdate.ui.common.StatusMessage
 import app.logdate.ui.common.applyStandardContentWidth
+import app.logdate.ui.common.headingText
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -81,7 +83,6 @@ import coil3.compose.AsyncImage
 import logdate.client.feature.journal.generated.resources.*
 import logdate.client.feature.journal.generated.resources.Res
 import logdate.client.ui.generated.resources.common_go_back
-import logdate.client.ui.generated.resources.common_loading
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import logdate.client.ui.generated.resources.Res as UiRes
@@ -137,7 +138,7 @@ fun ShareJournalScreenContent(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(Res.string.journal_share_label)) },
+                title = { Text(stringResource(Res.string.journal_share_label), modifier = Modifier.headingText()) },
                 navigationIcon = {
                     IconButton(onClick = onGoBack) {
                         Icon(
@@ -159,8 +160,7 @@ fun ShareJournalScreenContent(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        val loading = stringResource(UiRes.string.common_loading)
-                        LoadingIndicator(Modifier.semantics { contentDescription = loading })
+                        LoadingIndicator(Modifier.loadingDescription())
                     }
                 }
 
@@ -488,15 +488,7 @@ private fun ShareJournalCard(
     val coverColor = remember(journal.id) { deriveCoverColor(journal.id) }
     val hasCoverImage = journal.coverImageUri != null
     val coverTextColor =
-        remember(coverColor, hasCoverImage) {
-            if (hasCoverImage) {
-                Color.White.copy(alpha = 0.95f)
-            } else if (coverColor.luminance() > 0.5f) {
-                Color.Black.copy(alpha = 0.87f)
-            } else {
-                Color.White.copy(alpha = 0.95f)
-            }
-        }
+        remember(coverColor, hasCoverImage) { journalCoverInk(coverColor, hasCoverImage) }
 
     Surface(
         modifier =

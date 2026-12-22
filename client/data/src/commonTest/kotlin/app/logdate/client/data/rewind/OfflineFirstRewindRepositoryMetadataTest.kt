@@ -4,6 +4,7 @@ package app.logdate.client.data.rewind
 
 import app.logdate.client.data.fakes.RecordingMediaClaimFence
 import app.logdate.client.database.dao.rewind.CachedRewindDao
+import app.logdate.client.database.dao.rewind.MediaDescriptionRow
 import app.logdate.client.database.entities.rewind.RewindEntity
 import app.logdate.client.database.entities.rewind.RewindImageContentEntity
 import app.logdate.client.database.entities.rewind.RewindTextContentEntity
@@ -45,6 +46,36 @@ import kotlin.uuid.Uuid
  * [RewindMetadata] when saving and retrieving rewinds.
  */
 class OfflineFirstRewindRepositoryMetadataTest {
+    @Test
+    fun `a photo described after its rewind was made carries the description`() =
+        runTest {
+            val dao = FakeCachedRewindDao()
+            val repository = OfflineFirstRewindRepository(dao, UnconfinedTestDispatcher(testScheduler))
+            val now = Instant.fromEpochMilliseconds(1_700_000_000_000L)
+            val described = RewindContent.Image(now, Uuid.random(), "file:///pier.jpg", caption = "Dawn")
+            val plain = RewindContent.Image(now, Uuid.random(), "file:///lake.jpg")
+            val rewind =
+                Rewind(
+                    uid = Uuid.random(),
+                    startDate = now,
+                    endDate = now,
+                    generationDate = now,
+                    label = "2025#01",
+                    title = "Week 1",
+                    content = listOf(described, plain),
+                )
+            repository.saveRewind(rewind)
+
+            dao.descriptions[described.sourceId] = "Two people on a pier"
+
+            val expected = mapOf(described.sourceId to "Two people on a pier", plain.sourceId to "")
+            val one = repository.getRewind(rewind.uid).first()!!
+            val all = repository.getAllRewinds().first().single()
+            for (read in listOf(one, all)) {
+                assertEquals(expected, read.content.filterIsInstance<RewindContent.Image>().associate { it.sourceId to it.altText })
+            }
+        }
+
     @Test
     fun `rewind media owner writes execute inside the media claim fence`() =
         runTest {
@@ -670,6 +701,10 @@ private class FakeCachedRewindDao(
     private val imageContent = mutableListOf<RewindImageContentEntity>()
     private val videoContent = mutableListOf<RewindVideoContentEntity>()
     private val replyParents = mutableSetOf<Uuid>()
+    val descriptions = mutableMapOf<Uuid, String>()
+
+    override suspend fun getMediaDescriptions(noteIds: List<Uuid>): List<MediaDescriptionRow> =
+        noteIds.mapNotNull { id -> descriptions[id]?.let { MediaDescriptionRow(id, it) } }
 
     fun attachReply(rewindId: Uuid) {
         replyParents.add(rewindId)

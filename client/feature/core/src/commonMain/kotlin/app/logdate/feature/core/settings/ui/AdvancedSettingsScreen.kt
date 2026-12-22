@@ -2,7 +2,6 @@
 
 package app.logdate.feature.core.settings.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Code
@@ -33,6 +32,7 @@ import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
@@ -114,7 +114,7 @@ fun AdvancedSettingsContent(
                 SettingsRow(
                     headlineContent = { Text(installedVersionLabel(appUpdateUiState)) },
                     modifier =
-                        Modifier.clickable {
+                        Modifier.clickableButton {
                             if (!developerModeEnabled) {
                                 versionTaps++
                                 if (versionTaps >= 7) {
@@ -137,7 +137,7 @@ fun AdvancedSettingsContent(
                         headlineContent = { Text(stringResource(Res.string.hide_developer_mode)) },
                         leadingContent = { Icon(Icons.Outlined.VisibilityOff, contentDescription = null) },
                         modifier =
-                            Modifier.clickable {
+                            Modifier.clickableButton {
                                 versionTaps = 0
                                 onSetDeveloperModeEnabled(false)
                             },

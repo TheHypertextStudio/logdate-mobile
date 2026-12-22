@@ -65,7 +65,7 @@ class TimelineMemoryTapTest {
 
             fun tap() {
                 when (kind) {
-                    "video" -> onNodeWithContentDescription("Video clip on the timeline").performTouchInput { click() }
+                    "video" -> onNodeWithContentDescription("Video").performTouchInput { click() }
                     "audio" -> onNodeWithText("Retained recording").performTouchInput { click() }
                     else -> onNodeWithContentDescription("Original handwriting").performTouchInput { click() }
                 }

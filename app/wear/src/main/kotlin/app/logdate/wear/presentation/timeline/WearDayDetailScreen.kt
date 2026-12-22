@@ -45,6 +45,7 @@ import androidx.wear.compose.material3.TimeSource
 import androidx.wear.compose.material3.TimeText
 import androidx.wear.compose.material3.TimeTextDefaults
 import app.logdate.client.repository.journals.JournalNote
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.wear.R
@@ -79,8 +80,11 @@ fun WearDayDetailScreen(
     // Until the day loads, show a progress ring rather than an empty screen.
     ContentSwap(targetState = detail, contentKey = { it != null }) { shown ->
         when (val loaded = shown) {
-            null -> CircularProgressIndicator(modifier = Modifier.fillMaxSize().padding(WAITING_RING_INSET))
-            else ->
+            null -> {
+                CircularProgressIndicator(modifier = Modifier.fillMaxSize().padding(WAITING_RING_INSET))
+            }
+
+            else -> {
                 WearDayDetailContent(
                     detail = loaded,
                     playbackState = playbackState,
@@ -90,6 +94,7 @@ fun WearDayDetailScreen(
                     onChooseOutput = { outputPicker.open() },
                     canChooseOutput = outputPicker.route != OutputPickerRoute.NONE,
                 )
+            }
         }
     }
 }
@@ -126,6 +131,7 @@ internal fun WearDayDetailContent(
                         textAlign = TextAlign.Center,
                         modifier =
                             Modifier
+                                .headingText()
                                 .fillMaxWidth()
                                 .padding(bottom = 4.dp),
                     )

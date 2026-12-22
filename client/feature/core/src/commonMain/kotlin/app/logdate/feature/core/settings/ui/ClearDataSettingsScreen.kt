@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import app.logdate.feature.core.settings.ui.dialogs.ClearDataConfirmationDialog
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -160,6 +161,7 @@ private fun ClearDataDetails(
         Text(
             text = stringResource(Res.string.account_data_clear_action),
             style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.headingText(),
         )
         Text(
             text = stringResource(Res.string.clear_data_explanation),

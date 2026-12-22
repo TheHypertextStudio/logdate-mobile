@@ -42,6 +42,7 @@ import app.logdate.ui.common.ToggleSettingsItem
 import app.logdate.ui.common.disabledAlpha
 import app.logdate.ui.common.formatting.clockTime
 import app.logdate.ui.common.formatting.currentHourCycle
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -291,6 +292,7 @@ private fun RecommendationOptionsSection(
                 style = MaterialTheme.typography.titleMedium,
                 modifier =
                     Modifier
+                        .headingText()
                         .padding(vertical = Spacing.sm)
                         .disabledAlpha(LocalSettingsEnabled.current),
             )
@@ -333,6 +335,7 @@ private fun RecommendationOptionsSection(
                     style = MaterialTheme.typography.titleMedium,
                     modifier =
                         Modifier
+                            .headingText()
                             .padding(vertical = Spacing.sm)
                             .disabledAlpha(LocalSettingsEnabled.current),
                 )
@@ -379,6 +382,7 @@ private fun RecommendationOptionsSection(
                 style = MaterialTheme.typography.titleMedium,
                 modifier =
                     Modifier
+                        .headingText()
                         .padding(vertical = Spacing.sm)
                         .disabledAlpha(LocalSettingsEnabled.current),
             )

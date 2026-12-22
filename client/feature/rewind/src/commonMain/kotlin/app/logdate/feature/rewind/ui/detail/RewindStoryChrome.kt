@@ -241,10 +241,9 @@ internal fun RewindStoryChrome(
                     ).padding(horizontal = 12.dp, vertical = 14.dp),
             contentAlignment = Alignment.BottomCenter,
         ) {
-            val compactDock = maxWidth < 280.dp
-            val actionSize = if (compactDock) 34.dp else 40.dp
-            val dockSpacing = if (compactDock) 0.dp else 4.dp
-            val dockHorizontalPadding = if (compactDock) 4.dp else 8.dp
+            // Each button gets a full 48dp touch area; only a pane too narrow for five of them uses less.
+            val compactDock = maxWidth < 248.dp
+            val actionSize = if (compactDock) 34.dp else 48.dp
             val chaptersEnabled = RewindStoryActionKind.CHAPTERS in enabledActions
 
             Column(
@@ -266,9 +265,8 @@ internal fun RewindStoryChrome(
                     shadowElevation = 10.dp,
                 ) {
                     Row(
-                        horizontalArrangement = PresenceArrangement.spacedBy(dockSpacing),
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = dockHorizontalPadding, vertical = 4.dp),
+                        modifier = Modifier.padding(4.dp),
                     ) {
                         val canGoPrevious = currentPanelIndex > 0
                         IconButton(

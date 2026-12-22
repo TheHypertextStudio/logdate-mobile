@@ -6,7 +6,6 @@ package app.logdate.ui.timeline.newstuff
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,10 +41,14 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.formatting.LocalToday
 import app.logdate.ui.common.formatting.asRelativeDate
+import app.logdate.ui.common.formatting.dateAndClockTime
+import app.logdate.ui.common.headingText
 import app.logdate.ui.common.transitions.TransitionKeys
 import app.logdate.ui.common.transitions.openedPageBounds
+import app.logdate.ui.media.mediaDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -65,8 +68,6 @@ import kotlinx.datetime.LocalDate
 import logdate.client.ui.generated.resources.Res
 import logdate.client.ui.generated.resources.a_long_time_passed
 import logdate.client.ui.generated.resources.add_your_birthday_in_settings_to_see_something_special_here
-import logdate.client.ui.generated.resources.cd_timeline_photo
-import logdate.client.ui.generated.resources.cd_timeline_video
 import logdate.client.ui.generated.resources.congrats_curious_explorer
 import logdate.client.ui.generated.resources.happy_birthday
 import logdate.client.ui.generated.resources.journey_days_count
@@ -116,6 +117,7 @@ internal fun EndOfTimelineItem(
                     Text(
                         text = stringResource(Res.string.happy_birthday),
                         style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.headingText(),
                     )
                     Text(
                         text = stringResource(Res.string.journey_days_count, shown.daysSinceBirth),
@@ -135,6 +137,7 @@ internal fun EndOfTimelineItem(
                     Text(
                         text = stringResource(Res.string.congrats_curious_explorer),
                         style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.headingText(),
                     )
                     Text(
                         text = stringResource(Res.string.add_your_birthday_in_settings_to_see_something_special_here),
@@ -196,7 +199,7 @@ internal fun TimelineDayListItem(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().clickable { onOpenDay(item.date) },
+                modifier = Modifier.fillMaxWidth().clickableButton { onOpenDay(item.date) },
             )
         }
         SemanticTimelineDayContent(
@@ -237,17 +240,22 @@ internal fun TimelineDayHeaderBar(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        modifier = modifier.fillMaxWidth().clickable { onOpenDay(item.date) },
+        modifier = modifier.fillMaxWidth().clickableButton { onOpenDay(item.date) },
     ) {
         Text(
             text = item.date.asRelativeDate(LocalToday.current),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = item.layout.style().accentColor,
-            modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+            modifier = Modifier.headingText().padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         )
     }
 }
+
+/** What a screen reader says for [media]: its kind, the person's words for it, and when it was taken. */
+@Composable
+private fun timelineMediaDescription(media: TimelineMediaItemUiState): String =
+    mediaDescription(isVideo = media.isVideo, altText = media.altText, caption = media.caption, capturedAt = media.capturedAt)
 
 @Composable
 fun TimelineMediaTile(
@@ -264,9 +272,9 @@ fun TimelineMediaTile(
                 .clip(RoundedCornerShape(28.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .aspectRatio(aspectRatio)
-                .then(if (noteId == null) Modifier else Modifier.clickable { onOpenNote(noteId) }),
+                .then(if (noteId == null) Modifier else Modifier.clickableButton { onOpenNote(noteId) }),
     ) {
-        val description = stringResource(if (media.isVideo) Res.string.cd_timeline_video else Res.string.cd_timeline_photo)
+        val description = timelineMediaDescription(media)
         @StaticBranch(StaticBranchReason.OptionalSlot)
         if (previewPainter != null) {
             Image(

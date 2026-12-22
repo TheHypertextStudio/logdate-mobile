@@ -9,7 +9,6 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -43,6 +42,7 @@ import app.logdate.ui.LocalSharedTransitionScope
 import app.logdate.ui.common.AspectRatios
 import app.logdate.ui.common.ContextMenuArea
 import app.logdate.ui.common.ContextMenuItem
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.focusRing
 import app.logdate.ui.common.transitions.TransitionKeys
 import app.logdate.ui.common.transitions.openedPageBounds
@@ -53,6 +53,7 @@ import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.LogDateTheme
 import app.logdate.ui.theme.Spacing
+import app.logdate.ui.theme.readableInkOn
 import app.logdate.util.toReadableDateShort
 import coil3.compose.AsyncImage
 import logdate.client.feature.journal.generated.resources.Res
@@ -137,7 +138,7 @@ private fun JournalCoverFace(
                 shape = JournalShape,
             ).let { mod ->
                 if (onClick != null) {
-                    mod.focusRing().clickable(enabled) { onClick(journal.id) }
+                    mod.focusRing().clickableButton(enabled) { onClick(journal.id) }
                 } else {
                     mod
                 }
@@ -146,16 +147,7 @@ private fun JournalCoverFace(
     val hasCoverImage = journal.coverImageUri != null
 
     val textColor =
-        remember(coverColor, hasCoverImage) {
-            if (hasCoverImage) {
-                // Text sits on the scrim, which is always dark
-                Color.White.copy(alpha = 0.95f)
-            } else if (coverColor.luminance() > 0.5f) {
-                Color.Black.copy(alpha = 0.87f)
-            } else {
-                Color.White.copy(alpha = 0.95f)
-            }
-        }
+        remember(coverColor, hasCoverImage) { journalCoverInk(coverColor, hasCoverImage) }
 
     ContextMenuArea(items = contextMenuItems) {
         @StaticBranch(StaticBranchReason.OptionalSlot)
@@ -245,7 +237,7 @@ private fun BoxScope.JournalCoverContent(
                 stringResource(Res.string.last_updated_prefix, journal.lastUpdated.toReadableDateShort()),
                 modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.labelSmall,
-                color = textColor.copy(alpha = textColor.alpha * 0.7f),
+                color = textColor,
             )
         }
     }
@@ -271,3 +263,9 @@ fun JournalCoverPreview() {
         )
     }
 }
+
+/** The color of words on a journal's cover. Over a photo they sit on a shade that is always dark. */
+internal fun journalCoverInk(
+    coverColor: Color,
+    hasCoverImage: Boolean,
+): Color = if (hasCoverImage) Color.White else readableInkOn(coverColor)

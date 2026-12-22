@@ -85,7 +85,7 @@ internal fun StoriesCaptureWordRow(
                     Text(
                         captureChoiceLabel(item),
                         style = style,
-                        color = if (active) Color.White else Color.White.copy(alpha = 0.6f),
+                        color = if (active) Color.White else Color.White.copy(alpha = 0.8f),
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         softWrap = false,

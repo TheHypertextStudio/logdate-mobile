@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +27,7 @@ import app.logdate.feature.editor.ui.common.OverlayCaptionField
 import app.logdate.feature.editor.ui.editor.VideoBlockUiState
 import app.logdate.feature.editor.ui.formatMediaDuration
 import app.logdate.feature.editor.ui.image.MediaActionsMenu
+import app.logdate.feature.editor.ui.image.describedAs
 import app.logdate.shared.model.PhotoPresentation
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -96,17 +98,11 @@ private fun VideoDisplayContent(
     ) { presentation ->
         when (presentation) {
             PhotoPresentation.EdgeToEdge -> {
-                Box(Modifier.clip(MediaFrameDefaults.edgeToEdgeShape)) {
-                    VideoPlayerArea(block, onBlockUpdated, onDeleteRequested)
-                    // The caption spans the clip without widening it.
-                    Box(Modifier.matchParentSize()) {
-                        MediaOverlayCaptionArea(
-                            caption = block.caption,
-                            onCaptionChanged = onCaptionChanged,
-                            modifier = Modifier.align(Alignment.BottomStart),
-                        )
-                    }
-                }
+                CaptionedPlayer(
+                    player = { VideoPlayerArea(block, onBlockUpdated, onDeleteRequested) },
+                    caption = { MediaOverlayCaptionArea(caption = block.caption, onCaptionChanged = onCaptionChanged) },
+                    modifier = Modifier.clip(MediaFrameDefaults.edgeToEdgeShape),
+                )
             }
 
             PhotoPresentation.Framed -> {
@@ -172,11 +168,19 @@ private fun VideoPlayerArea(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier) {
-        VideoPlayerContent(uri = block.uri ?: "")
+        CompositionLocalProvider(
+            LocalVideoPlayerTrailingActionInset provides ActionsMenuWidth,
+            LocalVideoPlayerBottomInset provides maxOf(LocalVideoPlayerBottomInset.current, DurationHeight),
+        ) {
+            VideoPlayerContent(uri = block.uri ?: "", modifier = Modifier.describedAs(block.altText))
+        }
 
         MediaActionsMenu(
             presentation = block.presentation,
             onPresentationChange = { onBlockUpdated(block.copy(presentation = it)) },
+            isVideo = true,
+            altText = block.altText,
+            onAltTextChange = { onBlockUpdated(block.copy(altText = it)) },
             deleteLabel = stringResource(Res.string.delete_video),
             onDeleteRequested = onDeleteRequested,
             modifier = Modifier.align(Alignment.TopEnd),
@@ -202,6 +206,12 @@ private fun VideoPlayerArea(
         }
     }
 }
+
+/** The room [MediaActionsMenu] takes at the player's top end: its touch area and the padding around it. */
+private val ActionsMenuWidth = 56.dp
+
+/** The room the clip's length takes at the player's bottom end. */
+private val DurationHeight = 32.dp
 
 /**
  * Formats a duration in milliseconds to a MM:SS string.

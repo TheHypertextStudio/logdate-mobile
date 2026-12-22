@@ -17,10 +17,11 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,10 +40,12 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -61,23 +64,31 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.logdate.client.media.MediaObject
+import app.logdate.client.permissions.MediaLibraryPermissionState
 import app.logdate.client.permissions.rememberMediaLibraryPermissionState
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.adaptive.FoldableTabletopLayout
+import app.logdate.ui.common.headingText
+import app.logdate.ui.common.loadingDescription
+import app.logdate.ui.common.touchShortcut
+import app.logdate.ui.media.mediaDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -88,11 +99,14 @@ import app.logdate.ui.theme.LogDateTheme
 import app.logdate.ui.theme.Spacing
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import logdate.client.feature.onboarding.generated.resources.*
 import logdate.client.feature.onboarding.generated.resources.Res
 import logdate.client.feature.onboarding.generated.resources.memory_selection_image_placeholder
 import logdate.client.ui.generated.resources.common_back
+import logdate.client.ui.generated.resources.common_close
 import logdate.client.ui.generated.resources.common_retry
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
@@ -126,6 +140,9 @@ data class MemorySelectionUiState(
 @OptIn(ExperimentalMaterial3Api::class)
 private const val SUGGESTED_MEMORY_LIMIT = 6
 
+/** How long to hold a thumbnail before its larger preview opens. */
+private const val PREVIEW_PRESS_MILLIS = 500L
+
 @Composable
 fun MemorySelectionScreen(
     uiState: MemorySelectionUiState,
@@ -135,9 +152,9 @@ fun MemorySelectionScreen(
     onLoadMoreMemories: () -> Unit,
     onRefreshMemories: () -> Unit,
     modifier: Modifier = Modifier,
+    permissionState: MediaLibraryPermissionState = rememberMediaLibraryPermissionState(),
 ) {
     var expandedMemory by remember { mutableStateOf<MediaObject?>(null) }
-    val permissionState = rememberMediaLibraryPermissionState()
 
     LaunchedEffect(permissionState.hasPermission) {
         if (permissionState.hasPermission) {
@@ -159,7 +176,7 @@ fun MemorySelectionScreen(
                 modifier = modifier,
                 topBar = {
                     TopAppBar(
-                        title = { Text(stringResource(Res.string.select_memories)) },
+                        title = { Text(stringResource(Res.string.select_memories), modifier = Modifier.headingText()) },
                         navigationIcon = {
                             IconButton(onClick = onBack) {
                                 Icon(
@@ -333,6 +350,7 @@ private fun MemorySelectionTopPane(
                 text = stringResource(Res.string.select_memories),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Medium,
+                modifier = Modifier.headingText(),
             )
         }
 
@@ -379,6 +397,7 @@ private fun MemorySelectionTopPane(
                         text = stringResource(Res.string.moments_that_might_matter_most),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.headingText(),
                     )
                 }
             }
@@ -414,7 +433,7 @@ private fun SharedTransitionScope.MemorySelectionBottomPane(
                                 .padding(vertical = Spacing.xl),
                         contentAlignment = Alignment.Center,
                     ) {
-                        LoadingIndicator()
+                        LoadingIndicator(Modifier.loadingDescription())
                     }
                 }
             }
@@ -440,6 +459,7 @@ private fun SharedTransitionScope.MemorySelectionBottomPane(
                             text = stringResource(Res.string.all_memories),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.headingText(),
                         )
                     }
                     item {
@@ -500,7 +520,7 @@ private fun SharedTransitionScope.MemorySelectionContent(
                             .padding(vertical = Spacing.xl),
                     contentAlignment = Alignment.Center,
                 ) {
-                    LoadingIndicator()
+                    LoadingIndicator(Modifier.loadingDescription())
                 }
             }
             return@LazyVerticalStaggeredGrid
@@ -564,7 +584,7 @@ private fun SharedTransitionScope.MemorySelectionContent(
                                 .padding(Spacing.lg),
                         contentAlignment = Alignment.Center,
                     ) {
-                        LoadingIndicator()
+                        LoadingIndicator(Modifier.loadingDescription())
                     }
                 }
             }
@@ -717,6 +737,7 @@ private fun SharedTransitionScope.AICuratedMemoriesSection(
                 text = stringResource(Res.string.moments_that_might_matter_most),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.headingText(),
             )
         }
 
@@ -811,7 +832,7 @@ private fun SharedTransitionScope.AllMemoriesStaggeredGrid(
                                 .padding(Spacing.lg),
                         contentAlignment = Alignment.Center,
                     ) {
-                        LoadingIndicator()
+                        LoadingIndicator(Modifier.loadingDescription())
                     }
                 }
             }
@@ -847,6 +868,11 @@ internal fun MediaObject.getNativeAspectRatio(): Float {
     }
 }
 
+/** What a screen reader says for [memory]: its kind and when it was taken. */
+@Composable
+private fun memoryDescription(memory: MediaObject): String =
+    mediaDescription(isVideo = memory is MediaObject.Video, capturedAt = memory.timestamp)
+
 /**
  * A thumbnail for a memory (photo or video) with selection state and long press support.
  */
@@ -862,7 +888,8 @@ private fun SharedTransitionScope.MemoryThumbnail(
     animatedVisibilityScope: AnimatedVisibilityScope,
     modifier: Modifier = Modifier,
 ) {
-    var isPressed by remember { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 1.05f else 1f,
         animationSpec = tween(durationMillis = 100),
@@ -872,7 +899,20 @@ private fun SharedTransitionScope.MemoryThumbnail(
     // Use native aspect ratio of the content, constrained to max 3:2
     val aspectRatio = remember(memory.uri) { memory.getNativeAspectRatio() }
 
-    val thumbnailScope = rememberCoroutineScope()
+    val description = memoryDescription(memory)
+
+    val currentOnLongPress by rememberUpdatedState(onLongPress)
+    val currentOnLongPressEnd by rememberUpdatedState(onLongPressEnd)
+    LaunchedEffect(interactionSource) {
+        snapshotFlow { isPressed }.drop(1).collectLatest { pressed ->
+            if (pressed) {
+                delay(PREVIEW_PRESS_MILLIS)
+                currentOnLongPress()
+            } else {
+                currentOnLongPressEnd()
+            }
+        }
+    }
 
     Card(
         modifier =
@@ -888,23 +928,13 @@ private fun SharedTransitionScope.MemoryThumbnail(
                     } else {
                         Modifier
                     },
-                ).pointerInput(memory.uri) {
-                    detectTapGestures(
-                        onTap = { onToggleSelection() },
-                        onPress = {
-                            isPressed = true
-                            val longPressJob =
-                                thumbnailScope.launch {
-                                    delay(500) // 500ms for long press
-                                    onLongPress()
-                                }
-                            tryAwaitRelease()
-                            longPressJob.cancel()
-                            isPressed = false
-                            onLongPressEnd()
-                        },
-                    )
-                },
+                ).toggleable(
+                    value = isSelected,
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    role = Role.Checkbox,
+                    onValueChange = { onToggleSelection() },
+                ).semantics { contentDescription = description },
         colors =
             CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -951,7 +981,7 @@ private fun SharedTransitionScope.MemoryThumbnail(
                 Presence(visible = memory is MediaObject.Video, axis = PresenceAxis.None) {
                     Icon(
                         Icons.Default.PlayArrow,
-                        contentDescription = stringResource(Res.string.video),
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -972,7 +1002,7 @@ private fun SharedTransitionScope.MemoryThumbnail(
                 ) {
                     Icon(
                         Icons.Default.Check,
-                        contentDescription = stringResource(Res.string.selected),
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(16.dp),
                     )
@@ -997,7 +1027,7 @@ private fun SharedTransitionScope.ExpandedMemoryOverlay(
             modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.7f))
-                .clickable { onDismiss() },
+                .touchShortcut(onTap = onDismiss),
         contentAlignment = Alignment.Center,
     ) {
         Card(
@@ -1008,8 +1038,9 @@ private fun SharedTransitionScope.ExpandedMemoryOverlay(
                     .sharedElement(
                         rememberSharedContentState("memory-${memory.uri}"),
                         animatedVisibilityScope,
-                    ).clickable { },
-            // Prevent dismissing when clicking on the card itself
+                    )
+                    // A tap on the picture itself keeps it open.
+                    .touchShortcut { },
             colors =
                 CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -1026,6 +1057,9 @@ private fun SharedTransitionScope.ExpandedMemoryOverlay(
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center,
             ) {
+                IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd)) {
+                    Icon(Icons.Default.Close, contentDescription = stringResource(UiRes.string.common_close))
+                }
                 ContentSwap(targetState = memory, contentAlignment = Alignment.Center, contentKey = { it::class }) { shown ->
                     when (shown) {
                         is MediaObject.Video -> {

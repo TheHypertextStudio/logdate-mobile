@@ -34,6 +34,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.buttonRole
 import app.logdate.ui.common.conditional
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -81,7 +82,8 @@ fun SearchBarBase(
         modifier =
             modifier
                 .widthIn(min = 360.dp, max = 720.dp)
-                .heightIn(min = 56.dp),
+                .heightIn(min = 56.dp)
+                .buttonRole(),
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(Spacing.lg),

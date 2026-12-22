@@ -2,7 +2,6 @@ package app.logdate.feature.editor.ui.blocks
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,10 +47,15 @@ import app.logdate.feature.editor.ui.editor.HandwritingBlockUiState
 import app.logdate.feature.editor.ui.editor.ImageBlockUiState
 import app.logdate.feature.editor.ui.editor.TextBlockUiState
 import app.logdate.feature.editor.ui.editor.VideoBlockUiState
+import app.logdate.feature.editor.ui.editor.isVideo
+import app.logdate.feature.editor.ui.editor.mediaAltText
 import app.logdate.feature.editor.ui.editor.mediaPresentation
+import app.logdate.feature.editor.ui.editor.withMediaAltText
 import app.logdate.feature.editor.ui.editor.withMediaPresentation
 import app.logdate.feature.editor.ui.editorFocusPadding
 import app.logdate.feature.editor.ui.handwriting.handwritingSharedElement
+import app.logdate.feature.editor.ui.image.MediaDescriptionDialog
+import app.logdate.feature.editor.ui.image.MediaMenuItems
 import app.logdate.feature.editor.ui.layout.EditorBlockCornerRadius
 import app.logdate.feature.editor.ui.layout.EditorBlockMinHeight
 import app.logdate.feature.editor.ui.layout.LocalEditorRecordingActive
@@ -59,6 +64,7 @@ import app.logdate.feature.editor.ui.layout.isChoosingMedia
 import app.logdate.feature.editor.ui.video.LocalVideoPlayerTrailingActionInset
 import app.logdate.shared.model.PhotoPresentation
 import app.logdate.ui.common.DropdownMenu
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
@@ -78,8 +84,6 @@ import logdate.client.feature.editor.generated.resources.memory_remove
 import logdate.client.feature.editor.generated.resources.memory_text
 import logdate.client.feature.editor.generated.resources.memory_video
 import logdate.client.feature.editor.generated.resources.more_options
-import logdate.client.feature.editor.generated.resources.photo_edge_to_edge
-import logdate.client.feature.editor.generated.resources.photo_framed
 import org.jetbrains.compose.resources.stringResource
 
 @Suppress("ktlint:standard:function-naming")
@@ -101,6 +105,7 @@ internal fun MemoryBlockSurface(
     content: @Composable () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    var describing by rememberSaveable(block.id.toString()) { mutableStateOf(false) }
     val recordingActive = LocalEditorRecordingActive.current
     val makeSticker = LocalEditorMakeSticker.current
     val stickerSource = if (makeSticker != null) stickerSourceUri(block) else null
@@ -132,7 +137,7 @@ internal fun MemoryBlockSurface(
                     "memory_block_${block.id}",
                 ).semantics { selected = isSelected }
                 .clip(surfaceShape)
-                .then(if (expanded) Modifier else Modifier.clickable(onClick = onSelect)),
+                .then(if (expanded) Modifier else Modifier.clickableButton(onClick = onSelect)),
         shape = surfaceShape,
         color =
             if (sharedPaper) {
@@ -243,34 +248,20 @@ internal fun MemoryBlockSurface(
                                 menuOpen = false
                                 onEdit()
                             })
-                            val photoPresentation = block.mediaPresentation
-                            if (photoPresentation != null) {
-                                PhotoPresentation.entries.forEach { presentation ->
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                stringResource(
-                                                    if (presentation ==
-                                                        PhotoPresentation.Framed
-                                                    ) {
-                                                        Res.string.photo_framed
-                                                    } else {
-                                                        Res.string.photo_edge_to_edge
-                                                    },
-                                                ),
-                                            )
-                                        },
-                                        trailingIcon = {
-                                            Presence(visible = photoPresentation == presentation, axis = PresenceAxis.None) {
-                                                Icon(PlatformIcons.check(), null)
-                                            }
-                                        },
-                                        onClick = {
-                                            onUpdate(block.withMediaPresentation(presentation))
-                                            menuOpen = false
-                                        },
-                                    )
-                                }
+                            Presence(value = block.mediaPresentation) { photoPresentation ->
+                                MediaMenuItems(
+                                    presentation = photoPresentation,
+                                    onPresentationChange = {
+                                        onUpdate(block.withMediaPresentation(it))
+                                        menuOpen = false
+                                    },
+                                    isVideo = block.isVideo,
+                                    altText = block.mediaAltText,
+                                    onDescribe = {
+                                        menuOpen = false
+                                        describing = true
+                                    },
+                                )
                             }
                             Presence(value = stickerSource) { source ->
                                 DropdownMenuItem(
@@ -286,6 +277,17 @@ internal fun MemoryBlockSurface(
                                 menuOpen = false
                                 onRemove()
                             })
+                        }
+                        if (describing) {
+                            MediaDescriptionDialog(
+                                isVideo = block.isVideo,
+                                altText = block.mediaAltText,
+                                onSave = {
+                                    onUpdate(block.withMediaAltText(it))
+                                    describing = false
+                                },
+                                onDismiss = { describing = false },
+                            )
                         }
                     }
                 }

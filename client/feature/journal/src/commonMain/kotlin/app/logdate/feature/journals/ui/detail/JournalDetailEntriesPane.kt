@@ -42,6 +42,8 @@ import app.logdate.ui.LocalNavAnimatedVisibilityScope
 import app.logdate.ui.LocalSharedTransitionScope
 import app.logdate.ui.common.StatusMessage
 import app.logdate.ui.common.applyStandardContentWidth
+import app.logdate.ui.common.buttonRole
+import app.logdate.ui.common.headingText
 import app.logdate.ui.common.transitions.TransitionKeys
 import app.logdate.ui.handwriting.HandwritingPreview
 import app.logdate.ui.motion.ContentSwap
@@ -237,7 +239,7 @@ private fun DaySectionHeader(
         text = dateLabel,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(top = Spacing.md, bottom = Spacing.xs),
+        modifier = modifier.headingText().padding(top = Spacing.md, bottom = Spacing.xs),
     )
 }
 
@@ -365,7 +367,7 @@ private fun JournalMembershipBadges(
                 onClick = { onNavigateToJournal(journal.id) },
                 shape = MaterialTheme.shapes.small,
                 color = color.copy(alpha = 0.2f),
-                modifier = Modifier.heightIn(max = 24.dp),
+                modifier = Modifier.heightIn(max = 24.dp).buttonRole(),
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),

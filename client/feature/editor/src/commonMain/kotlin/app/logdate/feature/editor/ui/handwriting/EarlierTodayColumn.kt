@@ -19,8 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.journals.JournalNote
@@ -29,6 +27,7 @@ import app.logdate.feature.editor.ui.layout.EntryPageContentTop
 import app.logdate.feature.editor.ui.layout.EntryPageRailMaxWidth
 import app.logdate.feature.editor.ui.layout.LocalEntryContentInsets
 import app.logdate.feature.editor.ui.layout.clipEntryContentToSafeWindow
+import app.logdate.ui.common.headingText
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.entry_page_earlier_today
@@ -59,7 +58,7 @@ internal fun EarlierTodayColumn(
         ) {
             Text(
                 stringResource(Res.string.entry_page_earlier_today),
-                Modifier.weight(1f).semantics { heading() },
+                Modifier.weight(1f).headingText(),
                 style = MaterialTheme.typography.titleSmall,
             )
             action()

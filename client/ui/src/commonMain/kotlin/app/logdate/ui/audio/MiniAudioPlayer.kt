@@ -7,7 +7,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -30,6 +29,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.media.MediaDeviceSelector
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.StaticBranch
@@ -108,7 +109,7 @@ private fun MiniAudioPlayerContent(
             Modifier
                 .widthIn(max = 480.dp)
                 .fillMaxWidth()
-                .clickable(onClick = onClick),
+                .clickableButton(onClick = onClick),
     ) {
         Column {
             BoxWithConstraints(
@@ -139,7 +140,7 @@ private fun MiniAudioPlayerContent(
                                     playbackState.play(id, uri, displayInfo)
                                 }
                             },
-                            modifier = Modifier.size(40.dp),
+                            modifier = Modifier.minimumInteractiveComponentSize(),
                         ) {
                             Icon(
                                 imageVector =
@@ -164,7 +165,7 @@ private fun MiniAudioPlayerContent(
                             Text(
                                 text = displayInfo.title ?: displayInfo.subtitle ?: "",
                                 style = MaterialTheme.typography.bodyMedium,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Presence(value = displayInfo.subtitle) { subtitle ->
@@ -190,7 +191,7 @@ private fun MiniAudioPlayerContent(
 
                         IconButton(
                             onClick = { playbackState.stop() },
-                            modifier = Modifier.size(36.dp),
+                            modifier = Modifier.minimumInteractiveComponentSize(),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,

@@ -4,7 +4,6 @@
 package app.logdate.feature.core.settings.account
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,6 +57,9 @@ import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
+import app.logdate.ui.common.clickableButton
+import app.logdate.ui.common.headingText
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -194,7 +196,7 @@ fun AccountContent(
                 SettingsScaffold(title = title, onBack = destinations.onBack, snackbarHostState = snackbarHostState) {
                     item {
                         Box(modifier = Modifier.fillMaxWidth().padding(Spacing.xl), contentAlignment = Alignment.Center) {
-                            LoadingIndicator()
+                            LoadingIndicator(Modifier.loadingDescription())
                         }
                     }
                 }
@@ -218,7 +220,7 @@ fun AccountContent(
                             Text(
                                 text = title,
                                 style = MaterialTheme.typography.headlineSmall,
-                                modifier = Modifier.padding(horizontal = Spacing.lg),
+                                modifier = Modifier.headingText().padding(horizontal = Spacing.lg),
                             )
                             AccountHeaderCard(shownState.header, onEditProfile = destinations.onProfile)
                             SignInAndRecoverySection(shownState, destinations, onOpenEmailVerification)
@@ -252,7 +254,7 @@ fun AccountContent(
     (signedIn.takeIf { confirmSignOut })?.let { confirming ->
         AlertDialog(
             onDismissRequest = { confirmSignOut = false },
-            title = { Text(stringResource(Res.string.account_sign_out_dialog_title)) },
+            title = { Text(stringResource(Res.string.account_sign_out_dialog_title), modifier = Modifier.headingText()) },
             text = {
                 Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
                     Text(stringResource(Res.string.account_sign_out_confirm_message, confirming.server.displayName()))
@@ -306,7 +308,7 @@ private fun AccountHeaderCard(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = Spacing.lg)
-                .clickable(onClick = onEditProfile)
+                .clickableButton(onClick = onEditProfile)
                 .padding(vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
@@ -328,8 +330,9 @@ private fun AccountHeaderCard(
             Text(
                 text = header.displayName,
                 style = MaterialTheme.typography.titleLarge,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.headingText(),
             )
             Presence(value = header.username) {
                 Text(
@@ -514,7 +517,11 @@ private fun SignedOutPrompt(destinations: AccountDestinations) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Text(stringResource(Res.string.account_signed_out_title), style = MaterialTheme.typography.titleLarge)
+        Text(
+            stringResource(Res.string.account_signed_out_title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.headingText(),
+        )
         Text(
             stringResource(Res.string.account_signed_out_body),
             style = MaterialTheme.typography.bodyMedium,

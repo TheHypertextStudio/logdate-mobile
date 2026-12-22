@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.journals.JournalMergePreview
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
@@ -65,6 +66,7 @@ internal fun JournalMergeReviewLayout(
                     Text(
                         stringResource(Res.string.journal_merge_review_title),
                         style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.headingText(),
                     )
                     JournalMergeSelection(
                         preview,

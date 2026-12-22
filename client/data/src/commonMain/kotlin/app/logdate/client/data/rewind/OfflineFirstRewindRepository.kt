@@ -274,10 +274,23 @@ class OfflineFirstRewindRepository(
         val contentByRewind = cachedRewindDao.getContentForRewinds(map { it.uid })
         return map { entity ->
             entity.toDomainModel(contentByRewind[entity.uid] ?: StoredRewindContent(emptyList(), emptyList(), emptyList()))
-        }
+        }.withDescriptions()
     }
 
-    private suspend fun RewindEntity.toDomainModel(): Rewind = toDomainModel(cachedRewindDao.getContentForRewind(uid))
+    private suspend fun RewindEntity.toDomainModel(): Rewind =
+        listOf(toDomainModel(cachedRewindDao.getContentForRewind(uid))).withDescriptions().single()
+
+    /** Adds the words people wrote for their photos and videos, which stay on the entries themselves. */
+    private suspend fun List<Rewind>.withDescriptions(): List<Rewind> {
+        val mediaIds = flatMap { rewind -> rewind.content.flatMap { it.describableIds() } }.distinct()
+        val words =
+            mediaIds
+                .chunked(DESCRIPTION_BATCH_SIZE)
+                .flatMap { cachedRewindDao.getMediaDescriptions(it) }
+                .associate { it.uid to it.altText }
+        if (words.isEmpty()) return this
+        return map { rewind -> rewind.copy(content = rewind.content.map { it.describedWith(words) }) }
+    }
 
     private fun RewindEntity.toDomainModel(dbContent: StoredRewindContent): Rewind {
         val content = mutableListOf<RewindContent>()
@@ -409,3 +422,21 @@ class OfflineFirstRewindRepository(
         )
     }
 }
+
+/** Two lists of this many ids fit in one SQLite query on every supported phone. */
+private const val DESCRIPTION_BATCH_SIZE = 400
+
+private fun RewindContent.describableIds(): List<Uuid> =
+    when (this) {
+        is RewindContent.Image, is RewindContent.Video -> listOf(sourceId)
+        is RewindContent.MediaGroup -> items.map { it.sourceId }
+        else -> emptyList()
+    }
+
+private fun RewindContent.describedWith(words: Map<Uuid, String>): RewindContent =
+    when (this) {
+        is RewindContent.Image -> copy(altText = words[sourceId].orEmpty())
+        is RewindContent.Video -> copy(altText = words[sourceId].orEmpty())
+        is RewindContent.MediaGroup -> copy(items = items.map { it.copy(altText = words[it.sourceId].orEmpty()) })
+        else -> this
+    }

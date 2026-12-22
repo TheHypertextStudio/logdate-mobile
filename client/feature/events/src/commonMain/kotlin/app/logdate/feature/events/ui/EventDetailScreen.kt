@@ -50,6 +50,8 @@ import app.logdate.shared.model.displayLabel
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.common.formatting.dateAndClockTimeRange
+import app.logdate.ui.common.headingText
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -131,7 +133,7 @@ fun EventDetailContent(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             LargeTopAppBar(
-                title = { Text(stringResource(Res.string.event_detail_title)) },
+                title = { Text(stringResource(Res.string.event_detail_title), modifier = Modifier.headingText()) },
                 navigationIcon = {
                     IconButton(onClick = onGoBack) {
                         Icon(painter = PlatformIcons.back(), contentDescription = stringResource(Res.string.cd_event_detail_back))
@@ -205,7 +207,7 @@ private fun CenteredProgress(contentPadding: PaddingValues) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        LoadingIndicator()
+        LoadingIndicator(Modifier.loadingDescription())
     }
 }
 

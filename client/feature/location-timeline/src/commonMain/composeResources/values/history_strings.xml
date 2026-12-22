@@ -265,7 +265,8 @@
     <string name="history_merge_places_confirm">Merge places</string>
     <string name="history_previous_month">Previous month</string>
     <string name="history_next_month">Next month</string>
-    <string name="history_day_accessibility_label">%1$s %2$d</string>
+    <string name="history_day_has_places">places</string>
+    <string name="history_day_has_memories">memories</string>
     <string name="history_weekday_mon_short">Mon</string>
     <string name="history_weekday_tue_short">Tue</string>
     <string name="history_weekday_wed_short">Wed</string>
@@ -325,4 +326,6 @@
     <string name="last_30_days">30 days</string>
     <string name="last_90_days">90 days</string>
     <string name="year_to_date">This year</string>
+    <string name="history_boundary_radius_name">Boundary radius</string>
+    <string name="history_boundary_radius_value">%1$d meters</string>
 </resources>

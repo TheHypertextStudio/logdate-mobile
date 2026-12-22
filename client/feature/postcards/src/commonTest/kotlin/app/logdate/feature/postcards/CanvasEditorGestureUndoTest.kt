@@ -1,12 +1,17 @@
 package app.logdate.feature.postcards
 
+import androidx.compose.ui.input.key.Key
 import app.logdate.feature.postcards.fakes.FakeIndexedMediaRepository
 import app.logdate.feature.postcards.fakes.FakePostcardRepository
 import app.logdate.feature.postcards.fakes.FakeStickerRepository
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.ui.CanvasEditorViewModel
+import app.logdate.feature.postcards.ui.CanvasElementActions
+import app.logdate.feature.postcards.ui.ELEMENT_MOVE_STEP
+import app.logdate.feature.postcards.ui.ELEMENT_SCALE_STEP
 import app.logdate.feature.postcards.ui.PostcardEditorTarget
 import app.logdate.feature.postcards.ui.ShelfPhoto
+import app.logdate.feature.postcards.ui.onKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -79,6 +84,38 @@ class CanvasEditorGestureUndoTest {
             viewModel.undo()
 
             assertEquals(beforeGesture, viewModel.state.value.document)
+            assertOnlyPlacementLeftToUndo(viewModel)
+        }
+
+    @Test
+    fun `arranging with keys or a screen reader makes one undoable change per step`() =
+        runTest {
+            val viewModel = newEditor()
+            advanceUntilIdle()
+            val elementId = viewModel.placePhoto()
+            val placed = viewModel.state.value.document
+            val actions =
+                CanvasElementActions(
+                    onBegin = viewModel::beginGesture,
+                    onMove = viewModel::moveElement,
+                    onTransform = viewModel::transformElement,
+                )
+
+            assertTrue(actions.onKey(elementId, Key.DirectionRight))
+            assertTrue(actions.onKey(elementId, Key.Plus))
+            assertFalse(actions.onKey(elementId, Key.A))
+
+            val arranged =
+                viewModel.state.value.document.elements
+                    .single()
+                    .transform
+            assertEquals(40f + ELEMENT_MOVE_STEP, arranged.x)
+            assertEquals(ELEMENT_SCALE_STEP, arranged.scaleX)
+
+            viewModel.undo()
+            viewModel.undo()
+
+            assertEquals(placed, viewModel.state.value.document)
             assertOnlyPlacementLeftToUndo(viewModel)
         }
 

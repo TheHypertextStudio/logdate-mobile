@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -39,6 +40,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -95,7 +97,7 @@ fun FirstRunScreen(
                 text = stringResource(step.title),
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().testTag(FirstRunTags.TITLE),
+                modifier = Modifier.fillMaxWidth().headingText().testTag(FirstRunTags.TITLE),
             )
             Box(
                 modifier = Modifier.fillMaxWidth().height(picture.slot),
@@ -106,7 +108,7 @@ fun FirstRunScreen(
             Button(
                 onClick = { step.onPrimary?.invoke(actions) },
                 enabled = step.onPrimary != null,
-                modifier = Modifier.fillMaxWidth().height(44.dp).testTag(FirstRunTags.PRIMARY),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).testTag(FirstRunTags.PRIMARY),
             ) {
                 Text(stringResource(step.primaryLabel))
             }
@@ -116,7 +118,7 @@ fun FirstRunScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().testTag(FirstRunTags.BODY),
             )
-            Box(modifier = Modifier.fillMaxWidth().height(40.dp), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp), contentAlignment = Alignment.Center) {
                 Presence(visible = step.canLeave, axis = PresenceAxis.None) {
                     CompactButton(
                         onClick = actions.onFinish,

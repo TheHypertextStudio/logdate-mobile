@@ -45,6 +45,7 @@ import app.logdate.feature.rewind.ui.WeatherChipUiState
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.theme.readableInkOn
 import app.logdate.ui.workspace.LocalWorkspacePlaybackInsets
 import coil3.compose.AsyncImage
 import logdate.client.feature.rewind.generated.resources.*
@@ -135,6 +136,7 @@ fun RewindStoryContent(
                 ImageNotePanel(
                     imageUri = shown.imageUri,
                     caption = shown.caption,
+                    altText = shown.altText,
                     dateFormatted = shown.dateFormatted.asString(),
                     isVideoFrame = shown.isVideoFrame,
                     modifier = modifier,
@@ -249,6 +251,14 @@ fun RewindStoryContent(
     }
 }
 
+/** The ink that stays readable on this backdrop. Photos put their own dark shade behind the text. */
+private fun PanelBackdrop.contentColor(onTheme: Color): Color =
+    when (this) {
+        PanelBackdrop.ThemeDefault -> onTheme
+        is PanelBackdrop.SolidColor -> readableInkOn(Color(argb))
+        is PanelBackdrop.Photo -> Color.White
+    }
+
 /**
  * A simple text panel with optional background image.
  *
@@ -272,6 +282,7 @@ private fun BasicTextPanel(
     modifier: Modifier = Modifier,
 ) {
     val isPhoto = backdrop is PanelBackdrop.Photo
+    val contentColor = backdrop.contentColor(onTheme = MaterialTheme.colorScheme.onPrimary)
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
@@ -312,7 +323,7 @@ private fun BasicTextPanel(
         Text(
             text = text,
             style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp, lineHeight = 38.sp),
-            color = Color.White,
+            color = contentColor,
             textAlign = TextAlign.Center,
             fontWeight = FontWeight.Medium,
             modifier =
@@ -358,12 +369,7 @@ private fun SubtitledPanel(
     modifier: Modifier = Modifier,
 ) {
     val isPhoto = backdrop is PanelBackdrop.Photo
-    val contentColor =
-        if (backdrop is PanelBackdrop.ThemeDefault) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            Color.White
-        }
+    val contentColor = backdrop.contentColor(onTheme = MaterialTheme.colorScheme.onPrimaryContainer)
     Box(
         modifier = modifier.fillMaxSize(),
     ) {
@@ -421,7 +427,7 @@ private fun SubtitledPanel(
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = 19.sp, lineHeight = 26.sp),
-                color = contentColor.copy(alpha = 0.85f),
+                color = contentColor,
                 textAlign = TextAlign.Center,
             )
         }
@@ -474,6 +480,7 @@ private fun StatisticPanel(
     modifier: Modifier = Modifier,
 ) {
     val isPhoto = backdrop is PanelBackdrop.Photo
+    val contentColor = backdrop.contentColor(onTheme = MaterialTheme.colorScheme.onPrimary)
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
@@ -528,7 +535,7 @@ private fun StatisticPanel(
             Text(
                 text = title,
                 style = MaterialTheme.typography.headlineMedium,
-                color = Color.White,
+                color = contentColor,
                 textAlign = TextAlign.Center,
                 fontWeight = FontWeight.Medium,
             )
@@ -541,13 +548,13 @@ private fun StatisticPanel(
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White.copy(alpha = 0.1f))
+                        .background(contentColor.copy(alpha = 0.1f))
                         .padding(24.dp),
             ) {
                 Text(
                     text = statistic,
                     style = MaterialTheme.typography.displayLarge,
-                    color = Color.White,
+                    color = contentColor,
                     fontWeight = FontWeight.ExtraBold,
                     textAlign = TextAlign.Center,
                 )
@@ -555,7 +562,7 @@ private fun StatisticPanel(
                 Text(
                     text = units,
                     style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp),
-                    color = Color.White.copy(alpha = 0.8f),
+                    color = contentColor,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -563,7 +570,7 @@ private fun StatisticPanel(
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = 19.sp, lineHeight = 26.sp),
-                color = Color.White.copy(alpha = 0.9f),
+                color = contentColor,
                 textAlign = TextAlign.Center,
             )
         }

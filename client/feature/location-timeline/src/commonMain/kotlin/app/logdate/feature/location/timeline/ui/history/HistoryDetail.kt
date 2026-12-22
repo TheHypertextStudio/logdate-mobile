@@ -39,13 +39,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.client.text.asString
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.buttonRole
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -85,7 +85,7 @@ internal fun HistoryDetail(
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(Res.string.history_delete_title)) },
+            title = { Text(stringResource(Res.string.history_delete_title), modifier = Modifier.headingText()) },
             text = { Text(stringResource(Res.string.history_delete_body)) },
             confirmButton = {
                 TextButton(onClick = {
@@ -158,7 +158,7 @@ fun HumanLocationHistoryDetailContent(
                 stringResource(Res.string.history_visit_settings),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = Spacing.xs).semantics { heading() },
+                modifier = Modifier.padding(start = Spacing.xs).headingText(),
             )
             HistoryDetailActions(item, actions)
             Presence(visible = item.kind == HistoryItemKind.Visit) {
@@ -189,7 +189,7 @@ private fun HistoryDetailHeader(
         ) {
             Text(
                 item.title.asString(),
-                Modifier.weight(1f).semantics { heading() },
+                Modifier.weight(1f).headingText(),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )
@@ -253,6 +253,7 @@ private fun HistoryDetailActions(
         edits.forEachIndexed { index, action ->
             Surface(
                 onClick = { actions.onEdit(item.id, action) },
+                modifier = Modifier.buttonRole(),
                 shape = segmentedActionShape(index, edits.size),
                 color = MaterialTheme.colorScheme.workspaceContainer(WorkspaceSurface.Group),
                 contentColor = MaterialTheme.colorScheme.workspaceContent(WorkspaceSurface.Group),
@@ -282,7 +283,7 @@ private fun HistoryDetailActions(
                         stringResource(action.label()),
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Icon(
@@ -301,6 +302,7 @@ private fun HistoryDetailActions(
 private fun HistoryDeleteAction(onRequestDelete: () -> Unit) {
     Surface(
         onClick = onRequestDelete,
+        modifier = Modifier.buttonRole(),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.workspaceContainer(WorkspaceSurface.Group),
         contentColor = MaterialTheme.colorScheme.error,
@@ -324,7 +326,7 @@ private fun HistoryDeleteAction(onRequestDelete: () -> Unit) {
                 stringResource(Res.string.history_delete),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.error,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }

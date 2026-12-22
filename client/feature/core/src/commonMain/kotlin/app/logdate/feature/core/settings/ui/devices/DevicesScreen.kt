@@ -53,6 +53,7 @@ import app.logdate.ui.common.DropdownMenu
 import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -479,6 +480,6 @@ internal fun DeviceOptionsMenu(
 @Composable
 internal fun DeviceActionProgress() {
     Box(Modifier.minimumInteractiveComponentSize(), contentAlignment = Alignment.Center) {
-        LoadingIndicator(modifier = Modifier.size(24.dp))
+        LoadingIndicator(modifier = Modifier.size(24.dp).loadingDescription())
     }
 }

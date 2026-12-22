@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import app.logdate.feature.core.settings.ui.dialogs.ResetAppConfirmationDialog
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
@@ -101,6 +102,7 @@ private fun ResetAppIntroPane(modifier: Modifier = Modifier) {
         Text(
             text = stringResource(Res.string.settings_reset_app_title),
             style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.headingText(),
         )
         Text(
             text = stringResource(Res.string.reset_app_explanation),

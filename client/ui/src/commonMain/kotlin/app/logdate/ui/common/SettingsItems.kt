@@ -3,7 +3,6 @@
 package app.logdate.ui.common
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,6 +64,7 @@ fun SettingsSection(
             style = MaterialTheme.typography.titleMedium,
             modifier =
                 Modifier
+                    .headingText()
                     .padding(vertical = Spacing.sm)
                     .disabledAlpha(LocalSettingsEnabled.current),
         )
@@ -108,7 +108,7 @@ fun SimpleSettingsItem(
                     if (onClick == null) {
                         Modifier
                     } else {
-                        Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                        Modifier.clickableButton(enabled = enabled, onClick = onClick)
                     },
                 ),
     )
@@ -173,7 +173,7 @@ fun LinkedToggleSettingsItem(
             headlineContent = { Text(title) },
             supportingContent = { Text(description) },
             overlineContent = overline?.let { { Text(it) } },
-            modifier = Modifier.weight(1f).clickable(enabled = enabled, role = Role.Button, onClick = onNavigate),
+            modifier = Modifier.weight(1f).clickableButton(enabled = enabled, onClick = onNavigate),
             enabled = true,
         )
         VerticalDivider(modifier = Modifier.fillMaxHeight().padding(vertical = Spacing.sm))
@@ -385,7 +385,7 @@ fun SettingsNavigationItem(
                 .bringIntoViewRequester(bringIntoView)
                 .then(
                     if (selected == null) {
-                        Modifier.clickable(enabled = enabled, role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
+                        Modifier.clickableButton(enabled = enabled, onClickLabel = onClickLabel, onClick = onClick)
                     } else {
                         Modifier.selectable(selected = selected, enabled = enabled, role = Role.Tab, onClick = onClick)
                     },

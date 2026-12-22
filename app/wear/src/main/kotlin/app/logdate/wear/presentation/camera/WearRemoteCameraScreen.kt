@@ -40,6 +40,7 @@ import androidx.wear.compose.material3.TimeText
 import app.logdate.client.media.device.MediaDeviceCategory
 import app.logdate.client.media.device.MediaDeviceUiState
 import app.logdate.client.text.asString
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -166,7 +167,7 @@ private fun ReadyContent(
                     text = selectedCameraLabel,
                     style = MaterialTheme.typography.titleSmall,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.headingText().fillMaxWidth(),
                 )
             }
             item(key = "capture") {
@@ -182,10 +183,10 @@ private fun ReadyContent(
                 }
             }
             item(key = "quick-controls") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     IconButton(
                         onClick = onSelectBack,
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier.size(48.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Default.CameraRear,
@@ -195,7 +196,7 @@ private fun ReadyContent(
                     }
                     IconButton(
                         onClick = onSwitchCamera,
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier.size(48.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Default.Cameraswitch,
@@ -205,7 +206,7 @@ private fun ReadyContent(
                     }
                     IconButton(
                         onClick = onSelectFront,
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier.size(48.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Default.CameraFront,

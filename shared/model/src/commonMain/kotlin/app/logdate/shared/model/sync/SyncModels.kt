@@ -63,6 +63,8 @@ data class ContentUploadRequest(
      */
     val caption: String? = null,
     val photoPresentation: String? = null,
+    /** What a photo or video shows, encrypted like the caption. Null when the sender doesn't know about it. */
+    val altText: String? = null,
     /**
      * Encrypted note location, or null when the entry has none.
      *
@@ -110,6 +112,8 @@ data class ContentUpdateRequest(
      */
     val caption: String? = null,
     val photoPresentation: String? = null,
+    /** What a photo or video shows, encrypted like the caption. Null when the sender doesn't know about it. */
+    val altText: String? = null,
     /**
      * Encrypted note location, or null when the entry has none.
      *
@@ -161,6 +165,8 @@ data class ContentChange(
     /** User-authored caption for an image or video; absent for entries without one. */
     val caption: String? = null,
     val photoPresentation: String? = null,
+    /** What a photo or video shows, encrypted like the caption. Null when the sender doesn't know about it. */
+    val altText: String? = null,
     /** Encrypted note location; absent for entries without one. */
     val location: String? = null,
     /** Encrypted structured audio transcript. Omission preserves an existing transcript. */

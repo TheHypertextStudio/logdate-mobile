@@ -30,16 +30,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.logdate.client.text.UiText
 import app.logdate.client.text.asString
 import app.logdate.ui.common.ModalBottomSheet
+import app.logdate.ui.common.calendarDay
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -53,7 +54,8 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.offsetAt
 import kotlinx.datetime.plus
 import logdate.client.feature.location.timeline.generated.resources.Res
-import logdate.client.feature.location.timeline.generated.resources.history_day_accessibility_label
+import logdate.client.feature.location.timeline.generated.resources.history_day_has_memories
+import logdate.client.feature.location.timeline.generated.resources.history_day_has_places
 import logdate.client.feature.location.timeline.generated.resources.history_jump_to_latest
 import logdate.client.feature.location.timeline.generated.resources.history_month_april
 import logdate.client.feature.location.timeline.generated.resources.history_month_august
@@ -117,7 +119,6 @@ internal fun HistoryWeekStrip(
         days.forEach { day ->
             val isSelected = day.date == selectedDate
             val dayName = stringResource(day.dayOfWeekRes)
-            val accessibilityText = stringResource(Res.string.history_day_accessibility_label, dayName, day.dayOfMonth)
             val containerColor =
                 when {
                     isSelected -> MaterialTheme.colorScheme.secondaryContainer
@@ -126,12 +127,16 @@ internal fun HistoryWeekStrip(
                 }
             val contentColor = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
             Surface(
-                onClick = { onSelectDate(day.date) },
                 modifier =
-                    Modifier.weight(1f).semantics {
-                        selected = isSelected
-                        contentDescription = accessibilityText
-                    },
+                    Modifier
+                        .weight(1f)
+                        .clip(MaterialTheme.shapes.medium)
+                        .calendarDay(
+                            date = day.date,
+                            selected = isSelected,
+                            onClick = { onSelectDate(day.date) },
+                            detail = day.spokenActivity(),
+                        ),
                 shape = MaterialTheme.shapes.medium,
                 color = containerColor,
                 contentColor = contentColor,
@@ -158,6 +163,14 @@ internal fun HistoryWeekStrip(
         }
     }
 }
+
+/** What the dot under a day means, or null when it has none. */
+@Composable
+private fun RecordedDayUi.spokenActivity(): String? =
+    listOfNotNull(
+        if (hasVisits) stringResource(Res.string.history_day_has_places) else null,
+        if (hasMemories) stringResource(Res.string.history_day_has_memories) else null,
+    ).takeIf { it.isNotEmpty() }?.joinToString(", ")
 
 @Composable
 private fun DayActivityDot(
@@ -215,7 +228,7 @@ internal fun HistoryCalendarSheet(
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = monthLabel.asString(),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).headingText(),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -226,7 +239,8 @@ internal fun HistoryCalendarSheet(
                     Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = stringResource(Res.string.history_next_month))
                 }
             }
-            Row(modifier = Modifier.fillMaxWidth()) {
+            // Each day already says its weekday, so the column letters are only for the eye.
+            Row(modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }) {
                 WEEKDAY_HEADER_RESOURCES.forEach { headerRes ->
                     Text(
                         text = stringResource(headerRes),
@@ -254,11 +268,19 @@ internal fun HistoryCalendarSheet(
                             } else {
                                 val isSelected = cell.date == selectedDate
                                 Surface(
-                                    onClick = {
-                                        onSelectDate(cell.date)
-                                        onDismiss()
-                                    },
-                                    modifier = Modifier.weight(1f),
+                                    modifier =
+                                        Modifier
+                                            .weight(1f)
+                                            .clip(MaterialTheme.shapes.small)
+                                            .calendarDay(
+                                                date = cell.date,
+                                                selected = isSelected,
+                                                onClick = {
+                                                    onSelectDate(cell.date)
+                                                    onDismiss()
+                                                },
+                                                detail = cell.spokenActivity(),
+                                            ),
                                     shape = MaterialTheme.shapes.small,
                                     color =
                                         when {

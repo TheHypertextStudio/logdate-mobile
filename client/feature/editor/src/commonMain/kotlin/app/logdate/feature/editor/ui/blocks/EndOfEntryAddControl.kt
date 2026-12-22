@@ -3,7 +3,6 @@
 package app.logdate.feature.editor.ui.blocks
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -39,12 +38,12 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.LocalSharedTransitionScope
 import app.logdate.feature.editor.ui.editor.BlockType
 import app.logdate.feature.editor.ui.layout.LocalEditorCorners
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -118,11 +117,10 @@ internal fun EndOfEntryAddControl(
             Box(
                 Modifier.fillMaxSize().then(
                     if (!expanded) {
-                        Modifier.testTag("add_to_entry").then(dragModifier).clickable(
+                        Modifier.testTag("add_to_entry").then(dragModifier).clickableButton(
                             interactionSource = interactionSource,
                             indication = null,
                             enabled = canExpand,
-                            role = Role.Button,
                             onClick = onExpand,
                         )
                     } else {
@@ -349,7 +347,7 @@ private fun CreationChoice(
                     .then(sharedModifier)
                     .height(80.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .clickable(enabled = enabled) { onAdd(type) }
+                    .clickableButton(enabled = enabled) { onAdd(type) }
                     .testTag("add_memory_$type"),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,

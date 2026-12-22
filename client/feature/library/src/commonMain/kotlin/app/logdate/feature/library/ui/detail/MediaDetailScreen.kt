@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -40,13 +41,14 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -82,6 +84,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -93,8 +96,11 @@ import app.logdate.client.media.device.MediaDeviceSelectionUiState
 import app.logdate.client.media.device.systemControlledSelection
 import app.logdate.feature.editor.ui.video.VideoPlayerContent
 import app.logdate.ui.common.formatting.dateAndClockTime
-import app.logdate.ui.common.rememberControlledSliderState
+import app.logdate.ui.common.headingText
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.media.MediaDeviceSelector
+import app.logdate.ui.media.PlaybackSlider
+import app.logdate.ui.media.spokenMediaWords
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -109,12 +115,15 @@ import kotlinx.coroutines.launch
 import logdate.client.feature.library.generated.resources.Res
 import logdate.client.feature.library.generated.resources.cd_back_to_library
 import logdate.client.feature.library.generated.resources.cd_library_photo_full
+import logdate.client.feature.library.generated.resources.cd_library_video_badge
 import logdate.client.feature.library.generated.resources.cd_pause_audio
 import logdate.client.feature.library.generated.resources.cd_play_audio
 import logdate.client.feature.library.generated.resources.cd_present
 import logdate.client.feature.library.generated.resources.cd_share_memory
 import logdate.client.feature.library.generated.resources.cd_stop_presenting
 import logdate.client.feature.library.generated.resources.cd_view_full_screen
+import logdate.client.feature.library.generated.resources.cd_zoom_in
+import logdate.client.feature.library.generated.resources.cd_zoom_out
 import logdate.client.feature.library.generated.resources.library_appears_in
 import logdate.client.feature.library.generated.resources.library_audio_output
 import logdate.client.feature.library.generated.resources.library_audio_recording
@@ -312,7 +321,7 @@ fun MediaDetailContent(
                         ) { panelState ->
                             when (panelState) {
                                 MediaDetailUiState.Loading -> {
-                                    LoadingIndicator()
+                                    LoadingIndicator(Modifier.loadingDescription())
                                 }
 
                                 is MediaDetailUiState.Error -> {
@@ -357,30 +366,26 @@ private fun AudioMediaDetailContent(
     ) {
         Icon(
             painter = PlatformIcons.audioFile(),
-            contentDescription = stringResource(Res.string.library_audio_recording),
+            contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(80.dp),
         )
         Spacer(Modifier.height(Spacing.lg))
-        Text(stringResource(Res.string.library_audio_recording), style = MaterialTheme.typography.headlineSmall)
         Text(
-            text =
-                state.createdAt
-                    .toString()
-                    .replace('T', ' ')
-                    .substringBefore('.'),
+            stringResource(Res.string.library_audio_recording),
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.headingText(),
+        )
+        Text(
+            text = state.createdAt.dateAndClockTime(),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(Spacing.lg))
-        androidx.compose.material3.Slider(
-            state = rememberControlledSliderState(progress.coerceIn(0f, 1f)),
-            onValueChange = onSeek,
-            modifier = Modifier.fillMaxWidth(0.82f),
-            enabled = state.durationMs > 0,
-        )
-        LinearProgressIndicator(
-            progress = { progress.coerceIn(0f, 1f) },
+        PlaybackSlider(
+            progress = progress,
+            durationMs = state.durationMs,
+            onSeek = onSeek,
             modifier = Modifier.fillMaxWidth(0.82f),
         )
         Spacer(Modifier.height(Spacing.md))
@@ -399,6 +404,13 @@ private fun AudioMediaDetailContent(
                         stringResource(Res.string.cd_play_audio)
                     },
                 modifier = Modifier.size(32.dp),
+            )
+        }
+        Presence(value = state.transcript) { words ->
+            Text(
+                text = words,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.fillMaxWidth(0.82f).padding(vertical = Spacing.lg),
             )
         }
     }
@@ -939,6 +951,21 @@ private fun defaultLibraryOutputSelection(): MediaDeviceSelectionUiState =
         MediaDeviceKind.AUDIO_OUTPUT,
     )
 
+/** What a screen reader says for this item: its kind, the person's words for it, and when it was taken. */
+@Composable
+private fun MediaViewerItem.description(): String =
+    listOfNotNull(
+        stringResource(
+            when {
+                isAudio -> Res.string.library_audio_recording
+                isVideo -> Res.string.cd_library_video_badge
+                else -> Res.string.cd_library_photo_full
+            },
+        ),
+        spokenMediaWords(altText, caption).ifEmpty { null },
+        capturedAt?.dateAndClockTime(),
+    ).joinToString(", ")
+
 @Composable
 private fun MediaViewerPage(
     item: MediaViewerItem,
@@ -987,6 +1014,7 @@ private fun MediaViewerPage(
                 } else {
                     ZoomableMediaImage(
                         mediaRef = item.uri,
+                        contentDescription = item.description(),
                         onTap = onToggleChrome,
                         onZoomChanged = onZoomChanged,
                         modifier = Modifier.fillMaxSize(),
@@ -1055,6 +1083,7 @@ private fun DismissibleMediaSurface(
 @Composable
 private fun ZoomableMediaImage(
     mediaRef: String,
+    contentDescription: String,
     onTap: () -> Unit,
     onZoomChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -1079,42 +1108,48 @@ private fun ZoomableMediaImage(
             onZoomChanged(newScale > 1f)
         }
 
-    AsyncImage(
-        model = mediaRef,
-        contentDescription = stringResource(Res.string.cd_library_photo_full),
-        contentScale = ContentScale.Fit,
-        modifier =
-            modifier
-                .onSizeChanged { containerSize = it }
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    translationX = offset.x
-                    translationY = offset.y
-                }.transformable(
-                    state = transformableState,
-                    canPan = { scale > 1f },
-                ).pointerInput(mediaRef) {
-                    detectTapGestures(
-                        onTap = { onTap() },
-                        onDoubleTap = { tapOffset ->
-                            if (scale > 1f) {
-                                scale = 1f
-                                offset = Offset.Zero
-                            } else {
-                                scale = 2.5f
-                                offset =
-                                    doubleTapImageOffset(
-                                        tapOffset = tapOffset,
-                                        containerSize = containerSize,
-                                        scale = scale,
-                                    )
-                            }
-                            onZoomChanged(scale > 1f)
-                        },
-                    )
-                },
-    )
+    fun toggleZoom(center: Offset) {
+        val zoomingIn = scale <= 1f
+        scale = if (zoomingIn) 2.5f else 1f
+        offset = if (zoomingIn) doubleTapImageOffset(tapOffset = center, containerSize = containerSize, scale = scale) else Offset.Zero
+        onZoomChanged(zoomingIn)
+    }
+
+    Box(modifier) {
+        AsyncImage(
+            model = mediaRef,
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Fit,
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .onSizeChanged { containerSize = it }
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                        translationX = offset.x
+                        translationY = offset.y
+                    }.transformable(
+                        state = transformableState,
+                        canPan = { scale > 1f },
+                    ).pointerInput(mediaRef) {
+                        detectTapGestures(
+                            onTap = { onTap() },
+                            onDoubleTap = ::toggleZoom,
+                        )
+                    },
+        )
+        // Pinching and double tapping are hard or impossible for some people.
+        FilledTonalIconButton(
+            onClick = { toggleZoom(Offset(containerSize.width / 2f, containerSize.height / 2f)) },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.md),
+        ) {
+            Icon(
+                imageVector = if (scale > 1f) Icons.Filled.ZoomOut else Icons.Filled.ZoomIn,
+                contentDescription = stringResource(if (scale > 1f) Res.string.cd_zoom_out else Res.string.cd_zoom_in),
+            )
+        }
+    }
 
     LaunchedEffect(mediaRef) {
         onZoomChanged(false)
@@ -1168,11 +1203,11 @@ private fun PresenterNavigationStrip(
                                     } else {
                                         Modifier
                                     },
-                                ).clickable { onSelectItem(index) },
+                                ).selectable(selected = isSelected, role = Role.Button) { onSelectItem(index) },
                     ) {
                         AsyncImage(
                             model = item.uri,
-                            contentDescription = null,
+                            contentDescription = item.description(),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),
                         )
@@ -1264,6 +1299,7 @@ private fun MetadataContent(
         Text(
             text = stringResource(Res.string.library_details_title),
             style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.headingText(),
         )
 
         // Date
@@ -1346,6 +1382,7 @@ private fun AppearsInSection(
         Text(
             text = stringResource(Res.string.library_appears_in),
             style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.headingText(),
         )
         journals.forEach { journal ->
             TextButton(onClick = { onNavigateToJournal(journal.id) }) {

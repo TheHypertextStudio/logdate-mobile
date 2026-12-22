@@ -46,6 +46,8 @@ import app.logdate.client.domain.storage.StoredKind
 import app.logdate.feature.core.settings.ui.formatByteSize
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.SettingsGridScaffold
+import app.logdate.ui.common.headingText
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.motion.StaticBranch
@@ -142,7 +144,7 @@ fun StorageCleanupContent(
             ready == null -> {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Box(modifier = Modifier.fillMaxWidth().padding(Spacing.xxxl), contentAlignment = Alignment.Center) {
-                        LoadingIndicator()
+                        LoadingIndicator(Modifier.loadingDescription())
                     }
                 }
             }
@@ -265,7 +267,7 @@ private fun NothingStored(kind: StoredKind) {
         ) {
             Icon(kind.icon(), contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(EMPTY_MARK_ICON))
         }
-        Text(stringResource(kind.emptyLabel()), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(kind.emptyLabel()), style = MaterialTheme.typography.titleLarge, modifier = Modifier.headingText())
     }
 }
 
@@ -279,7 +281,7 @@ private fun ConfirmDelete(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(pluralStringResource(kind.confirmTitle(), count, count)) },
+        title = { Text(pluralStringResource(kind.confirmTitle(), count, count), modifier = Modifier.headingText()) },
         text = {
             Text(
                 if (bytes > 0) {

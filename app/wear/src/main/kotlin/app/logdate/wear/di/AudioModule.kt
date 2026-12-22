@@ -24,6 +24,7 @@ import app.logdate.client.media.storage.StoredMediaReferences
 import app.logdate.client.media.storage.androidMediaFileResolver
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.client.sync.SyncManager
+import app.logdate.wear.capture.AccessibleTimeToAct
 import app.logdate.wear.data.storage.StorageSpaceChecker
 import app.logdate.wear.haptic.WearHapticEngine
 import app.logdate.wear.playback.AndroidWearPlaybackEngine
@@ -167,6 +168,7 @@ val wearAudioModule =
                 removalNotifier = get(),
                 applicationScope = get(),
                 mediaFiles = get(),
+                timeToAct = AccessibleTimeToAct(get<Context>()),
             )
         }
         viewModel {

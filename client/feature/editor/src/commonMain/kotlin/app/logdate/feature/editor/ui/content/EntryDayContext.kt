@@ -21,7 +21,9 @@ import app.logdate.feature.editor.ui.editor.EditorState
 import app.logdate.feature.editor.ui.handwriting.EarlierEntryContent
 import app.logdate.feature.editor.ui.layout.EditorBlockMinHeight
 import app.logdate.feature.editor.ui.layout.clipEntryContentToSafeWindow
+import app.logdate.ui.common.buttonRole
 import app.logdate.ui.common.formatting.clockTime
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.StaticBranch
@@ -42,7 +44,11 @@ internal fun EarlierEntryContext(
 ) {
     Column(Modifier.fillMaxWidth().testTag("earlier_today"), verticalArrangement = PresenceArrangement.spacedBy(12.dp)) {
         Presence(visible = showHeading) {
-            Text(stringResource(Res.string.entry_start_earlier_today), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(Res.string.entry_start_earlier_today),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.headingText(),
+            )
         }
         notes.forEach { note ->
             key(note.uid) {
@@ -79,7 +85,7 @@ internal fun EarlierNoteCard(
     val color = MaterialTheme.colorScheme.surfaceContainerLow
     @StaticBranch(StaticBranchReason.OptionalSlot)
     if (onOpen != null) {
-        Surface(onClick = { onOpen(note.uid) }, modifier = cardModifier, shape = shape, color = color) { content() }
+        Surface(onClick = { onOpen(note.uid) }, modifier = cardModifier.buttonRole(), shape = shape, color = color) { content() }
     } else {
         Surface(modifier = cardModifier, shape = shape, color = color) { content() }
     }

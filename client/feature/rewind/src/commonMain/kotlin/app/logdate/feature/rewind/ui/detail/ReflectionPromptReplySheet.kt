@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -76,6 +77,7 @@ fun ReflectionPromptReplySheet(
             Text(
                 text = stringResource(Res.string.reflection_prompt_reply_sheet_title),
                 style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.headingText(),
             )
             Text(
                 text = state.prompt.observation,

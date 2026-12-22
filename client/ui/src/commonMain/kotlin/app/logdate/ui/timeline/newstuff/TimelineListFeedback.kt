@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.StatusMessage
+import app.logdate.ui.common.headingText
 import app.logdate.ui.restore.LocalAcknowledgeCloudRestore
 import app.logdate.ui.step.StepMark
 import app.logdate.ui.step.StepMarkTone
@@ -243,6 +244,7 @@ internal fun PostRestoreEmptyState(
         Text(
             text = stringResource(Res.string.post_restore_welcome_back),
             style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.headingText(),
         )
         Text(
             text = stringResource(Res.string.post_restore_import_message),

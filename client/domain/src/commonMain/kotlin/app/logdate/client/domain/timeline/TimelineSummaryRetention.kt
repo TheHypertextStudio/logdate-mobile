@@ -123,6 +123,7 @@ private fun matchesProvisionalNote(
                 current.copy(
                     location = filledLocation,
                     caption = current.caption.ifEmpty { previous.caption },
+                    altText = current.altText.ifEmpty { previous.altText },
                 )
             }
 
@@ -130,6 +131,7 @@ private fun matchesProvisionalNote(
                 current.copy(
                     location = filledLocation,
                     caption = current.caption.ifEmpty { previous.caption },
+                    altText = current.altText.ifEmpty { previous.altText },
                 )
             }
 

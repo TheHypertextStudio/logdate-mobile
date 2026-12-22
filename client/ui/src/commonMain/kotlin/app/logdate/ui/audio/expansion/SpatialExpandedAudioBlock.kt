@@ -28,10 +28,12 @@ import app.logdate.ui.audio.model.AudioPalette
 import app.logdate.ui.audio.model.AudioSegment
 import app.logdate.ui.audio.waveform.BezierAudioWaveform
 import app.logdate.ui.common.formatting.clockTime
+import app.logdate.ui.media.seekable
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
+import app.logdate.ui.theme.readableOn
 import logdate.client.ui.generated.resources.Res
 import logdate.client.ui.generated.resources.playback_pause
 import logdate.client.ui.generated.resources.playback_play
@@ -93,6 +95,7 @@ fun SpatialExpandedAudioBlock(
                     onSeek = onSeek,
                     modifier =
                         Modifier
+                            .seekable(progress, durationMs, onSeek)
                             .fillMaxWidth()
                             .height(72.dp)
                             .clip(RoundedCornerShape(8.dp)),
@@ -116,7 +119,7 @@ fun SpatialExpandedAudioBlock(
                                 } else {
                                     stringResource(Res.string.playback_play)
                                 },
-                            tint = Color(palette.accentColor),
+                            tint = Color(palette.accentColor).readableOn(MaterialTheme.colorScheme.surfaceContainerHigh),
                             modifier = Modifier.size(32.dp),
                         )
                     }

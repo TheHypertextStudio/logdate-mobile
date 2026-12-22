@@ -123,6 +123,12 @@ internal fun JournalNote.toArchiveNote(
                 is JournalNote.Video -> presentation.takeIf { it == PhotoPresentation.Framed }?.name
                 else -> null
             },
+        altText =
+            when (this) {
+                is JournalNote.Image -> altText
+                is JournalNote.Video -> altText
+                else -> null
+            }?.ifEmpty { null },
         capturedOn = capturedOn?.wireName,
         capturedDuring = capturedDuring?.wireName,
         media = mediaRefOrNull()?.let(media::refFor),
@@ -199,6 +205,7 @@ private fun SerializableEntryBlock.toArchiveBlock(media: MediaReferences): Archi
                 media = uri?.let(media::refFor),
                 caption = caption.ifEmpty { null },
                 photoPresentation = presentation.name,
+                altText = altText.ifEmpty { null },
             )
         }
 
@@ -209,6 +216,7 @@ private fun SerializableEntryBlock.toArchiveBlock(media: MediaReferences): Archi
                 thumbnail = thumbnailUri?.let(media::refFor),
                 caption = caption.ifEmpty { null },
                 photoPresentation = presentation.takeIf { it == PhotoPresentation.Framed }?.name,
+                altText = altText.ifEmpty { null },
             )
         }
 

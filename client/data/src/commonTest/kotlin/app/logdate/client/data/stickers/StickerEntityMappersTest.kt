@@ -107,7 +107,7 @@ class StickerEntityMappersTest {
         val NOTE_ID = Uuid.parse("6f1c2a1e-8a59-4c1b-9a8e-1d2f3a4b5c6d")
         val PLACE_ID = Uuid.parse("3c9d8e7f-6a5b-4c3d-9e2f-1a0b9c8d7e6f")
 
-        /** The style JSON MIGRATION_66_67 writes for every existing sticker. */
+        /** The style JSON MIGRATION_67_68 writes for every existing sticker. */
         const val MIGRATED_STYLE_JSON =
             """{"version":1,"shape":"die_cut","outlineColor":"#FFFFFF","outlineWidth":0.04,"fillColor":null,""" +
                 """"shadow":true,"tilt":-4.0,"finish":"none","label":null}"""

@@ -13,6 +13,7 @@ import kotlin.uuid.Uuid
  * @param timestamp When the image was captured
  * @param imageUri URI of the image to display
  * @param caption Optional user-provided caption for the image
+ * @param altText What the picture shows, read aloud and never drawn
  * @param dateFormatted The formatted date string for display (e.g., "Tuesday, Nov 19")
  */
 data class ImageNoteRewindPanelUiState(
@@ -21,4 +22,5 @@ data class ImageNoteRewindPanelUiState(
     val imageUri: String,
     val caption: String = "",
     val dateFormatted: String,
+    val altText: String = "",
 ) : InspectableRewindPanel

@@ -39,6 +39,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.client.text.asString
 import app.logdate.ui.common.DropdownMenu
+import app.logdate.ui.common.buttonRole
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -149,7 +151,7 @@ private fun HistoryPlaceRow(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.buttonRole(),
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
@@ -234,6 +236,7 @@ internal fun HistoryPlacesList(
                             if (noResults) Res.string.history_no_matching_places else Res.string.history_empty_places,
                         ),
                         style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.headingText(),
                     )
                     Text(
                         stringResource(

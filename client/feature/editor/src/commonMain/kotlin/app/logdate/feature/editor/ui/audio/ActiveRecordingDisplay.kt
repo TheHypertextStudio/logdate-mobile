@@ -62,6 +62,7 @@ import app.logdate.client.media.device.MediaDeviceSelectionUiState
 import app.logdate.client.text.asString
 import app.logdate.feature.editor.ui.layout.LocalEditorCorners
 import app.logdate.ui.adaptive.FoldableTabletopLayout
+import app.logdate.ui.common.buttonRole
 import app.logdate.ui.media.MediaDeviceSelectorSheet
 import app.logdate.ui.media.MediaDeviceSelectorTags
 import app.logdate.ui.motion.ContentSwap
@@ -261,7 +262,7 @@ private fun ActiveRecordingTranscriptPane(
                                 Text(
                                     text = stringResource(Res.string.listening),
                                     style = MaterialTheme.typography.displaySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }
@@ -434,7 +435,7 @@ private fun RecordingInputControl(
     val inputLabel = selection.selectedDevice?.label?.asString() ?: stringResource(Res.string.microphone)
     Surface(
         onClick = { pickerOpen = true },
-        modifier = modifier.heightIn(min = 48.dp).testTag(MediaDeviceSelectorTags.chip("Microphone")),
+        modifier = modifier.heightIn(min = 48.dp).testTag(MediaDeviceSelectorTags.chip("Microphone")).buttonRole(),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,

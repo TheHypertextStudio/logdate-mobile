@@ -1,5 +1,6 @@
 package app.logdate.feature.speech.recognition
 
+import app.logdate.client.media.audio.transcription.TimedTranscript
 import app.logdate.client.media.audio.transcription.TranscriptAccumulator
 import app.logdate.client.media.audio.transcription.TranscriptionFailure
 import app.logdate.client.media.audio.transcription.TranscriptionResult
@@ -109,7 +110,8 @@ internal class SherpaOnnxTranscriptProcessor(
                     buildList {
                         while (!fileVad.isEmpty()) {
                             currentCoroutineContext().ensureActive()
-                            add(fileVad.front().samples.copyOf())
+                            val segment = fileVad.front()
+                            add(SpokenSegment(segment.start, segment.samples.copyOf()))
                             fileVad.pop()
                         }
                     }
@@ -117,24 +119,26 @@ internal class SherpaOnnxTranscriptProcessor(
                     return@withContext TranscriptionResult.Error(TranscriptionFailure.NoSpeechDetected)
                 }
 
-                val text =
+                val transcribe: suspend (FloatArray) -> String? =
                     if (offlineRecognizerProvider.ensureInitialized()) {
-                        utterances.mapNotNull {
-                            currentCoroutineContext().ensureActive()
-                            val result = offlineRecognizerProvider.transcribe(it)?.text?.trim()
-                            currentCoroutineContext().ensureActive()
-                            result
-                        }
+                        { offlineRecognizerProvider.transcribe(it)?.text?.trim() }
                     } else {
                         recognizerProvider.ensureInitialized()
-                        utterances.mapNotNull { transcribeStreamingUtterance(it) }
-                    }.filter(String::isNotBlank)
-                        .joinToString(" ")
+                        ::transcribeStreamingUtterance
+                    }
+                val spoken =
+                    utterances.mapNotNull { segment ->
+                        currentCoroutineContext().ensureActive()
+                        val text = transcribe(segment.samples)
+                        currentCoroutineContext().ensureActive()
+                        text?.let(segment::timed)
+                    }
 
-                if (text.isBlank()) {
+                if (spoken.isEmpty()) {
                     TranscriptionResult.Error(TranscriptionFailure.NoSpeechDetected)
                 } else {
-                    TranscriptionResult.Success(text = text, isFinal = true)
+                    val transcript = TimedTranscript(spoken)
+                    TranscriptionResult.Success(text = transcript.plainText, timedTranscript = transcript, isFinal = true)
                 }
             } catch (e: CancellationException) {
                 throw e

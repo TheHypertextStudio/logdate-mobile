@@ -2,7 +2,6 @@
 
 package app.logdate.feature.core.profile.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +32,7 @@ import app.logdate.ui.common.FilledTextField
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsSection
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.streak.Campfire
@@ -122,7 +122,7 @@ internal fun ProfilePersonalInformationSection(
                     trailingContent = {
                         Icon(Icons.Default.Edit, contentDescription = stringResource(Res.string.edit_bio))
                     },
-                    modifier = Modifier.clickable { editingBio = true },
+                    modifier = Modifier.clickableButton { editingBio = true },
                 )
             }
         }

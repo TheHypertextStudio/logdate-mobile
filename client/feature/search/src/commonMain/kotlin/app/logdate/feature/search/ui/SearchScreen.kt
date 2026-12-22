@@ -4,7 +4,6 @@
 package app.logdate.feature.search.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -78,7 +78,9 @@ import app.logdate.client.repository.search.SearchResultPreview
 import app.logdate.client.repository.search.key
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.ClassicListItem
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.handwritingDelegate
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -632,6 +634,7 @@ private fun SearchStateContent(
                         text = stringResource(Res.string.search_no_results, state.query),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.headingText(),
                     )
                     Presence(visible = anyFilterActive) {
                         AssistChip(
@@ -741,7 +744,7 @@ private fun ResultActionsSheet(
                 leadingContent = {
                     Icon(painter = PlatformIcons.calendar(), contentDescription = null)
                 },
-                modifier = Modifier.clickable { onOpenDay() },
+                modifier = Modifier.clickableButton { onOpenDay() },
             )
             Presence(visible = result.content.isNotBlank()) {
                 ClassicListItem(
@@ -749,7 +752,7 @@ private fun ResultActionsSheet(
                     leadingContent = {
                         Icon(painter = PlatformIcons.copy(), contentDescription = null)
                     },
-                    modifier = Modifier.clickable { onCopyText() },
+                    modifier = Modifier.clickableButton { onCopyText() },
                 )
             }
             Presence(value = onShare) { share ->
@@ -758,7 +761,7 @@ private fun ResultActionsSheet(
                     leadingContent = {
                         Icon(painter = PlatformIcons.share(), contentDescription = null)
                     },
-                    modifier = Modifier.clickable { share() },
+                    modifier = Modifier.clickableButton { share() },
                 )
             }
         }
@@ -783,8 +786,9 @@ private fun SectionHeader(section: SearchSection) {
             style = MaterialTheme.typography.titleMedium,
             modifier =
                 Modifier
+                    .headingText()
                     .fillMaxWidth()
-                    .height(40.dp)
+                    .heightIn(min = 40.dp)
                     .wrapContentHeight(Alignment.CenterVertically)
                     .padding(horizontal = Spacing.lg),
         )
@@ -915,12 +919,13 @@ private fun RecentSearchesList(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.fillMaxWidth().height(40.dp).padding(start = Spacing.lg, end = Spacing.sm),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = Spacing.lg, end = Spacing.sm),
                     ) {
                         Text(
                             text = stringResource(Res.string.search_recent_title),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.headingText(),
                         )
                         TextButton(onClick = onClearAllRecents) {
                             Text(stringResource(Res.string.search_recent_clear_all))
@@ -947,12 +952,12 @@ private fun RecentSearchesList(
                                 Icon(
                                     painter = PlatformIcons.close(),
                                     contentDescription =
-                                        stringResource(Res.string.search_recent_remove),
+                                        stringResource(Res.string.search_recent_remove, query),
                                 )
                             }
                         },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        modifier = Modifier.clickable { onSelectRecent(query) },
+                        modifier = Modifier.clickableButton { onSelectRecent(query) },
                     )
                 }
             }

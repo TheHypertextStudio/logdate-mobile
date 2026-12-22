@@ -63,7 +63,7 @@ internal fun RewindSceneObject(
                     AsyncImage(
                         model = shown.uri,
                         contentDescription =
-                            shown.caption ?: stringResource(
+                            shown.words ?: stringResource(
                                 if (shown.isVideo) Res.string.cd_rewind_video_frame else Res.string.cd_rewind_journal_photo,
                                 dateLabel,
                             ),

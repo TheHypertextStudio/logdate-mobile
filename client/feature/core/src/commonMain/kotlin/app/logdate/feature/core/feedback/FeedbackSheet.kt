@@ -42,6 +42,7 @@ import app.logdate.ui.common.ModalBottomSheet
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.common.ToggleSettingsItem
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -128,6 +129,7 @@ fun FeedbackSheetContent(
             Text(
                 stringResource(if (failure) Res.string.feedback_contact_support else Res.string.feedback_send_title),
                 style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.headingText(),
             )
             Text(
                 stringResource(if (failure) Res.string.feedback_failure_body else Res.string.feedback_sheet_body),

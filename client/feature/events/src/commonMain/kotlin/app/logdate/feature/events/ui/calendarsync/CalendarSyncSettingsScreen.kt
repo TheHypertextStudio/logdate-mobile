@@ -31,6 +31,7 @@ import app.logdate.ui.common.SettingsFeatureGroup
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -278,6 +279,7 @@ private fun PermissionRequestCard(
             Text(
                 text = stringResource(Res.string.calendar_sync_settings_grant_title),
                 style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.headingText(),
             )
             Text(
                 text = stringResource(Res.string.calendar_sync_settings_grant_rationale),

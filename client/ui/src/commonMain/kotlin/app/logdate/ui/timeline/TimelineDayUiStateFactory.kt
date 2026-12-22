@@ -122,7 +122,14 @@ internal fun synthesizeMoment(
         textNoteId = sortedNotes.filterIsInstance<TextNoteUiState>().firstOrNull()?.noteId,
         media =
             sortedNotes.visualNotes().map { visual ->
-                MomentMediaUiState(uri = visual.uri, isVideo = visual.isVideo, noteId = visual.noteId)
+                MomentMediaUiState(
+                    uri = visual.uri,
+                    isVideo = visual.isVideo,
+                    noteId = visual.noteId,
+                    caption = visual.caption,
+                    altText = visual.altText,
+                    capturedAt = visual.timestamp,
+                )
             },
         audio =
             audioNote?.let { note ->
@@ -166,6 +173,8 @@ private data class VisualNoteUiState(
     val uri: String,
     val timestamp: Instant,
     val isVideo: Boolean,
+    val caption: String,
+    val altText: String,
 )
 
 private val ImageNoteUiState.asVisual: VisualNoteUiState
@@ -175,6 +184,8 @@ private val ImageNoteUiState.asVisual: VisualNoteUiState
             uri = uri,
             timestamp = timestamp,
             isVideo = false,
+            caption = caption,
+            altText = altText,
         )
 
 private val VideoNoteUiState.asVisual: VisualNoteUiState
@@ -184,6 +195,8 @@ private val VideoNoteUiState.asVisual: VisualNoteUiState
             uri = thumbnailUri ?: uri,
             timestamp = timestamp,
             isVideo = true,
+            caption = caption,
+            altText = altText,
         )
 
 private fun List<NoteUiState>.visualNotes(): List<VisualNoteUiState> =

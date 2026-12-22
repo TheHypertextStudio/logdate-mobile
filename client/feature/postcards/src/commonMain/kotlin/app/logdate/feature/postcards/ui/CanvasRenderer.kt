@@ -3,7 +3,6 @@ package app.logdate.feature.postcards.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -39,6 +38,7 @@ import app.logdate.feature.postcards.model.ElementTransform
 import app.logdate.feature.postcards.model.InkTool
 import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.feature.postcards.model.ShapeKind
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -61,6 +61,8 @@ import kotlin.uuid.Uuid
  * @param selectedElementId The ID of the currently selected element, or null.
  * @param viewportOffset The viewport pan offset driving photo parallax, read when layers draw.
  * @param onElementTap Callback when an element is tapped (for selection).
+ * @param isTappable Whether tapping an element does anything. Elements that do nothing are not offered as buttons.
+ * @param elementActions Moves, resizes and turns elements without gestures. Null when the postcard is read-only.
  */
 @Composable
 fun CanvasRenderer(
@@ -70,6 +72,8 @@ fun CanvasRenderer(
     stickerUriMap: Map<Uuid, String> = emptyMap(),
     viewportOffset: () -> Offset = { Offset.Zero },
     onElementTap: ((Uuid) -> Unit)? = null,
+    isTappable: (CanvasElement) -> Boolean = { onElementTap != null },
+    elementActions: CanvasElementActions? = null,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         // Background
@@ -82,6 +86,8 @@ fun CanvasRenderer(
                 ElementWrapper(
                     element = element,
                     isSelected = element.id == selectedElementId,
+                    isTappable = isTappable(element),
+                    actions = elementActions,
                     onTap = { onElementTap?.invoke(element.id) },
                 ) {
                     ContentSwap(
@@ -123,13 +129,16 @@ fun CanvasRenderer(
 private fun ElementWrapper(
     element: CanvasElement,
     isSelected: Boolean,
+    isTappable: Boolean,
+    actions: CanvasElementActions?,
     onTap: () -> Unit,
     content: @Composable () -> Unit,
 ) {
     Box(
         modifier =
             Modifier
-                .clickable(onClick = onTap),
+                .then(if (isTappable) Modifier.clickableButton(onClick = onTap) else Modifier)
+                .canvasElementSemantics(element, isSelected, actions),
     ) {
         content()
         // The offset sits on the presence so it scales in place around the element, not the canvas origin.

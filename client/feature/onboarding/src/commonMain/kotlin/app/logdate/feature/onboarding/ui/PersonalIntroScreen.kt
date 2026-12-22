@@ -44,6 +44,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.step.StepHeroIcon
@@ -360,7 +361,7 @@ private fun LlmResponseStep(
         ) { shownResponse ->
             if (shownResponse == null) {
                 Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    LoadingIndicator()
+                    LoadingIndicator(Modifier.loadingDescription())
                 }
             } else {
                 Text(

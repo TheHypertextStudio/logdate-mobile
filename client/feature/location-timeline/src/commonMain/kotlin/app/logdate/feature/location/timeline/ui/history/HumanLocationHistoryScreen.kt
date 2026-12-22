@@ -34,6 +34,7 @@ import app.logdate.shared.model.location.VisitMemoryContext
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.DropdownMenu
 import app.logdate.ui.common.PlatformBackHandler
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import kotlinx.datetime.TimeZone
@@ -299,7 +300,7 @@ fun HumanLocationHistoryScreen(
         val available = snapshot?.notes.orEmpty().filterNot { it.uid in assigned }
         AlertDialog(
             onDismissRequest = { linkingVisit = null },
-            title = { Text(stringResource(Res.string.history_link_memory_title)) },
+            title = { Text(stringResource(Res.string.history_link_memory_title), modifier = Modifier.headingText()) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(stringResource(Res.string.history_link_memory_body))
@@ -346,7 +347,7 @@ fun HumanLocationHistoryScreen(
     if (reviewingChanges) {
         AlertDialog(
             onDismissRequest = { reviewingChanges = false },
-            title = { Text(stringResource(Res.string.history_conflicts_dialog_title)) },
+            title = { Text(stringResource(Res.string.history_conflicts_dialog_title), modifier = Modifier.headingText()) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(stringResource(Res.string.history_conflicts_dialog_body))

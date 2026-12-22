@@ -20,6 +20,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
+import app.logdate.ui.common.headingText
 import app.logdate.wear.R
 
 /** The captures and settings that don't earn a place beside the record button. */
@@ -37,7 +38,7 @@ fun WearMoreScreen(
                     text = stringResource(R.string.wear_home_more),
                     style = MaterialTheme.typography.titleSmall,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                    modifier = Modifier.headingText().fillMaxWidth().padding(bottom = 4.dp),
                 )
             }
             item(key = "quick_text") {

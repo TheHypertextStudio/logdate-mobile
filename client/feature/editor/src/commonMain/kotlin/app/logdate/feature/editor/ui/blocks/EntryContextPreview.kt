@@ -98,7 +98,10 @@ internal fun EntryContextPreview(
                                     ContextVideo(capture.uri, capture.caption)
                                 } else {
                                     Presence(value = capture.uri) { uri ->
-                                        ImageBlockPreview(ImageBlockUiState(id = capture.id, uri = uri), wrapToImage = true)
+                                        ImageBlockPreview(
+                                            ImageBlockUiState(id = capture.id, uri = uri, altText = capture.altText),
+                                            wrapToImage = true,
+                                        )
                                     }
                                 }
                             }

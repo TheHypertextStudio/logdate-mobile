@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import app.logdate.client.permissions.EmailVerificationOutcome
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.step.StepHeroIcon
@@ -82,6 +83,7 @@ fun EmailVerificationStep(
                 text = headlineFor(outcome),
                 style = MaterialTheme.typography.headlineLarge,
                 textAlign = TextAlign.Center,
+                modifier = Modifier.headingText(),
             )
 
             Text(

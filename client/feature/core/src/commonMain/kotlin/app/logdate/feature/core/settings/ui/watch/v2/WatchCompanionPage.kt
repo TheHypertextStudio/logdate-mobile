@@ -59,6 +59,7 @@ import app.logdate.feature.core.settings.ui.watch.WatchStatusCard
 import app.logdate.ui.common.SettingsNavigationItem
 import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -501,6 +502,7 @@ private fun WatchIdentityCopy(
                 stringResource(if (status.nearby) Res.string.watch_connected else Res.string.watch_out_of_range),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.headingText(),
             )
         }
         Text(
@@ -533,7 +535,7 @@ private fun WatchIdentityCopy(
             Text(
                 stringResource(Res.string.watch_companion_versions, watchVersion, phoneVersion),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
         }
         val waiting = status.sync?.waiting ?: 0

@@ -4,7 +4,7 @@ import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
-import app.logdate.client.database.migrations.MIGRATION_66_67
+import app.logdate.client.database.migrations.MIGRATION_67_68
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.AfterTest
@@ -13,7 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Runs the 66 to 67 stickers rebuild through Room's own schema validation on the exported schemas, and
+ * Runs the 67 to 68 stickers rebuild through Room's own schema validation on the exported schemas, and
  * checks that existing stickers survive, named stickers stay searchable and a second run changes nothing.
  * It needs no device.
  */
@@ -37,7 +37,7 @@ class StickerTableMigrationJvmTest {
 
     @Test
     fun `existing stickers become cutouts that keep their photo note name and time`() {
-        helper.createDatabase(66).use { connection ->
+        helper.createDatabase(67).use { connection ->
             connection.execSQL(
                 "INSERT INTO places (id, name, latitude, longitude, radius, units, created, last_updated, sync_version) " +
                     "VALUES ('$PLACE_ID', 'Ocean Beach', 37.76, -122.51, 50.0, 'METERS', 1, 1, 0)",
@@ -57,7 +57,7 @@ class StickerTableMigrationJvmTest {
             )
         }
 
-        helper.runMigrationsAndValidate(67, listOf(MIGRATION_66_67)).use { connection ->
+        helper.runMigrationsAndValidate(68, listOf(MIGRATION_67_68)).use { connection ->
             connection
                 .prepare(
                     "SELECT kind, artwork_uri, artwork_sha256, artwork_width, artwork_height, mask_uri, source_json, " +
@@ -112,7 +112,7 @@ class StickerTableMigrationJvmTest {
 
     @Test
     fun `named stickers stay searchable after the rebuild`() {
-        helper.createDatabase(66).use { connection ->
+        helper.createDatabase(67).use { connection ->
             SearchIndexBootstrapper.bootstrap(connection)
             connection.execSQL(
                 "INSERT INTO stickers (id, source_photo_uri, source_moment_ref, image_uri, created_at, label) " +
@@ -120,7 +120,7 @@ class StickerTableMigrationJvmTest {
             )
         }
 
-        helper.runMigrationsAndValidate(67, listOf(MIGRATION_66_67)).use { connection ->
+        helper.runMigrationsAndValidate(68, listOf(MIGRATION_67_68)).use { connection ->
             SearchIndexBootstrapper.bootstrap(connection)
             assertEquals(bootstrappedStickerTriggers(), stickerTriggers(connection))
             assertEquals(listOf("Sleepy cat"), indexedStickerText(connection, STICKER_ID))
@@ -140,15 +140,15 @@ class StickerTableMigrationJvmTest {
 
     @Test
     fun `running the rebuild again leaves an already rebuilt table alone`() {
-        helper.createDatabase(66).use { connection ->
+        helper.createDatabase(67).use { connection ->
             SearchIndexBootstrapper.bootstrap(connection)
         }
 
-        helper.runMigrationsAndValidate(67, listOf(MIGRATION_66_67)).use { connection ->
+        helper.runMigrationsAndValidate(68, listOf(MIGRATION_67_68)).use { connection ->
             SearchIndexBootstrapper.bootstrap(connection)
             connection.execSQL(newStickerInsert(SECOND_STICKER_ID, "Beach dog"))
 
-            MIGRATION_66_67.migrate(connection)
+            MIGRATION_67_68.migrate(connection)
 
             connection.prepare("SELECT kind, label FROM stickers WHERE id = '$SECOND_STICKER_ID'").use { row ->
                 assertTrue(row.step(), "a second run removed a sticker")

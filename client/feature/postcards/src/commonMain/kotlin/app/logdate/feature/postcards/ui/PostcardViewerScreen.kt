@@ -33,6 +33,8 @@ import androidx.compose.ui.graphics.Color
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.ui.adaptive.HingeAwareOverlay
+import app.logdate.ui.common.headingText
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -80,7 +82,7 @@ fun PostcardViewerScreen(
                 modifier = Modifier.statusBarsPadding(),
                 title = {
                     val title = (uiState as? PostcardViewerUiState.Loaded)?.document?.title ?: ""
-                    Text(title)
+                    Text(title, modifier = Modifier.headingText())
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
@@ -126,7 +128,7 @@ fun PostcardViewerScreen(
             ) { state ->
                 when (state) {
                     is PostcardViewerUiState.Loading -> {
-                        LoadingIndicator()
+                        LoadingIndicator(Modifier.loadingDescription())
                     }
 
                     is PostcardViewerUiState.Loaded -> {
@@ -195,6 +197,7 @@ fun PostcardViewerContent(
             document = document,
             stickerUriMap = stickerUriMap,
             viewportOffset = { viewportState.offset },
+            isTappable = { it is CanvasElement.Photo },
             onElementTap = { id ->
                 document.elements
                     .filterIsInstance<CanvasElement.Photo>()

@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Card
@@ -31,6 +33,7 @@ import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import app.logdate.client.domain.today.TodaySummary
 import app.logdate.client.repository.journals.JournalNote
+import app.logdate.ui.common.headingText
 import app.logdate.ui.glyphs.LogDateGlyph
 import app.logdate.ui.glyphs.vector
 import app.logdate.ui.motion.ContentSwap
@@ -96,6 +99,7 @@ private fun EmptyDay(feeling: Feeling?) {
             text = stringResource(R.string.wear_today_no_moments),
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
+            modifier = Modifier.headingText(),
         )
         Presence(value = feeling, axis = PresenceAxis.Vertical) { shown -> FeelingChip(shown, Modifier.padding(top = CHIP_GAP)) }
     }
@@ -109,18 +113,23 @@ private fun CountedDay(
 ) {
     val scheme = MaterialTheme.colorScheme
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = summary.momentCount.toString(),
-            style = MaterialTheme.typography.displayLarge,
-            color = scheme.primary,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = pluralStringResource(R.plurals.wear_today_moments_label, summary.momentCount),
-            style = MaterialTheme.typography.labelMedium,
-            color = scheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
+        Column(
+            modifier = Modifier.semantics(mergeDescendants = true) { heading() },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = summary.momentCount.toString(),
+                style = MaterialTheme.typography.displayLarge,
+                color = scheme.primary,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = pluralStringResource(R.plurals.wear_today_moments_label, summary.momentCount),
+                style = MaterialTheme.typography.labelMedium,
+                color = scheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
         FlowRow(
             modifier = Modifier.fillMaxWidth().padding(top = CHIP_GAP),
             horizontalArrangement = PresenceArrangement.spacedBy(CHIP_GAP, Alignment.CenterHorizontally),

@@ -54,4 +54,6 @@
     <!-- Privacy -->
     <string name="location_data_stored_on_device">Location data is stored on your device</string>
     <string name="location_data_privacy_note">Your location data is only stored locally on your device. If you enable cloud sync, your location data will be encrypted before being sent to the cloud.</string>
+    <string name="location_interval_name">Time between saved locations</string>
+    <string name="location_interval_value">%1$d minutes</string>
 </resources>

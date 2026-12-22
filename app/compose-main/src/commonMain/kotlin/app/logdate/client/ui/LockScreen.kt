@@ -37,7 +37,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -46,6 +45,7 @@ import app.logdate.feature.core.AppAuthState
 import app.logdate.feature.core.AppUnlockState
 import app.logdate.ui.adaptive.HingeAwareOverlay
 import app.logdate.ui.common.LocalPrivateModalVisible
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
@@ -175,7 +175,7 @@ private fun LockScreen(
                         style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onPrimary,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.semantics { heading() },
+                        modifier = Modifier.headingText(),
                     )
                     Spacer(Modifier.height(Spacing.sm))
                     Text(

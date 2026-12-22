@@ -158,7 +158,8 @@ fun SwipeToAction(
                     Modifier
                         .width(actionButtonWidth)
                         .fillMaxHeight()
-                        .padding(end = spacing),
+                        .padding(end = spacing)
+                        .buttonRole(),
                 shape = actionShape,
                 color = actionBackgroundColor,
             ) {

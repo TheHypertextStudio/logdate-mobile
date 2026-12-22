@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import app.logdate.feature.rewind.ui.RewindOpenCallback
 import app.logdate.feature.rewind.ui.overview.PastRewindCard
 import app.logdate.feature.rewind.ui.overview.RewindHistoryUiState
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
@@ -46,7 +47,7 @@ fun PastRewindsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(Res.string.past_rewind)) },
+                title = { Text(stringResource(Res.string.past_rewind), modifier = Modifier.headingText()) },
                 navigationIcon = {
                     IconButton(onClick = { onGoBack() }) {
                         Icon(

@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.buttonRole
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -51,7 +52,8 @@ fun CampfireChip(
         modifier =
             modifier
                 .semantics { contentDescription = description }
-                .testTag(CAMPFIRE_CHIP_TAG),
+                .testTag(CAMPFIRE_CHIP_TAG)
+                .buttonRole(),
     ) {
         Row(
             modifier =

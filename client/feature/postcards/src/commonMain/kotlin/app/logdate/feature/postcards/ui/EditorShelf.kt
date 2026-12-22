@@ -2,7 +2,6 @@ package app.logdate.feature.postcards.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,14 +30,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.focusableWithRing
 import app.logdate.ui.motion.ContentSwap
 import coil3.compose.AsyncImage
 import logdate.client.feature.postcards.generated.resources.Res
 import logdate.client.feature.postcards.generated.resources.postcards_shelf_browse
+import logdate.client.feature.postcards.generated.resources.postcards_shelf_hide
+import logdate.client.feature.postcards.generated.resources.postcards_shelf_photo
 import logdate.client.feature.postcards.generated.resources.postcards_shelf_photos
 import logdate.client.feature.postcards.generated.resources.postcards_shelf_photos_empty
+import logdate.client.feature.postcards.generated.resources.postcards_shelf_show
 import logdate.client.feature.postcards.generated.resources.postcards_shelf_stickers
 import logdate.client.feature.postcards.generated.resources.postcards_shelf_stickers_empty
 import org.jetbrains.compose.resources.stringResource
@@ -61,6 +68,8 @@ internal fun EditorShelf(
 ) {
     var isCollapsed by remember { mutableStateOf(false) }
 
+    val toggleLabel = stringResource(if (isCollapsed) Res.string.postcards_shelf_show else Res.string.postcards_shelf_hide)
+
     Column(
         modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainer),
     ) {
@@ -69,10 +78,11 @@ internal fun EditorShelf(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .clickable { isCollapsed = !isCollapsed },
+                    .semantics { contentDescription = toggleLabel }
+                    .clickableButton { isCollapsed = !isCollapsed },
             contentAlignment = Alignment.Center,
         ) {
-            BottomSheetDefaults.DragHandle()
+            BottomSheetDefaults.DragHandle(Modifier.clearAndSetSemantics { })
         }
 
         Row(
@@ -133,17 +143,17 @@ private fun ShelfPhotoStrip(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(shownPhotos, key = { it.mediaUri }) { photo ->
+                itemsIndexed(shownPhotos, key = { _, photo -> photo.mediaUri }) { index, photo ->
                     AsyncImage(
                         model = photo.mediaUri,
-                        contentDescription = null,
+                        contentDescription = stringResource(Res.string.postcards_shelf_photo, index + 1, shownPhotos.size),
                         contentScale = ContentScale.Crop,
                         modifier =
                             Modifier
                                 .size(64.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .focusableWithRing()
-                                .clickable { onPhotoDrag(photo, 0f, 0f) },
+                                .clickableButton { onPhotoDrag(photo, 0f, 0f) },
                     )
                 }
             }
@@ -183,7 +193,7 @@ private fun StickerShelfStrip(
                                 .size(64.dp)
                                 .clip(RoundedCornerShape(8.dp))
                                 .focusableWithRing()
-                                .clickable { onStickerTap(sticker) },
+                                .clickableButton { onStickerTap(sticker) },
                     )
                 }
             }

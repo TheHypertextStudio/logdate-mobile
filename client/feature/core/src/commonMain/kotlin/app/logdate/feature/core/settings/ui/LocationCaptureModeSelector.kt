@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.logdate.client.location.settings.LocationCaptureMode
+import app.logdate.ui.common.headingText
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.location_capture_mode
@@ -37,7 +38,7 @@ internal fun CaptureModeSelector(
         Text(
             text = stringResource(Res.string.location_capture_mode),
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(vertical = Spacing.sm),
+            modifier = Modifier.headingText().padding(vertical = Spacing.sm),
         )
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             SegmentedButton(

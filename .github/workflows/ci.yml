@@ -360,6 +360,9 @@ jobs:
       - name: Check that no database query slows down as the journal grows
         run: python3 -B scripts/check_sqlite_queries.py
 
+      - name: Check that screen readers can explain every control
+        run: python3 -B scripts/check_accessibility_contract.py
+
       - name: Check hardcoded Compose literals
         run: ./scripts/check_hardcoded_compose_literals.sh
 

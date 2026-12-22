@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -204,7 +205,7 @@ private fun RemovePersonDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.person_remove_dialog_title, name)) },
+        title = { Text(stringResource(Res.string.person_remove_dialog_title, name), modifier = Modifier.headingText()) },
         text = { Text(stringResource(Res.string.person_remove_dialog_message, name)) },
         confirmButton = {
             Button(

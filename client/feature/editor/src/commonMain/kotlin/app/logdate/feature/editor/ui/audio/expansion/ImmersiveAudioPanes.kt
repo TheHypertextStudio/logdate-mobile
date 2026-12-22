@@ -20,7 +20,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import app.logdate.client.awareness.daylight.DaylightPeriod
 import app.logdate.client.awareness.daylight.stringRes
@@ -39,12 +39,15 @@ import app.logdate.ui.audio.model.AudioPalette
 import app.logdate.ui.audio.model.AudioSegment
 import app.logdate.ui.audio.waveform.BezierAudioWaveform
 import app.logdate.ui.common.formatting.clockTime
-import app.logdate.ui.common.rememberControlledSliderState
+import app.logdate.ui.common.headingText
 import app.logdate.ui.media.MediaDeviceSelector
+import app.logdate.ui.media.PlaybackSlider
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
+import app.logdate.ui.theme.readableInkOn
+import app.logdate.ui.theme.readableOn
 import app.logdate.util.formatDateLocalized
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -80,13 +83,14 @@ internal fun ImmersiveAudioContextPane(
         Text(
             text = stringResource(daylightPeriod.stringRes),
             style = MaterialTheme.typography.labelLarge,
-            color = onBackgroundColor.copy(alpha = 0.6f),
+            color = onBackgroundColor,
         )
 
         Text(
             text = formatDateTime(createdAt),
             style = MaterialTheme.typography.headlineSmall,
             color = onBackgroundColor,
+            modifier = Modifier.headingText(),
         )
 
         ContentSwap(
@@ -142,6 +146,8 @@ internal fun ImmersiveAudioControlsPane(
     onOutputDeviceSelected: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Some palettes have an accent almost as dark as their background.
+    val accentColor = Color(palette.accentColor).readableOn(Color(palette.immersiveBackground))
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.Center,
@@ -149,31 +155,33 @@ internal fun ImmersiveAudioControlsPane(
     ) {
         Presence(visible = controlsVisible, axis = PresenceAxis.None) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Slider(
-                    state = rememberControlledSliderState(progress),
-                    onValueChange = onSeek,
+                PlaybackSlider(
+                    progress = progress,
+                    durationMs = durationMs,
+                    onSeek = onSeek,
                     modifier = Modifier.fillMaxWidth(),
                     colors =
                         SliderDefaults.colors(
-                            thumbColor = Color(palette.accentColor),
+                            thumbColor = accentColor,
                             activeTrackColor = Color(palette.playedFillColor),
                             inactiveTrackColor = onBackgroundColor.copy(alpha = 0.2f),
                         ),
                 )
 
+                // The slider already says both times.
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
                         text = formatProgress(progress, durationMs),
                         style = MaterialTheme.typography.bodySmall,
-                        color = onBackgroundColor.copy(alpha = 0.7f),
+                        color = onBackgroundColor,
                     )
                     Text(
                         text = formatMediaDuration(durationMs, false),
                         style = MaterialTheme.typography.bodySmall,
-                        color = onBackgroundColor.copy(alpha = 0.7f),
+                        color = onBackgroundColor,
                     )
                 }
 
@@ -185,8 +193,8 @@ internal fun ImmersiveAudioControlsPane(
                 ) {
                     val skipButtonColors =
                         IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = Color(palette.accentColor).copy(alpha = 0.2f),
-                            contentColor = Color(palette.accentColor),
+                            containerColor = accentColor.copy(alpha = 0.2f),
+                            contentColor = accentColor,
                         )
 
                     FilledTonalIconButton(
@@ -210,8 +218,8 @@ internal fun ImmersiveAudioControlsPane(
                         iconSize = 48.dp,
                         colors =
                             IconButtonDefaults.filledIconButtonColors(
-                                containerColor = Color(palette.accentColor),
-                                contentColor = onBackgroundColor,
+                                containerColor = accentColor,
+                                contentColor = readableInkOn(accentColor),
                             ),
                     )
 

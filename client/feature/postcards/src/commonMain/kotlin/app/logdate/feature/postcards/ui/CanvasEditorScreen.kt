@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -73,7 +72,9 @@ import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.adaptive.FoldableTabletopLayout
 import app.logdate.ui.common.CursorType
 import app.logdate.ui.common.TooltipBox
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.cursorIcon
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -158,9 +159,14 @@ fun CanvasEditorScreen(
     ) { paddingValues ->
         val viewportState = rememberCanvasViewportState()
 
+        val elementActions = rememberElementActions(viewModel)
         val keyboardModifier =
             Modifier.onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                val arrangedElementId = state.selectedElementId.takeUnless { state.isTextEditorVisible }
+                if (arrangedElementId != null && elementActions.onKey(arrangedElementId, event.key)) {
+                    return@onPreviewKeyEvent true
+                }
                 val isModifier = event.isCtrlPressed || event.isMetaPressed
                 when {
                     isModifier && !event.isShiftPressed && event.key == Key.Z -> {
@@ -429,6 +435,7 @@ private fun CanvasArea(
                 selectedElementId = state.selectedElementId,
                 stickerUriMap = state.stickerUriMap,
                 viewportOffset = { viewportState.offset },
+                elementActions = rememberElementActions(viewModel),
                 onElementTap = { elementId ->
                     val element = state.document.elements.find { it.id == elementId }
                     if (element is CanvasElement.Text) {
@@ -610,7 +617,7 @@ private fun EditorTopBar(
                             } else {
                                 MaterialTheme.colorScheme.onSurface
                             },
-                        modifier = Modifier.clickable { isEditingTitle = true },
+                        modifier = Modifier.headingText().clickableButton { isEditingTitle = true },
                     )
                 }
             }

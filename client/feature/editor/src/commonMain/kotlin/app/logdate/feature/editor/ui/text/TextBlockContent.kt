@@ -1,7 +1,6 @@
 package app.logdate.feature.editor.ui.text
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.autoSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -28,7 +28,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -97,19 +100,17 @@ fun TextBlockContent(
     val colors = MaterialTheme.colorScheme
     val markdownTransformation = rememberInlineMarkdownVisualTransformation()
 
+    val currentOnFocused by rememberUpdatedState(onFocused)
+    val fieldName = stringResource(Res.string.whats_on_your_mind)
+
     // The container for the text field
     BoxWithConstraints(
         modifier =
             modifier
                 .then(if (isExpanded) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
-                .clickable(
-                    enabled = !readOnly,
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) {
-                    if (!isExpanded) {
-                        onFocused()
-                    }
+                // Pointer only: the field inside is the one control that screen readers and keyboards reach.
+                .pointerInput(readOnly, isExpanded) {
+                    if (!readOnly && !isExpanded) detectTapGestures { currentOnFocused() }
                 },
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -160,11 +161,14 @@ fun TextBlockContent(
             readOnly = readOnly,
             decorationBox = { innerTextField ->
                 Box(modifier = Modifier.padding(horizontal = Spacing.lg, vertical = verticalPadding)) {
+                    // Keeps the field's name once the placeholder is gone. It sits on a child because a
+                    // description on the field itself would be read in place of the written text.
+                    Box(Modifier.matchParentSize().semantics { if (fieldValue.text.isNotEmpty()) contentDescription = fieldName })
                     Presence(visible = fieldValue.text.isEmpty(), axis = PresenceAxis.None) {
                         Text(
-                            text = stringResource(Res.string.whats_on_your_mind),
+                            text = fieldName,
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                     }
                     innerTextField()

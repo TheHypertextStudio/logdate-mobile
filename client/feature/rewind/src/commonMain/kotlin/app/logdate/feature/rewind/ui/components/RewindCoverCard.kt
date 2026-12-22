@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
 import app.logdate.shared.model.ActivityType
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -128,7 +129,7 @@ private fun RewindCoverStory(
             Text(
                 text = rewind.label,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (rewind.rewindAvailable) onBackground else MaterialTheme.colorScheme.outline,
+                color = if (rewind.rewindAvailable) onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Presence(visible = !rewind.rewindAvailable, axis = PresenceAxis.Horizontal) {
                 Surface(
@@ -144,6 +145,7 @@ private fun RewindCoverStory(
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = if (rewind.rewindAvailable) FontWeight.Bold else FontWeight.Medium,
             color = onBackground,
+            modifier = Modifier.headingText(),
         )
 
         Presence(visible = rewind.rewindAvailable && hasMetadata(rewind)) {

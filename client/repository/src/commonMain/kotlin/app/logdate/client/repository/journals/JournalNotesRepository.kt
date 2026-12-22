@@ -408,6 +408,12 @@ sealed class JournalNote(
         val mediaRef: String,
         val caption: String = "",
         val presentation: PhotoPresentation = PhotoPresentation.EdgeToEdge,
+        /**
+         * What the photo shows, in the person's own words, for people who can't see it. It is read aloud
+         * and never drawn, unlike [caption]. Empty when nobody has written one.
+         */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val altText: String = "",
         override val syncVersion: Long = 0,
         override val location: NoteLocation? = null,
         override val timeZoneId: String? = null,
@@ -443,6 +449,12 @@ sealed class JournalNote(
         /** Framed or edge to edge, like a photo. Left out of the note's JSON while edge to edge. */
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val presentation: PhotoPresentation = PhotoPresentation.EdgeToEdge,
+        /**
+         * What the video shows, in the person's own words, for people who can't see it. It is read aloud
+         * and never drawn, unlike [caption]. Empty when nobody has written one.
+         */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val altText: String = "",
     ) : JournalNote(NoteType.VIDEO)
 
     @Serializable

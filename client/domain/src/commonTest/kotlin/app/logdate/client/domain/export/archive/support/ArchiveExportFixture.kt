@@ -78,6 +78,7 @@ open class ArchiveExportFixture {
             lastUpdated = instantOf("2026-09-18T03:30:05Z"),
             mediaRef = imageReference,
             caption = "Sunset",
+            altText = "Two people on a pier",
             presentation = PhotoPresentation.Framed,
         )
     val audioNote =

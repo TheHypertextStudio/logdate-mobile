@@ -5,7 +5,6 @@ package app.logdate.feature.editor.ui.handwriting
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,7 +44,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.paneTitle
@@ -70,6 +68,7 @@ import app.logdate.feature.editor.ui.editor.isEmptyCreationBlock
 import app.logdate.feature.editor.ui.layout.LocalEntryChromeHeight
 import app.logdate.ui.common.DropdownMenu
 import app.logdate.ui.common.IconTooltip
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.formatting.clockTime
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -218,7 +217,7 @@ private fun CameraPlaceLine(
         Row(
             Modifier
                 .clip(RoundedCornerShape(4.dp))
-                .clickable(enabled = enabled, role = Role.Button) { menuOpen = true }
+                .clickableButton(enabled) { menuOpen = true }
                 .testTag("entry_camera_place")
                 .semantics(mergeDescendants = true) { contentDescription = description },
             verticalAlignment = Alignment.CenterVertically,
@@ -234,7 +233,7 @@ private fun CameraPlaceLine(
             Text(
                 place.name,
                 style = MaterialTheme.typography.labelMedium,
-                color = if (place.saving) CameraHeaderMuted else CameraHeaderMuted.copy(alpha = 0.5f),
+                color = CameraHeaderMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

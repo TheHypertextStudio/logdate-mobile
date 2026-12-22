@@ -175,7 +175,7 @@ private fun SuggestionCard(
             Text(
                 text = pluralStringResource(Res.plurals.journal_suggestion_reason, suggestion.noteCount, suggestion.noteCount),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f),
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
             OutlinedButton(onClick = onAccept) {
                 Text(stringResource(Res.string.suggestion_create_journal))

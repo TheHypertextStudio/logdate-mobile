@@ -5,7 +5,6 @@ package app.logdate.feature.rewind.ui.components
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -48,7 +47,9 @@ import app.logdate.feature.rewind.ui.RewindOpenRequest
 import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
 import app.logdate.feature.rewind.ui.overview.RewindSceneMemory
 import app.logdate.feature.rewind.ui.rewindSceneBounds
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.formatting.LocalToday
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -132,7 +133,7 @@ internal fun RewindWeekScene(
                             color = scheme.onSurface,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.headingText().weight(1f),
                         )
                         RewindPlayButton(playLabel) { onOpenRewind(RewindOpenRequest(rewind.rewindId, rewind.period)) }
                     }
@@ -144,6 +145,7 @@ internal fun RewindWeekScene(
                             color = scheme.onSurface,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.headingText(),
                         )
                         RewindPlayButton(playLabel) { onOpenRewind(RewindOpenRequest(rewind.rewindId, rewind.period)) }
                     }
@@ -264,7 +266,7 @@ private fun RewindMemoryComposition(
                             clip = true
                         }.then(
                             if (front) {
-                                Modifier.clickable(
+                                Modifier.clickableButton(
                                     onClickLabel = playLabel,
                                 ) { onOpenRewind(RewindOpenRequest(rewind.rewindId, rewind.period)) }
                             } else {

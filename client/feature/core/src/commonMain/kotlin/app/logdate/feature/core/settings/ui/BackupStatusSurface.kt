@@ -36,6 +36,7 @@ import app.logdate.feature.core.sync.SyncProgressIndicator
 import app.logdate.feature.core.sync.messageResource
 import app.logdate.ui.common.MaterialCard
 import app.logdate.ui.common.formatting.clockTime
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -175,7 +176,7 @@ internal fun BackupStatusItem(
                     }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
-                    Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.headingText())
                     Presence(value = cloudArchiveStatus.lastCompletedAt) { lastSavedAt ->
                         Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
                             val lastSaved = Instant.fromEpochMilliseconds(lastSavedAt)

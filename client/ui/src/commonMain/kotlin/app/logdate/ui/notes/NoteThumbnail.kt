@@ -33,6 +33,7 @@ import app.logdate.ui.audio.formatAudioDuration
 import app.logdate.ui.audio.rememberWaveform
 import app.logdate.ui.common.parseMarkdownDocument
 import app.logdate.ui.handwriting.HandwritingPreview
+import app.logdate.ui.media.spokenMediaWords
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -66,14 +67,21 @@ private fun JournalNote.readableWords(): String? =
         is JournalNote.Handwriting -> null
     }?.trim()?.takeIf(String::isNotEmpty)
 
+private fun JournalNote.altText(): String =
+    when (this) {
+        is JournalNote.Image -> altText
+        is JournalNote.Video -> altText
+        else -> ""
+    }
+
 private fun String.asPlainText(): String = if (isBlank()) "" else parseMarkdownDocument(this).plainText
 
 private val WHITESPACE_RUN = Regex("\\s+")
 
-/** The words a photo or video note's media is described by for accessibility. */
+/** The words a photo or video note's media is described by for accessibility: what it shows, then its caption. */
 @Composable
 fun JournalNote.mediaDescription(): String =
-    remember(this) { noteWords() }
+    remember(this) { spokenMediaWords(altText(), noteWords().orEmpty()).ifEmpty { null } }
         ?: stringResource(if (this is JournalNote.Video) Res.string.note_block_video else Res.string.note_block_photo)
 
 /**

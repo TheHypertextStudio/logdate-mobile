@@ -359,7 +359,7 @@ internal class SyncDownloader(
                 "getContentChanges",
             ).map {
                 ChangesPage(
-                    it.changes,
+                    it.changes.map { note -> if (note.uid in it.withoutDescription) keepDescription(note) else note },
                     it.deletions,
                     it.lastSyncTimestamp,
                     it.hasMore,
@@ -368,6 +368,24 @@ internal class SyncDownloader(
                     it.unreadableVersions,
                 )
             }
+
+    /** A record from before descriptions existed must not erase the one written on this device. */
+    private suspend fun keepDescription(note: JournalNote): JournalNote =
+        when (note) {
+            is JournalNote.Image -> {
+                val local = journalNotesRepository.getNoteById(note.uid) as? JournalNote.Image
+                note.copy(altText = local?.altText.orEmpty())
+            }
+
+            is JournalNote.Video -> {
+                val local = journalNotesRepository.getNoteById(note.uid) as? JournalNote.Video
+                note.copy(altText = local?.altText.orEmpty())
+            }
+
+            else -> {
+                note
+            }
+        }
 
     private suspend fun hydrateNote(
         accessToken: String,

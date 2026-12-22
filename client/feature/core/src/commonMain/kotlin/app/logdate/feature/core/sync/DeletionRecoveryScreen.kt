@@ -43,6 +43,7 @@ import app.logdate.feature.journals.ui.detail.VideoNoteViewerContent
 import app.logdate.shared.model.textContent
 import app.logdate.ui.audio.LocalAudioPlaybackState
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.handwriting.HandwritingPreview
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -169,7 +170,7 @@ fun DeletionRecoveryContent(
                 )
             }
         }
-        if (loading) item { LoadingIndicator() }
+        if (loading) item { LoadingIndicator(Modifier.loadingDescription()) }
         if (error) {
             item {
                 Column(modifier = Modifier.padding(horizontal = Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -243,7 +244,14 @@ fun DeletionRecoveryContent(
 
                             is app.logdate.shared.model.SerializableImageBlock -> {
                                 block.uri?.let {
-                                    JournalNote.Image(block.id, block.timestamp, block.timestamp, it, block.caption)
+                                    JournalNote.Image(
+                                        block.id,
+                                        block.timestamp,
+                                        block.timestamp,
+                                        it,
+                                        block.caption,
+                                        altText = block.altText,
+                                    )
                                 }
                             }
 
@@ -260,7 +268,14 @@ fun DeletionRecoveryContent(
 
                             is app.logdate.shared.model.SerializableVideoBlock -> {
                                 block.uri?.let {
-                                    JournalNote.Video(block.id, block.timestamp, block.timestamp, it, block.caption)
+                                    JournalNote.Video(
+                                        block.id,
+                                        block.timestamp,
+                                        block.timestamp,
+                                        it,
+                                        block.caption,
+                                        altText = block.altText,
+                                    )
                                 }
                             }
 

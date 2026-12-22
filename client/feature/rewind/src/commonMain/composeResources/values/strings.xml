@@ -242,4 +242,5 @@
         <item quantity="one">%1$d voice memo</item>
         <item quantity="other">%1$d voice memos</item>
     </plurals>
+    <string name="rewind_zoom_value">%1$d%%</string>
 </resources>

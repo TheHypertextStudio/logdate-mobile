@@ -5,6 +5,7 @@ import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.wear.capture.Feeling
 import app.logdate.wear.capture.FeelingSaver
+import app.logdate.wear.capture.TimeToAct
 import app.logdate.wear.sync.WearNoteRemovalNotifier
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
@@ -36,6 +37,7 @@ data class AfterSaveWindow(
  * lasts, [undo] removes the note, deletes its audio once no note refers to it, and tells the phone,
  * which may already have the note. A window opened with feelings offers them for
  * [FEELINGS_WINDOW_MS], and [chooseFeeling] saves the one chosen as a check-in through [feelingSaver].
+ * [timeToAct] makes both windows longer for someone who needs more time.
  *
  * A saved note's audio is named by a `logdate-media://` reference, which [mediaFiles] turns back into
  * the file to delete. Without it the reference is used as a file path, as it was before references
@@ -48,6 +50,7 @@ class AfterSaveController(
     private val deleteFile: (String) -> Unit = { path -> File(path).delete() },
     private val mediaFiles: MediaFileResolver? = null,
     private val feelingSaver: FeelingSaver = FeelingSaver.None,
+    private val timeToAct: TimeToAct = TimeToAct.Usual,
 ) {
     private val mutableWindow = MutableStateFlow<AfterSaveWindow?>(null)
     private var closeJob: Job? = null
@@ -64,13 +67,13 @@ class AfterSaveController(
         mutableWindow.value = AfterSaveWindow(noteId, feelingsOffered = offerFeelings)
         closeJob =
             scope.launch {
-                delay(UNDO_WINDOW_MS)
+                delay(timeToAct.forOffer(UNDO_WINDOW_MS))
                 mutableWindow.value = null
             }
         if (!offerFeelings) return
         feelingsJob =
             scope.launch {
-                delay(FEELINGS_WINDOW_MS)
+                delay(timeToAct.forOffer(FEELINGS_WINDOW_MS))
                 mutableWindow.update { window -> window?.copy(feelingsOffered = false) }
             }
     }

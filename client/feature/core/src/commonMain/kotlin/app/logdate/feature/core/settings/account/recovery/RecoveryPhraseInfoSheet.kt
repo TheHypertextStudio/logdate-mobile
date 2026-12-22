@@ -35,12 +35,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.platform.PlatformSheet
@@ -87,7 +86,7 @@ internal fun RecoveryPhraseInfoSheet(onDismiss: () -> Unit) {
                     stringResource(Res.string.recovery_phrase_help_title),
                     style = MaterialTheme.typography.headlineSmall.copy(textDirection = TextDirection.Content),
                     textAlign = textAlignment,
-                    modifier = Modifier.weight(1f).semantics { heading() },
+                    modifier = Modifier.weight(1f).headingText(),
                 )
                 IconButton(onClick = ::dismiss, enabled = !closing) {
                     Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.recovery_phrase_close_help))

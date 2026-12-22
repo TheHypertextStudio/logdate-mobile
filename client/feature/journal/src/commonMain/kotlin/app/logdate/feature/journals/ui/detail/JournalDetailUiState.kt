@@ -75,6 +75,8 @@ sealed interface EntryDisplayData {
         override val timestamp: Instant,
         val mediaRef: String,
         val caption: String,
+        /** What the picture shows, for people who can't see it. Read aloud, never drawn. */
+        val altText: String = "",
         val presentation: PhotoPresentation = PhotoPresentation.EdgeToEdge,
         override val otherJournals: List<JournalReference> = emptyList(),
         override val capturedOnWatch: Boolean = false,
@@ -86,6 +88,8 @@ sealed interface EntryDisplayData {
         override val timestamp: Instant,
         val mediaRef: String,
         val caption: String,
+        /** What the picture shows, for people who can't see it. Read aloud, never drawn. */
+        val altText: String = "",
         val presentation: PhotoPresentation = PhotoPresentation.EdgeToEdge,
         override val otherJournals: List<JournalReference> = emptyList(),
         override val capturedOnWatch: Boolean = false,

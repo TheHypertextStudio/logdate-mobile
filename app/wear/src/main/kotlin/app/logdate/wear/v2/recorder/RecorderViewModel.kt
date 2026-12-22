@@ -8,6 +8,7 @@ import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.ui.platform.LogDateHaptics
 import app.logdate.wear.capture.Feeling
 import app.logdate.wear.capture.FeelingSaver
+import app.logdate.wear.capture.TimeToAct
 import app.logdate.wear.recording.AfterSaveController
 import app.logdate.wear.recording.AudioMomentSaver
 import app.logdate.wear.recording.AudioSaveResult
@@ -77,6 +78,7 @@ class RecorderViewModel(
     continuity: WatchRecordingContinuity? = null,
     private val moodAfterRecording: suspend () -> Boolean = { true },
     private val fileExists: (String) -> Boolean = { path -> File(path).exists() },
+    private val timeToAct: TimeToAct = TimeToAct.Usual,
 ) : ViewModel(),
     RecordGestureListener,
     RecorderActions {
@@ -97,6 +99,7 @@ class RecorderViewModel(
             deleteFile = deleteFile,
             mediaFiles = mediaFiles,
             feelingSaver = feelingSaver,
+            timeToAct = timeToAct,
         )
     private val mutableState =
         MutableStateFlow<RecorderState>(
@@ -369,7 +372,7 @@ class RecorderViewModel(
         discardConfirmJob?.cancel()
         discardConfirmJob =
             viewModelScope.launch {
-                delay(DISCARD_CONFIRM_MS)
+                delay(timeToAct.forOffer(DISCARD_CONFIRM_MS))
                 updateLive { current -> current.copy(confirmingDiscard = false) }
             }
     }

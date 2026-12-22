@@ -3,7 +3,6 @@
 package app.logdate.feature.timeline.ui.details
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -27,8 +26,11 @@ import app.logdate.ui.common.ContextMenuArea
 import app.logdate.ui.common.ContextMenuItem
 import app.logdate.ui.common.EditorWindows
 import app.logdate.ui.common.LocalEditorWindows
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.formatting.dateAndClockTime
+import app.logdate.ui.common.headingText
 import app.logdate.ui.common.noteDragSource
+import app.logdate.ui.media.mediaDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -46,7 +48,6 @@ import app.logdate.ui.timeline.JournalBadgeRow
 import app.logdate.ui.timeline.NoteUiState
 import app.logdate.ui.timeline.TextNoteUiState
 import app.logdate.ui.timeline.VideoNoteUiState
-import app.logdate.util.toReadableDateShort
 import logdate.client.feature.timeline.generated.resources.*
 import logdate.client.feature.timeline.generated.resources.Res
 import org.jetbrains.compose.resources.stringResource
@@ -63,13 +64,13 @@ internal fun NotesListSection(
         modifier = modifier.padding(horizontal = Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        Text(stringResource(Res.string.notes), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(Res.string.notes), style = MaterialTheme.typography.titleSmall, modifier = Modifier.headingText())
         val windows = LocalEditorWindows.current
         val openInNewWindow = stringResource(Res.string.open_in_new_window)
         notes.forEach { note ->
             ContextMenuArea(items = noteContextMenuItems(note.noteId, windows, openInNewWindow)) {
                 Column(
-                    modifier = Modifier.clickable { onNoteClick(note.noteId) },
+                    modifier = Modifier.clickableButton { onNoteClick(note.noteId) },
                 ) {
                     ContentSwap(targetState = note, contentKey = { it::class }, label = "DayNote") { shown ->
                         when (shown) {
@@ -170,9 +171,7 @@ private fun ImageNoteSnippet(uiState: ImageNoteUiState) {
                 mediaRef = uiState.uri,
                 kind = NoteMediaKind.Photo,
                 maxHeight = TimelineMediaMaxHeight,
-                contentDescription =
-                    uiState.caption.takeIf { framed && it.isNotBlank() }
-                        ?: stringResource(Res.string.cd_photo_from_date, uiState.timestamp.toReadableDateShort()),
+                contentDescription = mediaDescription(isVideo = false, altText = uiState.altText, capturedAt = uiState.timestamp),
                 contentScale = if (framed) ContentScale.Fit else ContentScale.Crop,
             )
         }
@@ -199,7 +198,7 @@ private fun VideoNoteSnippet(uiState: VideoNoteUiState) {
                 mediaRef = uiState.thumbnailUri ?: uiState.uri,
                 kind = NoteMediaKind.Video,
                 maxHeight = TimelineMediaMaxHeight,
-                contentDescription = stringResource(Res.string.video_recording),
+                contentDescription = mediaDescription(isVideo = true, altText = uiState.altText, capturedAt = uiState.timestamp),
                 initialRatio = AspectRatios.WIDESCREEN,
             )
         }

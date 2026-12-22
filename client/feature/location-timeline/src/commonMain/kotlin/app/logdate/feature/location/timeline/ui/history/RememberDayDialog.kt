@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import app.logdate.client.text.UiText
 import app.logdate.client.text.asString
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import logdate.client.feature.location.timeline.generated.resources.Res
 import logdate.client.feature.location.timeline.generated.resources.history_app_permission_settings
@@ -36,7 +37,7 @@ internal fun RememberDayDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.history_remember_day_title)) },
+        title = { Text(stringResource(Res.string.history_remember_day_title), modifier = Modifier.headingText()) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(UiText.Joined(listOfNotNull(access.disclosure, access.message), "\n\n").asString())

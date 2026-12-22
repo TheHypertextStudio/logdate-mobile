@@ -116,9 +116,9 @@ private fun LinkedNoteCard(
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             NoteThumbnail(note, shape = RoundedCornerShape(Spacing.sm))
+            val date = note.creationTimestamp.dateAndClockTime()
+            val headline = note.headline()
             Column(modifier = Modifier.weight(1f)) {
-                val date = note.creationTimestamp.dateAndClockTime()
-                val headline = note.headline()
                 Text(
                     text = headline ?: date,
                     style = MaterialTheme.typography.bodyMedium,
@@ -133,7 +133,11 @@ private fun LinkedNoteCard(
                 }
             }
             IconButton(onClick = onUnlink) {
-                Icon(painter = PlatformIcons.close(), contentDescription = stringResource(Res.string.cd_event_linked_note_detach))
+                // Several memories can be attached, so each button says which one it detaches.
+                Icon(
+                    painter = PlatformIcons.close(),
+                    contentDescription = stringResource(Res.string.cd_event_linked_note_detach, headline ?: date),
+                )
             }
         }
     }

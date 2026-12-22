@@ -5,7 +5,6 @@ package app.logdate.feature.editor.ui.image
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +37,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.logdate.client.media.MediaObject
 import app.logdate.feature.editor.ui.media.ManagedMediaSelectionState
+import app.logdate.ui.common.clickableButton
+import app.logdate.ui.common.headingText
+import app.logdate.ui.media.mediaDescription
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.PlatformIcons
@@ -416,6 +418,7 @@ private fun ImagePickerHeader(
                 text = stringResource(Res.string.recent_photos),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.headingText(),
             )
 
             Text(
@@ -447,6 +450,7 @@ private fun RecentImageTile(
     previewImagePainter: Painter?,
     modifier: Modifier = Modifier,
 ) {
+    val description = mediaDescription(isVideo = false, capturedAt = image.timestamp)
     Box(
         modifier =
             modifier
@@ -454,7 +458,7 @@ private fun RecentImageTile(
                 .aspectRatio(1f)
                 .clip(RoundedCornerShape(18.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .clickable(
+                .clickableButton(
                     enabled = enabled,
                     onClick = onClick,
                 ),
@@ -464,14 +468,14 @@ private fun RecentImageTile(
         if (previewImagePainter != null) {
             Image(
                 painter = previewImagePainter,
-                contentDescription = image.name,
+                contentDescription = description,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
         } else {
             AsyncImage(
                 model = image.uri,
-                contentDescription = image.name,
+                contentDescription = description,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )

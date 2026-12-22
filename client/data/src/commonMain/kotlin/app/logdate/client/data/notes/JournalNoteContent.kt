@@ -43,7 +43,11 @@ internal fun JournalNote.hasSamePersistedContent(other: JournalNote): Boolean {
         }
 
         is JournalNote.Image -> {
-            other is JournalNote.Image && mediaRef == other.mediaRef && caption == other.caption && presentation == other.presentation
+            other is JournalNote.Image &&
+                mediaRef == other.mediaRef &&
+                caption == other.caption &&
+                altText == other.altText &&
+                presentation == other.presentation
         }
 
         is JournalNote.Audio -> {
@@ -58,6 +62,7 @@ internal fun JournalNote.hasSamePersistedContent(other: JournalNote): Boolean {
             other is JournalNote.Video &&
                 mediaRef == other.mediaRef &&
                 caption == other.caption &&
+                altText == other.altText &&
                 presentation == other.presentation &&
                 sameKnownDuration(durationMs, other.durationMs)
         }

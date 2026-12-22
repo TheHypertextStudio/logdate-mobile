@@ -13,7 +13,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -65,7 +64,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -75,6 +73,8 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.zIndex
 import app.logdate.shared.model.CloudObjectType
 import app.logdate.ui.common.MaterialCard
+import app.logdate.ui.common.headingText
+import app.logdate.ui.common.touchShortcut
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -185,7 +185,7 @@ fun StorageUsageCard(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                Text(text = title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.headingText())
                 Presence(value = status) { shownStatus ->
                     Text(text = shownStatus, style = MaterialTheme.typography.bodyMedium, color = ink.copy(alpha = QUIET_INK))
                 }
@@ -387,7 +387,7 @@ private fun KindShapes(
                             rotationZ = lean
                         }.clip(marks[index].shape)
                         .background(tone)
-                        .clickable { onSelect(index) }
+                        .touchShortcut(key = onSelect) { onSelect(index) }
                         .testTag(storageShapeTag(index)),
             ) {
                 Icon(

@@ -146,7 +146,6 @@
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
     </plurals>
-    <string name="journal_detail_loading">Loading...</string>
     <string name="journal_detail_show_oldest_first">Show oldest first</string>
     <string name="journal_detail_show_newest_first">Show newest first</string>
     <string name="journal_also_in">Also in</string>
@@ -164,7 +163,7 @@
     <string name="content_picker_search_hint">Search content</string>
     <string name="content_picker_empty">No content available to add.</string>
     <string name="content_picker_no_matches">No matching content.</string>
-    <string name="content_picker_item_description">%1$s: %2$s. %3$s</string>
+    <string name="content_picker_item_description">%1$s: %2$s</string>
     <string name="content_picker_selected">Selected</string>
     <string name="content_picker_not_selected">Not selected</string>
     <string name="content_picker_kind_writing">Writing</string>
