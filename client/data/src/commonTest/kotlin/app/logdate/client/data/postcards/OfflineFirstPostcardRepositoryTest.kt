@@ -54,6 +54,20 @@ class OfflineFirstPostcardRepositoryTest {
         }
 
     @Test
+    fun `delete removes only that postcard`() =
+        runTest {
+            val repository = OfflineFirstPostcardRepository(FakePostcardDao())
+            val kept = postcard(title = "Lisbon")
+            val removed = postcard(title = "Porto")
+            repository.createPostcard(kept)
+            repository.createPostcard(removed)
+
+            repository.deletePostcard(removed.id)
+
+            assertEquals(listOf(kept), repository.observeAllPostcards().first())
+        }
+
+    @Test
     fun `missing postcard reads as null`() =
         runTest {
             val repository = OfflineFirstPostcardRepository(FakePostcardDao())

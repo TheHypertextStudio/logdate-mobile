@@ -1,16 +1,15 @@
 package app.logdate.feature.postcards
 
 import androidx.compose.ui.input.key.Key
-import app.logdate.feature.postcards.fakes.FakeIndexedMediaRepository
+import app.logdate.feature.postcards.fakes.FakeCanvasMemories
 import app.logdate.feature.postcards.fakes.FakePostcardRepository
 import app.logdate.feature.postcards.fakes.FakeStickerRepository
+import app.logdate.feature.postcards.memories.MemoryPhoto
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.ui.CanvasEditorViewModel
-import app.logdate.feature.postcards.ui.CanvasElementActions
 import app.logdate.feature.postcards.ui.ELEMENT_MOVE_STEP
 import app.logdate.feature.postcards.ui.ELEMENT_SCALE_STEP
 import app.logdate.feature.postcards.ui.PostcardEditorTarget
-import app.logdate.feature.postcards.ui.ShelfPhoto
 import app.logdate.feature.postcards.ui.onKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -94,12 +93,11 @@ class CanvasEditorGestureUndoTest {
             advanceUntilIdle()
             val elementId = viewModel.placePhoto()
             val placed = viewModel.state.value.document
-            val actions =
-                CanvasElementActions(
-                    onBegin = viewModel::beginGesture,
-                    onMove = viewModel::moveElement,
-                    onTransform = viewModel::transformElement,
-                )
+            val placedX =
+                placed.elements
+                    .single()
+                    .transform.x
+            val actions = viewModel.elementActions
 
             assertTrue(actions.onKey(elementId, Key.DirectionRight))
             assertTrue(actions.onKey(elementId, Key.Plus))
@@ -109,7 +107,7 @@ class CanvasEditorGestureUndoTest {
                 viewModel.state.value.document.elements
                     .single()
                     .transform
-            assertEquals(40f + ELEMENT_MOVE_STEP, arranged.x)
+            assertEquals(placedX + ELEMENT_MOVE_STEP, arranged.x)
             assertEquals(ELEMENT_SCALE_STEP, arranged.scaleX)
 
             viewModel.undo()
@@ -124,14 +122,14 @@ class CanvasEditorGestureUndoTest {
             target = PostcardEditorTarget(),
             postcardRepository = FakePostcardRepository(),
             stickerRepository = FakeStickerRepository(),
-            indexedMediaRepository = FakeIndexedMediaRepository(),
+            memories = FakeCanvasMemories(),
         )
 
     private fun CanvasEditorViewModel.placePhoto(): Uuid {
-        addPhotoElement(
-            ShelfPhoto(mediaUri = "logdate-media://library/objects/photo.jpg", momentRef = Uuid.random()),
-            x = 40f,
-            y = 60f,
+        addPhoto(
+            MemoryPhoto(mediaUri = "logdate-media://library/objects/photo.jpg", momentRef = Uuid.random(), aspectRatio = 1f),
+            centerX = 40f,
+            centerY = 60f,
         )
         return state.value.document.elements
             .filterIsInstance<CanvasElement.Photo>()

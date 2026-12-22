@@ -1,8 +1,8 @@
 package app.logdate.feature.postcards.ui
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -10,9 +10,9 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import app.logdate.feature.postcards.model.CanvasElement
+import app.logdate.ui.media.mediaDescription
 import logdate.client.feature.postcards.generated.resources.Res
 import logdate.client.feature.postcards.generated.resources.postcards_element_drawing
-import logdate.client.feature.postcards.generated.resources.postcards_element_photo
 import logdate.client.feature.postcards.generated.resources.postcards_move_down
 import logdate.client.feature.postcards.generated.resources.postcards_move_left
 import logdate.client.feature.postcards.generated.resources.postcards_move_right
@@ -43,6 +43,20 @@ class CanvasElementActions(
     private val onMove: (elementId: Uuid, dx: Float, dy: Float) -> Unit,
     private val onTransform: (elementId: Uuid, scaleDelta: Float, rotationDelta: Float) -> Unit,
 ) {
+    /** Starts one undoable change that [dragMove] and [dragTransform] then make a little at a time. */
+    fun begin() = onBegin()
+
+    fun dragMove(
+        elementId: Uuid,
+        by: Offset,
+    ) = onMove(elementId, by.x, by.y)
+
+    fun dragTransform(
+        elementId: Uuid,
+        scale: Float,
+        rotation: Float,
+    ) = onTransform(elementId, scale, rotation)
+
     fun move(
         elementId: Uuid,
         dx: Float,
@@ -79,16 +93,6 @@ internal fun CanvasElementActions.onKey(
     return true
 }
 
-@Composable
-internal fun rememberElementActions(viewModel: CanvasEditorViewModel): CanvasElementActions =
-    remember(viewModel) {
-        CanvasElementActions(
-            onBegin = viewModel::beginGesture,
-            onMove = viewModel::moveElement,
-            onTransform = viewModel::transformElement,
-        )
-    }
-
 /**
  * Names [element] for screen readers and offers its arranging steps as accessibility actions.
  */
@@ -98,18 +102,17 @@ internal fun Modifier.canvasElementSemantics(
     isSelected: Boolean,
     actions: CanvasElementActions?,
 ): Modifier {
-    // A text element is already read by its own words.
     val name =
         when (element) {
-            is CanvasElement.Photo -> stringResource(Res.string.postcards_element_photo)
-            is CanvasElement.Text -> null
+            is CanvasElement.Photo -> mediaDescription(isVideo = false, element.altText, element.caption, element.takenAt)
+            is CanvasElement.Text -> element.content
             is CanvasElement.Ink -> stringResource(Res.string.postcards_element_drawing)
             is CanvasElement.Shape -> stringResource(Res.string.postcards_tool_shape)
             is CanvasElement.Sticker -> stringResource(Res.string.postcards_tool_sticker)
         }
     val steps = actions?.steps(element.id).orEmpty()
     return semantics {
-        name?.let { contentDescription = it }
+        contentDescription = name
         if (actions != null) {
             selected = isSelected
             customActions = steps

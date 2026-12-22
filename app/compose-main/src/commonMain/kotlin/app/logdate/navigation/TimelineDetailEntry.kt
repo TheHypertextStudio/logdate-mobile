@@ -10,9 +10,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import app.logdate.feature.core.main.TimelineDayViewModel
+import app.logdate.feature.postcards.ui.DayCanvases
 import app.logdate.ui.common.transitions.TransitionKeys
 import app.logdate.ui.common.transitions.openedPageBounds
 import app.logdate.ui.navigation.RouteContent
+import app.logdate.ui.timeline.ImageNoteUiState
 import kotlinx.datetime.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -30,6 +32,8 @@ internal fun TimelineDetailEntry(
     onOpenLocations: (() -> Unit)?,
     onOpenEvent: (eventId: String) -> Unit,
     onOpenNote: (Uuid) -> Unit,
+    /** Opens carousels and makes new ones, or null while they are turned off. */
+    canvases: CanvasNavigation? = null,
 ) {
     val viewModel: TimelineDayViewModel =
         koinViewModel(key = "timeline-day-$date", parameters = { parametersOf(date) })
@@ -56,6 +60,11 @@ internal fun TimelineDetailEntry(
                     onAttachNoteToEvent = viewModel::attachNoteToEvent,
                     onOpenLocations = onOpenLocations,
                     onNoteClick = onOpenNote,
+                    onMakeCarousel =
+                        canvases
+                            ?.takeIf { selected.notes.any { note -> note is ImageNoteUiState } }
+                            ?.let { { it.makeFromDay(date) } },
+                    madeFromDay = canvases?.let { { DayCanvases(day = date, onOpen = it.open) } },
                 )
             }
         }

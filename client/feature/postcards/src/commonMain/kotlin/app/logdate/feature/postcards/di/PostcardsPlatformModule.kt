@@ -3,7 +3,6 @@ package app.logdate.feature.postcards.di
 import org.koin.core.module.Module
 
 /**
- * Platform-specific Koin module providing [ExportEngine] and other
- * platform-dependent postcards dependencies.
+ * Where finished images are kept and how picture shapes are read, which differ by platform.
  */
 expect val postcardsPlatformModule: Module

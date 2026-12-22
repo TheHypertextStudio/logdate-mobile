@@ -1,10 +1,17 @@
 package app.logdate.feature.postcards.di
 
+import app.logdate.feature.postcards.memories.CanvasMemories
+import app.logdate.feature.postcards.memories.FinishedCanvases
+import app.logdate.feature.postcards.memories.RepositoryCanvasMemories
 import app.logdate.feature.postcards.ui.CanvasEditorViewModel
-import app.logdate.feature.postcards.ui.ExportViewModel
+import app.logdate.feature.postcards.ui.CanvasExporter
+import app.logdate.feature.postcards.ui.CanvasShareViewModel
+import app.logdate.feature.postcards.ui.DayCanvasesViewModel
+import app.logdate.feature.postcards.ui.PostcardEditorTarget
 import app.logdate.feature.postcards.ui.PostcardViewerViewModel
 import app.logdate.feature.postcards.ui.PostcardsCollectionViewModel
-import app.logdate.feature.postcards.ui.PostcardEditorTarget
+import app.logdate.feature.postcards.ui.YearCarouselViewModel
+import kotlinx.datetime.LocalDate
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
@@ -25,9 +32,14 @@ val postcardsFeatureModule =
                 target = target,
                 postcardRepository = get(),
                 stickerRepository = get(),
-                indexedMediaRepository = get(),
+                memories = get(),
             )
         }
+        viewModel { (day: LocalDate) -> DayCanvasesViewModel(day = day, finished = get(), stickers = get()) }
+        viewModel { (year: Int) -> YearCarouselViewModel(year = year, finished = get(), stickers = get(), memories = get()) }
         viewModelOf(::PostcardsCollectionViewModel)
-        viewModelOf(::ExportViewModel)
+        viewModelOf(::CanvasShareViewModel)
+        factory { CanvasExporter(get()) }
+        factory { FinishedCanvases(get()) }
+        factory<CanvasMemories> { RepositoryCanvasMemories(notes = get(), transcriptions = get(), media = get(), shapes = get()) }
     }

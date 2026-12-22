@@ -116,6 +116,7 @@ fun RewindScreenContent(
     onRefreshCurrentWeek: (() -> Unit)? = null,
     firstDayOfWeek: DayOfWeek = getLocaleFirstDayOfWeek(),
     onCreateMemory: (() -> Unit)? = null,
+    aboveWeeks: (@Composable () -> Unit)? = null,
 ) {
     // Combine current and past rewinds into a single list, always showing at least current week placeholder
     val generationFailedMessage = stringResource(Res.string.rewind_generation_failed)
@@ -253,6 +254,7 @@ fun RewindScreenContent(
                 onRefreshCurrentWeek,
                 focusedRewindId = focusedWeek?.rewindId,
             )
+            aboveWeeks?.invoke()
             RewindCardScrollPane(
                 rewinds = uniqueRewindPreviews(rewindItems).sortedByDescending { it.start },
                 initialRewindId = rewindItems.firstOrNull()?.rewindId,

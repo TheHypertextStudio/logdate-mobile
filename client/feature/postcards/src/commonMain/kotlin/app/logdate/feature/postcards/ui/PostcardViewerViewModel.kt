@@ -6,13 +6,17 @@ import app.logdate.client.repository.postcards.Postcard
 import app.logdate.client.repository.postcards.PostcardRepository
 import app.logdate.client.repository.stickers.Sticker
 import app.logdate.client.repository.stickers.StickerRepository
+import app.logdate.feature.postcards.memories.readDocument
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.PostcardDocument
-import io.github.aakira.napier.Napier
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.runningReduce
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlin.uuid.Uuid
 
 /**
@@ -26,9 +30,8 @@ sealed interface PostcardViewerUiState {
         val stickerUriMap: Map<Uuid, String> = emptyMap(),
     ) : PostcardViewerUiState
 
-    data class Error(
-        val message: String,
-    ) : PostcardViewerUiState
+    /** It no longer exists, or this version can't read it. */
+    data object Unavailable : PostcardViewerUiState
 }
 
 /**
@@ -39,7 +42,7 @@ sealed interface PostcardViewerUiState {
  */
 class PostcardViewerViewModel(
     private val postcardId: Uuid,
-    postcardRepository: PostcardRepository,
+    private val postcardRepository: PostcardRepository,
     stickerRepository: StickerRepository,
 ) : ViewModel() {
     val uiState: StateFlow<PostcardViewerUiState> =
@@ -47,24 +50,37 @@ class PostcardViewerViewModel(
             postcardRepository.observePostcard(postcardId),
             stickerRepository.observeAllStickers(),
         ) { postcard, stickers -> viewerState(postcard, stickers) }
-            .stateIn(
+            .runningReduce { shown, next ->
+                if (next is PostcardViewerUiState.Unavailable &&
+                    shown is PostcardViewerUiState.Loaded
+                ) {
+                    shown
+                } else {
+                    next
+                }
+            }.stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000),
                 initialValue = PostcardViewerUiState.Loading,
             )
 
+    private val _isDeleted = MutableStateFlow(false)
+
+    /** Turns true once the Postcard is gone and the screen can close. The canvas stays in [uiState] until then. */
+    val isDeleted: StateFlow<Boolean> = _isDeleted.asStateFlow()
+
+    fun delete() {
+        viewModelScope.launch {
+            postcardRepository.deletePostcard(postcardId)
+            _isDeleted.value = true
+        }
+    }
+
     private fun viewerState(
         postcard: Postcard?,
         stickers: List<Sticker>,
     ): PostcardViewerUiState {
-        if (postcard == null) return PostcardViewerUiState.Error("Postcard not found")
-        val document =
-            try {
-                PostcardDocument.json.decodeFromString(PostcardDocument.serializer(), postcard.documentJson)
-            } catch (e: Exception) {
-                Napier.e("Failed to parse Postcard $postcardId", e)
-                return PostcardViewerUiState.Error("Failed to parse Postcard: ${e.message}")
-            }
+        val document = postcard?.readDocument() ?: return PostcardViewerUiState.Unavailable
         val stickerRefs =
             document.elements
                 .filterIsInstance<CanvasElement.Sticker>()

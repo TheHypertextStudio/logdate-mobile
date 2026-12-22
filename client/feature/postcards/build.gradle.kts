@@ -20,6 +20,7 @@ kotlin {
             implementation(projects.client.domain)
             implementation(projects.client.repository)
             implementation(projects.client.media)
+            implementation(projects.client.sharing)
             implementation(projects.client.util)
             // Compose
             implementation(libs.nav3.runtime)
@@ -33,11 +34,13 @@ kotlin {
             // External
             implementation(libs.coil.compose)
         }
+        getByName("desktopTest").dependencies {
+            implementation(libs.compose.ui.test)
+            implementation(libs.compose.desktop)
+        }
         androidMain.dependencies {
             implementation(libs.compose.ui.tooling.preview)
             implementation(libs.koin.android)
-            implementation(libs.androidx.exifinterface)
-            implementation("androidx.print:print:1.0.0")
         }
     }
 }

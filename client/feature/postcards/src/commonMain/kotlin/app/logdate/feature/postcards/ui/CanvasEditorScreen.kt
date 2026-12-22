@@ -1,111 +1,69 @@
 package app.logdate.feature.postcards.ui
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Redo
-import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
-import androidx.compose.material3.rememberTooltipState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.isMetaPressed
-import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.unit.dp
-import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_MEDIUM_LOWER_BOUND
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import app.logdate.feature.postcards.memories.MemoryPhoto
+import app.logdate.feature.postcards.model.CanvasBackground
 import app.logdate.feature.postcards.model.CanvasElement
-import app.logdate.feature.postcards.model.InkTool
-import app.logdate.feature.postcards.model.ShapeKind
-import app.logdate.ui.adaptive.FoldableBookLayout
-import app.logdate.ui.adaptive.FoldableTabletopLayout
-import app.logdate.ui.common.CursorType
-import app.logdate.ui.common.TooltipBox
-import app.logdate.ui.common.clickableButton
-import app.logdate.ui.common.cursorIcon
-import app.logdate.ui.common.headingText
+import app.logdate.feature.postcards.model.CanvasFormat
+import app.logdate.ui.common.PlatformBackHandler
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
-import app.logdate.ui.motion.StaticBranch
-import app.logdate.ui.motion.StaticBranchReason
+import kotlinx.datetime.LocalDate
 import logdate.client.feature.postcards.generated.resources.Res
-import logdate.client.feature.postcards.generated.resources.postcards_delete_shortcut
-import logdate.client.feature.postcards.generated.resources.postcards_fullscreen
-import logdate.client.feature.postcards.generated.resources.postcards_redo
-import logdate.client.feature.postcards.generated.resources.postcards_redo_shortcut
-import logdate.client.feature.postcards.generated.resources.postcards_save_shortcut
-import logdate.client.feature.postcards.generated.resources.postcards_undo
-import logdate.client.feature.postcards.generated.resources.postcards_undo_shortcut
-import logdate.client.feature.postcards.generated.resources.postcards_untitled
+import logdate.client.feature.postcards.generated.resources.postcards_left_out
+import logdate.client.feature.postcards.generated.resources.postcards_save_failed
+import logdate.client.feature.postcards.generated.resources.postcards_unreadable
 import logdate.client.ui.generated.resources.common_back
-import logdate.client.ui.generated.resources.common_delete
-import logdate.client.ui.generated.resources.common_save
+import logdate.client.ui.generated.resources.common_retry
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import kotlin.uuid.Uuid
 import logdate.client.ui.generated.resources.Res as UiRes
 
 /**
- * Full-screen immersive canvas editor for creating and editing Postcards.
+ * Makes a postcard or a carousel from photos, words, drawings and stickers.
  *
- * Adapts layout by screen size:
- * - **Compact (phones):** Vertical layout — canvas, shelf, bottom tool bar
- * - **Medium+ (tablets, landscape):** Horizontal layout — side tool rail, canvas, shelf panel
+ * The editor fills the window and hides the app's navigation on every device. Work saves by itself, and
+ * leaving goes back to where it was opened.
+ *
+ * @param onOpenDay opens the day a photo was taken, or null where there is no such screen
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CanvasEditorScreen(
     target: PostcardEditorTarget = PostcardEditorTarget(),
@@ -114,585 +72,371 @@ fun CanvasEditorScreen(
             key = "CanvasEditor-${target.postcardId ?: "new"}",
             parameters = { parametersOf(target) },
         ),
-    onNavigateBack: () -> Unit = {},
-    onSaved: () -> Unit = {},
-    onToggleFullscreen: (() -> Unit)? = null,
+    onClose: () -> Unit = {},
+    onOpenDay: ((LocalDate) -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val onUndo: () -> Unit = { viewModel.undo() }
-    val onRedo: () -> Unit = { viewModel.redo() }
-    val onToolSelected: (CanvasTool) -> Unit = { tool -> viewModel.setActiveTool(tool) }
+    val painter = rememberCanvasPainter()
+    var isSharing by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(state.saveError) {
-        state.saveError?.let { error ->
-            snackbarHostState.showSnackbar(getString(error))
-            viewModel.clearSaveError()
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.saveNow() }
+
+    ContentSwap(isSharing) { sharing ->
+        if (sharing) {
+            CanvasShareScreen(state.document, state.stickerUriMap, painter, onBack = { isSharing = false })
+        } else {
+            CanvasEditorContent(state, viewModel, painter, onClose = {
+                viewModel.close(onClose)
+            }, onShare = { isSharing = true }, onOpenDay = onOpenDay)
         }
-    }
-
-    val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
-    val useWideLayout = windowSizeClass.isWidthAtLeastBreakpoint(WIDTH_DP_MEDIUM_LOWER_BOUND)
-
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = {
-            EditorTopBar(
-                title = state.document.title,
-                onTitleChange = viewModel::setTitle,
-                canUndo = viewModel.canUndo,
-                canRedo = viewModel.canRedo,
-                hasSelection = state.selectedElementId != null,
-                onBack = onNavigateBack,
-                onUndo = onUndo,
-                onRedo = onRedo,
-                onDelete = viewModel::deleteSelectedElement,
-                onSave = {
-                    viewModel.save()
-                    onSaved()
-                },
-                onToggleFullscreen = onToggleFullscreen,
-                modifier = Modifier.statusBarsPadding(),
-            )
-        },
-    ) { paddingValues ->
-        val viewportState = rememberCanvasViewportState()
-
-        val elementActions = rememberElementActions(viewModel)
-        val keyboardModifier =
-            Modifier.onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                val arrangedElementId = state.selectedElementId.takeUnless { state.isTextEditorVisible }
-                if (arrangedElementId != null && elementActions.onKey(arrangedElementId, event.key)) {
-                    return@onPreviewKeyEvent true
-                }
-                val isModifier = event.isCtrlPressed || event.isMetaPressed
-                when {
-                    isModifier && !event.isShiftPressed && event.key == Key.Z -> {
-                        onUndo()
-                        true
-                    }
-
-                    isModifier && event.isShiftPressed && event.key == Key.Z -> {
-                        onRedo()
-                        true
-                    }
-
-                    isModifier && event.key == Key.S -> {
-                        viewModel.save()
-                        true
-                    }
-
-                    event.key == Key.Delete || event.key == Key.Backspace -> {
-                        if (state.selectedElementId != null) {
-                            viewModel.deleteSelectedElement()
-                            true
-                        } else {
-                            false
-                        }
-                    }
-
-                    event.key == Key.Escape -> {
-                        if (state.isTextEditorVisible) {
-                            viewModel.cancelTextEditing()
-                        } else {
-                            viewModel.selectElement(null)
-                        }
-                        true
-                    }
-
-                    event.key == Key.One -> {
-                        onToolSelected(CanvasTool.SELECT)
-                        true
-                    }
-
-                    event.key == Key.Two -> {
-                        onToolSelected(CanvasTool.INK)
-                        true
-                    }
-
-                    event.key == Key.Three -> {
-                        onToolSelected(CanvasTool.SHAPE)
-                        true
-                    }
-
-                    event.key == Key.Four -> {
-                        onToolSelected(CanvasTool.TEXT)
-                        true
-                    }
-
-                    event.key == Key.Five -> {
-                        onToolSelected(CanvasTool.STICKER)
-                        true
-                    }
-
-                    else -> {
-                        false
-                    }
-                }
-            }
-
-        // Editor canvas and tools react to a separating hinge: the canvas keeps to one physical
-        // pane while the tool rail/palette and shelf move into the other, clear of the fold.
-        // Padding and keyboard shortcuts are applied once on the outer wrapper so the nested
-        // posture layouts never double-apply them.
-        FoldableTabletopLayout(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .then(keyboardModifier),
-            topPane = {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    CanvasArea(
-                        state = state,
-                        viewModel = viewModel,
-                        viewportState = viewportState,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-
-                    // Text editor slides up over the canvas pane when active
-                    TextElementEditorOverlay(
-                        state = state,
-                        viewModel = viewModel,
-                        viewportState = viewportState,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                    )
-                }
-            },
-            bottomPane = {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    EditorShelf(
-                        mode = state.shelfMode,
-                        photos = state.shelfPhotos,
-                        browsePhotos = state.browsePhotos,
-                        stickers = state.shelfStickers,
-                        onModeChange = viewModel::setShelfMode,
-                        onPhotoDrag = { photo, x, y -> viewModel.addPhotoElement(photo, x, y) },
-                        onStickerTap = { sticker -> viewModel.addStickerElement(sticker.id, 0f, 0f) },
-                    )
-
-                    EditorToolPalette(
-                        activeTool = state.activeTool,
-                        onToolSelected = onToolSelected,
-                        modifier = Modifier.navigationBarsPadding(),
-                    )
-                }
-            },
-            standardContent = {
-                FoldableBookLayout(
-                    startPane = {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            CanvasArea(
-                                state = state,
-                                viewModel = viewModel,
-                                viewportState = viewportState,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-
-                            // Text editor slides up over the canvas pane when active
-                            TextElementEditorOverlay(
-                                state = state,
-                                viewModel = viewModel,
-                                viewportState = viewportState,
-                                modifier = Modifier.align(Alignment.BottomCenter),
-                            )
-                        }
-                    },
-                    endPane = {
-                        Row(modifier = Modifier.fillMaxSize()) {
-                            EditorToolRail(
-                                activeTool = state.activeTool,
-                                onToolSelected = onToolSelected,
-                                modifier =
-                                    Modifier
-                                        .fillMaxHeight()
-                                        .navigationBarsPadding(),
-                            )
-
-                            EditorShelf(
-                                mode = state.shelfMode,
-                                photos = state.shelfPhotos,
-                                browsePhotos = state.browsePhotos,
-                                stickers = state.shelfStickers,
-                                onModeChange = viewModel::setShelfMode,
-                                onPhotoDrag = { photo, x, y -> viewModel.addPhotoElement(photo, x, y) },
-                                onStickerTap = { sticker -> viewModel.addStickerElement(sticker.id, 0f, 0f) },
-                                modifier =
-                                    Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight()
-                                        .navigationBarsPadding(),
-                            )
-                        }
-                    },
-                    standardContent = {
-                        @StaticBranch(StaticBranchReason.LayoutStructure)
-                        if (useWideLayout) {
-                            // Tablet / landscape: tool rail on left, canvas center, shelf on right
-                            Row(modifier = Modifier.fillMaxSize()) {
-                                EditorToolRail(
-                                    activeTool = state.activeTool,
-                                    onToolSelected = onToolSelected,
-                                    modifier =
-                                        Modifier
-                                            .fillMaxHeight()
-                                            .navigationBarsPadding(),
-                                )
-
-                                CanvasArea(
-                                    state = state,
-                                    viewModel = viewModel,
-                                    viewportState = viewportState,
-                                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                                )
-
-                                EditorShelf(
-                                    mode = state.shelfMode,
-                                    photos = state.shelfPhotos,
-                                    browsePhotos = state.browsePhotos,
-                                    stickers = state.shelfStickers,
-                                    onModeChange = viewModel::setShelfMode,
-                                    onPhotoDrag = { photo, x, y -> viewModel.addPhotoElement(photo, x, y) },
-                                    onStickerTap = { sticker -> viewModel.addStickerElement(sticker.id, 0f, 0f) },
-                                    modifier =
-                                        Modifier
-                                            .width(200.dp)
-                                            .fillMaxHeight()
-                                            .navigationBarsPadding(),
-                                )
-                            }
-                        } else {
-                            // Phone: canvas on top, shelf + tool bar at bottom
-                            Column(modifier = Modifier.fillMaxSize()) {
-                                CanvasArea(
-                                    state = state,
-                                    viewModel = viewModel,
-                                    viewportState = viewportState,
-                                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                                )
-
-                                // Text editor slides up over the shelf when active
-                                TextElementEditorOverlay(
-                                    state = state,
-                                    viewModel = viewModel,
-                                    viewportState = viewportState,
-                                )
-
-                                EditorShelf(
-                                    mode = state.shelfMode,
-                                    photos = state.shelfPhotos,
-                                    browsePhotos = state.browsePhotos,
-                                    stickers = state.shelfStickers,
-                                    onModeChange = viewModel::setShelfMode,
-                                    onPhotoDrag = { photo, x, y -> viewModel.addPhotoElement(photo, x, y) },
-                                    onStickerTap = { sticker -> viewModel.addStickerElement(sticker.id, 0f, 0f) },
-                                )
-
-                                EditorToolPalette(
-                                    activeTool = state.activeTool,
-                                    onToolSelected = onToolSelected,
-                                    modifier = Modifier.navigationBarsPadding(),
-                                )
-                            }
-                        }
-                    },
-                )
-            },
-        )
     }
 }
 
-/**
- * The main canvas area with viewport, renderer, and tool overlays.
- */
+/** The tool whose controls are open. */
+internal enum class EditorPanel {
+    SIZE,
+    SLIDES,
+    COLOR,
+    MATERIAL,
+}
+
+/** What the space under the canvas holds. */
+private sealed interface EditorControls {
+    data class Words(
+        val editing: TextEditing,
+    ) : EditorControls
+
+    data object Drawing : EditorControls
+
+    data class Panel(
+        val panel: EditorPanel,
+    ) : EditorControls
+
+    data object Selection : EditorControls
+
+    data object Tools : EditorControls
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun CanvasArea(
+internal fun CanvasEditorContent(
     state: CanvasEditorState,
     viewModel: CanvasEditorViewModel,
-    viewportState: CanvasViewportState,
-    modifier: Modifier = Modifier,
+    painter: CanvasPainter,
+    onClose: () -> Unit,
+    onShare: () -> Unit,
+    onOpenDay: ((LocalDate) -> Unit)?,
 ) {
-    val cursorType =
-        when (state.activeTool) {
-            CanvasTool.SELECT -> if (state.selectedElementId != null) CursorType.MOVE else CursorType.DEFAULT
-            CanvasTool.INK, CanvasTool.SHAPE -> CursorType.CROSSHAIR
-            CanvasTool.TEXT -> CursorType.TEXT
-            CanvasTool.STICKER -> CursorType.DEFAULT
+    val snackbars = remember { SnackbarHostState() }
+    EditorNotices(state.notice, snackbars, onRetrySave = viewModel::saveNow, onShown = viewModel::clearNotice)
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbars) },
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        contentWindowInsets = WindowInsets.safeDrawing,
+    ) { insets ->
+        ContentSwap(
+            state.load,
+            Modifier
+                .fillMaxSize()
+                .padding(insets)
+                .consumeWindowInsets(insets)
+                .imePadding(),
+            contentAlignment = Alignment.Center,
+        ) { load ->
+            when (load) {
+                CanvasLoad.Preparing -> {
+                    LoadingIndicator()
+                }
+
+                CanvasLoad.Unreadable -> {
+                    CanvasMessage(
+                        stringResource(Res.string.postcards_unreadable),
+                        stringResource(UiRes.string.common_back),
+                        onClose,
+                    )
+                }
+
+                CanvasLoad.Ready -> {
+                    EditorWorkspace(state, viewModel, painter, onClose, onShare, onOpenDay)
+                }
+            }
         }
+    }
+}
 
-    Box(modifier = modifier.cursorIcon(cursorType)) {
-        val viewportGesturesEnabled =
-            state.activeTool != CanvasTool.INK && state.activeTool != CanvasTool.SHAPE
+@Composable
+private fun EditorNotices(
+    notice: EditorNotice?,
+    snackbars: SnackbarHostState,
+    onRetrySave: () -> Unit,
+    onShown: () -> Unit,
+) {
+    LaunchedEffect(notice) {
+        when (notice) {
+            null -> {
+                return@LaunchedEffect
+            }
 
-        CanvasViewport(
-            state = viewportState,
-            gestureEnabled = viewportGesturesEnabled,
+            is EditorNotice.PhotosLeftOut -> {
+                snackbars.showSnackbar(getPluralString(Res.plurals.postcards_left_out, notice.count, notice.count))
+            }
+
+            EditorNotice.SaveFailed -> {
+                val answer =
+                    snackbars.showSnackbar(
+                        getString(Res.string.postcards_save_failed),
+                        actionLabel = getString(UiRes.string.common_retry),
+                    )
+                if (answer == SnackbarResult.ActionPerformed) onRetrySave()
+            }
+        }
+        onShown()
+    }
+}
+
+/** The canvas and everything around it, arranged for the window and any fold through it. */
+@Composable
+private fun EditorWorkspace(
+    state: CanvasEditorState,
+    viewModel: CanvasEditorViewModel,
+    painter: CanvasPainter,
+    onClose: () -> Unit,
+    onShare: () -> Unit,
+    onOpenDay: ((LocalDate) -> Unit)?,
+) {
+    val viewport = rememberCanvasViewportState()
+    val images = rememberCanvasImages(state.document, state.stickerUriMap)
+    val content = painter.contentArea(state.document)
+    val wordsSpot = state.document.spotForWords(state.slide, content)
+    val draft = rememberWordsDraft(state, newColor = painter.inkOver(state.document, wordsSpot))
+    var panel by rememberSaveable { mutableStateOf<EditorPanel?>(null) }
+    var replacing by remember { mutableStateOf<Uuid?>(null) }
+    val controls = state.controls(panel)
+
+    fun finishWords() {
+        val isCaption = state.textEditing is TextEditing.Caption
+        val words =
+            draft.text.text
+                .toString()
+                .trim()
+        if (words.isEmpty() && !isCaption) {
+            viewModel.cancelTextEditing()
+        } else {
+            viewModel.confirmTextEditing(words, draft.font, draft.color, draft.size, wordsSpot.x, wordsSpot.y)
+        }
+    }
+
+    fun openPanel(next: EditorPanel?) {
+        panel = next
+        replacing = null
+    }
+
+    fun stepBack() {
+        when (controls) {
+            is EditorControls.Words -> viewModel.cancelTextEditing()
+            EditorControls.Drawing -> viewModel.setActiveTool(CanvasTool.SELECT)
+            is EditorControls.Panel -> openPanel(null)
+            EditorControls.Selection -> viewModel.selectElement(null)
+            EditorControls.Tools -> onClose()
+        }
+    }
+    PlatformBackHandler(enabled = true, onBack = ::stepBack)
+
+    val topBar: @Composable (Modifier) -> Unit = { modifier ->
+        EditorTopBar(
+            frame = state.document.frame,
+            canUndo = state.canUndo,
+            canRedo = state.canRedo,
+            isSizeOpen = panel == EditorPanel.SIZE,
+            onBack = onClose,
+            onUndo = viewModel::undo,
+            onRedo = viewModel::redo,
+            onSize = {
+                viewModel.selectElement(null)
+                openPanel(EditorPanel.SIZE.takeIf { panel != it })
+            },
+            modifier = modifier,
         ) {
-            CanvasRenderer(
+            ShareButton(enabled = state.document.elements.isNotEmpty(), onClick = onShare)
+        }
+    }
+
+    val canvas: @Composable (Modifier) -> Unit = { modifier ->
+        EditorCanvas(
+            state = state,
+            viewModel = viewModel,
+            painter = painter,
+            images = images,
+            viewport = viewport,
+            isFrameResizable = panel == EditorPanel.SIZE,
+            onAddPhotos = { openPanel(EditorPanel.MATERIAL) },
+            modifier = modifier,
+        )
+    }
+
+    val strip: @Composable (Modifier) -> Unit = { modifier ->
+        val isShown =
+            state.document.frame.format == CanvasFormat.CAROUSEL &&
+                (controls == EditorControls.Tools || controls == EditorControls.Selection || panel == EditorPanel.SLIDES)
+        Presence(visible = isShown, modifier = modifier) {
+            SlideStrip(
                 document = state.document,
-                selectedElementId = state.selectedElementId,
-                stickerUriMap = state.stickerUriMap,
-                viewportOffset = { viewportState.offset },
-                elementActions = rememberElementActions(viewModel),
-                onElementTap = { elementId ->
-                    val element = state.document.elements.find { it.id == elementId }
-                    if (element is CanvasElement.Text) {
-                        viewModel.startTextEditing(elementId)
-                    } else {
-                        viewModel.selectElement(elementId)
-                    }
+                slide = state.slide,
+                painter = painter,
+                images = images,
+                onSlide = {
+                    viewport.isZoomed = false
+                    viewModel.showSlide(it)
                 },
+                onAddSlide = { viewModel.addSlide(painter::size) },
             )
         }
+    }
 
-        // Tool overlays with animated crossfade
-        AnimatedContent(
-            targetState = state.activeTool,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "tool-overlay",
-        ) { tool ->
-            when (tool) {
-                CanvasTool.SELECT -> {
-                    Presence(value = state.selectedElementId, axis = PresenceAxis.None) { selectedId ->
-                        SelectionOverlay(
-                            selectedElementId = selectedId,
-                            viewportScale = viewportState.scale,
-                            onBeginGesture = viewModel::beginGesture,
-                            onMoveElement = viewModel::moveElement,
-                            onTransformElement = viewModel::transformElement,
-                            onDeselect = { viewModel.selectElement(null) },
+    val material: @Composable (Modifier, Boolean) -> Unit = { modifier, isAlwaysOpen ->
+        MaterialPanel(
+            day = state.day,
+            allPhotos = state.allPhotos,
+            stickers = state.shelfStickers,
+            usedUris =
+                remember(state.document.elements) {
+                    state.document.elements
+                        .filterIsInstance<CanvasElement.Photo>()
+                        .mapTo(mutableSetOf()) { it.mediaUri }
+                },
+            isReplacing = replacing != null,
+            onPhoto = { photo: MemoryPhoto ->
+                val photoToReplace = replacing
+                if (photoToReplace != null) {
+                    viewModel.replacePhoto(photoToReplace, photo)
+                    openPanel(null)
+                } else {
+                    viewModel.addPhoto(photo, viewport.center.x, viewport.center.y)
+                }
+            },
+            onWords = { viewModel.addWords(it, painter.inkOver(state.document, wordsSpot), wordsSpot.x, wordsSpot.y) },
+            onSticker = { viewModel.addSticker(it.id, viewport.center.x, viewport.center.y) },
+            onClose = if (isAlwaysOpen) null else ({ openPanel(null) }),
+            modifier = modifier,
+        )
+    }
+
+    val tools: @Composable (Modifier, Boolean, Dp) -> Unit = { modifier, hasMaterialBeside, materialHeight ->
+        ContentSwap(controls, modifier, contentAlignment = Alignment.BottomCenter, contentKey = { it.key(hasMaterialBeside) }) { shown ->
+            when (shown) {
+                is EditorControls.Words -> {
+                    WordsPanel(draft, isCaption = shown.editing is TextEditing.Caption, fonts = painter.fonts, onDone = ::finishWords)
+                }
+
+                EditorControls.Drawing -> {
+                    DrawPanel(
+                        tool = state.drawingTool,
+                        color = state.strokeColor,
+                        onInk = viewModel::setInkTool,
+                        onShape = viewModel::setShapeKind,
+                        onColor = viewModel::setStrokeColor,
+                        onDone = { viewModel.setActiveTool(CanvasTool.SELECT) },
+                    )
+                }
+
+                EditorControls.Selection -> {
+                    Presence(value = state.selectedElement, axis = PresenceAxis.None) { element ->
+                        SelectionPanel(
+                            element,
+                            SelectionActions(
+                                onPresentation = { viewModel.setPresentation(element.id, it) },
+                                onCaption = { viewModel.startCaptionEditing(element.id) },
+                                onReplace = {
+                                    openPanel(EditorPanel.MATERIAL)
+                                    replacing = element.id
+                                },
+                                onOpenDay =
+                                    (element as? CanvasElement.Photo)?.takenAt?.dayTaken()?.let { day ->
+                                        onOpenDay?.let { open -> { open(day) } }
+                                    },
+                                onEditWords = { viewModel.startTextEditing(element.id) },
+                                onToFront = viewModel::bringSelectedToFront,
+                                onRemove = viewModel::deleteSelectedElement,
+                            ),
                         )
                     }
                 }
 
-                CanvasTool.INK -> {
-                    InkCaptureOverlay(
-                        tool = InkTool.PEN,
-                        color = DEFAULT_STROKE_COLOR,
-                        strokeWidth = DEFAULT_INK_WIDTH,
-                        onStrokeComplete = { points ->
-                            viewModel.addInkStroke(
-                                points = points,
-                                tool = InkTool.PEN,
-                                color = DEFAULT_STROKE_COLOR,
-                                strokeWidth = DEFAULT_INK_WIDTH,
-                            )
-                        },
+                is EditorControls.Panel if shown.panel == EditorPanel.SIZE -> {
+                    SizePanel(
+                        document = state.document,
+                        onFormat = { viewModel.setFormat(it, content) },
+                        onSize = { viewModel.setSize(it, content) },
+                        onTitle = viewModel::setTitle,
+                        onDone = { openPanel(null) },
                     )
                 }
 
-                CanvasTool.SHAPE -> {
-                    ShapeCaptureOverlay(
-                        shapeKind = ShapeKind.RECTANGLE,
-                        color = DEFAULT_STROKE_COLOR,
-                        strokeWidth = DEFAULT_SHAPE_WIDTH,
-                        onShapeComplete = { draft ->
-                            viewModel.addShape(
-                                shapeKind = draft.kind,
-                                x = draft.x,
-                                y = draft.y,
-                                width = draft.width,
-                                height = draft.height,
-                                color = DEFAULT_STROKE_COLOR,
-                                strokeWidth = DEFAULT_SHAPE_WIDTH,
-                            )
-                        },
+                is EditorControls.Panel if shown.panel == EditorPanel.SLIDES -> {
+                    SlidesPanel(
+                        frame = state.document.frame,
+                        slide = state.slide,
+                        onMove = { viewModel.moveSlide(state.slide, it, painter::size) },
+                        onRemove = { viewModel.removeSlide(state.slide, painter::size) },
+                        onArrangeAgain = viewModel::arrangeAgain,
+                        onDone = { openPanel(null) },
                     )
                 }
 
-                CanvasTool.TEXT -> {
-                    LaunchedEffect(Unit) {
-                        if (!state.isTextEditorVisible) {
-                            viewModel.startTextEditing()
-                        }
-                    }
-                    Box(Modifier)
+                is EditorControls.Panel if shown.panel == EditorPanel.COLOR -> {
+                    BackgroundPanel(
+                        selected = (state.document.background as? CanvasBackground.SolidColor)?.value,
+                        onColor = viewModel::setBackground,
+                        onDone = { openPanel(null) },
+                    )
                 }
 
-                CanvasTool.STICKER -> {
-                    LaunchedEffect(Unit) {
-                        viewModel.setShelfMode(ShelfMode.Stickers)
-                    }
-                    Box(Modifier)
+                is EditorControls.Panel if !hasMaterialBeside -> {
+                    material(Modifier.fillMaxWidth().height(materialHeight), false)
+                }
+
+                else -> {
+                    EditorToolbar(
+                        toolActions(
+                            state = state,
+                            hasMaterialBeside = hasMaterialBeside,
+                            onPanel = ::openPanel,
+                            onText = { viewModel.startTextEditing() },
+                            onDraw = { viewModel.setActiveTool(CanvasTool.INK) },
+                            onArrange = viewModel::arrangeAgain,
+                        ),
+                    )
                 }
             }
         }
     }
+
+    val root = remember { FocusRequester() }
+    LaunchedEffect(Unit) { root.requestFocus() }
+    val keys =
+        Modifier
+            .onKeyEvent { event ->
+                viewModel.onEditorKey(
+                    event,
+                    state,
+                    onEscape = ::stepBack.takeIf { controls != EditorControls.Tools },
+                ) { openPanel(EditorPanel.MATERIAL) }
+            }.focusRequester(root)
+            .focusable()
+
+    EditorLayout(EditorParts(topBar, canvas, strip, material, tools), isMaterialOpen = panel == EditorPanel.MATERIAL, modifier = keys)
 }
 
-/**
- * Text authoring surface that slides up over the canvas while text editing is active.
- *
- * Shared across every posture (phone, book, tabletop) so tapping the TEXT tool or an existing
- * text element always mounts an editor. Uses the single [viewportState] created once in the
- * editor content so confirmed text lands at the current viewport center.
- */
-@Composable
-private fun TextElementEditorOverlay(
-    state: CanvasEditorState,
-    viewModel: CanvasEditorViewModel,
-    viewportState: CanvasViewportState,
-    modifier: Modifier = Modifier,
-) {
-    AnimatedVisibility(
-        modifier = modifier,
-        visible = state.isTextEditorVisible,
-        enter = slideInVertically { it },
-        exit = slideOutVertically { it },
-    ) {
-        val editingElement =
-            state.editingTextElementId?.let { id ->
-                state.document.elements.find { it.id == id } as? CanvasElement.Text
-            }
-        TextElementEditor(
-            initialText = editingElement?.content ?: "",
-            initialFont = editingElement?.fontFamily ?: FontChoice.CAVEAT.id,
-            initialColor = editingElement?.color ?: DEFAULT_STROKE_COLOR,
-            initialFontSize = editingElement?.fontSize ?: DEFAULT_TEXT_FONT_SIZE,
-            onConfirm = { content, fontFamily, color, fontSize ->
-                val centerX = -viewportState.offset.x / viewportState.scale
-                val centerY = -viewportState.offset.y / viewportState.scale
-                viewModel.confirmTextEditing(content, fontFamily, color, fontSize, centerX, centerY)
-            },
-            onDismiss = viewModel::cancelTextEditing,
-        )
+private fun CanvasEditorState.controls(panel: EditorPanel?): EditorControls =
+    when {
+        textEditing != null -> EditorControls.Words(textEditing)
+        drawingTool != null -> EditorControls.Drawing
+        panel != null -> EditorControls.Panel(panel)
+        selectedElement != null -> EditorControls.Selection
+        else -> EditorControls.Tools
     }
-}
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun EditorTopBar(
-    title: String,
-    onTitleChange: (String) -> Unit,
-    canUndo: Boolean,
-    canRedo: Boolean,
-    hasSelection: Boolean,
-    onBack: () -> Unit,
-    onUndo: () -> Unit,
-    onRedo: () -> Unit,
-    onDelete: () -> Unit,
-    onSave: () -> Unit,
-    onToggleFullscreen: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
-) {
-    var isEditingTitle by remember { mutableStateOf(false) }
-    // The cursor starts at the beginning of the title, as it did when the field held a String.
-    val editableTitle = remember(title) { TextFieldState(title, TextRange.Zero) }
-    val untitledLabel = stringResource(Res.string.postcards_untitled)
-
-    TopAppBar(
-        modifier = modifier,
-        title = {
-            ContentSwap(targetState = isEditingTitle) { editing ->
-                if (editing) {
-                    BasicTextField(
-                        state = editableTitle,
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                        textStyle =
-                            MaterialTheme.typography.titleMedium.copy(
-                                color = MaterialTheme.colorScheme.onSurface,
-                            ),
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                        modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
-                        decorator = { innerTextField ->
-                            Presence(visible = editableTitle.text.isEmpty(), axis = PresenceAxis.None) {
-                                Text(
-                                    untitledLabel,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            innerTextField()
-                        },
-                    )
-                } else {
-                    Text(
-                        text = title.ifEmpty { untitledLabel },
-                        style = MaterialTheme.typography.titleMedium,
-                        color =
-                            if (title.isEmpty()) {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
-                        modifier = Modifier.headingText().clickableButton { isEditingTitle = true },
-                    )
-                }
-            }
-        },
-        navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(UiRes.string.common_back))
-            }
-        },
-        actions = {
-            TooltipBox(
-                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                tooltip = { PlainTooltip { Text(stringResource(Res.string.postcards_undo_shortcut)) } },
-                state = rememberTooltipState(),
-            ) {
-                IconButton(onClick = onUndo, enabled = canUndo) {
-                    Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(Res.string.postcards_undo))
-                }
-            }
-            TooltipBox(
-                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                tooltip = { PlainTooltip { Text(stringResource(Res.string.postcards_redo_shortcut)) } },
-                state = rememberTooltipState(),
-            ) {
-                IconButton(onClick = onRedo, enabled = canRedo) {
-                    Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = stringResource(Res.string.postcards_redo))
-                }
-            }
-            Presence(visible = hasSelection, axis = PresenceAxis.Horizontal) {
-                TooltipBox(
-                    positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                    tooltip = { PlainTooltip { Text(stringResource(Res.string.postcards_delete_shortcut)) } },
-                    state = rememberTooltipState(),
-                ) {
-                    IconButton(onClick = onDelete) {
-                        Icon(Icons.Filled.Delete, contentDescription = stringResource(UiRes.string.common_delete))
-                    }
-                }
-            }
-            @StaticBranch(StaticBranchReason.OptionalSlot)
-            if (onToggleFullscreen != null) {
-                TooltipBox(
-                    positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                    tooltip = { PlainTooltip { Text(stringResource(Res.string.postcards_fullscreen)) } },
-                    state = rememberTooltipState(),
-                ) {
-                    IconButton(onClick = onToggleFullscreen) {
-                        Icon(Icons.Filled.Fullscreen, contentDescription = stringResource(Res.string.postcards_fullscreen))
-                    }
-                }
-            }
-            TooltipBox(
-                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                tooltip = { PlainTooltip { Text(stringResource(Res.string.postcards_save_shortcut)) } },
-                state = rememberTooltipState(),
-            ) {
-                IconButton(onClick = {
-                    if (isEditingTitle) {
-                        onTitleChange(editableTitle.text.toString())
-                        isEditingTitle = false
-                    }
-                    onSave()
-                }) {
-                    Icon(Icons.Filled.Check, contentDescription = stringResource(UiRes.string.common_save))
-                }
-            }
-        },
-        colors =
-            TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-            ),
-    )
-}
-
-private const val DEFAULT_STROKE_COLOR = "#333333"
-private const val DEFAULT_INK_WIDTH = 4f
-private const val DEFAULT_SHAPE_WIDTH = 3f
-private const val DEFAULT_TEXT_FONT_SIZE = 24f
+/** Controls that look the same share a key, so nothing animates between them. */
+private fun EditorControls.key(hasMaterialBeside: Boolean): Any =
+    if (hasMaterialBeside && this == EditorControls.Panel(EditorPanel.MATERIAL)) EditorControls.Tools else this
