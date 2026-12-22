@@ -6,9 +6,9 @@ import app.logdate.feature.print.order.FakeOrderStore
 import app.logdate.feature.print.order.PretendPrinter
 import app.logdate.feature.print.order.PretendZip
 import app.logdate.feature.print.order.PrintRequest
+import app.logdate.feature.print.order.PrintedItem
 import app.logdate.feature.print.order.PrintStatus
 import app.logdate.feature.print.order.VirtualClock
-import app.logdate.feature.print.product.PrintProducts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -159,9 +159,9 @@ class OrdersViewModelTest {
                 clock = VirtualClock(testScheduler),
                 timeZone = { TimeZone.UTC },
             )
-        val card = PostcardDraft("file:///lake.jpg", recipients = listOf(recipient))
+        val card = PrintedItem.Postcard(PostcardDraft("file:///lake.jpg"))
         printer.submit(
-            PrintRequest(Uuid.random(), PrintProducts.Postcard, "%PDF-1.4".encodeToByteArray(), card, printer.paymentMethods.first()),
+            PrintRequest(Uuid.random(), card, "%PDF-1.4".encodeToByteArray(), listOf(recipient), printer.paymentMethods.first()),
         )
         return OrdersViewModel(printer).also { runCurrent() }
     }

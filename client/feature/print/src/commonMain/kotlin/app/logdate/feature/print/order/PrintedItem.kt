@@ -1,0 +1,22 @@
+package app.logdate.feature.print.order
+
+import app.logdate.feature.print.card.PostcardDraft
+import app.logdate.feature.print.product.PrintProduct
+import app.logdate.feature.print.product.PrintProducts
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/** What an order prints, as it was when it was ordered, so it can be shown and ordered again. */
+@Serializable
+sealed interface PrintedItem {
+    /** The pages a printer needs for it. */
+    val product: PrintProduct
+
+    @Serializable
+    @SerialName("postcard")
+    data class Postcard(
+        val card: PostcardDraft,
+    ) : PrintedItem {
+        override val product: PrintProduct get() = PrintProducts.Postcard
+    }
+}

@@ -1,6 +1,5 @@
 package app.logdate.feature.print.card
 
-import app.logdate.feature.print.address.MailingAddress
 import app.logdate.feature.print.product.PrintArea
 import kotlinx.serialization.Serializable
 import kotlin.math.max
@@ -94,13 +93,11 @@ data class PostcardDraft(
     val message: String = "",
     val messageStyle: MessageStyle = MessageStyle.Handwritten,
     val isFinished: Boolean = false,
-    val recipients: List<MailingAddress> = emptyList(),
 ) {
     companion object {
         const val CAPTION_MAX = 60
 
         /** More than fits at the smallest size, so the card is what stops a message, not this. */
         const val MESSAGE_MAX = 1_000
-        const val RECIPIENTS_MAX = 10
     }
 }

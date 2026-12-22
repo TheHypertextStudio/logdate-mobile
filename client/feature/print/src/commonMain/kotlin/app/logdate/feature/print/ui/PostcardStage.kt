@@ -1,17 +1,10 @@
 @file:Suppress("ktlint:standard:function-naming")
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package app.logdate.feature.print.ui
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,15 +14,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Cached
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -52,7 +40,6 @@ import app.logdate.feature.print.card.aspectRatio
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.motion.rememberDeviceParallax
-import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.print.generated.resources.Res
 import logdate.client.feature.print.generated.resources.print_move_down
@@ -99,20 +86,13 @@ internal fun PostcardStage(
 ) {
     var isBackUp by rememberSaveable(isBackFirst, isCelebrated) { mutableStateOf(isBackFirst && !isCelebrated) }
     val turn by animateFloatAsState(if (isBackUp) 1f else 0f, MaterialTheme.motionScheme.slowSpatialSpec(), label = "Card turn")
-    val shrink by animateFloatAsState(if (isCelebrated) 1f else 0f, MaterialTheme.motionScheme.slowSpatialSpec(), label = "Card on shape")
     val tilt = rememberDeviceParallax()
     val front: @Composable (
         Modifier,
     ) -> Unit = { CardFront(card.draft, card.photo, card.painter, it.placing(card, onPlace), card.photoDescription) }
     val back: @Composable (Modifier) -> Unit = { CardBack(card.draft, card.addressLines, card.painter, it) }
 
-    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        CelebrationShape({ shrink }, isTurning = isCelebrated, Modifier.size(minOf(maxWidth, maxHeight, ShapeMaxSize)))
-        val shrunk =
-            Modifier.graphicsLayer {
-                scaleX = 1f - shrink * SHRINK
-                scaleY = 1f - shrink * SHRINK
-            }
+    CelebrationStage(isCelebrated, modifier) { shrunk ->
         @StaticBranch(StaticBranchReason.LayoutStructure)
         if (room == StageRoom.One) {
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -195,28 +175,6 @@ private fun BothSides(
     }
 }
 
-/** The one big moment: a shape in the picture's own color that grows behind an ordered card and turns slowly. */
-@Composable
-private fun CelebrationShape(
-    size: () -> Float,
-    isTurning: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val reduceMotion by rememberSystemReduceMotion()
-    val angle = remember { Animatable(0f) }
-    LaunchedEffect(isTurning, reduceMotion) {
-        if (isTurning && !reduceMotion) angle.animateTo(FULL_TURN, infiniteRepeatable(tween(TURN_MILLIS, easing = LinearEasing)))
-    }
-    Box(
-        modifier
-            .graphicsLayer {
-                scaleX = size()
-                scaleY = size()
-                rotationZ = angle.value
-            }.background(MaterialTheme.colorScheme.primary, MaterialShapes.Cookie9Sided.toShape()),
-    )
-}
-
 /** Moves and enlarges the picture under a finger, with the same as actions for a screen reader or a switch. */
 @Composable
 private fun Modifier.placing(
@@ -258,10 +216,6 @@ private fun Modifier.placing(
 }
 
 private val CardMaxWidth = 600.dp
-private val ShapeMaxSize = 560.dp
-private const val SHRINK = 0.34f
 private const val LEAN_DEGREES = 4f
-private const val FULL_TURN = 360f
-private const val TURN_MILLIS = 48_000
 private const val NUDGE_INCHES = 0.25f
 private const val ZOOM_STEP = 1.15f
