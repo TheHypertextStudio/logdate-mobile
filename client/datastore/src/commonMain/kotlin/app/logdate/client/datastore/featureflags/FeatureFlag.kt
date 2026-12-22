@@ -199,6 +199,14 @@ enum class FeatureFlag(
      * Off until a restore onto a Managed Device signed into a Google account has been verified.
      */
     PLATFORM_KEY_BACKUP(key = "platform_key_backup_enabled", defaultEnabled = false),
+
+    /**
+     * Making carousels and postcards: "Make a carousel" on a day, and a carousel of the year in Rewind.
+     *
+     * Off by default until the saved images have been posted from a real phone. The flag only hides the
+     * ways in. Carousels made while it was on stay stored and still open from search.
+     */
+    CANVAS_EDITOR(key = "canvas_editor_enabled", defaultEnabled = false),
     ;
 
     /**

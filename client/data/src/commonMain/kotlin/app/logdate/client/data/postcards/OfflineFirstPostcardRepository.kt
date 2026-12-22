@@ -33,6 +33,10 @@ class OfflineFirstPostcardRepository(
     override suspend fun updatePostcard(postcard: Postcard) {
         postcardDao.update(postcard.toEntity())
     }
+
+    override suspend fun deletePostcard(id: Uuid) {
+        postcardDao.delete(id)
+    }
 }
 
 private fun PostcardEntity.toDomain(): Postcard =

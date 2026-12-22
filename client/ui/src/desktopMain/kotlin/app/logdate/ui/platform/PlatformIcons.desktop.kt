@@ -10,7 +10,6 @@ import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Camera
 import androidx.compose.material.icons.filled.Check
@@ -53,6 +52,7 @@ import androidx.compose.material.icons.filled.VideoFile
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
+import androidx.compose.material.icons.outlined.ViewCarousel
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -74,7 +74,7 @@ actual object PlatformIcons {
 
     @Composable actual fun history(): Painter = rememberVectorPainter(Icons.Filled.History)
 
-    @Composable actual fun brush(): Painter = rememberVectorPainter(Icons.Filled.Brush)
+    @Composable actual fun carousel(): Painter = rememberVectorPainter(Icons.Outlined.ViewCarousel)
 
     @Composable actual fun delete(): Painter = rememberVectorPainter(Icons.Filled.Delete)
 

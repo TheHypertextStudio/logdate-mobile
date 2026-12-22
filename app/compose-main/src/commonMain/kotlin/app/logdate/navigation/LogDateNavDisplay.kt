@@ -177,6 +177,8 @@ fun LogDateNavDisplay(
         )
     val placesEnabled by rememberPlacesBetaNavigation(workspaceFlags, backStack, appUiState.isOnboarded, appUiState.requiresUnlock)
 
+    val canvases = rememberCanvasNavigation(workspaceFlags, backStack)
+
     NavBootstrapEffect(
         backStack = backStack,
         pendingNavKey = pendingNavKey,
@@ -310,6 +312,7 @@ fun LogDateNavDisplay(
                                             onOpenStreak = { backStack.add(StreakSettingsRoute) },
                                             hasRetainedJournalRecovery = hasPendingRetainedJournalRecovery,
                                             onOpenRecoveryOptions = { backStack.add(DataSettingsRoute) },
+                                            aboveRewindWeeks = canvases?.let { { YearCarousel(it) } },
                                             libraryContent = { modifier ->
                                                 LibraryScreen(
                                                     onOpenMediaDetail = { backStack.add(MediaDetailRoute(it)) },
@@ -504,7 +507,7 @@ fun LogDateNavDisplay(
                                         onEditPostcard = { backStack.add(PostcardEditorRoute(it)) },
                                         onCreateNew = { backStack.add(PostcardEditorRoute()) },
                                         onNavigateBack = { backStack.removeLastOrNull() },
-                                        onSaved = { backStack.removeLastOrNull() },
+                                        onOpenDay = { day -> backStack.add(TimelineDetailRoute(day.toString())) },
                                     )
                                     // Search
                                     taggedEntry<SearchRoute> { route ->
@@ -555,6 +558,7 @@ fun LogDateNavDisplay(
                                             onOpenLocations = placesLocationAction(placesEnabled, backStack),
                                             onOpenEvent = { backStack.add(EventDetailRoute(it)) },
                                             onOpenNote = { backStack.navigateToNoteDetail(it) },
+                                            canvases = canvases,
                                         )
                                     }
                                 },

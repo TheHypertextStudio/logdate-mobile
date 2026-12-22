@@ -1,29 +1,27 @@
 package app.logdate.feature.postcards.model
 
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /**
- * The complete document model for a Postcard.
+ * Everything someone placed on a canvas, and what it is exported as.
  *
- * A Postcard is a spatial composition of layered elements (photos, ink, shapes, text,
- * stickers) on an unbounded canvas. The canvas uses an origin-based coordinate system
- * with density-independent units — there are no fixed bounds. The viewport and export
- * determine which region is visible.
+ * One canvas makes postcards and carousels. Its elements (photos, words, ink, shapes and stickers) sit in
+ * canvas units on a surface with no edges, and [frame] marks the part that becomes images.
  *
  * This document is serialized to JSON for persistence. The [version] field enables
  * forward-compatible schema evolution.
  *
- * @param version Schema version for forward compatibility. Current version: 1.
- * @param id Unique identifier for this Postcard.
- * @param title User-assigned title (or auto-generated from source moment date).
- * @param createdAt When the Postcard was first created.
- * @param modifiedAt When the Postcard was last modified.
- * @param sourceMomentRef Optional reference to the moment that seeded this Postcard.
- * @param background The canvas background fill.
- * @param elements All elements on the canvas, ordered by [CanvasElement.zIndex].
+ * @param version Schema version. Version 2 added [frame], photo sizes and presentation, and [day].
+ * @param title Name the person gave it, or empty.
+ * @param sourceMomentRef The moment it was started from, when there is one.
+ * @param day The day it is about, which is where it shows up again. Null when it covers no single day.
+ * @param year The year it looks back on. Null when it is not about a whole year.
+ * @param background What fills the canvas behind the elements.
+ * @param elements Everything on the canvas, drawn in [CanvasElement.zIndex] order.
  */
 @Serializable
 data class PostcardDocument(
@@ -33,11 +31,14 @@ data class PostcardDocument(
     val createdAt: Instant,
     val modifiedAt: Instant,
     val sourceMomentRef: Uuid? = null,
+    val day: LocalDate? = null,
+    val year: Int? = null,
+    val frame: CanvasFrame = CanvasFrame(),
     val background: CanvasBackground = CanvasBackground.SolidColor("#FFFFFF"),
     val elements: List<CanvasElement> = emptyList(),
 ) {
     companion object {
-        const val CURRENT_VERSION = 1
+        const val CURRENT_VERSION = 2
 
         /**
          * Shared Json instance for serializing/deserializing PostcardDocuments.

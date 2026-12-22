@@ -39,7 +39,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import logdate.client.feature.timeline.generated.resources.Res
 import logdate.client.feature.timeline.generated.resources.cd_back_to_your_days
-import logdate.client.feature.timeline.generated.resources.decorate
+import logdate.client.feature.timeline.generated.resources.make_carousel
 import logdate.client.feature.timeline.generated.resources.rewind
 import logdate.client.feature.timeline.generated.resources.timeline_day_nothing_saved
 import org.jetbrains.compose.resources.stringResource
@@ -55,7 +55,9 @@ fun TimelineDayDetailPanel(
     visitedLocations: List<DayLocation> = listOf(),
     onOpenLocations: (() -> Unit)? = null,
     onOpenRewind: (() -> Unit)? = null,
-    onDecorate: (() -> Unit)? = null,
+    onMakeCarousel: (() -> Unit)? = null,
+    /** Shown after everything else in the day, such as the carousels made from it. */
+    madeFromDay: (@Composable () -> Unit)? = null,
     onJournalClick: (Uuid) -> Unit = {},
     onNoteClick: (Uuid) -> Unit = {},
     scrollState: LazyListState = rememberLazyListState(),
@@ -104,8 +106,8 @@ fun TimelineDayDetailPanel(
             Column(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
                 PanelHeader(timestamp.toReadableDateShort(), actions = {
                     IconButton(onClick = onExit) { Icon(PlatformIcons.back(), stringResource(Res.string.cd_back_to_your_days)) }
-                    Presence(value = onDecorate, axis = PresenceAxis.Horizontal) { decorate ->
-                        IconButton(onClick = decorate) { Icon(PlatformIcons.brush(), stringResource(Res.string.decorate)) }
+                    Presence(value = onMakeCarousel, axis = PresenceAxis.Horizontal) { makeCarousel ->
+                        IconButton(onClick = makeCarousel) { Icon(PlatformIcons.carousel(), stringResource(Res.string.make_carousel)) }
                     }
                     Presence(value = onOpenRewind, axis = PresenceAxis.Horizontal) { openRewind ->
                         IconButton(onClick = openRewind) { Icon(PlatformIcons.history(), stringResource(Res.string.rewind)) }
@@ -120,6 +122,7 @@ fun TimelineDayDetailPanel(
                     onOpenLocations,
                     onJournalClick,
                     onNoteClick,
+                    madeFromDay,
                     scrollState,
                     PaddingValues(Spacing.lg),
                 )
@@ -138,6 +141,7 @@ private fun TimelineDayDetailList(
     onOpenLocations: (() -> Unit)?,
     onJournalClick: (Uuid) -> Unit,
     onNoteClick: (Uuid) -> Unit,
+    madeFromDay: (@Composable () -> Unit)?,
     scrollState: LazyListState = rememberLazyListState(),
     contentPadding: PaddingValues,
 ) {
@@ -210,6 +214,9 @@ private fun TimelineDayDetailList(
                     onOpenLocations = onOpenLocations,
                 )
             }
+        }
+        if (madeFromDay != null) {
+            item(contentType = "made-from-day") { madeFromDay() }
         }
     }
 }

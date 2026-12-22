@@ -1,5 +1,6 @@
 package app.logdate.feature.postcards.model
 
+import app.logdate.shared.model.PhotoPresentation
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,7 +40,10 @@ class PostcardDocumentSerializationTest {
                             mediaUri = "content://media/external/images/123",
                             transform = ElementTransform(x = 100f, y = 200f, rotation = -5f, scaleX = 1.2f, scaleY = 1.2f),
                             zIndex = 0,
-                            parallaxDepth = 0.3f,
+                            width = 240f,
+                            height = 180f,
+                            presentation = PhotoPresentation.EdgeToEdge,
+                            caption = "way too cold",
                         ),
                         CanvasElement.Text(
                             id = Uuid.parse("220e8400-e29b-41d4-a716-446655440000"),
