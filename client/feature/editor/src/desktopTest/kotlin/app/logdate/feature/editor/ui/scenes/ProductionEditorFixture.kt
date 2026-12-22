@@ -35,8 +35,10 @@ import app.logdate.feature.editor.ui.editor.fakes.FakeMediaManager
 import kotlinx.coroutines.CoroutineScope
 
 /** The real editor view model over in-memory repositories, for driving the production editor UI. */
-internal fun productionEditorViewModel(scope: CoroutineScope): EntryEditorViewModel {
-    val notes = FakeJournalNotesRepository()
+internal fun productionEditorViewModel(
+    scope: CoroutineScope,
+    notes: FakeJournalNotesRepository = FakeJournalNotesRepository(),
+): EntryEditorViewModel {
     val content = FakeJournalContentRepository()
     val drafts = FakeEntryDraftRepository()
     val locationProvider = FakeClientLocationProvider()

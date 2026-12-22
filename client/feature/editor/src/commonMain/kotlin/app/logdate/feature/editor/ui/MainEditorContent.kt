@@ -119,7 +119,7 @@ fun MainEditorContent(
 
     val reduceMotion = rememberSystemReduceMotion().value
     val retainedMode = floatingChrome && overviewContent != null
-    val retainedBlocks = rememberRetainedEditorBlocks(uiState, onAudioResolverReady)
+    val retainedBlocks = rememberRetainedEditorBlocks(uiState, todayNotes, onAudioResolverReady)
 
     // SeekableTransitionState lets the predictive back gesture scrub the transition
     val transitionState = remember { SeekableTransitionState(displayState) }
