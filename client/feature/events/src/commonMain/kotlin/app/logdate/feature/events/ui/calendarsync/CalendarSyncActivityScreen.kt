@@ -2,7 +2,6 @@
 
 package app.logdate.feature.events.ui.calendarsync
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,7 +22,9 @@ import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsScaffold
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.formatting.dateAndClockTimeRange
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
@@ -156,6 +157,7 @@ private fun ImportedEventsSummaryHeader(importedCount: Int) {
             Text(
                 text = stringResource(Res.string.calendar_sync_activity_title),
                 style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.headingText(),
             )
             Text(
                 text = importedCount.toString(),
@@ -185,7 +187,7 @@ private fun ImportedEventRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
+                .clickableButton(onClick = onClick)
                 .padding(horizontal = Spacing.lg),
     )
 }

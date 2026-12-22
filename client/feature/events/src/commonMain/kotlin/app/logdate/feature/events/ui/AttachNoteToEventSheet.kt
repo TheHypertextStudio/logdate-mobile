@@ -2,7 +2,6 @@
 
 package app.logdate.feature.events.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,7 +23,9 @@ import androidx.window.core.layout.WindowSizeClass.Companion.WIDTH_DP_EXPANDED_L
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.ClassicListItem
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.formatting.dateAndClockTime
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
@@ -67,7 +68,7 @@ internal fun AttachNoteToEventSheet(
     if (isExpanded) {
         AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text(stringResource(Res.string.event_attach_capture_title)) },
+            title = { Text(stringResource(Res.string.event_attach_capture_title), modifier = Modifier.headingText()) },
             text = {
                 AttachNoteList(
                     attachableNotes = attachableNotes,
@@ -88,7 +89,7 @@ internal fun AttachNoteToEventSheet(
                 Text(
                     text = stringResource(Res.string.event_attach_capture_title),
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                    modifier = Modifier.headingText().padding(horizontal = Spacing.lg, vertical = Spacing.md),
                 )
                 AttachNoteList(
                     attachableNotes = attachableNotes,
@@ -130,7 +131,7 @@ private fun AttachNoteList(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .clickable { onAttach(note.uid) },
+                                .clickableButton { onAttach(note.uid) },
                     )
                 }
             }
