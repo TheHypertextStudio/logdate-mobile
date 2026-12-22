@@ -48,6 +48,7 @@ internal fun JournalReadingContent(
     onRequestDelete: () -> Unit,
     mergeEnabled: Boolean,
     onNavigateToMerge: (Uuid) -> Unit,
+    onPrintBook: ((Uuid) -> Unit)?,
     modifier: Modifier = Modifier,
     contextVisible: Boolean? = null,
 ) {
@@ -63,6 +64,7 @@ internal fun JournalReadingContent(
                 onRequestDelete = onRequestDelete,
                 mergeEnabled = mergeEnabled,
                 onNavigateToMerge = onNavigateToMerge,
+                onPrintBook = onPrintBook,
                 modifier = Modifier.widthIn(max = 360.dp).fillMaxSize(),
             )
         },

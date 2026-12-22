@@ -1,3 +1,5 @@
+@file:Suppress("ktlint:standard:function-naming")
+
 package app.logdate.feature.journals.navigation
 
 import androidx.compose.foundation.layout.Box
@@ -48,6 +50,7 @@ fun EntryProviderScope<NavKey>.journalDetailsEntry(
     onOpenSettings: (Uuid) -> Unit = {},
     onShareJournal: (Uuid) -> Unit = {},
     onMergeJournal: (Uuid) -> Unit = {},
+    onPrintBook: ((Uuid) -> Unit)? = null,
     onJournalRedirected: (sourceId: Uuid, destinationId: Uuid) -> Unit = { _, _ -> },
 ) {
     taggedEntry<JournalDetailsRoute>(metadata = { route ->
@@ -73,6 +76,7 @@ fun EntryProviderScope<NavKey>.journalDetailsEntry(
                     journalId = journalId,
                     mergedSourceTitle = route.mergedSourceTitle,
                     onNavigateToMerge = onMergeJournal,
+                    onPrintBook = onPrintBook,
                     onGoBack = onBack,
                     onJournalDeleted = onJournalDeleted,
                     onNavigateToNoteDetail = { onOpenNote(it, journalId) },

@@ -3,34 +3,21 @@ package app.logdate.feature.print.card
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import app.logdate.feature.print.product.PrintArea
 import app.logdate.ui.theme.PrintedColors
 import logdate.client.feature.print.generated.resources.Res
 import logdate.client.feature.print.generated.resources.caveat_regular
 import org.jetbrains.compose.resources.Font
-import kotlin.math.roundToInt
 
 /** What the printer adds to the back itself. Shown in a preview and never part of the print file. */
 data class PrinterMarks(
@@ -42,12 +29,10 @@ data class PrinterMarks(
  * Draws a card the same way on the screen and into the print file, so what someone approves is what
  * gets printed. Everything is placed in inches, and [scale] below is how many pixels an inch takes.
  *
- * @param textStyle the app's text style. Its size and color are replaced with printed ones.
  * @param handwriting the font a handwritten message is set in.
  */
 class PostcardPainter(
-    private val textMeasurer: TextMeasurer,
-    private val textStyle: TextStyle,
+    private val words: PrintedWords,
     private val handwriting: FontFamily,
 ) {
     /** Draws the whole front page, bleed included, from the top left corner of this scope. */
@@ -59,16 +44,7 @@ class PostcardPainter(
     ) {
         drawRect(PrintedColors.paper, size = layout.page.size(scale))
         val frame = layout.photo.rect(scale)
-        if (photo == null) {
-            drawRect(PrintedColors.faintInk, frame.topLeft, frame.size)
-        } else {
-            val picture = draft.pictureArea(layout, photo.aspectRatio).rect(scale)
-            clipRect(frame.left, frame.top, frame.right, frame.bottom) {
-                translate(picture.left, picture.top) {
-                    with(photo) { draw(picture.size) }
-                }
-            }
-        }
+        drawPhoto(photo, frame) { draft.pictureArea(layout, it).rect(scale) }
         if (draft.caption.isNotBlank() && !draft.isFinished) drawCaption(draft.caption.trim(), draft.style, layout, scale)
     }
 
@@ -93,7 +69,7 @@ class PostcardPainter(
     ) {
         val isOverPhoto = style == FrontStyle.EdgeToEdge
         val text =
-            measure(
+            words.measure(
                 text = caption,
                 fontSize = if (isOverPhoto) 14.sp else 11.sp,
                 color = if (isOverPhoto) PrintedColors.onShade else PrintedColors.ink,
@@ -105,12 +81,7 @@ class PostcardPainter(
         val area = layout.caption.rect(scale)
         val top = area.bottom - text.size.height
         if (isOverPhoto) {
-            val shadeTop = top - SHADE_ABOVE_CAPTION * scale
-            drawRect(
-                brush = Brush.verticalGradient(listOf(Color.Transparent, PrintedColors.shade), shadeTop, layout.page.bottom * scale),
-                topLeft = Offset(0f, shadeTop),
-                size = Size(layout.page.width * scale, layout.page.bottom * scale - shadeTop),
-            )
+            drawCaptionShade(top - SHADE_ABOVE_CAPTION * scale, layout.page.size(scale))
         }
         drawText(text, topLeft = Offset(area.left, top))
     }
@@ -145,7 +116,7 @@ class PostcardPainter(
         )
         val stamp = PrintArea(layout.address.right - STAMP_WIDTH, layout.message.top, STAMP_WIDTH, STAMP_HEIGHT)
         drawRect(PrintedColors.faintInk, stamp.rect(scale).topLeft, stamp.size(scale), style = Stroke(LINE_WIDTH * scale))
-        val postage = measure(marks.postage, 7.sp, PrintedColors.faintInk, stamp.inset(STAMP_PADDING), scale, 2, TextAlign.Center)
+        val postage = words.measure(marks.postage, 7.sp, PrintedColors.faintInk, stamp.inset(STAMP_PADDING), scale, 2, TextAlign.Center)
         drawText(
             postage,
             topLeft =
@@ -155,7 +126,7 @@ class PostcardPainter(
                 ),
         )
         val lines = layout.address.inset(ADDRESS_PADDING)
-        val address = measure(marks.addressLines.joinToString("\n"), 11.sp, PrintedColors.ink, lines, scale, ADDRESS_MAX_LINES)
+        val address = words.measure(marks.addressLines.joinToString("\n"), 11.sp, PrintedColors.ink, lines, scale, ADDRESS_MAX_LINES)
         drawText(address, topLeft = Offset(lines.left * scale, (lines.top + lines.height / 2) * scale - address.size.height / 2))
     }
 
@@ -178,44 +149,12 @@ class PostcardPainter(
         fun at(
             size: Int,
             scale: Float,
-        ) = measure(message, size.sp, PrintedColors.ink, area, scale, font = font)
+        ) = words.measure(message, size.sp, PrintedColors.ink, area, scale, font = font)
 
         // The size is chosen at one scale, so the screen and the print file always agree on it.
         val sizes = if (font != null) HANDWRITING_SIZES else MESSAGE_SIZES
         val size = sizes.firstOrNull { at(it, FIT_CHECK_SCALE).size.height <= area.height * FIT_CHECK_SCALE }
         return FittedMessage(at(size ?: sizes.last(), scale), fits = size != null)
-    }
-
-    private fun measure(
-        text: String,
-        fontSize: TextUnit,
-        color: Color,
-        area: PrintArea,
-        scale: Float,
-        maxLines: Int = Int.MAX_VALUE,
-        align: TextAlign = TextAlign.Start,
-        font: FontFamily? = null,
-    ): TextLayoutResult {
-        val width = (area.width * scale).roundToInt().coerceAtLeast(1)
-        return textMeasurer.measure(
-            text = text,
-            style =
-                textStyle.copy(
-                    color = color,
-                    fontSize = fontSize,
-                    lineHeight = fontSize * LINE_SPACING,
-                    letterSpacing = 0.sp,
-                    textAlign = align,
-                    // A card reads the way it is written, whichever way the app runs.
-                    textDirection = TextDirection.Content,
-                    fontFamily = font ?: textStyle.fontFamily,
-                ),
-            overflow = TextOverflow.Ellipsis,
-            maxLines = maxLines,
-            constraints = Constraints(minWidth = width, maxWidth = width),
-            // One point is 1/72 of an inch, and the reader's text size setting doesn't change a printed card.
-            density = Density(density = scale / POINTS_PER_INCH, fontScale = 1f),
-        )
     }
 
     private class FittedMessage(
@@ -228,9 +167,6 @@ class PostcardPainter(
 
         /** Handwriting is drawn smaller than type of the same size, so it is set larger. */
         val HANDWRITING_SIZES = listOf(17, 16, 15, 14, 13, 12)
-        const val LINE_SPACING = 1.35f
-        const val POINTS_PER_INCH = 72f
-        const val FIT_CHECK_SCALE = 300f
         const val LINE_WIDTH = 0.01f
         const val STAMP_WIDTH = 0.75f
         const val STAMP_HEIGHT = 0.9f
@@ -247,23 +183,14 @@ class PostcardPainter(
 /**
  * Remembers a painter that sets words in [textStyle].
  *
- * @param isForFile whether it draws print files. Those are drawn away from the main thread, where a
- *   text measurer that caches can't be shared, so it gets one without a cache.
+ * @param isForFile whether it draws print files
  */
 @Composable
 fun rememberPostcardPainter(
     textStyle: TextStyle,
     isForFile: Boolean = false,
 ): PostcardPainter {
-    val measurer = rememberTextMeasurer(cacheSize = if (isForFile) 0 else 8)
+    val words = rememberPrintedWords(textStyle, isForFile)
     val handwriting = FontFamily(Font(Res.font.caveat_regular))
-    return remember(measurer, textStyle, handwriting) { PostcardPainter(measurer, textStyle, handwriting) }
+    return remember(words, handwriting) { PostcardPainter(words, handwriting) }
 }
-
-/** Width divided by height, or square for a picture that doesn't say. */
-internal val Painter.aspectRatio: Float
-    get() = intrinsicSize.let { if (it.width > 0f && it.height > 0f) it.width / it.height else 1f }
-
-private fun PrintArea.rect(scale: Float): Rect = Rect(left * scale, top * scale, right * scale, bottom * scale)
-
-private fun PrintArea.size(scale: Float): Size = Size(width * scale, height * scale)

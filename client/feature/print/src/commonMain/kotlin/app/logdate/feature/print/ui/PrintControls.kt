@@ -185,8 +185,13 @@ internal fun <T> JoinedChoice(
                     },
                 contentPadding = PaddingValues(horizontal = Spacing.sm),
             ) {
-                // Shrinks a long word rather than cutting it off in large text.
-                Text(label(option), maxLines = 1, autoSize = TextAutoSize.StepBased(MinChoiceText, LocalTextStyle.current.fontSize))
+                // Large text goes onto a second line between words, and shrinks rather than being cut off.
+                Text(
+                    label(option),
+                    maxLines = if (" " in label(option)) 2 else 1,
+                    textAlign = TextAlign.Center,
+                    autoSize = TextAutoSize.StepBased(MinChoiceText, LocalTextStyle.current.fontSize),
+                )
             }
         }
     }

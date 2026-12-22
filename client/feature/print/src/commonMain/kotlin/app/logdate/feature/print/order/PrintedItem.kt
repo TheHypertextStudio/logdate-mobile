@@ -1,5 +1,6 @@
 package app.logdate.feature.print.order
 
+import app.logdate.feature.print.book.BookDraft
 import app.logdate.feature.print.card.PostcardDraft
 import app.logdate.feature.print.product.PrintProduct
 import app.logdate.feature.print.product.PrintProducts
@@ -27,5 +28,13 @@ sealed interface PrintedItem {
         val sheet: StickerSheetDraft,
     ) : PrintedItem {
         override val product: PrintProduct get() = PrintProducts.stickerSheets(sheet.sheets.size)
+    }
+
+    @Serializable
+    @SerialName("book")
+    data class Book(
+        val book: BookDraft,
+    ) : PrintedItem {
+        override val product: PrintProduct get() = PrintProducts.photoBook(book.pages.size)
     }
 }

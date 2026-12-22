@@ -118,6 +118,7 @@ internal fun <D : Any> PrintFlowViewModel<D>.flowActions(
  * @param stage shows the thing. Its last parameter says whether it was just ordered.
  * @param making the choices for one of those first steps
  * @param preview the thing by itself, over everything else. Takes what closes it.
+ * @param opensOn the step where the thing lies open like a book
  */
 @Composable
 internal fun <D> PrintFlowContent(
@@ -128,6 +129,7 @@ internal fun <D> PrintFlowContent(
     stage: @Composable (Modifier, StageRoom, Boolean) -> Unit,
     making: @Composable ColumnScope.(PrintFlowState<D>) -> Unit,
     preview: @Composable (() -> Unit) -> Unit,
+    opensOn: PrintStep? = null,
 ) {
     val isPlaced = state.step == PrintStep.Placed
     val isCancelled = isPlaced && state.orders.isNotEmpty() && state.orders.all { it.status == PrintStatus.Cancelled }
@@ -144,6 +146,7 @@ internal fun <D> PrintFlowContent(
                 stage = { modifier, room -> stage(modifier, room, isPlaced && !isCancelled) },
                 panel = { StepPanel(state, actions, making) },
                 actions = { StepActions(state, isCancelled, actions, onPreview = { isPreviewing = true }) },
+                spansHalves = state.step == opensOn,
             )
             Presence(visible = isPreviewing, axis = PresenceAxis.Fade) { preview { isPreviewing = false } }
         }

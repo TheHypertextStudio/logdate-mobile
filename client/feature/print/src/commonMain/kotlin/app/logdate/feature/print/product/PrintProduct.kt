@@ -78,4 +78,25 @@ object PrintProducts {
             pageCount = count,
             addressArea = null,
         )
+
+    /** The fewest pages a hardcover can be bound with. */
+    const val BOOK_MIN_PAGES = 24
+
+    /**
+     * A square hardcover with [pages] pages. Its print file starts with the front cover.
+     *
+     * It is printed at 200 dots per inch, the least that looks sharp in a book, so a phone can make the file
+     * for a long one.
+     */
+    fun photoBook(pages: Int) =
+        PrintProduct(
+            id = "photo-book-8.5x8.5",
+            trimWidth = 8.5f,
+            trimHeight = 8.5f,
+            bleed = 0.125f,
+            safeMargin = 0.5f,
+            pageCount = pages + 1,
+            addressArea = null,
+            dotsPerInch = 200,
+        )
 }

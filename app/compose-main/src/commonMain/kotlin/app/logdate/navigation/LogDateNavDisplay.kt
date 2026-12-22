@@ -389,6 +389,7 @@ fun LogDateNavDisplay(
                                         },
                                         onOpenJournalSettings = { backStack.add(JournalSettingsRoute(it)) },
                                         onShareJournal = { backStack.add(ShareJournalRoute(it)) },
+                                        onPrintBook = printing?.let { it::printJournal },
                                         onMergeJournal = { backStack.add(JournalMergeRoute(it.toString())) },
                                         onJournalMerged = { backStack.completeJournalMerge(it) },
                                         onOpenLocationTimeline = placesLocationAction(placesEnabled, backStack),
@@ -551,6 +552,7 @@ fun LogDateNavDisplay(
                                     printEntries(
                                         onBack = { backStack.removeLastOrNull() },
                                         onOrderAgain = { backStack.add(it) },
+                                        onNewBook = { printing?.startBook() },
                                         onNewSheet = sheetPrinting?.let { it::startSheet },
                                         onNewSticker = sheetPrinting?.let { it::makeStickerForSheet },
                                     )

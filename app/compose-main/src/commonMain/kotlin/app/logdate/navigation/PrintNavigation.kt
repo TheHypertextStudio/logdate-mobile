@@ -8,6 +8,8 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.datastore.featureflags.FeatureFlagStore
+import app.logdate.feature.print.book.journalSourceId
+import app.logdate.feature.print.navigation.BookRoute
 import app.logdate.feature.print.navigation.PostcardMailRoute
 import app.logdate.feature.print.navigation.PrintOrdersRoute
 import app.logdate.feature.print.navigation.StickerSheetRoute
@@ -34,6 +36,15 @@ internal class PrintNavigation(
     /** Starts a postcard whose front was already made in the canvas editor. */
     fun mailFinished(uri: String) {
         backStack.add(PostcardMailRoute(uri, isFinished = true))
+    }
+
+    fun startBook() {
+        backStack.add(BookRoute())
+    }
+
+    /** Starts a book from what is in a journal. */
+    fun printJournal(journalId: Uuid) {
+        backStack.add(BookRoute(source = journalSourceId(journalId)))
     }
 
     fun startSheet() {

@@ -6,8 +6,16 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import app.logdate.client.media.MediaSizeReader
+import app.logdate.client.repository.journals.JournalContentRepository
+import app.logdate.client.repository.journals.JournalNotesRepository
+import app.logdate.client.repository.journals.JournalRepository
+import app.logdate.client.repository.media.MediaPixelSize
+import app.logdate.feature.print.book.FakeJournals
+import app.logdate.feature.print.book.FakeNotes
 import app.logdate.feature.print.card.PostcardDraft
 import app.logdate.feature.print.di.printFeatureModule
+import app.logdate.feature.print.navigation.BookRoute
 import app.logdate.feature.print.navigation.PostcardMailRoute
 import app.logdate.feature.print.navigation.PrintOrdersRoute
 import app.logdate.feature.print.navigation.printEntries
@@ -31,10 +39,19 @@ class PrintNavigationTest {
         module {
             single<PretendOrderStore> { FakeOrderStore() }
             single<CardPhotos> { CardPhotos { _, _ -> emptyList() } }
+            single<JournalNotesRepository> { FakeNotes(emptyList()) }
+            FakeJournals(emptyMap()).let { journals ->
+                single<JournalRepository> { journals }
+                single<JournalContentRepository> { journals.contents }
+            }
+            single<MediaSizeReader> { FakeSizes }
         }
 
     @Test
     fun aPhotoOpensAsACard() = open(PostcardMailRoute("missing-photo", LocalDate(2026, 12, 14)), expecting = "Front")
+
+    @Test
+    fun aBookOpens() = open(BookRoute(), expecting = "New book")
 
     @Test
     fun ordersOpen() = open(PrintOrdersRoute, expecting = "Orders")
@@ -49,7 +66,7 @@ class PrintNavigationTest {
         route: NavKey,
         expecting: String,
     ) = runDesktopComposeUiTest(width = 411, height = 891) {
-        val entries = entryProvider<NavKey> { printEntries(onBack = {}, onOrderAgain = { backStack.add(it) }) }
+        val entries = entryProvider<NavKey> { printEntries(onBack = {}, onOrderAgain = { backStack.add(it) }, onNewBook = {}) }
         setContent {
             KoinApplication(koinConfiguration { modules(printFeatureModule, outside) }) {
                 LogDateTheme(dynamicColor = false) { entries(route).Content() }
@@ -57,5 +74,12 @@ class PrintNavigationTest {
         }
         waitForIdle()
         onNodeWithText(expecting).assertExists()
+    }
+
+    private object FakeSizes : MediaSizeReader {
+        override suspend fun readSize(
+            reference: String,
+            isVideo: Boolean,
+        ): MediaPixelSize? = null
     }
 }

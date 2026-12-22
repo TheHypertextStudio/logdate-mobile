@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -67,6 +68,7 @@ import app.logdate.util.toReadableDateShort
 import logdate.client.feature.print.generated.resources.Res
 import logdate.client.feature.print.generated.resources.print_arrived_by
 import logdate.client.feature.print.generated.resources.print_arrives_dates
+import logdate.client.feature.print.generated.resources.print_book
 import logdate.client.feature.print.generated.resources.print_can_cancel_until
 import logdate.client.feature.print.generated.resources.print_cancelled_row
 import logdate.client.feature.print.generated.resources.print_needs_attention
@@ -89,19 +91,27 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun OrdersScreen(
     onClose: () -> Unit,
     onOrderAgain: (PrintOrder) -> Unit,
+    onNewBook: (() -> Unit)? = null,
     onNewSheet: (() -> Unit)? = null,
     viewModel: OrdersViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
     OrdersContent(
         state,
-        remember(viewModel, onClose, onOrderAgain, onNewSheet) { viewModel.actions(onClose, onOrderAgain, onNewSheet) },
+        remember(
+            viewModel,
+            onClose,
+            onOrderAgain,
+            onNewBook,
+            onNewSheet,
+        ) { viewModel.actions(onClose, onOrderAgain, onNewBook, onNewSheet) },
     )
 }
 
 internal fun OrdersViewModel.actions(
     onClose: () -> Unit,
     onOrderAgain: (PrintOrder) -> Unit,
+    onNewBook: (() -> Unit)? = null,
     onNewSheet: (() -> Unit)? = null,
 ) = OrderActions(
     onBack = { if (!back()) onClose() },
@@ -118,6 +128,7 @@ internal fun OrdersViewModel.actions(
     onApplyFix = ::applyFix,
     onReceipt = ::showReceipt,
     onOrderAgain = onOrderAgain,
+    onNewBook = onNewBook,
     onNewSheet = onNewSheet,
 )
 
@@ -305,13 +316,18 @@ private fun OrderList(
     isOpenMarked: Boolean = true,
 ) {
     Column(modifier.fillMaxSize()) {
-        Presence(value = actions.onNewSheet) { startSheet ->
-            TonalAction(
-                stringResource(Res.string.print_step_sheet),
-                startSheet,
+        Presence(visible = actions.onNewBook != null || actions.onNewSheet != null) {
+            FlowRow(
                 Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg),
-                icon = Icons.Outlined.Add,
-            )
+                horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
+            ) {
+                Presence(value = actions.onNewSheet, axis = PresenceAxis.Horizontal) {
+                    TonalAction(stringResource(Res.string.print_step_sheet), it, icon = Icons.Outlined.Add)
+                }
+                Presence(value = actions.onNewBook, axis = PresenceAxis.Horizontal) {
+                    TonalAction(stringResource(Res.string.print_book), it, icon = Icons.Outlined.Add)
+                }
+            }
         }
         Rows(state, actions.onOpen, rowColor, isOpenMarked, Modifier.weight(1f))
     }

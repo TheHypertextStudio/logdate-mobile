@@ -93,6 +93,7 @@ internal class OrderActions(
     val onApplyFix: () -> Unit,
     val onReceipt: () -> Unit,
     val onOrderAgain: (PrintOrder) -> Unit,
+    val onNewBook: (() -> Unit)?,
     val onNewSheet: (() -> Unit)?,
 )
 

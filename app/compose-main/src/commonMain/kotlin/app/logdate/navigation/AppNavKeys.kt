@@ -100,6 +100,7 @@ import app.logdate.feature.onboarding.navigation.WelcomeBack
 import app.logdate.feature.postcards.navigation.PostcardEditorRoute
 import app.logdate.feature.postcards.navigation.PostcardViewerRoute
 import app.logdate.feature.postcards.navigation.PostcardsCollectionRoute
+import app.logdate.feature.print.navigation.BookRoute
 import app.logdate.feature.print.navigation.PostcardMailRoute
 import app.logdate.feature.print.navigation.PrintOrdersRoute
 import app.logdate.feature.print.navigation.StickerSheetRoute
@@ -238,6 +239,7 @@ val appNavSavedStateConfiguration: SavedStateConfiguration =
                     // Printing
                     subclass(PostcardMailRoute::class, PostcardMailRoute.serializer())
                     subclass(PrintOrdersRoute::class, PrintOrdersRoute.serializer())
+                    subclass(BookRoute::class, BookRoute.serializer())
                     subclass(StickerSheetRoute::class, StickerSheetRoute.serializer())
 
                     // Stickers

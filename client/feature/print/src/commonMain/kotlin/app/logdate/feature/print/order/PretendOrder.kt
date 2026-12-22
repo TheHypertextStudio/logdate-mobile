@@ -136,7 +136,7 @@ private const val NUMBER_LENGTH = 6
  * Turns orders into text and back, one order a line, newest last.
  *
  * Keeps the newest [MAX_ORDERS] that fit in [MAX_BYTES], so the text stays small however long someone
- * tries printing.
+ * tries printing. A long book that doesn't fit by itself is left out, and the orders around it are kept.
  */
 internal object PretendOrderCodec {
     const val MAX_ORDERS = 20
@@ -144,14 +144,14 @@ internal object PretendOrderCodec {
     private val json = Json { ignoreUnknownKeys = true }
 
     fun encode(orders: List<PretendOrder>): String {
-        var room = MAX_BYTES
+        var used = 0
         return orders
             .takeLast(MAX_ORDERS)
             .asReversed()
             .map { json.encodeToString(it) }
-            .takeWhile { line ->
-                room -= line.encodeToByteArray().size + 1
-                room >= 0
+            .filter { line ->
+                val size = line.encodeToByteArray().size + 1
+                (used + size <= MAX_BYTES).also { fits -> if (fits) used += size }
             }.asReversed()
             .joinToString("\n")
     }

@@ -45,6 +45,7 @@ fun EntryProviderScope<NavKey>.journalEntries(
     onOpenJournalSettings: (Uuid) -> Unit,
     onShareJournal: (Uuid) -> Unit,
     onMergeJournal: (Uuid) -> Unit = {},
+    onPrintBook: ((Uuid) -> Unit)? = null,
     onJournalMerged: (JournalMergeOperation) -> Unit = {},
     onJournalRedirected: (sourceId: Uuid, destinationId: Uuid) -> Unit = { _, _ -> },
     onNavigateToNote: (noteId: Uuid, journalId: Uuid?) -> Unit = { _, _ -> },
@@ -65,6 +66,7 @@ fun EntryProviderScope<NavKey>.journalEntries(
         onOpenSettings = onOpenJournalSettings,
         onShareJournal = onShareJournal,
         onMergeJournal = onMergeJournal,
+        onPrintBook = onPrintBook,
         onJournalRedirected = onJournalRedirected,
     )
     journalCreationEntry(

@@ -95,7 +95,7 @@ internal fun FrontPanel(
 }
 
 @Composable
-private fun PhotoStrip(
+internal fun PhotoStrip(
     photos: List<CardPhoto>,
     chosenUri: String,
     onChoose: (CardPhoto) -> Unit,

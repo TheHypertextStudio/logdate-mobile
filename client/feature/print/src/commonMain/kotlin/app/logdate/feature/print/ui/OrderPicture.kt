@@ -2,6 +2,7 @@
 
 package app.logdate.feature.print.ui
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
+import app.logdate.feature.print.book.BookDraft
+import app.logdate.feature.print.book.rememberBookPainter
 import app.logdate.feature.print.card.PostcardDraft
 import app.logdate.feature.print.card.THUMB_PX
 import app.logdate.feature.print.card.rememberCardPhoto
@@ -35,6 +38,7 @@ internal fun OnOrder(
         when (val item = order.item) {
             is PrintedItem.Postcard -> rememberCardOnStage(item.card, order)
             is PrintedItem.Stickers -> rememberSheetOnStage(item.sheet)
+            is PrintedItem.Book -> rememberBookOnStage(item.book)
         }
     PrintTheme(shown.sample) { content(shown.stage) }
 }
@@ -70,6 +74,13 @@ private fun rememberSheetOnStage(draft: StickerSheetDraft): OnStage {
     }
 }
 
+@Composable
+private fun rememberBookOnStage(book: BookDraft): OnStage {
+    val painter = rememberBookPainter(MaterialTheme.typography.bodyLarge)
+    val stage = BookOnStage(book, painter, rememberBookPhotos(book.photosNear(0)))
+    return OnStage(rememberBookSample(book)) { modifier, _ -> BookStage(stage, spread = null, onSpread = {}, modifier) }
+}
+
 /** A small picture of what was ordered. */
 @Composable
 internal fun OrderThumb(item: PrintedItem) {
@@ -86,6 +97,10 @@ internal fun OrderThumb(item: PrintedItem) {
                         .firstOrNull()
                         .orEmpty()
                 StickerSheet(sheet, shown.sheet, rememberCutStickers(shown.sheet), height = ThumbSheetHeight)
+            }
+
+            is PrintedItem.Book -> {
+                BookCoverThumb(shown.book, Modifier.size(ThumbSheetHeight).floating())
             }
         }
     }

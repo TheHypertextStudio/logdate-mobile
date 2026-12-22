@@ -64,6 +64,50 @@
     <string name="print_peel">Peel</string>
     <string name="print_sheet_file_name">Stickers.pdf</string>
 
+    <!-- Books -->
+    <string name="print_new_book">New book</string>
+    <string name="print_pages">Pages</string>
+    <string name="print_cover">Cover</string>
+    <string name="print_book">Book</string>
+    <string name="print_start_from">Start from</string>
+    <string name="print_your_year">Your year</string>
+    <plurals name="print_journal_entries">
+        <item quantity="one">Journal, %1$d entry</item>
+        <item quantity="other">Journal, %1$d entries</item>
+    </plurals>
+    <string name="print_no_sources">Add a few photos or entries first. A book is made from them.</string>
+    <string name="print_tap_page">Tap a page to edit it.</string>
+    <plurals name="print_left_out">
+        <item quantity="one">The book is full. %1$d entry didn’t fit.</item>
+        <item quantity="other">The book is full. %1$d entries didn’t fit.</item>
+    </plurals>
+    <plurals name="print_blank_pages">
+        <item quantity="one">%1$d page at the end is blank. A book has at least %2$d.</item>
+        <item quantity="other">%1$d pages at the end are blank. A book has at least %2$d.</item>
+    </plurals>
+    <string name="print_text">Text</string>
+    <string name="print_two_pages">Two pages</string>
+    <string name="print_heading">Heading</string>
+    <string name="print_remove_page">Remove page</string>
+    <string name="print_title">Title</string>
+    <string name="print_cover_photo">Cover photo</string>
+    <string name="print_more_pages">More</string>
+    <string name="print_page_number">Page %1$d</string>
+    <string name="print_pages_numbers">Pages %1$d and %2$d</string>
+    <string name="print_page_showing">Page %1$d: %2$s</string>
+    <string name="print_page_photo">Photo</string>
+    <string name="print_page_blank">Blank</string>
+    <string name="print_previous_pages">Previous pages</string>
+    <string name="print_next_pages">Next pages</string>
+    <string name="print_book_closed">Book: %1$s</string>
+    <string name="print_book_file_name">Book.pdf</string>
+    <string name="print_book_to">Book to %1$s</string>
+    <string name="print_books_to">Books to %1$d people</string>
+    <plurals name="print_books_and_pages">
+        <item quantity="one">%1$d hardcover, %2$d pages</item>
+        <item quantity="other">%1$d hardcovers, %2$d pages each</item>
+    </plurals>
+
     <!-- Addresses -->
     <string name="print_send_to">Send to</string>
     <string name="print_new_address">New address</string>
@@ -116,6 +160,7 @@
     <string name="print_pay">Pay $%1$s</string>
     <string name="print_paying">Paying\u2026</string>
     <string name="print_privacy">%1$s prints and mails this. It gets the photo, message and address, and deletes them after %2$d days.</string>
+    <string name="print_privacy_book">%1$s prints and ships this. It gets the book and address, and deletes them after %2$d days.</string>
     <string name="print_privacy_stickers">%1$s prints and ships this. It gets the stickers and address, and deletes them after %2$d days.</string>
     <string name="print_test_note">This is a test. Nothing is printed, mailed or charged.</string>
     <string name="print_declined">Your bank declined %1$s.</string>
@@ -170,6 +215,7 @@
     <string name="print_arrived_by">Arrived by %1$s</string>
     <string name="print_returned_row">Returned to sender</string>
     <string name="print_returned">%1$s’s postcard was returned</string>
+    <string name="print_returned_book">%1$s’s book was returned</string>
     <string name="print_returned_sheet">%1$s’s sticker sheet was returned</string>
     <string name="print_returned_detail">The post office couldn’t deliver it. Check the address, then mail it again for free.</string>
     <string name="print_mailing_again">Mailing again</string>
