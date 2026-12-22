@@ -31,6 +31,8 @@ expect object PlatformIcons {
 
     @Composable fun carousel(): Painter
 
+    @Composable fun postcard(): Painter
+
     @Composable fun delete(): Painter
 
     @Composable fun share(): Painter

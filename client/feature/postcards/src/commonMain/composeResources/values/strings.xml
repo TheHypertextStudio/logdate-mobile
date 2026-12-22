@@ -1,14 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="postcards_title">Postcards</string>
-    <string name="postcards_new">New Postcard</string>
-    <string name="postcards_clear_selection">Clear selection</string>
-    <string name="postcards_delete_selected">Delete selected</string>
-    <string name="postcards_selection_count">%1$d selected</string>
-    <string name="postcards_empty">No Postcards yet</string>
+    <string name="postcards_title">Postcards and carousels</string>
+    <string name="postcards_new">New postcard</string>
+    <string name="postcards_empty">Nothing here yet</string>
     <string name="postcards_untitled">Untitled</string>
-    <string name="postcards_menu_open">Open</string>
-    <string name="postcards_menu_select">Select</string>
     <string name="postcards_viewer_load_error">Could not load Postcard</string>
     <string name="postcards_undo">Undo</string>
     <string name="postcards_redo">Redo</string>
@@ -70,6 +65,10 @@
     <string name="postcards_fit">Fit to screen</string>
     <string name="postcards_unreadable">This was made with a newer version. Update the app to open it.</string>
     <string name="postcards_save_failed">Not saved. Free up some storage, then try again.</string>
+    <plurals name="postcards_not_photos">
+        <item quantity="one">%1$d item left out. Only photos can go here.</item>
+        <item quantity="other">%1$d items left out. Only photos can go here.</item>
+    </plurals>
     <plurals name="postcards_left_out">
         <item quantity="one">%1$d photo didn’t fit in 20 slides.</item>
         <item quantity="other">%1$d photos didn’t fit in 20 slides.</item>

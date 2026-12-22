@@ -173,6 +173,8 @@ internal fun CanvasThumbnail(
     document: PostcardDocument,
     stickerUris: Map<Uuid, String>,
     modifier: Modifier = Modifier,
+    /** True where the height is given and the width follows, as in a row. */
+    matchHeightFirst: Boolean = true,
     onClick: (() -> Unit)? = null,
 ) {
     val painter = rememberCanvasPainter()
@@ -181,7 +183,7 @@ internal fun CanvasThumbnail(
     val name = document.title.ifBlank { formatName(document.frame.format) }
     Box(
         modifier
-            .aspectRatio((area.width / area.height).coerceIn(0.4f, 2f), matchHeightConstraintsFirst = true)
+            .aspectRatio((area.width / area.height).coerceIn(0.4f, 2f), matchHeightConstraintsFirst = matchHeightFirst)
             .clip(MaterialTheme.shapes.small)
             .then(if (onClick == null) Modifier else Modifier.focusableWithRing().clickableButton(onClick = onClick))
             .semantics { contentDescription = name }

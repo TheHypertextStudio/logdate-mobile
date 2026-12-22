@@ -82,6 +82,17 @@ class CanvasArranger(
     }
 }
 
+/** What to tell someone about picked items that are not on the canvas, or null when everything is. */
+internal fun CanvasStart.noticeAbout(arrangement: PhotoArrangement): EditorNotice? {
+    val picked = (this as? CanvasStart.Photos)?.mediaIds?.size ?: 0
+    val notPhotos = picked - arrangement.elements.size - arrangement.leftOut.size
+    return when {
+        notPhotos > 0 -> EditorNotice.NotPhotos(notPhotos)
+        arrangement.leftOut.isNotEmpty() -> EditorNotice.PhotosLeftOut(arrangement.leftOut.size)
+        else -> null
+    }
+}
+
 /** The day every photo was taken on, when it is the same one. */
 internal fun PhotoArrangement.onlyDay(): LocalDate? = elements.map { it.takenAt?.dayTaken() }.distinct().singleOrNull()
 

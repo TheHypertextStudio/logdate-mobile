@@ -9,10 +9,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 import kotlin.time.Clock
 
-/** Finds the carousels and postcards that belong to a day or a year, newest first. */
+/** Finds the carousels and postcards made so far, all of them or for a day or a year, newest first. */
 class FinishedCanvases(
     private val postcards: PostcardRepository,
 ) {
+    fun observeAll(): Flow<List<PostcardDocument>> = observe { true }
+
     fun observeDay(day: LocalDate): Flow<List<PostcardDocument>> = observe { it.day == day }
 
     fun observeYear(year: Int): Flow<List<PostcardDocument>> = observe { it.year == year }

@@ -332,6 +332,9 @@ fun LogDateNavDisplay(
                                                     onAddPhotos = { backStack.add(FirstEntryMemorySelection) },
                                                     onWriteAbout = { backStack.add(EntryEditorRoute(attachments = it)) },
                                                     onCreateJournal = { backStack.add(JournalCreationRoute()) },
+                                                    onOpenPostcards = canvases?.openAll,
+                                                    onMakePostcard = canvases?.let { it::makePostcard },
+                                                    onMakeCarousel = canvases?.let { it::makeCarousel },
                                                 )
                                             },
                                             locationContent = { modifier ->
@@ -375,6 +378,9 @@ fun LogDateNavDisplay(
                                         onOpenMediaDetail = { backStack.add(MediaDetailRoute(it)) },
                                         onWriteAbout = { backStack.add(EntryEditorRoute(attachments = it)) },
                                         onCreateJournal = { backStack.add(JournalCreationRoute()) },
+                                        onOpenPostcards = canvases?.openAll,
+                                        onMakePostcard = canvases?.let { it::makePostcard },
+                                        onMakeCarousel = canvases?.let { it::makeCarousel },
                                         onBack = { backStack.removeLastOrNull() },
                                     )
                                     editorEntry(

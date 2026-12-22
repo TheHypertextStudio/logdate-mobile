@@ -8,7 +8,7 @@
     <string name="cd_library_video_badge">Video</string>
     <string name="library_bigger_photos">Bigger photos</string>
     <string name="library_smaller_photos">Smaller photos</string>
-    <string name="library_postcards">Postcards</string>
+    <string name="library_postcards">Postcards and carousels</string>
     <string name="library_audio_recording">Audio recording</string>
     <string name="library_stop_presenting">Stop Presenting</string>
     <string name="library_permission_required_headline">Let&apos;s get started</string>
@@ -50,6 +50,8 @@
     <string name="library_pick_share">Share</string>
     <string name="library_pick_write">Write</string>
     <string name="library_pick_add_to_journal">Add to journal</string>
+    <string name="library_pick_postcard">Postcard</string>
+    <string name="library_pick_carousel">Carousel</string>
     <plurals name="library_pick_saving">
         <item quantity="one">Saving %1$d item to LogDate</item>
         <item quantity="other">Saving %1$d items to LogDate</item>

@@ -99,6 +99,11 @@ sealed interface EditorNotice {
     data class PhotosLeftOut(
         val count: Int,
     ) : EditorNotice
+
+    /** [count] picked items are not photos LogDate can put on a canvas, such as videos. */
+    data class NotPhotos(
+        val count: Int,
+    ) : EditorNotice
 }
 
 data class CanvasEditorState(

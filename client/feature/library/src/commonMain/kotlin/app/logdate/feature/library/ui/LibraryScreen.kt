@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.feature.library.ui.pick.LibraryPickOutcomes
 import app.logdate.feature.library.ui.pick.LibraryPickViewModel
 import app.logdate.feature.library.ui.pick.libraryPickActions
+import app.logdate.feature.library.ui.pick.photoIds
 import app.logdate.feature.library.ui.pick.pickedItems
 import app.logdate.feature.library.ui.pick.problemText
 import app.logdate.feature.library.ui.pick.progressText
@@ -59,6 +60,8 @@ import kotlin.uuid.Uuid
  * Stateful Library screen that injects the ViewModels and lists media in the panel it is given.
  *
  * @param onWriteAbout Opens a new entry with these files attached, in the order they were picked.
+ * @param onMakePostcard Opens a new postcard with these photos on it, in the order they were picked.
+ * @param onMakeCarousel Opens a new carousel with these photos on it, in the order they were picked.
  * @param onCreateJournal Offered while picking a journal when there is none yet.
  */
 @Composable
@@ -71,6 +74,8 @@ fun LibraryScreen(
     onAddPhotos: (() -> Unit)? = null,
     onWriteAbout: ((List<String>) -> Unit)? = null,
     onCreateJournal: (() -> Unit)? = null,
+    onMakePostcard: ((List<Uuid>) -> Unit)? = null,
+    onMakeCarousel: ((List<Uuid>) -> Unit)? = null,
     pickViewModel: LibraryPickViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -78,6 +83,12 @@ fun LibraryScreen(
     val pickState by pickViewModel.uiState.collectAsStateWithLifecycle()
     val picks = rememberMultiSelectState()
     LaunchedEffect(picks.selectedIds) { pickViewModel.clearProblem() }
+
+    fun leaveWith(open: (List<Uuid>) -> Unit): (List<LibraryMediaItem>) -> Unit =
+        { picked ->
+            picks.clear()
+            open(picked.photoIds())
+        }
 
     LibraryScreenContent(
         state = state,
@@ -94,6 +105,8 @@ fun LibraryScreen(
                 onShare = if (pickViewModel.canShare) pickViewModel::share else null,
                 onWrite = if (onWriteAbout != null) pickViewModel::writeAbout else null,
                 onAddToJournal = pickViewModel::openJournals,
+                onMakePostcard = onMakePostcard?.let(::leaveWith),
+                onMakeCarousel = onMakeCarousel?.let(::leaveWith),
             )
         },
         pickProgress = pickState.progressText(),
