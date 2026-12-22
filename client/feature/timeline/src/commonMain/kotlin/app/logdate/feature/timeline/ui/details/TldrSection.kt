@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.headingText
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.timeline.generated.resources.*
 import logdate.client.feature.timeline.generated.resources.Res
@@ -30,7 +31,7 @@ internal fun TldrSection(
         modifier = modifier.padding(horizontal = Spacing.lg),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        Text(stringResource(Res.string.tl_dr), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(Res.string.tl_dr), style = MaterialTheme.typography.titleSmall, modifier = Modifier.headingText())
         Box(
             modifier =
                 Modifier

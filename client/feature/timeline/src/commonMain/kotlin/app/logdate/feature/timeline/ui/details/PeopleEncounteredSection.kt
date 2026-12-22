@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.profiles.PersonIcon
@@ -32,7 +33,7 @@ internal fun PeopleEncounteredSection(
         modifier = modifier.padding(horizontal = Spacing.lg),
         verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
     ) {
-        Text(stringResource(Res.string.people_encountered), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(Res.string.people_encountered), style = MaterialTheme.typography.titleSmall, modifier = Modifier.headingText())
         // One slot for both states, so the empty message and the people row swap in place instead of stacking.
         ContentSwap(targetState = people, contentKey = { it.isNotEmpty() }, label = "PeopleEncountered") { shown ->
             if (shown.isNotEmpty()) {
