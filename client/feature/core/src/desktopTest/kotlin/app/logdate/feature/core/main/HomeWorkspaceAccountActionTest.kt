@@ -1,5 +1,8 @@
 package app.logdate.feature.core.main
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -44,6 +47,25 @@ class HomeWorkspaceAccountActionTest {
             assertEquals(null, action)
             onNodeWithText("Journaling streak").performClick()
             assertTrue(openedStreak)
+        }
+
+    @Test fun ordersAreInTheAccountMenuOnlyWhilePrintingIsOn() =
+        runDesktopComposeUiTest(width = 411, height = 891) {
+            var openedOrders = false
+            var openOrders: (() -> Unit)? by mutableStateOf(null)
+            setContent {
+                LogDateTheme {
+                    HomeWorkspaceAccountAction(SyncPresentation.Hidden, null, {}, {}, {}, onOpenOrders = openOrders)
+                }
+            }
+            onNodeWithTag("workspace_account").performClick()
+            onNodeWithText("Orders").assertDoesNotExist()
+
+            openOrders = { openedOrders = true }
+            onNodeWithText("Orders").performClick()
+
+            assertTrue(openedOrders)
+            onNodeWithText("Orders").assertDoesNotExist()
         }
 
     @Test fun wifiWaitOffersConsentInAccountMenu() =

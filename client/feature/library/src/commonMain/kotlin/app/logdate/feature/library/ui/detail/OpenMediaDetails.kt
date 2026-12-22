@@ -107,6 +107,7 @@ internal class OpenMediaActions(
     val onOpenDay: ((LocalDate) -> Unit)?,
     val onShare: (() -> Unit)?,
     val onFullScreen: (() -> Unit)?,
+    val onPrint: (() -> Unit)? = null,
 )
 
 /** Showing photos on another screen, such as a TV, and what controls it. */

@@ -104,7 +104,7 @@
     },
     "postcards": {
       "description": "Postcards",
-      "includes": ["postcard composition", "postcard collection and viewing"],
+      "includes": ["postcard composition", "postcard collection and viewing", "postcard printing and mailing"],
       "excludes": ["standalone sticker collection", "generic content sharing"],
       "technical": false
     },

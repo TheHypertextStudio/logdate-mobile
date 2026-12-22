@@ -81,6 +81,7 @@ fun PostcardViewerScreen(
     onNavigateBack: () -> Unit = {},
     onEditPostcard: (Uuid) -> Unit = {},
     onOpenDay: ((LocalDate) -> Unit)? = null,
+    onPrint: ((String) -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var mode by rememberSaveable { mutableStateOf(ViewerMode.VIEW) }
@@ -102,7 +103,7 @@ fun PostcardViewerScreen(
     ContentSwap(loaded?.let { it to mode }, contentKey = { it?.second ?: ViewerMode.VIEW }) { opened ->
         if (opened?.second == ViewerMode.SHARE) {
             val (document, stickerUriMap) = opened.first
-            CanvasShareScreen(document, stickerUriMap, rememberCanvasPainter(), onBack = { mode = ViewerMode.VIEW })
+            CanvasShareScreen(document, stickerUriMap, rememberCanvasPainter(), onBack = { mode = ViewerMode.VIEW }, onPrint = onPrint)
         } else if (opened?.second == ViewerMode.PREVIEW) {
             val (document, stickerUriMap) = opened.first
             CanvasPreview(

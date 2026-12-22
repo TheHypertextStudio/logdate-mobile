@@ -9,6 +9,7 @@ import app.logdate.feature.library.di.libraryFeatureModule
 import app.logdate.feature.location.timeline.di.locationTimelineFeatureModule
 import app.logdate.feature.onboarding.di.onboardingFeatureModule
 import app.logdate.feature.postcards.di.postcardsFeatureModule
+import app.logdate.feature.print.di.printFeatureModule
 import app.logdate.feature.rewind.di.rewindFeatureModule
 import app.logdate.feature.search.di.searchFeatureModule
 import app.logdate.feature.timeline.di.timelineFeatureModule
@@ -42,5 +43,6 @@ internal val defaultModules: Set<Module> =
         locationTimelineFeatureModule,
         searchFeatureModule,
         postcardsFeatureModule,
+        printFeatureModule,
         eventsFeatureModule,
     )

@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.ui.adaptive.HingeAwareOverlay
@@ -69,6 +70,7 @@ import logdate.client.feature.postcards.generated.resources.postcards_image_coun
 import logdate.client.feature.postcards.generated.resources.postcards_instagram_crops
 import logdate.client.feature.postcards.generated.resources.postcards_make_failed
 import logdate.client.feature.postcards.generated.resources.postcards_no_locations
+import logdate.client.feature.postcards.generated.resources.postcards_print_and_mail
 import logdate.client.feature.postcards.generated.resources.postcards_save_images
 import logdate.client.feature.postcards.generated.resources.postcards_save_images_failed
 import logdate.client.feature.postcards.generated.resources.postcards_saved_images
@@ -82,13 +84,18 @@ import org.koin.compose.viewmodel.koinViewModel
 import kotlin.uuid.Uuid
 import logdate.client.ui.generated.resources.Res as UiRes
 
-/** Shows the images a canvas becomes, and shares or saves them. */
+/**
+ * Shows the images a canvas becomes, and shares or saves them.
+ *
+ * @param onPrint prints and mails a postcard, from the image it was made into. Null while that isn't offered.
+ */
 @Composable
 internal fun CanvasShareScreen(
     document: PostcardDocument,
     stickerUris: Map<Uuid, String>,
     painter: CanvasPainter,
     onBack: () -> Unit,
+    onPrint: ((String) -> Unit)? = null,
     viewModel: CanvasShareViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -103,6 +110,7 @@ internal fun CanvasShareScreen(
         onShare = { viewModel.share(document.title) },
         onSave = viewModel::save,
         onRetry = { viewModel.make(document, stickerUris, painter, context) },
+        onPrint = onPrint,
     )
 }
 
@@ -116,7 +124,10 @@ internal fun CanvasShareContent(
     onShare: () -> Unit,
     onSave: () -> Unit,
     onRetry: () -> Unit,
+    onPrint: ((String) -> Unit)? = null,
 ) {
+    // A carousel is several pictures, and a card has one front.
+    val print = onPrint?.takeIf { document.frame.imageCount == 1 }?.let { open -> { state.imageUris?.firstOrNull()?.let(open) ?: Unit } }
     PlatformBackHandler(enabled = true, onBack = onBack)
     val count = document.frame.imageCount
     Scaffold(
@@ -152,6 +163,7 @@ internal fun CanvasShareContent(
                             onShare,
                             onSave,
                             onRetry,
+                            print,
                             Modifier.width(ControlsWidth).padding(horizontal = Spacing.lg),
                         )
                     }
@@ -165,6 +177,7 @@ internal fun CanvasShareContent(
                             onShare,
                             onSave,
                             onRetry,
+                            print,
                             Modifier.widthIn(max = ControlsMaxWidth).padding(Spacing.lg),
                         )
                     }
@@ -213,6 +226,7 @@ private fun ShareControls(
     onShare: () -> Unit,
     onSave: () -> Unit,
     onRetry: () -> Unit,
+    onPrint: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val fits = document.frame.fitsInstagram(painter.contentArea(document))
@@ -269,6 +283,14 @@ private fun ShareControls(
                     if (isDone) Text(stringResource(UiRes.string.common_share), maxLines = 1) else LoadingIndicator(Modifier.size(24.dp))
                 }
             }
+        }
+        Presence(value = onPrint) { print ->
+            FilledTonalButton(
+                onClick = print,
+                enabled = isReady,
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight),
+            ) { Text(stringResource(Res.string.postcards_print_and_mail), textAlign = TextAlign.Center) }
         }
     }
 }

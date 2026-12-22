@@ -18,3 +18,24 @@ val ColorScheme.mediaScrim: Color get() = scrim.copy(alpha = 0.6f)
  * scheme's light text tone in both light and dark themes.
  */
 val ColorScheme.onMediaScrim: Color get() = if (surface.luminance() > 0.5f) inverseOnSurface else onSurface
+
+/**
+ * The colors of something printed on paper. They are the same in every theme, because paper and ink
+ * don't follow the screen: a preview in dark theme has to show the card that comes out of the printer.
+ */
+object PrintedColors {
+    /** Bare card. A printer leaves these parts without ink. */
+    val paper: Color = Color.White
+
+    /** Words on [paper]. */
+    val ink: Color = Color.Black
+
+    /** Marks the printer adds itself, such as postage, shown in a preview only. */
+    val faintInk: Color = Color.Black.copy(alpha = 0.38f)
+
+    /** The shade under words printed over a picture, and what stands in for a picture that is loading. */
+    val shade: Color = Color.Black.copy(alpha = 0.6f)
+
+    /** Words printed over [shade]. */
+    val onShade: Color = Color.White
+}

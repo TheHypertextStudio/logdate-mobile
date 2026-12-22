@@ -1,4 +1,5 @@
 <resources>
+    <string name="workspace_print_orders">Orders</string>
     <string name="workspace_journaling_streak">Journaling streak</string>
     <string name="workspace_add_a_memory">Add a memory</string>
 </resources>

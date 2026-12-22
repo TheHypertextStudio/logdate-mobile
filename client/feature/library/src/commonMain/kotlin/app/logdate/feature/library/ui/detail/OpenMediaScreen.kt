@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ScreenShare
 import androidx.compose.material.icons.automirrored.filled.StopScreenShare
 import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.outlined.Print
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -68,6 +69,7 @@ import kotlinx.coroutines.launch
 import logdate.client.feature.library.generated.resources.Res
 import logdate.client.feature.library.generated.resources.cd_back_to_library
 import logdate.client.feature.library.generated.resources.cd_present
+import logdate.client.feature.library.generated.resources.cd_print_postcard
 import logdate.client.feature.library.generated.resources.cd_share_memory
 import logdate.client.feature.library.generated.resources.cd_show_details
 import logdate.client.feature.library.generated.resources.cd_stop_presenting
@@ -256,6 +258,9 @@ private fun TopControls(
                 it,
                 Modifier.testTag(OpenMediaTags.SHARE),
             )
+        }
+        Presence(value = actions.onPrint, axis = PresenceAxis.Horizontal) {
+            MediaButton(rememberVectorPainter(Icons.Outlined.Print), stringResource(Res.string.cd_print_postcard), it)
         }
         Presence(value = onShowDetails, axis = PresenceAxis.Horizontal) {
             MediaButton(PlatformIcons.info(), stringResource(Res.string.cd_show_details), it)

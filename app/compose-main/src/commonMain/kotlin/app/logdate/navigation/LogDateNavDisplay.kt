@@ -97,6 +97,7 @@ import app.logdate.feature.onboarding.navigation.onboardingEntries
 import app.logdate.feature.postcards.navigation.PostcardEditorRoute
 import app.logdate.feature.postcards.navigation.PostcardViewerRoute
 import app.logdate.feature.postcards.navigation.postcardsEntries
+import app.logdate.feature.print.navigation.printEntries
 import app.logdate.feature.rewind.navigation.RewindDetailRoute
 import app.logdate.feature.rewind.navigation.rewindDetailEntry
 import app.logdate.feature.search.ui.SearchScreen
@@ -178,6 +179,7 @@ fun LogDateNavDisplay(
     val placesEnabled by rememberPlacesBetaNavigation(workspaceFlags, backStack, appUiState.isOnboarded, appUiState.requiresUnlock)
 
     val canvases = rememberCanvasNavigation(workspaceFlags, backStack)
+    val printing = rememberPrintNavigation(workspaceFlags, backStack)
 
     NavBootstrapEffect(
         backStack = backStack,
@@ -319,6 +321,7 @@ fun LogDateNavDisplay(
                                             onOpenDay = { date -> backStack.add(TimelineDetailRoute(date.toString())) },
                                             onOpenTextNote = { backStack.navigateToNoteDetail(it) },
                                             onOpenStreak = { backStack.add(StreakSettingsRoute) },
+                                            onOpenOrders = printing?.openOrders,
                                             hasRetainedJournalRecovery = hasPendingRetainedJournalRecovery,
                                             onOpenRecoveryOptions = { backStack.add(DataSettingsRoute) },
                                             aboveRewindWeeks = canvases?.let { { YearCarousel(it) } },
@@ -397,6 +400,7 @@ fun LogDateNavDisplay(
                                         onOpenPostcards = canvases?.openAll,
                                         onMakePostcard = canvases?.let { it::makePostcard },
                                         onMakeCarousel = canvases?.let { it::makeCarousel },
+                                        onPrintPhoto = printing?.let { it::mailPhoto },
                                         onBack = { backStack.removeLastOrNull() },
                                     )
                                     editorEntry(
@@ -530,6 +534,11 @@ fun LogDateNavDisplay(
                                         onCreateNew = { backStack.add(PostcardEditorRoute()) },
                                         onNavigateBack = { backStack.removeLastOrNull() },
                                         onOpenDay = { day -> backStack.add(TimelineDetailRoute(day.toString())) },
+                                        onPrint = printing?.let { it::mailFinished },
+                                    )
+                                    printEntries(
+                                        onBack = { backStack.removeLastOrNull() },
+                                        onOrderAgain = { backStack.add(it) },
                                     )
                                     // Search
                                     taggedEntry<SearchRoute> { route ->

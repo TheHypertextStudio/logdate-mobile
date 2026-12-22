@@ -40,6 +40,7 @@
   >Your entries are still saved. Try loading your library again.</string>
     <string name="library_recording_playback_title">LogDate recording</string>
     <string name="cd_back_to_library">Back to library</string>
+    <string name="cd_print_postcard">Print postcard</string>
     <string name="cd_share_memory">Share memory</string>
     <string name="cd_show_details">Details</string>
     <string name="cd_close_details">Close details</string>

@@ -84,6 +84,7 @@ fun HomeScreen(
     onOpenDay: (LocalDate) -> Unit = {},
     onOpenTextNote: (Uuid) -> Unit = {},
     onOpenStreak: () -> Unit = {},
+    onOpenOrders: (() -> Unit)? = null,
     hasRetainedJournalRecovery: Boolean = false,
     onOpenRecoveryOptions: () -> Unit = {},
     onWriteMark: (Uuid) -> Unit = {},
@@ -187,6 +188,7 @@ fun HomeScreen(
                 accountSyncStatus.value,
                 hasMergeRecovery = mergeIssues.value.isNotEmpty(),
                 canUpdateApp = appUpdateState.status != AppUpdateStatus.Unsupported,
+                onOpenOrders = onOpenOrders,
             )
         },
         status = {

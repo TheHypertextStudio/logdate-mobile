@@ -67,6 +67,7 @@ fun EntryProviderScope<NavKey>.libraryOverviewEntry(
  * @param openItem the item chosen in the Library's grid.
  * @param onShown called as the open item changes, such as after a swipe.
  * @param onOpenFullScreen gives an item open beside the grid the whole screen.
+ * @param onPrintPhoto starts a printed postcard from a photo. Null while printing isn't offered.
  */
 fun EntryProviderScope<NavKey>.mediaDetailEntry(
     onBack: () -> Unit,
@@ -75,6 +76,7 @@ fun EntryProviderScope<NavKey>.mediaDetailEntry(
     openItem: Uuid? = null,
     onShown: (Uuid) -> Unit = {},
     onOpenFullScreen: ((Uuid) -> Unit)? = null,
+    onPrintPhoto: ((String, LocalDate?) -> Unit)? = null,
 ) {
     taggedEntry<MediaDetailRoute>(
         metadata = ActivityPresentation.Detail("library", fillsScreen = true).asMetadata() + ViewModelsPerVisit,
@@ -93,6 +95,7 @@ fun EntryProviderScope<NavKey>.mediaDetailEntry(
             selectedId = openItem.takeIf { route.fromLibrary },
             onShown = if (route.fromLibrary) onShown else { _ -> },
             onFullScreen = onOpenFullScreen.takeIf { besideGrid },
+            onPrintPhoto = onPrintPhoto,
         )
     }
 }
@@ -111,7 +114,8 @@ fun EntryProviderScope<NavKey>.libraryEntries(
     onOpenPostcards: (() -> Unit)? = null,
     onMakePostcard: ((List<Uuid>) -> Unit)? = null,
     onMakeCarousel: ((List<Uuid>) -> Unit)? = null,
+    onPrintPhoto: ((String, LocalDate?) -> Unit)? = null,
 ) {
     libraryOverviewEntry(onOpenMediaDetail, onWriteAbout, onCreateJournal, onOpenPostcards, onMakePostcard, onMakeCarousel, openItem)
-    mediaDetailEntry(onBack, onOpenDay, onOpenJournal, openItem, onMediaShown, onOpenFullScreen)
+    mediaDetailEntry(onBack, onOpenDay, onOpenJournal, openItem, onMediaShown, onOpenFullScreen, onPrintPhoto)
 }

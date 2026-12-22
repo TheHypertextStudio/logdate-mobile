@@ -258,6 +258,7 @@ val universalScreenshotHostModules =
         ":client:feature:location-timeline",
         ":client:feature:onboarding",
         ":client:feature:postcards",
+        ":client:feature:print",
         ":client:feature:rewind",
         ":client:feature:search",
         ":client:feature:timeline",

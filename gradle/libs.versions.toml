@@ -18,6 +18,7 @@ compose-multiplatform = '1.13.0-rc01'
 compose-material3 = '1.13.0-rc01'
 compose-material-icons = '1.7.3'
 material3-adaptive = '1.3.0'
+material-color-utilities = '6.1.0'
 material = '1.14.0'
 composeBom = '2026.11.01'
 uiAndroid = '1.13.0'
@@ -204,6 +205,7 @@ compose-ui-tooling = { group = 'org.jetbrains.compose.ui', name = 'ui-tooling', 
 compose-ui-tooling-preview = { group = 'org.jetbrains.compose.ui', name = 'ui-tooling-preview', version.ref = 'compose-multiplatform' }
 filekit-compose = { module = 'io.github.vinceglb:filekit-compose', version.ref = 'filekitCompose' }
 material = { module = 'com.google.android.material:material', version.ref = 'material' }
+material-color-utilities = { group = 'com.materialkolor', name = 'material-color-utilities', version.ref = 'material-color-utilities' }
 material3-adaptive = { group = 'org.jetbrains.compose.material3.adaptive', name = 'adaptive', version.ref = 'material3-adaptive' }
 material3-adaptive-layout = { group = 'org.jetbrains.compose.material3.adaptive', name = 'adaptive-layout', version.ref = 'material3-adaptive' }
 material3-adaptive-navigation = { group = 'org.jetbrains.compose.material3.adaptive', name = 'adaptive-navigation', version.ref = 'material3-adaptive' }

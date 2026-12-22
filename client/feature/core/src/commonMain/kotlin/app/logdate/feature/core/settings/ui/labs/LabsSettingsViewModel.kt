@@ -71,8 +71,8 @@ class LabsSettingsViewModel(
  * redesigned watch app is offered on Android only, because a Wear OS watch does not pair with an
  * iPhone and a desktop has none, so a switch for it elsewhere would do nothing either. People is
  * offered on Android only for now: importing contacts works only there, and a desktop would show
- * import controls that do nothing. Postcards and carousels are offered on Android only, because they
- * are being released there first.
+ * import controls that do nothing. Postcards and carousels, and printing, are offered on Android only,
+ * because they are being released there first.
  */
 fun labsFlags(
     platform: PlatformKind,
@@ -85,6 +85,7 @@ private fun FeatureFlag.existsOn(platform: PlatformKind): Boolean =
         FeatureFlag.WATCH_EXPERIENCE_V2,
         FeatureFlag.ACTIVITY_AWARENESS,
         FeatureFlag.CANVAS_EDITOR,
+        FeatureFlag.PRINTING,
         -> platform == PlatformKind.Android
 
         else -> true
