@@ -54,7 +54,11 @@ class CarouselSaveAndShareE2ETest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @get:Rule
-    val rules: RuleChain = RuleChain.outerRule(compose).around(ComposeFailureEvidenceRule(compose))
+    val rules: RuleChain =
+        RuleChain
+            .outerRule(HangEvidenceTimeout(minutes = 8))
+            .around(compose)
+            .around(ComposeFailureEvidenceRule(compose))
     private var pending by mutableStateOf<NavKey?>(null)
     private var current by mutableStateOf<NavKey?>(null)
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
