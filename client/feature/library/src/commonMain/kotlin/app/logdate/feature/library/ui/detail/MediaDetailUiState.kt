@@ -38,6 +38,8 @@ sealed interface MediaDetailUiState {
         val mediaId: Uuid,
         val mediaRef: String,
         val durationMs: Long,
+        /** What was said, once the recording has been transcribed. */
+        val transcript: String? = null,
         val createdAt: Instant,
         val location: NoteLocation?,
         val locationDisplayName: String? = null,

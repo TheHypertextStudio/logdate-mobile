@@ -12,9 +12,12 @@ import app.logdate.client.repository.media.ExifMetadata
 import app.logdate.client.repository.media.IndexedMedia
 import app.logdate.client.repository.media.IndexedMediaRepository
 import app.logdate.client.repository.places.UserPlacesRepository
+import app.logdate.client.repository.transcription.TranscriptionData
+import app.logdate.client.repository.transcription.TranscriptionStatus
 import app.logdate.feature.library.fakes.FakeIndexedMediaRepository
 import app.logdate.feature.library.fakes.FakeJournalContentRepository
 import app.logdate.feature.library.fakes.FakeJournalNotesRepository
+import app.logdate.feature.library.fakes.FakeTranscriptionRepository
 import app.logdate.feature.library.ui.detail.MediaDetailUiState
 import app.logdate.feature.library.ui.detail.MediaDetailViewModel
 import app.logdate.shared.model.Journal
@@ -109,6 +112,7 @@ class MediaDetailViewModelTest {
                     indexedMediaRepository,
                     resolveLocationUseCase,
                     remoteDisplayManager,
+                    FakeTranscriptionRepository(),
                     workContext = testDispatcher,
                 )
 
@@ -132,6 +136,7 @@ class MediaDetailViewModelTest {
                     indexedMediaRepository,
                     resolveLocationUseCase,
                     remoteDisplayManager,
+                    FakeTranscriptionRepository(),
                     workContext = testDispatcher,
                 )
 
@@ -164,6 +169,7 @@ class MediaDetailViewModelTest {
                     indexedMediaRepository,
                     resolveLocationUseCase,
                     remoteDisplayManager,
+                    FakeTranscriptionRepository(),
                     workContext = testDispatcher,
                 )
 
@@ -199,6 +205,7 @@ class MediaDetailViewModelTest {
                     indexedMediaRepository,
                     resolveLocationUseCase,
                     remoteDisplayManager,
+                    FakeTranscriptionRepository(),
                     workContext = testDispatcher,
                 )
 
@@ -234,6 +241,7 @@ class MediaDetailViewModelTest {
                     indexedMediaRepository,
                     resolveLocationUseCase,
                     remoteDisplayManager,
+                    FakeTranscriptionRepository(),
                     workContext = testDispatcher,
                 )
 
@@ -270,6 +278,7 @@ class MediaDetailViewModelTest {
                     indexedMediaRepository,
                     resolveLocationUseCase,
                     remoteDisplayManager,
+                    FakeTranscriptionRepository(mapOf(noteId to transcript(noteId, "We saw a heron by the lake."))),
                     workContext = testDispatcher,
                 )
 
@@ -280,6 +289,7 @@ class MediaDetailViewModelTest {
             assertEquals(noteId, state.mediaId)
             assertEquals("file:///recording.m4a", state.mediaRef)
             assertEquals(8_750, state.durationMs)
+            assertEquals("We saw a heron by the lake.", state.transcript)
             collectJob.cancel()
         }
 
@@ -313,6 +323,7 @@ class MediaDetailViewModelTest {
                     indexedMediaRepository,
                     resolveLocationUseCase,
                     remoteDisplayManager,
+                    FakeTranscriptionRepository(),
                     workContext = testDispatcher,
                 )
 
@@ -351,6 +362,7 @@ class MediaDetailViewModelTest {
                     indexedMediaRepository,
                     resolveLocationUseCase,
                     remoteDisplayManager,
+                    FakeTranscriptionRepository(),
                     workContext = testDispatcher,
                 )
 
@@ -400,6 +412,7 @@ class MediaDetailViewModelTest {
                     indexedMediaRepository,
                     resolveLocationUseCase,
                     remoteDisplayManager,
+                    FakeTranscriptionRepository(),
                     workContext = testDispatcher,
                 )
 
@@ -443,6 +456,7 @@ class MediaDetailViewModelTest {
                     indexedMediaRepository,
                     resolveLocationUseCase,
                     remoteDisplayManager,
+                    FakeTranscriptionRepository(),
                     workContext = testDispatcher,
                 )
 
@@ -501,6 +515,7 @@ class MediaDetailViewModelTest {
                     indexedMediaRepository,
                     resolveLocationUseCase,
                     remoteDisplayManager,
+                    FakeTranscriptionRepository(),
                     workContext = testDispatcher,
                 )
 
@@ -596,6 +611,7 @@ class MediaDetailViewModelTest {
                     indexedMediaRepository,
                     resolveLocationUseCase,
                     remoteDisplayManager,
+                    FakeTranscriptionRepository(),
                     workContext = testDispatcher,
                 )
 
@@ -655,6 +671,7 @@ class MediaDetailViewModelTest {
                     indexedMediaRepository,
                     resolveLocationUseCase,
                     remoteDisplayManager,
+                    FakeTranscriptionRepository(),
                     workContext = testDispatcher,
                 )
 
@@ -711,6 +728,7 @@ class MediaDetailViewModelTest {
                     indexedMediaRepository,
                     resolveLocationUseCase,
                     remoteDisplayManager,
+                    FakeTranscriptionRepository(),
                     workContext = testDispatcher,
                 )
 
@@ -756,6 +774,7 @@ class MediaDetailViewModelTest {
                     indexedMediaRepository,
                     resolveLocationUseCase,
                     remoteDisplayManager,
+                    FakeTranscriptionRepository(),
                     workContext = testDispatcher,
                 )
 
@@ -790,6 +809,7 @@ class MediaDetailViewModelTest {
                     indexedMediaRepository,
                     resolveLocationUseCase,
                     remoteDisplayManager,
+                    FakeTranscriptionRepository(),
                     workContext = testDispatcher,
                 )
             val stateJob = launch { viewModel.uiState.collect {} }
@@ -823,6 +843,7 @@ class MediaDetailViewModelTest {
                     slowFirstDetails,
                     resolveLocationUseCase,
                     remoteDisplayManager,
+                    FakeTranscriptionRepository(),
                     workContext = testDispatcher,
                 )
             val stateJob = launch { viewModel.uiState.collect {} }
@@ -835,6 +856,18 @@ class MediaDetailViewModelTest {
             assertEquals(secondMediaId, assertIs<MediaDetailUiState.ImageContent>(viewModel.uiState.value).mediaId)
             stateJob.cancel()
         }
+
+    private fun transcript(
+        noteId: Uuid,
+        words: String,
+    ) = TranscriptionData(
+        noteId = noteId,
+        text = words,
+        status = TranscriptionStatus.COMPLETED,
+        created = Instant.fromEpochMilliseconds(1710000000000),
+        lastUpdated = Instant.fromEpochMilliseconds(1710000000000),
+        id = Uuid.random(),
+    )
 
     private fun twoImages(): Pair<Uuid, Uuid> {
         val firstMediaId = Uuid.random()

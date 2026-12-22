@@ -61,4 +61,6 @@
     <string
     name="library_pick_problem_journal"
   >Couldn&apos;t copy a photo from this device. It may have been deleted. Unselect it, then tap Add to journal again.</string>
+    <string name="cd_zoom_in">Zoom in</string>
+    <string name="cd_zoom_out">Zoom out</string>
 </resources>

@@ -11,6 +11,7 @@ import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.client.repository.journals.NoteLocation
 import app.logdate.client.repository.media.IndexedMedia
 import app.logdate.client.repository.media.IndexedMediaRepository
+import app.logdate.client.repository.transcription.TranscriptionRepository
 import app.logdate.feature.library.ui.LibraryMediaIndex
 import app.logdate.feature.library.ui.LibraryMediaSource
 import app.logdate.feature.library.ui.buildLibraryMediaSources
@@ -52,6 +53,7 @@ class MediaDetailViewModel(
     private val indexedMediaRepository: IndexedMediaRepository,
     private val resolveLocationToPlaceUseCase: ResolveLocationToPlaceUseCase,
     private val remoteDisplayManager: RemoteDisplayManager,
+    private val transcriptionRepository: TranscriptionRepository,
     private val workContext: CoroutineContext = Dispatchers.Default,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<MediaDetailUiState>(MediaDetailUiState.Loading)
@@ -193,6 +195,8 @@ class MediaDetailViewModel(
                 }
             val locationDeferred = async { resolveLocationName(primaryNote?.location) }
 
+            val transcriptDeferred = async { if (media.isAudio) loadTranscript(media.matchingNotes) else null }
+
             val journals = journalsDeferred.await()
             val exif = exifDeferred.await()
             val locationDisplayName = locationDeferred.await()
@@ -215,6 +219,7 @@ class MediaDetailViewModel(
                             mediaId = media.id,
                             mediaRef = media.uri,
                             durationMs = media.durationMs,
+                            transcript = transcriptDeferred.await(),
                             createdAt = media.timestamp,
                             location = primaryNote?.location,
                             locationDisplayName = locationDisplayName,
@@ -260,6 +265,16 @@ class MediaDetailViewModel(
                 }
             }.distinctBy { it.id }
             .map { JournalReference(id = it.id, title = it.title) }
+
+    private suspend fun loadTranscript(notes: List<JournalNote>): String? =
+        try {
+            notes.firstNotNullOfOrNull { note ->
+                transcriptionRepository.getTranscription(note.uid)?.text?.takeIf { it.isNotBlank() }
+            }
+        } catch (e: Exception) {
+            Napier.e("Failed to load the transcript", e)
+            null
+        }
 
     private suspend fun loadExif(mediaId: Uuid): ExifDisplayData? =
         try {
