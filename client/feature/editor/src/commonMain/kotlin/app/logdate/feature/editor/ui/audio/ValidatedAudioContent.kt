@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.ui.formatMediaDuration
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -88,7 +89,7 @@ internal fun ValidatedAudioContent(
                 Presence(visible = knownDurationMs > 0, axis = PresenceAxis.None) {
                     Text(formatMediaDuration(knownDurationMs, true), style = MaterialTheme.typography.labelLarge)
                 }
-                LoadingIndicator()
+                LoadingIndicator(Modifier.loadingDescription())
             }
         } else {
             AudioUnavailableContent(knownDurationMs, onRetry = { retry++ })

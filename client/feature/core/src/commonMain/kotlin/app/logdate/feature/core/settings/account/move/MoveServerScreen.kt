@@ -47,6 +47,7 @@ import app.logdate.ui.common.FilledTextField
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.headingText
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -167,7 +168,10 @@ fun MoveServerContent(
     ) { step ->
         when (step) {
             MoveServerUiState.Loading, MoveServerUiState.Closed -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) { LoadingIndicator(Modifier.loadingDescription()) }
             }
 
             is MoveServerUiState.ChooseServer -> {

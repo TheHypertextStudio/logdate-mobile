@@ -52,6 +52,7 @@ import app.logdate.ui.LocalSharedTransitionScope
 import app.logdate.ui.common.MarkdownText
 import app.logdate.ui.common.StatusMessage
 import app.logdate.ui.common.formatting.dateAndClockTime
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.common.transitions.TransitionKeys
 import app.logdate.ui.handwriting.HandwritingPreview
 import app.logdate.ui.motion.ContentSwap
@@ -409,7 +410,7 @@ fun NoteViewerLoadingContent(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
-        LoadingIndicator()
+        LoadingIndicator(Modifier.loadingDescription())
     }
 }
 

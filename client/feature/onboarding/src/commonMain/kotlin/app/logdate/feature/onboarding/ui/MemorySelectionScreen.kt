@@ -86,6 +86,7 @@ import app.logdate.client.permissions.rememberMediaLibraryPermissionState
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.adaptive.FoldableTabletopLayout
 import app.logdate.ui.common.headingText
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.common.touchShortcut
 import app.logdate.ui.media.mediaDescription
 import app.logdate.ui.motion.ContentSwap
@@ -432,7 +433,7 @@ private fun SharedTransitionScope.MemorySelectionBottomPane(
                                 .padding(vertical = Spacing.xl),
                         contentAlignment = Alignment.Center,
                     ) {
-                        LoadingIndicator()
+                        LoadingIndicator(Modifier.loadingDescription())
                     }
                 }
             }
@@ -519,7 +520,7 @@ private fun SharedTransitionScope.MemorySelectionContent(
                             .padding(vertical = Spacing.xl),
                     contentAlignment = Alignment.Center,
                 ) {
-                    LoadingIndicator()
+                    LoadingIndicator(Modifier.loadingDescription())
                 }
             }
             return@LazyVerticalStaggeredGrid
@@ -583,7 +584,7 @@ private fun SharedTransitionScope.MemorySelectionContent(
                                 .padding(Spacing.lg),
                         contentAlignment = Alignment.Center,
                     ) {
-                        LoadingIndicator()
+                        LoadingIndicator(Modifier.loadingDescription())
                     }
                 }
             }
@@ -831,7 +832,7 @@ private fun SharedTransitionScope.AllMemoriesStaggeredGrid(
                                 .padding(Spacing.lg),
                         contentAlignment = Alignment.Center,
                     ) {
-                        LoadingIndicator()
+                        LoadingIndicator(Modifier.loadingDescription())
                     }
                 }
             }

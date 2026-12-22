@@ -45,6 +45,7 @@ import app.logdate.ui.common.DropdownMenu
 import app.logdate.ui.common.LocalHomeScreenPins
 import app.logdate.ui.common.buttonRole
 import app.logdate.ui.common.headingText
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.StaticBranch
@@ -64,7 +65,6 @@ import logdate.client.feature.journal.generated.resources.journal_add_menu_creat
 import logdate.client.feature.journal.generated.resources.journal_add_to_home_screen
 import logdate.client.feature.journal.generated.resources.journal_delete_label
 import logdate.client.feature.journal.generated.resources.journal_detail_item_count
-import logdate.client.feature.journal.generated.resources.journal_detail_loading
 import logdate.client.feature.journal.generated.resources.journal_detail_show_newest_first
 import logdate.client.feature.journal.generated.resources.journal_detail_show_oldest_first
 import logdate.client.feature.journal.generated.resources.journal_merge_action
@@ -279,7 +279,6 @@ fun DeleteConfirmationDialog(
 
 @Composable
 internal fun JournalDetailPlaceholder() {
-    val loading = stringResource(Res.string.journal_detail_loading)
     Box(
         modifier =
             Modifier
@@ -287,7 +286,7 @@ internal fun JournalDetailPlaceholder() {
                 .fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
-        LoadingIndicator(Modifier.semantics { contentDescription = loading })
+        LoadingIndicator(Modifier.loadingDescription())
     }
 }
 

@@ -10,6 +10,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.logdate.ui.common.loadingDescription
 
 @Composable
 fun GenericLoadingScreen(modifier: Modifier = Modifier) {
@@ -17,6 +18,6 @@ fun GenericLoadingScreen(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
         modifier = modifier.fillMaxSize(),
     ) {
-        LoadingIndicator()
+        LoadingIndicator(Modifier.loadingDescription())
     }
 }

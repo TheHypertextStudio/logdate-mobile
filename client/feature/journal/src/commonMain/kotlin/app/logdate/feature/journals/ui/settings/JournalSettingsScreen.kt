@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.applyScreenStyles
 import app.logdate.ui.common.headingText
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -73,7 +74,6 @@ import logdate.client.feature.journal.generated.resources.save_changes
 import logdate.client.ui.generated.resources.common_back
 import logdate.client.ui.generated.resources.common_cancel
 import logdate.client.ui.generated.resources.common_delete
-import logdate.client.ui.generated.resources.common_loading
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.uuid.Uuid
@@ -144,8 +144,7 @@ fun JournalSettingsScreenContent(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val loading = stringResource(UiRes.string.common_loading)
-                    LoadingIndicator(Modifier.semantics { contentDescription = loading })
+                    LoadingIndicator(Modifier.loadingDescription())
                 }
             }
 

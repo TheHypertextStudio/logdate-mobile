@@ -44,6 +44,8 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
@@ -57,6 +59,7 @@ import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import logdate.client.ui.generated.resources.Res
 import logdate.client.ui.generated.resources.common_back
+import logdate.client.ui.generated.resources.step_progress_description
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -226,8 +229,14 @@ private fun StepTopBar(
         }
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
             Presence(value = progress, axis = PresenceAxis.None) { shown ->
+                val description = stringResource(Res.string.step_progress_description, shown.current, shown.total)
                 Row(
-                    modifier = Modifier.widthIn(max = contentMaxWidth).fillMaxWidth(),
+                    // Read as one item, "Step 1 of 2", instead of an unnamed bar and "1/2".
+                    modifier =
+                        Modifier
+                            .widthIn(max = contentMaxWidth)
+                            .fillMaxWidth()
+                            .clearAndSetSemantics { contentDescription = description },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                 ) {

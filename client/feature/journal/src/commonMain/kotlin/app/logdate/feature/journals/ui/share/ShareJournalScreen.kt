@@ -68,6 +68,7 @@ import app.logdate.ui.common.AspectRatios
 import app.logdate.ui.common.StatusMessage
 import app.logdate.ui.common.applyStandardContentWidth
 import app.logdate.ui.common.headingText
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -82,7 +83,6 @@ import coil3.compose.AsyncImage
 import logdate.client.feature.journal.generated.resources.*
 import logdate.client.feature.journal.generated.resources.Res
 import logdate.client.ui.generated.resources.common_go_back
-import logdate.client.ui.generated.resources.common_loading
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import logdate.client.ui.generated.resources.Res as UiRes
@@ -160,8 +160,7 @@ fun ShareJournalScreenContent(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        val loading = stringResource(UiRes.string.common_loading)
-                        LoadingIndicator(Modifier.semantics { contentDescription = loading })
+                        LoadingIndicator(Modifier.loadingDescription())
                     }
                 }
 

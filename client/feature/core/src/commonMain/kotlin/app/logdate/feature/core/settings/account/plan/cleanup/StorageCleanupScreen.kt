@@ -47,6 +47,7 @@ import app.logdate.feature.core.settings.ui.formatByteSize
 import app.logdate.ui.common.AlertDialog
 import app.logdate.ui.common.SettingsGridScaffold
 import app.logdate.ui.common.headingText
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.motion.StaticBranch
@@ -143,7 +144,7 @@ fun StorageCleanupContent(
             ready == null -> {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Box(modifier = Modifier.fillMaxWidth().padding(Spacing.xxxl), contentAlignment = Alignment.Center) {
-                        LoadingIndicator()
+                        LoadingIndicator(Modifier.loadingDescription())
                     }
                 }
             }
