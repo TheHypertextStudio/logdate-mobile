@@ -102,14 +102,7 @@ internal fun Modifier.canvasElementSemantics(
     isSelected: Boolean,
     actions: CanvasElementActions?,
 ): Modifier {
-    val name =
-        when (element) {
-            is CanvasElement.Photo -> mediaDescription(isVideo = false, element.altText, element.caption, element.takenAt)
-            is CanvasElement.Text -> element.content
-            is CanvasElement.Ink -> stringResource(Res.string.postcards_element_drawing)
-            is CanvasElement.Shape -> stringResource(Res.string.postcards_tool_shape)
-            is CanvasElement.Sticker -> stringResource(Res.string.postcards_tool_sticker)
-        }
+    val name = element.spokenName()
     val steps = actions?.steps(element.id).orEmpty()
     return semantics {
         contentDescription = name
@@ -119,6 +112,17 @@ internal fun Modifier.canvasElementSemantics(
         }
     }
 }
+
+/** What a screen reader calls this item. */
+@Composable
+internal fun CanvasElement.spokenName(): String =
+    when (this) {
+        is CanvasElement.Photo -> mediaDescription(isVideo = false, altText, caption, takenAt)
+        is CanvasElement.Text -> content
+        is CanvasElement.Ink -> stringResource(Res.string.postcards_element_drawing)
+        is CanvasElement.Shape -> stringResource(Res.string.postcards_tool_shape)
+        is CanvasElement.Sticker -> stringResource(Res.string.postcards_tool_sticker)
+    }
 
 @Composable
 private fun CanvasElementActions.steps(id: Uuid): List<CustomAccessibilityAction> =

@@ -120,7 +120,6 @@ private sealed interface EditorControls {
     data object Tools : EditorControls
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun CanvasEditorContent(
     state: CanvasEditorState,
@@ -132,7 +131,48 @@ internal fun CanvasEditorContent(
 ) {
     val snackbars = remember { SnackbarHostState() }
     EditorNotices(state.notice, snackbars, onRetrySave = viewModel::saveNow, onShown = viewModel::clearNotice)
+    // Kept here so the preview opens with every picture already loaded, and leaves the open tool as it was.
+    val images = rememberCanvasImages(state.document, state.stickerUriMap)
+    var panel by rememberSaveable { mutableStateOf<EditorPanel?>(null) }
+    var isPreviewing by rememberSaveable { mutableStateOf(false) }
 
+    ContentSwap(isPreviewing, Modifier.fillMaxSize()) { previewing ->
+        if (previewing) {
+            CanvasPreview(
+                document = state.document,
+                slide = state.slide,
+                painter = painter,
+                images = images,
+                onSlide = viewModel::showSlide,
+                onClose = { isPreviewing = false },
+            )
+        } else {
+            EditorScaffold(snackbars, state, onClose) {
+                EditorWorkspace(
+                    state = state,
+                    viewModel = viewModel,
+                    painter = painter,
+                    images = images,
+                    panel = panel,
+                    onPanel = { panel = it },
+                    onClose = onClose,
+                    onPreview = { isPreviewing = true },
+                    onShare = onShare,
+                    onOpenDay = onOpenDay,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun EditorScaffold(
+    snackbars: SnackbarHostState,
+    state: CanvasEditorState,
+    onClose: () -> Unit,
+    workspace: @Composable () -> Unit,
+) {
     Scaffold(
         snackbarHost = { SnackbarHost(snackbars) },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -161,7 +201,7 @@ internal fun CanvasEditorContent(
                 }
 
                 CanvasLoad.Ready -> {
-                    EditorWorkspace(state, viewModel, painter, onClose, onShare, onOpenDay)
+                    workspace()
                 }
             }
         }
@@ -208,17 +248,20 @@ private fun EditorWorkspace(
     state: CanvasEditorState,
     viewModel: CanvasEditorViewModel,
     painter: CanvasPainter,
+    images: CanvasImages,
+    panel: EditorPanel?,
+    onPanel: (EditorPanel?) -> Unit,
     onClose: () -> Unit,
+    onPreview: () -> Unit,
     onShare: () -> Unit,
     onOpenDay: ((LocalDate) -> Unit)?,
 ) {
     val viewport = rememberCanvasViewportState()
     val haptics = rememberLogDateHaptics()
-    val images = rememberCanvasImages(state.document, state.stickerUriMap)
+    val canShow = state.document.elements.isNotEmpty()
     val content = painter.contentArea(state.document)
     val wordsSpot = state.document.spotForWords(state.slide, content)
     val draft = rememberWordsDraft(state, newColor = painter.inkOver(state.document, wordsSpot))
-    var panel by rememberSaveable { mutableStateOf<EditorPanel?>(null) }
     var replacing by remember { mutableStateOf<Uuid?>(null) }
     val controls = state.controls(panel)
 
@@ -235,8 +278,14 @@ private fun EditorWorkspace(
         }
     }
 
+    /** Keeps words that are still being typed when another screen takes the editor's place. */
+    fun leaveFor(open: () -> Unit) {
+        if (state.textEditing != null) finishWords()
+        open()
+    }
+
     fun openPanel(next: EditorPanel?) {
-        panel = next
+        onPanel(next)
         replacing = null
     }
 
@@ -264,10 +313,11 @@ private fun EditorWorkspace(
                 viewModel.selectElement(null)
                 openPanel(EditorPanel.SIZE.takeIf { panel != it })
             },
+            canShow = canShow,
+            onPreview = { leaveFor(onPreview) },
+            onShare = { leaveFor(onShare) },
             modifier = modifier,
-        ) {
-            ShareButton(enabled = state.document.elements.isNotEmpty(), onClick = onShare)
-        }
+        )
     }
 
     val canvas: @Composable (Modifier) -> Unit = { modifier ->
@@ -434,7 +484,9 @@ private fun EditorWorkspace(
                     event,
                     state,
                     onEscape = ::stepBack.takeIf { controls != EditorControls.Tools },
-                ) { openPanel(EditorPanel.MATERIAL) }
+                    onAdd = { openPanel(EditorPanel.MATERIAL) },
+                    onPreview = { if (canShow) onPreview() },
+                )
             }.focusRequester(root)
             .focusable()
 

@@ -31,9 +31,12 @@ import androidx.compose.material.icons.automirrored.outlined.Redo
 import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -65,8 +68,10 @@ import androidx.compose.ui.unit.sp
 import app.logdate.feature.postcards.model.CanvasFormat
 import app.logdate.feature.postcards.model.CanvasFrame
 import app.logdate.feature.postcards.model.PostcardDocument
+import app.logdate.ui.common.IconTooltip
 import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.focusableWithRing
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
@@ -81,11 +86,12 @@ import logdate.client.feature.postcards.generated.resources.postcards_size_free
 import logdate.client.feature.postcards.generated.resources.postcards_slide_number
 import logdate.client.feature.postcards.generated.resources.postcards_undo
 import logdate.client.ui.generated.resources.common_back
+import logdate.client.ui.generated.resources.common_preview
 import logdate.client.ui.generated.resources.common_share
 import org.jetbrains.compose.resources.stringResource
 import logdate.client.ui.generated.resources.Res as UiRes
 
-/** Back, undo, redo and the size button. [trailing] holds Share where it sits in the same bar. */
+/** Back, undo, redo, the size button, a preview of the finished images, and Share. */
 @Composable
 internal fun EditorTopBar(
     frame: CanvasFrame,
@@ -96,70 +102,95 @@ internal fun EditorTopBar(
     onUndo: () -> Unit,
     onRedo: () -> Unit,
     onSize: () -> Unit,
+    canShow: Boolean,
+    onPreview: () -> Unit,
+    onShare: () -> Unit,
     modifier: Modifier = Modifier,
-    trailing: @Composable RowScope.() -> Unit = {},
 ) {
-    Row(
-        modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = Spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-    ) {
-        IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(UiRes.string.common_back))
-        }
-        IconButton(onClick = onUndo, enabled = canUndo) {
-            Icon(Icons.AutoMirrored.Outlined.Undo, stringResource(Res.string.postcards_undo))
-        }
-        IconButton(onClick = onRedo, enabled = canRedo) {
-            Icon(Icons.AutoMirrored.Outlined.Redo, stringResource(Res.string.postcards_redo))
-        }
-        BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-            val style = MaterialTheme.typography.labelLarge
-            val label = frame.label()
-            val labelWidth =
-                with(LocalDensity.current) {
-                    rememberTextMeasurer()
-                        .measure(label, style, maxLines = 1)
-                        .size.width
-                        .toDp()
-                }
-            // With large text or little room, the size alone says more than a cut-off name.
-            val shownLabel = if (labelWidth + SizeButtonChrome <= maxWidth) label else frame.shortLabel()
-            val action = stringResource(Res.string.postcards_change_size)
-            val palette = MaterialTheme.colorScheme
-            FilledTonalButton(
-                onClick = onSize,
-                shapes = ButtonDefaults.shapes(),
-                colors =
-                    ButtonDefaults.filledTonalButtonColors(
-                        containerColor = if (isSizeOpen) palette.secondaryContainer else palette.surfaceContainerHighest,
-                        contentColor = if (isSizeOpen) palette.onSecondaryContainer else palette.onSurface,
-                    ),
-                contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
-                modifier = Modifier.semantics { contentDescription = action },
-            ) {
-                Text(
-                    shownLabel,
-                    style = style,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, Modifier.padding(start = Spacing.xs).size(18.dp))
+    BoxWithConstraints(modifier) {
+        val isWide = maxWidth >= RoomForShareWord
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(UiRes.string.common_back))
             }
+            IconButton(onClick = onUndo, enabled = canUndo) {
+                Icon(Icons.AutoMirrored.Outlined.Undo, stringResource(Res.string.postcards_undo))
+            }
+            IconButton(onClick = onRedo, enabled = canRedo) {
+                Icon(Icons.AutoMirrored.Outlined.Redo, stringResource(Res.string.postcards_redo))
+            }
+            BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                val style = MaterialTheme.typography.labelLarge
+                val label = frame.label()
+                val labelWidth =
+                    with(LocalDensity.current) {
+                        rememberTextMeasurer()
+                            .measure(label, style, maxLines = 1)
+                            .size.width
+                            .toDp()
+                    }
+                // With large text or little room, the size alone says more than a cut-off name.
+                val shownLabel = if (labelWidth + SizeButtonChrome <= maxWidth) label else frame.shortLabel()
+                val action = stringResource(Res.string.postcards_change_size)
+                val palette = MaterialTheme.colorScheme
+                FilledTonalButton(
+                    onClick = onSize,
+                    shapes = ButtonDefaults.shapes(),
+                    colors =
+                        ButtonDefaults.filledTonalButtonColors(
+                            containerColor = if (isSizeOpen) palette.secondaryContainer else palette.surfaceContainerHighest,
+                            contentColor = if (isSizeOpen) palette.onSecondaryContainer else palette.onSurface,
+                        ),
+                    contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
+                    modifier = Modifier.semantics { contentDescription = action },
+                ) {
+                    Text(
+                        shownLabel,
+                        style = style,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, Modifier.padding(start = Spacing.xs).size(18.dp))
+                }
+            }
+            PreviewButton(enabled = canShow, onClick = onPreview)
+            ShareButton(isWide = isWide, enabled = canShow, onClick = onShare)
         }
-        trailing()
     }
 }
 
+/** Share, as a word where the bar has room for one. */
 @Composable
-internal fun ShareButton(
+private fun ShareButton(
+    isWide: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val name = stringResource(UiRes.string.common_share)
+    ContentSwap(isWide, contentAlignment = Alignment.CenterEnd) { hasRoom ->
+        if (hasRoom) {
+            Button(onClick = onClick, enabled = enabled, shapes = ButtonDefaults.shapes()) { Text(name, maxLines = 1) }
+        } else {
+            FilledIconButton(onClick = onClick, enabled = enabled, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Filled.Share, name) }
+        }
+    }
+}
+
+/** Opens the finished images without anything around them. */
+@Composable
+internal fun PreviewButton(
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Button(onClick = onClick, enabled = enabled, shapes = ButtonDefaults.shapes(), modifier = modifier) {
-        Text(stringResource(UiRes.string.common_share), maxLines = 1)
+    val name = stringResource(UiRes.string.common_preview)
+    IconTooltip(name, modifier) {
+        IconButton(onClick = onClick, enabled = enabled) { Icon(Icons.Outlined.Visibility, name) }
     }
 }
 
@@ -385,6 +416,7 @@ internal fun ScrollingRow(
 }
 
 /** The size button's padding and arrow. */
+private val RoomForShareWord = 480.dp
 private val SizeButtonChrome = 52.dp
 private val StripHeight = 64.dp
 private val ToolbarMaxWidth = 480.dp

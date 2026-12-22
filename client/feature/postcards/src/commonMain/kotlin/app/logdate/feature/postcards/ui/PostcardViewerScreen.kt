@@ -83,7 +83,8 @@ fun PostcardViewerScreen(
     onOpenDay: ((LocalDate) -> Unit)? = null,
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    var isSharing by rememberSaveable { mutableStateOf(false) }
+    var mode by rememberSaveable { mutableStateOf(ViewerMode.VIEW) }
+    var slide by rememberSaveable { mutableIntStateOf(0) }
     var isConfirmingDelete by rememberSaveable { mutableStateOf(false) }
     val isDeleted by viewModel.isDeleted.collectAsState()
     val loaded = uiState as? PostcardViewerUiState.Loaded
@@ -98,9 +99,20 @@ fun PostcardViewerScreen(
         )
     }
 
-    ContentSwap(loaded.takeIf { isSharing }, contentKey = { it == null }) { shared ->
-        if (shared != null) {
-            CanvasShareScreen(shared.document, shared.stickerUriMap, rememberCanvasPainter(), onBack = { isSharing = false })
+    ContentSwap(loaded?.let { it to mode }, contentKey = { it?.second ?: ViewerMode.VIEW }) { opened ->
+        if (opened?.second == ViewerMode.SHARE) {
+            val (document, stickerUriMap) = opened.first
+            CanvasShareScreen(document, stickerUriMap, rememberCanvasPainter(), onBack = { mode = ViewerMode.VIEW })
+        } else if (opened?.second == ViewerMode.PREVIEW) {
+            val (document, stickerUriMap) = opened.first
+            CanvasPreview(
+                document = document,
+                slide = slide,
+                painter = rememberCanvasPainter(),
+                images = rememberCanvasImages(document, stickerUriMap),
+                onSlide = { slide = it },
+                onClose = { mode = ViewerMode.VIEW },
+            )
         } else {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -124,10 +136,11 @@ fun PostcardViewerScreen(
                         actions = {
                             Presence(value = loaded, axis = PresenceAxis.Horizontal) { shown ->
                                 Row {
+                                    PreviewButton(shown.document.elements.isNotEmpty(), onClick = { mode = ViewerMode.PREVIEW })
                                     IconButton(onClick = { onEditPostcard(shown.document.id) }) {
                                         Icon(Icons.Filled.Edit, contentDescription = stringResource(UiRes.string.common_edit))
                                     }
-                                    IconButton(onClick = { isSharing = true }, enabled = shown.document.elements.isNotEmpty()) {
+                                    IconButton(onClick = { mode = ViewerMode.SHARE }, enabled = shown.document.elements.isNotEmpty()) {
                                         Icon(Icons.Filled.Share, contentDescription = stringResource(UiRes.string.common_share))
                                     }
                                     IconButton(onClick = { isConfirmingDelete = true }) {
@@ -156,6 +169,8 @@ fun PostcardViewerScreen(
                             HingeAwareOverlay {
                                 PostcardViewerContent(
                                     document = state.document,
+                                    slide = slide,
+                                    onSlide = { slide = it },
                                     stickerUriMap = state.stickerUriMap,
                                     onPhotoTap = onOpenDay?.let { open -> { photo -> photo.takenAt?.let { open(it.dayTaken()) } } },
                                 )
@@ -174,6 +189,13 @@ fun PostcardViewerScreen(
             }
         }
     }
+}
+
+/** What a finished canvas is open for. */
+private enum class ViewerMode {
+    VIEW,
+    PREVIEW,
+    SHARE,
 }
 
 @Composable
@@ -195,12 +217,13 @@ private fun DeleteCanvasDialog(
 fun PostcardViewerContent(
     document: PostcardDocument,
     stickerUriMap: Map<Uuid, String>,
+    slide: Int,
+    onSlide: (Int) -> Unit,
     onPhotoTap: ((CanvasElement.Photo) -> Unit)? = null,
 ) {
     val painter = rememberCanvasPainter()
     val images = rememberCanvasImages(document, stickerUriMap)
     val viewport = rememberCanvasViewportState()
-    var slide by rememberSaveable { mutableIntStateOf(0) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val isWide = maxWidth >= 600.dp
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -211,7 +234,7 @@ fun PostcardViewerContent(
                 images = images,
                 viewport = viewport,
                 slidesInView = if (isWide) 2 else 1,
-                onSlideChange = { slide = it },
+                onSlideChange = onSlide,
                 modifier = Modifier.weight(1f),
                 onElementTap = onPhotoTap?.let { open -> { element -> if (element is CanvasElement.Photo) open(element) } },
             )
@@ -223,7 +246,7 @@ fun PostcardViewerContent(
                     images = images,
                     onSlide = {
                         viewport.isZoomed = false
-                        slide = it
+                        onSlide(it)
                     },
                     onAddSlide = null,
                     modifier = Modifier.padding(bottom = Spacing.lg),

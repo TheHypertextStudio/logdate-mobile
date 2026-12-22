@@ -4,12 +4,20 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import app.logdate.feature.postcards.fakes.FakeCanvasGuideSettings
 import app.logdate.feature.postcards.fakes.FakeCanvasMemories
@@ -37,11 +45,69 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 
-/** Drags on the canvas of the real editor and counts the ticks that are felt. */
+/** Opens the preview from the real editor, and drags on the real canvas, counting the ticks that are felt. */
 @OptIn(ExperimentalTestApi::class)
 class CanvasEditorInteractionTest {
     private val haptics = CountingHaptics()
     private val photos = List(6) { MemoryPhoto("file:///missing/$it.jpg", Uuid.random(), aspectRatio = 1f) }
+
+    @Test
+    fun `the preview shows only the slides and goes back to the slide it was left on`() =
+        editorTest(CanvasStart.Photos(photos.map { it.momentRef.toString() })) { editor ->
+            onNodeWithContentDescription("Preview").performClick()
+            waitForIdle()
+            onNodeWithContentDescription("Change format and size").assertDoesNotExist()
+            onNodeWithContentDescription("Slide 1 of", substring = true).assertExists()
+
+            onRoot().performTouchInput { swipeLeft() }
+            waitForIdle()
+            assertEquals(1, haptics.ticks)
+
+            mainClock.advanceTimeBy(6_000)
+            waitForIdle()
+            onNodeWithContentDescription("Close").assertDoesNotExist()
+            onRoot().performTouchInput { swipeDown() }
+            waitForIdle()
+            onNodeWithContentDescription("Change format and size").assertExists()
+            assertEquals(1, editor.state.value.slide)
+        }
+
+    @Test
+    fun `the preview works from the keyboard`() =
+        editorTest(CanvasStart.Photos(photos.map { it.momentRef.toString() })) { editor ->
+            onRoot().performKeyInput { pressKey(Key.P) }
+            waitForIdle()
+            onNodeWithContentDescription("Close").assertExists()
+            onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+            waitForIdle()
+            assertEquals(1, editor.state.value.slide)
+
+            mainClock.advanceTimeBy(6_000)
+            onRoot().performKeyInput { pressKey(Key.DirectionLeft) }
+            waitForIdle()
+            assertEquals(0, editor.state.value.slide)
+            onRoot().performKeyInput { pressKey(Key.Escape) }
+            waitForIdle()
+            onNodeWithContentDescription("Change format and size").assertExists()
+
+            onRoot().performKeyInput { pressKey(Key.P) }
+            waitForIdle()
+            onNodeWithContentDescription("Close").assertExists()
+        }
+
+    @Test
+    fun `words still being typed are kept when the preview opens`() =
+        editorTest(CanvasStart.Photos(photos.map { it.momentRef.toString() })) { editor ->
+            onNodeWithText("Text").performClick()
+            waitForIdle()
+            onNode(hasContentDescription("Text")).performTextInput("Mirror Lake")
+            onNodeWithContentDescription("Preview").performClick()
+            waitForIdle()
+
+            onNodeWithContentDescription("Mirror Lake", substring = true).assertExists()
+            val document = editor.state.value.document
+            assertEquals(1, document.elements.count { it is CanvasElement.Text })
+        }
 
     @Test
     fun `a photo dragged near the middle lands on it with one tick`() =

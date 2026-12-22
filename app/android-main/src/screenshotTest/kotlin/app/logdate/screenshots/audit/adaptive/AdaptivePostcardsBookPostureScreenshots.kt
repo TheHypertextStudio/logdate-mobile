@@ -133,6 +133,8 @@ fun A118_PostcardViewerBookPosture() {
                 PostcardViewerContent(
                     document = samplePostcardDocument(),
                     stickerUriMap = emptyMap(),
+                    slide = 0,
+                    onSlide = {},
                     onPhotoTap = {},
                 )
             }
@@ -150,6 +152,8 @@ fun A119_PostcardViewerTabletopPosture() {
                 PostcardViewerContent(
                     document = samplePostcardDocument(),
                     stickerUriMap = emptyMap(),
+                    slide = 0,
+                    onSlide = {},
                     onPhotoTap = {},
                 )
             }
