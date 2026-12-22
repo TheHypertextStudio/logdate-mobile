@@ -326,7 +326,7 @@ private fun memoryTitle(
 private val TITLE_SLOT_HEIGHT = 34.dp
 private val STATUS_SLOT_HEIGHT = 34.dp
 private val PLAY_BUTTON_SIZE = 64.dp
-private val SIDE_BUTTON_SIZE = 36.dp
+private val SIDE_BUTTON_SIZE = 48.dp
 private val PROGRESS_RING_INSET = 2.dp
 private const val CONTROLS_WIDTH_FRACTION = 0.86f
 private const val OUTPUT_CONTROLS_WIDTH_FRACTION = 0.96f

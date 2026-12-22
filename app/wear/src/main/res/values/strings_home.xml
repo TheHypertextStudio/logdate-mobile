@@ -31,6 +31,7 @@
     <string name="wear_today_record">Record</string>
     <string name="wear_today_mark">Mark</string>
     <string name="wear_today_add">Add</string>
+    <string name="wear_today_loading">Loading today</string>
     <string name="wear_today_browse_moments">Moments</string>
 
     <!-- Moments, in the new watch app -->

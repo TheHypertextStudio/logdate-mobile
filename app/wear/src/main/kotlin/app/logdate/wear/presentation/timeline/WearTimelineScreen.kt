@@ -19,6 +19,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.wear.R
 import kotlinx.datetime.DateTimeUnit
@@ -63,6 +64,7 @@ internal fun WearTimelineContent(
                     textAlign = TextAlign.Center,
                     modifier =
                         Modifier
+                            .headingText()
                             .fillMaxWidth()
                             .padding(bottom = 4.dp),
                 )

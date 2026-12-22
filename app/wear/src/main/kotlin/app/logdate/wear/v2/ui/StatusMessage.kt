@@ -20,6 +20,7 @@ import androidx.graphics.shapes.RoundedPolygon
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
+import app.logdate.ui.common.headingText
 
 /**
  * A state that has something to say: a [ShapeMark] with an icon, then one short line. Empty lists,
@@ -106,7 +107,7 @@ private fun StatusLayout(
         mark()
         Text(
             text = text,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.headingText().fillMaxWidth(),
             style = MaterialTheme.typography.titleSmall,
             textAlign = TextAlign.Center,
         )

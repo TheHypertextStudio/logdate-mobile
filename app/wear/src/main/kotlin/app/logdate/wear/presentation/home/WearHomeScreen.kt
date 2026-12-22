@@ -86,7 +86,7 @@ import org.koin.compose.viewmodel.koinViewModel
 private val STATUS_SLOT_HEIGHT = 52.dp
 private val FOLLOW_UP_SLOT_HEIGHT = 34.dp
 private val STATUS_HORIZONTAL_PADDING = 20.dp
-private val SIDE_CONTROL_SIZE = 36.dp
+private val SIDE_CONTROL_SIZE = 48.dp
 private val RECORD_SURFACE_SIZE = 72.dp
 private val READY_CORNER_RADIUS = 24.dp
 private val STOP_CORNER_RADIUS = 16.dp
@@ -338,7 +338,7 @@ private fun DiscardQuestion() {
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.error,
         textAlign = TextAlign.Center,
-        maxLines = 1,
+        maxLines = 2,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
@@ -413,7 +413,7 @@ private fun RecorderControls(
     Row(
         modifier = Modifier.padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = PresenceArrangement.spacedBy(8.dp),
+        horizontalArrangement = PresenceArrangement.spacedBy(4.dp),
     ) {
         val leadingSlot =
             when {
@@ -456,7 +456,7 @@ private fun RecorderControls(
                 SideSlot.ConfirmingDiscard -> {
                     SideControl(
                         icon = Icons.Default.DeleteForever,
-                        description = stringResource(R.string.wear_recorder_discard_confirm),
+                        description = stringResource(R.string.wear_recorder_discard),
                         onClick = onDiscard,
                         containerColor = MaterialTheme.colorScheme.errorContainer,
                     )

@@ -39,6 +39,7 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.wear.R
 import kotlinx.coroutines.delay
@@ -123,7 +124,7 @@ private fun WelcomePage(onNext: () -> Unit) {
                     text = stringResource(R.string.wear_onboarding_welcome_title),
                     style = MaterialTheme.typography.titleMedium,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.headingText().fillMaxWidth(),
                 )
             }
             item {
@@ -214,7 +215,7 @@ private fun PermissionsPage(onNext: () -> Unit) {
                     text = stringResource(R.string.wear_onboarding_permissions_title),
                     style = MaterialTheme.typography.titleSmall,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.headingText().fillMaxWidth(),
                 )
             }
             item {
@@ -375,7 +376,7 @@ private fun PhoneConnectionPage(
                         ),
                     style = MaterialTheme.typography.titleSmall,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    modifier = Modifier.headingText().fillMaxWidth().padding(top = 4.dp),
                 )
             }
             item(key = "phone-guidance") {
@@ -480,6 +481,7 @@ private fun CompletePage(onStart: () -> Unit) {
                     textAlign = TextAlign.Center,
                     modifier =
                         Modifier
+                            .headingText()
                             .fillMaxWidth()
                             .padding(top = 4.dp),
                 )
