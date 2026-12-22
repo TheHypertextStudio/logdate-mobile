@@ -166,6 +166,11 @@ abstract class PrintFlowViewModel<D : Any>(
             )
         }
 
+    /** Goes from the review back to who it goes to. Next returns to the review. */
+    fun changeAddress() {
+        if (_state.value.work == null) goTo(PrintStep.Address)
+    }
+
     fun changePayment() = update { it.copy(isChoosingPayment = true) }
 
     fun choosePayment(method: PaymentMethod) = update { it.copy(payment = method, isChoosingPayment = false, notice = null) }

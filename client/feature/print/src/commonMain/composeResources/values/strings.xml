@@ -114,6 +114,7 @@
     <string name="print_contacts">Contacts</string>
     <string name="print_add">Add</string>
     <string name="print_change">Change</string>
+    <string name="print_change_card">Change card</string>
     <string name="print_name">Name</string>
     <string name="print_street">Street</string>
     <string name="print_unit">Apartment or unit</string>
@@ -135,7 +136,6 @@
     <string name="print_no_unit">No unit number</string>
 
     <!-- Review -->
-    <string name="print_to">To</string>
     <string name="print_people_count">%1$d people</string>
     <plurals name="print_postcards">
         <item quantity="one">%1$d postcard</item>

@@ -84,6 +84,21 @@ class PostcardMailViewModelTest {
     }
 
     @Test
+    fun theAddressCanBeChangedFromTheReview() {
+        val model = model().atReview()
+
+        model.changeAddress()
+        assertEquals(PrintStep.Address, model.step)
+        model.togglePerson(ana)
+        model.addPerson()
+        model.editForm(aoife)
+        model.next()
+
+        assertEquals(PrintStep.Review, model.step)
+        assertEquals(listOf(aoife), model.state.value.recipients)
+    }
+
+    @Test
     fun anEmptyExtraFormDoesNotBlockTheCard() {
         val model = model().atAddress()
         model.editForm(ana)

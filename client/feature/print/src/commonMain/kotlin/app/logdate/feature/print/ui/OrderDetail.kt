@@ -145,7 +145,13 @@ private fun Overview(
     ContentSwap(title) { Headline(it, detail) }
     Presence(visible = order.status == PrintStatus.Returned) {
         val address = state.corrected ?: order.recipient
-        ChangeRow(icon = null, address.name, actions.onEditAddress, detail = address.lines().joinToString("\n"))
+        ChangeRow(
+            icon = null,
+            title = address.name,
+            changes = stringResource(Res.string.print_change_address),
+            onChange = actions.onEditAddress,
+            detail = address.lines().joinToString("\n"),
+        )
     }
     Presence(value = order.track().takeIf { it.isNotEmpty() }) { OrderTrack(it) }
     Column {
