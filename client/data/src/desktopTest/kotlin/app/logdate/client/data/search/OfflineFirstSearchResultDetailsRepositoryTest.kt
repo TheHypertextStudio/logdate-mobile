@@ -128,13 +128,29 @@ class OfflineFirstSearchResultDetailsRepositoryTest {
             )
 
             val sticker = Uuid.random()
-            database.stickerDao().insert(
+            database.stickerDao().upsert(
                 StickerEntity(
                     id = sticker,
-                    sourcePhotoUri = "file:///p.jpg",
-                    imageUri = "file:///s.png",
-                    createdAt = created,
+                    kind = "CUTOUT",
+                    artworkUri = "file:///s.png",
+                    artworkSha256 = "",
+                    artworkWidth = 0,
+                    artworkHeight = 0,
+                    maskUri = null,
+                    sourceJson = "{}",
+                    sourceMediaRef = "file:///p.jpg",
+                    sourceNoteId = null,
+                    sourceCapturedAt = null,
+                    sourcePlaceId = null,
+                    sourcePlaceName = null,
+                    favorite = false,
+                    styleJson = "{}",
+                    styleVersion = 1,
                     label = "Lake",
+                    description = null,
+                    createdAt = created,
+                    updatedAt = created,
+                    syncVersion = 0,
                 ),
             )
 

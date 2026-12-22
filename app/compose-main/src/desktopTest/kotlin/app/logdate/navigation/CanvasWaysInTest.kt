@@ -19,7 +19,7 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import app.logdate.client.repository.postcards.Postcard
 import app.logdate.client.repository.postcards.PostcardRepository
-import app.logdate.client.repository.stickers.Sticker
+import app.logdate.client.repository.stickers.NewSticker
 import app.logdate.client.repository.stickers.StickerRepository
 import app.logdate.feature.postcards.memories.CanvasMemories
 import app.logdate.feature.postcards.memories.DayMaterial
@@ -41,6 +41,7 @@ import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
 import app.logdate.feature.rewind.ui.overview.RewindSceneMemory
 import app.logdate.feature.timeline.ui.details.TimelineDayDetailPanel
 import app.logdate.shared.model.PhotoPresentation
+import app.logdate.shared.model.stickers.Sticker
 import app.logdate.ui.theme.LogDateTheme
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.timeline.ImageNoteUiState
@@ -208,14 +209,16 @@ class CanvasWaysInTest {
     }
 
     private object NoStickers : StickerRepository {
-        override fun observeAllStickers(): Flow<List<Sticker>> = flowOf(emptyList())
+        override fun observeStickers(): Flow<List<Sticker>> = flowOf(emptyList())
 
-        override suspend fun saveSticker(
-            sourcePhotoUri: String,
-            sourceMomentRef: Uuid?,
-            imageUri: String,
-            label: String?,
-        ): Uuid = error("Nothing here saves stickers")
+        override suspend fun createSticker(sticker: NewSticker): Sticker = error("No stickers are made here")
+
+        override suspend fun discardUnsavedFiles(uris: Collection<String>) = Unit
+
+        override suspend fun replaceSourceMedia(
+            id: Uuid,
+            mediaRef: String,
+        ): Sticker? = null
     }
 
     private object YearMemories : CanvasMemories {

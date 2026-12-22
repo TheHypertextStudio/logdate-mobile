@@ -68,8 +68,8 @@ class CanvasCovers(
             .distinctUntilChanged()
             .flatMapLatest { isOn ->
                 if (isOn) {
-                    combine(finished.observeAll(), stickers.observeAllStickers()) { canvases, all ->
-                        val uris = all.associate { it.id to it.imageUri }
+                    combine(finished.observeAll(), stickers.observeStickers()) { canvases, all ->
+                        val uris = all.associate { it.id to it.artwork.uri }
                         canvases.map { CanvasCover(it, uris) }
                     }
                 } else {

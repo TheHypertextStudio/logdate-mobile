@@ -486,7 +486,8 @@ class NativeArchive3SourceCensusTest {
 
     @Test
     fun `unreviewed source schema cannot claim a complete archive`() {
-        assertEquals(true, NativeArchive3SourceCensus.reviewedRoomIdentity("72b734aaf700006eb929f78b8f49fc99"))
+        assertEquals(true, NativeArchive3SourceCensus.reviewedRoomIdentity("50693ff70f3c8babc955b4764a5eba15"))
+        assertEquals(false, NativeArchive3SourceCensus.reviewedRoomIdentity("72b734aaf700006eb929f78b8f49fc99"))
         assertEquals(false, NativeArchive3SourceCensus.reviewedRoomIdentity("bf88cdf891561b5dacca452e38116f41"))
         assertEquals(false, NativeArchive3SourceCensus.reviewedRoomIdentity("1a4a944510b9a3a004508e224b8d0006"))
         assertEquals(false, NativeArchive3SourceCensus.reviewedRoomIdentity("fa286968fb1b1d6dcbc79663b55e1fe4"))
