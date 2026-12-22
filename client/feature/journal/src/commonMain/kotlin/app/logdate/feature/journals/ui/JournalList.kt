@@ -55,6 +55,7 @@ fun JournalList(
                                 shownItem.data,
                                 onClick = onOpenJournal,
                                 contextMenuItems = journalContextMenuItems(shownItem.data, onOpenJournal),
+                                opensJournal = true,
                             )
                         }
 

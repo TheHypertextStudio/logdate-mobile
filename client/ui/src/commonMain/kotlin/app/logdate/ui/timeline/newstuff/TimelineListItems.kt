@@ -44,6 +44,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.formatting.LocalToday
 import app.logdate.ui.common.formatting.asRelativeDate
+import app.logdate.ui.common.transitions.TransitionKeys
+import app.logdate.ui.common.transitions.openedPageBounds
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -58,7 +60,6 @@ import app.logdate.ui.timeline.TimelineDayUiState
 import app.logdate.ui.timeline.TimelineMediaItemUiState
 import app.logdate.ui.timeline.entryCount
 import app.logdate.ui.timeline.entryPreview
-import app.logdate.ui.timeline.timelineDayBounds
 import app.logdate.util.now
 import kotlinx.datetime.LocalDate
 import logdate.client.ui.generated.resources.Res
@@ -184,7 +185,7 @@ internal fun TimelineDayListItem(
         verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
         modifier =
             modifier
-                .timelineDayBounds(item.date)
+                .openedPageBounds(TransitionKeys.timelineDayTransition(item.date))
                 .fillMaxWidth()
                 .padding(horizontal = Spacing.lg, vertical = Spacing.md),
     ) {

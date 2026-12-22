@@ -1,9 +1,12 @@
 package app.logdate.feature.library.navigation
 
+import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import app.logdate.feature.library.ui.LibraryScreen
 import app.logdate.feature.library.ui.detail.MediaDetailScreen
+import app.logdate.ui.common.transitions.TransitionKeys
+import app.logdate.ui.common.transitions.openedPageBounds
 import app.logdate.ui.navigation.ActivityPresentation
 import app.logdate.ui.navigation.asMetadata
 import app.logdate.ui.navigation.taggedEntry
@@ -30,9 +33,11 @@ fun EntryProviderScope<NavKey>.libraryOverviewEntry(onOpenMediaDetail: (Uuid) ->
 /** Registers the Media detail entry. */
 fun EntryProviderScope<NavKey>.mediaDetailEntry(onBack: () -> Unit) {
     taggedEntry<MediaDetailRoute>(metadata = ActivityPresentation.Detail("library").asMetadata()) { route ->
+        val mediaId = Uuid.parse(route.id)
         MediaDetailScreen(
-            mediaId = Uuid.parse(route.id),
+            mediaId = mediaId,
             onBack = onBack,
+            modifier = Modifier.openedPageBounds(TransitionKeys.libraryMediaTransition(mediaId)),
         )
     }
 }
