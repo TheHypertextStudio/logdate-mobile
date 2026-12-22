@@ -75,7 +75,8 @@ class EntryStartScenesTest(
                     else -> EntryStartMode.TEXT
                 }
             val ink = HandwritingBlockUiState(page = sampleInk())
-            val text = TextBlockUiState(content = "Took the long way home.\n\nThe light was too good to miss.")
+            val written = "Took the long way home.\n\nThe light was too good to miss."
+            val text = TextBlockUiState(content = if (name.contains("untouched")) "" else written)
             val content =
                 when {
                     name.contains("overview") -> listOf(ink, text)
@@ -195,6 +196,7 @@ class EntryStartScenesTest(
                 arrayOf("phone-overview", 360, 800),
                 arrayOf("tablet-overview", 1280, 800),
                 arrayOf("phone-text-focus", 360, 800),
+                arrayOf("phone-text-focus-untouched", 360, 800),
                 arrayOf("phone-ink-focus", 360, 800),
             )
     }
