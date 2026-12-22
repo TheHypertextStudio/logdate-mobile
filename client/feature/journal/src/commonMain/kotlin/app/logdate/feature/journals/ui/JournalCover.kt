@@ -237,7 +237,7 @@ private fun BoxScope.JournalCoverContent(
                 stringResource(Res.string.last_updated_prefix, journal.lastUpdated.toReadableDateShort()),
                 modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.labelSmall,
-                color = textColor.copy(alpha = textColor.alpha * 0.7f),
+                color = textColor,
             )
         }
     }
