@@ -3,7 +3,6 @@
 package app.logdate.feature.core.account
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -21,9 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.clickableButton
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -125,7 +124,7 @@ internal fun CloudOfferCard(
                 modifier =
                     Modifier
                         .testTag(CLOUD_OFFER_PLANS_TAG)
-                        .clickable(role = Role.Button, onClick = seePlans)
+                        .clickableButton(onClick = seePlans)
                         .padding(top = Spacing.sm, bottom = Spacing.xs),
             )
         }
@@ -208,7 +207,7 @@ private fun CloudPlan(
     val colors = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.extraLarge
     val ink = if (highlighted) colors.onTertiaryContainer else colors.onSurface
-    val quiet = if (highlighted) ink.copy(alpha = 0.8f) else colors.onSurfaceVariant
+    val quiet = if (highlighted) ink else colors.onSurfaceVariant
     Column(
         modifier =
             Modifier
