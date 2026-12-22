@@ -27,12 +27,13 @@ fun MutableList<NavKey>.navigateToNoteDetail(noteId: String) {
     if (lastOrNull() != target) add(target)
 }
 
-/** Registers the note viewer entry. */
+/** Registers the note viewer entry. [onMakeSticker] adds Make a sticker to photo notes; null hides it. */
 fun EntryProviderScope<NavKey>.noteDetailEntry(
     onBack: () -> Unit,
     onNavigateToNote: (noteId: Uuid, journalId: Uuid?) -> Unit = { _, _ -> },
     onEditNote: ((Uuid) -> Unit)? = null,
     onOpenLocationTimeline: (() -> Unit)? = null,
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     taggedEntry<NoteDetailRoute>(metadata = { route ->
         (route.journalId?.let { ActivityPresentation.Detail("journal:$it") } ?: ActivityPresentation.Replacement).asMetadata() +
@@ -47,6 +48,7 @@ fun EntryProviderScope<NavKey>.noteDetailEntry(
                 onEdit = onEditNote,
                 onOpenLocationTimeline = onOpenLocationTimeline,
                 onNavigateToNote = { onNavigateToNote(it, journalId) },
+                onMakeSticker = onMakeSticker,
             )
         }
     }

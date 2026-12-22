@@ -80,6 +80,7 @@ fun LibraryPanel(
     openItem: Uuid? = null,
     itemToShow: Uuid? = null,
     onItemShown: (Uuid) -> Unit = {},
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     // LibraryScreenContent already places this inside the collection panel; a second panel here
     // nested its own bounds inside the first and added nothing the person could see.
@@ -132,6 +133,7 @@ fun LibraryPanel(
                         openItem = openItem,
                         itemToShow = itemToShow,
                         onItemShown = onItemShown,
+                        onMakeSticker = onMakeSticker,
                     )
                 }
             }

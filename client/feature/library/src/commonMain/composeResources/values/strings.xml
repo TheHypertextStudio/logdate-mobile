@@ -124,4 +124,5 @@
         <item quantity="one">%1$d file couldn&apos;t be read. Save it to this device, then tap Add photos.</item>
         <item quantity="other">%1$d files couldn&apos;t be read. Save them to this device, then tap Add photos.</item>
     </plurals>
+    <string name="make_sticker">Make a sticker</string>
 </resources>

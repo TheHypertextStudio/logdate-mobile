@@ -38,6 +38,7 @@ data class MediaDetailRoute(
  * Registers the Library overview entry.
  *
  * @param openItem the item that is open, which the grid marks when it is beside it.
+ * @param onMakeSticker adds Make a sticker to photos' right-click menu. Null hides it.
  */
 fun EntryProviderScope<NavKey>.libraryOverviewEntry(
     onOpenMediaDetail: (Uuid) -> Unit,
@@ -47,6 +48,7 @@ fun EntryProviderScope<NavKey>.libraryOverviewEntry(
     onMakePostcard: ((List<Uuid>) -> Unit)? = null,
     onMakeCarousel: ((List<Uuid>) -> Unit)? = null,
     openItem: Uuid? = null,
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     taggedEntry<LibraryOverviewRoute>(metadata = ActivityPresentation.Collection("library").asMetadata()) {
         LibraryScreen(
@@ -57,6 +59,7 @@ fun EntryProviderScope<NavKey>.libraryOverviewEntry(
             onMakePostcard = onMakePostcard,
             onMakeCarousel = onMakeCarousel,
             openItem = openItem,
+            onMakeSticker = onMakeSticker,
         )
     }
 }
@@ -67,6 +70,7 @@ fun EntryProviderScope<NavKey>.libraryOverviewEntry(
  * @param openItem the item chosen in the Library's grid.
  * @param onShown called as the open item changes, such as after a swipe.
  * @param onOpenFullScreen gives an item open beside the grid the whole screen.
+ * @param onMakeSticker adds Make a sticker to photos. Null hides it.
  */
 fun EntryProviderScope<NavKey>.mediaDetailEntry(
     onBack: () -> Unit,
@@ -75,6 +79,7 @@ fun EntryProviderScope<NavKey>.mediaDetailEntry(
     openItem: Uuid? = null,
     onShown: (Uuid) -> Unit = {},
     onOpenFullScreen: ((Uuid) -> Unit)? = null,
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     taggedEntry<MediaDetailRoute>(
         metadata = ActivityPresentation.Detail("library", fillsScreen = true).asMetadata() + ViewModelsPerVisit,
@@ -93,6 +98,7 @@ fun EntryProviderScope<NavKey>.mediaDetailEntry(
             selectedId = openItem.takeIf { route.fromLibrary },
             onShown = if (route.fromLibrary) onShown else { _ -> },
             onFullScreen = onOpenFullScreen.takeIf { besideGrid },
+            onMakeSticker = onMakeSticker,
         )
     }
 }
@@ -111,7 +117,25 @@ fun EntryProviderScope<NavKey>.libraryEntries(
     onOpenPostcards: (() -> Unit)? = null,
     onMakePostcard: ((List<Uuid>) -> Unit)? = null,
     onMakeCarousel: ((List<Uuid>) -> Unit)? = null,
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
-    libraryOverviewEntry(onOpenMediaDetail, onWriteAbout, onCreateJournal, onOpenPostcards, onMakePostcard, onMakeCarousel, openItem)
-    mediaDetailEntry(onBack, onOpenDay, onOpenJournal, openItem, onMediaShown, onOpenFullScreen)
+    libraryOverviewEntry(
+        onOpenMediaDetail = onOpenMediaDetail,
+        onWriteAbout = onWriteAbout,
+        onCreateJournal = onCreateJournal,
+        onOpenPostcards = onOpenPostcards,
+        onMakePostcard = onMakePostcard,
+        onMakeCarousel = onMakeCarousel,
+        openItem = openItem,
+        onMakeSticker = onMakeSticker,
+    )
+    mediaDetailEntry(
+        onBack = onBack,
+        onOpenDay = onOpenDay,
+        onOpenJournal = onOpenJournal,
+        openItem = openItem,
+        onShown = onMediaShown,
+        onOpenFullScreen = onOpenFullScreen,
+        onMakeSticker = onMakeSticker,
+    )
 }

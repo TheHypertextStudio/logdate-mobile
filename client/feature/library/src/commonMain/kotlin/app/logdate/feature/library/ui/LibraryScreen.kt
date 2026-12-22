@@ -111,6 +111,7 @@ fun LibraryScreen(
     addViewModel: LibraryAddViewModel = koinViewModel(),
     openItem: Uuid? = null,
     onFillOtherHalf: ((Uuid) -> Unit)? = null,
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val photoSize by viewModel.photoSize.collectAsStateWithLifecycle()
@@ -166,6 +167,7 @@ fun LibraryScreen(
             openItem = openItem.takeIf { LocalWorkspacePane.current == WorkspacePane.List },
             itemToShow = addState.itemToShow,
             onItemShown = addViewModel::onItemShown,
+            onMakeSticker = onMakeSticker,
             onDrop = addViewModel::addDropped,
             addProgress = addState.progress,
             messages = addMessages,
@@ -227,6 +229,7 @@ fun LibraryScreenContent(
     dropIsOver: MutableState<Boolean> = remember { mutableStateOf(false) },
     onOrderChange: (LibraryOrder) -> Unit = {},
     onKindChange: (LibraryKind?) -> Unit = {},
+    onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
 ) {
     val openSearch = LocalWorkspaceSearchAction.current ?: onOpenSearch
     @StaticBranch(StaticBranchReason.LayoutStructure)
@@ -288,6 +291,7 @@ fun LibraryScreenContent(
                     openItem = openItem,
                     itemToShow = itemToShow,
                     onItemShown = onItemShown,
+                    onMakeSticker = onMakeSticker,
                 )
             }
             HingeAwareBottomBar {
