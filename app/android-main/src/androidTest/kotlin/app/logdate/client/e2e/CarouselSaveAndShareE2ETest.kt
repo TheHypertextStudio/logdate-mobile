@@ -1,0 +1,158 @@
+package app.logdate.client.e2e
+
+import android.content.ContentUris
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.media.ExifInterface
+import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.navigation3.runtime.NavKey
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
+import app.logdate.client.repository.journals.JournalNote
+import app.logdate.client.repository.journals.JournalNotesRepository
+import app.logdate.feature.core.GlobalAppUiLoadedState
+import app.logdate.feature.core.main.HomeRoute
+import app.logdate.feature.postcards.navigation.PostcardEditorRoute
+import app.logdate.feature.postcards.ui.CanvasStart
+import app.logdate.navigation.LogDateNavDisplay
+import app.logdate.ui.theme.LogDateTheme
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
+import java.io.File
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.uuid.Uuid
+
+/** Makes a carousel from a day's photos, saves it to the phone's photo library, and hands it to Android's share sheet. */
+@RunWith(AndroidJUnit4::class)
+class CarouselSaveAndShareE2ETest {
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(compose).around(ComposeFailureEvidenceRule(compose))
+    private var pending by mutableStateOf<NavKey?>(null)
+    private var current by mutableStateOf<NavKey?>(null)
+    private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+
+    @Test
+    fun aCarouselMadeFromADayIsSavedToPhotosAndShared() =
+        runBlocking {
+            require(Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish")
+            val notes = GlobalContext.get().get<JournalNotesRepository>()
+            val now = Clock.System.now()
+            val day = now.toLocalDateTime(TimeZone.currentSystemDefault()).date
+            val photos = listOf(Color.RED, Color.GREEN, Color.BLUE).map(::photoWithLocation)
+            val entries =
+                photos.map { photo ->
+                    JournalNote.Image(creationTimestamp = now, lastUpdated = now, mediaRef = Uri.fromFile(photo).toString())
+                }
+            val canvas = Uuid.random()
+            try {
+                entries.forEach { notes.create(it) }
+                showApp()
+                compose.waitUntil(WAIT) { current == HomeRoute }
+                compose.runOnIdle { pending = PostcardEditorRoute(canvas.toString(), CanvasStart.Day(day)) }
+                tap(hasText("Share") or hasContentDescription("Share"))
+
+                tap(hasText("Save to photos"))
+                compose.waitUntil(WAIT) { compose.onAllNodes(hasText("Saved")).fetchSemanticsNodes().isNotEmpty() }
+                capture("carousel-saved")
+                val saved = savedImages(canvas)
+                assertTrue(saved.isNotEmpty(), "No finished image reached the photo library")
+                saved.forEach(::assertReadyForInstagram)
+
+                tap(hasText("Share"))
+                compose.waitUntil(WAIT) { device.currentPackageName != context.packageName }
+                capture("carousel-share-sheet")
+                device.pressBack()
+            } finally {
+                savedImages(canvas).forEach { context.contentResolver.delete(it, null, null) }
+                entries.forEach { notes.removeById(it.uid) }
+                photos.forEach(File::delete)
+            }
+        }
+
+    /** A photo that knows where it was taken, so the test can tell when that leaks into a finished image. */
+    private fun photoWithLocation(color: Int): File {
+        val file = File(context.filesDir, "carousel-${Uuid.random()}.jpg")
+        val picture = Bitmap.createBitmap(1200, 900, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
+        file.outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        ExifInterface(file.path).apply {
+            setAttribute(ExifInterface.TAG_GPS_LATITUDE, "36/1,10/1,0/1")
+            setAttribute(ExifInterface.TAG_GPS_LATITUDE_REF, "N")
+            saveAttributes()
+        }
+        return file
+    }
+
+    private fun savedImages(canvas: Uuid): List<Uri> {
+        val images = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        val name = "${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?"
+        val rows = context.contentResolver.query(images, arrayOf(MediaStore.MediaColumns._ID), name, arrayOf("logdate-$canvas-%"), null)
+        return assertNotNull(rows).use {
+            buildList { while (it.moveToNext()) add(ContentUris.withAppendedId(images, it.getLong(0))) }
+        }
+    }
+
+    private fun assertReadyForInstagram(image: Uri) {
+        val bytes = assertNotNull(context.contentResolver.openInputStream(image)).use { it.readBytes() }
+        val picture = assertNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size))
+        assertEquals(1080 to 1350, picture.width to picture.height)
+        assertNull(ExifInterface(bytes.inputStream()).getAttribute(ExifInterface.TAG_GPS_LATITUDE))
+    }
+
+    private fun tap(label: SemanticsMatcher) {
+        val button = label and hasClickAction() and isEnabled()
+        compose.waitUntil(WAIT) { compose.onAllNodes(button).fetchSemanticsNodes().size == 1 }
+        compose.onNode(button).performClick()
+    }
+
+    private fun showApp() {
+        compose.setContent {
+            LogDateTheme(dynamicColor = false) {
+                LogDateNavDisplay(
+                    appUiState = GlobalAppUiLoadedState(isLoaded = true, isOnboarded = true),
+                    onShowUnlockPrompt = {},
+                    pendingNavKey = pending,
+                    onPendingNavKeyConsumed = { pending = null },
+                    onCurrentNavKeyChanged = { current = it },
+                )
+            }
+        }
+    }
+
+    private fun capture(name: String) {
+        val output = requireNotNull(InstrumentationRegistry.getArguments().getString("additionalTestOutputDir"))
+        assertTrue(device.takeScreenshot(File(output, "$name.png")))
+    }
+
+    private companion object {
+        const val WAIT = 30_000L
+    }
+}

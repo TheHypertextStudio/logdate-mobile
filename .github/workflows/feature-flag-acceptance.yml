@@ -21,6 +21,8 @@ on:
       - 'app/android-main/src/androidTest/**/osintegration/**'
       - 'app/android-main/src/androidTest/**/QuietSave*'
       - 'app/android-main/src/androidTest/**/PlacesBeta*'
+      - 'app/android-main/src/androidTest/**/CarouselSaveAndShare*'
+      - 'client/feature/postcards/src/androidMain/**'
       - 'app/android-main/src/androidTest/**/PlatformKeyBackupE2ETest.kt'
       - 'app/android-main/src/main/res/xml/backup_rules.xml'
       - 'client/device/src/androidMain/**/crypto/**'

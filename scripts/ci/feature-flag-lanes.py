@@ -72,6 +72,8 @@ LANES = {
     # The Places beta switch in Labs, Places on Home and as its own page, at phone and tablet sizes.
     "places-phone": (PHONE, PLACES, []),
     "places-tablet": (TABLET, PLACES, []),
+    # A carousel made from a day, saved to the photo library, and handed to the share sheet.
+    "carousel-phone": (PHONE, [f"{E2E}.CarouselSaveAndShareE2ETest"], []),
     # Live Updates, quick reply on capture nudges, and the lock screen Capture widget.
     "os-surfaces-phone": (PHONE, OS_SURFACES, NO_PASSKEY_PROVIDER),
     "os-surfaces-tablet": (TABLET, OS_SURFACES, NO_PASSKEY_PROVIDER),
@@ -96,6 +98,7 @@ FLAG_LANES = {
     "QUIET_SAVE": lanes_named("quiet-save"),
     "PLACES_BETA": lanes_named("places"),
     "HUMAN_LOCATION_HISTORY": lanes_named("places"),
+    "CANVAS_EDITOR": lanes_named("carousel"),
     "PLATFORM_KEY_BACKUP": lanes_named("platform-key-backup"),
 }
 
@@ -119,6 +122,8 @@ PATH_LANES = [
     (ANDROID_TESTS + "*/osintegration/WidgetRenders.kt", lanes_named("os-surfaces")),
     (ANDROID_TESTS + "*/QuietSave*", lanes_named("quiet-save")),
     (ANDROID_TESTS + "*/PlacesBeta*", lanes_named("places")),
+    (ANDROID_TESTS + "*/CarouselSaveAndShare*", lanes_named("carousel")),
+    ("client/feature/postcards/src/androidMain/*", lanes_named("carousel")),
     (ANDROID_TESTS + "*/PlatformKeyBackupE2ETest.kt", lanes_named("platform-key-backup")),
     # Losing the journal key loses the journal, so any key or backup code runs its lane.
     ("client/device/src/androidMain/*/crypto/*", lanes_named("platform-key-backup")),
