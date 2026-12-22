@@ -146,7 +146,6 @@
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
     </plurals>
-    <string name="journal_detail_loading">Loading...</string>
     <string name="journal_detail_show_oldest_first">Show oldest first</string>
     <string name="journal_detail_show_newest_first">Show newest first</string>
     <string name="journal_also_in">Also in</string>

@@ -97,6 +97,7 @@ import app.logdate.client.media.device.systemControlledSelection
 import app.logdate.feature.editor.ui.video.VideoPlayerContent
 import app.logdate.ui.common.formatting.dateAndClockTime
 import app.logdate.ui.common.headingText
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.media.MediaDeviceSelector
 import app.logdate.ui.media.PlaybackSlider
 import app.logdate.ui.media.spokenMediaWords
@@ -316,7 +317,7 @@ fun MediaDetailContent(
                         ) { panelState ->
                             when (panelState) {
                                 MediaDetailUiState.Loading -> {
-                                    LoadingIndicator()
+                                    LoadingIndicator(Modifier.loadingDescription())
                                 }
 
                                 is MediaDetailUiState.Error -> {

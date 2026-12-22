@@ -18,6 +18,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.GenericLoadingScreen
+import app.logdate.ui.step.StepProgress
+import app.logdate.ui.step.StepScaffold
 import app.logdate.ui.theme.LogDateTheme
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
@@ -75,6 +78,19 @@ class AccessibleControlsTest {
         runDesktopComposeUiTest {
             setContent { Text("Places", Modifier.headingText()) }
             onNodeWithText("Places").assert(isHeading())
+        }
+
+    @Test fun aLoneSpinnerSaysItIsLoading() =
+        runDesktopComposeUiTest {
+            setContent { GenericLoadingScreen() }
+            onNodeWithContentDescription("Loading…").assertExists()
+        }
+
+    @Test fun setupProgressReadsAsAStep() =
+        runDesktopComposeUiTest {
+            setContent { StepScaffold(title = "Your name", onBack = null, actions = {}, progress = StepProgress(current = 1, total = 2)) }
+            onNodeWithContentDescription("Step 1 of 2").assertExists()
+            onNodeWithText("1/2").assertDoesNotExist()
         }
 
     private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertRole(role: Role) =

@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import app.logdate.ui.common.headingText
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.theme.Spacing
 import io.github.aakira.napier.Napier
@@ -124,7 +125,7 @@ private fun RouteLoading() {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        LoadingIndicator()
+        LoadingIndicator(Modifier.loadingDescription())
     }
 }
 

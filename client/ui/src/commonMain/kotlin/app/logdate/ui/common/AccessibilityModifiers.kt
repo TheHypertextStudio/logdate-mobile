@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
@@ -13,6 +14,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import logdate.client.ui.generated.resources.Res
+import logdate.client.ui.generated.resources.common_loading
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Marks a title so that people using a screen reader can jump straight to it.
@@ -21,6 +25,16 @@ import androidx.compose.ui.semantics.stateDescription
  * inside rows are not headings.
  */
 fun Modifier.headingText(): Modifier = semantics { heading() }
+
+/**
+ * Says "Loading" for a spinner that has no words next to it. A spinner beside text such as "Loading
+ * drafts" doesn't need this, because the text is already read.
+ */
+@Composable
+fun Modifier.loadingDescription(): Modifier {
+    val description = stringResource(Res.string.common_loading)
+    return semantics { contentDescription = description }
+}
 
 /**
  * Tells a screen reader that this surface is a button.

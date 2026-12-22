@@ -326,6 +326,7 @@ shared pieces, which already get it right, instead of raw Material or Foundation
 | Tappable row, card, picture  | `Modifier.clickableButton`; `buttonRole` on a Material `onClick` surface  |
 | Screen, dialog, section title | `Modifier.headingText`, or `AppBarTitle` in an app bar                    |
 | Checkbox with its label      | `LabeledCheckbox`                                                         |
+| Spinner with no words beside it | `Modifier.loadingDescription`                                          |
 | Link in text                 | `TextLink`                                                                |
 | Slider                       | `Modifier.sliderValue`; `PlaybackSlider` for recordings                   |
 | Photo or video               | `mediaDescription`, with the person's `altText` before the caption        |

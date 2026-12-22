@@ -70,6 +70,7 @@ import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SimpleSettingsItem
 import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.headingText
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -238,7 +239,7 @@ fun CloudPlanContent(
             CloudPlanUiState.Loading -> {
                 item {
                     Box(modifier = Modifier.fillMaxWidth().padding(Spacing.xl), contentAlignment = Alignment.Center) {
-                        LoadingIndicator()
+                        LoadingIndicator(Modifier.loadingDescription())
                     }
                 }
             }

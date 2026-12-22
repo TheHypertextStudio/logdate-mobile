@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import logdate.client.feature.rewind.generated.resources.Res
 import logdate.client.feature.rewind.generated.resources.rewind_media_loading
@@ -96,7 +97,7 @@ fun RewindMemoryFrame(
                 ContentSwap(targetState = loadState, contentAlignment = Alignment.Center) { shown ->
                     when (shown) {
                         RewindMemoryLoadState.Loading -> {
-                            LoadingIndicator(color = Color.White)
+                            LoadingIndicator(Modifier.loadingDescription(), color = Color.White)
                         }
 
                         RewindMemoryLoadState.Ready -> {}

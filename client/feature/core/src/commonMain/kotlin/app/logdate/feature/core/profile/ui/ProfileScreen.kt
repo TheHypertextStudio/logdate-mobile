@@ -48,6 +48,7 @@ import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.DefaultSettingsContentContainer
 import app.logdate.ui.common.applyScreenStyles
 import app.logdate.ui.common.headingText
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.streak.CampfirePresentation
@@ -158,7 +159,7 @@ fun ProfileScreenContent(
                             .padding(paddingValues),
                     contentAlignment = Alignment.Center,
                 ) {
-                    LoadingIndicator()
+                    LoadingIndicator(Modifier.loadingDescription())
                 }
             } else {
                 Column {

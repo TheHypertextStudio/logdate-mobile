@@ -26,6 +26,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import app.logdate.client.repository.account.BlueskySignInState
 import app.logdate.client.sync.SyncStatus
 import app.logdate.ui.common.FilledTextField
+import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.step.StepHeroIcon
@@ -153,7 +154,7 @@ private fun BlueskyFields(
     ) { (u, s) ->
         when (blueskyField(u, s)) {
             BlueskyField.Loading -> {
-                LoadingIndicator()
+                LoadingIndicator(Modifier.loadingDescription())
             }
 
             BlueskyField.Handle -> {

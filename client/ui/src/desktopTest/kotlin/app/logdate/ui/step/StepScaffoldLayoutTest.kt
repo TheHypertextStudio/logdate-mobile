@@ -275,7 +275,8 @@ class StepScaffoldLayoutTest {
         runDesktopComposeUiTest(width = 1440, height = 900) {
             setContent { LogDateTheme { SampleStep(contentItems = 1, onBack = {}, withHero = false, progress = StepProgress(1, 2)) } }
 
-            val bar = onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(0.5f, 0f..1f))).getBoundsInRoot()
+            // The bar and its number are read as one item, so the bar itself is only in the unmerged tree.
+            val bar = onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(0.5f, 0f..1f)), useUnmergedTree = true).getBoundsInRoot()
             assertTrue(bar.right - bar.left <= StepScaffoldDefaults.ContentMaxWidth, "progress spans ${bar.right - bar.left}")
         }
 

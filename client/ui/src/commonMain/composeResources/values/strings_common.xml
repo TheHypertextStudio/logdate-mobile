@@ -26,6 +26,7 @@
 
     <!-- Common status -->
     <string name="common_loading">Loading\u2026</string>
+    <string name="step_progress_description">Step %1$d of %2$d</string>
     <string name="common_saving">Saving\u2026</string>
     <string name="common_error">Something went wrong</string>
     <string name="common_no_results">No results</string>
