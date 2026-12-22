@@ -64,6 +64,7 @@ include(":client:sync")
 include(":client:health-connect")
 include(":client:calendar-sync")
 include(":client:screenshot-scenes")
+include(":client:sticker-kit")
 // Client Features
 include(":client:feature:core")
 include(":client:feature:editor")
