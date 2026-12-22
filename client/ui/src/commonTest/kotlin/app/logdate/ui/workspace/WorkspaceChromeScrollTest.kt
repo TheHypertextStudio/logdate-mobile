@@ -42,4 +42,12 @@ class WorkspaceChromeScrollTest {
         }
         assertFalse(chrome.hidden)
     }
+
+    @Test
+    fun turningItOffKeepsTheChromeOnScreen() {
+        val chrome = WorkspaceChromeScroll(threshold = 40f)
+        chrome.onScrolled(consumed = -60f, available = 0f)
+        chrome.enabled = false
+        assertFalse(chrome.hidden)
+    }
 }

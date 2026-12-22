@@ -1,6 +1,7 @@
 package app.logdate.ui.workspace
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -8,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import app.logdate.ui.platform.rememberScreenReaderActive
 
 /**
  * Whether a phone's app bar and navigation bar step aside so the content has the whole screen.
@@ -17,8 +19,12 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 class WorkspaceChromeScroll(
     private val threshold: Float = DEFAULT_THRESHOLD_PX,
 ) {
-    var hidden by mutableStateOf(false)
-        private set
+    /** While off, the bars stay on screen however far the content scrolls. */
+    var enabled by mutableStateOf(true)
+
+    private var away by mutableStateOf(false)
+
+    val hidden: Boolean get() = enabled && away
 
     private var travel = 0f
 
@@ -48,13 +54,13 @@ class WorkspaceChromeScroll(
         if ((consumed < 0f) != (travel < 0f)) travel = 0f
         travel += consumed
         when {
-            travel <= -threshold -> hidden = true
-            travel >= threshold -> hidden = false
+            travel <= -threshold -> away = true
+            travel >= threshold -> away = false
         }
     }
 
     fun show() {
-        hidden = false
+        away = false
         travel = 0f
     }
 
@@ -63,6 +69,16 @@ class WorkspaceChromeScroll(
     }
 }
 
-/** A fresh chrome state per destination, so switching destinations always shows the chrome. */
+/**
+ * A fresh chrome state per destination, so switching destinations always shows the chrome. It hides
+ * only where [allowed], and never while a screen reader is on.
+ */
 @Composable
-fun rememberWorkspaceChromeScroll(key: Any?): WorkspaceChromeScroll = remember(key) { WorkspaceChromeScroll() }
+fun rememberWorkspaceChromeScroll(
+    key: Any?,
+    allowed: Boolean = true,
+): WorkspaceChromeScroll =
+    remember(key) { WorkspaceChromeScroll() }.also { chrome ->
+        val screenReader by rememberScreenReaderActive()
+        SideEffect { chrome.enabled = allowed && !screenReader }
+    }
