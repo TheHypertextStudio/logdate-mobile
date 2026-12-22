@@ -97,7 +97,6 @@ import app.logdate.client.media.MediaManager
 import app.logdate.client.media.device.MediaDeviceSelectionUiState
 import app.logdate.client.text.asString
 import app.logdate.client.text.resolve
-import app.logdate.feature.editor.ui.audio.expansion.ImmersiveSystemBarEffect
 import app.logdate.feature.editor.ui.layout.LocalEntryCreationReserve
 import app.logdate.feature.editor.ui.layout.LocalEntryHeaderReserve
 import app.logdate.ui.adaptive.FoldableTabletopLayout
@@ -106,6 +105,7 @@ import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
+import app.logdate.ui.platform.ImmersiveSystemBarEffect
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import io.github.aakira.napier.Napier

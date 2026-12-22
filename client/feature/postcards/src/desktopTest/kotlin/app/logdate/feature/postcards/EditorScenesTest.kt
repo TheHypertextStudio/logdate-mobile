@@ -6,6 +6,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asSkiaBitmap
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.DesktopComposeUiTest
@@ -18,8 +19,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -105,12 +108,49 @@ class EditorScenesTest {
             }
         }
 
+    @Test fun phonePreview() = preview("phone-preview")
+
+    @Test fun phonePreviewQuiet() =
+        preview("phone-preview-quiet") {
+            mainClock.advanceTimeBy(6_000)
+        }
+
+    @Test fun phonePreviewPostcard() = preview("phone-preview-postcard", start = postcardStart)
+
+    @Test fun landscapePhonePreview() = preview("landscape-phone-preview", 800, 360)
+
+    @Test fun openFoldablePreview() = preview("open-foldable-preview", 840, 960)
+
+    @Test fun bookPreview() = preview("book-preview", 840, 960, posture = FoldablePosture.Book)
+
+    @Test fun tabletopPreview() = preview("tabletop-preview", 840, 960, posture = FoldablePosture.Tabletop)
+
+    @Test fun tabletPreview() = preview("tablet-preview", 1280, 800)
+
+    @Test fun desktopPreview() = preview("desktop-preview", 1440, 900)
+
     @Test fun narrowPhone() = scene("narrow-phone", 360, 740)
 
     @Test fun tabletGuides() =
         scene("tablet-guides", 1280, 800, guides = CanvasGuide.entries.toSet()) {
             onNodeWithContentDescription("Change format and size").performClick()
         }
+
+    /** The preview on its second slide, so both neighbors show where there is room. */
+    private fun preview(
+        name: String,
+        width: Int = 400,
+        height: Int = 860,
+        posture: FoldablePosture? = null,
+        start: CanvasStart = CanvasStart.Day(day),
+        act: ComposeUiTest.() -> Unit = {},
+    ) = scene(name, width, height, posture, start) {
+        onNodeWithContentDescription("Preview").performClick()
+        waitForIdle()
+        onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+        waitForIdle()
+        act()
+    }
 
     @Test fun phoneMaterial() = scene("phone-add") { onNodeWithText("Add").performClick() }
 

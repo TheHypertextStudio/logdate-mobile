@@ -4,6 +4,7 @@
     <string name="common_back">Back</string>
     <string name="common_cancel">Cancel</string>
     <string name="common_close">Close</string>
+    <string name="common_preview">Preview</string>
     <string name="common_confirm">Confirm</string>
     <string name="common_continue">Continue</string>
     <string name="common_delete">Delete</string>

@@ -30,6 +30,7 @@ import app.logdate.ui.audio.model.AudioPalette
 import app.logdate.ui.audio.model.AudioSegment
 import app.logdate.ui.media.rememberAutoHidingControls
 import app.logdate.ui.media.togglesControls
+import app.logdate.ui.platform.ImmersiveSystemBarEffect
 import app.logdate.ui.platform.PlatformIcons
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.close

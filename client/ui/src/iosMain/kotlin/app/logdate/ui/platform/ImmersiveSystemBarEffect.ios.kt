@@ -1,4 +1,4 @@
-package app.logdate.feature.editor.ui.audio.expansion
+package app.logdate.ui.platform
 
 import androidx.compose.runtime.Composable
 
@@ -19,6 +19,6 @@ import androidx.compose.runtime.Composable
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
-actual fun ImmersiveSystemBarEffect() {
+actual fun ImmersiveSystemBarEffect(barsVisible: Boolean) {
     // Intentionally no-op until the Swift-side bridge lands.
 }

@@ -70,6 +70,7 @@ internal fun CanvasEditorViewModel.onEditorKey(
     state: CanvasEditorState,
     onEscape: (() -> Unit)?,
     onAdd: () -> Unit,
+    onPreview: () -> Unit,
 ): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
     if (event.key == Key.Escape) return onEscape?.invoke() != null
@@ -98,6 +99,7 @@ internal fun CanvasEditorViewModel.onEditorKey(
         Key.Three -> setActiveTool(CanvasTool.SHAPE)
         Key.Four -> startTextEditing()
         Key.Five -> onAdd()
+        Key.P -> onPreview()
         else -> return false
     }
     return true
