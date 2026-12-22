@@ -18,12 +18,14 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.library.ui.components.MediaThumbnailGrid
+import app.logdate.ui.LocalSharedTransitionScope
 import app.logdate.ui.common.MultiSelectState
 import app.logdate.ui.common.StatusMessage
 import app.logdate.ui.common.loadingDescription
@@ -82,8 +84,10 @@ fun LibraryPanel(
     ContentSwap(
         targetState = state,
         modifier = modifier,
-        contentKey = { it::class },
+        contentKey = LibraryUiState::contentKey,
     ) { shownState ->
+        // While one order or kind replaces another, a photo in both would be there twice.
+        val sharedTransition = LocalSharedTransitionScope.current.takeIf { shownState.contentKey() == state.contentKey() }
         when (shownState) {
             is LibraryUiState.Loading -> {
                 LibraryLoading()
@@ -113,22 +117,31 @@ fun LibraryPanel(
             }
 
             is LibraryUiState.Content -> {
-                MediaThumbnailGrid(
-                    groups = shownState.groups,
-                    onItemClick = onItemClick,
-                    modifier = Modifier.fillMaxSize(),
-                    multiSelectState = picks,
-                    bottomClearance = bottomClearance,
-                    photoSize = photoSize,
-                    onPhotoSizeChange = onPhotoSizeChange,
-                    openItem = openItem,
-                    itemToShow = itemToShow,
-                    onItemShown = onItemShown,
-                )
+                CompositionLocalProvider(LocalSharedTransitionScope provides sharedTransition) {
+                    MediaThumbnailGrid(
+                        groups = shownState.groups,
+                        onItemClick = onItemClick,
+                        modifier = Modifier.fillMaxSize(),
+                        multiSelectState = picks,
+                        bottomClearance = bottomClearance,
+                        photoSize = photoSize,
+                        onPhotoSizeChange = onPhotoSizeChange,
+                        openItem = openItem,
+                        itemToShow = itemToShow,
+                        onItemShown = onItemShown,
+                    )
+                }
             }
         }
     }
 }
+
+/** Changes with what is on show, so choosing another order or kind starts at the top of it. */
+private fun LibraryUiState.contentKey(): Any =
+    when (this) {
+        is LibraryUiState.Content -> menus.kind to groups.firstOrNull()?.title?.let { it::class }
+        else -> this::class
+    }
 
 /** Shown while the Library reads its media, so the panel is never empty and unexplained. */
 @Composable

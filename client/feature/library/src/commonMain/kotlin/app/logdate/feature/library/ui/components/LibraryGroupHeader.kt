@@ -14,26 +14,40 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
+import app.logdate.feature.library.ui.LibraryGroupTitle
 import app.logdate.ui.common.headingText
 import app.logdate.util.formatMonthYearLocalized
-import kotlinx.datetime.YearMonth
+import logdate.client.feature.library.generated.resources.Res
+import logdate.client.feature.library.generated.resources.library_no_place
+import org.jetbrains.compose.resources.stringResource
 
 /**
- * Names the month above its photos, in the person's own language, with the year a little lighter.
+ * Names a month or a place above what belongs to it. A month is in the person's own language, with the
+ * year a little lighter.
  *
  * @param actions What a screen reader offers here for the photos below.
  */
 @Suppress("ktlint:standard:function-naming")
 @Composable
-fun DateGroupHeader(
-    month: YearMonth,
+fun LibraryGroupHeader(
+    title: LibraryGroupTitle,
     modifier: Modifier = Modifier,
     actions: List<CustomAccessibilityAction> = emptyList(),
 ) {
-    val name = formatMonthYearLocalized(month)
     val yearColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val words =
+        when (title) {
+            is LibraryGroupTitle.Month -> {
+                val name = formatMonthYearLocalized(title.month)
+                remember(name, yearColor) { monthTitle(name, year = title.month.year.toString(), yearColor) }
+            }
+
+            is LibraryGroupTitle.Place -> {
+                AnnotatedString(title.name ?: stringResource(Res.string.library_no_place))
+            }
+        }
     Text(
-        text = remember(name, yearColor) { monthTitle(name, year = month.year.toString(), yearColor) },
+        text = words,
         style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.onSurface,
         modifier =

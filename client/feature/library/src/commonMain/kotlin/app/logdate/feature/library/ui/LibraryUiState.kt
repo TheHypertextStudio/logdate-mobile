@@ -1,5 +1,6 @@
 package app.logdate.feature.library.ui
 
+import app.logdate.feature.library.ui.arrange.LibraryMenuState
 import kotlinx.datetime.YearMonth
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -20,22 +21,36 @@ sealed interface LibraryUiState {
         val groups: List<LibraryGridGroup>,
         val totalCount: Int,
         val isRefreshing: Boolean = false,
+        val menus: LibraryMenuState = LibraryMenuState(),
     ) : LibraryUiState
 }
 
-/**
- * A group of media items sharing the same month, displayed under a date header in the grid.
- */
+/** Items in the grid under one title, such as a month or a place. */
 data class LibraryGridGroup(
-    val month: YearMonth,
+    val title: LibraryGroupTitle,
     val items: List<LibraryMediaItem>,
-)
+) {
+    constructor(month: YearMonth, items: List<LibraryMediaItem>) : this(LibraryGroupTitle.Month(month), items)
+}
+
+/** What a group in the grid has in common. */
+sealed interface LibraryGroupTitle {
+    data class Month(
+        val month: YearMonth,
+    ) : LibraryGroupTitle
+
+    /** A place by name, or whatever has no name for its place when [name] is null. */
+    data class Place(
+        val name: String?,
+    ) : LibraryGroupTitle
+}
 
 /**
  * A single media item in the library grid.
  */
 data class LibraryMediaItem(
     val uid: Uuid,
+    /** The file it is kept in. Empty for handwriting, which has none. */
     val uri: String,
     val isVideo: Boolean,
     val timestamp: Instant,
@@ -46,4 +61,6 @@ data class LibraryMediaItem(
     val noteIds: List<Uuid> = emptyList(),
     /** Width over height as it is shown, or null when that is not known. */
     val shape: Float? = null,
+    /** True for a handwritten page, which is drawn from its ink. */
+    val isHandwriting: Boolean = false,
 )

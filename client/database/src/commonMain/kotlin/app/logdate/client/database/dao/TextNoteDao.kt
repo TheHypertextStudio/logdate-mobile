@@ -1,5 +1,6 @@
 package app.logdate.client.database.dao
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -7,6 +8,7 @@ import androidx.room.Query
 import androidx.room.Update
 import app.logdate.client.database.entities.TextNoteEntity
 import kotlinx.coroutines.flow.Flow
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 @Dao
@@ -49,6 +51,13 @@ interface TextNoteDao {
      */
     @Query("SELECT created FROM text_notes")
     fun observeCreatedTimestamps(): Flow<List<Long>>
+
+    /** Observes when and where each handwritten page was written, newest first, without its ink. */
+    @Query(
+        "SELECT uid, created, latitude, longitude, altitude, location_accuracy, place_id, location_metadata " +
+            "FROM text_notes WHERE content_format = 'handwriting' ORDER BY created DESC",
+    )
+    fun observeHandwriting(): Flow<List<HandwritingRow>>
 
     /**
      * Returns all text notes as a list (for quota calculation).
@@ -120,3 +129,18 @@ interface TextNoteDao {
     @Query("SELECT COUNT(*) FROM text_notes")
     suspend fun countNotes(): Int
 }
+
+/** When and where a handwritten page was written. The ink stays in the table until someone looks at it. */
+data class HandwritingRow(
+    val uid: Uuid,
+    val created: Instant,
+    val latitude: Double?,
+    val longitude: Double?,
+    val altitude: Double?,
+    @ColumnInfo(name = "location_accuracy")
+    val locationAccuracy: Float?,
+    @ColumnInfo(name = "place_id")
+    val placeId: Uuid?,
+    @ColumnInfo(name = "location_metadata")
+    val locationMetadata: String?,
+)

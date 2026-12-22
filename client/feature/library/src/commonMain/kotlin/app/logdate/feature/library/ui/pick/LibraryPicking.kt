@@ -33,7 +33,8 @@ internal fun LibraryUiState.pickedItems(pickedIds: Set<String>): List<LibraryMed
 
 /**
  * What can be done with [picked], in the order the bar shows it. An action whose callback is null or
- * that this device can't do is left out. Postcards and carousels need at least one photo.
+ * that this device can't do is left out, and so are Share and Write when [picked] holds something
+ * without a file. Postcards and carousels need at least one photo and use only the photos and videos.
  */
 @Composable
 internal fun libraryPickActions(
@@ -44,10 +45,22 @@ internal fun libraryPickActions(
     onMakePostcard: ((List<LibraryMediaItem>) -> Unit)? = null,
     onMakeCarousel: ((List<LibraryMediaItem>) -> Unit)? = null,
 ): List<SelectionAction> {
-    val hasPhoto = picked.any { !it.isVideo && !it.isAudio }
+    val hasPhoto = picked.any { !it.isVideo && !it.isAudio && !it.isHandwriting }
+    // Handwriting has no file to hand over yet, and leaving it out of a share without a word would mislead.
+    val hasFiles = picked.none { it.isHandwriting }
     return listOfNotNull(
-        onShare?.let { SelectionAction(stringResource(Res.string.library_pick_share), PlatformIcons.share()) { it(picked) } },
-        onWrite?.let { SelectionAction(stringResource(Res.string.library_pick_write), PlatformIcons.edit()) { it(picked) } },
+        onShare?.takeIf { hasFiles }?.let {
+            SelectionAction(
+                stringResource(Res.string.library_pick_share),
+                PlatformIcons.share(),
+            ) { it(picked) }
+        },
+        onWrite?.takeIf { hasFiles }?.let {
+            SelectionAction(
+                stringResource(Res.string.library_pick_write),
+                PlatformIcons.edit(),
+            ) { it(picked) }
+        },
         onAddToJournal?.let {
             SelectionAction(stringResource(Res.string.library_pick_add_to_journal), PlatformIcons.journal()) { it(picked) }
         },
@@ -61,7 +74,7 @@ internal fun libraryPickActions(
 }
 
 /** The id that leads to each item's stored photo: its entry when it has one, or the link to the phone's gallery. */
-internal fun List<LibraryMediaItem>.photoIds(): List<Uuid> = map { it.noteIds.firstOrNull() ?: it.uid }
+internal fun List<LibraryMediaItem>.photoIds(): List<Uuid> = filterNot { it.isHandwriting }.map { it.noteIds.firstOrNull() ?: it.uid }
 
 @Composable
 internal fun LibraryPickUiState.progressText(): String? = savingCount?.let { pluralStringResource(Res.plurals.library_pick_saving, it, it) }

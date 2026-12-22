@@ -89,6 +89,7 @@ fun EntryProviderScope<NavKey>.mediaDetailEntry(
             // Beside the grid the item never leaves its place there, so it has nothing to grow from.
             modifier = if (besideGrid) Modifier else Modifier.openedPageBounds(TransitionKeys.libraryMediaTransition(mediaId)),
             besideGrid = besideGrid,
+            followsGrid = route.fromLibrary,
             selectedId = openItem.takeIf { route.fromLibrary },
             onShown = if (route.fromLibrary) onShown else { _ -> },
             onFullScreen = onOpenFullScreen.takeIf { besideGrid },
