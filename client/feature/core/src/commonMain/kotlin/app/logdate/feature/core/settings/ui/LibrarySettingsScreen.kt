@@ -20,6 +20,7 @@ import app.logdate.ui.common.SettingsScaffold
 import app.logdate.ui.common.SettingsSection
 import app.logdate.ui.common.ToggleSettingsItem
 import app.logdate.ui.common.headingText
+import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.library_settings
@@ -28,6 +29,7 @@ import logdate.client.feature.core.generated.resources.library_settings_enable
 import logdate.client.feature.core.generated.resources.library_settings_general
 import logdate.client.feature.core.generated.resources.library_settings_shrink_when_fast
 import logdate.client.feature.core.generated.resources.library_settings_shrink_when_fast_description
+import logdate.client.feature.core.generated.resources.library_settings_shrink_when_fast_reduced
 import logdate.client.feature.core.generated.resources.library_settings_tab_hidden
 import logdate.client.feature.core.generated.resources.library_settings_tab_visible
 import org.jetbrains.compose.resources.stringResource
@@ -177,7 +179,14 @@ private fun LibraryBrowsingSection(
     ) {
         ToggleSettingsItem(
             title = stringResource(Res.string.library_settings_shrink_when_fast),
-            description = stringResource(Res.string.library_settings_shrink_when_fast_description),
+            description =
+                stringResource(
+                    if (rememberSystemReduceMotion().value) {
+                        Res.string.library_settings_shrink_when_fast_reduced
+                    } else {
+                        Res.string.library_settings_shrink_when_fast_description
+                    },
+                ),
             checked = shrinksWhenFast,
             onCheckedChange = onSetShrinksWhenFast,
         )

@@ -4,10 +4,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import app.logdate.client.domain.media.AddMediaProgress
 import app.logdate.feature.core.sync.AccountSyncStatus
 import app.logdate.feature.core.sync.SyncAction
 import app.logdate.feature.core.sync.SyncPresentation
@@ -66,6 +69,33 @@ class HomeWorkspaceAccountActionTest {
 
             assertTrue(openedOrders)
             onNodeWithText("Orders").assertDoesNotExist()
+        }
+
+    @Test fun copyingIsShownOnEveryDestinationAboveSync() =
+        runDesktopComposeUiTest(width = 411, height = 891) {
+            val sync = "Photos and recordings will sync when this device is on Wi-Fi."
+            var copying by mutableStateOf<AddMediaProgress?>(AddMediaProgress(2, 12))
+            setContent {
+                LogDateTheme {
+                    HomeWorkspaceAccountAction(
+                        SyncPresentation.Hidden,
+                        null,
+                        {},
+                        {},
+                        {},
+                        accountStatus = AccountSyncStatus.WAITING_FOR_WIFI,
+                        copying = copying,
+                    )
+                }
+            }
+            onNodeWithTag("workspace_account").assert(hasStateDescription("Copying 2 of 12 to LogDate. $sync"))
+            onNodeWithTag("workspace_account").performClick()
+            onNodeWithText("Copying 2 of 12 to LogDate").assertExists()
+            onNodeWithText(sync).assertExists()
+
+            copying = null
+            waitForIdle()
+            onNodeWithText("Copying 2 of 12 to LogDate").assertDoesNotExist()
         }
 
     @Test fun wifiWaitOffersConsentInAccountMenu() =

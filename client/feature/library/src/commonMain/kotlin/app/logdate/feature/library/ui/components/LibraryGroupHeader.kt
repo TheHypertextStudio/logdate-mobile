@@ -44,7 +44,7 @@ fun LibraryGroupHeader(
             modifier
                 .headingText()
                 .semantics { customActions = actions }
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
     )
 }
 

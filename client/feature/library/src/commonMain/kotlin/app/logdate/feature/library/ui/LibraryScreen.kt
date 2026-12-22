@@ -34,8 +34,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.logdate.client.domain.media.AddMediaProgress
 import app.logdate.feature.library.ui.add.LibraryAddOutcomes
-import app.logdate.feature.library.ui.add.LibraryAddProgress
 import app.logdate.feature.library.ui.add.LibraryAddProgressPill
 import app.logdate.feature.library.ui.add.LibraryAddViewModel
 import app.logdate.feature.library.ui.add.LibraryDropHint
@@ -222,7 +222,7 @@ fun LibraryScreenContent(
     itemToShow: Uuid? = null,
     onItemShown: (Uuid) -> Unit = {},
     onDrop: ((DroppedItems) -> Boolean)? = null,
-    addProgress: LibraryAddProgress? = null,
+    addProgress: AddMediaProgress? = null,
     messages: SnackbarHostState = remember { SnackbarHostState() },
     dropIsOver: MutableState<Boolean> = remember { mutableStateOf(false) },
     onOrderChange: (LibraryOrder) -> Unit = {},

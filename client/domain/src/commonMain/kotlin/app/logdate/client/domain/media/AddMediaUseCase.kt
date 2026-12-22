@@ -45,7 +45,15 @@ data class AddMediaResult(
     val existing: List<Uuid> = emptyList(),
     val unsupported: Int = 0,
     val unreadable: Int = 0,
-)
+) {
+    operator fun plus(other: AddMediaResult) =
+        AddMediaResult(
+            added = added + other.added,
+            existing = existing + other.existing,
+            unsupported = unsupported + other.unsupported,
+            unreadable = unreadable + other.unreadable,
+        )
+}
 
 /**
  * Adds photos, videos and recordings from outside LogDate, each as an entry at the time it was

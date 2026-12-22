@@ -45,7 +45,7 @@ val libraryFeatureModule: Module =
                 sharingLauncher = get(),
             )
         }
-        viewModel { LibraryAddViewModel(addMedia = get()) }
+        viewModel { LibraryAddViewModel(queue = get()) }
         viewModel { (mediaId: Uuid, followsGrid: Boolean) ->
             MediaDetailViewModel(
                 mediaId = mediaId,

@@ -19,6 +19,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.client.domain.journals.MergeJournalsUseCase
+import app.logdate.client.domain.media.AddMediaQueue
 import app.logdate.client.domain.timeline.Timeline
 import app.logdate.feature.core.settings.ui.watch.v2.WatchReadyOnPhoneCard
 import app.logdate.feature.core.settings.updates.AppUpdateCheckTrigger
@@ -107,6 +108,8 @@ fun HomeScreen(
     val syncPresentation = syncPresentationViewModel.presentation.collectAsStateWithLifecycle()
     val accountSyncStatus = syncPresentationViewModel.accountStatus.collectAsStateWithLifecycle()
     val campfire = campfireViewModel.presentation.collectAsStateWithLifecycle()
+    val addMediaQueue: AddMediaQueue = koinInject()
+    val adding = addMediaQueue.state.collectAsStateWithLifecycle()
     val flags: FeatureFlagStore = koinInject()
     val isLibraryEnabled by viewModel.isLibraryEnabled.collectAsStateWithLifecycle()
     val navigation = rememberHomeNavigation(isLibraryEnabled, flags)
@@ -189,6 +192,7 @@ fun HomeScreen(
                 hasMergeRecovery = mergeIssues.value.isNotEmpty(),
                 canUpdateApp = appUpdateState.status != AppUpdateStatus.Unsupported,
                 onOpenOrders = onOpenOrders,
+                copying = adding.value.progress,
             )
         },
         status = {
