@@ -88,6 +88,11 @@ class UiFlowRecordingTest {
             // Only scroll up: pulling down at the top of the Timeline starts a new entry.
             swipeUp()
             hold()
+            // Scrolling hides the navigation bar when the Timeline is long enough, and scrolling back shows it.
+            if (device.findObject(By.text("Timeline")) == null) {
+                swipeVertically(fromY = device.displayHeight / 2, toY = device.displayHeight * 5 / 8)
+                hold()
+            }
             // Visit the other Home destinations the way the Mac flow visits Journals, then return.
             for (destination in listOf("Journals", "Library")) {
                 device.findObject(By.text(destination))?.let {
