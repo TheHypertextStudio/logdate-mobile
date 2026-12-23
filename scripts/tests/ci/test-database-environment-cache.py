@@ -10,6 +10,14 @@ import tomllib
 import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
+# As in the root settings.gradle.kts: Maven Central answers shared CI runners with 429, and the Plugin
+# Portal sends requests on to it, so the mirror comes before both.
+REPOSITORIES = """repositories {
+    maven("https://maven-central.storage-download.googleapis.com/maven2/")
+    gradlePluginPortal()
+    mavenCentral()
+}
+"""
 VARIABLES = (
     "DATABASE_URL",
     "DATABASE_USER",
@@ -41,13 +49,14 @@ class DatabaseEnvironmentCacheTest(unittest.TestCase):
                 ).read_bytes()
             )
             (plugin / "settings.gradle.kts").write_text(
+                f"pluginManagement {{\n{REPOSITORIES}}}\n"
                 'rootProject.name = "fixture-plugin"\n'
             )
             (plugin / "build.gradle.kts").write_text(
-                textwrap.dedent(
+                "plugins { `kotlin-dsl` }\n"
+                + REPOSITORIES
+                + textwrap.dedent(
                     """\
-                    plugins { `kotlin-dsl` }
-                    repositories { mavenCentral(); gradlePluginPortal() }
                     gradlePlugin {
                         plugins {
                             register("testDatabaseEnvironment") {
@@ -60,7 +69,8 @@ class DatabaseEnvironmentCacheTest(unittest.TestCase):
                 )
             )
             (project / "settings.gradle.kts").write_text(
-                'pluginManagement { includeBuild("fixture-plugin") }\n'
+                'pluginManagement {\nincludeBuild("fixture-plugin")\n'
+                f"{REPOSITORIES}}}\n"
                 'rootProject.name = "database-environment-fixture"\n'
             )
             versions = tomllib.loads((ROOT / "gradle/libs.versions.toml").read_text())
@@ -77,7 +87,6 @@ class DatabaseEnvironmentCacheTest(unittest.TestCase):
                         java
                         id("app.logdate.test-database-environment")
                     }}
-                    repositories {{ mavenCentral() }}
                     dependencies {{ testImplementation("junit:junit:{junit}") }}
                     tasks.test {{
                         useJUnit()
@@ -92,6 +101,7 @@ class DatabaseEnvironmentCacheTest(unittest.TestCase):
                     }}
                     """
                 )
+                + REPOSITORIES
             )
             (project / "gradle.properties").write_text(
                 "org.gradle.daemon=false\n"
