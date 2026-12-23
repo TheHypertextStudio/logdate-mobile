@@ -2,9 +2,10 @@
 """Decide which CI checks a run needs.
 
 A pull request runs every check unless it changes nothing but Markdown and docs/. The merge queue only
-builds the change, tests included, on top of what merged since the pull request ran. Main runs every
-check again, with the shrunk release build. A pull request that changes what only a release build can
-break runs that build too.
+builds the change, tests included, on top of what merged since the pull request ran. When nothing merged
+since then, the pull request already passed on exactly these files, so the queue skips the build. Main
+runs every check again, with the shrunk release build. A pull request that changes what only a release
+build can break runs that build too.
 
 Writes code, tests, release and harness (each "true" or "false") to $GITHUB_OUTPUT. harness says
 whether the change edits the restore acceptance harness, for the restore workflow.
@@ -114,6 +115,7 @@ RELEASE_ONLY = [
     "gradle/libs.versions.toml",
 ]
 
+CI_WORKFLOW = ".github/workflows/ci.yml"
 DOCS_ONLY = re.compile(r"\.md$|^docs/")
 # The compare API lists at most 300 files; a longer list may be missing a path that matters.
 COMPARE_FILE_LIMIT = 300
@@ -147,9 +149,14 @@ def matches(files, patterns):
     return any(p.match(f) for f in files for p in patterns)
 
 
-def decide(event, files):
-    """Return what a run needs. files is the changed paths, or None when they aren't known."""
-    code = not (event == "pull_request" and files and all(DOCS_ONLY.search(f) for f in files))
+def decide(event, files, tested=False):
+    """Return what a run needs.
+
+    files is the changed paths, or None when they aren't known. tested says that a pull request run
+    already passed on exactly these files.
+    """
+    docs_only = event == "pull_request" and files and all(DOCS_ONLY.search(f) for f in files)
+    code = not (docs_only or (event == "merge_group" and tested))
     release = event == "push" or (event == "pull_request" and (files is None or matches(files, RELEASE)))
     harness = files is None or matches(files, HARNESS)
     return {
@@ -163,6 +170,40 @@ def decide(event, files):
 def gh_json(path):
     out = subprocess.run(["gh", "api", path], check=True, capture_output=True, text=True).stdout
     return json.loads(out)
+
+
+def passed_as_pull_request(artifacts, runs):
+    """Say whether one of the tested-<tree> artifacts came from this repository's own CI on a pull request.
+
+    A fork can edit its copy of ci.yml and upload any name, so its artifacts never count. runs maps a run
+    ID to that run.
+    """
+    for artifact in artifacts:
+        source = artifact.get("workflow_run") or {}
+        if artifact.get("expired") or not source.get("repository_id"):
+            continue
+        if source.get("head_repository_id") != source["repository_id"]:
+            continue
+        run = runs(source["id"])
+        if run.get("event") == "pull_request" and run.get("path", "").split("@")[0] == CI_WORKFLOW:
+            return True
+    return False
+
+
+def already_tested(env):
+    """Say whether a pull request run passed on the files in this merge queue commit.
+
+    `required` uploads tested-<tree> after every check passed. A Git tree ID covers the content of every
+    file, so the same ID means the same code. Any error means building again.
+    """
+    repo = env["REPOSITORY"]
+    try:
+        tree = gh_json(f"repos/{repo}/git/commits/{env['HEAD_SHA']}")["tree"]["sha"]
+        found = gh_json(f"repos/{repo}/actions/artifacts?name=tested-{tree}&per_page=20")["artifacts"]
+        return passed_as_pull_request(found, lambda run: gh_json(f"repos/{repo}/actions/runs/{run}"))
+    except (subprocess.CalledProcessError, KeyError, ValueError) as error:
+        print(f"::notice::Could not look up earlier checks, so this run builds again: {error}")
+        return False
 
 
 def changed_files(env):
@@ -193,14 +234,17 @@ def changed_files(env):
 def main():
     env = os.environ
     files = changed_files(env)
-    tiers = decide(env.get("EVENT", ""), files)
+    tested = env.get("EVENT") == "merge_group" and already_tested(env)
+    tiers = decide(env.get("EVENT", ""), files, tested)
     shown = "unknown" if files is None else f"{len(files)} changed files"
     print(f"{env.get('EVENT')}: {shown}")
     lines = []
     for name, value in tiers.items():
         print(f"{name}={str(value).lower()}")
         lines.append(f"{name}={str(value).lower()}")
-    if not tiers["code"]:
+    if tested:
+        print("::notice::A pull request run already passed on exactly these files, so the build is skipped.")
+    elif not tiers["code"]:
         print("::notice::Only Markdown and docs/ changed, so the gating jobs are skipped.")
     with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         output.write("\n".join(lines) + "\n")

@@ -59,6 +59,15 @@ class DecideTest(unittest.TestCase):
                 self.assertFalse(decision["tests"])
                 self.assertFalse(decision["release"])
 
+    def test_the_merge_queue_skips_the_build_when_the_same_files_already_passed(self):
+        decision = changes.decide("merge_group", [PRODUCT_FILE], tested=True)
+        self.assertFalse(decision["code"] or decision["tests"] or decision["release"])
+
+    def test_only_the_merge_queue_trusts_an_earlier_run(self):
+        for event in ("pull_request", "push"):
+            with self.subTest(event=event):
+                self.assertTrue(changes.decide(event, [PRODUCT_FILE], tested=True)["tests"])
+
     def test_main_runs_every_check(self):
         for files in ([PRODUCT_FILE], ["docs/ci.md"], None):
             with self.subTest(files=files):
@@ -79,6 +88,48 @@ class DecideTest(unittest.TestCase):
         for glob in changes.RELEASE_ONLY:
             with self.subTest(glob=glob):
                 self.assertTrue(changes.matches(files, [changes.glob_regex(glob)]))
+
+
+class AlreadyTestedTest(unittest.TestCase):
+    RUN = {"event": "pull_request", "path": ".github/workflows/ci.yml"}
+
+    def passed(self, run=None, **artifact):
+        source = {"id": 7, "repository_id": 1, "head_repository_id": 1}
+        source.update(artifact.pop("source", {}))
+        return changes.passed_as_pull_request(
+            [{"expired": False, "workflow_run": source, **artifact}], lambda _: run or self.RUN
+        )
+
+    def test_a_pull_request_run_in_this_repository_counts(self):
+        self.assertTrue(self.passed())
+
+    def test_a_fork_an_expired_record_or_another_workflow_does_not_count(self):
+        self.assertFalse(self.passed(source={"head_repository_id": 2}))
+        self.assertFalse(self.passed(source={"head_repository_id": None}))
+        self.assertFalse(self.passed(source={"repository_id": None}))
+        self.assertFalse(self.passed(expired=True))
+        self.assertFalse(self.passed(run={**self.RUN, "path": ".github/workflows/other.yml"}))
+        self.assertFalse(self.passed(run={**self.RUN, "event": "workflow_dispatch"}))
+        self.assertFalse(changes.passed_as_pull_request([], None))
+
+    def test_a_failed_lookup_builds_again(self):
+        real = changes.gh_json
+        self.addCleanup(setattr, changes, "gh_json", real)
+
+        def fail(path):
+            raise subprocess.CalledProcessError(1, "gh")
+
+        changes.gh_json = fail
+        self.assertFalse(changes.already_tested({"REPOSITORY": "o/r", "HEAD_SHA": "abc"}))
+
+    def test_required_records_the_files_last_and_only_after_every_check_passed(self):
+        text = (ROOT / ".github/workflows/ci.yml").read_text()
+        job = text[text.index("\n  required:\n"):]
+        job = re.split(r"\n  (?=[a-z0-9-]+:\n)", job)[1]
+        steps = job.split("\n      - ")[1:]
+        self.assertIn("name: tested-", steps[-1])
+        for step in steps[-2:]:
+            self.assertNotRegex(step, r"always\(\)|cancelled\(\)|failure\(\)")
 
 
 class RestoreWorkflowPathsTest(unittest.TestCase):

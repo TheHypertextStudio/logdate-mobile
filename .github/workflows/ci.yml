@@ -30,14 +30,15 @@ concurrency:
 jobs:
   # Decides what this run needs (scripts/ci/ci-changes.py). A pull request runs every check. The merge
   # queue only builds: it checks that a change still compiles, tests included, on top of what merged
-  # since the pull request ran. Main then runs every check again and keeps an issue open while it
-  # fails. A pull request that changes nothing but Markdown and docs/ skips the checks, and `required`
-  # accepts those jobs as skipped.
+  # since the pull request ran. When nothing merged since then, the queue skips the build too. Main then
+  # runs every check again and keeps an issue open while it fails. A pull request that changes nothing
+  # but Markdown and docs/ skips the checks. `required` accepts those jobs as skipped.
   changes:
     name: Detect code changes
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
+      actions: read
       contents: read
       pull-requests: read
     outputs:
@@ -580,8 +581,8 @@ jobs:
           RELEASE: ${{ needs.changes.outputs.release }}
         run: |
           # A job may be skipped only when the changes job decided this run doesn't need it: every check
-          # for a docs-only pull request, the e2e tests in the merge queue, and the release build
-          # unless this is main or the change can break it.
+          # for a docs-only pull request or a queued change whose exact files already passed, the e2e
+          # tests in the merge queue, and the release build unless this is main or the change can break it.
           failed="$(jq -r --arg code "$CODE" --arg tests "$TESTS" --arg release "$RELEASE" 'to_entries[]
             | select(.value.result != "success")
             | select(.value.result != "skipped"
@@ -611,3 +612,26 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 -B scripts/ci/warnings-gate.py
+
+      # Tells the merge queue which files passed (already_tested in scripts/ci/ci-changes.py). This has
+      # to stay the last step, because it states that every check passed. If it fails, the queue builds.
+      - name: Name the tested files
+        id: tested
+        continue-on-error: true
+        if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.code == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$GITHUB_SHA" --jq .tree.sha)"
+          echo "$tree" > tested-tree
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+
+      - name: Record the tested files
+        if: ${{ steps.tested.outputs.tree }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: tested-${{ steps.tested.outputs.tree }}
+          path: tested-tree
+          retention-days: 3
+          overwrite: true
