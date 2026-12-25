@@ -3,7 +3,7 @@ package app.logdate.feature.library.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.logdate.client.datastore.LogdatePreferencesDataSource
-import app.logdate.client.media.MediaSizeReader
+import app.logdate.client.media.MediaSizes
 import app.logdate.client.repository.media.IndexedMediaRepository
 import app.logdate.feature.library.ui.arrange.ArrangedLibrary
 import app.logdate.feature.library.ui.arrange.HandwrittenPages
@@ -39,10 +39,10 @@ class LibraryViewModel(
     val handwrittenPages: HandwrittenPages,
     indexedMediaRepository: IndexedMediaRepository,
     private val preferences: LogdatePreferencesDataSource,
-    sizeReader: MediaSizeReader,
+    mediaSizes: MediaSizes,
     private val workContext: CoroutineContext = Dispatchers.Default,
 ) : ViewModel() {
-    private val shapes = LibraryShapes(sizeReader, indexedMediaRepository)
+    private val shapes = LibraryShapes(mediaSizes, indexedMediaRepository)
     private val arrangement = contents.arrangement
     private val retryRequests = MutableStateFlow(0)
     private val chosenPhotoSize = MutableStateFlow<LibraryPhotoSize?>(null)

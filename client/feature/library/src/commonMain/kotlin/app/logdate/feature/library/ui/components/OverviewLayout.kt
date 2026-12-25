@@ -3,6 +3,7 @@ package app.logdate.feature.library.ui.components
 import app.logdate.feature.library.ui.LibraryGridGroup
 import app.logdate.feature.library.ui.LibraryGroupTitle
 import app.logdate.feature.library.ui.LibraryMediaItem
+import app.logdate.ui.media.grid.layOutPhotoRows
 import kotlin.uuid.Uuid
 
 /** Where one item is drawn, in pixels from the start and the top of the overview it is in. */

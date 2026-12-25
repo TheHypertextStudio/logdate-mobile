@@ -36,7 +36,7 @@ val libraryFeatureModule: Module =
                 handwrittenPages = get(),
                 indexedMediaRepository = get(),
                 preferences = get(),
-                sizeReader = get(),
+                mediaSizes = get(),
             )
         }
         viewModel {

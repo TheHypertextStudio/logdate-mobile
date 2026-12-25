@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -39,9 +37,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -68,7 +66,6 @@ import logdate.client.feature.location.timeline.generated.resources.Res
 import logdate.client.feature.location.timeline.generated.resources.history_add_memory
 import logdate.client.feature.location.timeline.generated.resources.history_add_visit_chip
 import logdate.client.feature.location.timeline.generated.resources.history_details
-import logdate.client.feature.location.timeline.generated.resources.history_overflow_count
 import org.jetbrains.compose.resources.stringResource
 import kotlin.uuid.Uuid
 
@@ -164,12 +161,7 @@ private fun HistoryVisit(
     isSelected: Boolean,
     actions: HumanLocationHistoryActions,
 ) {
-    val visualMemories =
-        item.memories.filter {
-            (it.kind == HistoryMemoryKind.Image || it.kind == HistoryMemoryKind.Video) &&
-                it.thumbnailUri != null
-        }
-    val nonVisualMemories = item.memories.filterNot { it in visualMemories }
+    val (visualMemories, nonVisualMemories) = remember(item.memories) { item.memories.partition { it.isPicture } }
     val supporting = item.supportingText?.asString().orEmpty()
     Column(
         Modifier.padding(horizontal = 16.dp, vertical = if (item.isApproximate) 8.dp else 12.dp),
@@ -213,36 +205,13 @@ private fun HistoryVisit(
             }
         }
         Presence(value = visualMemories.takeIf { it.isNotEmpty() }) { visuals ->
-            val shown = visuals.take(5)
-            val overflow = visuals.size - shown.size
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                items(shown, key = { it.id }) { memory ->
-                    Surface(onClick = {
-                        actions.onOpenMemory(memory.id)
-                    }, modifier = Modifier.buttonRole(), shape = RoundedCornerShape(12.dp), color = Color.Transparent) {
-                        HistoryMemoryThumbnail(memory.thumbnailUri.orEmpty(), memory.kind == HistoryMemoryKind.Video, 64.dp)
-                    }
-                }
-                if (overflow > 0) {
-                    item(key = "overflow") {
-                        Surface(
-                            onClick = { actions.onOpenDetail(item.id) },
-                            modifier = Modifier.size(64.dp).buttonRole(),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    stringResource(Res.string.history_overflow_count, overflow),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            HistoryPhotoRows(
+                pictures = visuals,
+                photoHeight = 72.dp,
+                maxRows = 1,
+                onOpenMemory = actions.onOpenMemory,
+                onShowMore = { actions.onOpenDetail(item.id) },
+            )
         }
         Presence(value = nonVisualMemories.takeIf { it.isNotEmpty() }) { others ->
             Column(Modifier.padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

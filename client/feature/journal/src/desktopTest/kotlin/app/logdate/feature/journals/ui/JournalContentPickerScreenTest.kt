@@ -9,7 +9,9 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -76,6 +78,39 @@ class JournalContentPickerScreenTest {
             onNodeWithText("Writing").assertDoesNotExist()
             onNodeWithText("Recording").assertDoesNotExist()
             onNodeWithText("Photo").assertDoesNotExist()
+        }
+
+    @Test
+    fun `photos come before what else is from the day and everything can be picked`() =
+        runDesktopComposeUiTest(width = 411, height = 891) {
+            val writing = item(JournalContentPickerItemKind.WRITING, "Found the trail by accident")
+            val photo = item(JournalContentPickerItemKind.PHOTO, "Lake", mediaRef = "file:///lake.jpg")
+            val photoWithoutFile = item(JournalContentPickerItemKind.PHOTO, "Missing")
+            val toggled = mutableListOf<Uuid>()
+            setContent {
+                LogDateTheme(dynamicColor = false) {
+                    JournalContentPickerScreenContent(
+                        state =
+                            JournalContentPickerUiState(
+                                journalTitle = "Weekends",
+                                groups =
+                                    listOf(JournalContentPickerDateGroup(LocalDate(2025, 7, 19), listOf(writing, photo, photoWithoutFile))),
+                                selectedItems = listOf(writing),
+                            ),
+                        onToggleSelection = { toggled += it },
+                    )
+                }
+            }
+
+            fun node(name: String) = onNode(isToggleable() and hasContentDescription(name, substring = true))
+            node("Found the trail").assertIsOn()
+            assertTrue(
+                node("Lake").fetchSemanticsNode().boundsInRoot.bottom <= node("Found the trail").fetchSemanticsNode().boundsInRoot.top,
+            )
+
+            node("Lake").performClick()
+            node("Missing").performClick()
+            runOnIdle { assertEquals(listOf(photo.id, photoWithoutFile.id), toggled) }
         }
 
     @Test
@@ -196,6 +231,12 @@ class JournalContentPickerScreenTest {
             onNodeWithContentDescription("Writing: Morning note").assertIsOff().assertIsDisplayed()
             onNodeWithContentDescription("Remove Morning note from selection").assertDoesNotExist()
         }
+
+    private fun item(
+        kind: JournalContentPickerItemKind,
+        title: String,
+        mediaRef: String? = null,
+    ) = JournalContentPickerItem(Uuid.random(), kind, Instant.parse("2025-07-19T15:00:00Z"), title, mediaRef)
 }
 
 private val sampleWriting =

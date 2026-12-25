@@ -219,7 +219,6 @@
     <string name="history_your_route">Your route</string>
     <string name="history_jump_to_latest">Jump to latest recorded day</string>
     <string name="history_speed_multiplier">%1$dx</string>
-    <string name="history_overflow_count">+%1$d</string>
     <string name="history_add_visit_chip">Add visit</string>
     <string name="history_replay_time_at">%1$s at %2$s</string>
     <string name="history_edit_title_place">Change this place</string>

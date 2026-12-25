@@ -4,19 +4,12 @@
 package app.logdate.feature.editor.ui.image
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -28,22 +21,28 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.logdate.client.media.MediaObject
+import app.logdate.client.media.MediaToMeasure
 import app.logdate.feature.editor.ui.media.ManagedMediaSelectionState
 import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.headingText
+import app.logdate.ui.media.grid.MediaTile
+import app.logdate.ui.media.grid.PhotoGrid
+import app.logdate.ui.media.grid.PhotoGridDefaults
+import app.logdate.ui.media.grid.rememberPhotoShapes
 import app.logdate.ui.media.mediaDescription
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.PlatformIcons
-import coil3.compose.AsyncImage
+import app.logdate.ui.theme.Spacing
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.adding_selected_photo
 import logdate.client.feature.editor.generated.resources.allow_access
@@ -155,14 +154,16 @@ internal fun ImagePickerBrowser(
     onRetryImport: (() -> Unit)? = null,
     previewImagePainter: Painter? = null,
 ) {
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 112.dp),
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    val images = state.images
+    val shapes = rememberPhotoShapes(remember(images) { images.map { MediaToMeasure(it.uri, isVideo = false) } })
+    val previewShape = previewImagePainter?.intrinsicSize?.let { it.width / it.height }?.takeIf { it.isFinite() }
+    PhotoGrid(
+        modifier = modifier,
+        contentPadding = PaddingValues(Spacing.lg),
+        photoHeight = PhotoGridDefaults.SmallPhotos,
+        isReady = shapes.isReady,
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
+        wide(key = "header") {
             ImagePickerHeader(
                 onBrowseLibrary = onBrowseLibrary,
                 enabled = importState != ManagedMediaSelectionState.Importing,
@@ -173,7 +174,7 @@ internal fun ImagePickerBrowser(
             ManagedMediaSelectionState.Idle -> {}
 
             ManagedMediaSelectionState.Importing -> {
-                item(span = { GridItemSpan(maxLineSpan) }) {
+                wide(key = "import") {
                     ImagePickerMessageCard(
                         icon = {
                             LoadingIndicator(
@@ -186,7 +187,7 @@ internal fun ImagePickerBrowser(
             }
 
             ManagedMediaSelectionState.Failed -> {
-                item(span = { GridItemSpan(maxLineSpan) }) {
+                wide(key = "import") {
                     ImagePickerMessageCard(
                         icon = {
                             Icon(
@@ -212,7 +213,7 @@ internal fun ImagePickerBrowser(
 
         when (state) {
             ImagePickerLibraryState.Loading -> {
-                item(span = { GridItemSpan(maxLineSpan) }) {
+                wide(key = "message") {
                     ImagePickerMessageCard(
                         icon = {
                             LoadingIndicator(
@@ -224,39 +225,16 @@ internal fun ImagePickerBrowser(
                 }
             }
 
-            is ImagePickerLibraryState.Loaded -> {
-                items(
-                    items = state.images,
-                    key = { "${it.uri}_${it.timestamp.toEpochMilliseconds()}" },
-                ) { image ->
-                    RecentImageTile(
-                        image = image,
-                        onClick = { onImageSelected(image.uri) },
-                        enabled = importState != ManagedMediaSelectionState.Importing,
-                        previewImagePainter = previewImagePainter,
-                    )
-                }
-            }
+            is ImagePickerLibraryState.Loaded -> {}
 
             is ImagePickerLibraryState.PartialAccess -> {
-                item(span = { GridItemSpan(maxLineSpan) }) {
+                wide(key = "partial-access") {
                     PartialAccessBanner(onManageSelection = onManageSelection)
-                }
-                items(
-                    items = state.images,
-                    key = { "${it.uri}_${it.timestamp.toEpochMilliseconds()}" },
-                ) { image ->
-                    RecentImageTile(
-                        image = image,
-                        onClick = { onImageSelected(image.uri) },
-                        enabled = importState != ManagedMediaSelectionState.Importing,
-                        previewImagePainter = previewImagePainter,
-                    )
                 }
             }
 
             is ImagePickerLibraryState.PermissionRequired -> {
-                item(span = { GridItemSpan(maxLineSpan) }) {
+                wide(key = "message") {
                     ImagePickerMessageCard(
                         icon = {
                             Icon(
@@ -294,7 +272,7 @@ internal fun ImagePickerBrowser(
             }
 
             ImagePickerLibraryState.Empty -> {
-                item(span = { GridItemSpan(maxLineSpan) }) {
+                wide(key = "message") {
                     ImagePickerMessageCard(
                         icon = {
                             Icon(
@@ -310,7 +288,7 @@ internal fun ImagePickerBrowser(
             }
 
             ImagePickerLibraryState.Error -> {
-                item(span = { GridItemSpan(maxLineSpan) }) {
+                wide(key = "message") {
                     ImagePickerMessageCard(
                         icon = {
                             Icon(
@@ -333,8 +311,38 @@ internal fun ImagePickerBrowser(
                 }
             }
         }
+
+        photos(
+            items = images,
+            key = { "${it.uri}_${it.timestamp.toEpochMilliseconds()}" },
+            shape = { previewShape ?: shapes.shapeOf(it.uri) },
+        ) { image, tileModifier, shorterSidePx ->
+            val description = mediaDescription(isVideo = false, capturedAt = image.timestamp)
+            val canPick = importState != ManagedMediaSelectionState.Importing
+            MediaTile(
+                mediaRef = image.uri,
+                isVideo = false,
+                modifier = tileModifier,
+                action =
+                    Modifier
+                        .semantics { contentDescription = description }
+                        .clickableButton(enabled = canPick) { onImageSelected(image.uri) },
+                shorterSidePx = shorterSidePx,
+                isEnabled = canPick,
+                preview = previewImagePainter,
+            )
+        }
     }
 }
+
+/** The photos to pick from, if any. */
+private val ImagePickerLibraryState.images: List<MediaObject.Image>
+    get() =
+        when (this) {
+            is ImagePickerLibraryState.Loaded -> images
+            is ImagePickerLibraryState.PartialAccess -> images
+            else -> emptyList()
+        }
 
 // Maps the preview state for ImagePickerPreviewContent, which the app/android-main screenshot tests use
 @Suppress("unused")
@@ -438,47 +446,6 @@ private fun ImagePickerHeader(
                 modifier = Modifier.padding(end = 8.dp),
             )
             Text(stringResource(Res.string.browse_all_photos))
-        }
-    }
-}
-
-@Composable
-private fun RecentImageTile(
-    image: MediaObject.Image,
-    onClick: () -> Unit,
-    enabled: Boolean,
-    previewImagePainter: Painter?,
-    modifier: Modifier = Modifier,
-) {
-    val description = mediaDescription(isVideo = false, capturedAt = image.timestamp)
-    Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .clip(RoundedCornerShape(18.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .clickableButton(
-                    enabled = enabled,
-                    onClick = onClick,
-                ),
-    ) {
-        // A painter is only supplied by previews and tests, and never changes on screen.
-        @StaticBranch(StaticBranchReason.OptionalSlot)
-        if (previewImagePainter != null) {
-            Image(
-                painter = previewImagePainter,
-                contentDescription = description,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            AsyncImage(
-                model = image.uri,
-                contentDescription = description,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
         }
     }
 }

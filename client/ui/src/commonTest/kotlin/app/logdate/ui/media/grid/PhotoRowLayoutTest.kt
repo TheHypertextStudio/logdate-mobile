@@ -1,4 +1,4 @@
-package app.logdate.feature.library.ui.components
+package app.logdate.ui.media.grid
 
 import kotlin.math.abs
 import kotlin.random.Random
@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Rows of photos fill the width, and every photo in them keeps its own shape. */
-class PhotoRowsTest {
+class PhotoRowLayoutTest {
     private val gap = 4
 
     private fun rows(
