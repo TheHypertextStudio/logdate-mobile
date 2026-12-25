@@ -9,17 +9,18 @@ import logdate.client.feature.timeline.generated.resources.timeline_suggestion_l
 import logdate.client.feature.timeline.generated.resources.timeline_suggestion_location_neighborhood
 import logdate.client.feature.timeline.generated.resources.timeline_suggestion_location_street
 import logdate.client.feature.timeline.generated.resources.timeline_summary_no_network
-import logdate.client.feature.timeline.generated.resources.timeline_summary_unavailable
 import org.jetbrains.compose.resources.StringResource
 
 /**
- * The words a day's summary section shows in place of a summary that could not be made.
+ * The words a day's summary section shows in place of a summary that will come once the phone is online.
+ *
+ * Null when the day has no summary to wait for. The day then leaves the section out.
  */
-val TimelineSummaryUnavailableReason.notice: StringResource
+val TimelineSummaryUnavailableReason.notice: StringResource?
     get() =
         when (this) {
             TimelineSummaryUnavailableReason.NO_NETWORK -> Res.string.timeline_summary_no_network
-            TimelineSummaryUnavailableReason.UNAVAILABLE -> Res.string.timeline_summary_unavailable
+            TimelineSummaryUnavailableReason.UNAVAILABLE -> null
         }
 
 /**
