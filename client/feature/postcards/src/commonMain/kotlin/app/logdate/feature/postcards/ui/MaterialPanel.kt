@@ -1,25 +1,16 @@
 package app.logdate.feature.postcards.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridScope
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Notes
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Place
@@ -32,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,11 +36,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.logdate.client.media.MediaToMeasure
 import app.logdate.feature.postcards.memories.DayMaterial
 import app.logdate.feature.postcards.memories.MemoryPhoto
 import app.logdate.ui.common.clickableButton
-import app.logdate.ui.common.focusableWithRing
 import app.logdate.ui.common.headingText
+import app.logdate.ui.media.grid.MediaTile
+import app.logdate.ui.media.grid.PhotoGrid
+import app.logdate.ui.media.grid.PhotoGridDefaults
+import app.logdate.ui.media.grid.PhotoGridScope
+import app.logdate.ui.media.grid.PhotoShapes
+import app.logdate.ui.media.grid.rememberPhotoShapes
 import app.logdate.ui.media.mediaDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -127,33 +125,37 @@ internal fun MaterialPanel(
                 )
             }
             ContentSwap(source, Modifier.weight(1f)) { shown ->
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(88.dp),
-                    modifier = Modifier.fillMaxSize(),
+                val photos =
+                    when (shown) {
+                        MaterialSource.THIS_DAY -> day?.photos.orEmpty()
+                        MaterialSource.ALL_PHOTOS -> allPhotos
+                        MaterialSource.STICKERS -> emptyList()
+                    }
+                val shapes = rememberPhotoShapes(remember(photos) { photos.map { MediaToMeasure(it.mediaUri, isVideo = false) } })
+                PhotoGrid(
                     contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, top = Spacing.xs, bottom = Spacing.lg),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                    photoHeight = PhotoGridDefaults.SmallPhotos,
+                    isReady = shapes.isReady,
                 ) {
                     when (shown) {
                         MaterialSource.THIS_DAY -> {
-                            dayItems(day, usedUris, onPhoto, onWords)
+                            dayItems(day, shapes, usedUris, onPhoto, onWords)
                         }
 
                         MaterialSource.ALL_PHOTOS -> {
-                            if (allPhotos.isEmpty()) wide("empty") { PanelNote(stringResource(Res.string.postcards_photos_empty)) }
-                            photoItems(allPhotos, usedUris, onPhoto)
+                            if (allPhotos.isEmpty()) wide(key = "empty") { PanelNote(stringResource(Res.string.postcards_photos_empty)) }
+                            photoItems(allPhotos, shapes, usedUris, onPhoto)
                         }
 
                         MaterialSource.STICKERS -> {
-                            items(stickers, key = { it.id.toString() }) { sticker ->
+                            photos(stickers, key = { it.id.toString() }, shape = { 1f }) { sticker, tileModifier, _ ->
                                 val name = sticker.label ?: stringResource(Res.string.postcards_tool_sticker)
                                 AsyncImage(
                                     model = sticker.imageUri,
                                     contentDescription = name,
                                     contentScale = ContentScale.Fit,
                                     modifier =
-                                        Modifier
-                                            .aspectRatio(1f)
+                                        tileModifier
                                             .clip(MaterialTheme.shapes.medium)
                                             .clickableButton { onSticker(sticker) }
                                             .padding(Spacing.sm),
@@ -175,17 +177,18 @@ private val MaterialSource.label
             MaterialSource.STICKERS -> Res.string.postcards_shelf_stickers
         }
 
-private fun LazyGridScope.dayItems(
+private fun PhotoGridScope.dayItems(
     day: DayMaterial?,
+    shapes: PhotoShapes,
     usedUris: Set<String>,
     onPhoto: (MemoryPhoto) -> Unit,
     onWords: (String) -> Unit,
 ) {
     if (day == null || (day.photos.isEmpty() && day.words.isEmpty())) {
-        wide("empty") { PanelNote(stringResource(Res.string.postcards_day_empty)) }
+        wide(key = "empty") { PanelNote(stringResource(Res.string.postcards_day_empty)) }
         if (day == null) return
     }
-    wide("date") {
+    wide(key = "date") {
         Text(
             formatDateLocalized(day.day),
             style = MaterialTheme.typography.titleSmall,
@@ -193,65 +196,54 @@ private fun LazyGridScope.dayItems(
             modifier = Modifier.padding(vertical = Spacing.xs).headingText(),
         )
     }
-    photoItems(day.photos, usedUris, onPhoto)
-    items(day.words, key = { it.id.toString() }, span = { GridItemSpan(maxLineSpan) }) { words ->
-        WordsRow(words.text, if (words.isSpoken) Icons.Outlined.Mic else Icons.AutoMirrored.Outlined.Notes) { onWords(words.text) }
+    photoItems(day.photos, shapes, usedUris, onPhoto)
+    cards(day.words, key = { it.id.toString() }, columns = 1) { words, cardModifier ->
+        WordsRow(words.text, if (words.isSpoken) Icons.Outlined.Mic else Icons.AutoMirrored.Outlined.Notes, cardModifier) {
+            onWords(words.text)
+        }
     }
-    items(day.places, key = { "place-$it" }, span = { GridItemSpan(maxLineSpan) }) { place ->
-        WordsRow(place, Icons.Outlined.Place) { onWords(place) }
+    cards(day.places, key = { "place-$it" }, columns = 1) { place, cardModifier ->
+        WordsRow(place, Icons.Outlined.Place, cardModifier) { onWords(place) }
     }
 }
 
-private fun LazyGridScope.photoItems(
+private fun PhotoGridScope.photoItems(
     photos: List<MemoryPhoto>,
+    shapes: PhotoShapes,
     usedUris: Set<String>,
     onPhoto: (MemoryPhoto) -> Unit,
-) = items(photos, key = { it.mediaUri }) { photo -> PhotoTile(photo, photo.mediaUri in usedUris) { onPhoto(photo) } }
-
-private fun LazyGridScope.wide(
-    key: String,
-    content: @Composable () -> Unit,
-) = item(key = key, span = { GridItemSpan(maxLineSpan) }) { content() }
-
-@Composable
-private fun PhotoTile(
-    photo: MemoryPhoto,
-    isUsed: Boolean,
-    onClick: () -> Unit,
-) {
+) = photos(photos, key = { it.mediaUri }, shape = { it.aspectRatio ?: shapes.shapeOf(it.mediaUri) }) { photo, tileModifier, shorterSidePx ->
+    val isUsed = photo.mediaUri in usedUris
     val name = mediaDescription(isVideo = false, photo.altText, photo.caption, photo.takenAt)
     val used = stringResource(Res.string.postcards_on_canvas)
-    Box(
-        Modifier
-            .aspectRatio(1f)
-            .clip(MaterialTheme.shapes.medium)
-            .focusableWithRing()
-            .clickableButton(onClick = onClick)
-            .semantics {
-                contentDescription = name
-                if (isUsed) stateDescription = used
-            },
-    ) {
-        AsyncImage(photo.mediaUri, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        Presence(visible = isUsed, axis = PresenceAxis.None, modifier = Modifier.align(Alignment.BottomEnd)) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(Spacing.xs).size(20.dp),
-            ) {
-                Icon(Icons.Filled.Check, contentDescription = null, Modifier.padding(3.dp))
-            }
-        }
-    }
+    MediaTile(
+        mediaRef = photo.mediaUri,
+        isVideo = false,
+        modifier = tileModifier,
+        action =
+            Modifier
+                .semantics {
+                    contentDescription = name
+                    if (isUsed) stateDescription = used
+                }.clickableButton { onPhoto(photo) },
+        shorterSidePx = shorterSidePx,
+        isPicked = isUsed,
+    )
 }
 
 @Composable
 private fun WordsRow(
     text: String,
     icon: ImageVector,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    Surface(onClick = onClick, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
         Row(Modifier.fillMaxWidth().padding(Spacing.md), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
             Icon(icon, contentDescription = null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)

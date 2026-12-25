@@ -2,6 +2,7 @@ package app.logdate.feature.library.ui
 
 import app.logdate.client.datastore.LogdatePreferencesDataSource
 import app.logdate.client.media.MediaSizeReader
+import app.logdate.client.media.MediaSizes
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.client.repository.journals.NoteLocation
@@ -551,7 +552,7 @@ class LibraryViewModelTest {
         handwrittenPages = HandwrittenPages(notesRepository),
         indexedMediaRepository = indexedMediaRepository,
         preferences = preferences,
-        sizeReader = sizeReader,
+        mediaSizes = MediaSizes(sizeReader),
         workContext = testDispatcher,
     )
 

@@ -28,11 +28,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toOffset
@@ -44,6 +42,10 @@ import app.logdate.ui.common.ContextMenuItem
 import app.logdate.ui.common.MultiSelectState
 import app.logdate.ui.common.isSelectionClick
 import app.logdate.ui.common.rememberMultiSelectState
+import app.logdate.ui.media.grid.PhotoGridDefaults
+import app.logdate.ui.media.grid.PhotoTileSize
+import app.logdate.ui.media.grid.layOutPhotoRows
+import app.logdate.ui.media.grid.photoTileSize
 import app.logdate.ui.motion.ContentSwap
 import logdate.client.feature.library.generated.resources.Res
 import logdate.client.feature.library.generated.resources.library_bigger_photos
@@ -108,7 +110,11 @@ fun MediaThumbnailGrid(
             val tiles =
                 remember(groups, rowWidth, panelHeight, shownSize, density) {
                     with(density) {
-                        groups.tileSizes(rowWidth, shownSize.rowHeight(panelWidth, panelHeight).roundToPx(), PhotoGap.roundToPx())
+                        groups.tileSizes(
+                            rowWidth,
+                            shownSize.rowHeight(panelWidth, panelHeight).roundToPx(),
+                            PhotoGridDefaults.Gap.roundToPx(),
+                        )
                     }
                 }
             // Only the size on its way in takes part in opening a photo, or each photo would be there twice.
@@ -207,7 +213,7 @@ private fun MediaThumbnailGridPane(
         modifier = modifier,
         state = gridState,
         contentPadding = PaddingValues(bottom = clearance),
-        verticalArrangement = Arrangement.spacedBy(PhotoGap),
+        verticalArrangement = Arrangement.spacedBy(PhotoGridDefaults.Gap),
     ) {
         groups.forEach { group ->
             item(
@@ -239,7 +245,7 @@ private fun MediaThumbnailGridPane(
                             .takeIf { item.canBePicked }
                             .orEmpty() + stickerMenuItems(item, makeStickerLabel, onMakeSticker),
                     isSelected = isPicked,
-                    modifier = Modifier.tileSize(tile),
+                    modifier = Modifier.photoTileSize(tile),
                     isPicking = multiSelectState.hasSelection,
                     isOpen = item.uid == openItem,
                     onItemHold = { _: Uuid -> multiSelectState.select(id) }.takeIf { item.canBePicked },
@@ -310,13 +316,6 @@ private suspend fun LazyGridState.scrollIntoView(
     animateScrollToItem(keys.indexOf(item), centered)
 }
 
-/** Draws a tile at [tile]'s size at the start of its slot, which also holds the gap after it. */
-private fun Modifier.tileSize(tile: PhotoTileSize): Modifier =
-    layout { measurable, _ ->
-        val placeable = measurable.measure(Constraints.fixed(tile.width, tile.height))
-        layout(tile.slot, tile.height) { placeable.placeRelative(0, 0) }
-    }
-
 /** Remembers which photo is where, so it stays there when photos change size. */
 private class PhotoGridPlace {
     private var shownGrid: LazyGridState? = null
@@ -360,9 +359,6 @@ private class PhotoGridPlace {
         fun scrollOffsetFor(tile: PhotoTileSize?): Int = (pointInItem * (tile?.height ?: 0) - y).roundToInt()
     }
 }
-
-/** The space between photos, in both directions. */
-private val PhotoGap = 4.dp
 
 /**
  * The space to leave at the end of the grid for [target], which grows and shrinks smoothly so items

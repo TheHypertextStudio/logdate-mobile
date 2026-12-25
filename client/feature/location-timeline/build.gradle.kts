@@ -23,6 +23,7 @@ kotlin {
             implementation(projects.client.device)
             implementation(projects.client.datastore)
             implementation(projects.client.domain)
+            implementation(projects.client.media)
             implementation(projects.client.ui)
             implementation(projects.client.awareness)
             implementation(projects.client.repository)

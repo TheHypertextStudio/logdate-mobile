@@ -1,4 +1,4 @@
-package app.logdate.feature.library.ui.components
+package app.logdate.ui.media.grid
 
 import kotlin.math.roundToInt
 
@@ -8,7 +8,7 @@ import kotlin.math.roundToInt
  * @property slot How much of the row it takes. This counts the gap after it, or everything left in
  *   a row that ends early, so the slots of a row always add up to the row's width.
  */
-internal data class PhotoTileSize(
+data class PhotoTileSize(
     val width: Int,
     val height: Int,
     val slot: Int,
@@ -24,7 +24,7 @@ internal data class PhotoTileSize(
  * @param shapes Width over height for each photo, or null where it is not known yet.
  * @param gap The space between two photos in a row.
  */
-internal fun layOutPhotoRows(
+fun layOutPhotoRows(
     shapes: List<Float?>,
     rowWidth: Int,
     rowHeight: Int,

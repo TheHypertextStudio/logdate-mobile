@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,6 +27,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +42,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.logdate.client.media.MediaToMeasure
 import app.logdate.client.repository.search.SearchContentType
 import app.logdate.client.repository.search.SearchResult
 import app.logdate.client.repository.search.SearchResultDetail
@@ -51,6 +52,10 @@ import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.focusableWithRing
 import app.logdate.ui.common.headingText
+import app.logdate.ui.media.grid.MediaTile
+import app.logdate.ui.media.grid.PhotoRows
+import app.logdate.ui.media.grid.morePhotosDescription
+import app.logdate.ui.media.grid.rememberPhotoShapes
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.search.rememberSearchHighlightStyle
@@ -80,7 +85,6 @@ const val ADAPTIVE_SEARCH_TOP_MATCHES_TAG = "adaptive_search_top_matches"
 const val ADAPTIVE_SEARCH_COLLECTIONS_TAG = "adaptive_search_collections"
 const val ADAPTIVE_SEARCH_DAYS_TAG = "adaptive_search_days"
 
-private const val MAX_THUMBNAILS_PER_DAY = 3
 private const val MAX_LINES_PER_DAY = 3
 
 /**
@@ -382,7 +386,7 @@ private fun DayCard(
     onOpenDay: (SearchResult) -> Unit,
 ) {
     val highlight = rememberSearchHighlightStyle()
-    val thumbnails = day.results.filter { details[it.key].hasArt() }.take(MAX_THUMBNAILS_PER_DAY)
+    val pictures = day.results.filter { details[it.key].hasArt() }
     val lines = day.results.filterNot { details[it.key].hasArt() }
     val daySelected = selected is SearchSelection.Day && selected.date == day.date
     Card(
@@ -408,13 +412,15 @@ private fun DayCard(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             modifier = Modifier.focusableWithRing().clickableButton { onOpenDay(day.results.first()) },
         )
-        Presence(value = thumbnails.takeIf { it.isNotEmpty() }) { shownThumbnails ->
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        Presence(value = pictures.takeIf { it.isNotEmpty() }) { shownPictures ->
+            DayPictures(
+                results = shownPictures,
+                details = details,
+                onClick = onResultClick,
+                onLongClick = onResultLongClick,
+                onShowMore = { onOpenDay(day.results.first()) },
                 modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.xs),
-            ) {
-                shownThumbnails.forEach { result -> DayThumbnail(result, details[result.key], onResultClick, onResultLongClick) }
-            }
+            )
         }
         lines.take(MAX_LINES_PER_DAY).forEach { result ->
             DayLine(
@@ -434,41 +440,63 @@ private fun DayCard(
     }
 }
 
+/** One row of the day's photos, videos and stickers. The last one counts what doesn't fit, and opens the day. */
 @Composable
-private fun DayThumbnail(
-    result: SearchResult,
-    detail: SearchResultDetail?,
+private fun DayPictures(
+    results: List<SearchResult>,
+    details: Map<SearchResultKey, SearchResultDetail>,
     onClick: (SearchResult) -> Unit,
     onLongClick: (SearchResult) -> Unit,
+    onShowMore: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val uri =
-        when (detail) {
-            is SearchResultDetail.Image -> detail.uri
-            is SearchResultDetail.Video -> detail.uri
-            is SearchResultDetail.Sticker -> detail.imageUri
-            else -> null
-        }
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = MaterialTheme.shapes.small,
-        modifier =
-            Modifier
-                .size(width = 96.dp, height = 72.dp)
-                .focusableWithRing()
-                .semantics { contentDescription = result.content }
-                .clickableButton(
-                    onLongClickLabel = stringResource(UiRes.string.search_result_show_actions),
-                    onLongClick = { onLongClick(result) },
-                ) { onClick(result) },
-    ) {
-        AsyncImage(
-            model = uri,
-            contentDescription = null,
+    val shapes =
+        rememberPhotoShapes(
+            remember(results, details) {
+                results.mapNotNull { result ->
+                    when (val detail = details[result.key]) {
+                        is SearchResultDetail.Image -> MediaToMeasure(detail.uri, isVideo = false)
+                        is SearchResultDetail.Video -> MediaToMeasure(detail.uri, isVideo = true)
+                        else -> null
+                    }
+                }
+            },
+        )
+    PhotoRows(
+        items = results,
+        key = { it.key },
+        shape = { shapes.shapeOf(details[it.key].artUri()) },
+        photoHeight = 72.dp,
+        modifier = modifier,
+        isReady = shapes.isReady,
+        maxRows = 1,
+    ) { result, shorterSidePx, hidden ->
+        val detail = details[result.key]
+        val description = if (hidden > 0) morePhotosDescription(hidden) else result.content
+        MediaTile(
+            mediaRef = detail.artUri().orEmpty(),
+            isVideo = detail is SearchResultDetail.Video,
+            action =
+                Modifier
+                    .semantics { contentDescription = description }
+                    .clickableButton(
+                        onLongClickLabel = stringResource(UiRes.string.search_result_show_actions),
+                        onLongClick = { onLongClick(result) },
+                    ) { if (hidden > 0) onShowMore() else onClick(result) },
+            shorterSidePx = shorterSidePx,
+            hidden = hidden,
             contentScale = if (detail is SearchResultDetail.Sticker) ContentScale.Fit else ContentScale.Crop,
-            modifier = Modifier.size(width = 96.dp, height = 72.dp),
         )
     }
 }
+
+private fun SearchResultDetail?.artUri(): String? =
+    when (this) {
+        is SearchResultDetail.Image -> uri
+        is SearchResultDetail.Video -> uri
+        is SearchResultDetail.Sticker -> imageUri
+        else -> null
+    }
 
 @Composable
 private fun DayLine(

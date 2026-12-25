@@ -3,33 +3,26 @@
 package app.logdate.feature.journals.ui.picker
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.staggeredgrid.items
-import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -48,7 +41,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -59,7 +51,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.logdate.client.media.MediaToMeasure
 import app.logdate.ui.common.headingText
+import app.logdate.ui.media.grid.MediaTile
+import app.logdate.ui.media.grid.PhotoGrid
+import app.logdate.ui.media.grid.PhotoGridDefaults
+import app.logdate.ui.media.grid.PhotoShapes
+import app.logdate.ui.media.grid.rememberPhotoShapes
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -69,7 +67,6 @@ import app.logdate.ui.workspace.PanelHeader
 import app.logdate.ui.workspace.WorkspacePanel
 import app.logdate.ui.workspace.WorkspaceSearchScope
 import app.logdate.util.formatDateLocalized
-import coil3.compose.AsyncImage
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import logdate.client.feature.journal.generated.resources.Res
@@ -189,7 +186,7 @@ private fun PickerGallery(
     modifier: Modifier = Modifier,
 ) {
     val selectedIds = remember(state.selectedItems) { state.selectedItems.mapTo(mutableSetOf()) { it.id } }
-    val gridState = rememberLazyStaggeredGridState()
+    val gridState = rememberLazyGridState()
     val currentOnLoadMore by rememberUpdatedState(onLoadMore)
     LaunchedEffect(gridState, state.canLoadMore) {
         if (!state.canLoadMore) return@LaunchedEffect
@@ -201,6 +198,13 @@ private fun PickerGallery(
             .filter { nearEnd -> nearEnd }
             .collect { currentOnLoadMore() }
     }
+    val pictures =
+        remember(state.groups) {
+            state.groups.flatMap { it.items }.filter { it.isVisualMedia }.mapNotNull { item ->
+                item.mediaRef?.let { MediaToMeasure(it, isVideo = item.kind == JournalContentPickerItemKind.VIDEO) }
+            }
+        }
+    val shapes = rememberPhotoShapes(pictures)
     ContentSwap(
         targetState = state,
         modifier = modifier.fillMaxSize(),
@@ -221,31 +225,43 @@ private fun PickerGallery(
         } else {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val gridColumns = contentPickerGridColumnCount(maxWidth, LocalDensity.current.fontScale)
-                LazyVerticalStaggeredGrid(
-                    columns = StaggeredGridCells.Fixed(gridColumns),
+                PhotoGrid(
                     state = gridState,
-                    modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(Spacing.lg),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                    verticalItemSpacing = Spacing.md,
+                    photoHeight = PhotoGridDefaults.SmallPhotos,
+                    isReady = shapes.isReady,
                 ) {
                     shownState.groups.forEach { group ->
-                        item(key = group.date.toString(), span = StaggeredGridItemSpan.FullLine) {
+                        // A photo whose file is unknown says what it is in words, like writing does.
+                        val (photos, others) =
+                            group.items.partition { it.isVisualMedia && (it.mediaRef != null || it.id in previewMedia) }
+                        wide(key = group.date.toString()) {
                             Text(
                                 text = formatDateLocalized(group.date),
                                 style = MaterialTheme.typography.titleMedium,
                                 modifier = Modifier.headingText().padding(top = Spacing.lg, bottom = Spacing.xs),
                             )
                         }
-                        items(
-                            items = group.items,
+                        photos(
+                            photos,
                             key = { it.id },
-                        ) { item ->
-                            PickerItemTile(
+                            shape = { it.shape(shapes, previewMedia[it.id]) },
+                        ) { item, tileModifier, shorterSidePx ->
+                            PickerPhotoTile(
                                 item = item,
                                 selected = item.id in selectedIds,
                                 previewMedia = previewMedia[item.id],
+                                shorterSidePx = shorterSidePx,
                                 onClick = { onToggleSelection(item.id) },
+                                modifier = tileModifier,
+                            )
+                        }
+                        cards(others, key = { it.id }, columns = gridColumns) { item, cardModifier ->
+                            PickerItemCard(
+                                item = item,
+                                selected = item.id in selectedIds,
+                                onClick = { onToggleSelection(item.id) },
+                                modifier = cardModifier,
                             )
                         }
                     }
@@ -255,32 +271,62 @@ private fun PickerGallery(
     }
 }
 
+/** Width over height, from the file or from the picture a preview draws in its place. */
+private fun JournalContentPickerItem.shape(
+    shapes: PhotoShapes,
+    preview: Painter?,
+): Float? = preview?.intrinsicSize?.let { it.width / it.height }?.takeIf { it.isFinite() } ?: shapes.shapeOf(mediaRef)
+
 @Composable
-private fun PickerItemTile(
+private fun PickerPhotoTile(
     item: JournalContentPickerItem,
     selected: Boolean,
     previewMedia: Painter?,
+    shorterSidePx: Int,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val description = stringResource(Res.string.content_picker_item_description, item.kind.label, item.displayTitle)
+    MediaTile(
+        mediaRef = item.mediaRef.orEmpty(),
+        isVideo = item.kind == JournalContentPickerItemKind.VIDEO,
+        modifier = modifier,
+        action =
+            Modifier
+                .semantics { contentDescription = description }
+                .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() }),
+        shorterSidePx = shorterSidePx,
+        isPicked = selected,
+        preview = previewMedia,
+    )
+}
+
+/** Writing, a recording, or a photo whose file is unknown. */
+@Composable
+private fun PickerItemCard(
+    item: JournalContentPickerItem,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val typeLabel = item.kind.label
     val title = item.displayTitle
     val itemDescription = stringResource(Res.string.content_picker_item_description, typeLabel, title)
     Card(
         modifier =
-            Modifier
-                .fillMaxWidth()
+            modifier
                 .semantics { contentDescription = itemDescription }
                 .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onClick() }),
         colors =
             CardDefaults.cardColors(
                 containerColor =
-                    if (selected && !item.isVisualMedia) {
+                    if (selected) {
                         MaterialTheme.colorScheme.secondaryContainer
                     } else {
                         MaterialTheme.colorScheme.surfaceContainerLow
                     },
                 contentColor =
-                    if (selected && !item.isVisualMedia) {
+                    if (selected) {
                         MaterialTheme.colorScheme.onSecondaryContainer
                     } else {
                         MaterialTheme.colorScheme.onSurface
@@ -288,73 +334,8 @@ private fun PickerItemTile(
             ),
         border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
     ) {
-        ContentSwap(
-            targetState = item,
-            contentKey = { it.isVisualMedia to (it.kind == JournalContentPickerItemKind.RECORDING) },
-        ) { shownItem ->
-            if (shownItem.isVisualMedia) {
-                Box(Modifier.fillMaxWidth().aspectRatio(4f / 3f)) {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(Spacing.lg),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                        ) {
-                            Icon(
-                                if (shownItem.kind == JournalContentPickerItemKind.VIDEO) {
-                                    Icons.Rounded.PlayCircle
-                                } else {
-                                    Icons.Rounded.Image
-                                },
-                                contentDescription = null,
-                                modifier = Modifier.size(36.dp),
-                            )
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.titleSmall,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                    // A loaded preview takes over from the stored media, which takes over from the placeholder.
-                    Presence(value = shownItem.mediaRef.takeIf { previewMedia == null }, axis = PresenceAxis.None) { mediaRef ->
-                        AsyncImage(
-                            model = mediaRef,
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop,
-                        )
-                    }
-                    Presence(value = previewMedia, axis = PresenceAxis.None) { preview ->
-                        Image(
-                            painter = preview,
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop,
-                        )
-                    }
-                    Presence(
-                        visible = shownItem.kind == JournalContentPickerItemKind.VIDEO,
-                        modifier = Modifier.align(Alignment.Center),
-                        axis = PresenceAxis.None,
-                    ) {
-                        Icon(
-                            Icons.Rounded.PlayCircle,
-                            contentDescription = null,
-                            modifier = Modifier.size(28.dp),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                    SelectionMarker(
-                        selected = selected,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.sm),
-                    )
-                }
-            } else if (shownItem.kind == JournalContentPickerItemKind.RECORDING) {
+        ContentSwap(targetState = item, contentKey = { it.kind == JournalContentPickerItemKind.RECORDING }) { shownItem ->
+            if (shownItem.kind == JournalContentPickerItemKind.RECORDING) {
                 Box(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.md)) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(end = 36.dp),

@@ -1,6 +1,5 @@
 @file:Suppress(
     "ktlint:standard:function-naming",
-    "ktlint:standard:no-wildcard-imports",
     "ktlint:standard:max-line-length",
 )
 
@@ -13,40 +12,26 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
-import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -69,18 +54,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.logdate.client.media.MediaObject
+import app.logdate.client.media.MediaToMeasure
 import app.logdate.client.permissions.MediaLibraryPermissionState
 import app.logdate.client.permissions.rememberMediaLibraryPermissionState
 import app.logdate.ui.adaptive.FoldableBookLayout
@@ -88,23 +71,35 @@ import app.logdate.ui.adaptive.FoldableTabletopLayout
 import app.logdate.ui.common.headingText
 import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.common.touchShortcut
+import app.logdate.ui.media.grid.MediaTile
+import app.logdate.ui.media.grid.PhotoGrid
+import app.logdate.ui.media.grid.PhotoGridDefaults
+import app.logdate.ui.media.grid.rememberPhotoShapes
 import app.logdate.ui.media.mediaDescription
-import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
-import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.notes.NoteMediaImage
+import app.logdate.ui.notes.NoteMediaKind
 import app.logdate.ui.step.StepPrimaryButton
 import app.logdate.ui.step.StepScaffoldDefaults
 import app.logdate.ui.theme.LogDateTheme
 import app.logdate.ui.theme.Spacing
-import coil3.compose.AsyncImage
+import app.logdate.ui.theme.onMediaScrim
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.launch
-import logdate.client.feature.onboarding.generated.resources.*
 import logdate.client.feature.onboarding.generated.resources.Res
-import logdate.client.feature.onboarding.generated.resources.memory_selection_image_placeholder
+import logdate.client.feature.onboarding.generated.resources.all_memories
+import logdate.client.feature.onboarding.generated.resources.continue_with_memories_count
+import logdate.client.feature.onboarding.generated.resources.continue_without_importing_memories
+import logdate.client.feature.onboarding.generated.resources.enable
+import logdate.client.feature.onboarding.generated.resources.memory_access_needed
+import logdate.client.feature.onboarding.generated.resources.memory_access_needed_body
+import logdate.client.feature.onboarding.generated.resources.memory_import_failed_body
+import logdate.client.feature.onboarding.generated.resources.memory_load_failed_body
+import logdate.client.feature.onboarding.generated.resources.memory_no_recent_items_body
+import logdate.client.feature.onboarding.generated.resources.moments_that_might_matter_most
+import logdate.client.feature.onboarding.generated.resources.select_memories
 import logdate.client.ui.generated.resources.common_back
 import logdate.client.ui.generated.resources.common_close
 import logdate.client.ui.generated.resources.common_retry
@@ -238,6 +233,8 @@ fun MemorySelectionScreen(
                                     memory = memory,
                                     onDismiss = { expandedMemory = null },
                                     animatedVisibilityScope = visibilityScope,
+                                    // The page draws its top bar and button over what is behind them.
+                                    modifier = Modifier.padding(contentPadding),
                                 )
                             }
                         }
@@ -272,12 +269,18 @@ private fun SharedTransitionScope.MemorySelectionAdaptiveContent(
                 hasMediaPermission = hasMediaPermission,
                 onRequestMediaPermission = onRequestMediaPermission,
                 onRetryLoad = onRetryLoad,
+                onToggleMemorySelection = onToggleMemorySelection,
+                onMemoryLongPress = onMemoryLongPress,
+                onMemoryLongPressEnd = onMemoryLongPressEnd,
+                expandedMemory = expandedMemory,
+                animatedVisibilityScope = animatedVisibilityScope,
                 modifier = Modifier.fillMaxSize(),
             )
         },
         bottomPane = {
             MemorySelectionBottomPane(
                 uiState = uiState,
+                hasMediaPermission = hasMediaPermission,
                 onToggleMemorySelection = onToggleMemorySelection,
                 onLoadMoreMemories = onLoadMoreMemories,
                 onMemoryLongPress = onMemoryLongPress,
@@ -297,12 +300,18 @@ private fun SharedTransitionScope.MemorySelectionAdaptiveContent(
                         hasMediaPermission = hasMediaPermission,
                         onRequestMediaPermission = onRequestMediaPermission,
                         onRetryLoad = onRetryLoad,
+                        onToggleMemorySelection = onToggleMemorySelection,
+                        onMemoryLongPress = onMemoryLongPress,
+                        onMemoryLongPressEnd = onMemoryLongPressEnd,
+                        expandedMemory = expandedMemory,
+                        animatedVisibilityScope = animatedVisibilityScope,
                         modifier = Modifier.fillMaxSize(),
                     )
                 },
                 endPane = {
                     MemorySelectionBottomPane(
                         uiState = uiState,
+                        hasMediaPermission = hasMediaPermission,
                         onToggleMemorySelection = onToggleMemorySelection,
                         onLoadMoreMemories = onLoadMoreMemories,
                         onMemoryLongPress = onMemoryLongPress,
@@ -319,6 +328,7 @@ private fun SharedTransitionScope.MemorySelectionAdaptiveContent(
                         onLoadMoreMemories = onLoadMoreMemories,
                         hasMediaPermission = hasMediaPermission,
                         onRequestMediaPermission = onRequestMediaPermission,
+                        onRetryLoad = onRetryLoad,
                         onMemoryLongPress = onMemoryLongPress,
                         onMemoryLongPressEnd = onMemoryLongPressEnd,
                         expandedMemory = expandedMemory,
@@ -331,84 +341,41 @@ private fun SharedTransitionScope.MemorySelectionAdaptiveContent(
     )
 }
 
+/** The upper or leading half of a half-folded phone: what is wrong, or the photos suggested first. */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-private fun MemorySelectionTopPane(
+private fun SharedTransitionScope.MemorySelectionTopPane(
     uiState: MemorySelectionUiState,
     hasMediaPermission: Boolean,
     onRequestMediaPermission: () -> Unit,
     onRetryLoad: () -> Unit,
+    onToggleMemorySelection: (String) -> Unit,
+    onMemoryLongPress: (MediaObject) -> Unit,
+    onMemoryLongPressEnd: () -> Unit,
+    expandedMemory: MediaObject?,
+    animatedVisibilityScope: AnimatedVisibilityScope,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        modifier =
-            modifier
-                .padding(horizontal = Spacing.lg, vertical = Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-    ) {
-        item {
-            Text(
-                text = stringResource(Res.string.select_memories),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.headingText(),
-            )
-        }
-
-        when {
-            !hasMediaPermission -> {
-                item {
-                    MemorySelectionStatusCard(
-                        title = stringResource(Res.string.memory_access_needed),
-                        body = stringResource(Res.string.memory_access_needed_body),
-                        actionLabel = stringResource(Res.string.enable),
-                        onAction = onRequestMediaPermission,
-                        actionTag = MEMORY_SELECTION_PERMISSION_ACTION_TAG,
-                    )
-                }
-            }
-
-            uiState.loadFailed -> {
-                item {
-                    MemorySelectionStatusCard(
-                        title = stringResource(Res.string.select_memories),
-                        body = stringResource(Res.string.memory_load_failed_body),
-                        actionLabel = stringResource(UiRes.string.common_retry),
-                        onAction = onRetryLoad,
-                        actionTag = MEMORY_SELECTION_STATUS_ACTION_TAG,
-                    )
-                }
-            }
-
-            uiState.aiCuratedMemories.isEmpty() && uiState.allMemories.isEmpty() -> {
-                item {
-                    MemorySelectionStatusCard(
-                        title = stringResource(Res.string.select_memories),
-                        body = stringResource(Res.string.memory_no_recent_items_body),
-                        actionLabel = stringResource(UiRes.string.common_retry),
-                        onAction = onRetryLoad,
-                        actionTag = MEMORY_SELECTION_STATUS_ACTION_TAG,
-                    )
-                }
-            }
-
-            else -> {
-                item {
-                    Text(
-                        text = stringResource(Res.string.moments_that_might_matter_most),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.headingText(),
-                    )
-                }
-            }
-        }
-    }
+    MemoryGrid(
+        suggested = uiState.suggestedMemories.takeIf { hasMediaPermission }.orEmpty(),
+        memories = emptyList(),
+        selectedMemoryIds = uiState.selectedMemoryIds,
+        onToggleMemorySelection = onToggleMemorySelection,
+        onMemoryLongPress = onMemoryLongPress,
+        onMemoryLongPressEnd = onMemoryLongPressEnd,
+        expandedMemory = expandedMemory,
+        animatedVisibilityScope = animatedVisibilityScope,
+        message = memorySelectionMessage(uiState, hasMediaPermission, onRequestMediaPermission, onRetryLoad),
+        modifier = modifier,
+    )
 }
 
+/** The other half of a half-folded phone: every photo. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun SharedTransitionScope.MemorySelectionBottomPane(
     uiState: MemorySelectionUiState,
+    hasMediaPermission: Boolean,
     onToggleMemorySelection: (String) -> Unit,
     onLoadMoreMemories: () -> Unit,
     onMemoryLongPress: (MediaObject) -> Unit,
@@ -417,74 +384,22 @@ private fun SharedTransitionScope.MemorySelectionBottomPane(
     animatedVisibilityScope: AnimatedVisibilityScope,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        modifier =
-            modifier
-                .padding(horizontal = Spacing.lg, vertical = Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-    ) {
-        when {
-            uiState.isLoading -> {
-                item {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = Spacing.xl),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        LoadingIndicator(Modifier.loadingDescription())
-                    }
-                }
-            }
-
-            uiState.aiCuratedMemories.isNotEmpty() || uiState.allMemories.isNotEmpty() -> {
-                if (uiState.aiCuratedMemories.isNotEmpty()) {
-                    item {
-                        AICuratedMemoriesSection(
-                            memories = uiState.aiCuratedMemories,
-                            selectedMemoryIds = uiState.selectedMemoryIds,
-                            onToggleMemorySelection = onToggleMemorySelection,
-                            onMemoryLongPress = onMemoryLongPress,
-                            onMemoryLongPressEnd = onMemoryLongPressEnd,
-                            expandedMemory = expandedMemory,
-                            animatedVisibilityScope = animatedVisibilityScope,
-                        )
-                    }
-                }
-
-                if (uiState.allMemories.isNotEmpty()) {
-                    item {
-                        Text(
-                            text = stringResource(Res.string.all_memories),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.headingText(),
-                        )
-                    }
-                    item {
-                        AllMemoriesStaggeredGrid(
-                            memories = uiState.allMemories,
-                            selectedMemoryIds = uiState.selectedMemoryIds,
-                            onToggleMemorySelection = onToggleMemorySelection,
-                            onMemoryLongPress = onMemoryLongPress,
-                            onMemoryLongPressEnd = onMemoryLongPressEnd,
-                            isLoadingMore = uiState.isLoadingMore,
-                            hasMoreMemories = uiState.hasMoreMemories,
-                            onLoadMoreMemories = onLoadMoreMemories,
-                            expandedMemory = expandedMemory,
-                            animatedVisibilityScope = animatedVisibilityScope,
-                        )
-                    }
-                }
-            }
-        }
-    }
+    MemoryGrid(
+        suggested = emptyList(),
+        memories = uiState.allMemories.takeIf { hasMediaPermission }.orEmpty(),
+        selectedMemoryIds = uiState.selectedMemoryIds,
+        onToggleMemorySelection = onToggleMemorySelection,
+        onMemoryLongPress = onMemoryLongPress,
+        onMemoryLongPressEnd = onMemoryLongPressEnd,
+        expandedMemory = expandedMemory,
+        animatedVisibilityScope = animatedVisibilityScope,
+        isLoading = hasMediaPermission && (uiState.isLoading || uiState.isLoadingMore),
+        onLoadMore = onLoadMoreMemories.takeIf { uiState.hasMoreMemories },
+        modifier = modifier,
+    )
 }
 
-/**
- * Content for memory selection with scrollable list.
- */
+/** Everything on one page, where the screen isn't folded. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun SharedTransitionScope.MemorySelectionContent(
@@ -493,41 +408,43 @@ private fun SharedTransitionScope.MemorySelectionContent(
     onLoadMoreMemories: () -> Unit,
     hasMediaPermission: Boolean,
     onRequestMediaPermission: () -> Unit,
+    onRetryLoad: () -> Unit,
     onMemoryLongPress: (MediaObject) -> Unit,
     onMemoryLongPressEnd: () -> Unit,
     expandedMemory: MediaObject?,
     animatedVisibilityScope: AnimatedVisibilityScope,
     modifier: Modifier = Modifier,
 ) {
-    // One scroller for the whole page. The grids used to be nested inside this list inside
-    // fixed-height boxes - 200dp for the suggestions, a guessed `rows * 120dp` capped at 600dp
-    // for the rest - so the inner grids competed with the outer list for the same drag and
-    // anything past the cap could not be reached, including the Continue button. A single
-    // staggered grid with full-line headers scrolls once and reaches the end.
-    LazyVerticalStaggeredGrid(
-        columns = StaggeredGridCells.Fixed(3),
+    MemoryGrid(
+        suggested = uiState.suggestedMemories.takeIf { hasMediaPermission && !uiState.isLoading }.orEmpty(),
+        memories = uiState.allMemories.takeIf { hasMediaPermission && !uiState.isLoading }.orEmpty(),
+        selectedMemoryIds = uiState.selectedMemoryIds,
+        onToggleMemorySelection = onToggleMemorySelection,
+        onMemoryLongPress = onMemoryLongPress,
+        onMemoryLongPressEnd = onMemoryLongPressEnd,
+        expandedMemory = expandedMemory,
+        animatedVisibilityScope = animatedVisibilityScope,
+        message = memorySelectionMessage(uiState, hasMediaPermission, onRequestMediaPermission, onRetryLoad),
+        isLoading = hasMediaPermission && (uiState.isLoading || uiState.isLoadingMore),
+        onLoadMore = onLoadMoreMemories.takeIf { uiState.hasMoreMemories && !uiState.isLoading },
         modifier = modifier.testTag(MEMORY_SELECTION_ROOT_TAG),
-        contentPadding = PaddingValues(Spacing.lg),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        verticalItemSpacing = Spacing.sm,
-    ) {
-        if (uiState.isLoading) {
-            item(span = StaggeredGridItemSpan.FullLine) {
-                Box(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = Spacing.xl),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    LoadingIndicator(Modifier.loadingDescription())
-                }
-            }
-            return@LazyVerticalStaggeredGrid
-        }
+    )
+}
 
-        if (!hasMediaPermission) {
-            item(span = StaggeredGridItemSpan.FullLine) {
+private val MemorySelectionUiState.suggestedMemories: List<MediaObject>
+    get() = aiCuratedMemories.take(SUGGESTED_MEMORY_LIMIT)
+
+/** What stands in for the photos when there are none to show, or null when there are. */
+@Composable
+private fun memorySelectionMessage(
+    uiState: MemorySelectionUiState,
+    hasMediaPermission: Boolean,
+    onRequestMediaPermission: () -> Unit,
+    onRetryLoad: () -> Unit,
+): (@Composable () -> Unit)? =
+    when {
+        !hasMediaPermission -> {
+            {
                 MemorySelectionStatusCard(
                     title = stringResource(Res.string.memory_access_needed),
                     body = stringResource(Res.string.memory_access_needed_body),
@@ -536,103 +453,130 @@ private fun SharedTransitionScope.MemorySelectionContent(
                     actionTag = MEMORY_SELECTION_PERMISSION_ACTION_TAG,
                 )
             }
-            return@LazyVerticalStaggeredGrid
         }
 
-        if (uiState.aiCuratedMemories.isNotEmpty()) {
-            item(span = StaggeredGridItemSpan.FullLine) {
-                MemorySectionHeader(
-                    text = stringResource(Res.string.moments_that_might_matter_most),
-                    showBullet = true,
-                )
-            }
-            items(uiState.aiCuratedMemories.take(SUGGESTED_MEMORY_LIMIT), key = { "suggested:${it.uri}" }) { memory ->
-                MemoryThumbnail(
-                    memory = memory,
-                    isSelected = memory.uri in uiState.selectedMemoryIds,
-                    onToggleSelection = { onToggleMemorySelection(memory.uri) },
-                    onLongPress = { onMemoryLongPress(memory) },
-                    onLongPressEnd = onMemoryLongPressEnd,
-                    isExpanded = expandedMemory == memory,
-                    animatedVisibilityScope = animatedVisibilityScope,
+        uiState.isLoading -> {
+            null
+        }
+
+        uiState.loadFailed || (uiState.aiCuratedMemories.isEmpty() && uiState.allMemories.isEmpty()) -> {
+            {
+                MemorySelectionStatusCard(
+                    body =
+                        stringResource(
+                            if (uiState.loadFailed) Res.string.memory_load_failed_body else Res.string.memory_no_recent_items_body,
+                        ),
+                    actionLabel = stringResource(UiRes.string.common_retry),
+                    onAction = onRetryLoad,
+                    actionTag = MEMORY_SELECTION_STATUS_ACTION_TAG,
                 )
             }
         }
 
-        if (uiState.allMemories.isNotEmpty()) {
-            item(span = StaggeredGridItemSpan.FullLine) {
-                MemorySectionHeader(text = stringResource(Res.string.all_memories))
-            }
-            items(uiState.allMemories, key = { "all:${it.uri}" }) { memory ->
-                MemoryThumbnail(
-                    memory = memory,
-                    isSelected = memory.uri in uiState.selectedMemoryIds,
-                    onToggleSelection = { onToggleMemorySelection(memory.uri) },
-                    onLongPress = { onMemoryLongPress(memory) },
-                    onLongPressEnd = onMemoryLongPressEnd,
-                    isExpanded = expandedMemory == memory,
-                    animatedVisibilityScope = animatedVisibilityScope,
-                )
-            }
+        else -> {
+            null
+        }
+    }
 
-            if (uiState.isLoadingMore) {
-                item(span = StaggeredGridItemSpan.FullLine) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(Spacing.lg),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        LoadingIndicator(Modifier.loadingDescription())
-                    }
+/**
+ * Photos and videos to pick from, in the app's photo grid. One grid scrolls the whole pane, so
+ * everything in it can be reached.
+ *
+ * @param onLoadMore Asks for older photos once the end is in view, or null when there are none.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun SharedTransitionScope.MemoryGrid(
+    suggested: List<MediaObject>,
+    memories: List<MediaObject>,
+    selectedMemoryIds: Set<String>,
+    onToggleMemorySelection: (String) -> Unit,
+    onMemoryLongPress: (MediaObject) -> Unit,
+    onMemoryLongPressEnd: () -> Unit,
+    expandedMemory: MediaObject?,
+    animatedVisibilityScope: AnimatedVisibilityScope,
+    modifier: Modifier = Modifier,
+    message: (@Composable () -> Unit)? = null,
+    isLoading: Boolean = false,
+    onLoadMore: (() -> Unit)? = null,
+) {
+    val shapes =
+        rememberPhotoShapes(
+            remember(suggested, memories) {
+                (suggested + memories).map { MediaToMeasure(it.uri, isVideo = it is MediaObject.Video) }
+            },
+        )
+    val suggestedUris = remember(suggested) { suggested.mapTo(mutableSetOf()) { it.uri } }
+    PhotoGrid(
+        modifier = modifier,
+        contentPadding = PaddingValues(Spacing.lg),
+        photoHeight = PhotoGridDefaults.SmallPhotos,
+        isReady = shapes.isReady,
+    ) {
+        fun tiles(
+            section: String,
+            items: List<MediaObject>,
+        ) = photos(items, key = { "$section:${it.uri}" }, shape = { shapes.shapeOf(it.uri) }) { memory, tileModifier, shorterSidePx ->
+            // Only one of two tiles of the same photo can grow into its preview.
+            val grows = expandedMemory != memory && (section == SUGGESTED_SECTION || memory.uri !in suggestedUris)
+            MemoryThumbnail(
+                memory = memory,
+                isSelected = memory.uri in selectedMemoryIds,
+                onToggleSelection = { onToggleMemorySelection(memory.uri) },
+                onLongPress = { onMemoryLongPress(memory) },
+                onLongPressEnd = onMemoryLongPressEnd,
+                shorterSidePx = shorterSidePx,
+                transition =
+                    if (grows) {
+                        Modifier.sharedElement(rememberSharedContentState("memory-${memory.uri}"), animatedVisibilityScope)
+                    } else {
+                        Modifier
+                    },
+                modifier = tileModifier,
+            )
+        }
+
+        if (message != null) wide(key = "message", content = message)
+        if (suggested.isNotEmpty()) {
+            wide(key = "suggested-title") { MemorySectionHeader(stringResource(Res.string.moments_that_might_matter_most)) }
+            tiles(SUGGESTED_SECTION, suggested)
+        }
+        if (memories.isNotEmpty()) {
+            wide(key = "all-title") { MemorySectionHeader(stringResource(Res.string.all_memories)) }
+            tiles("all", memories)
+        }
+        if (isLoading) {
+            wide(key = "loading") {
+                Box(Modifier.fillMaxWidth().padding(vertical = Spacing.xl), contentAlignment = Alignment.Center) {
+                    LoadingIndicator(Modifier.loadingDescription())
                 }
             }
-
-            if (uiState.hasMoreMemories && !uiState.isLoadingMore) {
-                item(span = StaggeredGridItemSpan.FullLine) {
-                    LaunchedEffect(Unit) { onLoadMoreMemories() }
-                }
-            }
+        } else if (onLoadMore != null) {
+            wide(key = "more") { LaunchedEffect(Unit) { onLoadMore() } }
         }
     }
 }
 
+private const val SUGGESTED_SECTION = "suggested"
+
 /** Section label for a run of thumbnails. */
 @Composable
-private fun MemorySectionHeader(
-    text: String,
-    showBullet: Boolean = false,
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
-        modifier = Modifier.padding(top = Spacing.md, bottom = Spacing.sm),
-    ) {
-        Presence(visible = showBullet, axis = PresenceAxis.Horizontal) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(8.dp)
-                        .background(MaterialTheme.colorScheme.primary, CircleShape),
-            )
-        }
-        Text(
-            text = text,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-        )
-    }
+private fun MemorySectionHeader(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(top = Spacing.md, bottom = Spacing.sm).headingText(),
+    )
 }
 
 @Composable
 private fun MemorySelectionStatusCard(
-    title: String,
     body: String,
     actionLabel: String,
     onAction: () -> Unit,
     actionTag: String,
     modifier: Modifier = Modifier,
+    title: String? = null,
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -647,14 +591,15 @@ private fun MemorySelectionStatusCard(
                     .fillMaxWidth()
                     .padding(Spacing.lg),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+            verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-            )
+            Presence(value = title) { shownTitle ->
+                Text(
+                    text = shownTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                )
+            }
             Text(
                 text = body,
                 style = MaterialTheme.typography.bodyMedium,
@@ -702,211 +647,37 @@ private fun ContinueMemoryImportButton(
     }
 }
 
-/**
- * Section displaying AI-curated memories with high emotional salience.
- */
-@Composable
-private fun SharedTransitionScope.AICuratedMemoriesSection(
-    memories: List<MediaObject>,
-    selectedMemoryIds: Set<String>,
-    onToggleMemorySelection: (String) -> Unit,
-    onMemoryLongPress: (MediaObject) -> Unit,
-    onMemoryLongPressEnd: () -> Unit,
-    expandedMemory: MediaObject?,
-    animatedVisibilityScope: AnimatedVisibilityScope,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(8.dp)
-                        .background(
-                            MaterialTheme.colorScheme.primary,
-                            CircleShape,
-                        ),
-            )
-            Text(
-                text = stringResource(Res.string.moments_that_might_matter_most),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.headingText(),
-            )
-        }
-
-        // Fixed height staggered grid for AI curated content
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(200.dp),
-        ) {
-            LazyVerticalStaggeredGrid(
-                columns = StaggeredGridCells.Fixed(3),
-                contentPadding = PaddingValues(0.dp),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                verticalItemSpacing = Spacing.sm,
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                items(memories.take(6)) { memory ->
-                    MemoryThumbnail(
-                        memory = memory,
-                        isSelected = memory.uri in selectedMemoryIds,
-                        onToggleSelection = { onToggleMemorySelection(memory.uri) },
-                        onLongPress = { onMemoryLongPress(memory) },
-                        onLongPressEnd = onMemoryLongPressEnd,
-                        isExpanded = expandedMemory == memory,
-                        animatedVisibilityScope = animatedVisibilityScope,
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * Staggered grid for all memories with infinite scroll.
- */
-@Composable
-private fun SharedTransitionScope.AllMemoriesStaggeredGrid(
-    memories: List<MediaObject>,
-    selectedMemoryIds: Set<String>,
-    onToggleMemorySelection: (String) -> Unit,
-    onMemoryLongPress: (MediaObject) -> Unit,
-    onMemoryLongPressEnd: () -> Unit,
-    isLoadingMore: Boolean,
-    hasMoreMemories: Boolean,
-    onLoadMoreMemories: () -> Unit,
-    expandedMemory: MediaObject?,
-    animatedVisibilityScope: AnimatedVisibilityScope,
-    modifier: Modifier = Modifier,
-) {
-    // Calculate height based on content to avoid infinite dimensions
-    val gridHeight =
-        remember(memories.size) {
-            // Estimate height based on number of items and average item height
-            val estimatedRows = (memories.size + 2) / 3 // 3 columns
-            (estimatedRows * 120).dp // Average item height
-        }
-
-    Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .height(gridHeight.coerceAtMost(600.dp)),
-        // Max height to prevent infinite dimensions
-    ) {
-        LazyVerticalStaggeredGrid(
-            columns = StaggeredGridCells.Fixed(3),
-            contentPadding = PaddingValues(0.dp),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            verticalItemSpacing = Spacing.sm,
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            items(memories) { memory ->
-                MemoryThumbnail(
-                    memory = memory,
-                    isSelected = memory.uri in selectedMemoryIds,
-                    onToggleSelection = { onToggleMemorySelection(memory.uri) },
-                    onLongPress = { onMemoryLongPress(memory) },
-                    onLongPressEnd = onMemoryLongPressEnd,
-                    isExpanded = expandedMemory == memory,
-                    animatedVisibilityScope = animatedVisibilityScope,
-                )
-            }
-
-            // Loading indicator
-            if (isLoadingMore) {
-                item {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(Spacing.lg),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        LoadingIndicator(Modifier.loadingDescription())
-                    }
-                }
-            }
-
-            // Load more trigger
-            if (hasMoreMemories && !isLoadingMore) {
-                item {
-                    LaunchedEffect(Unit) {
-                        onLoadMoreMemories()
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * Calculates the native aspect ratio of a media object, constrained to max 3:2.
- */
-internal fun MediaObject.getNativeAspectRatio(): Float {
-    // Until media metadata is available, use a stable placeholder derived from the URI. A
-    // random ratio makes the grid jump between recompositions and makes screenshot output
-    // nondeterministic, which is also jarring when a user returns to this screen.
-    val stableIndex = (uri.hashCode() and Int.MAX_VALUE)
-    return when (this) {
-        is MediaObject.Image -> {
-            listOf(1.0f, 1.1f, 1.2f, 1.3f, 1.4f, 1.5f)[stableIndex % 6]
-        }
-
-        is MediaObject.Video -> {
-            listOf(1f, 1.2f, 1.33f, 1.5f)[stableIndex % 4]
-        }
-    }
-}
-
 /** What a screen reader says for [memory]: its kind and when it was taken. */
 @Composable
 private fun memoryDescription(memory: MediaObject): String =
     mediaDescription(isVideo = memory is MediaObject.Video, capturedAt = memory.timestamp)
 
-/**
- * A thumbnail for a memory (photo or video) with selection state and long press support.
- */
-@OptIn(ExperimentalSharedTransitionApi::class)
+/** A photo or video to pick. Holding it shows it larger until it is let go. */
 @Composable
-private fun SharedTransitionScope.MemoryThumbnail(
+private fun MemoryThumbnail(
     memory: MediaObject,
     isSelected: Boolean,
     onToggleSelection: () -> Unit,
     onLongPress: () -> Unit,
     onLongPressEnd: () -> Unit,
-    isExpanded: Boolean,
-    animatedVisibilityScope: AnimatedVisibilityScope,
+    shorterSidePx: Int,
+    transition: Modifier,
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 1.05f else 1f,
-        animationSpec = tween(durationMillis = 100),
-        label = "thumbnail_scale",
-    )
-
-    // Use native aspect ratio of the content, constrained to max 3:2
-    val aspectRatio = remember(memory.uri) { memory.getNativeAspectRatio() }
-
     val description = memoryDescription(memory)
 
     val currentOnLongPress by rememberUpdatedState(onLongPress)
     val currentOnLongPressEnd by rememberUpdatedState(onLongPressEnd)
+    // Letting go after a look at the photo leaves the pick as it was.
+    var wasHeld by remember { mutableStateOf(false) }
     LaunchedEffect(interactionSource) {
         snapshotFlow { isPressed }.drop(1).collectLatest { pressed ->
             if (pressed) {
+                wasHeld = false
                 delay(PREVIEW_PRESS_MILLIS)
+                wasHeld = true
                 currentOnLongPress()
             } else {
                 currentOnLongPressEnd()
@@ -914,107 +685,26 @@ private fun SharedTransitionScope.MemoryThumbnail(
         }
     }
 
-    Card(
-        modifier =
-            modifier
-                .aspectRatio(aspectRatio)
-                .scale(scale)
-                .then(
-                    if (!isExpanded) {
-                        Modifier.sharedElement(
-                            rememberSharedContentState("memory-${memory.uri}"),
-                            animatedVisibilityScope,
-                        )
-                    } else {
-                        Modifier
-                    },
-                ).toggleable(
+    MediaTile(
+        mediaRef = memory.uri,
+        isVideo = memory is MediaObject.Video,
+        modifier = modifier,
+        action =
+            Modifier
+                .toggleable(
                     value = isSelected,
                     interactionSource = interactionSource,
                     indication = LocalIndication.current,
                     role = Role.Checkbox,
-                    onValueChange = { onToggleSelection() },
+                    onValueChange = { if (!wasHeld) onToggleSelection() },
                 ).semantics { contentDescription = description },
-        colors =
-            CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            ),
-        elevation =
-            CardDefaults.cardElevation(
-                defaultElevation = if (isSelected) 4.dp else 1.dp,
-            ),
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .then(
-                        if (isSelected) {
-                            Modifier.border(
-                                2.dp,
-                                MaterialTheme.colorScheme.primary,
-                                MaterialTheme.shapes.medium,
-                            )
-                        } else {
-                            Modifier
-                        },
-                    ),
-        ) {
-            // This grid asks the user to choose between their own photos, so it has to show
-            // them. It previously rendered a literal "IMG" label per tile, which made the
-            // choice impossible to make.
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .clip(MaterialTheme.shapes.medium),
-                contentAlignment = Alignment.Center,
-            ) {
-                AsyncImage(
-                    model = memory.uri,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-
-                Presence(visible = memory is MediaObject.Video, axis = PresenceAxis.None) {
-                    Icon(
-                        Icons.Default.PlayArrow,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            // Selection indicator
-            Presence(visible = isSelected, modifier = Modifier.align(Alignment.TopEnd), axis = PresenceAxis.None) {
-                Box(
-                    modifier =
-                        Modifier
-                            .padding(Spacing.sm)
-                            .size(24.dp)
-                            .background(
-                                MaterialTheme.colorScheme.primary,
-                                CircleShape,
-                            ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Default.Check,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-            }
-        }
-    }
+        shorterSidePx = shorterSidePx,
+        isPicked = isSelected,
+        transition = transition,
+    )
 }
 
-/**
- * Expanded memory overlay that appears when long-pressing a memory with shared element transition.
- */
+/** The photo being held, whole and on black. */
 @Composable
 private fun SharedTransitionScope.ExpandedMemoryOverlay(
     memory: MediaObject,
@@ -1026,81 +716,25 @@ private fun SharedTransitionScope.ExpandedMemoryOverlay(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.7f))
+                .background(MaterialTheme.colorScheme.scrim)
                 .touchShortcut(onTap = onDismiss),
-        contentAlignment = Alignment.Center,
     ) {
-        Card(
+        NoteMediaImage(
+            mediaRef = memory.uri,
+            kind = if (memory is MediaObject.Video) NoteMediaKind.Video else NoteMediaKind.Photo,
+            contentDescription = memoryDescription(memory),
+            contentScale = ContentScale.Fit,
             modifier =
                 Modifier
-                    .fillMaxWidth(0.9f)
-                    .aspectRatio(1f)
-                    .sharedElement(
-                        rememberSharedContentState("memory-${memory.uri}"),
-                        animatedVisibilityScope,
-                    )
-                    // A tap on the picture itself keeps it open.
-                    .touchShortcut { },
-            colors =
-                CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
-            elevation =
-                CardDefaults.cardElevation(
-                    defaultElevation = 8.dp,
-                ),
-        ) {
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                contentAlignment = Alignment.Center,
-            ) {
-                IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd)) {
-                    Icon(Icons.Default.Close, contentDescription = stringResource(UiRes.string.common_close))
-                }
-                ContentSwap(targetState = memory, contentAlignment = Alignment.Center, contentKey = { it::class }) { shown ->
-                    when (shown) {
-                        is MediaObject.Video -> {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(Spacing.md),
-                            ) {
-                                Icon(
-                                    Icons.Default.PlayArrow,
-                                    contentDescription = stringResource(Res.string.video),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(48.dp),
-                                )
-                                Text(
-                                    shown.name,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-
-                        is MediaObject.Image -> {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(Spacing.md),
-                            ) {
-                                Text(
-                                    stringResource(Res.string.memory_selection_image_placeholder),
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                Text(
-                                    shown.name,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+                    .fillMaxSize()
+                    .sharedElement(rememberSharedContentState("memory-${memory.uri}"), animatedVisibilityScope),
+        )
+        IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.sm)) {
+            Icon(
+                Icons.Default.Close,
+                contentDescription = stringResource(UiRes.string.common_close),
+                tint = MaterialTheme.colorScheme.onMediaScrim,
+            )
         }
     }
 }

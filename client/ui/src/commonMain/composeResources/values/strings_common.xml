@@ -35,4 +35,10 @@
     <!-- Navigation routes that could not show what they point at -->
     <string name="route_not_found_title">This isn\u2019t here anymore</string>
     <string name="route_error_title">This didn\u2019t open</string>
+    <!-- Over the last photo in a card, when there are more than it shows. -->
+    <string name="photo_grid_more">+%1$d</string>
+    <plurals name="photo_grid_more_description">
+        <item quantity="one">Show %1$d more photo</item>
+        <item quantity="other">Show %1$d more photos</item>
+    </plurals>
 </resources>
