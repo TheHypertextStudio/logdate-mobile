@@ -47,7 +47,11 @@ fun downloadModelPackage(
         try {
             val state = ModelPackageTransferState(destination)
             transferState = state
-            state.useSource(url)
+            if (state.useSource(url)) {
+                retainedPackageSizes.remove(archive.path)
+                Files.deleteIfExists(partial.toPath())
+                Files.deleteIfExists(archive.toPath())
+            }
             if (!archive.isFile) fetchModelPackage(url, partial, archive, state, availableBytes) { emit(it) }
             installModelPackage(archive, staging, installation, availableBytes) { emit(ModelDownloadStatus.Extracting) }
             reconcileCompletedModelPackage(destination)
@@ -138,7 +142,7 @@ private suspend fun installModelPackage(
 ) {
     val required = retainedPackageSizes.computeIfAbsent(archive.path) { installation.unpackedBytes(archive) }
     if (required < 0) throw InvalidModelArchiveException("Invalid unpacked model size")
-    if (availableBytes(installation.destination.parentDirectory) < required) throw ModelStorageFullException()
+    if (availableBytes(installation.destination.parentDirectory) < required) throw ModelStorageFullException(required)
     installing()
     installation.extract(archive, staging)
     publishModelFiles(staging.path, installation.destination.path, installation.requiredNames)

@@ -76,9 +76,12 @@ class OfflineFirstTranscriptionRepository(
                     notes to transcripts.associateBy { it.noteId }
                 }.collect { (notes, transcripts) ->
                     for (note in notes) {
+                        if (note.deletedAt != null) {
+                            awaitingOriginal.remove(note.uid)
+                            continue
+                        }
                         if (recoveryDeletions.contains(note.uid)) continue
-                        if (note.deletedAt != null ||
-                            note.contentUri.isBlank() ||
+                        if (note.contentUri.isBlank() ||
                             note.contentUri.startsWith("http")
                         ) {
                             continue
@@ -231,7 +234,12 @@ class OfflineFirstTranscriptionRepository(
         status: TranscriptionStatus,
     ): TranscriptionWorkToken? =
         mutate {
-            val note = audioNoteDao.getNoteOneOff(work.noteId)
+            val note =
+                try {
+                    audioNoteDao.getNoteOneOff(work.noteId)
+                } catch (_: NoSuchElementException) {
+                    return@mutate null
+                }
             if (note.deletedAt != null ||
                 mediaReferences.storedReference(note.contentUri).removePrefix("file://") !=
                 mediaReferences.storedReference(work.audioUri).removePrefix("file://")

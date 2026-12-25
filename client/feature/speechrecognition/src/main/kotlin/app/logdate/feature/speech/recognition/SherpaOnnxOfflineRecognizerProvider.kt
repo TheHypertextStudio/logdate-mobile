@@ -12,6 +12,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /**
  * Manages the lifecycle of the offline Whisper small.en recognizer used for the
@@ -34,6 +36,8 @@ class SherpaOnnxOfflineRecognizerProvider(
 ) {
     private var recognizer: OfflineRecognizer? = null
     private val initMutex = Mutex()
+    private val lifecycleLock = ReentrantLock()
+    private var lifecycleGeneration = 0L
 
     /** Whether the Whisper model files are present on device. */
     val isAvailable: Boolean
@@ -48,7 +52,10 @@ class SherpaOnnxOfflineRecognizerProvider(
      */
     suspend fun ensureInitialized(): Boolean =
         initMutex.withLock {
-            if (recognizer != null) return@withLock true
+            val generation =
+                lifecycleLock.withLock {
+                    if (recognizer != null) null else lifecycleGeneration
+                } ?: return@withLock true
 
             val modelPath = modelManager.getWhisperModelPath() ?: return@withLock false
 
@@ -76,10 +83,27 @@ class SherpaOnnxOfflineRecognizerProvider(
                     decodingMethod = "greedy_search",
                 )
 
-            recognizer =
+            val created =
                 withContext(modelLoadDispatcher) {
                     OfflineRecognizer(assetManager = null, config = config)
                 }
+            val published =
+                lifecycleLock.withLock {
+                    if (lifecycleGeneration != generation) {
+                        false
+                    } else {
+                        recognizer = created
+                        true
+                    }
+                }
+            if (!published) {
+                try {
+                    created.release()
+                } catch (e: Exception) {
+                    Napier.e("Error releasing discarded Whisper recognizer", e)
+                }
+                return@withLock false
+            }
             Napier.d("Whisper offline recognizer loaded")
             true
         }
@@ -92,27 +116,33 @@ class SherpaOnnxOfflineRecognizerProvider(
      * Returns null if the recognizer is not initialized.
      */
     suspend fun transcribe(samples: FloatArray): OfflineRecognizerResult? {
-        val r = recognizer ?: return null
         if (samples.isEmpty()) return null
         return withContext(Dispatchers.Default) {
-            val stream = r.createStream()
-            try {
-                stream.acceptWaveform(samples, SAMPLE_RATE)
-                r.decode(stream)
-                r.getResult(stream)
-            } finally {
-                stream.release()
+            lifecycleLock.withLock {
+                val r = recognizer ?: return@withContext null
+                val stream = r.createStream()
+                try {
+                    stream.acceptWaveform(samples, SAMPLE_RATE)
+                    r.decode(stream)
+                    r.getResult(stream)
+                } finally {
+                    stream.release()
+                }
             }
         }
     }
 
     fun release() {
-        try {
-            recognizer?.release()
-        } catch (e: Exception) {
-            Napier.e("Error releasing Whisper recognizer", e)
+        lifecycleLock.withLock {
+            lifecycleGeneration++
+            val old = recognizer
+            recognizer = null
+            try {
+                old?.release()
+            } catch (e: Exception) {
+                Napier.e("Error releasing Whisper recognizer", e)
+            }
         }
-        recognizer = null
     }
 
     companion object {

@@ -8,13 +8,17 @@ import app.logdate.client.media.audio.transcription.TranscriptionResult
 import app.logdate.client.media.audio.transcription.TranscriptionService
 import app.logdate.client.media.audio.transcription.TranscriptionStartResult
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Desktop transcription service backed by Sherpa-ONNX JVM. Unlike Android,
@@ -43,6 +47,7 @@ internal class DesktopSherpaTranscriptionService(
     private val unsupportedLiveResult = TranscriptionResult.Error(TranscriptionFailure.NotSupported)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val fileTranscriptionMutex = Mutex()
 
     private val _transcriptionFlow = MutableSharedFlow<TranscriptionResult>(replay = 1)
 
@@ -81,57 +86,65 @@ internal class DesktopSherpaTranscriptionService(
 
     override suspend fun stopLiveTranscription(): TranscriptionResult = unsupportedLiveResult
 
-    override suspend fun transcribeAudioFile(audioUri: String): TranscriptionResult {
-        if (!offlineRecognizer.ensureInitialized()) {
-            return TranscriptionResult.Error(TranscriptionFailure.NotAvailable)
-        }
-        if (!vadProvider.ensureInitialized()) {
-            return TranscriptionResult.Error(TranscriptionFailure.NotAvailable)
-        }
+    override suspend fun transcribeAudioFile(audioUri: String): TranscriptionResult =
+        fileTranscriptionMutex.withLock {
+            try {
+                if (!offlineRecognizer.ensureInitialized()) {
+                    return@withLock TranscriptionResult.Error(TranscriptionFailure.NotAvailable)
+                }
+                if (!vadProvider.ensureInitialized()) {
+                    return@withLock TranscriptionResult.Error(TranscriptionFailure.NotAvailable)
+                }
 
-        val samples = wavDecoder.decodeToMono16kHz(audioUri)
-        if (samples == null || samples.isEmpty()) {
-            return TranscriptionResult.Error(TranscriptionFailure.AudioError)
-        }
+                val samples = wavDecoder.decodeToMono16kHz(audioUri)
+                if (samples == null || samples.isEmpty()) {
+                    return@withLock TranscriptionResult.Error(TranscriptionFailure.AudioError)
+                }
 
-        val accumulator = TranscriptAccumulator()
-        try {
-            // Push the entire recording through the VAD in one shot, then
-            // drain its segment queue and Whisper-decode each speech run.
-            vadProvider.acceptWaveform(samples)
-            vadProvider.flush()
+                val accumulator = TranscriptAccumulator()
+                try {
+                    // Push the entire recording through the VAD in one shot, then
+                    // drain its segment queue and Whisper-decode each speech run.
+                    vadProvider.acceptWaveform(samples)
+                    vadProvider.flush()
 
-            while (!vadProvider.isEmpty()) {
-                val segment = vadProvider.front()
-                vadProvider.pop()
+                    while (!vadProvider.isEmpty()) {
+                        val segment = vadProvider.front()
+                        vadProvider.pop()
 
-                val result = offlineRecognizer.transcribe(segment.samples) ?: continue
-                if (result.text.isBlank()) continue
+                        val result = offlineRecognizer.transcribe(segment.samples) ?: continue
+                        if (result.text.isBlank()) continue
 
-                accumulator.addSegment(result.text)
-                _transcriptionFlow.emit(
+                        accumulator.addSegment(result.text)
+                        _transcriptionFlow.emit(
+                            TranscriptionResult.Success(
+                                text = accumulator.build(),
+                                timedTranscript = accumulator.buildTimedTranscript(),
+                                isFinal = false,
+                                isRefining = true,
+                            ),
+                        )
+                    }
+                } finally {
+                    vadProvider.reset()
+                }
+
+                val finalResult =
                     TranscriptionResult.Success(
                         text = accumulator.build(),
                         timedTranscript = accumulator.buildTimedTranscript(),
-                        isFinal = false,
-                        isRefining = true,
-                    ),
-                )
+                        isFinal = true,
+                        isRefining = false,
+                    )
+                _transcriptionFlow.emit(finalResult)
+                finalResult
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Napier.e("Desktop file transcription failed", e)
+                TranscriptionResult.Error(TranscriptionFailure.Unknown)
             }
-        } finally {
-            vadProvider.reset()
         }
-
-        val finalResult =
-            TranscriptionResult.Success(
-                text = accumulator.build(),
-                timedTranscript = accumulator.buildTimedTranscript(),
-                isFinal = true,
-                isRefining = false,
-            )
-        _transcriptionFlow.emit(finalResult)
-        return finalResult
-    }
 
     override suspend fun cancelTranscription() = Unit
 
@@ -144,6 +157,7 @@ internal class DesktopSherpaTranscriptionService(
     override suspend fun resetTranscription() = Unit
 
     override fun release() {
+        scope.cancel()
         offlineRecognizer.release()
         vadProvider.release()
     }

@@ -9,6 +9,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /**
  * Desktop counterpart of `SherpaOnnxVadProvider`. Wraps the JVM Sherpa-ONNX
@@ -25,10 +27,15 @@ internal class DesktopSherpaVadProvider(
 ) {
     private var vad: Vad? = null
     private val initMutex = Mutex()
+    private val lifecycleLock = ReentrantLock()
+    private var lifecycleGeneration = 0L
 
     suspend fun ensureInitialized(): Boolean =
         initMutex.withLock {
-            if (vad != null) return@withLock true
+            val generation =
+                lifecycleLock.withLock {
+                    if (vad != null) null else lifecycleGeneration
+                } ?: return@withLock true
 
             val modelPath = modelManager.getVadModelPath() ?: return@withLock false
             val vadModelFile = java.io.File(modelPath)
@@ -51,10 +58,27 @@ internal class DesktopSherpaVadProvider(
                     .setProvider("cpu")
                     .build()
 
-            vad =
+            val created =
                 withContext(Dispatchers.IO) {
                     Vad(config)
                 }
+            val published =
+                lifecycleLock.withLock {
+                    if (lifecycleGeneration != generation) {
+                        false
+                    } else {
+                        vad = created
+                        true
+                    }
+                }
+            if (!published) {
+                try {
+                    created.release()
+                } catch (e: Exception) {
+                    Napier.e("Error releasing discarded desktop VAD", e)
+                }
+                return@withLock false
+            }
             Napier.d("Desktop Silero VAD loaded from ${vadModelFile.absolutePath}")
             true
         }
@@ -68,66 +92,76 @@ internal class DesktopSherpaVadProvider(
      */
     fun acceptWaveform(samples: FloatArray) {
         if (samples.isEmpty()) return
-        val v = requireVad()
+        lifecycleLock.withLock {
+            val v = requireVad()
 
-        var offset = 0
-        if (pendingBufferLen > 0) {
-            val needed = WINDOW_SIZE - pendingBufferLen
-            val available = samples.size.coerceAtMost(needed)
-            System.arraycopy(samples, 0, pendingBuffer, pendingBufferLen, available)
-            pendingBufferLen += available
-            offset += available
-            if (pendingBufferLen == WINDOW_SIZE) {
-                v.acceptWaveform(pendingBuffer)
-                pendingBufferLen = 0
+            var offset = 0
+            if (pendingBufferLen > 0) {
+                val needed = WINDOW_SIZE - pendingBufferLen
+                val available = samples.size.coerceAtMost(needed)
+                System.arraycopy(samples, 0, pendingBuffer, pendingBufferLen, available)
+                pendingBufferLen += available
+                offset += available
+                if (pendingBufferLen == WINDOW_SIZE) {
+                    v.acceptWaveform(pendingBuffer)
+                    pendingBufferLen = 0
+                }
             }
-        }
 
-        while (offset + WINDOW_SIZE <= samples.size) {
-            val window = FloatArray(WINDOW_SIZE)
-            System.arraycopy(samples, offset, window, 0, WINDOW_SIZE)
-            v.acceptWaveform(window)
-            offset += WINDOW_SIZE
-        }
+            while (offset + WINDOW_SIZE <= samples.size) {
+                val window = FloatArray(WINDOW_SIZE)
+                System.arraycopy(samples, offset, window, 0, WINDOW_SIZE)
+                v.acceptWaveform(window)
+                offset += WINDOW_SIZE
+            }
 
-        val remainder = samples.size - offset
-        if (remainder > 0) {
-            System.arraycopy(samples, offset, pendingBuffer, 0, remainder)
-            pendingBufferLen = remainder
+            val remainder = samples.size - offset
+            if (remainder > 0) {
+                System.arraycopy(samples, offset, pendingBuffer, 0, remainder)
+                pendingBufferLen = remainder
+            }
         }
     }
 
     fun flush() {
-        val v = vad ?: return
-        if (pendingBufferLen > 0) {
-            for (i in pendingBufferLen until WINDOW_SIZE) {
-                pendingBuffer[i] = 0f
+        lifecycleLock.withLock {
+            val v = vad ?: return
+            if (pendingBufferLen > 0) {
+                for (i in pendingBufferLen until WINDOW_SIZE) {
+                    pendingBuffer[i] = 0f
+                }
+                v.acceptWaveform(pendingBuffer)
+                pendingBufferLen = 0
             }
-            v.acceptWaveform(pendingBuffer)
-            pendingBufferLen = 0
+            v.flush()
         }
-        v.flush()
     }
 
-    fun isEmpty(): Boolean = requireVad().empty()
+    fun isEmpty(): Boolean = lifecycleLock.withLock { requireVad().empty() }
 
-    fun front(): SpeechSegment = requireVad().front()
+    fun front(): SpeechSegment = lifecycleLock.withLock { requireVad().front() }
 
-    fun pop() = requireVad().pop()
+    fun pop() = lifecycleLock.withLock { requireVad().pop() }
 
     fun reset() {
-        pendingBufferLen = 0
-        vad?.reset()
+        lifecycleLock.withLock {
+            pendingBufferLen = 0
+            vad?.reset()
+        }
     }
 
     fun release() {
-        try {
-            vad?.release()
-        } catch (e: Exception) {
-            Napier.e("Error releasing desktop VAD", e)
+        lifecycleLock.withLock {
+            lifecycleGeneration++
+            val old = vad
+            vad = null
+            pendingBufferLen = 0
+            try {
+                old?.release()
+            } catch (e: Exception) {
+                Napier.e("Error releasing desktop VAD", e)
+            }
         }
-        vad = null
-        pendingBufferLen = 0
     }
 
     private val pendingBuffer = FloatArray(WINDOW_SIZE)

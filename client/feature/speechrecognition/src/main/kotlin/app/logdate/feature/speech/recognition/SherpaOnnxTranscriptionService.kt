@@ -34,6 +34,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withTimeout
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /**
  * On-device transcription service using Sherpa-ONNX speech recognition with
@@ -72,6 +74,7 @@ class SherpaOnnxTranscriptionService(
     private val liveDecoder = SherpaOnnxLiveDecoder(recognizerProvider, vadProvider, accumulator, terminalizer)
 
     private var stream: OnlineStream? = null
+    private val streamLock = ReentrantLock()
 
     override fun updatePreferredInputDevice(deviceId: String?): Boolean = audioCapture.updatePreferredInputDevice(deviceId)
 
@@ -285,6 +288,7 @@ class SherpaOnnxTranscriptionService(
         try {
             val s = stream
             if (s != null) {
+                s.inputFinished()
                 while (recognizerProvider.isReady(s)) {
                     recognizerProvider.decode(s)
                 }
@@ -407,6 +411,7 @@ class SherpaOnnxTranscriptionService(
         releaseStream()
         vadProvider.release()
         offlineRecognizerProvider.release()
+        recognizerProvider.release()
         accumulator.reset()
         liveDecoder.resetTiming()
     }
@@ -427,12 +432,15 @@ class SherpaOnnxTranscriptionService(
     }
 
     private fun releaseStream() {
-        try {
-            stream?.release()
-        } catch (e: Exception) {
-            Napier.e("Error releasing Sherpa-ONNX stream", e)
+        streamLock.withLock {
+            val active = stream
+            stream = null
+            try {
+                active?.release()
+            } catch (e: Exception) {
+                Napier.e("Error releasing Sherpa-ONNX stream", e)
+            }
         }
-        stream = null
     }
 
     companion object {

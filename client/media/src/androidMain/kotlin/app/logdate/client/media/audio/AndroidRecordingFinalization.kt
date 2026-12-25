@@ -180,7 +180,7 @@ internal suspend fun AndroidAudioRecordingManager.preserveCancelledRecording() {
     detachTranscriptionSession().cancelOwnership()
     try {
         if (transcriptionService?.supportsLiveTranscription == true) {
-            transcriptionService?.stopLiveTranscription()
+            transcriptionService?.cancelTranscription()
         }
     } catch (e: Exception) {
         Napier.e("Error releasing transcription after a cancelled stop", e)

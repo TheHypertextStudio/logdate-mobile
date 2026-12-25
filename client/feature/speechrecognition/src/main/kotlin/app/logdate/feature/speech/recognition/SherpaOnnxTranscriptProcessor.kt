@@ -119,13 +119,7 @@ internal class SherpaOnnxTranscriptProcessor(
                     return@withContext TranscriptionResult.Error(TranscriptionFailure.NoSpeechDetected)
                 }
 
-                val transcribe: suspend (FloatArray) -> String? =
-                    if (offlineRecognizerProvider.ensureInitialized()) {
-                        { offlineRecognizerProvider.transcribe(it)?.text?.trim() }
-                    } else {
-                        recognizerProvider.ensureInitialized()
-                        ::transcribeStreamingUtterance
-                    }
+                val transcribe = selectFileTranscriber()
                 val spoken =
                     utterances.mapNotNull { segment ->
                         currentCoroutineContext().ensureActive()
@@ -149,6 +143,24 @@ internal class SherpaOnnxTranscriptProcessor(
                 fileVad.release()
             }
         }
+
+    private suspend fun selectFileTranscriber(): suspend (FloatArray) -> String? {
+        val offlineReady =
+            try {
+                offlineRecognizerProvider.ensureInitialized()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Napier.w("Whisper failed to load for file transcription; falling back to streaming recognizer", e)
+                false
+            }
+        return if (offlineReady) {
+            { offlineRecognizerProvider.transcribe(it)?.text?.trim() }
+        } else {
+            recognizerProvider.ensureInitialized()
+            ::transcribeStreamingUtterance
+        }
+    }
 
     private suspend fun transcribeStreamingUtterance(samples: FloatArray): String? {
         if (samples.isEmpty()) return null

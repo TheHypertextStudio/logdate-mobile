@@ -49,4 +49,21 @@ class TimedTranscriptBuilderTest {
         assertEquals(listOf("hello", "world"), utterance.words.map { it.normalizedText })
         assertEquals("hello, world!", utterance.text)
     }
+
+    @Test
+    fun `build utterance clamps negative token timestamps to zero`() {
+        val utterance =
+            assertNotNull(
+                TimedTranscriptBuilder.buildUtterance(
+                    text = "hello",
+                    utteranceStartMs = 0,
+                    utteranceConsumedMs = 500,
+                    tokens = listOf("▁hello"),
+                    timestampsSeconds = listOf(-0.25f),
+                ),
+            )
+
+        assertEquals(0L, utterance.startMs)
+        assertEquals(0L, utterance.words.single().startMs)
+    }
 }

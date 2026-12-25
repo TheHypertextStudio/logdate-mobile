@@ -51,9 +51,13 @@ internal class TranscriptionWorkRunner(
                     if (final) finish(noteId, work, document, TranscriptionStatus.COMPLETED) else retry(noteId, work, document)
                 }
 
-                is TranscriptionResult.Error -> handleFailure(noteId, work, result.reason)
+                is TranscriptionResult.Error -> {
+                    handleFailure(noteId, work, result.reason)
+                }
 
-                is TranscriptionResult.InProgress, TranscriptionResult.Cancelled -> retry(noteId, work)
+                is TranscriptionResult.InProgress, TranscriptionResult.Cancelled -> {
+                    retry(noteId, work)
+                }
             }
         } catch (_: TimeoutCancellationException) {
             runCatching {
