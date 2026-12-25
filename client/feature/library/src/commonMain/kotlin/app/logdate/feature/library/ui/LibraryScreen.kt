@@ -69,6 +69,7 @@ import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.workspace.CoverWorkspaceNavigation
+import app.logdate.ui.workspace.LocalWorkspaceBottomInset
 import app.logdate.ui.workspace.LocalWorkspaceHosted
 import app.logdate.ui.workspace.LocalWorkspacePane
 import app.logdate.ui.workspace.LocalWorkspaceSearchAction
@@ -241,6 +242,7 @@ fun LibraryScreenContent(
     if (!LocalWorkspaceHosted.current) {
         WorkspaceSearchActionScope(stringResource(Res.string.search_library), openSearch)
     }
+    val bottomInset = LocalWorkspaceBottomInset.current
     val picked = remember(state, picks.selectedIds) { state.pickedItems(picks.selectedIds) }
     val canvases = remember(state) { state.canvasIds() }
     var pickBarHeight by remember { mutableIntStateOf(0) }
@@ -290,7 +292,7 @@ fun LibraryScreenContent(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     onAddPhotos = onAddPhotos,
                     picks = picks,
-                    bottomClearance = if (picked.isEmpty()) 0.dp else with(LocalDensity.current) { pickBarHeight.toDp() },
+                    bottomClearance = bottomInset + if (picked.isEmpty()) 0.dp else with(LocalDensity.current) { pickBarHeight.toDp() },
                     photoSize = photoSize,
                     shrinksWhenFast = shrinksWhenFast,
                     onPhotoSizeChange = onPhotoSizeChange,
@@ -300,7 +302,7 @@ fun LibraryScreenContent(
                     onMakeSticker = onMakeSticker,
                 )
             }
-            HingeAwareBottomBar {
+            HingeAwareBottomBar(Modifier.padding(bottom = bottomInset)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     SnackbarHost(messages)
                     Presence(visible = dropIsOver.value) { LibraryDropHint() }

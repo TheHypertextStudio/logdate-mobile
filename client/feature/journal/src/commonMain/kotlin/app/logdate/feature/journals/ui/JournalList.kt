@@ -18,6 +18,7 @@ import app.logdate.ui.common.ContextMenuItem
 import app.logdate.ui.common.LocalEditorWindows
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.theme.Spacing
+import app.logdate.ui.workspace.LocalWorkspaceBottomInset
 import logdate.client.feature.journal.generated.resources.Res
 import logdate.client.feature.journal.generated.resources.journal_menu_new_entry_window
 import logdate.client.feature.journal.generated.resources.journal_menu_open
@@ -45,7 +46,13 @@ fun JournalList(
             columns = GridCells.Adaptive(minSize = journalGridMinimumCoverWidth(maxWidth)),
             verticalArrangement = Arrangement.spacedBy(Spacing.lg),
             horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
-            contentPadding = PaddingValues(Spacing.lg),
+            contentPadding =
+                PaddingValues(
+                    start = Spacing.lg,
+                    top = Spacing.lg,
+                    end = Spacing.lg,
+                    bottom = Spacing.lg + LocalWorkspaceBottomInset.current,
+                ),
         ) {
             items(journals) { item ->
                 ContentSwap(targetState = item, contentKey = { it::class }) { shownItem ->

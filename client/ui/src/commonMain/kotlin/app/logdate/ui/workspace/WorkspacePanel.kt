@@ -2,6 +2,7 @@
 
 package app.logdate.ui.workspace
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,12 +13,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -28,6 +32,7 @@ import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
+import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.theme.WorkspaceSurface
 import app.logdate.ui.theme.workspaceContainer
@@ -41,6 +46,12 @@ val LocalWorkspaceHosted = staticCompositionLocalOf { false }
 
 /** Whether the workspace has its navigation in a bar below the panels, rather than in a rail beside them. */
 internal val LocalWorkspaceOverBar = staticCompositionLocalOf { false }
+
+/** Uncovered system bottom-bar clearance for scrollable lists and floating bottom overlays. */
+val LocalWorkspaceBottomInset = compositionLocalOf { 0.dp }
+
+/** Whether the phone workspace chrome (app bar and bottom navigation) is currently hidden. */
+internal val LocalWorkspaceChromeHidden = compositionLocalOf { false }
 
 /** This composition, run down to the navigation bar when there is one below the panels. */
 @Composable
@@ -58,11 +69,33 @@ fun Modifier.workspaceControlBackdrop(raised: Boolean): Modifier =
 fun panelShape(
     base: CornerBasedShape,
     placement: PanelPlacement,
+    flattenTop: Boolean = false,
 ): CornerBasedShape =
     when (placement) {
-        PanelPlacement.Floating -> base
-        PanelPlacement.EdgeAttached, PanelPlacement.Lower -> base.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp))
-        PanelPlacement.Upper -> base.copy(topStart = CornerSize(0.dp), topEnd = CornerSize(0.dp))
+        PanelPlacement.Floating -> {
+            base
+        }
+
+        PanelPlacement.EdgeAttached -> {
+            if (flattenTop) {
+                base.copy(
+                    topStart = CornerSize(0.dp),
+                    topEnd = CornerSize(0.dp),
+                    bottomStart = CornerSize(0.dp),
+                    bottomEnd = CornerSize(0.dp),
+                )
+            } else {
+                base.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp))
+            }
+        }
+
+        PanelPlacement.Lower -> {
+            base.copy(bottomStart = CornerSize(0.dp), bottomEnd = CornerSize(0.dp))
+        }
+
+        PanelPlacement.Upper -> {
+            base.copy(topStart = CornerSize(0.dp), topEnd = CornerSize(0.dp))
+        }
     }
 
 @Composable
@@ -88,9 +121,22 @@ fun WorkspacePanel(
         }
         return
     }
+    val chromeHidden = LocalWorkspaceChromeHidden.current
+    val reduceMotion = rememberSystemReduceMotion().value
+    val topCorner by animateDpAsState(
+        targetValue = if (chromeHidden && placement == PanelPlacement.EdgeAttached) 0.dp else 28.dp,
+        animationSpec = navigationMotion(reduceMotion),
+        label = "workspacePanelTopCorner",
+    )
+    val shape =
+        if (placement == PanelPlacement.EdgeAttached) {
+            RoundedCornerShape(topStart = topCorner, topEnd = topCorner, bottomStart = 0.dp, bottomEnd = 0.dp)
+        } else {
+            panelShape(MaterialTheme.shapes.extraLarge, placement)
+        }
     Surface(
         modifier = modifier,
-        shape = panelShape(MaterialTheme.shapes.extraLarge, placement),
+        shape = shape,
         color = MaterialTheme.colorScheme.workspaceContainer(WorkspaceSurface.Panel),
         contentColor = MaterialTheme.colorScheme.workspaceContent(WorkspaceSurface.Panel),
     ) {

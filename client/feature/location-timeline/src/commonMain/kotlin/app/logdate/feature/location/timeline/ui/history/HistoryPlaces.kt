@@ -46,6 +46,7 @@ import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
+import app.logdate.ui.workspace.LocalWorkspaceBottomInset
 import logdate.client.feature.location.timeline.generated.resources.Res
 import logdate.client.feature.location.timeline.generated.resources.history_empty_places
 import logdate.client.feature.location.timeline.generated.resources.history_empty_places_body
@@ -219,7 +220,13 @@ internal fun HistoryPlacesList(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         state = listState,
-        contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, top = Spacing.xs, bottom = Spacing.lg),
+        contentPadding =
+            PaddingValues(
+                start = Spacing.lg,
+                end = Spacing.lg,
+                top = Spacing.xs,
+                bottom = Spacing.lg + LocalWorkspaceBottomInset.current,
+            ),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         if (header != null) {

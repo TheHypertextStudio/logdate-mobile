@@ -15,8 +15,10 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -27,10 +29,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import app.logdate.client.text.toUiText
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.timeline.newstuff.EndOfTimelineUiState
 import app.logdate.ui.timeline.newstuff.TimelineList
+import app.logdate.ui.workspace.LocalWorkspaceBottomInset
+import app.logdate.ui.workspace.LocalWorkspaceChromeHidden
 import app.logdate.ui.workspace.WorkspacePanel
 import app.logdate.util.now
 import kotlinx.coroutines.launch
@@ -85,6 +90,9 @@ fun TimelinePane(
         }
     }
 
+    val bottomInset = LocalWorkspaceBottomInset.current
+    val chromeHidden = LocalWorkspaceChromeHidden.current
+
     WorkspacePanel(modifier) {
         Column {
             Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -115,8 +123,16 @@ fun TimelinePane(
                 )
                 ScrollToTopButton(
                     listState = listState,
-                    newestDayKey = uiState.items.firstOrNull()?.date?.toString(),
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.lg),
+                    newestDayKey =
+                        uiState.items
+                            .firstOrNull()
+                            ?.date
+                            ?.toString(),
+                    chromeHidden = chromeHidden,
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = Spacing.lg, bottom = Spacing.lg + bottomInset),
                 )
             }
         }
@@ -127,16 +143,19 @@ fun TimelinePane(
 internal fun ScrollToTopButton(
     listState: LazyListState,
     newestDayKey: Any?,
+    chromeHidden: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val panelCoroutineScope = rememberCoroutineScope()
     val currentNewestDayKey by rememberUpdatedState(newestDayKey)
+    val currentChromeHidden by rememberUpdatedState(chromeHidden)
     val showScrollToTop by remember {
         derivedStateOf {
             isNewestDayScrolledAway(
                 firstVisibleItemIndex = listState.firstVisibleItemIndex,
                 visibleItemKeys = listState.layoutInfo.visibleItemsInfo.map { it.key },
                 newestDayKey = currentNewestDayKey,
+                chromeHidden = currentChromeHidden,
             )
         }
     }
@@ -155,10 +174,16 @@ internal fun ScrollToTopButton(
     ) {
         ElevatedButton(
             onClick = ::scrollToTop,
+            colors =
+                ButtonDefaults.elevatedButtonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ),
+            elevation = ButtonDefaults.elevatedButtonElevation(defaultElevation = 4.dp),
         ) {
             Icon(
                 imageVector = Icons.Filled.KeyboardArrowUp,
-                contentDescription = stringResource(Res.string.scroll_to_top),
+                contentDescription = null,
                 modifier = Modifier.padding(end = Spacing.sm),
             )
             Text(stringResource(Res.string.back_to_today))
@@ -167,15 +192,16 @@ internal fun ScrollToTopButton(
 }
 
 /**
- * Whether "Back to today" should show: the list has moved and the newest day's content is no
- * longer on screen. Its sticky header stays pinned while the day scrolls, so only the content
- * item tells whether the newest day can still be seen.
+ * Whether "Back to today" should show: phone chrome is visible, the list has moved, and the
+ * newest day's content is no longer on screen. Its sticky header stays pinned while the day
+ * scrolls, so only the content item tells whether the newest day can still be seen.
  */
 internal fun isNewestDayScrolledAway(
     firstVisibleItemIndex: Int,
     visibleItemKeys: List<Any>,
     newestDayKey: Any?,
-): Boolean = firstVisibleItemIndex > 0 && (newestDayKey == null || newestDayKey !in visibleItemKeys)
+    chromeHidden: Boolean = false,
+): Boolean = !chromeHidden && firstVisibleItemIndex > 0 && (newestDayKey == null || newestDayKey !in visibleItemKeys)
 
 @Preview
 @Composable

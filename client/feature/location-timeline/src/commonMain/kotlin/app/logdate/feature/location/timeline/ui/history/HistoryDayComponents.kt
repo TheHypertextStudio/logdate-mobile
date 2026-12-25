@@ -44,6 +44,7 @@ import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.workspace.LocalWorkspaceBottomInset
 import logdate.client.feature.location.timeline.generated.resources.Res
 import logdate.client.feature.location.timeline.generated.resources.history_add_visit
 import logdate.client.feature.location.timeline.generated.resources.history_details
@@ -150,7 +151,11 @@ internal fun HistoryDayList(
     listState: LazyListState = rememberLazyListState(),
     header: @Composable () -> Unit = {},
 ) {
-    LazyColumn(modifier, state = listState, contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(
+        modifier,
+        state = listState,
+        contentPadding = PaddingValues(bottom = 24.dp + LocalWorkspaceBottomInset.current),
+    ) {
         item { header() }
         if (state.items.isEmpty()) {
             item(key = HISTORY_EMPTY_DAY_KEY) {
