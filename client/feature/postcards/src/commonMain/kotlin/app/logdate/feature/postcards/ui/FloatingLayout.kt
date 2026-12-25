@@ -1,14 +1,15 @@
 package app.logdate.feature.postcards.ui
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureScope
@@ -29,7 +30,8 @@ import kotlin.math.roundToInt
  * @param top a bar across the whole width
  * @param start controls at the side reading starts from, as tall as what is below the bar
  * @param end controls at the other side, just as tall
- * @param strip the small pictures of the slides, under the canvas
+ * @param strip the small pictures of the slides, under the canvas and as wide as the window. It scrolls clear of the
+ * controls at the sides with [LocalCoveredSides].
  * @param bottom controls at the bottom edge
  */
 internal class FloatingControls(
@@ -44,8 +46,8 @@ internal class FloatingControls(
  * A canvas that fills the window, with its [controls] floating over it.
  *
  * The controls take the room they need and [onPadding] says how much of the canvas they cover, so the slide in
- * view fits between them while the ones beside it run on to the window's edges. As a control comes or goes,
- * the slides make way smoothly.
+ * view fits between them while the ones beside it run on to the window's edges, under any toolbar or panel.
+ * As a control comes or goes, the slides make way smoothly.
  *
  * The strip grows into height the slides can't use, up to [SlideStripHeights]. Anything beyond that is shared
  * out evenly above and below the slide and under the strip, so no single gap stands out.
@@ -63,12 +65,15 @@ internal fun FloatingLayout(
     modifier: Modifier = Modifier,
     insets: WindowInsets = WindowInsets(0),
 ) {
-    val endGround = remember { mutableFloatStateOf(0f) }
-    val slots =
-        listOf(canvas, controls.top, controls.start, controls.end, controls.strip, controls.bottom, { EndGround { endGround.floatValue } })
+    val besideStrip = remember { CoveredSides() }
+    val strip: @Composable () -> Unit = {
+        CompositionLocalProvider(LocalCoveredSides provides besideStrip) { controls.strip() }
+    }
+    // Later ones lie over earlier ones, so the strip runs on under the controls at the sides.
+    val slots = listOf(canvas, strip, controls.start, controls.end, controls.top, controls.bottom)
     Layout(contents = slots, modifier = modifier) { measurables, constraints ->
-        val (canvasSlot, topSlot, startSlot, endSlot, stripSlot) = measurables
-        val (bottomSlot, groundSlot) = measurables.drop(5)
+        val (canvasSlot, stripSlot, startSlot, endSlot, topSlot) = measurables
+        val bottomSlot = measurables.last()
         val width = constraints.maxWidth
         val height = constraints.maxHeight
         val isLtr = layoutDirection == LayoutDirection.Ltr
@@ -98,7 +103,9 @@ internal fun FloatingLayout(
             (room - wanted - gap)
                 .coerceIn(SlideStripHeights.start.roundToPx(), SlideStripHeights.endInclusive.roundToPx())
                 .coerceAtMost(room)
-        val strip = stripSlot.fit(free, stripRoom)
+        besideStrip.start = startSide.covered.toDp()
+        besideStrip.end = endSide.covered.toDp()
+        val strip = stripSlot.fit(width, stripRoom)
         // The gap comes and goes with the strip, so nothing jumps when the strip is hidden.
         val visible = if (stripRoom == 0) 0f else strip.height.toFloat() / stripRoom
         val spare = (room - wanted - gap - strip.height).coerceAtLeast(0)
@@ -113,17 +120,12 @@ internal fun FloatingLayout(
                 bottom = (height - top - canvasRoom).toFloat(),
             ),
         )
-        // A panel is too wide for slides to show on both sides of it, so they end where it starts.
-        endGround.floatValue = ((end.width - ToolbarWidth.toPx()) / PanelGrowth.toPx()).coerceIn(0f, 1f)
-        val groundWidth = if (end.width == 0) 0 else endSide.covered + GroundFade.roundToPx()
-        val ground = groundSlot.map { it.measure(Constraints.fixed(groundWidth, height)) }
         val canvasShown = canvasSlot.map { it.measure(Constraints.fixed(width, height)) }
 
         layout(width, height) {
             canvasShown.forEach { it.place(0, 0) }
-            ground.forEach { it.placeRelative(width - groundWidth, 0) }
             val stripTop = top + if (canvasHeight == null) (room - strip.height) / 2 else canvasRoom
-            strip.placeables.forEach { it.placeRelative(startSide.covered + (free - it.width) / 2, stripTop) }
+            strip.placeables.forEach { it.place(0, stripTop) }
             bottom.placeables.forEach {
                 it.placeRelative(startSide.covered + (free - it.width) / 2, height - bottomEdge - it.height)
             }
@@ -134,26 +136,22 @@ internal fun FloatingLayout(
     }
 }
 
-/** The ground beside the canvas, which slides fade into under a panel at the end. */
-@Composable
-private fun EndGround(opacity: () -> Float) {
-    val ground = MaterialTheme.colorScheme.surfaceContainer
-    Box(
-        Modifier.drawBehind {
-            if (size.isEmpty()) return@drawBehind
-            val fade = GroundFade.toPx() / size.width
-            val stops = arrayOf(0f to ground.copy(alpha = 0f), fade to ground, 1f to ground)
-            val isLtr = layoutDirection == LayoutDirection.Ltr
-            val brush =
-                Brush.horizontalGradient(
-                    *stops,
-                    startX = if (isLtr) 0f else size.width,
-                    endX = if (isLtr) size.width else 0f,
-                )
-            drawRect(brush, alpha = opacity())
-        },
-    )
+/** How much of the strip the controls at each side cover. Changes only lay the strip out again. */
+private class CoveredSides : PaddingValues {
+    var start by mutableStateOf(0.dp)
+    var end by mutableStateOf(0.dp)
+
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = if (layoutDirection == LayoutDirection.Ltr) start else end
+
+    override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = if (layoutDirection == LayoutDirection.Ltr) end else start
+
+    override fun calculateTopPadding(): Dp = 0.dp
+
+    override fun calculateBottomPadding(): Dp = 0.dp
 }
+
+/** What to keep clear at both ends of a strip that runs across the window under a [FloatingLayout]'s controls. */
+internal val LocalCoveredSides = staticCompositionLocalOf<PaddingValues> { PaddingValues() }
 
 /** Lays this out between the controls around the canvas instead of across all of it. */
 internal fun Modifier.betweenControls(viewport: CanvasViewportState): Modifier =
@@ -200,11 +198,6 @@ private fun MeasureScope.side(
 /** Material's margins for floating toolbars: 24dp beside a vertical one, 16dp under a horizontal one. */
 private val SideMargin = 24.dp
 private val BottomMargin = 16.dp
-
-/** How wide controls at the end have to be before slides stop running on under them, and how gradually that sets in. */
-private val ToolbarWidth = 80.dp
-private val PanelGrowth = 96.dp
-private val GroundFade = 24.dp
 
 /** The most of the height that controls at the bottom take from the canvas. */
 private const val BOTTOM_SHARE = 0.6f

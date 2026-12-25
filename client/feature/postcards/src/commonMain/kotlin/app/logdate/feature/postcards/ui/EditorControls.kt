@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -254,7 +255,7 @@ internal fun SlideStrip(
         state = listState,
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
-        contentPadding = PaddingValues(horizontal = Spacing.lg),
+        contentPadding = LocalCoveredSides.current + PaddingValues(horizontal = Spacing.lg),
     ) {
         items(areas.size) { index ->
             val isCurrent = index == slide
