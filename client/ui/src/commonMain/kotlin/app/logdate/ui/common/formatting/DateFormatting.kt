@@ -85,6 +85,10 @@ fun LocalDate.asRelativeDate(today: LocalDate): String {
     }
 }
 
+/** [asRelativeDate] standing on its own, such as a day's heading, so it starts with a capital: "Last Tuesday". */
+@Composable
+fun LocalDate.relativeDateHeading(today: LocalDate): String = asRelativeDate(today).replaceFirstChar { it.uppercase() }
+
 /**
  * This date in full for a screen reader, such as "Friday, February 27" or "Today, Friday, February 27".
  *

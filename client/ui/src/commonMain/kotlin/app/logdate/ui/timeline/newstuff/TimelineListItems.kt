@@ -45,8 +45,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.formatting.LocalToday
-import app.logdate.ui.common.formatting.asRelativeDate
 import app.logdate.ui.common.formatting.dateAndClockTime
+import app.logdate.ui.common.formatting.relativeDateHeading
 import app.logdate.ui.common.headingText
 import app.logdate.ui.common.transitions.TransitionKeys
 import app.logdate.ui.common.transitions.openedPageBounds
@@ -114,7 +114,7 @@ internal fun EndOfTimelineItem(
             is EndOfTimelineUiState.BirthdayCelebration -> {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
                     Text(
-                        text = shown.birthDate.asRelativeDate(LocalToday.current),
+                        text = shown.birthDate.relativeDateHeading(LocalToday.current),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -258,7 +258,7 @@ internal fun TimelineDayHeaderBar(
     ) {
         Column(Modifier.fillMaxWidth()) {
             Text(
-                text = item.date.asRelativeDate(LocalToday.current),
+                text = item.date.relativeDateHeading(LocalToday.current),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = item.layout.style().accentColor,
