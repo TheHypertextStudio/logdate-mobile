@@ -70,6 +70,9 @@ internal fun rewindDateLabel(rewind: RewindPreviewUiState): String {
     return if (start == end) start else "$start – $end"
 }
 
+/** Keeps each date on one line, so a narrow cover breaks between the dates. */
+internal fun String.keepDatesWhole(): String = split(" – ").joinToString(" – ") { it.replace(' ', '\u00A0') }
+
 /**
  * A week drawn as one small upright cover: its first photo or words, then [title] and [label].
  * [rewind] is null for a week with no saved story, which shows [emptyText] instead.
