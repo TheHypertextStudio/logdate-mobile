@@ -1,38 +1,38 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="RewindCurrentWeekInteractionTest[desktop]" tests="32" skipped="0" failures="0" errors="0" timestamp="2026-12-25T23:31:19.389Z" hostname="runnervmee2he" time="174.679">
+<testsuite name="RewindCurrentWeekInteractionTest[desktop]" tests="32" skipped="0" failures="0" errors="0" timestamp="2026-12-25T23:42:19.773Z" hostname="runnervmee2he" time="173.476">
   <properties/>
-  <testcase name="gridLargeText[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="5.811"/>
-  <testcase name="currentWeekCanBeSelectedUpdatedAndOpenedWithoutLosingTheSavedStory[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="7.074"/>
-  <testcase name="aCoverGrowsIntoItsStoryAndShrinksBack[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="11.234"/>
-  <testcase name="darkPhone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="4.239"/>
-  <testcase name="aPulledCoverLeavesFromWhereItWasPulledTo[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="5.989"/>
-  <testcase name="gridLandscape[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="1.524"/>
-  <testcase name="historyTablet[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="11.33"/>
-  <testcase name="tablet[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="5.992"/>
-  <testcase name="textOnlyLargeText[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="1.582"/>
-  <testcase name="aWeekMovesBetweenItsCoverAndTheGrid[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="7.947"/>
-  <testcase name="gridRightToLeft[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="3.277"/>
-  <testcase name="historyLandscapeLargeText[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="0.908"/>
-  <testcase name="rightToLeft[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="4.227"/>
-  <testcase name="gridDarkPhone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="3.216"/>
-  <testcase name="historyLandscape[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="0.865"/>
-  <testcase name="coversKeepTheirProportionsInEveryWindow[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="30.472"/>
-  <testcase name="emptyPreviousWeekLeadsToCurrentWeekAndThenMemoryCreation[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="0.508"/>
-  <testcase name="historySmallWindow[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="3.75"/>
-  <testcase name="textOnlyTablet[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="2.209"/>
-  <testcase name="compactPhone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="2.529"/>
-  <testcase name="phone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="4.201"/>
-  <testcase name="pullingDownOpensTheGridAndAWeekInItReturnsToThatWeek[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="6.106"/>
-  <testcase name="textOnlyPhone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="1.499"/>
-  <testcase name="gridTablet[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="6.015"/>
-  <testcase name="largeText[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="4.269"/>
-  <testcase name="tabletPortrait[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="7.065"/>
-  <testcase name="historyFoldable[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="7.471"/>
-  <testcase name="desktopLargeText[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="7.422"/>
-  <testcase name="gridPhone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="3.229"/>
-  <testcase name="landscape[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="0.401"/>
-  <testcase name="weeksRemainScrollableAndOpenTheWeekUnderTheMemory[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="4.616"/>
-  <testcase name="desktop[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="7.695"/>
+  <testcase name="gridLargeText[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="5.924"/>
+  <testcase name="currentWeekCanBeSelectedUpdatedAndOpenedWithoutLosingTheSavedStory[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="7.078"/>
+  <testcase name="aCoverGrowsIntoItsStoryAndShrinksBack[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="10.985"/>
+  <testcase name="darkPhone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="4.217"/>
+  <testcase name="aPulledCoverLeavesFromWhereItWasPulledTo[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="5.998"/>
+  <testcase name="gridLandscape[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="1.518"/>
+  <testcase name="historyTablet[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="11.284"/>
+  <testcase name="tablet[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="6.002"/>
+  <testcase name="textOnlyLargeText[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="1.579"/>
+  <testcase name="aWeekMovesBetweenItsCoverAndTheGrid[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="8.085"/>
+  <testcase name="gridRightToLeft[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="3.193"/>
+  <testcase name="historyLandscapeLargeText[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="0.902"/>
+  <testcase name="rightToLeft[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="4.21"/>
+  <testcase name="gridDarkPhone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="3.209"/>
+  <testcase name="historyLandscape[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="0.846"/>
+  <testcase name="coversKeepTheirProportionsInEveryWindow[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="30.072"/>
+  <testcase name="emptyPreviousWeekLeadsToCurrentWeekAndThenMemoryCreation[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="0.487"/>
+  <testcase name="historySmallWindow[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="3.635"/>
+  <testcase name="textOnlyTablet[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="2.164"/>
+  <testcase name="compactPhone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="2.488"/>
+  <testcase name="phone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="4.173"/>
+  <testcase name="pullingDownOpensTheGridAndAWeekInItReturnsToThatWeek[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="6.105"/>
+  <testcase name="textOnlyPhone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="1.5"/>
+  <testcase name="gridTablet[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="5.963"/>
+  <testcase name="largeText[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="4.25"/>
+  <testcase name="tabletPortrait[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="7.04"/>
+  <testcase name="historyFoldable[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="7.445"/>
+  <testcase name="desktopLargeText[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="7.324"/>
+  <testcase name="gridPhone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="3.166"/>
+  <testcase name="landscape[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="0.394"/>
+  <testcase name="weeksRemainScrollableAndOpenTheWeekUnderTheMemory[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="4.553"/>
+  <testcase name="desktop[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="7.68"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>
