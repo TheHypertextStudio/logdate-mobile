@@ -39,7 +39,6 @@ class CanvasSurfaceFramesTest {
                         painter = rememberCanvasPainter(),
                         images = rememberCanvasImages(postcard, emptyMap()),
                         viewport = viewport,
-                        slidesInView = 1,
                         onSlideChange = {},
                         modifier =
                             Modifier.drawWithContent {

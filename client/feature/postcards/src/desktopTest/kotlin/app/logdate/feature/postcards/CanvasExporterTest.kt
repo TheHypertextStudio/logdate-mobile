@@ -126,7 +126,6 @@ class CanvasExporterTest {
                         painter,
                         rememberCanvasImages(document, emptyMap()),
                         viewport,
-                        slidesInView = 1,
                         onSlideChange = {},
                     )
                 }

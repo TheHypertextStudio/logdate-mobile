@@ -492,7 +492,11 @@ private fun EditorWorkspace(
             }.focusRequester(root)
             .focusable()
 
-    EditorLayout(EditorParts(topBar, canvas, strip, material, tools), isMaterialOpen = panel == EditorPanel.MATERIAL, modifier = keys)
+    EditorLayout(
+        EditorParts(topBar, canvas, canvasHeight = { state.document.heightAcross(it, content) }, strip, material, tools),
+        isMaterialOpen = panel == EditorPanel.MATERIAL,
+        modifier = keys,
+    )
 }
 
 private fun CanvasEditorState.controls(panel: EditorPanel?): EditorControls =

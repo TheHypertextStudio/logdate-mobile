@@ -6,6 +6,7 @@ import app.logdate.feature.postcards.model.CanvasArea
 import app.logdate.feature.postcards.ui.CanvasViewportState
 import app.logdate.feature.postcards.ui.ViewportSubject
 import app.logdate.feature.postcards.ui.fitPosition
+import app.logdate.feature.postcards.ui.heightAcross
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -17,7 +18,7 @@ class CanvasViewportTest {
 
     @Test
     fun `the first slide sits at the margin and the next one shows`() {
-        val fit = fitPosition(carousel(slide = 0), phone, slidesInView = 1, margin = 16f)
+        val fit = fitPosition(carousel(slide = 0), phone, margin = 16f)
 
         val right = fit.offset.x + 360f * fit.scale
         assertEquals(16f, fit.offset.x, 0.01f)
@@ -26,22 +27,38 @@ class CanvasViewportTest {
 
     @Test
     fun `a slide in the middle is centered`() {
-        val fit = fitPosition(carousel(slide = 2), phone, slidesInView = 1, margin = 16f)
+        val fit = fitPosition(carousel(slide = 2), phone, margin = 16f)
 
         assertEquals(phone.width / 2, fit.offset.x + 360f * 2.5f * fit.scale, 0.01f)
     }
 
     @Test
     fun `the last slide ends at the margin`() {
-        val fit = fitPosition(carousel(slide = 4), phone, slidesInView = 1, margin = 16f)
+        val fit = fitPosition(carousel(slide = 4), phone, margin = 16f)
 
         assertEquals(phone.width - 16f, fit.offset.x + 360f * 5 * fit.scale, 0.01f)
     }
 
     @Test
+    fun `a wide window shows more slides at full height instead of smaller ones`() {
+        val fit = fitPosition(carousel(slide = 0), Size(1200f, 600f), margin = 16f)
+
+        assertEquals((600f - 32f) / 450f, fit.scale, 0.001f)
+        assertEquals(16f, fit.offset.x, 0.01f)
+    }
+
+    @Test
+    fun `a canvas as tall as a slide needs has no empty space above it`() {
+        val subject = carousel(slide = 0)
+        val fit = fitPosition(subject, Size(phone.width, subject.heightAcross(phone.width, margin = 16f)), margin = 16f)
+
+        assertEquals(16f, fit.offset.y, 0.01f)
+    }
+
+    @Test
     fun `a single image is centered and fits both ways`() {
         val subject = ViewportSubject(CanvasArea(-100f, -50f, 100f, 550f), slideWidth = 200f, slide = 0)
-        val fit = fitPosition(subject, phone, slidesInView = 1, margin = 16f)
+        val fit = fitPosition(subject, phone, margin = 16f)
 
         assertEquals(phone.width / 2, fit.offset.x, 0.01f)
         assertEquals((600f - 32f) / 600f, fit.scale, 0.001f)

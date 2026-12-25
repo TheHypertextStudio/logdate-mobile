@@ -93,6 +93,42 @@ class AutomaticLayoutTest {
     }
 
     @Test
+    fun `wide photos share a slide before one gets a slide to itself`() {
+        val arrangement = arrangeCarousel(photos(1.33f, 1.5f, 1.33f, 1.5f, 1.33f, 1.5f))
+
+        val perSlide =
+            arrangement.elements
+                .groupBy { arrangement.frame.slideAt(it.transform.x) }
+                .values
+                .map { it.size }
+        assertEquals(listOf(2, 1, 2, 1), perSlide)
+    }
+
+    @Test
+    fun `two wide photos alone still make two slides`() {
+        val arrangement = arrangeCarousel(photos(1.5f, 1.5f))
+
+        assertEquals(listOf(0, 1), arrangement.elements.map { arrangement.frame.slideAt(it.transform.x) })
+    }
+
+    @Test
+    fun `framed photos reach across most of their slide`() {
+        listOf(photos(1.5f, 1.5f, 1.5f), photos(1.33f, 1.33f), photos(0.75f, 0.75f, 0.75f, 0.75f)).forEach { photos ->
+            val arrangement = arrangeCarousel(photos)
+
+            arrangement.elements
+                .filter { it.presentation == PhotoPresentation.Framed }
+                .groupBy { arrangement.frame.slideAt(it.transform.x) }
+                .values
+                .forEach { onSlide ->
+                    val left = onSlide.minOf { it.transform.x }
+                    val right = onSlide.maxOf { it.transform.x + it.width }
+                    assertTrue(right - left >= arrangement.frame.width * 0.75f, "only ${right - left} of ${arrangement.frame.width}")
+                }
+        }
+    }
+
+    @Test
     fun `one per slide fills each slide and carries captions`() {
         val arrangement = arrangeOnePerSlide(listOf(photo(0, 1.5f).copy(caption = "January"), photo(1, 0.75f)))
 
@@ -106,6 +142,19 @@ class AutomaticLayoutTest {
         val photo = arrangePostcard(listOf(photo(0, Float.NaN))).elements.single()
 
         assertEquals(photo.width, photo.height)
+    }
+
+    @Test
+    fun `a postcard is taller than wide and reads down in photo order`() {
+        for (count in 2..9) {
+            val placed = arrangePostcard(List(count) { photo(it, 1.33f) }).elements
+            val width = placed.maxOf { it.transform.x + it.width } - placed.minOf { it.transform.x }
+            val height = placed.maxOf { it.transform.y + it.height } - placed.minOf { it.transform.y }
+
+            assertEquals(count, placed.size)
+            assertTrue(height > width, "$count photos made $width by $height")
+            assertEquals(placed, placed.sortedBy { it.transform.y }, "with $count photos")
+        }
     }
 
     @Test

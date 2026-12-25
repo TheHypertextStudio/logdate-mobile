@@ -2,12 +2,9 @@
 
 package app.logdate.feature.postcards.ui
 
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
@@ -37,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.CanvasFormat
 import app.logdate.feature.postcards.model.PostcardDocument
@@ -48,7 +44,6 @@ import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
-import app.logdate.ui.theme.Spacing
 import kotlinx.datetime.LocalDate
 import logdate.client.feature.postcards.generated.resources.Res
 import logdate.client.feature.postcards.generated.resources.postcards_delete_detail
@@ -225,21 +220,22 @@ fun PostcardViewerContent(
     val painter = rememberCanvasPainter()
     val images = rememberCanvasImages(document, stickerUriMap)
     val viewport = rememberCanvasViewportState()
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val isWide = maxWidth >= 600.dp
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    val content = painter.contentArea(document)
+    CanvasColumn(
+        canvasHeight = { document.heightAcross(it, content) },
+        canvas = {
             CanvasSurface(
                 document = document,
                 slide = slide,
                 painter = painter,
                 images = images,
                 viewport = viewport,
-                slidesInView = if (isWide) 2 else 1,
                 onSlideChange = onSlide,
-                modifier = Modifier.weight(1f),
                 onElementTap = onPhotoTap?.let { open -> { element -> if (element is CanvasElement.Photo) open(element) } },
             )
-            Presence(visible = document.frame.format == CanvasFormat.CAROUSEL, modifier = Modifier.fillMaxWidth()) {
+        },
+        strip = {
+            Presence(visible = document.frame.format == CanvasFormat.CAROUSEL) {
                 SlideStrip(
                     document = document,
                     slide = slide,
@@ -250,9 +246,10 @@ fun PostcardViewerContent(
                         onSlide(it)
                     },
                     onAddSlide = null,
-                    modifier = Modifier.padding(bottom = Spacing.lg),
                 )
             }
-        }
-    }
+        },
+        tools = {},
+        modifier = Modifier.fillMaxSize(),
+    )
 }
