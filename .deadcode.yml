@@ -115,6 +115,9 @@ entry_points:
   - 'app.logdate.feature.core.settings.ui.settingsCategoryTitle'
   - 'app.logdate.feature.editor.navigation.newEntryRequest'
   - 'app.logdate.client.repository.user.RemoteUserAccountRepository'
+  # Staged sticker prompt-anything variants exercised by tests ahead of wiring the UI picker.
+  - 'app.logdate.feature.stickers.segmentation.SegmentationPrompt.Point'
+  - 'app.logdate.feature.stickers.segmentation.SegmentationPrompt.Scribble'
 retain_patterns:
   # SearchDeadCode 0.21.0 reports a parameter with "debug" in its name as debug-only code, even when
   # the function reads it; selectOnboardingTestFixture in app/compose-main reads this one.
