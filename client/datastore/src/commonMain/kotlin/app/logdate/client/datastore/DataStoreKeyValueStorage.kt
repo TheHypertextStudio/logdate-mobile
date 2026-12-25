@@ -14,6 +14,7 @@ import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
@@ -254,7 +255,7 @@ class DataStoreKeyValueStorage(
                 emit(emptyPreferences())
             }.map { preferences ->
                 preferences[prefKey]
-            }
+            }.distinctUntilChanged()
     }
 
     override fun observeBoolean(
@@ -269,7 +270,7 @@ class DataStoreKeyValueStorage(
                 emit(emptyPreferences())
             }.map { preferences ->
                 preferences[prefKey] ?: defaultValue
-            }
+            }.distinctUntilChanged()
     }
 
     override fun observeInt(
@@ -284,7 +285,7 @@ class DataStoreKeyValueStorage(
                 emit(emptyPreferences())
             }.map { preferences ->
                 preferences[prefKey] ?: defaultValue
-            }
+            }.distinctUntilChanged()
     }
 
     override fun observeLong(
@@ -299,7 +300,7 @@ class DataStoreKeyValueStorage(
                 emit(emptyPreferences())
             }.map { preferences ->
                 preferences[prefKey] ?: defaultValue
-            }
+            }.distinctUntilChanged()
     }
 
     override fun observeFloat(
@@ -314,6 +315,6 @@ class DataStoreKeyValueStorage(
                 emit(emptyPreferences())
             }.map { preferences ->
                 preferences[prefKey] ?: defaultValue
-            }
+            }.distinctUntilChanged()
     }
 }

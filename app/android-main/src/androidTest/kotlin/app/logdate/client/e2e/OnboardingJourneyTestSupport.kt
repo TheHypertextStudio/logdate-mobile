@@ -174,10 +174,18 @@ internal fun <A : ComponentActivity> SemanticsNodeInteraction.captureStepScreens
     while (image == null) {
         try {
             image = captureToImage()
-        } catch (failure: RuntimeException) {
-            // Compose's PixelCopyException is internal, so it is recognized by name.
-            if (failure::class.simpleName != "PixelCopyException" || attempt++ >= SCREENSHOT_ATTEMPTS) throw failure
-            composeRule.waitForIdle()
+        } catch (failure: Throwable) {
+            // Compose throws internal PixelCopyException or AssertionError("Failed waiting for PixelCopy!").
+            val isPixelCopyFailure =
+                (failure is RuntimeException && failure::class.simpleName == "PixelCopyException") ||
+                    (failure is AssertionError && failure.message?.contains("PixelCopy") == true)
+            if (!isPixelCopyFailure || attempt++ >= SCREENSHOT_ATTEMPTS) throw failure
+            if (composeRule.mainClock.autoAdvance) {
+                composeRule.waitForIdle()
+            } else {
+                composeRule.mainClock.advanceTimeByFrame()
+                Thread.sleep(SCREENSHOT_RETRY_DELAY_MILLIS)
+            }
         }
     }
     outputFile.outputStream().use { stream ->
@@ -186,6 +194,7 @@ internal fun <A : ComponentActivity> SemanticsNodeInteraction.captureStepScreens
 }
 
 private const val SCREENSHOT_ATTEMPTS = 3
+private const val SCREENSHOT_RETRY_DELAY_MILLIS = 250L
 
 internal class OnboardingFakeUserStateRepository : UserStateRepository {
     private val _userData = MutableStateFlow(UserData())

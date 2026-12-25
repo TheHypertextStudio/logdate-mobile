@@ -12,6 +12,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 class AmbientPromptSchedulingObserver(
@@ -32,10 +33,13 @@ class AmbientPromptSchedulingObserver(
                     memoriesSettingsRepository.observeSettings(),
                     flags.observe(FeatureFlag.WATCH_EXPERIENCE_V2),
                     shared.observe(SharedPreferenceKey.RemindersEnabled),
-                ) { settings, _, _ -> settings }.collectLatest {
-                    Napier.d("Refreshing ambient prompt schedules after settings change")
-                    refreshWithRetry()
-                }
+                ) { settings, watchV2, remindersEnabled ->
+                    Triple(settings, watchV2, remindersEnabled)
+                }.distinctUntilChanged()
+                    .collectLatest {
+                        Napier.d("Refreshing ambient prompt schedules after settings change")
+                        refreshWithRetry()
+                    }
             }
     }
 

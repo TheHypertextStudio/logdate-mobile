@@ -13,6 +13,7 @@ import app.logdate.client.domain.watch.WatchPreferencesRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceTimeBy
@@ -99,6 +100,39 @@ class AmbientPromptSchedulingRetryTest {
             values.value = MemoriesSettings(contextualRecommendationsEnabled = false, ambientPromptsEnabled = false)
             runCurrent()
             assertEquals(3, attempts)
+        }
+
+    @Test fun duplicateIdenticalSettingsEmissionsDoNotRefreshAgain() =
+        runTest {
+            val stream = MutableSharedFlow<MemoriesSettings>(replay = 1)
+            stream.tryEmit(values.value)
+            val sharedRepository =
+                object : MemoriesSettingsRepository {
+                    override suspend fun getSettings() = readSettings()
+
+                    override fun observeSettings() = stream
+
+                    override suspend fun updateSettings(settings: MemoriesSettings) {
+                        values.value = settings
+                        stream.emit(settings)
+                    }
+                }
+            var attempts = 0
+            readSettings = {
+                attempts++
+                values.value
+            }
+            AmbientPromptSchedulingObserver(sharedRepository, scheduler, backgroundScope, flags, shared).start()
+            runCurrent()
+            assertEquals(1, attempts)
+            // MutableSharedFlow re-emits equal values, mirroring un-deduplicated upstream flows.
+            stream.emit(values.value.copy())
+            runCurrent()
+            assertEquals(1, attempts)
+            values.value = values.value.copy(contextualRecommendationsEnabled = false)
+            stream.emit(values.value)
+            runCurrent()
+            assertEquals(2, attempts)
         }
 
     @Test fun cancellationDoesNotRetryTheSchedulingOperation() =
