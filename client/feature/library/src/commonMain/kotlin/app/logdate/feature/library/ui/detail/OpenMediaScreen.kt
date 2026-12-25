@@ -60,6 +60,7 @@ import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
+import app.logdate.ui.platform.ImmersiveSystemBarEffect
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.theme.mediaScrim
@@ -228,7 +229,12 @@ internal fun PanelWhen(
     content: @Composable () -> Unit,
 ) {
     @StaticBranch(StaticBranchReason.LayoutStructure)
-    if (contained) WorkspacePanel(Modifier.fillMaxSize()) { content() } else content()
+    if (contained) {
+        WorkspacePanel(Modifier.fillMaxSize()) { content() }
+    } else {
+        ImmersiveSystemBarEffect()
+        content()
+    }
 }
 
 /** Back on one side, and what can be done with the open item on the other. */
