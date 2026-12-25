@@ -1,38 +1,204 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="RewindCurrentWeekInteractionTest[desktop]" tests="32" skipped="0" failures="0" errors="0" timestamp="2026-12-25T22:45:33.532Z" hostname="runnervmee2he" time="160.766">
+<testsuite name="RewindCurrentWeekInteractionTest[desktop]" tests="32" skipped="0" failures="1" errors="0" timestamp="2026-12-25T23:13:45.077Z" hostname="ip-10-0-130-231" time="129.709">
   <properties/>
-  <testcase name="gridLargeText[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="4.62"/>
-  <testcase name="currentWeekCanBeSelectedUpdatedAndOpenedWithoutLosingTheSavedStory[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="6.562"/>
-  <testcase name="aCoverGrowsIntoItsStoryAndShrinksBack[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="10.473"/>
-  <testcase name="darkPhone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="3.974"/>
-  <testcase name="aPulledCoverLeavesFromWhereItWasPulledTo[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="5.366"/>
-  <testcase name="gridLandscape[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="1.09"/>
-  <testcase name="historyTablet[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="10.776"/>
-  <testcase name="tablet[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="5.694"/>
-  <testcase name="textOnlyLargeText[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="1.45"/>
-  <testcase name="aWeekMovesBetweenItsCoverAndTheGrid[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="7.109"/>
-  <testcase name="gridRightToLeft[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="2.83"/>
-  <testcase name="historyLandscapeLargeText[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="0.833"/>
-  <testcase name="rightToLeft[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="3.96"/>
-  <testcase name="gridDarkPhone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="2.806"/>
-  <testcase name="historyLandscape[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="0.801"/>
-  <testcase name="coversKeepTheirProportionsInEveryWindow[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="28.188"/>
-  <testcase name="emptyPreviousWeekLeadsToCurrentWeekAndThenMemoryCreation[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="0.44"/>
-  <testcase name="historySmallWindow[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="3.428"/>
-  <testcase name="textOnlyTablet[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="1.975"/>
-  <testcase name="compactPhone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="2.356"/>
-  <testcase name="phone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="3.981"/>
-  <testcase name="pullingDownOpensTheGridAndAWeekInItReturnsToThatWeek[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="5.665"/>
-  <testcase name="textOnlyPhone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="1.344"/>
-  <testcase name="gridTablet[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="5.641"/>
-  <testcase name="largeText[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="3.989"/>
-  <testcase name="tabletPortrait[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="6.685"/>
-  <testcase name="historyFoldable[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="7.057"/>
-  <testcase name="desktopLargeText[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="6.967"/>
-  <testcase name="gridPhone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="2.8"/>
-  <testcase name="landscape[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="0.376"/>
-  <testcase name="weeksRemainScrollableAndOpenTheWeekUnderTheMemory[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="4.246"/>
-  <testcase name="desktop[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="7.276"/>
+  <testcase name="gridLargeText[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="4.716"/>
+  <testcase name="currentWeekCanBeSelectedUpdatedAndOpenedWithoutLosingTheSavedStory[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="5.539"/>
+  <testcase name="aCoverGrowsIntoItsStoryAndShrinksBack[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="4.151">
+    <failure message="java.lang.AssertionError: The cover never grew past 321.0: [321.0, 296.0073, 320.84436, 286.618, 320.51715, 278.8321, 320.23218, 278.26276, 318.68073, 281.34305, 318.20578, 284.62775, 317.08707, 287.45987, 316.49603, 288.87592, 315.11346, 289.58395, 315.88388, 290.292, 315.56992, 291.0]" type="java.lang.AssertionError">java.lang.AssertionError: The cover never grew past 321.0: [321.0, 296.0073, 320.84436, 286.618, 320.51715, 278.8321, 320.23218, 278.26276, 318.68073, 281.34305, 318.20578, 284.62775, 317.08707, 287.45987, 316.49603, 288.87592, 315.11346, 289.58395, 315.88388, 290.292, 315.56992, 291.0]
+	at org.junit.Assert.fail(Assert.java:89)
+	at kotlin.test.junit.JUnitAsserter.fail(JUnitSupport.kt:56)
+	at kotlin.test.Asserter.assertTrue(Assertions.kt:1545)
+	at kotlin.test.junit.JUnitAsserter.assertTrue(JUnitSupport.kt:30)
+	at kotlin.test.Asserter.assertTrue(Assertions.kt:1555)
+	at kotlin.test.junit.JUnitAsserter.assertTrue(JUnitSupport.kt:30)
+	at kotlin.test.AssertionsKt__AssertionsKt.assertTrue(Assertions.kt:44)
+	at kotlin.test.AssertionsKt.assertTrue(Unknown Source)
+	at app.logdate.navigation.RewindCurrentWeekInteractionTest.aCoverGrowsIntoItsStoryAndShrinksBack$lambda$2$0(RewindCurrentWeekInteractionTest.kt:271)
+	at app.logdate.navigation.RewindCurrentWeekInteractionTest.assertTitleTravels(RewindCurrentWeekInteractionTest.kt:347)
+	at app.logdate.navigation.RewindCurrentWeekInteractionTest.aCoverGrowsIntoItsStoryAndShrinksBack$lambda$2(RewindCurrentWeekInteractionTest.kt:268)
+	at app.logdate.navigation.RewindCurrentWeekInteractionTest$browsingMotion$2.invokeSuspend(RewindCurrentWeekInteractionTest.kt:327)
+	at app.logdate.navigation.RewindCurrentWeekInteractionTest$browsingMotion$2.invoke(RewindCurrentWeekInteractionTest.kt)
+	at app.logdate.navigation.RewindCurrentWeekInteractionTest$browsingMotion$2.invoke(RewindCurrentWeekInteractionTest.kt)
+	at androidx.compose.ui.test.v2.ComposeUiTest_desktopKt$runDesktopComposeUiTest$1$1$1.invokeSuspend(ComposeUiTest.desktop.kt:66)
+	at androidx.compose.ui.test.v2.ComposeUiTest_desktopKt$runDesktopComposeUiTest$1$1$1.invoke(ComposeUiTest.desktop.kt)
+	at androidx.compose.ui.test.v2.ComposeUiTest_desktopKt$runDesktopComposeUiTest$1$1$1.invoke(ComposeUiTest.desktop.kt)
+	at androidx.compose.ui.test.SkikoComposeUiTest$runTest$1$1$1$1$1$1.invokeSuspend(ComposeUiTest.skiko.kt:281)
+	at androidx.compose.ui.test.SkikoComposeUiTest$runTest$1$1$1$1$1$1.invoke(ComposeUiTest.skiko.kt)
+	at androidx.compose.ui.test.SkikoComposeUiTest$runTest$1$1$1$1$1$1.invoke(ComposeUiTest.skiko.kt)
+	at androidx.compose.ui.platform.FrameRecomposer$withMonotonicFrameClock$2.invokeSuspend(FrameRecomposer.skiko.kt:181)
+	at androidx.compose.ui.platform.FrameRecomposer$withMonotonicFrameClock$2.invoke(FrameRecomposer.skiko.kt)
+	at androidx.compose.ui.platform.FrameRecomposer$withMonotonicFrameClock$2.invoke(FrameRecomposer.skiko.kt)
+	at kotlinx.coroutines.intrinsics.UndispatchedKt.startUndispatched(Undispatched.kt:66)
+	at kotlinx.coroutines.intrinsics.UndispatchedKt.startUndispatchedOrReturn(Undispatched.kt:43)
+	at kotlinx.coroutines.BuildersKt__Builders_commonKt.withContext(Builders.common.kt:497)
+	at kotlinx.coroutines.BuildersKt.withContext(Unknown Source)
+	at androidx.compose.ui.platform.FrameRecomposer.withMonotonicFrameClock(FrameRecomposer.skiko.kt:180)
+	at androidx.compose.ui.test.SkikoComposeUiTest$runTest$1$1.invokeSuspend(ComposeUiTest.skiko.kt:280)
+	at androidx.compose.ui.test.SkikoComposeUiTest$runTest$1$1.invoke(ComposeUiTest.skiko.kt)
+	at androidx.compose.ui.test.SkikoComposeUiTest$runTest$1$1.invoke(ComposeUiTest.skiko.kt)
+	at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt$runTest$2$1$1.invokeSuspend(TestBuilders.kt:317)
+	at _COROUTINE._BOUNDARY._(CoroutineDebugging.kt:42)
+	at androidx.compose.ui.test.SkikoComposeUiTest$runTest$1$1.invokeSuspend(ComposeUiTest.skiko.kt:280)
+	at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt$runTest$2$1$1.invokeSuspend(TestBuilders.kt:317)
+Caused by: java.lang.AssertionError: The cover never grew past 321.0: [321.0, 296.0073, 320.84436, 286.618, 320.51715, 278.8321, 320.23218, 278.26276, 318.68073, 281.34305, 318.20578, 284.62775, 317.08707, 287.45987, 316.49603, 288.87592, 315.11346, 289.58395, 315.88388, 290.292, 315.56992, 291.0]
+	at org.junit.Assert.fail(Assert.java:89)
+	at kotlin.test.junit.JUnitAsserter.fail(JUnitSupport.kt:56)
+	at kotlin.test.Asserter.assertTrue(Assertions.kt:1545)
+	at kotlin.test.junit.JUnitAsserter.assertTrue(JUnitSupport.kt:30)
+	at kotlin.test.Asserter.assertTrue(Assertions.kt:1555)
+	at kotlin.test.junit.JUnitAsserter.assertTrue(JUnitSupport.kt:30)
+	at kotlin.test.AssertionsKt__AssertionsKt.assertTrue(Assertions.kt:44)
+	at kotlin.test.AssertionsKt.assertTrue(Unknown Source)
+	at app.logdate.navigation.RewindCurrentWeekInteractionTest.aCoverGrowsIntoItsStoryAndShrinksBack$lambda$2$0(RewindCurrentWeekInteractionTest.kt:271)
+	at app.logdate.navigation.RewindCurrentWeekInteractionTest.assertTitleTravels(RewindCurrentWeekInteractionTest.kt:347)
+	at app.logdate.navigation.RewindCurrentWeekInteractionTest.aCoverGrowsIntoItsStoryAndShrinksBack$lambda$2(RewindCurrentWeekInteractionTest.kt:268)
+	at app.logdate.navigation.RewindCurrentWeekInteractionTest$browsingMotion$2.invokeSuspend(RewindCurrentWeekInteractionTest.kt:327)
+	at app.logdate.navigation.RewindCurrentWeekInteractionTest$browsingMotion$2.invoke(RewindCurrentWeekInteractionTest.kt)
+	at app.logdate.navigation.RewindCurrentWeekInteractionTest$browsingMotion$2.invoke(RewindCurrentWeekInteractionTest.kt)
+	at androidx.compose.ui.test.v2.ComposeUiTest_desktopKt$runDesktopComposeUiTest$1$1$1.invokeSuspend(ComposeUiTest.desktop.kt:66)
+	at androidx.compose.ui.test.v2.ComposeUiTest_desktopKt$runDesktopComposeUiTest$1$1$1.invoke(ComposeUiTest.desktop.kt)
+	at androidx.compose.ui.test.v2.ComposeUiTest_desktopKt$runDesktopComposeUiTest$1$1$1.invoke(ComposeUiTest.desktop.kt)
+	at androidx.compose.ui.test.SkikoComposeUiTest$runTest$1$1$1$1$1$1.invokeSuspend(ComposeUiTest.skiko.kt:281)
+	at androidx.compose.ui.test.SkikoComposeUiTest$runTest$1$1$1$1$1$1.invoke(ComposeUiTest.skiko.kt)
+	at androidx.compose.ui.test.SkikoComposeUiTest$runTest$1$1$1$1$1$1.invoke(ComposeUiTest.skiko.kt)
+	at androidx.compose.ui.platform.FrameRecomposer$withMonotonicFrameClock$2.invokeSuspend(FrameRecomposer.skiko.kt:181)
+	at androidx.compose.ui.platform.FrameRecomposer$withMonotonicFrameClock$2.invoke(FrameRecomposer.skiko.kt)
+	at androidx.compose.ui.platform.FrameRecomposer$withMonotonicFrameClock$2.invoke(FrameRecomposer.skiko.kt)
+	at kotlinx.coroutines.intrinsics.UndispatchedKt.startUndispatched(Undispatched.kt:66)
+	at kotlinx.coroutines.intrinsics.UndispatchedKt.startUndispatchedOrReturn(Undispatched.kt:43)
+	at kotlinx.coroutines.BuildersKt__Builders_commonKt.withContext(Builders.common.kt:497)
+	at kotlinx.coroutines.BuildersKt.withContext(Unknown Source)
+	at androidx.compose.ui.platform.FrameRecomposer.withMonotonicFrameClock(FrameRecomposer.skiko.kt:180)
+	at androidx.compose.ui.test.SkikoComposeUiTest$runTest$1$1.invokeSuspend(ComposeUiTest.skiko.kt:280)
+	at androidx.compose.ui.test.SkikoComposeUiTest$runTest$1$1.invoke(ComposeUiTest.skiko.kt)
+	at androidx.compose.ui.test.SkikoComposeUiTest$runTest$1$1.invoke(ComposeUiTest.skiko.kt)
+	at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt$runTest$2$1$1.invokeSuspend(TestBuilders.kt:317)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.test.TestDispatcher.processEvent$kotlinx_coroutines_test(TestDispatcher.kt:24)
+	at kotlinx.coroutines.test.TestCoroutineScheduler.tryRunNextTaskUnless$kotlinx_coroutines_test(TestCoroutineScheduler.kt:98)
+	at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt$runTest$2$1$workRunner$1.invokeSuspend(TestBuilders.kt:326)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:256)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:54)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlockingImpl(Builders.kt:30)
+	at kotlinx.coroutines.BuildersKt.runBlockingImpl(Unknown Source)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK(Builders.concurrent.kt:172)
+	at kotlinx.coroutines.BuildersKt.runBlockingK(Unknown Source)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK$default(Builders.concurrent.kt:157)
+	at kotlinx.coroutines.BuildersKt.runBlockingK$default(Unknown Source)
+	at kotlinx.coroutines.test.TestBuildersJvmKt.createTestResult(TestBuildersJvm.kt:10)
+	at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt.runTest-8Mi8wO0(TestBuilders.kt:309)
+	at kotlinx.coroutines.test.TestBuildersKt.runTest-8Mi8wO0(TestBuilders.kt:1)
+	at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt.runTest-8Mi8wO0(TestBuilders.kt:167)
+	at kotlinx.coroutines.test.TestBuildersKt.runTest-8Mi8wO0(TestBuilders.kt:1)
+	at androidx.compose.ui.test.SkikoComposeUiTest.runTest$lambda$0(ComposeUiTest.skiko.kt:268)
+	at androidx.compose.ui.test.SkikoRuntime_desktopKt.onSkikoReady(SkikoRuntime.desktop.kt:22)
+	at androidx.compose.ui.test.SkikoComposeUiTest.runTest(ComposeUiTest.skiko.kt:266)
+	at androidx.compose.ui.test.v2.ComposeUiTest_desktopKt$runDesktopComposeUiTest$1.invokeSuspend(ComposeUiTest.desktop.kt:66)
+	at androidx.compose.ui.test.v2.ComposeUiTest_desktopKt$runDesktopComposeUiTest$1.invoke(ComposeUiTest.desktop.kt)
+	at androidx.compose.ui.test.v2.ComposeUiTest_desktopKt$runDesktopComposeUiTest$1.invoke(ComposeUiTest.desktop.kt)
+	at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt$runTest$2$1$1.invokeSuspend(TestBuilders.kt:317)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.test.TestDispatcher.processEvent$kotlinx_coroutines_test(TestDispatcher.kt:24)
+	at kotlinx.coroutines.test.TestCoroutineScheduler.tryRunNextTaskUnless$kotlinx_coroutines_test(TestCoroutineScheduler.kt:98)
+	at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt$runTest$2$1$workRunner$1.invokeSuspend(TestBuilders.kt:326)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:256)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:54)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlockingImpl(Builders.kt:30)
+	at kotlinx.coroutines.BuildersKt.runBlockingImpl(Unknown Source)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK(Builders.concurrent.kt:172)
+	at kotlinx.coroutines.BuildersKt.runBlockingK(Unknown Source)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK$default(Builders.concurrent.kt:157)
+	at kotlinx.coroutines.BuildersKt.runBlockingK$default(Unknown Source)
+	at kotlinx.coroutines.test.TestBuildersJvmKt.createTestResult(TestBuildersJvm.kt:10)
+	at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt.runTest-8Mi8wO0(TestBuilders.kt:309)
+	at kotlinx.coroutines.test.TestBuildersKt.runTest-8Mi8wO0(TestBuilders.kt:1)
+	at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt.runTest-8Mi8wO0(TestBuilders.kt:167)
+	at kotlinx.coroutines.test.TestBuildersKt.runTest-8Mi8wO0(TestBuilders.kt:1)
+	at kotlinx.coroutines.test.TestBuildersKt__TestBuildersKt.runTest-8Mi8wO0$default(TestBuilders.kt:159)
+	at kotlinx.coroutines.test.TestBuildersKt.runTest-8Mi8wO0$default(TestBuilders.kt:1)
+	at androidx.compose.ui.test.v2.ComposeUiTest_desktopKt.runDesktopComposeUiTest-myKFqkg(ComposeUiTest.desktop.kt:55)
+	at androidx.compose.ui.test.v2.ComposeUiTest_desktopKt.runDesktopComposeUiTest-myKFqkg$default(ComposeUiTest.desktop.kt:47)
+	at app.logdate.navigation.RewindCurrentWeekInteractionTest.browsingMotion(RewindCurrentWeekInteractionTest.kt:308)
+	at app.logdate.navigation.RewindCurrentWeekInteractionTest.aCoverGrowsIntoItsStoryAndShrinksBack(RewindCurrentWeekInteractionTest.kt:253)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestExecutor.runRequest(JUnitTestExecutor.java:174)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestExecutor.accept(JUnitTestExecutor.java:84)
+	at org.gradle.api.internal.tasks.testing.junit.JUnitTestExecutor.accept(JUnitTestExecutor.java:47)
+	at org.gradle.api.internal.tasks.testing.junit.AbstractJUnitTestDefinitionProcessor.processTestDefinition(AbstractJUnitTestDefinitionProcessor.java:65)
+	at org.gradle.api.internal.tasks.testing.SuiteTestDefinitionProcessor.processTestDefinition(SuiteTestDefinitionProcessor.java:53)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.gradle.internal.dispatch.MethodInvocation.invokeOn(MethodInvocation.java:77)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:28)
+	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:19)
+	at org.gradle.internal.dispatch.ContextClassLoaderDispatch.dispatch(ContextClassLoaderDispatch.java:33)
+	at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:88)
+	at jdk.proxy1/jdk.proxy1.$Proxy4.processTestDefinition(Unknown Source)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker$2.run(TestWorker.java:178)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.executeAndMaintainThreadName(TestWorker.java:126)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:103)
+	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:63)
+	at org.gradle.process.internal.worker.child.ActionExecutionWorker.execute(ActionExecutionWorker.java:56)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:122)
+	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:72)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
+	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
+</failure>
+  </testcase>
+  <testcase name="darkPhone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="3.262"/>
+  <testcase name="aPulledCoverLeavesFromWhereItWasPulledTo[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="4.587"/>
+  <testcase name="gridLandscape[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="1.152"/>
+  <testcase name="historyTablet[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="8.863"/>
+  <testcase name="tablet[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="4.774"/>
+  <testcase name="textOnlyLargeText[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="1.134"/>
+  <testcase name="aWeekMovesBetweenItsCoverAndTheGrid[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="6.196"/>
+  <testcase name="gridRightToLeft[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="2.487"/>
+  <testcase name="historyLandscapeLargeText[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="0.678"/>
+  <testcase name="rightToLeft[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="3.2"/>
+  <testcase name="gridDarkPhone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="2.44"/>
+  <testcase name="historyLandscape[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="0.645"/>
+  <testcase name="coversKeepTheirProportionsInEveryWindow[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="23.531"/>
+  <testcase name="emptyPreviousWeekLeadsToCurrentWeekAndThenMemoryCreation[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="0.359"/>
+  <testcase name="historySmallWindow[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="2.788"/>
+  <testcase name="textOnlyTablet[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="1.621"/>
+  <testcase name="compactPhone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="1.904"/>
+  <testcase name="phone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="3.183"/>
+  <testcase name="pullingDownOpensTheGridAndAWeekInItReturnsToThatWeek[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="4.689"/>
+  <testcase name="textOnlyPhone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="1.073"/>
+  <testcase name="gridTablet[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="4.616"/>
+  <testcase name="largeText[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="3.202"/>
+  <testcase name="tabletPortrait[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="5.415"/>
+  <testcase name="historyFoldable[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="5.715"/>
+  <testcase name="desktopLargeText[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="5.667"/>
+  <testcase name="gridPhone[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="2.434"/>
+  <testcase name="landscape[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="0.302"/>
+  <testcase name="weeksRemainScrollableAndOpenTheWeekUnderTheMemory[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="3.523"/>
+  <testcase name="desktop[desktop]" classname="app.logdate.navigation.RewindCurrentWeekInteractionTest" time="5.857"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>
