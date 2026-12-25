@@ -21,6 +21,4 @@ internal class BinaryGrid(
     }
 
     fun isEmpty(): Boolean = cells.none { it }
-
-    fun filledCount(): Int = cells.count { it }
 }
