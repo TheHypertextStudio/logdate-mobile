@@ -97,7 +97,8 @@ class ReleasedUpgradeAcceptanceTest(unittest.TestCase):
                     events.append((serial, "launch"))
                 return b""
 
-            def backup(serial, output, verify_after_backup):
+            def backup(serial, output, verify_after_backup, matches_drafts):
+                self.assertFalse(matches_drafts, "The released app never records a draft match")
                 events.append((serial, "backup55"))
                 verify_after_backup()
                 return {}, snapshot
