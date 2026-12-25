@@ -1,3 +1,5 @@
+@file:Suppress("ktlint:standard:function-naming")
+
 package app.logdate.navigation
 
 import androidx.compose.animation.AnimatedContent
