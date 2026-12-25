@@ -20,7 +20,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import app.logdate.feature.rewind.ui.overview.RewindOverviewPeriod
@@ -108,14 +107,15 @@ internal fun Modifier.rewindBrowsePart(
     val reduceMotion by rememberSystemReduceMotion()
     if (rewind?.rewindAvailable != true || reduceMotion) return this
     val isPhoto = part == RewindCoverPart.Photo
-    val shape = if (isPhoto) MaterialTheme.shapes.large else RectangleShape
+    val clip = if (isPhoto) OverlayClip(MaterialTheme.shapes.large) else UnclippedText
+    val layer = if (isPhoto) REWIND_PHOTO_LAYER else REWIND_TEXT_LAYER
     return with(motion.sharedTransition) {
         this@rewindBrowsePart.sharedBounds(
             rememberSharedContentState("rewind-browse-${rewind.rewindId}-${part.name}"),
             motion.visibility,
             enter = if (isPhoto) arrivingRewindEnter else arrivingRewindTextEnter,
             exit = if (isPhoto) leavingRewindExit else leavingRewindTextExit,
-            zIndexInOverlay = rewind.overlayLayer() + REWIND_PART_LAYER + motion.visibility.rewindOverlayOrder(),
+            zIndexInOverlay = rewind.overlayLayer() + layer + motion.visibility.rewindOverlayOrder(),
             boundsTransform = BoundsTransform { _, _ -> tween(REWIND_BOUNDS_MILLIS, easing = FastOutSlowInEasing) },
             resizeMode =
                 if (isPhoto) {
@@ -123,7 +123,7 @@ internal fun Modifier.rewindBrowsePart(
                 } else {
                     SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopStart)
                 },
-            clipInOverlayDuringTransition = OverlayClip(shape),
+            clipInOverlayDuringTransition = clip,
         )
     }
 }
@@ -131,8 +131,8 @@ internal fun Modifier.rewindBrowsePart(
 /** Keeps a week's words and photo above its own card but below the card of a newer week it passes. */
 private fun RewindPreviewUiState?.overlayLayer(): Float = if (this?.rewindAvailable == true) start.toEpochDays() * LAYERS_PER_WEEK else 0f
 
-/** A card and its parts, each once for the leaving side and once for the arriving side. */
-private const val LAYERS_PER_WEEK = 4f
+/** A card, its photo and its words, each once for the leaving side and once for the arriving side. */
+private const val LAYERS_PER_WEEK = 6f
 
 /**
  * Names a week the same way in the covers and the grid. A recent week without a saved story has no lasting id, so it
