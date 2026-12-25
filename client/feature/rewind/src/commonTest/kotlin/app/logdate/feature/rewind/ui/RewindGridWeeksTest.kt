@@ -5,7 +5,6 @@ import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.uuid.Uuid
 
 class RewindGridWeeksTest {
@@ -14,39 +13,46 @@ class RewindGridWeeksTest {
     private val october = week(LocalDate(2026, 10, 12))
     private val september = week(LocalDate(2026, 9, 28))
 
-    @Test fun recentWeeksComeFirstAndTheRestFollowInOrder() {
-        val weeks = arrange(listOf(thisWeek, lastWeek, october, september), thisWeek, RewindOverviewPeriod.ThisWeek)
-        assertEquals(thisWeek, weeks.thisWeek)
-        assertEquals(lastWeek, weeks.lastWeek)
-        assertEquals(listOf(october, september), weeks.older)
+    @Test fun weeksRunFromNewestToOldest() {
+        val weeks = arrange(listOf(october, thisWeek, september, lastWeek), thisWeek, RewindOverviewPeriod.ThisWeek)
+        assertEquals(listOf(thisWeek, lastWeek, october, september), weeks.map { it.rewind })
+        assertEquals(listOf(RewindOverviewPeriod.ThisWeek, RewindOverviewPeriod.PreviousWeek, null, null), weeks.map { it.period })
     }
 
-    @Test fun aRecentWeekWithoutASavedStoryIsStillOffered() {
-        val weeks = arrange(listOf(lastWeek, october), lastWeek, RewindOverviewPeriod.PreviousWeek)
-        assertNull(weeks.thisWeek)
-        assertEquals(lastWeek, weeks.lastWeek)
-        assertEquals(listOf(october), weeks.older)
+    @Test fun aRecentWeekWithoutASavedStoryStandsWhereItsDatesPutIt() {
+        val weeks = arrange(listOf(thisWeek, october), thisWeek, RewindOverviewPeriod.ThisWeek)
+        assertEquals(listOf(thisWeek, null, october), weeks.map { it.rewind })
+        assertEquals(LocalDate(2026, 10, 19), weeks[1].start)
+    }
+
+    @Test fun anOlderOpenWeekNeverStandsAheadOfANewerOne() {
+        val weeks = arrange(listOf(october), october, RewindOverviewPeriod.ThisWeek)
+        assertEquals(listOf(null, october), weeks.map { it.rewind })
+    }
+
+    @Test fun aRecentWeekIsLeftOutWhenItCannotBeChosen() {
+        val weeks = arrange(listOf(thisWeek, october), thisWeek, RewindOverviewPeriod.ThisWeek, canChoosePeriod = false)
+        assertEquals(listOf(thisWeek, october), weeks.map { it.rewind })
+    }
+
+    @Test fun aWeekSavedWithAnotherFirstDayIsNotOfferedAgain() {
+        val sunday = week(LocalDate(2026, 10, 18))
+        val weeks = arrange(listOf(thisWeek, sunday), thisWeek, RewindOverviewPeriod.ThisWeek)
+        assertEquals(listOf(thisWeek, sunday), weeks.map { it.rewind })
     }
 
     @Test fun aYearStartingWithARecentWeekIsNotMistakenForThatWeek() {
         val year = lastWeek.copy(end = LocalDate(2027, 10, 18))
         val weeks = arrange(listOf(thisWeek, year), thisWeek, RewindOverviewPeriod.ThisWeek)
-        assertNull(weeks.lastWeek)
-        assertEquals(listOf(year), weeks.older)
-    }
-
-    @Test fun aWeekIsFoundWhereTheGridShowsIt() {
-        val weeks = arrange(listOf(lastWeek, october), lastWeek, RewindOverviewPeriod.PreviousWeek)
-        assertEquals(2, weeks.indexOf(october.rewindId, canChoosePeriod = true))
-        assertEquals(1, weeks.indexOf(october.rewindId, canChoosePeriod = false))
-        assertNull(weeks.indexOf(september.rewindId, canChoosePeriod = true))
+        assertEquals(listOf(thisWeek, null, year), weeks.map { it.rewind })
     }
 
     private fun arrange(
         covers: List<RewindPreviewUiState>,
         selected: RewindPreviewUiState,
         period: RewindOverviewPeriod,
-    ) = rewindGridWeeks(covers, selected, period, startOfThisWeek = LocalDate(2026, 10, 26))
+        canChoosePeriod: Boolean = true,
+    ) = rewindGridWeeks(covers, selected, period, startOfThisWeek = LocalDate(2026, 10, 26), canChoosePeriod = canChoosePeriod)
 
     private fun week(start: LocalDate) =
         RewindPreviewUiState(

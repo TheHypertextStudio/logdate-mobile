@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.rewind.ui.MilestoneBorderColors
 import app.logdate.feature.rewind.ui.REWIND_COVER_CORNER
+import app.logdate.feature.rewind.ui.RewindCoverPart
 import app.logdate.feature.rewind.ui.RewindOpenCallback
 import app.logdate.feature.rewind.ui.RewindOpenRequest
 import app.logdate.feature.rewind.ui.RewindSceneEnd
@@ -61,8 +62,10 @@ import app.logdate.feature.rewind.ui.detail.panelAccentBackground
 import app.logdate.feature.rewind.ui.detail.rewindAccentColor
 import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
 import app.logdate.feature.rewind.ui.overview.RewindSceneMemory
+import app.logdate.feature.rewind.ui.rewindBrowsePart
 import app.logdate.feature.rewind.ui.rewindCoverProportions
 import app.logdate.feature.rewind.ui.rewindSceneBounds
+import app.logdate.feature.rewind.ui.rewindSceneTitle
 import app.logdate.shared.model.WeatherCategory
 import app.logdate.shared.model.WeatherContext
 import app.logdate.ui.common.clickableButton
@@ -205,8 +208,8 @@ internal fun RewindWeekScene(
                         .padding(start = inset, end = inset, top = Spacing.lg, bottom = inset),
                 ) {
                     EditorialAnchorCopy(
+                        rewind = rewind,
                         dateLabel = dateLabel,
-                        title = rewind.title,
                         subtitle = rewind.milestone?.summary,
                         playLabel = playLabel,
                         large = large,
@@ -313,8 +316,8 @@ private fun QuietContextPill(
 
 @Composable
 private fun EditorialAnchorCopy(
+    rewind: RewindPreviewUiState,
     dateLabel: String,
-    title: String,
     subtitle: String?,
     playLabel: String,
     large: Boolean,
@@ -327,16 +330,21 @@ private fun EditorialAnchorCopy(
             color = Color.White.copy(alpha = 0.80f),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.rewindBrowsePart(rewind, RewindCoverPart.Dates),
         )
         Text(
-            title,
+            rewind.title,
             style =
                 (if (large) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall)
                     .copy(textDirection = TextDirection.Content),
             color = Color.White,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.headingText(),
+            modifier =
+                Modifier
+                    .rewindBrowsePart(rewind, RewindCoverPart.Title)
+                    .rewindSceneTitle(rewind.rewindId)
+                    .headingText(),
         )
         Presence(value = subtitle?.takeIf { it.isNotBlank() }) { text ->
             Text(
@@ -520,12 +528,16 @@ private fun PortalArtifactTabletop(
             RewindPortalArtifactView(
                 artifact = artifact,
                 foreground = front,
+                wordsModifier =
+                    if (front && slot.rotation == 0f) Modifier.rewindBrowsePart(rewind, RewindCoverPart.Words) else Modifier,
                 dateLabel = dateLabel,
                 onImageAspect = { if (front && it.isFinite() && it > 0f) imageAspect = it },
                 modifier =
                     Modifier
                         .align(Alignment.Center)
                         .size(renderedW, renderedH)
+                        // Outside the tilt, so the print keeps it while it travels.
+                        .then(if (front && firstPhoto != null) Modifier.rewindBrowsePart(rewind, RewindCoverPart.Photo) else Modifier)
                         .graphicsLayer {
                             val offset = parallax.at(slot.depth)
                             val shift = if (front) 8.dp else 4.dp

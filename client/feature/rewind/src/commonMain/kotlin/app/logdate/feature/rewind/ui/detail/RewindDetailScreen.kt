@@ -40,6 +40,7 @@ import app.logdate.client.domain.rewind.RewindParams
 import app.logdate.client.domain.rewind.rewindPeriodLastInstant
 import app.logdate.feature.rewind.ui.AudioPanelPlaybackUiState
 import app.logdate.feature.rewind.ui.InspectableRewindPanel
+import app.logdate.feature.rewind.ui.LocalRewindSceneTitle
 import app.logdate.feature.rewind.ui.RewindDetailUiState
 import app.logdate.feature.rewind.ui.RewindDetailViewModel
 import app.logdate.feature.rewind.ui.RewindPanelUiState
@@ -377,11 +378,16 @@ fun RewindDetailScreenContent(
                                                 }
                                             },
                                             content = { panel ->
-                                                RewindStoryContent(
-                                                    panel = panel,
-                                                    audioPlaybackState = audioPlaybackState,
-                                                    onToggleAudioPlayback = onToggleAudioPlayback,
-                                                )
+                                                val opensStory = panel == currentState.panels.firstOrNull()
+                                                CompositionLocalProvider(
+                                                    LocalRewindSceneTitle provides rewindId.takeIf { opensStory },
+                                                ) {
+                                                    RewindStoryContent(
+                                                        panel = panel,
+                                                        audioPlaybackState = audioPlaybackState,
+                                                        onToggleAudioPlayback = onToggleAudioPlayback,
+                                                    )
+                                                }
                                             },
                                         )
                                     }

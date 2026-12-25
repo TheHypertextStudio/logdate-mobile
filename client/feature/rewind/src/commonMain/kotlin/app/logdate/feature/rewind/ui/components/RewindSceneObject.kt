@@ -93,12 +93,13 @@ internal fun RewindPortalArtifactView(
     dateLabel: String,
     onImageAspect: (Float) -> Unit,
     modifier: Modifier = Modifier,
+    wordsModifier: Modifier = Modifier,
 ) {
     ContentSwap(targetState = artifact, modifier = modifier, contentKey = { it::class }) { shown ->
         val fill = Modifier.fillMaxSize()
         when (shown) {
             is PortalArtifact.PhotoPrint -> PhotoPrintArtifact(shown, dateLabel, onImageAspect, fill)
-            is PortalArtifact.NoteCard -> NoteCardArtifact(shown, foreground, fill)
+            is PortalArtifact.NoteCard -> NoteCardArtifact(shown, foreground, wordsModifier, fill)
             is PortalArtifact.VoiceCard -> VoiceCardArtifact(shown, fill)
             is PortalArtifact.RouteCard -> RouteCardArtifact(shown, fill)
         }
@@ -176,6 +177,7 @@ private fun PhotoPrintArtifact(
 private fun NoteCardArtifact(
     artifact: PortalArtifact.NoteCard,
     foreground: Boolean,
+    wordsModifier: Modifier,
     modifier: Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -205,6 +207,7 @@ private fun NoteCardArtifact(
             color = content,
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
+            modifier = wordsModifier,
         )
     }
 }
