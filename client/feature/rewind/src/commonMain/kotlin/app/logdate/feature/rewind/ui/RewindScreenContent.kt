@@ -469,7 +469,8 @@ private fun RewindCovers(
                 state = listState,
                 flingBehavior = rememberSnapFlingBehavior(listState, SnapPosition.Start),
                 contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, bottom = bottomInset),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
+                // A few weeks sit in the middle; more than fit start at the leading edge.
+                horizontalArrangement = Arrangement.spacedBy(Spacing.lg, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxSize(),
                 content = covers,
