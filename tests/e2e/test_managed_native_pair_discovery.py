@@ -494,6 +494,29 @@ class HarnessFailureReasonTest(unittest.TestCase):
             printed.getvalue(),
         )
 
+    def test_failed_probe_is_named_with_its_assertion_and_first_logdate_frame(self):
+        with tempfile.TemporaryDirectory() as directory:
+            probe = Path(directory) / "source-recording-policy.log"
+            probe.write_text(
+                "INSTRUMENTATION_STATUS: numtests=1\n"
+                "INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: Recording service did not start\n"
+                "\tat org.junit.Assert.fail(Assert.java:89)\n"
+                "\tat app.logdate.client.e2e.Checks.verify(Checks.kt:80)\n"
+                "\n"
+                "INSTRUMENTATION_STATUS_CODE: -2\n"
+            )
+            self.assertEqual(
+                "java.lang.AssertionError: Recording service did not start "
+                "at app.logdate.client.e2e.Checks.verify(Checks.kt:80)",
+                PAIR["probe_failure"](f"RuntimeError: probe failed; inspect {probe}"),
+            )
+            probe.write_text("INSTRUMENTATION_RESULT: shortMsg=Process crashed.\n")
+            self.assertEqual(
+                "Process crashed.",
+                PAIR["probe_failure"](f"RuntimeError: probe failed; inspect {probe}"),
+            )
+        self.assertIsNone(PAIR["probe_failure"]("RuntimeError: snapshot changed durable data: files/a"))
+
 
 if __name__ == "__main__":
     unittest.main()
