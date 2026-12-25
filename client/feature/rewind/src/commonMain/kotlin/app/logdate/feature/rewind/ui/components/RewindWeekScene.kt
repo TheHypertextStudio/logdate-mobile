@@ -157,7 +157,11 @@ internal fun RewindWeekScene(
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
                     .background(
-                        Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .62f))),
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            0.22f to Color.Black.copy(alpha = .60f),
+                            1f to Color.Black.copy(alpha = .80f),
+                        ),
                     ).padding(start = inset, end = inset, top = 36.dp, bottom = inset),
             ) {
                 @StaticBranch(StaticBranchReason.LayoutStructure)
@@ -357,7 +361,7 @@ private fun RewindMemoryComposition(
             Text(
                 rewind.message,
                 style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onMediaScrim,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(24.dp),
             )
         }
