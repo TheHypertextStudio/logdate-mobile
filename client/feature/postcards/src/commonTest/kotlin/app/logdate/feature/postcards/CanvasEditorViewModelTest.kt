@@ -397,6 +397,26 @@ class CanvasEditorViewModelTest {
         }
 
     @Test
+    fun `a slide can go in front of any slide and everything after it moves along whole`() =
+        runTest {
+            val photos = List(6) { photo() }
+            val editor = editor(CanvasStart.Photos(photos.map { it.momentRef.toString() }), FakeCanvasMemories(photos))
+            val before = editor.document
+
+            editor.addSlide(measure, index = 0)
+
+            assertEquals(0, editor.state.value.slide)
+            assertEquals(before.frame.slideCount + 1, editor.document.frame.slideCount)
+            assertEquals(
+                before.elements.map { it.transform.x + before.frame.width },
+                editor.document.elements.map { it.transform.x },
+            )
+
+            editor.undo()
+            assertEquals(before, editor.document)
+        }
+
+    @Test
     fun `each change is one step of undo and redo`() =
         runTest {
             val editor = editor()

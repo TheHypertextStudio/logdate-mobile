@@ -234,8 +234,8 @@ class CanvasEditorViewModel(
         rotationDelta: Float,
     ) = changeTransform(elementId) {
         it.copy(
-            scaleX = (it.scaleX * scaleDelta).coerceIn(MIN_ELEMENT_SCALE, MAX_ELEMENT_SCALE),
-            scaleY = (it.scaleY * scaleDelta).coerceIn(MIN_ELEMENT_SCALE, MAX_ELEMENT_SCALE),
+            scaleX = (it.scaleX * scaleDelta).coerceIn(ELEMENT_SCALE),
+            scaleY = (it.scaleY * scaleDelta).coerceIn(ELEMENT_SCALE),
             rotation = it.rotation + rotationDelta,
         )
     }
@@ -362,10 +362,13 @@ class CanvasEditorViewModel(
         _state.update { it.copy(slide = index.coerceIn(0, it.document.frame.imageCount - 1)) }
     }
 
-    fun addSlide(measure: ElementMeasure) {
-        val slide = _state.value.document.frame.imageCount - 1
-        edit { withSlideAfter(slide, measure) }
-        showSlide(slide + 1)
+    /** Adds an empty slide in front of the slide at [index], or at the end, and shows it. */
+    fun addSlide(
+        measure: ElementMeasure,
+        index: Int = _state.value.document.frame.imageCount,
+    ) {
+        edit { withSlideAfter(index - 1, measure) }
+        showSlide(index)
     }
 
     fun removeSlide(
@@ -491,10 +494,5 @@ class CanvasEditorViewModel(
 
     private companion object {
         const val SAVE_DELAY_MS = 800L
-        const val NEW_PHOTO_SHARE = 0.6f
-        const val MIN_ELEMENT_SCALE = 0.1f
-        const val MAX_ELEMENT_SCALE = 10f
     }
 }
-
-internal const val DEFAULT_TEXT_SIZE = 28f

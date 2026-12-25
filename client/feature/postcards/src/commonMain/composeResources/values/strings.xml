@@ -34,6 +34,8 @@
     <string name="postcards_name">Name</string>
     <string name="postcards_slide_number">Slide %1$d of %2$d</string>
     <string name="postcards_add_slide">Add slide</string>
+    <string name="postcards_add_slide_before">Add slide before slide %1$d</string>
+    <string name="postcards_add_slide_after">Add slide after slide %1$d</string>
     <string name="postcards_remove_slide">Remove</string>
     <string name="postcards_arrange">Arrange</string>
     <string name="postcards_tool_add">Add</string>

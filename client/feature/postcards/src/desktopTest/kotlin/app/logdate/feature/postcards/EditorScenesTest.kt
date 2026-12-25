@@ -238,6 +238,12 @@ class EditorScenesTest {
 
     @Test fun tabletShare() = scene("tablet-share", 1280, 800, screen = Shown.SHARE)
 
+    @Test
+    fun phoneAddedSlide() =
+        scene("phone-added-slide") {
+            onNodeWithContentDescription("Add slide before slide 2").performClick()
+        }
+
     @Test fun tabletSharePostcard() = scene("tablet-share-postcard", 1280, 800, start = postcardStart, screen = Shown.SHARE)
 
     @Test fun landscapePhoneShareLargeText() = scene("landscape-phone-share-large-text", 800, 360, fontScale = 2f, screen = Shown.SHARE)
