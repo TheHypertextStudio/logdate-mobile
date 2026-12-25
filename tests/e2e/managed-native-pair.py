@@ -1,5 +1,6 @@
 """Managed acceptance pair with explicit entrypoint dependencies."""
 
+from pathlib import Path
 import re
 
 FAILURE_REASON = re.compile(r"(?:\w+\.)*\w*(?:Error|Exception|Expired|Exit): .+")
@@ -11,6 +12,21 @@ def failure_reason(log):
     return next(
         (line[:500] for line in reversed(lines) if FAILURE_REASON.fullmatch(line)), None
     )
+
+
+def probe_failure(reason):
+    """What the on-device probe named by [reason] reported, up to its first line in LogDate's own code."""
+    inspected = re.search(r"inspect (\S+)", reason or "")
+    if inspected is None or not Path(inspected[1]).is_file():
+        return None
+    output = Path(inspected[1]).read_text(errors="replace")
+    crash = re.search(r"^INSTRUMENTATION_RESULT: (?:shortMsg|longMsg)=(.*)", output, re.MULTILINE)
+    stack = re.search(r"^INSTRUMENTATION_STATUS: stack=(.*(?:\n(?!INSTRUMENTATION_).*)*)", output, re.MULTILINE)
+    if stack is None:
+        return crash[1][:500] if crash else None
+    lines = stack[1].splitlines()
+    frame = next((line.strip() for line in lines if line.strip().startswith("at app.logdate.")), "")
+    return f"{lines[0][:500]} {frame[:200]}".strip()
 
 
 def run_logged(h, log, arguments, env, timeout):
@@ -27,7 +43,10 @@ def run_logged(h, log, arguments, env, timeout):
                 timeout=timeout,
             )
     except (h.subprocess.CalledProcessError, h.subprocess.TimeoutExpired):
-        print(f"{log.name}: {failure_reason(log)}", flush=True)
+        reason = failure_reason(log)
+        print(f"{log.name}: {reason}", flush=True)
+        if probe := probe_failure(reason):
+            print(f"probe: {probe}", flush=True)
         raise
 
 
