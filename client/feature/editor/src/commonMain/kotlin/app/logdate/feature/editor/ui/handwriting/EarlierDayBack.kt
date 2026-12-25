@@ -5,13 +5,13 @@ import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import app.logdate.feature.editor.ui.blockFocusSpring
 import app.logdate.ui.platform.PlatformPredictiveBackHandler
 import app.logdate.ui.platform.rememberSystemReduceMotion
@@ -64,6 +64,7 @@ internal fun rememberEarlierDayTransition(page: EntryPageOverviewState): android
             motion.animateTo(if (state.targetState) 1f else 0f, blockFocusSpring())
         }
     }
-    SideEffect { page.browsingProgress = motion.value }
+    // Followed as a flow, because a value read only in an effect doesn't bring the next frame's value.
+    LaunchedEffect(motion) { snapshotFlow { motion.value }.collect { page.browsingProgress = it } }
     return rememberTransition(state, label = "earlierDay")
 }
