@@ -42,8 +42,8 @@ class ArchiveSnapshotPreconditionTest(unittest.TestCase):
             patch.object(H, "enable_backup"),
             patch.object(
                 H,
-                "wait_for_settled_preferences",
-                side_effect=lambda serial: events.append("settled"),
+                "wait_for_matched_drafts",
+                side_effect=lambda serial: events.append("matched"),
             ),
             patch.object(H, "private_file"),
             patch.object(H, "capture_archive_records", return_value={}),
@@ -64,7 +64,7 @@ class ArchiveSnapshotPreconditionTest(unittest.TestCase):
                 prepare_for_snapshot=lambda: events.append("prepare"),
             )
         self.assertEqual(
-            ["launch", "timeline", "prepare", "settled", "snapshot", "backup", "snapshot"], events
+            ["launch", "timeline", "prepare", "matched", "snapshot", "backup", "snapshot"], events
         )
 
     def test_timeout_launch_waits_for_timeline_before_preparing(self):
@@ -75,7 +75,7 @@ class ArchiveSnapshotPreconditionTest(unittest.TestCase):
                 prepare_for_snapshot=lambda: events.append("prepare"),
             )
         self.assertEqual(
-            ["launch", "timeline", "prepare", "settled", "snapshot", "backup", "snapshot"], events
+            ["launch", "timeline", "prepare", "matched", "snapshot", "backup", "snapshot"], events
         )
 
     def test_failed_precondition_preserves_failure_and_never_snapshots_or_backs_up(
@@ -104,14 +104,14 @@ class ArchiveSnapshotPreconditionTest(unittest.TestCase):
                 )
             self.assertIn(archive, str(caught.exception))
         self.assertEqual(
-            ["launch", "timeline", "prepare", "settled", "snapshot", "backup", "snapshot"], events
+            ["launch", "timeline", "prepare", "matched", "snapshot", "backup", "snapshot"], events
         )
 
     def test_unprepared_backup_preserves_original_order_and_strict_comparison(self):
         with self.backup(changed=True) as (events, output, _):
             with self.assertRaisesRegex(RuntimeError, "snapshot changed durable data"):
                 H.backup_source("emulator-5554", output)
-        self.assertEqual(["launch", "settled", "snapshot", "backup", "snapshot"], events)
+        self.assertEqual(["launch", "matched", "snapshot", "backup", "snapshot"], events)
 
     def test_only_archive_transfer_supplies_source_settlement_callback_with_same_fixture(
         self,

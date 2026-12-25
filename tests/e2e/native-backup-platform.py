@@ -136,39 +136,49 @@ def enable_backup(h, serial, attempts=3):
     )
 
 
-def wait_for_settled_preferences(h, serial, quiet_seconds=15, timeout_seconds=90):
-    """Wait until the launched app stops writing preferences.
+def wait_for_matched_drafts(h, serial, quiet_seconds=30, timeout_seconds=180):
+    """Wait until the launched app has matched its drafts with the account and stopped writing.
 
-    Startup work such as matching drafts with the account saves its result a few seconds after
-    launch. A snapshot taken before that would blame the backup for the app's own write. If the
-    app never settles, the comparison after the backup names the keys that kept changing.
+    Matching starts after launch and saves to the editor's drafts, then to preferences. A snapshot
+    taken before it finishes would blame the backup for the app's own write. A source matched on an
+    earlier launch can match again, so both files must also stay unchanged. If the app never
+    settles, the comparison after the backup names the files that kept changing.
     """
-    path = "files/logdate.preferences_pb"
+    preferences = "files/logdate.preferences_pb"
+    paths = (preferences, "files/datastore/entry_drafts.preferences_pb")
     deadline = time.monotonic() + timeout_seconds
     previous = None
     quiet_since = time.monotonic()
     while time.monotonic() < deadline:
-        listed = path.encode() in {
-            entry.removeprefix(b"./") for entry in h.package_user_files(serial)
+        present = {
+            entry.removeprefix(b"./").decode() for entry in h.package_user_files(serial)
         }
-        current = (
-            h.canonical_preferences(
-                h.adb(serial, "exec-out", "run-as", h.PACKAGE, "cat", path)
-            )
-            if listed
-            else b""
-        )
+        current = {
+            path: h.adb(serial, "exec-out", "run-as", h.PACKAGE, "cat", path)
+            for path in paths
+            if path in present
+        }
         now = time.monotonic()
         if current != previous:
             previous = current
             quiet_since = now
-        elif now - quiet_since >= quiet_seconds:
+        elif (
+            b"entry_draft_matches" in current.get(preferences, b"")
+            and now - quiet_since >= quiet_seconds
+        ):
             return
         time.sleep(1)
+    print("The app had not finished matching drafts before its snapshot", flush=True)
 
 
 def backup_source(
-    h, serial, output, *, verify_after_backup=None, prepare_for_snapshot=None
+    h,
+    serial,
+    output,
+    *,
+    verify_after_backup=None,
+    prepare_for_snapshot=None,
+    matches_drafts=True,
 ):
     """Back up a retained fixture and prove Android's backup did not change it."""
     launch = h.adb(
@@ -188,7 +198,8 @@ def backup_source(
         h.wait_for_timeline(serial, output.parent, timeout_seconds=120, prefix="source")
     if prepare_for_snapshot is not None:
         prepare_for_snapshot()
-    h.wait_for_settled_preferences(serial)
+    if matches_drafts:
+        h.wait_for_matched_drafts(serial)
     before = h.package_file_snapshot(serial)
     archive_before = h.capture_archive_records(serial, before)
     preference_path = "files/logdate.preferences_pb"
@@ -449,7 +460,7 @@ FUNCTIONS = {
     "package_file_snapshot": package_file_snapshot,
     "assert_snapshot_preserved": assert_snapshot_preserved,
     "enable_backup": enable_backup,
-    "wait_for_settled_preferences": wait_for_settled_preferences,
+    "wait_for_matched_drafts": wait_for_matched_drafts,
     "backup_source": backup_source,
     "select_local_transport": select_local_transport,
     "ensure_emulator_setup_complete": ensure_emulator_setup_complete,
