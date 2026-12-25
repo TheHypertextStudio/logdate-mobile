@@ -258,6 +258,7 @@ fun SearchScreenContent(
     val clipboard = LocalClipboard.current
     val coroutineScope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
+    val fieldName = stringResource(Res.string.search)
 
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
@@ -333,7 +334,7 @@ fun SearchScreenContent(
                                 .handwritingDelegate()
                                 .testTag(SEARCH_SCREEN_INPUT_ACCESSIBILITY_TAG)
                                 .semantics {
-                                    contentDescription = SEARCH_SCREEN_INPUT_ACCESSIBILITY_TAG
+                                    contentDescription = fieldName
                                 },
                     )
                 }

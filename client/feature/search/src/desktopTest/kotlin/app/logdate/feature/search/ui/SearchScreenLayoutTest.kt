@@ -3,6 +3,7 @@
 package app.logdate.feature.search.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -51,7 +52,7 @@ class SearchScreenLayoutTest {
         }
 
     @Test
-    fun `typing in the field reports the query`() =
+    fun `the field is named for screen readers and typing in it reports the query`() =
         runComposeUiTest {
             val queries = mutableListOf<String>()
             setContent {
@@ -67,7 +68,9 @@ class SearchScreenLayoutTest {
                 }
             }
 
-            onNodeWithTag(SEARCH_SCREEN_INPUT_ACCESSIBILITY_TAG).performTextInput("lake")
+            onNodeWithTag(SEARCH_SCREEN_INPUT_ACCESSIBILITY_TAG)
+                .assertContentDescriptionEquals("Search")
+                .performTextInput("lake")
             waitForIdle()
 
             assertTrue("lake" in queries, "queries reported: $queries")
