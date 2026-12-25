@@ -4,6 +4,8 @@ import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.CanvasFrame
 import app.logdate.feature.postcards.model.CanvasSize
 import app.logdate.feature.postcards.model.LayoutPhoto
+import app.logdate.feature.postcards.model.PhotoArrangement
+import app.logdate.feature.postcards.model.PhotoPaper
 import app.logdate.feature.postcards.model.arrangeCarousel
 import app.logdate.feature.postcards.model.arrangeOnePerSlide
 import app.logdate.feature.postcards.model.arrangePostcard
@@ -19,7 +21,7 @@ class AutomaticLayoutTest {
         val arrangement = arrangeCarousel(photos(1.5f, 0.75f, 0.75f, 1f, 1.5f, 0.8f, 0.75f))
 
         assertEquals(List(7) { "photo-$it" }, arrangement.elements.map { it.mediaUri })
-        val centers = arrangement.elements.map { arrangement.frame.slideAt(it.transform.x + it.width / 4) ?: -1 }
+        val centers = arrangement.elements.map { it.transform.x + it.width / 2 }
         assertEquals(centers.sorted(), centers)
     }
 
@@ -34,18 +36,10 @@ class AutomaticLayoutTest {
     }
 
     @Test
-    fun `an ordinary wide photo is never cut by a seam`() {
-        arrangeCarousel(
-            photos(1.33f, 1.5f, 1.33f, 1.5f, 1.33f),
-        ).elements.forEach { assertEquals(PhotoPresentation.Framed, it.presentation) }
-    }
-
-    @Test
     fun `two panoramas in a row do not both run across`() {
-        val widths = arrangeCarousel(photos(1.8f, 1.8f)).elements.map { it.width }
+        val looks = arrangeCarousel(photos(1.8f, 1.8f)).elements.map { it.presentation }
 
-        assertTrue(widths[0] > CanvasFrame.SLIDE_WIDTH)
-        assertTrue(widths[1] < CanvasFrame.SLIDE_WIDTH)
+        assertEquals(listOf(PhotoPresentation.EdgeToEdge, PhotoPresentation.Framed), looks)
     }
 
     @Test
@@ -78,53 +72,75 @@ class AutomaticLayoutTest {
     }
 
     @Test
-    fun `framed photos stay on their own slide`() {
-        listOf(CanvasSize.PORTRAIT, CanvasSize.STORY, CanvasSize.SQUARE).forEach { size ->
-            val arrangement = arrangeCarousel(photos(0.75f, 1.5f, 1.5f, 0.5f, 1f, 0.75f, 1f, 1f), size)
+    fun `photos lie across the seams between slides`() {
+        listOf(photos(1.5f, 1.5f, 1.5f, 1.5f), photos(1.33f, 0.75f, 1f), photos(1.5f, 1.33f), photos(0.75f, 1.5f, 1f, 0.8f, 1.5f)).forEach {
+            val arrangement = arrangeCarousel(it)
 
-            arrangement.elements.filter { it.presentation == PhotoPresentation.Framed }.forEach { photo ->
-                assertEquals(
-                    arrangement.frame.slideAt(photo.transform.x),
-                    arrangement.frame.slideAt(photo.transform.x + photo.width),
-                    "$size cut ${photo.mediaUri}",
-                )
+            assertTrue(arrangement.printsOnSeams().isNotEmpty(), "none of ${it.map(LayoutPhoto::aspectRatio)}")
+        }
+    }
+
+    @Test
+    fun `a seam never cuts a photo in the middle or leaves only a sliver of it on a slide`() {
+        for (count in 2..40) {
+            val arrangement = arrangeCarousel(List(count) { photo(it, SHAPES[it % SHAPES.size]) })
+            arrangement.printsOnSeams().forEach { (photo, seam) ->
+                val share = (seam - photo.paperLeft()) / photo.paperWidth()
+                val smaller = minOf(share, 1 - share)
+                assertTrue(smaller in 0.1f..0.42f, "$count photos: ${photo.mediaUri} is cut at $share")
             }
         }
     }
 
     @Test
-    fun `wide photos share a slide before one gets a slide to itself`() {
-        val arrangement = arrangeCarousel(photos(1.33f, 1.5f, 1.33f, 1.5f, 1.33f, 1.5f))
+    fun `no photo reaches past the first or last slide`() {
+        listOf(CanvasSize.PORTRAIT, CanvasSize.STORY, CanvasSize.SQUARE).forEach { size ->
+            for (count in 2..40) {
+                val arrangement = arrangeCarousel(List(count) { photo(it, SHAPES[it % SHAPES.size]) }, size)
+                val end = arrangement.frame.width * arrangement.frame.imageCount
 
-        val perSlide =
-            arrangement.elements
-                .groupBy { arrangement.frame.slideAt(it.transform.x) }
-                .values
-                .map { it.size }
-        assertEquals(listOf(2, 1, 2, 1), perSlide)
-    }
-
-    @Test
-    fun `two wide photos alone still make two slides`() {
-        val arrangement = arrangeCarousel(photos(1.5f, 1.5f))
-
-        assertEquals(listOf(0, 1), arrangement.elements.map { arrangement.frame.slideAt(it.transform.x) })
-    }
-
-    @Test
-    fun `framed photos reach across most of their slide`() {
-        listOf(photos(1.5f, 1.5f, 1.5f), photos(1.33f, 1.33f), photos(0.75f, 0.75f, 0.75f, 0.75f)).forEach { photos ->
-            val arrangement = arrangeCarousel(photos)
-
-            arrangement.elements
-                .filter { it.presentation == PhotoPresentation.Framed }
-                .groupBy { arrangement.frame.slideAt(it.transform.x) }
-                .values
-                .forEach { onSlide ->
-                    val left = onSlide.minOf { it.transform.x }
-                    val right = onSlide.maxOf { it.transform.x + it.width }
-                    assertTrue(right - left >= arrangement.frame.width * 0.75f, "only ${right - left} of ${arrangement.frame.width}")
+                arrangement.elements.forEach { photo ->
+                    assertTrue(photo.paperLeft() >= -0.01f, "$count photos: ${photo.mediaUri} starts at ${photo.paperLeft()}")
+                    assertTrue(photo.paperLeft() + photo.paperWidth() <= end + 0.01f, "$count photos: ${photo.mediaUri} ends past $end")
                 }
+            }
+        }
+    }
+
+    @Test
+    fun `photos that fill slides lie under the framed ones`() {
+        val elements = arrangeCarousel(photos(0.75f, 1.5f, 1f, 0.8f, 0.75f, 1.8f, 1.5f)).elements.sortedBy { it.zIndex }
+
+        val looks = elements.map { it.presentation }
+        assertEquals(looks.sortedBy { it == PhotoPresentation.Framed }, looks)
+        assertEquals(elements.indices.toList(), elements.map { it.zIndex })
+    }
+
+    @Test
+    fun `two photos alone still make two slides`() {
+        listOf(photos(1.5f, 1.5f), photos(0.75f, 0.75f), photos(0.75f, 1.5f)).forEach {
+            val arrangement = arrangeCarousel(it)
+
+            assertEquals(2, arrangement.frame.slideCount)
+            assertEquals(2, arrangement.elements.size)
+        }
+    }
+
+    @Test
+    fun `every slide shows a photo`() {
+        for (count in 2..40) {
+            val arrangement = arrangeCarousel(List(count) { photo(it, SHAPES[it % SHAPES.size]) })
+            val width = arrangement.frame.width
+
+            repeat(arrangement.frame.imageCount) { slide ->
+                val shown =
+                    arrangement.elements.sumOf { photo ->
+                        val left = maxOf(photo.paperLeft(), slide * width)
+                        val right = minOf(photo.paperLeft() + photo.paperWidth(), (slide + 1) * width)
+                        (right - left).coerceAtLeast(0f).toDouble()
+                    }
+                assertTrue(shown >= width * 0.6, "$count photos: slide $slide shows only $shown of $width")
+            }
         }
     }
 
@@ -164,10 +180,27 @@ class AutomaticLayoutTest {
         assertEquals(listOf(0, 1, 2, 3), elements.map { it.zIndex })
     }
 
+    /** Framed photos that lie over a seam, each with where that seam is. */
+    private fun PhotoArrangement.printsOnSeams(): List<Pair<CanvasElement.Photo, Float>> {
+        val seams = (1 until frame.imageCount).map { it * frame.width }
+        return elements.filter { it.presentation == PhotoPresentation.Framed }.flatMap { photo ->
+            seams.filter { it > photo.paperLeft() && it < photo.paperLeft() + photo.paperWidth() }.map { photo to it }
+        }
+    }
+
+    private fun CanvasElement.Photo.paperLeft() = transform.x
+
+    private fun CanvasElement.Photo.paperWidth() =
+        if (presentation == PhotoPresentation.Framed) width + 2 * PhotoPaper.around(width).border else width
+
     private fun photos(vararg ratios: Float) = ratios.mapIndexed { index, ratio -> photo(index, ratio) }
 
     private fun photo(
         index: Int,
         ratio: Float,
     ) = LayoutPhoto(mediaUri = "photo-$index", momentRef = Uuid.random(), aspectRatio = ratio)
+
+    private companion object {
+        val SHAPES = listOf(1.5f, 0.75f, 1.33f, 1f, 1.5f, 1.5f, 0.8f, 1.78f)
+    }
 }

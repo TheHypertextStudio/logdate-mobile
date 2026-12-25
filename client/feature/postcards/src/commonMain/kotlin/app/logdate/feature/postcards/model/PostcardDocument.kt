@@ -21,6 +21,8 @@ import kotlin.uuid.Uuid
  * @param day The day it is about, which is where it shows up again. Null when it covers no single day.
  * @param year The year it looks back on. Null when it is not about a whole year.
  * @param background What fills the canvas behind the elements.
+ * @param backgroundDrawing Ink and shapes drawn on the background itself. They lie under every element and can't
+ * be picked up, only erased.
  * @param elements Everything on the canvas, drawn in [CanvasElement.zIndex] order.
  */
 @Serializable
@@ -35,8 +37,13 @@ data class PostcardDocument(
     val year: Int? = null,
     val frame: CanvasFrame = CanvasFrame(),
     val background: CanvasBackground = CanvasBackground.SolidColor("#FFFFFF"),
+    val backgroundDrawing: List<CanvasElement> = emptyList(),
     val elements: List<CanvasElement> = emptyList(),
 ) {
+    /** Whether nobody has put anything here yet. */
+    val isBlank: Boolean
+        get() = elements.isEmpty() && backgroundDrawing.isEmpty() && background !is CanvasBackground.Photo
+
     companion object {
         const val CURRENT_VERSION = 2
 

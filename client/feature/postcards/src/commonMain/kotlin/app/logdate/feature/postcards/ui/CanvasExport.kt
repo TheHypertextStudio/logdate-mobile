@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import app.logdate.feature.postcards.model.CanvasArea
+import app.logdate.feature.postcards.model.CanvasBackground
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.CanvasFormat
 import app.logdate.feature.postcards.model.CanvasFrame
@@ -43,21 +44,26 @@ interface CanvasImageFiles {
 class CanvasExporter(
     private val files: CanvasImageFiles,
 ) {
-    /** Returns the addresses of [document]'s images in slide order, or null when one could not be made. */
+    /**
+     * Returns the addresses of [document]'s images in slide order, or null when one could not be made.
+     *
+     * @param onMade told how many images are done, after each one
+     */
     suspend fun export(
         document: PostcardDocument,
         stickerUris: Map<Uuid, String>,
         painter: CanvasPainter,
         context: PlatformContext,
+        onMade: (Int) -> Unit = {},
     ): List<String>? =
         try {
-            val isPhotographic = document.elements.any { it is CanvasElement.Photo }
+            val isPhotographic = document.elements.any { it is CanvasElement.Photo } || document.background is CanvasBackground.Photo
             withContext(Dispatchers.Default) {
                 List(document.frame.imageCount) { index ->
                     // One slide and its pictures at a time: twenty full-size slides together would not fit in memory.
-                    val images = loadCanvasImages(context, painter.elementsOn(document, index), stickerUris)
+                    val images = loadCanvasImages(context, document.copy(elements = painter.elementsOn(document, index)), stickerUris)
                     val name = "logdate-${document.id}-${(index + 1).toString().padStart(2, '0')}"
-                    files.write(name, painter.renderImage(document, index, images), isPhotographic)
+                    files.write(name, painter.renderImage(document, index, images), isPhotographic).also { onMade(index + 1) }
                 }.takeIf { null !in it }?.filterNotNull()
             }
         } catch (e: CancellationException) {

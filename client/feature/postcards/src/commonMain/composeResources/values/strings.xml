@@ -39,9 +39,26 @@
     <string name="postcards_tool_add">Add</string>
     <string name="postcards_tool_draw">Draw</string>
     <string name="postcards_tool_slides">Slides</string>
-    <string name="postcards_tool_color">Color</string>
+    <string name="postcards_tool_background">Background</string>
+    <string name="postcards_background_color">Color</string>
+    <string name="postcards_background_photo">Photo</string>
+    <string name="postcards_background_draw">Draw</string>
+    <string name="postcards_background_each">Every slide</string>
+    <string name="postcards_background_across">Across slides</string>
+    <string name="postcards_background_fade">Fade</string>
+    <string name="postcards_background_clear">Clear drawing</string>
+    <string name="postcards_color_from_photos">From your photos</string>
+    <string name="postcards_color_mix">Mix a color</string>
+    <string name="postcards_color_hue">Color</string>
+    <string name="postcards_color_strength">Strength</string>
+    <string name="postcards_color_brightness">Brightness</string>
+    <string name="postcards_more">More</string>
     <string name="postcards_tool_pen">Pen</string>
     <string name="postcards_tool_highlighter">Highlighter</string>
+    <string name="postcards_tool_eraser">Eraser</string>
+    <string name="postcards_line_thin">Thin</string>
+    <string name="postcards_line_medium">Medium</string>
+    <string name="postcards_line_thick">Thick</string>
     <string name="postcards_shape_rectangle">Rectangle</string>
     <string name="postcards_shape_circle">Circle</string>
     <string name="postcards_shape_line">Line</string>
@@ -78,6 +95,7 @@
         <item quantity="one">%1$d image</item>
         <item quantity="other">%1$d images</item>
     </plurals>
+    <string name="postcards_making_image">Making image %1$d of %2$d</string>
     <string name="postcards_fits_instagram">Fits Instagram</string>
     <string name="postcards_instagram_crops">Instagram crops this shape. 4:5 and 3:4 fit whole.</string>
     <string name="postcards_no_locations">Photo locations are not included</string>

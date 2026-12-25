@@ -7,7 +7,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -16,9 +19,11 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.postcards.Postcard
 import app.logdate.client.repository.postcards.PostcardRepository
 import app.logdate.feature.postcards.fakes.FakeCanvasGuideSettings
@@ -100,9 +105,9 @@ class CanvasEditorInteractionTest {
     @Test
     fun `words still being typed are kept when the preview opens`() =
         editorTest(CanvasStart.Photos(photos.map { it.momentRef.toString() })) { editor ->
-            onNodeWithText("Text").performClick()
+            onNodeWithContentDescription("Text").performClick()
             waitForIdle()
-            onNode(hasContentDescription("Text")).performTextInput("Mirror Lake")
+            onNode(hasContentDescription("Text") and hasSetTextAction()).performTextInput("Mirror Lake")
             onNodeWithContentDescription("Preview").performClick()
             waitForIdle()
 
@@ -152,6 +157,77 @@ class CanvasEditorInteractionTest {
         }
     }
 
+    @Test
+    fun `a sideways phone stands the tools on the left with all of them on screen`() =
+        editorTest(CanvasStart.Photos(photos.map { it.momentRef.toString() }), width = 800, height = 360) {
+            val tools =
+                listOf(
+                    "Add",
+                    "Text",
+                    "Draw",
+                    "Slides",
+                    "Background",
+                ).map { onNodeWithContentDescription(it).getUnclippedBoundsInRoot() }
+            val others =
+                listOf(
+                    "Back",
+                    "Share",
+                    "Preview",
+                    "Undo",
+                    "Redo",
+                ).map { onNodeWithContentDescription(it).getUnclippedBoundsInRoot() }
+
+            assertEquals(1, tools.map { it.left }.distinct().size)
+            assertTrue(tools.all { it.right < 100.dp })
+            assertTrue((tools + others).all { it.top >= 0.dp && it.bottom <= 360.dp && it.left >= 0.dp && it.right <= 800.dp })
+        }
+
+    @Test
+    fun `tapping another tool keeps the words and tapping the open one closes it`() =
+        editorTest(CanvasStart.Blank, width = 800, height = 360) { editor ->
+            onNodeWithContentDescription("Text").performClick()
+            waitForIdle()
+            onNode(hasContentDescription("Text") and hasSetTextAction()).performTextInput("Mirror Lake")
+            onNodeWithContentDescription("Background").performClick()
+            waitForIdle()
+            assertEquals(
+                "Mirror Lake",
+                editor.state.value.document.elements
+                    .filterIsInstance<CanvasElement.Text>()
+                    .single()
+                    .content,
+            )
+            onNodeWithText("Mix a color").assertExists()
+
+            // The new words are selected, so the toolbar is about them until they are let go.
+            onNodeWithContentDescription("Done").performClick()
+            waitForIdle()
+            onNodeWithContentDescription("Background").performClick()
+            waitForIdle()
+            onNodeWithText("Mix a color").assertDoesNotExist()
+        }
+
+    @Test
+    fun `the eraser takes away a line that was drawn on the background`() =
+        editorTest(CanvasStart.Blank) { editor ->
+            onNodeWithContentDescription("Background").performClick()
+            waitForIdle()
+            onNodeWithText("Draw").performClick()
+            waitForIdle()
+            val line: TouchInjectionScope.() -> Unit = { swipe(Offset(width * 0.3f, height * 0.3f), Offset(width * 0.7f, height * 0.35f)) }
+            onRoot().performTouchInput(line)
+            waitForIdle()
+            val drawn = editor.state.value.document
+            assertEquals(1, drawn.backgroundDrawing.size)
+            assertEquals(0, drawn.elements.size)
+
+            onNodeWithText("Eraser").performClick()
+            waitForIdle()
+            onRoot().performTouchInput { swipe(Offset(width * 0.5f, height * 0.2f), Offset(width * 0.5f, height * 0.45f)) }
+            waitForIdle()
+            assertEquals(0, editor.state.value.document.backgroundDrawing.size)
+        }
+
     /** Puts one photo a little to the side of a slide's middle, away from every line, and returns that middle. */
     private fun ComposeUiTest.placePhotoBesideMiddle(editor: CanvasEditorViewModel): Float {
         editor.setFormat(CanvasFormat.CAROUSEL, null)
@@ -191,8 +267,10 @@ class CanvasEditorInteractionTest {
     private fun editorTest(
         start: CanvasStart,
         postcards: PostcardRepository = FakePostcardRepository(),
+        width: Int = 400,
+        height: Int = 860,
         check: ComposeUiTest.(CanvasEditorViewModel) -> Unit,
-    ) = runDesktopComposeUiTest(width = 400, height = 860) {
+    ) = runDesktopComposeUiTest(width = width, height = height) {
         val editor =
             CanvasEditorViewModel(
                 target = PostcardEditorTarget(postcardId = Uuid.random(), start = start),

@@ -6,4 +6,4 @@ OptionalSlot | 52
 Platform | 18
 Inspection | 14
 Navigation | 2
-LayoutStructure | 70
+LayoutStructure | 69

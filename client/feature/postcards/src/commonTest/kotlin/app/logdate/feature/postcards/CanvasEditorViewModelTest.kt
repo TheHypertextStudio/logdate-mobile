@@ -9,6 +9,7 @@ import app.logdate.feature.postcards.fakes.FakeStickerRepository
 import app.logdate.feature.postcards.fakes.testSticker
 import app.logdate.feature.postcards.memories.DayMaterial
 import app.logdate.feature.postcards.memories.MemoryPhoto
+import app.logdate.feature.postcards.model.CanvasBackground
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.CanvasFormat
 import app.logdate.feature.postcards.model.CanvasFrame
@@ -401,8 +402,8 @@ class CanvasEditorViewModelTest {
             val editor = editor()
             editor.addPhoto(photo(), 0f, 0f)
             val placed = editor.document
-            editor.setBackground("#FFFFFF")
-            editor.setBackground("#FFFFFF")
+            editor.setBackground(CanvasBackground.SolidColor("#FFFFFF"))
+            editor.setBackground(CanvasBackground.SolidColor("#FFFFFF"))
             assertTrue(editor.state.value.canUndo)
 
             editor.undo()

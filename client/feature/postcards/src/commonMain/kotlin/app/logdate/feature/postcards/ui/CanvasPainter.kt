@@ -2,17 +2,12 @@ package app.logdate.feature.postcards.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Fill
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -33,10 +28,10 @@ import app.logdate.feature.postcards.model.CanvasArea
 import app.logdate.feature.postcards.model.CanvasBackground
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.ElementSize
-import app.logdate.feature.postcards.model.InkTool
 import app.logdate.feature.postcards.model.PhotoPaper
+import app.logdate.feature.postcards.model.PhotoSpread
 import app.logdate.feature.postcards.model.PostcardDocument
-import app.logdate.feature.postcards.model.ShapeKind
+import app.logdate.feature.postcards.model.paper
 import app.logdate.shared.model.PhotoPresentation
 import kotlin.math.PI
 import kotlin.math.abs
@@ -45,13 +40,20 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.uuid.Uuid
 
-/**
- * The pictures a canvas draws. A photo or sticker that is missing here draws as a plain gray box.
- */
+/** The pictures a canvas draws. A photo that isn't here yet draws as a plain box of its own size. */
 interface CanvasImages {
     fun photo(uri: String): Painter?
 
     fun sticker(ref: Uuid): Painter?
+
+    /** How far the picture at [uri] has faded in over its box, from 0 to 1. */
+    fun visibility(uri: String): Float = 1f
+
+    /** The same for a sticker. */
+    fun stickerVisibility(ref: Uuid): Float = 1f
+
+    /** What to draw in the box of a photo that can't be read, or null to leave it plain. */
+    fun unavailableMark(uri: String): Painter? = null
 }
 
 /**
@@ -82,48 +84,80 @@ class CanvasPainter(
         area: CanvasArea,
         images: CanvasImages,
     ) {
-        drawBackground(document.background)
+        // A free postcard has no edges of its own, so its background fills whatever it is drawn into.
+        val slides = if (document.frame.isFree) listOf(area) else document.slideAreas(content = null)
+        document.background.paper?.let { drawRect(parseColor(it)) }
         val scale = this.size.width / area.width
         clipRect {
             withTransform({
                 scale(scale, scale, Offset.Zero)
                 translate(-area.left, -area.top)
             }) {
+                drawBackdrop(document, slides, images)
                 document.elements.sortedBy { it.zIndex }.forEach { element ->
-                    val elementSize = size(element)
-                    val transform = element.transform
-                    val pivot = Offset(elementSize.width / 2, elementSize.height / 2)
-                    withTransform({
-                        translate(transform.x, transform.y)
-                        rotate(transform.rotation, pivot)
-                        scale(transform.scaleX, transform.scaleY, pivot)
-                    }) {
-                        drawElement(element, images)
-                    }
+                    drawPlaced(element, images)
                 }
             }
         }
     }
 
-    fun DrawScope.drawBackground(
-        background: CanvasBackground,
-        topLeft: Offset = Offset.Zero,
-        size: Size = this.size,
+    /**
+     * Draws the background of [slides] and what is drawn on it, in canvas units.
+     *
+     * @param unfinished a stroke or shape still being drawn on the background
+     */
+    fun DrawScope.drawBackdrop(
+        document: PostcardDocument,
+        slides: List<CanvasArea>,
+        images: CanvasImages,
+        unfinished: CanvasElement? = null,
     ) {
-        when (background) {
+        val whole = slides.reduce(CanvasArea::union).toRect()
+        when (val background = document.background) {
             is CanvasBackground.SolidColor -> {
-                drawRect(parseColor(background.value), topLeft, size)
+                drawRect(parseColor(background.value), whole.topLeft, whole.size)
             }
 
             is CanvasBackground.Gradient -> {
                 val stops = background.stops.map { it.position to parseColor(it.color) }.toTypedArray()
                 if (stops.size >= 2) {
-                    val brush = Brush.verticalGradient(*stops, startY = topLeft.y, endY = topLeft.y + size.height)
-                    drawRect(brush, topLeft, size)
+                    drawRect(Brush.verticalGradient(*stops, startY = whole.top, endY = whole.bottom), whole.topLeft, whole.size)
                 } else {
-                    drawRect(stops.firstOrNull()?.second ?: Color.White, topLeft, size)
+                    drawRect(stops.firstOrNull()?.second ?: Color.White, whole.topLeft, whole.size)
                 }
             }
+
+            is CanvasBackground.Photo -> {
+                val paper = parseColor(background.paper)
+                drawRect(paper, whole.topLeft, whole.size)
+                val picture = images.photo(background.mediaUri)
+                val visibility = images.visibility(background.mediaUri)
+                val areas = if (background.spread == PhotoSpread.ACROSS) listOf(whole) else slides.map { it.toRect() }
+                areas.forEach { drawPicture(picture, it, crop = true, visibility = visibility, box = null) }
+                drawRect(paper, whole.topLeft, whole.size, alpha = background.fade)
+            }
+        }
+        if (document.backgroundDrawing.isEmpty() && unfinished == null) return
+        clipRect(whole.left, whole.top, whole.right, whole.bottom) {
+            document.backgroundDrawing.forEach { drawPlaced(it, images) }
+            unfinished?.let { drawPlaced(it, images) }
+        }
+    }
+
+    /** Draws [element] where it sits on the canvas, turned and scaled. */
+    fun DrawScope.drawPlaced(
+        element: CanvasElement,
+        images: CanvasImages,
+    ) {
+        val elementSize = size(element)
+        val transform = element.transform
+        val pivot = Offset(elementSize.width / 2, elementSize.height / 2)
+        withTransform({
+            translate(transform.x, transform.y)
+            rotate(transform.rotation, pivot)
+            scale(transform.scaleX, transform.scaleY, pivot)
+        }) {
+            drawElement(element, images)
         }
     }
 
@@ -134,7 +168,7 @@ class CanvasPainter(
     ) {
         when (element) {
             is CanvasElement.Photo -> {
-                drawPhoto(element, images.photo(element.mediaUri))
+                drawPhoto(element, images)
             }
 
             is CanvasElement.Text -> {
@@ -154,6 +188,7 @@ class CanvasPainter(
                     images.sticker(element.stickerRef),
                     Rect(0f, 0f, STICKER_SIZE, STICKER_SIZE),
                     crop = false,
+                    visibility = images.stickerVisibility(element.stickerRef),
                 )
             }
         }
@@ -161,12 +196,15 @@ class CanvasPainter(
 
     private fun DrawScope.drawPhoto(
         element: CanvasElement.Photo,
-        picture: Painter?,
+        images: CanvasImages,
     ) {
+        val picture = images.photo(element.mediaUri)
+        val visibility = images.visibility(element.mediaUri)
+        val unavailable = images.unavailableMark(element.mediaUri)
         when (element.presentation) {
             PhotoPresentation.EdgeToEdge -> {
                 val bounds = Rect(0f, 0f, element.width, element.height)
-                drawPicture(picture, bounds, crop = true)
+                drawPicture(picture, bounds, crop = true, visibility = visibility, unavailable = unavailable)
                 if (element.caption.isNotBlank()) {
                     val textSize = captionSize(minOf(element.width, element.height * CanvasPaint.WIDEST_CAPTION))
                     val inset = textSize * 0.8f
@@ -185,7 +223,8 @@ class CanvasPainter(
                 val paper = PhotoPaper.around(element.width)
                 val sheet = Size(element.width + 2 * paper.border, element.height + paper.border + paper.caption)
                 drawPaper(sheet)
-                drawPicture(picture, Rect(Offset(paper.border, paper.border), Size(element.width, element.height)), crop = true)
+                val bounds = Rect(Offset(paper.border, paper.border), Size(element.width, element.height))
+                drawPicture(picture, bounds, crop = true, visibility = visibility, unavailable = unavailable)
                 if (element.caption.isNotBlank()) {
                     val text = measureCaption(element.caption, CanvasPaint.onPaper, captionSize(element.width), element.width, maxLines = 1)
                     drawText(
@@ -196,104 +235,6 @@ class CanvasPainter(
                                 paper.border + element.height + (paper.caption - text.size.height) / 2,
                             ),
                     )
-                }
-            }
-        }
-    }
-
-    private fun DrawScope.drawPaper(sheet: Size) {
-        val spread = sheet.width * 0.012f
-        for (step in SHADOW_STEPS downTo 1) {
-            val grow = spread * step / 2
-            drawRoundRect(
-                color = CanvasPaint.shadow,
-                topLeft = Offset(-grow, -grow + spread),
-                size = Size(sheet.width + 2 * grow, sheet.height + 2 * grow),
-                cornerRadius = CornerRadius(PAPER_CORNER + grow),
-            )
-        }
-        drawRoundRect(CanvasPaint.paper, size = sheet, cornerRadius = CornerRadius(PAPER_CORNER))
-    }
-
-    /** Draws [picture] into [bounds] in its own proportions, cropped to fill them or fitted inside. */
-    private fun DrawScope.drawPicture(
-        picture: Painter?,
-        bounds: Rect,
-        crop: Boolean,
-    ) {
-        if (picture == null) {
-            if (crop) drawRect(CanvasPaint.missing, bounds.topLeft, bounds.size)
-            return
-        }
-        val source = picture.intrinsicSize.takeIf { it.isUsable } ?: bounds.size
-        val horizontal = bounds.width / source.width
-        val vertical = bounds.height / source.height
-        val scale = if (crop) maxOf(horizontal, vertical) else minOf(horizontal, vertical)
-        val drawn = Size(source.width * scale, source.height * scale)
-        clipRect(bounds.left, bounds.top, bounds.right, bounds.bottom) {
-            translate(bounds.center.x - drawn.width / 2, bounds.center.y - drawn.height / 2) {
-                with(picture) { draw(drawn) }
-            }
-        }
-    }
-
-    private fun DrawScope.drawInk(element: CanvasElement.Ink) {
-        val alpha = if (element.tool == InkTool.HIGHLIGHTER) HIGHLIGHTER_ALPHA else 1f
-        val color = parseColor(element.color)
-        if (element.tool == InkTool.HIGHLIGHTER) {
-            // One path, so a see-through stroke does not darken where its segments meet.
-            val path = Path()
-            element.points.forEachIndexed { index, point ->
-                if (index == 0) {
-                    path.moveTo(point.x, point.y)
-                } else {
-                    path.lineTo(point.x, point.y)
-                }
-            }
-            drawPath(path, color, alpha, Stroke(element.strokeWidth, cap = StrokeCap.Round))
-            return
-        }
-        element.points.zipWithNext { from, to ->
-            drawLine(
-                color = color,
-                start = Offset(from.x, from.y),
-                end = Offset(to.x, to.y),
-                strokeWidth = (element.strokeWidth * (from.pressure + to.pressure) / 2).coerceAtLeast(MIN_STROKE_WIDTH),
-                cap = StrokeCap.Round,
-                alpha = alpha,
-            )
-        }
-    }
-
-    private fun DrawScope.drawShape(element: CanvasElement.Shape) {
-        val bounds = Size(element.width, element.height)
-        val color = parseColor(element.color)
-        val outline = Stroke(element.strokeWidth, cap = StrokeCap.Round)
-        val fill = element.fillColor?.let(::parseColor)
-        val middle = element.height / 2
-        val end = Offset(element.width, middle)
-        when (element.shapeKind) {
-            ShapeKind.RECTANGLE -> {
-                val corner = CornerRadius(SHAPE_CORNER)
-                fill?.let { drawRoundRect(it, size = bounds, cornerRadius = corner, style = Fill) }
-                drawRoundRect(color, size = bounds, cornerRadius = corner, style = outline)
-            }
-
-            ShapeKind.CIRCLE -> {
-                fill?.let { drawOval(it, size = bounds, style = Fill) }
-                drawOval(color, size = bounds, style = outline)
-            }
-
-            ShapeKind.LINE -> {
-                drawLine(color, Offset(0f, middle), end, element.strokeWidth, StrokeCap.Round)
-            }
-
-            ShapeKind.ARROW -> {
-                drawLine(color, Offset(0f, middle), end, element.strokeWidth, StrokeCap.Round)
-                val head = element.strokeWidth * ARROW_HEAD_SCALE
-                for (side in listOf(-ARROW_HEAD_ANGLE, ARROW_HEAD_ANGLE)) {
-                    val barb = Offset(end.x - head * cos(side), end.y - head * sin(side))
-                    drawLine(color, end, barb, element.strokeWidth, StrokeCap.Round)
                 }
             }
         }
@@ -338,18 +279,8 @@ class CanvasPainter(
 
     private fun captionSize(pictureWidth: Float): Float = pictureWidth * CAPTION_SHARE
 
-    private val Size.isUsable: Boolean
-        get() = this != Size.Unspecified && width.isFinite() && height.isFinite() && width > 0 && height > 0
-
     private companion object {
         val UnitDensity = Density(density = 1f, fontScale = 1f)
-        const val MIN_STROKE_WIDTH = 0.5f
-        const val HIGHLIGHTER_ALPHA = 0.4f
-        const val SHAPE_CORNER = 4f
-        const val ARROW_HEAD_SCALE = 5f
-        const val ARROW_HEAD_ANGLE = 0.5f
-        const val PAPER_CORNER = 2f
-        const val SHADOW_STEPS = 3
         const val CAPTION_SHARE = 0.085f
         const val CAPTION_LINES = 3
     }
@@ -403,27 +334,13 @@ internal fun CanvasElement.area(size: ElementSize): CanvasArea {
     return CanvasArea(centerX - halfWidth, centerY - halfHeight, centerX + halfWidth, centerY + halfHeight)
 }
 
-private const val STICKER_SIZE = 80f
+private fun CanvasArea.toRect(): Rect = Rect(left, top, right, bottom)
+
+internal const val STICKER_SIZE = 80f
 private const val MIN_INK_BOUNDS = 20f
 
 /** Line height as a share of the font size. */
 internal const val LINE_HEIGHT = 1.15f
-
-/**
- * Colors that are part of a finished piece rather than of the app around it. They never follow the theme: a
- * postcard made at night has to look the same in the morning and on someone else's phone.
- */
-internal object CanvasPaint {
-    val paper = Color.White
-    val onPaper = Color(0xFF2E2B28)
-    val shade = Color.Black.copy(alpha = 0.6f)
-    val onShade = Color.White
-    val shadow = Color.Black.copy(alpha = 0.05f)
-    val missing = Color(0xFFD5D2CD)
-
-    /** Caption size on a photo that runs across slides follows one slide, not the whole width. */
-    const val WIDEST_CAPTION = 0.8f
-}
 
 /** Parses a hex color string such as "#FF6B6B". Anything unreadable is black. */
 internal fun parseColor(hex: String): Color {

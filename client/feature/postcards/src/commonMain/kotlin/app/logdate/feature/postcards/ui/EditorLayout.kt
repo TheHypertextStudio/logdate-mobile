@@ -1,273 +1,243 @@
 package app.logdate.feature.postcards.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.Placeable
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.adaptive.FoldableTabletopLayout
-import app.logdate.ui.motion.StaticBranch
-import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
-import kotlin.math.roundToInt
+
+/** How much of what can go on the canvas shows without being asked for. */
+internal enum class MaterialPlace {
+    /** Opens in place of the other controls. */
+    WITH_TOOLS,
+
+    /** Always open at the side. */
+    ALWAYS,
+}
+
+/** When the slides show, which depends on how much height there is. */
+internal enum class StripUse {
+    ALWAYS,
+
+    /** Gone while a tool is open. */
+    BETWEEN_TOOLS,
+
+    /** Only while slides are being arranged. */
+    ARRANGING_SLIDES,
+}
 
 /**
  * The pieces of the editor, placed by [EditorLayout].
  *
  * @param canvasHeight how tall the canvas has to be to show a slide across a width
- * @param material the photos and words to add; true when it is always open, so it has no close button
- * @param tools the current tools; true leaves out the button for material that is already beside them, and the
- * last value is how tall material may get when the tools open it themselves
+ * @param topBar back, undo, size and sharing, across the window
+ * @param backButton only the way back, where there is no top bar
+ * @param sideBar the rest of the top bar as a toolbar at the side
+ * @param strip small pictures of the slides
+ * @param toolbar the tools, or what can be done with the selected item; true stands it upright
+ * @param toolbarOrPanel the open tool's controls in place of the toolbar, where they don't fit beside the canvas
+ * @param panel the open tool's controls, beside the canvas
  */
 internal class EditorParts(
-    val topBar: @Composable (Modifier) -> Unit,
-    val canvas: @Composable (Modifier) -> Unit,
+    val viewport: CanvasViewportState,
     val canvasHeight: (Dp) -> Dp,
-    val strip: @Composable (Modifier) -> Unit,
-    val material: @Composable (Modifier, Boolean) -> Unit,
-    val tools: @Composable (Modifier, Boolean, Dp) -> Unit,
+    val canvas: @Composable () -> Unit,
+    val topBar: @Composable () -> Unit,
+    val backButton: @Composable () -> Unit,
+    val sideBar: @Composable () -> Unit,
+    val strip: @Composable (StripUse) -> Unit,
+    val toolbar: @Composable (Modifier, Boolean, MaterialPlace) -> Unit,
+    val toolbarOrPanel: @Composable (Modifier) -> Unit,
+    val panel: @Composable (Modifier, MaterialPlace) -> Unit,
 )
 
-/** Arranges the editor for the window and any fold through it. */
+/**
+ * Arranges the editor for the window and any fold through it.
+ *
+ * The canvas fills the window and everything else floats over it. In a window wider than tall the height is
+ * what slides need, so the tools stand along the start edge and open beside the canvas. In a tall one they lie
+ * under it. A folded device keeps the canvas in one half and the controls in the other.
+ */
 @Composable
 internal fun EditorLayout(
     parts: EditorParts,
-    isMaterialOpen: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val insets = WindowInsets.safeDrawing.union(WindowInsets.ime)
     FoldableTabletopLayout(
         modifier = modifier.fillMaxSize(),
-        topPane = { parts.canvas(Modifier.fillMaxSize()) },
+        topPane = {
+            parts.Floating(FloatingControls(), insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+        },
         bottomPane = { pane ->
-            parts.Arranged(if (pane.width >= RoomForTwo) EditorArrangement.HALF_WIDE else EditorArrangement.HALF, isMaterialOpen)
+            parts.HalfOfControls(insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom), pane.width)
         },
         standardContent = {
             FoldableBookLayout(
                 startPane = {
-                    Column(Modifier.fillMaxSize()) {
-                        parts.topBar(Modifier)
-                        parts.CanvasAndTools(Modifier.weight(1f))
-                    }
+                    parts.Floating(
+                        FloatingControls(
+                            top = parts.topBar,
+                            strip = { parts.strip(StripUse.ALWAYS) },
+                            bottom = { parts.toolbar(Modifier, false, MaterialPlace.ALWAYS) },
+                        ),
+                        insets.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical),
+                    )
                 },
-                endPane = { parts.material(Modifier.fillMaxSize().padding(Spacing.sm), true) },
-                standardContent = {
-                    BoxWithConstraints(Modifier.fillMaxSize()) {
-                        val arrangement =
-                            when {
-                                maxWidth >= WideWidth && maxHeight >= TallHeight -> EditorArrangement.WIDE
-                                maxWidth > maxHeight && maxHeight < TallHeight -> EditorArrangement.BESIDE
-                                else -> EditorArrangement.STACKED
-                            }
-                        parts.Arranged(arrangement, isMaterialOpen)
-                    }
+                endPane = {
+                    parts.panel(
+                        Modifier
+                            .fillMaxSize()
+                            .windowInsetsPadding(
+                                insets.only(WindowInsetsSides.End + WindowInsetsSides.Vertical),
+                            ).padding(Spacing.lg),
+                        MaterialPlace.ALWAYS,
+                    )
                 },
+                standardContent = { BoxWithConstraints(Modifier.fillMaxSize()) { WholeWindow(parts, insets) } },
             )
         },
     )
 }
 
+/** The editor in a window without a fold. */
 @Composable
-private fun EditorParts.Arranged(
-    arrangement: EditorArrangement,
-    isMaterialOpen: Boolean,
+private fun BoxWithConstraintsScope.WholeWindow(
+    parts: EditorParts,
+    insets: WindowInsets,
 ) {
-    @StaticBranch(StaticBranchReason.LayoutStructure)
-    when (arrangement) {
-        EditorArrangement.STACKED -> Stacked()
-        EditorArrangement.BESIDE -> Beside(isMaterialOpen)
-        EditorArrangement.WIDE -> Wide()
-        EditorArrangement.HALF -> ControlColumn(isMaterialOpen)
-        EditorArrangement.HALF_WIDE -> HalfWide()
-    }
-}
+    val isWiderThanTall = maxWidth > maxHeight
+    val isShort = isWiderThanTall && maxHeight < TallHeight
+    val material = if (maxWidth >= WideWidth && !isShort) MaterialPlace.ALWAYS else MaterialPlace.WITH_TOOLS
+    val isBeside = isWiderThanTall || material == MaterialPlace.ALWAYS
+    val panelWidth = if (maxWidth >= RoomyWidth) 360.dp else minOf(320.dp, maxWidth * PANEL_SHARE)
 
-@Composable
-private fun EditorParts.Stacked() {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val height = maxHeight
-        Column(Modifier.fillMaxSize()) {
-            topBar(Modifier)
-            CanvasAndTools(Modifier.weight(1f), hasMaterialBeside = false, materialHeight = height * MATERIAL_SHARE)
+    val controls =
+        when {
+            isShort -> parts.aroundShortCanvas(panelWidth)
+            isWiderThanTall -> parts.besideCanvas(panelWidth, material)
+            isBeside -> parts.besideTallCanvas(panelWidth)
+            else -> parts.underCanvas()
         }
-    }
+    parts.Floating(controls, insets)
 }
 
-@Composable
-private fun EditorParts.Beside(isMaterialOpen: Boolean) {
-    Row(Modifier.fillMaxSize()) {
-        canvas(Modifier.weight(1f).fillMaxHeight())
-        ControlColumn(isMaterialOpen, Modifier.width(ControlsWidth))
-    }
-}
-
-@Composable
-private fun EditorParts.Wide() {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val materialWidth = if (maxWidth >= RoomyWidth) 360.dp else 320.dp
-        Column(Modifier.fillMaxSize()) {
-            topBar(Modifier)
-            Row(Modifier.weight(1f)) {
-                CanvasAndTools(Modifier.weight(1f), toolsMargin = Spacing.lg)
-                material(Modifier.width(materialWidth).fillMaxHeight().padding(end = Spacing.lg, bottom = Spacing.lg), true)
+/** No height for a bar or the slides: everything stands at the two sides. */
+private fun EditorParts.aroundShortCanvas(panelWidth: Dp) =
+    FloatingControls(
+        start = {
+            Column(Modifier.fillMaxHeight().padding(vertical = Spacing.sm)) {
+                backButton()
+                toolbar(Modifier.weight(1f), true, MaterialPlace.WITH_TOOLS)
             }
-        }
-    }
-}
-
-@Composable
-private fun EditorParts.HalfWide() {
-    Column(Modifier.fillMaxSize()) {
-        topBar(Modifier)
-        Row(Modifier.weight(1f)) {
-            SlidesAndTools(Modifier.weight(1f), hasMaterialBeside = true, isMaterialOpen = false)
-            material(Modifier.weight(1f).fillMaxHeight().padding(end = Spacing.sm, bottom = Spacing.sm), true)
-        }
-    }
-}
-
-/** The top bar, slides and tools in one column, for panes that hold everything but the canvas. */
-@Composable
-private fun EditorParts.ControlColumn(
-    isMaterialOpen: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier.fillMaxSize()) {
-        topBar(Modifier)
-        SlidesAndTools(Modifier.weight(1f), hasMaterialBeside = false, isMaterialOpen)
-    }
-}
-
-/** The canvas, its slides and the tools, sharing the height so none of it is left over. */
-@Composable
-private fun EditorParts.CanvasAndTools(
-    modifier: Modifier = Modifier,
-    hasMaterialBeside: Boolean = true,
-    materialHeight: Dp = 0.dp,
-    toolsMargin: Dp = Spacing.sm,
-) {
-    CanvasColumn(
-        canvasHeight = canvasHeight,
-        canvas = { canvas(Modifier.fillMaxSize()) },
-        strip = { strip(Modifier) },
-        tools = {
-            tools(Modifier.padding(start = toolsMargin, end = toolsMargin, bottom = toolsMargin), hasMaterialBeside, materialHeight)
         },
-        modifier = modifier,
+        end = {
+            Row(Modifier.fillMaxHeight().padding(vertical = Spacing.sm)) {
+                sideBar()
+                panel(Modifier.width(panelWidth).fillMaxHeight(), MaterialPlace.WITH_TOOLS)
+            }
+        },
+        strip = { strip(StripUse.ARRANGING_SLIDES) },
+    )
+
+/** Tools along the start edge, which open at the end. */
+private fun EditorParts.besideCanvas(
+    panelWidth: Dp,
+    material: MaterialPlace,
+) = FloatingControls(
+    top = topBar,
+    start = {
+        Column(Modifier.fillMaxHeight().padding(vertical = Spacing.sm)) { toolbar(Modifier.weight(1f), true, material) }
+    },
+    end = { SidePanel(panelWidth, material) },
+    strip = { strip(StripUse.ALWAYS) },
+)
+
+/** Tools under the canvas, which open at the end. */
+private fun EditorParts.besideTallCanvas(panelWidth: Dp) =
+    FloatingControls(
+        top = topBar,
+        end = { SidePanel(panelWidth, MaterialPlace.ALWAYS) },
+        strip = { strip(StripUse.ALWAYS) },
+        bottom = { toolbar(Modifier, false, MaterialPlace.ALWAYS) },
+    )
+
+/** Tools under the canvas, which open in their own place. */
+private fun EditorParts.underCanvas() =
+    FloatingControls(
+        top = topBar,
+        strip = { strip(StripUse.BETWEEN_TOOLS) },
+        bottom = { toolbarOrPanel(Modifier) },
+    )
+
+@Composable
+private fun EditorParts.SidePanel(
+    width: Dp,
+    material: MaterialPlace,
+) = panel(Modifier.width(width).fillMaxHeight().padding(vertical = Spacing.sm), material)
+
+/** The controls in the lower half of a device folded like a laptop. */
+@Composable
+private fun EditorParts.HalfOfControls(
+    insets: WindowInsets,
+    width: Dp,
+) {
+    FloatingLayout(
+        canvasHeight = null,
+        canvas = {},
+        controls =
+            if (width >= RoomForTwo) {
+                FloatingControls(
+                    top = topBar,
+                    end = { SidePanel(width / 2, MaterialPlace.ALWAYS) },
+                    strip = { strip(StripUse.ALWAYS) },
+                    bottom = { toolbar(Modifier, false, MaterialPlace.ALWAYS) },
+                )
+            } else {
+                underCanvas()
+            },
+        onPadding = {},
+        modifier = Modifier.fillMaxSize(),
+        insets = insets,
     )
 }
 
-/** The slides and the tools, for a pane beside or below the canvas. Tools taller than the pane scroll. */
 @Composable
-private fun EditorParts.SlidesAndTools(
-    modifier: Modifier = Modifier,
-    hasMaterialBeside: Boolean,
-    isMaterialOpen: Boolean,
-) {
-    BoxWithConstraints(modifier) {
-        val height = maxHeight - Spacing.sm
-        CanvasColumn(
-            canvasHeight = null,
-            canvas = {},
-            strip = { strip(Modifier) },
-            tools = {
-                Box(if (isMaterialOpen) Modifier else Modifier.verticalScroll(rememberScrollState())) {
-                    tools(Modifier.padding(start = Spacing.sm, end = Spacing.sm, bottom = Spacing.sm), hasMaterialBeside, height)
-                }
-            },
-            modifier = Modifier.fillMaxSize(),
-        )
-    }
-}
+private fun EditorParts.Floating(
+    controls: FloatingControls,
+    insets: WindowInsets,
+) = FloatingLayout(
+    canvasHeight = canvasHeight,
+    canvas = canvas,
+    controls = controls,
+    onPadding = { viewport.padding = it },
+    modifier = Modifier.fillMaxSize(),
+    insets = insets,
+)
 
-/**
- * A canvas above its strip of slides, with the tools at the bottom edge.
- *
- * The tools take the height they need. The canvas is as tall as a slide across the whole width, and the strip
- * grows into what is left, up to [SlideStripHeights]. Anything beyond that is shared out evenly above and below
- * the slide and under the strip, so no single gap stands out. Where there is no canvas, the strip sits in the
- * middle of the space above the tools.
- *
- * @param canvasHeight how tall the canvas has to be to show a slide across a width, or null without a canvas
- */
-@Composable
-internal fun CanvasColumn(
-    canvasHeight: ((Dp) -> Dp)?,
-    canvas: @Composable () -> Unit,
-    strip: @Composable () -> Unit,
-    tools: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Layout(contents = listOf(canvas, strip, tools), modifier = modifier) { (canvasContent, stripContent, toolsContent), constraints ->
-        val width = constraints.maxWidth
-        val height = constraints.maxHeight
-        val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val toolsShown = toolsContent.map { it.measure(loose) }
-        val room = (height - toolsShown.maxHeight()).coerceAtLeast(0)
-
-        val wanted = canvasHeight?.invoke(width.toDp())?.roundToPx() ?: 0
-        val gap = Spacing.sm.roundToPx()
-        val stripRoom =
-            (room - wanted - gap)
-                .coerceIn(SlideStripHeights.start.roundToPx(), SlideStripHeights.endInclusive.roundToPx())
-                .coerceAtMost(room)
-        val stripShown = stripContent.map { it.measure(loose.copy(maxHeight = stripRoom)) }
-        val stripHeight = stripShown.maxHeight()
-        // The gap comes and goes with the strip, so nothing jumps when the strip is hidden.
-        val visible = if (stripRoom == 0) 0f else stripHeight.toFloat() / stripRoom
-        val spare = (room - wanted - gap - stripHeight).coerceAtLeast(0)
-        val belowStrip = ((gap + spare / 3) * visible).roundToInt()
-        val canvasRoom = (room - stripHeight - belowStrip).coerceAtLeast(0)
-        val canvasShown = canvasContent.map { it.measure(Constraints.fixed(width, canvasRoom)) }
-        val stripTop = if (canvasHeight == null) (room - stripHeight) / 2 else canvasRoom
-
-        layout(width, height) {
-            canvasShown.forEach { it.placeRelative(0, 0) }
-            stripShown.forEach { it.placeRelative((width - it.width) / 2, stripTop) }
-            toolsShown.forEach { it.placeRelative((width - it.width) / 2, height - it.height) }
-        }
-    }
-}
-
-private fun List<Placeable>.maxHeight(): Int = maxOfOrNull { it.height } ?: 0
-
-/** How the editor's parts share the window. */
-private enum class EditorArrangement {
-    /** Everything above each other: phones and small tablets held upright. */
-    STACKED,
-
-    /** The canvas beside its controls: phones held sideways. */
-    BESIDE,
-
-    /** The canvas with its controls, and what can go on it always open at the side. */
-    WIDE,
-
-    /** Only the controls, below a canvas that has the other half of the screen. */
-    HALF,
-
-    /** [HALF] with room for what can go on the canvas beside the controls. */
-    HALF_WIDE,
-}
-
-private val ControlsWidth = 380.dp
 private val RoomForTwo = 720.dp
 private val WideWidth = 840.dp
 private val RoomyWidth = 1200.dp
-private val TallHeight = 480.dp
 
-/** How much of a phone's height the photos and words to add take. */
-private const val MATERIAL_SHARE = 0.46f
+/** A window lower than this has no height for a bar across it. */
+internal val TallHeight = 480.dp
+
+/** The most of a window's width an open tool takes. */
+private const val PANEL_SHARE = 0.38f

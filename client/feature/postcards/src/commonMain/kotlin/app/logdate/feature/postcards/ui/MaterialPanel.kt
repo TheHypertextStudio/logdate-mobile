@@ -97,9 +97,15 @@ internal fun MaterialPanel(
 ) {
     var chosenSource by rememberSaveable { mutableStateOf<MaterialSource?>(null) }
     val sources = MaterialSource.entries.filter { it != MaterialSource.STICKERS || stickers.isNotEmpty() }
-    val source = chosenSource?.takeIf { it in sources } ?: if (day == null) MaterialSource.ALL_PHOTOS else MaterialSource.THIS_DAY
+    val source =
+        chosenSource?.takeIf { it in sources } ?: if (day == null || day.isEmpty) MaterialSource.ALL_PHOTOS else MaterialSource.THIS_DAY
 
-    Surface(modifier, shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(
+        modifier,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shadowElevation = PanelElevation,
+    ) {
         Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = Spacing.lg, end = Spacing.sm, top = Spacing.sm),
@@ -185,6 +191,8 @@ private val MaterialSource.label
             MaterialSource.STICKERS -> Res.string.postcards_shelf_stickers
         }
 
+private val DayMaterial.isEmpty: Boolean get() = photos.isEmpty() && words.isEmpty() && places.isEmpty()
+
 private fun PhotoGridScope.dayItems(
     day: DayMaterial?,
     shapes: PhotoShapes,
@@ -192,9 +200,9 @@ private fun PhotoGridScope.dayItems(
     onPhoto: (MemoryPhoto) -> Unit,
     onWords: (String) -> Unit,
 ) {
-    if (day == null || (day.photos.isEmpty() && day.words.isEmpty())) {
+    if (day == null || day.isEmpty) {
         wide(key = "empty") { PanelNote(stringResource(Res.string.postcards_day_empty)) }
-        if (day == null) return
+        return
     }
     wide(key = "date") {
         Text(
@@ -222,7 +230,7 @@ private fun PhotoGridScope.photoItems(
     onPhoto: (MemoryPhoto) -> Unit,
 ) = photos(photos, key = { it.mediaUri }, shape = { it.aspectRatio ?: shapes.shapeOf(it.mediaUri) }) { photo, tileModifier, shorterSidePx ->
     val isUsed = photo.mediaUri in usedUris
-    val name = mediaDescription(isVideo = false, photo.altText, photo.caption, photo.takenAt)
+    val name = photoName(photo)
     val used = stringResource(Res.string.postcards_on_canvas)
     MediaTile(
         mediaRef = photo.mediaUri,
@@ -238,6 +246,10 @@ private fun PhotoGridScope.photoItems(
         isUsed = isUsed,
     )
 }
+
+/** What a screen reader calls [photo]. */
+@Composable
+internal fun photoName(photo: MemoryPhoto): String = mediaDescription(isVideo = false, photo.altText, photo.caption, photo.takenAt)
 
 @Composable
 private fun WordsRow(

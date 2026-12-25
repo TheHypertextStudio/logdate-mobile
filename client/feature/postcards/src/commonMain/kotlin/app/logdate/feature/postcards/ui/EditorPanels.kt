@@ -8,32 +8,22 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.automirrored.outlined.ArrowRightAlt
 import androidx.compose.material.icons.outlined.AutoAwesomeMosaic
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.FilterFrames
-import androidx.compose.material.icons.outlined.FlipToFront
-import androidx.compose.material.icons.outlined.Fullscreen
-import androidx.compose.material.icons.outlined.HorizontalRule
-import androidx.compose.material.icons.outlined.Rectangle
-import androidx.compose.material.icons.outlined.Subtitles
-import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -63,10 +53,7 @@ import app.logdate.feature.postcards.model.CanvasFormat
 import app.logdate.feature.postcards.model.CanvasFrame
 import app.logdate.feature.postcards.model.CanvasGuide
 import app.logdate.feature.postcards.model.CanvasSize
-import app.logdate.feature.postcards.model.InkTool
 import app.logdate.feature.postcards.model.PostcardDocument
-import app.logdate.feature.postcards.model.ShapeKind
-import app.logdate.shared.model.PhotoPresentation
 import app.logdate.ui.common.headingText
 import app.logdate.ui.common.rememberControlledSliderState
 import app.logdate.ui.common.sliderValue
@@ -77,9 +64,6 @@ import kotlinx.coroutines.flow.drop
 import logdate.client.feature.postcards.generated.resources.Res
 import logdate.client.feature.postcards.generated.resources.postcards_arrange
 import logdate.client.feature.postcards.generated.resources.postcards_caption
-import logdate.client.feature.postcards.generated.resources.postcards_edge_to_edge
-import logdate.client.feature.postcards.generated.resources.postcards_edit_words
-import logdate.client.feature.postcards.generated.resources.postcards_framed
 import logdate.client.feature.postcards.generated.resources.postcards_guide_grid
 import logdate.client.feature.postcards.generated.resources.postcards_guide_margins
 import logdate.client.feature.postcards.generated.resources.postcards_guide_snap
@@ -87,13 +71,7 @@ import logdate.client.feature.postcards.generated.resources.postcards_guides
 import logdate.client.feature.postcards.generated.resources.postcards_move_left
 import logdate.client.feature.postcards.generated.resources.postcards_move_right
 import logdate.client.feature.postcards.generated.resources.postcards_name
-import logdate.client.feature.postcards.generated.resources.postcards_open_day
 import logdate.client.feature.postcards.generated.resources.postcards_remove_slide
-import logdate.client.feature.postcards.generated.resources.postcards_replace
-import logdate.client.feature.postcards.generated.resources.postcards_shape_arrow
-import logdate.client.feature.postcards.generated.resources.postcards_shape_circle
-import logdate.client.feature.postcards.generated.resources.postcards_shape_line
-import logdate.client.feature.postcards.generated.resources.postcards_shape_rectangle
 import logdate.client.feature.postcards.generated.resources.postcards_size
 import logdate.client.feature.postcards.generated.resources.postcards_size_custom
 import logdate.client.feature.postcards.generated.resources.postcards_size_drag
@@ -101,21 +79,15 @@ import logdate.client.feature.postcards.generated.resources.postcards_size_free
 import logdate.client.feature.postcards.generated.resources.postcards_size_height
 import logdate.client.feature.postcards.generated.resources.postcards_size_width
 import logdate.client.feature.postcards.generated.resources.postcards_text_size
-import logdate.client.feature.postcards.generated.resources.postcards_to_front
-import logdate.client.feature.postcards.generated.resources.postcards_tool_color
-import logdate.client.feature.postcards.generated.resources.postcards_tool_draw
-import logdate.client.feature.postcards.generated.resources.postcards_tool_highlighter
-import logdate.client.feature.postcards.generated.resources.postcards_tool_pen
 import logdate.client.feature.postcards.generated.resources.postcards_tool_slides
 import logdate.client.feature.postcards.generated.resources.postcards_tool_text
 import logdate.client.ui.generated.resources.common_done
-import logdate.client.ui.generated.resources.common_remove
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 import logdate.client.ui.generated.resources.Res as UiRes
 
-/** A tool's controls under the canvas, with a name and a way out. */
+/** A tool's controls, floating under or beside the canvas, with a name and a way out. They scroll where they don't fit. */
 @Composable
 internal fun EditorPanelFrame(
     title: String,
@@ -128,12 +100,10 @@ internal fun EditorPanelFrame(
         modifier = modifier.widthIn(max = PanelMaxWidth).fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shadowElevation = PanelElevation,
     ) {
-        Column(
-            Modifier.padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.xs, bottom = Spacing.lg),
-            verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.padding(horizontal = Spacing.lg)) {
+            Row(Modifier.padding(top = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     title,
                     style = MaterialTheme.typography.titleSmall,
@@ -144,7 +114,10 @@ internal fun EditorPanelFrame(
                     Text(stringResource(UiRes.string.common_done))
                 }
             }
-            content()
+            Column(
+                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(top = Spacing.sm, bottom = Spacing.lg),
+                verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
+            ) { content() }
         }
     }
 }
@@ -307,140 +280,6 @@ internal fun SlidesPanel(
     }
 }
 
-@Composable
-internal fun BackgroundPanel(
-    selected: String?,
-    onColor: (String) -> Unit,
-    onDone: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    EditorPanelFrame(stringResource(Res.string.postcards_tool_color), onDone, modifier) {
-        ColorChoices(CanvasPalette.paper, selected, onColor)
-    }
-}
-
-/** Chooses what dragging over the canvas draws, and in which color. */
-@Composable
-internal fun DrawPanel(
-    tool: DrawingTool?,
-    color: String,
-    onInk: (InkTool) -> Unit,
-    onShape: (ShapeKind) -> Unit,
-    onColor: (String) -> Unit,
-    onDone: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    EditorPanelFrame(stringResource(Res.string.postcards_tool_draw), onDone, modifier) {
-        ScrollingRow {
-            listOf(
-                InkTool.PEN to Res.string.postcards_tool_pen,
-                InkTool.HIGHLIGHTER to Res.string.postcards_tool_highlighter,
-            ).forEach { (ink, label) ->
-                FilterChip(selected = tool == DrawingTool.Stroke(ink), onClick = { onInk(ink) }, label = { Text(stringResource(label)) })
-            }
-            ShapeKind.entries.forEach { kind ->
-                val name = stringResource(kind.label)
-                FilterChip(
-                    selected = tool == DrawingTool.Shape(kind),
-                    onClick = { onShape(kind) },
-                    label = { Icon(kind.icon, contentDescription = name) },
-                )
-            }
-        }
-        ColorChoices(CanvasPalette.ink, color, onColor)
-    }
-}
-
-private val ShapeKind.label
-    get() =
-        when (this) {
-            ShapeKind.RECTANGLE -> Res.string.postcards_shape_rectangle
-            ShapeKind.CIRCLE -> Res.string.postcards_shape_circle
-            ShapeKind.LINE -> Res.string.postcards_shape_line
-            ShapeKind.ARROW -> Res.string.postcards_shape_arrow
-        }
-
-private val ShapeKind.icon
-    get() =
-        when (this) {
-            ShapeKind.RECTANGLE -> Icons.Outlined.Rectangle
-            ShapeKind.CIRCLE -> Icons.Outlined.Circle
-            ShapeKind.LINE -> Icons.Outlined.HorizontalRule
-            ShapeKind.ARROW -> Icons.AutoMirrored.Outlined.ArrowRightAlt
-        }
-
-/** What can be done with the selected element. */
-class SelectionActions(
-    val onPresentation: (PhotoPresentation) -> Unit,
-    val onCaption: () -> Unit,
-    val onReplace: () -> Unit,
-    /** Null where there is no day to go to. */
-    val onOpenDay: (() -> Unit)?,
-    val onEditWords: () -> Unit,
-    val onToFront: () -> Unit,
-    val onRemove: () -> Unit,
-)
-
-@Composable
-internal fun SelectionPanel(
-    element: CanvasElement,
-    actions: SelectionActions,
-    modifier: Modifier = Modifier,
-) {
-    val toFront = EditorAction(Icons.Outlined.FlipToFront, stringResource(Res.string.postcards_to_front), onClick = actions.onToFront)
-    val remove = EditorAction(Icons.Outlined.Delete, stringResource(UiRes.string.common_remove), onClick = actions.onRemove)
-    val own =
-        when (element) {
-            is CanvasElement.Photo -> {
-                listOfNotNull(
-                    EditorAction(Icons.Outlined.Subtitles, stringResource(Res.string.postcards_caption), onClick = actions.onCaption),
-                    EditorAction(Icons.Outlined.SwapHoriz, stringResource(Res.string.postcards_replace), onClick = actions.onReplace),
-                    actions.onOpenDay?.let {
-                        EditorAction(
-                            Icons.Outlined.CalendarToday,
-                            stringResource(Res.string.postcards_open_day),
-                            onClick = it,
-                        )
-                    },
-                )
-            }
-
-            is CanvasElement.Text -> {
-                listOf(EditorAction(Icons.Outlined.Edit, stringResource(Res.string.postcards_edit_words), onClick = actions.onEditWords))
-            }
-
-            else -> {
-                emptyList()
-            }
-        }
-    Surface(
-        modifier = modifier.widthIn(max = PanelMaxWidth).fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Column(Modifier.padding(Spacing.md), verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
-            Presence(value = element as? CanvasElement.Photo) { photo ->
-                ConnectedChoice(
-                    options = listOf(PhotoPresentation.Framed, PhotoPresentation.EdgeToEdge),
-                    selected = photo.presentation,
-                    label = {
-                        stringResource(
-                            if (it == PhotoPresentation.Framed) {
-                                Res.string.postcards_framed
-                            } else {
-                                Res.string.postcards_edge_to_edge
-                            },
-                        )
-                    },
-                    icon = { if (it == PhotoPresentation.Framed) Icons.Outlined.FilterFrames else Icons.Outlined.Fullscreen },
-                    onSelect = actions.onPresentation,
-                )
-            }
-            EditorActionRow(own + toFront + remove)
-        }
-    }
-}
-
 /** Words being written, kept apart from the panel so folding or turning the device doesn't lose them. */
 class WordsDraft(
     val text: TextFieldState,
@@ -524,4 +363,7 @@ internal fun WordsPanel(
 }
 
 private val PanelMaxWidth = 560.dp
+
+/** How far panels float over the canvas, like the toolbars. */
+internal val PanelElevation = 3.dp
 private val TEXT_SIZES = 16f..72f

@@ -85,7 +85,7 @@ internal class SurfaceGestures(
     fun settle(velocityX: Float) {
         if (viewport.isZoomed || subject.slideCount == 1) return
         val slideWidth = subject.slideWidth * viewport.scale
-        val rest = fitPosition(subject, viewport.size, margin).offset.x
+        val rest = fitPosition(subject, viewport.size, margin, viewport.padding).offset.x
         val travelled = (rest - viewport.offset.x) / slideWidth
         val target =
             when {
@@ -104,7 +104,11 @@ internal class SurfaceGestures(
                 }
             }
         val next = (subject.slide + target.toInt()).coerceIn(0, subject.slideCount - 1)
-        if (next != subject.slide) haptics.detentTick()
+        if (next != subject.slide) {
+            haptics.detentTick()
+            // An item across two slides holds the view on itself, so moving on lets go of it.
+            if (subject.focus != null) editing?.onSelect(null)
+        }
         onSlideChange(next)
     }
 }
@@ -129,7 +133,7 @@ internal suspend fun PointerInputScope.detectSurfaceGestures(gestures: () -> Sur
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         val start = gestures()
-        val fit = fitPosition(start.subject, start.viewport.size, start.margin).scale
+        val fit = fitPosition(start.subject, start.viewport.size, start.margin, start.viewport.padding).scale
         val drag =
             SurfaceDrag(
                 intent = start.intentAt(down.position, HandleReach.toPx()),

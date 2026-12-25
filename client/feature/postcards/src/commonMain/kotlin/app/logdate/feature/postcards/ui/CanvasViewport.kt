@@ -21,14 +21,25 @@ data class ViewportPosition(
     val offset: Offset = Offset.Zero,
 )
 
+/** How many pixels at each side of the canvas are under controls. Slides fit between them and run on below them. */
+data class CanvasPadding(
+    val left: Float = 0f,
+    val top: Float = 0f,
+    val right: Float = 0f,
+    val bottom: Float = 0f,
+)
+
 /**
  * What the viewport shows when nobody has zoomed: slides of [slideWidth] side by side across [area], with
  * [slide] in view.
+ *
+ * @param focus the middle of an item that lies across two slides, which is then centered instead of one slide
  */
 data class ViewportSubject(
     val area: CanvasArea,
     val slideWidth: Float,
     val slide: Int,
+    val focus: Float? = null,
 ) {
     val slideCount: Int get() = (area.width / slideWidth).roundToInt().coerceAtLeast(1)
 }
@@ -38,28 +49,31 @@ data class ViewportSubject(
  *
  * Slides are as tall as the viewport while one fits its width with the next showing at the edge, so a wide
  * window shows more slides, not smaller ones. The first and last slide sit against the [margin]; slides
- * between them are centered.
+ * between them are centered. All of that happens between the [padding].
  */
 fun fitPosition(
     subject: ViewportSubject,
     viewport: Size,
     margin: Float,
+    padding: CanvasPadding = CanvasPadding(),
 ): ViewportPosition {
+    val width = viewport.width - padding.left - padding.right
+    val height = viewport.height - padding.top - padding.bottom
     val scale =
         minOf(
-            subject.scaleAcross(viewport.width, margin),
-            (viewport.height - 2 * margin) / subject.area.height,
+            subject.scaleAcross(width, margin),
+            (height - 2 * margin) / subject.area.height,
         ).coerceAtLeast(MIN_FIT_SCALE)
     val strip = subject.area.width * scale
-    val y = (viewport.height - subject.area.height * scale) / 2 - subject.area.top * scale
+    val y = (height - subject.area.height * scale) / 2 - subject.area.top * scale
     val stripLeft =
-        if (strip <= viewport.width - 2 * margin) {
-            (viewport.width - strip) / 2
+        if (strip <= width - 2 * margin) {
+            (width - strip) / 2
         } else {
-            val slideWidth = subject.slideWidth * scale
-            ((viewport.width - slideWidth) / 2 - subject.slide * slideWidth).coerceIn(viewport.width - margin - strip, margin)
+            val middle = subject.focus?.let { it - subject.area.left } ?: ((subject.slide + 0.5f) * subject.slideWidth)
+            (width / 2 - middle * scale).coerceIn(width - margin - strip, margin)
         }
-    return ViewportPosition(scale, Offset(stripLeft - subject.area.left * scale, y))
+    return ViewportPosition(scale, Offset(padding.left + stripLeft - subject.area.left * scale, padding.top + y))
 }
 
 /** How tall a viewport of [width] has to be to show a slide as wide as it can get. */
@@ -87,6 +101,10 @@ class CanvasViewportState {
     var size by mutableStateOf(Size.Zero)
         internal set
 
+    /** The sides of the canvas that lie under controls. The layout around the canvas sets it as it is measured. */
+    var padding by mutableStateOf(CanvasPadding())
+        internal set
+
     /** True once someone has pinched the canvas. It stops following the slide until they go back to it. */
     var isZoomed by mutableStateOf(false)
         internal set
@@ -95,8 +113,11 @@ class CanvasViewportState {
 
     fun toScreen(canvas: Offset): Offset = canvas * scale + offset
 
-    /** The canvas position in the middle of the screen area, where new items go. */
-    val center: Offset get() = toCanvas(Offset(size.width / 2, size.height / 2))
+    /** The canvas position in the middle of what no control covers, where new items go. */
+    val center: Offset
+        get() = toCanvas(Offset(padding.left + size.width - padding.right, padding.top + size.height - padding.bottom) / 2f)
+
+    private var fittedPadding = CanvasPadding()
 
     internal fun zoomBy(
         factor: Float,
@@ -111,16 +132,18 @@ class CanvasViewportState {
     }
 
     /**
-     * Takes a new [size] and fits the canvas to it at once, before anything is drawn, so the canvas never shows
+     * Takes a new [size] and [padding] and fits the canvas to it at once, before anything is drawn, so the canvas never shows
      * at the wrong size first. It stays put while [isHeld] or zoomed.
      */
     internal fun resize(
         size: Size,
+        padding: CanvasPadding,
         isHeld: Boolean,
         fit: (Size) -> ViewportPosition,
     ) {
-        if (size == this.size) return
+        if (size == this.size && padding == fittedPadding) return
         this.size = size
+        fittedPadding = padding
         if (!size.isEmpty() && !isZoomed && !isHeld) snapTo(fit(size))
     }
 

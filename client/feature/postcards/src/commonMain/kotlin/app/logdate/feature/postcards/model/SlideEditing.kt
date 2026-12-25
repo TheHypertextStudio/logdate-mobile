@@ -20,10 +20,15 @@ fun PostcardDocument.withSlideAfter(
     size: (CanvasElement) -> ElementSize,
 ): PostcardDocument {
     if (frame.slideCount >= CanvasFrame.MAX_SLIDES) return this
-    return copy(
-        frame = frame.copy(slideCount = frame.slideCount + 1),
-        elements = elements.map { if (slideOf(it, size) > index) it.shiftedBySlides(1, frame) else it },
-    )
+    return copy(frame = frame.copy(slideCount = frame.slideCount + 1)).withItems {
+        if (slideOf(it, size) >
+            index
+        ) {
+            it.shiftedBySlides(1, frame)
+        } else {
+            it
+        }
+    }
 }
 
 /** Removes the slide at [index] and what is on it. A carousel keeps at least [CanvasFrame.MIN_SLIDES]. */
@@ -32,18 +37,14 @@ fun PostcardDocument.withoutSlide(
     size: (CanvasElement) -> ElementSize,
 ): PostcardDocument {
     if (index !in 0 until frame.slideCount || frame.slideCount <= CanvasFrame.MIN_SLIDES) return this
-    return copy(
-        frame = frame.copy(slideCount = frame.slideCount - 1),
-        elements =
-            elements.mapNotNull { element ->
-                val slide = slideOf(element, size)
-                when {
-                    slide == index -> null
-                    slide > index -> element.shiftedBySlides(-1, frame)
-                    else -> element
-                }
-            },
-    )
+    return copy(frame = frame.copy(slideCount = frame.slideCount - 1)).withItems { element ->
+        val slide = slideOf(element, size)
+        when {
+            slide == index -> null
+            slide > index -> element.shiftedBySlides(-1, frame)
+            else -> element
+        }
+    }
 }
 
 /** Moves the slide at [from] to position [to] with everything on it. */
@@ -54,21 +55,22 @@ fun PostcardDocument.withSlideMoved(
 ): PostcardDocument {
     val slides = 0 until frame.slideCount
     if (from == to || from !in slides || to !in slides) return this
-    return copy(
-        elements =
-            elements.map { element ->
-                val slide = slideOf(element, size)
-                val target =
-                    when {
-                        slide == from -> to
-                        slide in (from + 1)..to -> slide - 1
-                        slide in to until from -> slide + 1
-                        else -> slide
-                    }
-                element.shiftedBySlides(target - slide, frame)
-            },
-    )
+    return withItems { element ->
+        val slide = slideOf(element, size)
+        val target =
+            when {
+                slide == from -> to
+                slide in (from + 1)..to -> slide - 1
+                slide in to until from -> slide + 1
+                else -> slide
+            }
+        element.shiftedBySlides(target - slide, frame)
+    }
 }
+
+/** Changes everything on the canvas and everything drawn on its background, leaving out what becomes null. */
+private fun PostcardDocument.withItems(change: (CanvasElement) -> CanvasElement?): PostcardDocument =
+    copy(elements = elements.mapNotNull(change), backgroundDrawing = backgroundDrawing.mapNotNull(change))
 
 private fun CanvasElement.shiftedBySlides(
     count: Int,

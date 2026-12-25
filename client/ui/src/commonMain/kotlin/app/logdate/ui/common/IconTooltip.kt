@@ -17,16 +17,22 @@ import app.logdate.ui.common.TooltipBox
  * touch. Wrap every icon button that has no visible label, so pointer users can tell what it does.
  *
  * The tooltip draws nothing until it shows, so wrapping a control does not change its layout.
+ *
+ * @param isBeside shows the name beside the control instead of under it, for controls in a column
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IconTooltip(
     label: String,
     modifier: Modifier = Modifier,
+    isBeside: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     TooltipBox(
-        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(positioning = TooltipAnchorPosition.Below),
+        positionProvider =
+            TooltipDefaults.rememberTooltipPositionProvider(
+                positioning = if (isBeside) TooltipAnchorPosition.End else TooltipAnchorPosition.Below,
+            ),
         tooltip = { PlainTooltip { Text(label) } },
         state = rememberTooltipState(),
         modifier = modifier,

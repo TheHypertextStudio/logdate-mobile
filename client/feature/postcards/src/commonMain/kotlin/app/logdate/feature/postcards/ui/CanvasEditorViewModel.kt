@@ -6,8 +6,6 @@ import app.logdate.client.repository.postcards.PostcardRepository
 import app.logdate.client.repository.stickers.StickerRepository
 import app.logdate.feature.postcards.memories.CanvasMemories
 import app.logdate.feature.postcards.memories.MemoryPhoto
-import app.logdate.feature.postcards.memories.readDocument
-import app.logdate.feature.postcards.memories.toPostcard
 import app.logdate.feature.postcards.model.CanvasArea
 import app.logdate.feature.postcards.model.CanvasBackground
 import app.logdate.feature.postcards.model.CanvasElement
@@ -18,6 +16,7 @@ import app.logdate.feature.postcards.model.ElementTransform
 import app.logdate.feature.postcards.model.InkTool
 import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.feature.postcards.model.ShapeKind
+import app.logdate.feature.postcards.model.StrokeSize
 import app.logdate.feature.postcards.model.reformatted
 import app.logdate.feature.postcards.model.resized
 import app.logdate.feature.postcards.model.withDimensions
@@ -27,8 +26,6 @@ import app.logdate.feature.postcards.model.withSlideMoved
 import app.logdate.feature.postcards.model.withTransform
 import app.logdate.feature.postcards.model.withoutSlide
 import app.logdate.shared.model.PhotoPresentation
-import io.github.aakira.napier.Napier
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,7 +47,6 @@ import kotlinx.coroutines.sync.withLock
 import logdate.client.feature.postcards.generated.resources.Res
 import logdate.client.feature.postcards.generated.resources.postcards_untitled
 import org.jetbrains.compose.resources.getString
-import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
 /**
@@ -60,19 +56,22 @@ import kotlin.uuid.Uuid
  */
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class CanvasEditorViewModel(
-    private val target: PostcardEditorTarget,
-    private val postcardRepository: PostcardRepository,
+    target: PostcardEditorTarget,
+    postcardRepository: PostcardRepository,
     private val stickerRepository: StickerRepository,
     private val memories: CanvasMemories,
     private val guideSettings: CanvasGuideSettings,
-    private val nameless: suspend () -> String = { getString(Res.string.postcards_untitled) },
+    nameless: suspend () -> String = { getString(Res.string.postcards_untitled) },
 ) : ViewModel() {
-    private val _state = MutableStateFlow(CanvasEditorState(document = newDocument(), load = CanvasLoad.Preparing))
+    private val arranger = CanvasArranger(memories)
+    private val opener = CanvasOpener(target, postcardRepository, arranger)
+    private val saver = CanvasSaver(postcardRepository, nameless)
+    private val _state = MutableStateFlow(CanvasEditorState(document = opener.newDocument(), load = CanvasLoad.Preparing))
     val state: StateFlow<CanvasEditorState> = _state.asStateFlow()
 
     private val history = CanvasHistory()
     private val saving = Mutex()
-    private val arranger = CanvasArranger(memories)
+    private var isEditingContinuously = false
 
     /** Moves, resizes and turns one element, by dragging or one step at a time. */
     val elementActions = CanvasElementActions(onBegin = ::beginGesture, onMove = ::moveElement, onTransform = ::transformElement)
@@ -89,55 +88,16 @@ class CanvasEditorViewModel(
         saveAfterChanges()
     }
 
-    private fun newDocument(): PostcardDocument {
-        val now = Clock.System.now()
-        return PostcardDocument(
-            id = target.postcardId ?: Uuid.random(),
-            title = "",
-            createdAt = now,
-            modifiedAt = now,
-            sourceMomentRef = target.sourceMomentRef,
-            day = (target.start as? CanvasStart.Day)?.day,
-            year = (target.start as? CanvasStart.Year)?.year,
-            background = CanvasBackground.SolidColor(CanvasPalette.paper.first()),
-        )
-    }
-
     // --- Opening ---
 
     private suspend fun open() {
-        val stored = target.postcardId?.let { postcardRepository.getPostcard(it) }
-        if (stored != null) {
-            val document = stored.readDocument()
-            _state.update {
-                if (document == null) {
-                    it.copy(load = CanvasLoad.Unreadable)
-                } else {
-                    it.copy(document = document, load = CanvasLoad.Ready, isSaved = true)
-                }
-            }
-            return
-        }
-        val arrangement =
-            try {
-                arranger.begin(target.start)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Napier.e("Could not lay out photos on a new canvas", e)
-                null
-            }
-        _state.update { current ->
-            if (arrangement == null) return@update current.copy(load = CanvasLoad.Ready)
-            current.copy(
-                document =
-                    current.document.copy(
-                        frame = arrangement.frame,
-                        elements = arrangement.elements,
-                        day = current.document.day ?: arrangement.onlyDay(),
-                    ),
-                load = CanvasLoad.Ready,
-                notice = target.start.noticeAbout(arrangement),
+        val opened = opener.open(_state.value.document)
+        _state.update {
+            it.copy(
+                document = opened.document ?: it.document,
+                load = if (opened.document == null) CanvasLoad.Unreadable else CanvasLoad.Ready,
+                isSaved = opened.isSaved,
+                notice = opened.notice,
             )
         }
     }
@@ -192,9 +152,7 @@ class CanvasEditorViewModel(
         elementId: Uuid,
         photo: MemoryPhoto,
     ) = edit {
-        changePhoto(
-            elementId,
-        ) { it.copy(mediaUri = photo.mediaUri, momentRef = photo.momentRef, altText = photo.altText, takenAt = photo.takenAt) }
+        changePhoto(elementId) { it.showing(photo) }
     }
 
     /** Frames a photo or takes its frame off. The picture itself stays where it is. */
@@ -216,21 +174,29 @@ class CanvasEditorViewModel(
         centerY: Float,
     ) = addText(words.trim(), FontChoice.CAVEAT.id, color, DEFAULT_TEXT_SIZE, centerX, centerY)
 
-    /** Adds a finished stroke or shape over everything else. */
-    fun addDrawing(element: CanvasElement) = add(select = false) { zIndex -> element.withZIndex(zIndex) }
+    /** Adds a finished stroke or shape, over everything else or on the background. */
+    fun addDrawing(element: CanvasElement) =
+        when (_state.value.drawingLayer) {
+            DrawingLayer.FRONT -> add(select = false) { zIndex -> element.withZIndex(zIndex) }
+            DrawingLayer.BACKGROUND -> edit { copy(backgroundDrawing = backgroundDrawing + element) }
+        }
+
+    /** Removes the strokes and shapes [isTouched] picks out of the layer being drawn on. One drag is one undo. */
+    fun erase(isTouched: (CanvasElement) -> Boolean) =
+        editContinuously {
+            when (_state.value.drawingLayer) {
+                DrawingLayer.FRONT -> copy(elements = elements.filterNot { it.isDrawn && isTouched(it) })
+                DrawingLayer.BACKGROUND -> copy(backgroundDrawing = backgroundDrawing.filterNot(isTouched))
+            }
+        }
+
+    fun clearBackgroundDrawing() = edit { copy(backgroundDrawing = emptyList()) }
 
     fun addSticker(
         stickerRef: Uuid,
         centerX: Float,
         centerY: Float,
-    ) = add { zIndex ->
-        CanvasElement.Sticker(
-            id = Uuid.random(),
-            stickerRef = stickerRef,
-            transform = ElementTransform(x = centerX - STICKER_HALF, y = centerY - STICKER_HALF),
-            zIndex = zIndex,
-        )
-    }
+    ) = add { zIndex -> stickerElement(stickerRef, centerX, centerY, zIndex) }
 
     fun selectElement(elementId: Uuid?) {
         _state.update { it.copy(selectedElementId = elementId) }
@@ -274,7 +240,10 @@ class CanvasEditorViewModel(
         )
     }
 
-    fun setBackground(color: String) = edit { copy(background = CanvasBackground.SolidColor(color)) }
+    fun setBackground(background: CanvasBackground) = edit { copy(background = background) }
+
+    /** Sets the background while a slider moves. Call [endContinuousEdit] once it is let go. */
+    fun adjustBackground(background: CanvasBackground) = editContinuously { copy(background = background) }
 
     // --- Words ---
 
@@ -330,22 +299,25 @@ class CanvasEditorViewModel(
         fontSize: Float,
         centerX: Float,
         centerY: Float,
-    ) = add { zIndex ->
-        CanvasElement.Text(
-            id = Uuid.random(),
-            content = content,
-            fontFamily = fontFamily,
-            color = color,
-            fontSize = fontSize,
-            transform = ElementTransform(x = centerX - CanvasElement.Text.DEFAULT_WIDTH / 2, y = centerY - fontSize),
-            zIndex = zIndex,
-        )
-    }
+    ) = add { zIndex -> wordsElement(content, fontFamily, color, fontSize, centerX, centerY, zIndex) }
 
     // --- Tools ---
 
     fun setActiveTool(tool: CanvasTool) {
         _state.update { it.copy(activeTool = tool, selectedElementId = if (tool == CanvasTool.SELECT) it.selectedElementId else null) }
+        if (tool == CanvasTool.SELECT) _state.update { it.copy(drawingLayer = DrawingLayer.FRONT) }
+    }
+
+    /** Starts drawing on [layer], with a pen if the eraser was used last. */
+    fun startDrawing(layer: DrawingLayer) {
+        _state.update {
+            it.copy(
+                activeTool = CanvasTool.INK,
+                inkTool = if (it.inkTool == InkTool.ERASER) InkTool.PEN else it.inkTool,
+                drawingLayer = layer,
+                selectedElementId = null,
+            )
+        }
     }
 
     fun setInkTool(tool: InkTool) = _state.update { it.copy(activeTool = CanvasTool.INK, inkTool = tool, selectedElementId = null) }
@@ -353,6 +325,8 @@ class CanvasEditorViewModel(
     fun setShapeKind(kind: ShapeKind) = _state.update { it.copy(activeTool = CanvasTool.SHAPE, shapeKind = kind, selectedElementId = null) }
 
     fun setStrokeColor(color: String) = _state.update { it.copy(strokeColor = color) }
+
+    fun setStrokeSize(size: StrokeSize) = _state.update { it.copy(strokeSize = size) }
 
     /** Turns a guide on or off, for this canvas and every other one. */
     fun setGuide(
@@ -428,13 +402,7 @@ class CanvasEditorViewModel(
 
     private fun show(document: PostcardDocument?) {
         if (document == null) return
-        _state.update { current ->
-            current.copy(
-                document = document,
-                selectedElementId = current.selectedElementId?.takeIf { id -> document.elements.any { it.id == id } },
-                slide = current.slide.coerceAtMost(document.frame.imageCount - 1),
-            )
-        }
+        _state.update { it.withDocument(document) }
         publishHistory()
     }
 
@@ -474,20 +442,10 @@ class CanvasEditorViewModel(
     /** Returns false only when the work could not be stored. A canvas nobody put anything on is not kept. */
     private suspend fun save(): Boolean =
         saving.withLock {
-            val current = _state.value
-            if (current.load != CanvasLoad.Ready) return true
-            if (!current.isSaved && current.document.elements.isEmpty()) return true
-            try {
-                val postcard = current.document.toPostcard { nameless() }
-                if (current.isSaved) postcardRepository.updatePostcard(postcard) else postcardRepository.createPostcard(postcard)
-                _state.update { it.copy(isSaved = true) }
-                true
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Napier.e("Could not save the canvas", e)
-                _state.update { it.copy(notice = EditorNotice.SaveFailed) }
-                false
+            when (saver.save(_state.value)) {
+                CanvasSaver.Result.NOTHING_TO_SAVE -> true
+                CanvasSaver.Result.SAVED -> true.also { _state.update { it.copy(isSaved = true) } }
+                CanvasSaver.Result.FAILED -> false.also { _state.update { it.copy(notice = EditorNotice.SaveFailed) } }
             }
         }
 
@@ -500,24 +458,28 @@ class CanvasEditorViewModel(
         change(transform)
     }
 
+    /** Makes one of many small changes that undo together, until [endContinuousEdit]. */
+    private fun editContinuously(transform: PostcardDocument.() -> PostcardDocument) {
+        if (!_state.value.isReady || _state.value.document.transform() == _state.value.document) return
+        if (!isEditingContinuously) pushUndo()
+        isEditingContinuously = true
+        change(transform)
+    }
+
+    /** Ends a row of small changes, such as one drag of a slider. */
+    fun endContinuousEdit() {
+        isEditingContinuously = false
+    }
+
     private fun change(transform: PostcardDocument.() -> PostcardDocument) {
-        _state.update { current ->
-            val document = current.document.transform()
-            current.copy(document = document, slide = current.slide.coerceIn(0, document.frame.imageCount - 1))
-        }
+        _state.update { it.withDocument(it.document.transform()) }
     }
 
     private fun add(
         select: Boolean = true,
         create: (zIndex: Int) -> CanvasElement,
     ) {
-        val element =
-            create(
-                (
-                    _state.value.document.elements
-                        .maxOfOrNull { it.zIndex } ?: -1
-                ) + 1,
-            )
+        val element = create(_state.value.document.nextZIndex)
         edit { copy(elements = elements + element) }
         if (select) selectElement(element.id)
     }
@@ -532,7 +494,6 @@ class CanvasEditorViewModel(
         const val NEW_PHOTO_SHARE = 0.6f
         const val MIN_ELEMENT_SCALE = 0.1f
         const val MAX_ELEMENT_SCALE = 10f
-        const val STICKER_HALF = 40f
     }
 }
 
