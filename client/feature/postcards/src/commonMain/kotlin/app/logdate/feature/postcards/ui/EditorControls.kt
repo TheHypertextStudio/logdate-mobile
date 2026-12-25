@@ -67,6 +67,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.logdate.feature.postcards.model.CanvasArea
 import app.logdate.feature.postcards.model.CanvasFormat
 import app.logdate.feature.postcards.model.CanvasFrame
 import app.logdate.feature.postcards.model.PostcardDocument
@@ -249,7 +250,7 @@ internal fun SlideStrip(
     }
     val content = painter.contentArea(document)
     val areas = document.slideAreas(content)
-    val shape = areas.first().let { it.width / it.height }.coerceIn(0.4f, 2f)
+    val shape = areas.thumbnailShape
     LazyRow(
         modifier.fillMaxWidth().height(SlideStripHeights.endInclusive),
         state = listState,
@@ -258,31 +259,9 @@ internal fun SlideStrip(
         contentPadding = LocalCoveredSides.current + PaddingValues(horizontal = Spacing.lg),
     ) {
         items(areas.size) { index ->
-            val isCurrent = index == slide
-            val name = stringResource(Res.string.postcards_slide_number, index + 1, areas.size)
-            val area = areas[index]
-            Box(
-                Modifier
-                    .fillMaxHeight()
-                    .aspectRatio(shape, matchHeightConstraintsFirst = true)
-                    .border(
-                        width = 2.dp,
-                        color =
-                            if (isCurrent) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.outlineVariant.copy(
-                                    alpha = 0f,
-                                )
-                            },
-                        shape = MaterialTheme.shapes.medium,
-                    ).padding(3.dp)
-                    .clip(MaterialTheme.shapes.small)
-                    .focusableWithRing()
-                    .selectable(isCurrent, role = Role.Tab) { onSlide(index) }
-                    .semantics { contentDescription = name }
-                    .drawBehind { with(painter) { drawDocument(document, area, images) } },
-            )
+            SlideThumbnail(document, areas, index, index == slide, painter, images, { onSlide(index) }) {
+                fillMaxHeight().aspectRatio(shape, matchHeightConstraintsFirst = true)
+            }
         }
         if (onAddSlide != null) {
             item(key = "add") {
@@ -298,6 +277,36 @@ internal fun SlideStrip(
             }
         }
     }
+}
+
+/** Width divided by height of every small slide. The most extreme ones are cut a little, so they stay easy to tap. */
+internal val List<CanvasArea>.thumbnailShape: Float get() = first().let { it.width / it.height }.coerceIn(0.4f, 2f)
+
+/** One slide as a small picture to tap, outlined while it is the one in view. [size] says how big it is. */
+@Composable
+internal fun SlideThumbnail(
+    document: PostcardDocument,
+    areas: List<CanvasArea>,
+    index: Int,
+    isCurrent: Boolean,
+    painter: CanvasPainter,
+    images: CanvasImages,
+    onClick: () -> Unit,
+    size: Modifier.() -> Modifier,
+) {
+    val name = stringResource(Res.string.postcards_slide_number, index + 1, areas.size)
+    val outline = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0f)
+    Box(
+        Modifier
+            .size()
+            .border(width = 2.dp, color = outline, shape = MaterialTheme.shapes.medium)
+            .padding(3.dp)
+            .clip(MaterialTheme.shapes.small)
+            .focusableWithRing()
+            .selectable(isCurrent, role = Role.Tab, onClick = onClick)
+            .semantics { contentDescription = name }
+            .drawBehind { with(painter) { drawDocument(document, areas[index], images) } },
+    )
 }
 
 /** Labeled actions side by side, sharing the width. */

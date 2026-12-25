@@ -238,6 +238,10 @@ class EditorScenesTest {
 
     @Test fun tabletShare() = scene("tablet-share", 1280, 800, screen = Shown.SHARE)
 
+    @Test fun tabletSharePostcard() = scene("tablet-share-postcard", 1280, 800, start = postcardStart, screen = Shown.SHARE)
+
+    @Test fun landscapePhoneShareLargeText() = scene("landscape-phone-share-large-text", 800, 360, fontScale = 2f, screen = Shown.SHARE)
+
     @Test fun phoneFinished() = scene("phone-finished", screen = Shown.FINISHED)
 
     @Test fun landscapePhoneFinished() = scene("landscape-phone-finished", 800, 360, screen = Shown.FINISHED)
