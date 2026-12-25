@@ -348,7 +348,7 @@ fun EntryEditorContent(
 
     if (showDraftsDialog) {
         DraftsBottomSheet(
-            drafts = editorState.availableDrafts,
+            drafts = editorState.draftsWithContent,
             isLoading = editorState.isLoadingDrafts,
             onDismiss = { showDraftsDialog = false },
             onDraftSelected = { draft ->
