@@ -1,5 +1,6 @@
 package app.logdate.feature.rewind.ui.components
 
+import androidx.compose.ui.unit.dp
 import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
 import app.logdate.feature.rewind.ui.overview.RewindSceneMemory
 import app.logdate.shared.model.MapPoint
@@ -104,5 +105,55 @@ class RewindWeekSceneArtifactsTest {
             )
         val artifacts = composePortalArtifacts(rewind)
         assertTrue(artifacts.isEmpty())
+    }
+
+    @Test
+    fun slotLayoutStaysWithinBoundsOnCompactAndLandscapeViewports() {
+        val t = Instant.fromEpochSeconds(1_760_000_000)
+        val artifacts =
+            listOf(
+                PortalArtifact.PhotoPrint("file:///photo.jpg"),
+                PortalArtifact.NoteCard("Stopped by the bluff before the fog rolled in."),
+                PortalArtifact.VoiceCard(42_000, "Wind on the bridge."),
+                PortalArtifact.RouteCard(
+                    listOf(
+                        MapPoint(37.7749, -122.4194, t),
+                        MapPoint(37.7694, -122.4862, t),
+                        MapPoint(37.7604, -122.4009, t),
+                    ),
+                    "San Francisco",
+                ),
+            )
+        val viewports =
+            listOf(
+                120.dp to 120.dp,
+                240.dp to 140.dp,
+                280.dp to 180.dp,
+                320.dp to 200.dp,
+                700.dp to 190.dp,
+            )
+        viewports.forEach { (maxW, maxH) ->
+            val usableW = maxW.coerceAtLeast(120.dp)
+            val usableH = maxH.coerceAtLeast(120.dp)
+            artifacts.forEach { artifact ->
+                (0..2).forEach { depthIndex ->
+                    val slot =
+                        slotForArtifact(
+                            artifact = artifact,
+                            depthIndex = depthIndex,
+                            totalCount = 3,
+                            maxWidth = maxW,
+                            maxHeight = maxH,
+                            imageAspect = 4f / 3f,
+                            direction = 1f,
+                            wide = maxW >= 600.dp,
+                        )
+                    assertTrue(slot.width > 0.dp, "width must be positive for $artifact at $maxW x $maxH depth=$depthIndex")
+                    assertTrue(slot.height > 0.dp, "height must be positive for $artifact at $maxW x $maxH depth=$depthIndex")
+                    assertTrue(slot.width <= usableW, "width ${slot.width} exceeded $usableW for $artifact depth=$depthIndex")
+                    assertTrue(slot.height <= usableH, "height ${slot.height} exceeded $usableH for $artifact depth=$depthIndex")
+                }
+            }
+        }
     }
 }

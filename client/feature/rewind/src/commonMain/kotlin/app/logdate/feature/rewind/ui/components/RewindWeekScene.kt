@@ -155,7 +155,13 @@ internal fun RewindWeekScene(
 
     BoxWithConstraints(modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md)) {
         val wide = maxWidth >= 600.dp && density.fontScale < 1.5f
-        val inset = if (wide) Spacing.xxl else Spacing.xl
+        val compactHeight = maxHeight < 420.dp
+        val inset =
+            when {
+                wide -> Spacing.xxl
+                compactHeight -> Spacing.lg
+                else -> Spacing.xl
+            }
         val cardShape = RoundedCornerShape(28.dp)
         Box(
             Modifier
@@ -215,10 +221,29 @@ internal fun RewindWeekScene(
                             title = rewind.title,
                             subtitle = rewind.milestone?.summary,
                             playLabel = playLabel,
-                            wide = true,
+                            wide = !compactHeight,
+                            compact = compactHeight,
                             onPlay = { onOpenRewind(RewindOpenRequest(rewind.rewindId, rewind.period)) },
                         )
                     }
+                }
+            } else if (compactHeight) {
+                Column(
+                    Modifier.fillMaxSize().padding(inset),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        PortalStage(artifacts, rewind, accent, dateLabel, parallax, wide = false)
+                    }
+                    EditorialAnchorCopy(
+                        dateLabel = dateLabel,
+                        title = rewind.title,
+                        subtitle = rewind.milestone?.summary,
+                        playLabel = playLabel,
+                        wide = false,
+                        compact = true,
+                        onPlay = { onOpenRewind(RewindOpenRequest(rewind.rewindId, rewind.period)) },
+                    )
                 }
             } else {
                 Box(
@@ -241,6 +266,7 @@ internal fun RewindWeekScene(
                         subtitle = rewind.milestone?.summary,
                         playLabel = playLabel,
                         wide = false,
+                        compact = false,
                         onPlay = { onOpenRewind(RewindOpenRequest(rewind.rewindId, rewind.period)) },
                     )
                 }
@@ -351,24 +377,32 @@ private fun EditorialAnchorCopy(
     subtitle: String?,
     playLabel: String,
     wide: Boolean,
+    compact: Boolean,
     onPlay: () -> Unit,
 ) {
-    Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
+    val gap = if (compact) Spacing.xs else Spacing.sm
+    Column(verticalArrangement = PresenceArrangement.spacedBy(gap)) {
         Text(
             dateLabel,
-            style = MaterialTheme.typography.labelLarge,
+            style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
             color = Color.White.copy(alpha = 0.80f),
-            maxLines = 2,
+            maxLines = if (compact) 1 else 2,
+            overflow = TextOverflow.Ellipsis,
         )
         Text(
             title,
-            style = if (wide) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineSmall,
+            style =
+                when {
+                    wide -> MaterialTheme.typography.displaySmall
+                    compact -> MaterialTheme.typography.titleLarge
+                    else -> MaterialTheme.typography.headlineSmall
+                },
             color = Color.White,
             maxLines = if (wide) 3 else 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.headingText(),
         )
-        Presence(value = subtitle?.takeIf { it.isNotBlank() }) { text ->
+        Presence(value = subtitle?.takeIf { it.isNotBlank() && !compact }) { text ->
             Text(
                 text,
                 style = MaterialTheme.typography.bodyMedium,
@@ -379,7 +413,7 @@ private fun EditorialAnchorCopy(
         }
         FilledTonalButton(
             onClick = onPlay,
-            modifier = Modifier.padding(top = Spacing.xs).height(40.dp),
+            modifier = Modifier.padding(top = if (compact) 0.dp else Spacing.xs).height(40.dp),
             contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = 0.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
@@ -390,7 +424,7 @@ private fun EditorialAnchorCopy(
     }
 }
 
-private data class ArtifactSlot(
+internal data class ArtifactSlot(
     val width: Dp,
     val height: Dp,
     val offsetX: Dp,
@@ -401,7 +435,7 @@ private data class ArtifactSlot(
     val elevation: Dp,
 )
 
-private fun slotForArtifact(
+internal fun slotForArtifact(
     artifact: PortalArtifact,
     depthIndex: Int,
     totalCount: Int,
@@ -420,6 +454,15 @@ private fun slotForArtifact(
     }
 }
 
+private fun Dp.bounded(
+    min: Dp,
+    max: Dp,
+    limit: Dp,
+): Dp {
+    val hi = max.coerceAtMost(limit)
+    return coerceIn(min.coerceAtMost(hi), hi)
+}
+
 private fun frontArtifactSlot(
     artifact: PortalArtifact,
     hasCompanions: Boolean,
@@ -432,23 +475,29 @@ private fun frontArtifactSlot(
     val (w, h) =
         when (artifact) {
             is PortalArtifact.PhotoPrint -> {
-                val targetW = (usableW * if (wide) 0.72f else 0.82f).coerceAtMost(usableH * imageAspect * 0.90f).coerceAtMost(360.dp)
-                targetW to (targetW / imageAspect).coerceIn(160.dp, usableH * 0.76f)
+                val maxH = (usableH * 0.76f).coerceAtLeast(80.dp)
+                val targetW =
+                    (usableW * if (wide) 0.72f else 0.82f)
+                        .coerceAtMost(usableH * imageAspect * 0.90f)
+                        .coerceAtMost(360.dp)
+                        .coerceAtMost(usableW)
+                targetW to (targetW / imageAspect).coerceIn(160.dp.coerceAtMost(maxH), maxH)
             }
 
             is PortalArtifact.RouteCard -> {
-                val targetW = (usableW * if (wide) 0.74f else 0.84f).coerceAtMost(360.dp)
+                val targetW = (usableW * if (wide) 0.74f else 0.84f).coerceAtMost(360.dp).coerceAtMost(usableW)
                 targetW to (targetW * 0.72f).coerceAtMost(usableH * 0.72f)
             }
 
             is PortalArtifact.VoiceCard -> {
-                val targetW = (usableW * 0.86f).coerceAtMost(360.dp)
+                val targetW = (usableW * 0.86f).coerceAtMost(360.dp).coerceAtMost(usableW)
                 targetW to usableH.coerceAtMost(136.dp)
             }
 
             is PortalArtifact.NoteCard -> {
-                val targetW = (usableW * if (wide) 0.76f else 0.84f).coerceAtMost(360.dp)
-                targetW to (targetW * 0.62f).coerceIn(144.dp, usableH * 0.66f)
+                val maxH = (usableH * 0.66f).coerceAtLeast(80.dp)
+                val targetW = (usableW * if (wide) 0.76f else 0.84f).coerceAtMost(360.dp).coerceAtMost(usableW)
+                targetW to (targetW * 0.62f).coerceIn(144.dp.coerceAtMost(maxH), maxH)
             }
         }
     return ArtifactSlot(
@@ -473,10 +522,25 @@ private fun companionArtifactSlot(
 ): ArtifactSlot {
     val (w, h) =
         when (artifact) {
-            is PortalArtifact.PhotoPrint -> (usableW * 0.56f).coerceIn(136.dp, 220.dp) to (usableH * 0.44f).coerceIn(120.dp, 180.dp)
-            is PortalArtifact.VoiceCard -> (usableW * 0.76f).coerceIn(196.dp, 290.dp) to 92.dp
-            is PortalArtifact.RouteCard -> (usableW * 0.62f).coerceIn(160.dp, 240.dp) to 132.dp
-            is PortalArtifact.NoteCard -> (usableW * 0.72f).coerceIn(180.dp, 280.dp) to (usableH * 0.40f).coerceIn(108.dp, 152.dp)
+            is PortalArtifact.PhotoPrint -> {
+                (usableW * 0.56f).bounded(136.dp, 220.dp, usableW) to
+                    (usableH * 0.44f).bounded(120.dp, 180.dp, usableH)
+            }
+
+            is PortalArtifact.VoiceCard -> {
+                (usableW * 0.76f).bounded(196.dp, 290.dp, usableW) to
+                    92.dp.coerceAtMost(usableH)
+            }
+
+            is PortalArtifact.RouteCard -> {
+                (usableW * 0.62f).bounded(160.dp, 240.dp, usableW) to
+                    132.dp.coerceAtMost(usableH)
+            }
+
+            is PortalArtifact.NoteCard -> {
+                (usableW * 0.72f).bounded(180.dp, 280.dp, usableW) to
+                    (usableH * 0.40f).bounded(108.dp, 152.dp, usableH)
+            }
         }
     val oxFactor = if (wide) 0.22f else 0.14f
     val oyFactor = if (wide) 0.30f else 0.28f
@@ -514,10 +578,14 @@ private fun PortalArtifactTabletop(
     BoxWithConstraints(modifier) {
         val availW = maxWidth
         val availH = maxHeight
-        artifacts.indices.reversed().forEach { depthIndex ->
-            val artifact = artifacts[depthIndex]
+        // Short viewports keep only the lead artifact so companions never peek out as clipped text strips.
+        val visibleArtifacts = if (availH < 200.dp) artifacts.take(1) else artifacts
+        visibleArtifacts.indices.reversed().forEach { depthIndex ->
+            val artifact = visibleArtifacts[depthIndex]
             val front = depthIndex == 0
-            val slot = slotForArtifact(artifact, depthIndex, artifacts.size, availW, availH, imageAspect, direction, wide)
+            val slot = slotForArtifact(artifact, depthIndex, visibleArtifacts.size, availW, availH, imageAspect, direction, wide)
+            val renderedW = slot.width.coerceAtMost(availW)
+            val renderedH = slot.height.coerceAtMost(availH)
             val cornerShape = RoundedCornerShape(if (artifact is PortalArtifact.PhotoPrint) 16.dp else 20.dp)
             RewindPortalArtifactView(
                 artifact = artifact,
@@ -527,7 +595,7 @@ private fun PortalArtifactTabletop(
                 modifier =
                     Modifier
                         .align(Alignment.Center)
-                        .size(slot.width, slot.height)
+                        .size(renderedW, renderedH)
                         .graphicsLayer {
                             val offset = parallax.at(slot.depth)
                             val shift = if (front) 8.dp else 4.dp
