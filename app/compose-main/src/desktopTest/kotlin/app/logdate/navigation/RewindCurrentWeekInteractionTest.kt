@@ -212,7 +212,7 @@ class RewindCurrentWeekInteractionTest {
             }
         }
         onNodeWithText("A little room to breathe").assertIsDisplayed()
-        onNodeWithText("3 entries").assertIsDisplayed()
+        onNodeWithText("3 entries").assertDoesNotExist()
         onNodeWithContentDescription("Rewind options").assertIsDisplayed()
         onNodeWithText("Update Rewind").assertDoesNotExist()
         onNodeWithText("Play Rewind").assertIsDisplayed()
