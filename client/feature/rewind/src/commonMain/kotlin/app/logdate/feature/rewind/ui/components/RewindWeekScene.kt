@@ -433,7 +433,7 @@ private fun frontArtifactSlot(
         when (artifact) {
             is PortalArtifact.PhotoPrint -> {
                 val targetW = (usableW * if (wide) 0.72f else 0.82f).coerceAtMost(usableH * imageAspect * 0.90f).coerceAtMost(360.dp)
-                targetW to (targetW / imageAspect).coerceIn(160.dp, usableH * 0.76f)
+                targetW to (targetW / imageAspect).coerceAtLeast(160.dp).coerceAtMost(usableH * 0.76f)
             }
 
             is PortalArtifact.RouteCard -> {
@@ -448,7 +448,7 @@ private fun frontArtifactSlot(
 
             is PortalArtifact.NoteCard -> {
                 val targetW = (usableW * if (wide) 0.76f else 0.84f).coerceAtMost(360.dp)
-                targetW to (targetW * 0.62f).coerceIn(144.dp, usableH * 0.66f)
+                targetW to (targetW * 0.62f).coerceAtLeast(144.dp).coerceAtMost(usableH * 0.66f)
             }
         }
     return ArtifactSlot(
