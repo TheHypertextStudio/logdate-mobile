@@ -77,6 +77,17 @@ class SettingsBackStackTest {
     }
 
     @Test
+    fun closingSettingsNeverEmptiesTheBackStack() {
+        val closed = stack(MemoriesSettingsRoute)
+        closed.closeSettingsPage(twoPanes = true)
+        assertEquals(listOf<NavKey>(MemoriesSettingsRoute), closed.toList())
+
+        val left = stack(root, MemoriesSettingsRoute)
+        left.leaveSettings()
+        assertEquals(listOf<NavKey>(root), left.toList())
+    }
+
+    @Test
     fun theFirstCategoryOpensBesideTheRootOnce() {
         val stack = stack(HomeKey, root)
 

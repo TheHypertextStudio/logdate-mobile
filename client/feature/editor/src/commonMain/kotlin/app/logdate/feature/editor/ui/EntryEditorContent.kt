@@ -199,6 +199,14 @@ fun EntryEditorContent(
     }
 
     val floater = LocalEntryFloater.current
+    // Floating from here also reports the draft as floated, so both ask to leave. Only the first may.
+    var leftForFloatingWindow by remember { mutableStateOf(false) }
+    val leaveForFloatingWindow: () -> Unit = {
+        if (!leftForFloatingWindow) {
+            leftForFloatingWindow = true
+            onNavigateBack()
+        }
+    }
     val floatEntry: (() -> Unit)? =
         floater?.let { windows ->
             {
@@ -213,7 +221,7 @@ fun EntryEditorContent(
                                     windows.float((viewModel.editorState.value.draftState as? DraftState.Active)?.id)
                             }
                         isExitDraftSaving = false
-                        if (floated) onNavigateBack()
+                        if (floated) leaveForFloatingWindow()
                     }
                 }
             }
@@ -222,7 +230,7 @@ fun EntryEditorContent(
     // continues there, so this copy leaves without asking anything.
     LaunchedEffect(floater) {
         floater?.floated?.collect { floatedDraft ->
-            if ((viewModel.editorState.value.draftState as? DraftState.Active)?.id == floatedDraft) onNavigateBack()
+            if ((viewModel.editorState.value.draftState as? DraftState.Active)?.id == floatedDraft) leaveForFloatingWindow()
         }
     }
 

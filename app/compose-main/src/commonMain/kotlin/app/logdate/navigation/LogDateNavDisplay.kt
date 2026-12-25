@@ -271,7 +271,7 @@ fun LogDateNavDisplay(
                     AudioPlaybackProvider(handoff = rememberWatchPlaybackHandoff()) {
                         NavDisplay(
                             backStack = backStack,
-                            onBack = { backStack.removeLastOrNull() },
+                            onBack = { backStack.goBack() },
                             sceneStrategies =
                                 listOf(
                                     rememberSettingsActivitySceneStrategy(
@@ -367,14 +367,15 @@ fun LogDateNavDisplay(
                                             },
                                         )
                                     }
-                                    syncIssuesEntry(onBack = { backStack.removeLastOrNull() })
+                                    syncIssuesEntry(onBack = { backStack.goBack() })
                                     journalEntries(
                                         onOpenJournal = { backStack.selectJournal(it) },
                                         onCreateJournal = { backStack.add(JournalCreationRoute()) },
                                         onJournalCreated = { backStack.openCreatedJournal(it) },
-                                        onBack = { backStack.removeLastOrNull() },
+                                        onBack = { backStack.goBack() },
                                         onJournalDeleted = {
                                             backStack.clear()
+                                            backStack.add(HomeRoute)
                                             backStack.add(JournalsOverviewRoute)
                                         },
                                         onOpenNote = { noteId, journalId -> backStack.selectJournalNote(noteId, journalId) },
@@ -411,11 +412,11 @@ fun LogDateNavDisplay(
                                         onMakePostcard = canvases?.let { it::makePostcard },
                                         onMakeCarousel = canvases?.let { it::makeCarousel },
                                         onPrintPhoto = printing?.let { it::mailPhoto },
-                                        onBack = { backStack.removeLastOrNull() },
+                                        onBack = { backStack.goBack() },
                                         onMakeSticker = makeSticker,
                                     )
                                     editorEntry(
-                                        onNavigateBack = { backStack.removeLastOrNull() },
+                                        onNavigateBack = { backStack.goBack() },
                                         onEntrySaved = { saved ->
                                             if (appUiState.isOnboarded) {
                                                 backStack.completeEditorVisit(saved, HomeRoute)
@@ -427,20 +428,20 @@ fun LogDateNavDisplay(
                                         onMakeSticker = makeSticker,
                                     )
                                     eventDetailEntry(
-                                        onGoBack = { backStack.removeLastOrNull() },
+                                        onGoBack = { backStack.goBack() },
                                         gated = { content ->
                                             AvailableFeatureRoute(
                                                 FeatureFlag.EVENTS,
-                                                onExit = { backStack.removeLastOrNull() },
+                                                onExit = { backStack.goBack() },
                                                 content = content,
                                             )
                                         },
                                     )
                                     profileEntry(
-                                        onBack = { backStack.removeLastOrNull() },
+                                        onBack = { backStack.goBack() },
                                         onNavigateToBirthday = { backStack.add(BirthdaySettingsRoute) },
                                     )
-                                    rewindDetailEntry(onExitRewind = { backStack.removeLastOrNull() })
+                                    rewindDetailEntry(onExitRewind = { backStack.goBack() })
                                     val settingsCategories =
                                         settingsEntries(
                                             onBack = { backStack.closeSettingsPage(settingsTwoPanes) },
@@ -506,25 +507,25 @@ fun LogDateNavDisplay(
                                             backStack.removeLastOrNull()
                                             backStack.navigateToNoteDetail(id)
                                         },
-                                        onBack = { backStack.removeLastOrNull() },
+                                        onBack = { backStack.goBack() },
                                     )
                                     accountSetupEntries(
                                         backStack = backStack,
                                         isOnboarded = appUiState.isOnboarded,
                                         onSignedIn = {
                                             onCloudSignIn()
-                                            backStack.removeLastOrNull()
+                                            backStack.goBack()
                                         },
                                         metadata = onboardingRouteTransitionMetadata,
                                     )
                                     onboardingFirstEntry(
-                                        onBack = { backStack.removeLastOrNull() },
+                                        onBack = { backStack.goBack() },
                                         onSaved = { backStack.completeFirstEntry() },
                                         metadata = firstEntryRouteTransitionMetadata,
                                     )
                                     onboardingEntries(
                                         onContinueWithBluesky = { backStack.add(BlueskySignInRoute()) },
-                                        onNavigateBack = { backStack.removeLastOrNull() },
+                                        onNavigateBack = { backStack.goBack() },
                                         onWelcomeBack = {
                                             onCloudSignIn()
                                             backStack.clear()
@@ -542,25 +543,25 @@ fun LogDateNavDisplay(
                                     )
                                     postcardsEntries(
                                         onEditPostcard = { backStack.add(PostcardEditorRoute(it)) },
-                                        onNavigateBack = { backStack.removeLastOrNull() },
+                                        onNavigateBack = { backStack.goBack() },
                                         onOpenDay = { day -> backStack.add(TimelineDetailRoute(day.toString())) },
                                         onPrint = printing?.let { it::mailFinished },
                                     )
                                     printEntries(
-                                        onBack = { backStack.removeLastOrNull() },
+                                        onBack = { backStack.goBack() },
                                         onOrderAgain = { backStack.add(it) },
                                         onNewBook = { printing?.startBook() },
                                         onNewSheet = sheetPrinting?.let { it::startSheet },
                                         onNewSticker = sheetPrinting?.let { it::makeStickerForSheet },
                                     )
                                     stickerMakerEntry(
-                                        onClose = { backStack.removeLastOrNull() },
+                                        onClose = { backStack.goBack() },
                                         onPrint = printing?.let { it::printSticker },
                                     )
                                     // Search
                                     taggedEntry<SearchRoute> { route ->
                                         SearchScreen(
-                                            onGoBack = { backStack.removeLastOrNull() },
+                                            onGoBack = { backStack.goBack() },
                                             onResultClick = { result -> backStack.add(searchResultRoute(result)) },
                                             onResultOpenDay = { result -> backStack.add(searchResultDayRoute(result)) },
                                             onShareResult = onShareSearchResult,
@@ -602,7 +603,7 @@ fun LogDateNavDisplay(
                                         TimelineDetailEntry(
                                             date = LocalDate.parse(route.dateIso),
                                             scrollToEntryId = route.entryId,
-                                            onClose = { backStack.removeLastOrNull() },
+                                            onClose = { backStack.goBack() },
                                             onOpenLocations = placesLocationAction(placesEnabled, backStack),
                                             onOpenEvent = { backStack.add(EventDetailRoute(it)) },
                                             onOpenNote = { backStack.navigateToNoteDetail(it) },
