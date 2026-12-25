@@ -2,8 +2,10 @@ package app.logdate.feature.postcards
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
@@ -20,6 +22,7 @@ import androidx.compose.ui.unit.height
 import app.logdate.feature.postcards.ui.CanvasPadding
 import app.logdate.feature.postcards.ui.FloatingControls
 import app.logdate.feature.postcards.ui.FloatingLayout
+import app.logdate.feature.postcards.ui.LocalCoveredSides
 import app.logdate.feature.postcards.ui.SlideStripHeights
 import kotlin.math.abs
 import kotlin.test.Test
@@ -78,6 +81,17 @@ class FloatingLayoutTest {
         }
 
     @Test
+    fun `slides and the strip run on under a panel`() =
+        runComposeUiTest {
+            show(height = 740.dp, canvasHeight = { 440.dp }, hasPanel = true)
+
+            assertEquals(DpRect(0.dp, 0.dp, 400.dp, 740.dp), bounds("canvas"))
+            assertEquals(400.dp, bounds("strip").right)
+            assertEquals(bounds("panel").left, bounds("in strip").right)
+            assertEquals(with(density) { (400.dp - bounds("panel").left).toPx() }, padding.right, 1f)
+        }
+
+    @Test
     fun `without a canvas the strip is in the middle and the tools are at the bottom`() =
         runComposeUiTest {
             show(height = 400.dp, canvasHeight = null)
@@ -93,6 +107,7 @@ class FloatingLayoutTest {
         canvasHeight: ((Dp) -> Dp)?,
         hasStrip: Boolean = true,
         hasSide: Boolean = false,
+        hasPanel: Boolean = false,
     ) = setContent {
         FloatingLayout(
             canvasHeight = canvasHeight,
@@ -100,7 +115,14 @@ class FloatingLayoutTest {
             controls =
                 FloatingControls(
                     start = { if (hasSide) Box(Modifier.width(64.dp).fillMaxHeight().testTag("side")) },
-                    strip = { if (hasStrip) Box(Modifier.fillMaxWidth().height(SlideStripHeights.endInclusive).testTag("strip")) },
+                    end = { if (hasPanel) Box(Modifier.width(200.dp).fillMaxHeight().testTag("panel")) },
+                    strip = {
+                        if (hasStrip) {
+                            Box(Modifier.fillMaxWidth().height(SlideStripHeights.endInclusive).testTag("strip")) {
+                                Box(Modifier.fillMaxSize().padding(LocalCoveredSides.current).testTag("in strip"))
+                            }
+                        }
+                    },
                     bottom = { if (!hasSide) Box(Modifier.fillMaxWidth().height(72.dp).testTag("tools")) },
                 ),
             onPadding = { padding = it },
