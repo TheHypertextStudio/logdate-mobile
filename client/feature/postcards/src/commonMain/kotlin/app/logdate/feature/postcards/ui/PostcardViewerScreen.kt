@@ -103,7 +103,14 @@ fun PostcardViewerScreen(
     ContentSwap(loaded?.let { it to mode }, contentKey = { it?.second ?: ViewerMode.VIEW }) { opened ->
         if (opened?.second == ViewerMode.SHARE) {
             val (document, stickerUriMap) = opened.first
-            CanvasShareScreen(document, stickerUriMap, rememberCanvasPainter(), onBack = { mode = ViewerMode.VIEW }, onPrint = onPrint)
+            CanvasShareScreen(
+                document = document,
+                stickerUris = stickerUriMap,
+                painter = rememberCanvasPainter(),
+                onBack = { mode = ViewerMode.VIEW },
+                onCaption = viewModel::setCaption,
+                onPrint = onPrint,
+            )
         } else if (opened?.second == ViewerMode.PREVIEW) {
             val (document, stickerUriMap) = opened.first
             CanvasPreview(
@@ -276,7 +283,7 @@ private fun SlidePlaceholder(bar: ViewerBar) {
 
 /**
  * A finished canvas under its [bar]. A short window has no height for a bar across it, so the way back and the
- * actions stand at the sides. A folded device has a half to spare for them, where they lie within reach.
+ * actions stand at the sides. A folded device has a half to spare for the actions, where they lie within reach.
  */
 @Composable
 private fun ViewerFrame(
@@ -293,9 +300,17 @@ private fun ViewerFrame(
     ) = FloatingLayout(canvasHeight, { canvas(viewport) }, controls, { viewport.padding = it }, Modifier.fillMaxSize(), insets)
 
     FoldedHalves(
-        canvas = { Stage(FloatingControls(), it) },
+        canvas = { insets ->
+            val controls =
+                if (maxWidth > maxHeight) {
+                    FloatingControls(start = { FloatingBackButton(bar.onBack, Modifier.padding(vertical = Spacing.sm)) })
+                } else {
+                    FloatingControls(top = { ViewerTopBar(bar, emptyList()) })
+                }
+            Stage(controls, insets)
+        },
         controls = {
-            val controls = FloatingControls(top = { ViewerTopBar(bar, emptyList()) }, strip = strip, bottom = { ViewerToolbar(bar) })
+            val controls = FloatingControls(strip = strip, bottom = { ViewerToolbar(bar) })
             FloatingLayout(null, {}, controls, {}, Modifier.fillMaxSize(), it)
         },
     ) { insets ->

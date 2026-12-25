@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -56,12 +57,15 @@ import app.logdate.feature.postcards.model.CanvasArea
 import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.ui.common.PlatformBackHandler
 import app.logdate.ui.common.headingText
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
+import app.logdate.ui.platform.plainTextClipEntry
 import app.logdate.ui.theme.Spacing
 import coil3.compose.LocalPlatformContext
 import kotlinx.coroutines.launch
 import logdate.client.feature.postcards.generated.resources.Res
 import logdate.client.feature.postcards.generated.resources.postcards_image_count
+import logdate.client.feature.postcards.generated.resources.postcards_image_size
 import logdate.client.feature.postcards.generated.resources.postcards_slide_number
 import logdate.client.ui.generated.resources.common_back
 import org.jetbrains.compose.resources.pluralStringResource
@@ -74,6 +78,7 @@ import logdate.client.ui.generated.resources.Res as UiRes
 /**
  * Shows the images a canvas becomes, and shares or saves them.
  *
+ * @param onCaption keeps the words that go with the images
  * @param onPrint prints and mails a postcard, from the image it was made into. Null while that isn't offered.
  */
 @Composable
@@ -82,21 +87,33 @@ internal fun CanvasShareScreen(
     stickerUris: Map<Uuid, String>,
     painter: CanvasPainter,
     onBack: () -> Unit,
+    onCaption: (String) -> Unit,
     onPrint: ((String) -> Unit)? = null,
     viewModel: CanvasShareViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
     val context = LocalPlatformContext.current
-    LaunchedEffect(document) { viewModel.make(document, stickerUris, painter, context) }
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    // Writing a caption saves the canvas and changes nothing on the images.
+    val drawn = remember(document) { document.copy(caption = "", modifiedAt = document.createdAt) }
+    LaunchedEffect(drawn) { viewModel.make(drawn, stickerUris, painter, context) }
     CanvasShareContent(
         document = document,
         state = state,
         painter = painter,
         images = rememberCanvasImages(document, stickerUris),
         onBack = onBack,
-        onShare = { viewModel.share(document.title) },
+        onCaption = onCaption,
+        onShare = { caption ->
+            scope.launch {
+                // Instagram drops words that are shared with pictures, so they are ready to paste as well.
+                if (caption.isNotBlank()) clipboard.setClipEntry(plainTextClipEntry(caption))
+                viewModel.share(document.title, caption)
+            }
+        },
         onSave = viewModel::save,
-        onRetry = { viewModel.make(document, stickerUris, painter, context) },
+        onRetry = { viewModel.make(drawn, stickerUris, painter, context) },
         onPrint = onPrint,
     )
 }
@@ -108,11 +125,13 @@ internal fun CanvasShareContent(
     painter: CanvasPainter,
     images: CanvasImages,
     onBack: () -> Unit,
-    onShare: () -> Unit,
+    onCaption: (String) -> Unit,
+    onShare: (caption: String) -> Unit,
     onSave: () -> Unit,
     onRetry: () -> Unit,
     onPrint: ((String) -> Unit)? = null,
 ) {
+    val caption = rememberCaption(document, onCaption)
     // A carousel is several pictures, and a card has one front.
     val print = onPrint?.takeIf { document.frame.imageCount == 1 }?.let { open -> { state.imageUris?.firstOrNull()?.let(open) ?: Unit } }
     PlatformBackHandler(enabled = true, onBack = onBack)
@@ -138,14 +157,27 @@ internal fun CanvasShareContent(
     val count = imageCount(areas.size)
     val parts =
         ShareParts(
-            title = count,
             isCarousel = areas.size > 1,
             grid = { modifier ->
                 SlideGrid(document, areas, current, painter, images, { scope.launch { row.animateScrollToItem(it) } }, modifier)
             },
             strip = strip,
-            notes = { ShareNotes(document, painter) },
-            actions = { ShareActions(state, areas.size, onShare, onSave, onRetry, print) },
+            caption = { modifier, lines -> CaptionField(caption, modifier, lines) },
+            actions = {
+                ShareActions(
+                    state = state,
+                    count = areas.size,
+                    shareDetail = instagramFit(document, painter),
+                    saveDetail =
+                        exportPixels(
+                            areas.first(),
+                        ).let { stringResource(Res.string.postcards_image_size, count, it.width, it.height) },
+                    onShare = { onShare(caption.text.toString()) },
+                    onSave = onSave,
+                    onRetry = onRetry,
+                    onPrint = print,
+                )
+            },
         )
 
     /** How tall the slides have to be to use all of a width, leaving a little of the next one in view. */
@@ -162,8 +194,16 @@ internal fun CanvasShareContent(
 
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         FoldedHalves(
-            canvas = { Stage(FloatingControls(), it) },
-            controls = { HalfOfSharing(parts, document.title, onBack, it) },
+            canvas = { insets ->
+                val controls =
+                    if (maxWidth > maxHeight) {
+                        FloatingControls(start = { FloatingBackButton(onBack, Modifier.padding(vertical = Spacing.sm)) })
+                    } else {
+                        FloatingControls(top = { ShareTopBar(document.title, count, onBack) })
+                    }
+                Stage(controls, insets)
+            },
+            controls = { HalfOfSharing(parts, it) },
         ) { insets ->
             val controls =
                 when {
@@ -176,7 +216,7 @@ internal fun CanvasShareContent(
 
                     maxWidth > maxHeight || maxWidth >= WideWidth -> {
                         FloatingControls(
-                            top = { ShareTopBar(document.title, count = "", onBack) },
+                            top = { ShareTopBar(document.title, count, onBack) },
                             end = { TallSharePanel(parts, sidePanel) },
                         )
                     }
@@ -201,26 +241,19 @@ private val sidePanel = Modifier.width(340.dp).fillMaxHeight().padding(vertical 
 @Composable
 private fun HalfOfSharing(
     parts: ShareParts,
-    title: String,
-    onBack: () -> Unit,
     insets: WindowInsets,
 ) = BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(insets)) {
-    val panel: @Composable (Modifier) -> Unit =
-        if (maxWidth > maxHeight && parts.isCarousel) {
-            { WideSharePanel(parts, it) }
-        } else {
-            { TallSharePanel(parts, it) }
-        }
-    Column(Modifier.fillMaxSize()) {
-        ShareTopBar(title, count = "", onBack)
-        panel(Modifier.weight(1f).fillMaxWidth().padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg))
+    val isWide = maxWidth > maxHeight
+    ContentSwap(isWide) { wide ->
+        val fill = Modifier.fillMaxSize().padding(Spacing.lg)
+        if (wide) WideSharePanel(parts, fill) else TallSharePanel(parts, fill)
     }
 }
 
 @Composable
 private fun imageCount(count: Int): String = pluralStringResource(Res.plurals.postcards_image_count, count, count)
 
-/** The way back, with the name of the canvas and how many images it makes, unless a panel says that. */
+/** The way back, with the name of the canvas and how many images it makes. */
 @Composable
 private fun ShareTopBar(
     title: String,

@@ -49,7 +49,7 @@ every page.
 | Where                         | What it opens                                    |
 | ----------------------------- | ------------------------------------------------ |
 | Print postcard, on an open photo | `PostcardMailRoute` with the photo and its day |
-| Print and mail, when sharing a canvas postcard | `PostcardMailRoute` with `isFinished = true` |
+| Mail a postcard, when sharing a canvas postcard | `PostcardMailRoute` with `isFinished = true` |
 | Print, once a sticker is saved | `StickerSheetRoute` with the sticker, or back to the sheet the maker was opened from |
 | Sticker sheet, in Orders      | `StickerSheetRoute`, where stickers can be made |
 | Print book, in a journal's menu | `BookRoute` with the journal                |

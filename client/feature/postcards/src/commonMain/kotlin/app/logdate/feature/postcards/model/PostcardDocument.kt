@@ -20,6 +20,7 @@ import kotlin.uuid.Uuid
  * @param sourceMomentRef The moment it was started from, when there is one.
  * @param day The day it is about, which is where it shows up again. Null when it covers no single day.
  * @param year The year it looks back on. Null when it is not about a whole year.
+ * @param caption Words that go with the finished images when they are shared. They are never drawn on them.
  * @param background What fills the canvas behind the elements.
  * @param backgroundDrawing Ink and shapes drawn on the background itself. They lie under every element and can't
  * be picked up, only erased.
@@ -35,6 +36,7 @@ data class PostcardDocument(
     val sourceMomentRef: Uuid? = null,
     val day: LocalDate? = null,
     val year: Int? = null,
+    val caption: String = "",
     val frame: CanvasFrame = CanvasFrame(),
     val background: CanvasBackground = CanvasBackground.SolidColor("#FFFFFF"),
     val backgroundDrawing: List<CanvasElement> = emptyList(),

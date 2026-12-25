@@ -6,9 +6,11 @@ import app.logdate.client.repository.postcards.Postcard
 import app.logdate.client.repository.postcards.PostcardRepository
 import app.logdate.client.repository.stickers.StickerRepository
 import app.logdate.feature.postcards.memories.readDocument
+import app.logdate.feature.postcards.memories.withCaption
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.shared.model.stickers.Sticker
+import io.github.aakira.napier.Napier
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +19,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.runningReduce
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.uuid.Uuid
 
 /**
@@ -73,6 +76,19 @@ class PostcardViewerViewModel(
         viewModelScope.launch {
             postcardRepository.deletePostcard(postcardId)
             _isDeleted.value = true
+        }
+    }
+
+    /** Keeps [caption] with the canvas for the next time it is shared. */
+    fun setCaption(caption: String) {
+        viewModelScope.launch {
+            try {
+                postcardRepository.getPostcard(postcardId)?.withCaption(caption)?.let { postcardRepository.updatePostcard(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Napier.e("Could not keep the caption", e)
+            }
         }
     }
 

@@ -15,13 +15,14 @@ import app.logdate.ui.adaptive.FoldableTabletopLayout
 /**
  * Keeps a finished canvas in one half of a folded device and its controls in the other, so nothing lies on the fold.
  *
- * Each part gets the parts of the window to stay out of.
+ * Each part gets the parts of the window to stay out of. The way back goes with the canvas, which has the window's top
+ * start corner folded or not.
  *
  * @param whole both together, for a window without a fold
  */
 @Composable
 internal fun FoldedHalves(
-    canvas: @Composable (WindowInsets) -> Unit,
+    canvas: @Composable BoxWithConstraintsScope.(WindowInsets) -> Unit,
     controls: @Composable (WindowInsets) -> Unit,
     modifier: Modifier = Modifier,
     whole: @Composable BoxWithConstraintsScope.(WindowInsets) -> Unit,
@@ -29,11 +30,15 @@ internal fun FoldedHalves(
     val insets = WindowInsets.safeDrawing
     FoldableTabletopLayout(
         modifier = modifier.fillMaxSize(),
-        topPane = { canvas(insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)) },
+        topPane = {
+            BoxWithConstraints(Modifier.fillMaxSize()) { canvas(insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)) }
+        },
         bottomPane = { controls(insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)) },
         standardContent = {
             FoldableBookLayout(
-                startPane = { canvas(insets.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)) },
+                startPane = {
+                    BoxWithConstraints(Modifier.fillMaxSize()) { canvas(insets.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)) }
+                },
                 endPane = { controls(insets.only(WindowInsetsSides.End + WindowInsetsSides.Vertical)) },
                 standardContent = { BoxWithConstraints(Modifier.fillMaxSize()) { whole(insets) } },
             )

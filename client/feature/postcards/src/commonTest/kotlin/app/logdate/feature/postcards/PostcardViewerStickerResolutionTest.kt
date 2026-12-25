@@ -68,6 +68,22 @@ class PostcardViewerStickerResolutionTest {
         }
 
     @Test
+    fun `a caption written while sharing is kept with the canvas`() =
+        runTest {
+            val document = documentWithSticker(Uuid.random())
+            val viewModel = newViewer(document, FakeStickerRepository(initial = emptyList()))
+            collectStates(viewModel)
+            advanceUntilIdle()
+
+            viewModel.setCaption("Mirror Lake")
+            advanceUntilIdle()
+
+            val loaded = assertIs<PostcardViewerUiState.Loaded>(viewModel.uiState.value)
+            assertEquals("Mirror Lake", loaded.document.caption)
+            assertEquals(document.elements, loaded.document.elements)
+        }
+
+    @Test
     fun `viewer follows changes to the sticker library`() =
         runTest {
             val stickerRef = Uuid.random()
