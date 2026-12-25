@@ -2,15 +2,16 @@
 
 package app.logdate.feature.postcards.ui
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,7 +24,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -36,14 +36,19 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.MailOutline
 import androidx.compose.material.icons.outlined.SaveAlt
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldColors
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -54,19 +59,19 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.postcards.model.CanvasArea
 import app.logdate.feature.postcards.model.PostcardDocument
-import app.logdate.ui.common.buttonRole
+import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.theme.Spacing
@@ -75,10 +80,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import logdate.client.feature.postcards.generated.resources.Res
 import logdate.client.feature.postcards.generated.resources.postcards_caption
-import logdate.client.feature.postcards.generated.resources.postcards_fits_instagram
 import logdate.client.feature.postcards.generated.resources.postcards_instagram_crops
 import logdate.client.feature.postcards.generated.resources.postcards_mail
-import logdate.client.feature.postcards.generated.resources.postcards_mail_detail
 import logdate.client.feature.postcards.generated.resources.postcards_make_failed
 import logdate.client.feature.postcards.generated.resources.postcards_making_image
 import logdate.client.feature.postcards.generated.resources.postcards_save_images
@@ -93,16 +96,18 @@ import logdate.client.ui.generated.resources.Res as UiRes
 /**
  * What goes into the panel that shares a canvas. Each shape of panel places them differently.
  *
+ * @param count how many images there are, in words
  * @param isCarousel whether there is more than one image, and so [grid] or [strip] to choose from
  * @param caption the words that go with the images
- * @param actions what can be done with the images, each saying what comes of it
+ * @param actions what can be done with the images, as a stack of buttons or side by side
  */
 internal class ShareParts(
+    val count: String,
     val isCarousel: Boolean,
     val grid: @Composable (Modifier) -> Unit,
     val strip: @Composable () -> Unit,
     val caption: @Composable (modifier: Modifier, maxLines: Int) -> Unit,
-    val actions: @Composable () -> Unit,
+    val actions: @Composable (isStacked: Boolean) -> Unit,
 )
 
 /** Beside or under the slides with height to spare: every slide, the caption, and what to do with them at the bottom edge. */
@@ -115,7 +120,7 @@ internal fun TallSharePanel(
         val most = maxHeight * FOOTER_SHARE
         Column(Modifier.fillMaxSize().padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
             GridAndCaption(parts, Modifier.weight(1f))
-            Box(Modifier.heightIn(max = most).verticalScroll(rememberScrollState())) { parts.actions() }
+            Box(Modifier.heightIn(max = most).verticalScroll(rememberScrollState())) { parts.actions(true) }
         }
     }
 }
@@ -147,31 +152,49 @@ private fun GridAndCaption(
     }
 }
 
-/** Beside the slides in a low window: the slides in one row. It scrolls when there is more than fits. */
+/**
+ * Beside the slides in a low window, which has no top bar: how many images there are, the slides in a row, and the
+ * buttons, spread evenly over the height. It scrolls when there is more than fits.
+ */
 @Composable
 internal fun ShortSharePanel(
     parts: ShareParts,
     modifier: Modifier = Modifier,
 ) = PanelSurface(modifier) {
-    Column(
-        Modifier.verticalScroll(rememberScrollState()).padding(vertical = Spacing.lg),
-        verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
-    ) {
-        Presence(visible = parts.isCarousel) { Box(Modifier.height(ShortStripHeight)) { parts.strip() } }
-        Box(Modifier.padding(horizontal = Spacing.lg)) { parts.actions() }
-        parts.caption(Modifier.padding(horizontal = Spacing.lg), CAPTION_LINES)
+    BoxWithConstraints {
+        val stripHeight = (maxHeight * STRIP_SHARE).coerceAtLeast(LeastStripHeight)
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(vertical = Spacing.lg),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                parts.count,
+                modifier = Modifier.padding(horizontal = Spacing.lg).headingText(),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Presence(visible = parts.isCarousel) {
+                Box(Modifier.padding(vertical = Spacing.sm).height(stripHeight)) { parts.strip() }
+            }
+            Box(Modifier.padding(horizontal = Spacing.lg)) { parts.actions(true) }
+        }
     }
 }
 
-/** The lower half of a device folded like a laptop: every slide and the caption, with what to do with them beside them. */
+/** The lower half of a device folded like a laptop: every slide, with the caption and the buttons beside them. */
 @Composable
 internal fun WideSharePanel(
     parts: ShareParts,
     modifier: Modifier = Modifier,
 ) = PanelSurface(modifier) {
-    Row(Modifier.fillMaxSize().padding(Spacing.lg), horizontalArrangement = Arrangement.spacedBy(Spacing.xl)) {
-        GridAndCaption(parts, Modifier.weight(1f).fillMaxHeight())
-        Box(Modifier.width(ActionsWidth).verticalScroll(rememberScrollState())) { parts.actions() }
+    BoxWithConstraints {
+        val most = maxHeight * FOOTER_SHARE
+        Row(Modifier.fillMaxSize().padding(Spacing.lg), horizontalArrangement = PresenceArrangement.spacedBy(Spacing.lg)) {
+            Presence(visible = parts.isCarousel, modifier = Modifier.weight(GRID_SHARE)) { parts.grid(Modifier) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+                parts.caption(Modifier.weight(1f), Int.MAX_VALUE)
+                Box(Modifier.heightIn(max = most).verticalScroll(rememberScrollState())) { parts.actions(true) }
+            }
+        }
     }
 }
 
@@ -183,7 +206,7 @@ internal fun ShareCard(
 ) = PanelSurface(modifier.widthIn(max = CardMaxWidth)) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
         parts.caption(Modifier, CAPTION_LINES)
-        parts.actions()
+        parts.actions(false)
     }
 }
 
@@ -227,16 +250,6 @@ internal fun SlideGrid(
     }
 }
 
-/** Whether Instagram shows the images whole, in words. */
-@Composable
-internal fun instagramFit(
-    document: PostcardDocument,
-    painter: CanvasPainter,
-): String {
-    val fits = document.frame.fitsInstagram(painter.contentArea(document))
-    return stringResource(if (fits) Res.string.postcards_fits_instagram else Res.string.postcards_instagram_crops)
-}
-
 /** The caption being written, which [onCaption] keeps after each pause and when the screen closes. */
 @Composable
 internal fun rememberCaption(
@@ -260,29 +273,42 @@ internal fun CaptionField(
     caption: TextFieldState,
     modifier: Modifier,
     maxLines: Int,
-) = OutlinedTextField(
+) = TextField(
     state = caption,
     modifier = modifier.fillMaxWidth(),
     label = { Text(stringResource(Res.string.postcards_caption)) },
-    supportingText = { Text(stringResource(Res.string.postcards_share_caption_help)) },
+    placeholder = { Text(stringResource(Res.string.postcards_share_caption_help)) },
     lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = maxLines),
     inputTransformation = InputTransformation.maxLengthTrim(LONGEST_CAPTION),
     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
     shape = MaterialTheme.shapes.large,
+    colors = captionColors(),
 )
+
+/** A filled field without the line under it, which its round corners would cut off. */
+@Composable
+private fun captionColors(): TextFieldColors {
+    val ground = MaterialTheme.colorScheme.surfaceContainerHigh
+    return TextFieldDefaults.colors(
+        focusedContainerColor = ground,
+        unfocusedContainerColor = ground,
+        focusedIndicatorColor = Color.Transparent,
+        unfocusedIndicatorColor = Color.Transparent,
+    )
+}
 
 /**
  * What can be done with the finished images.
  *
- * @param shareDetail what the images are like once shared
- * @param saveDetail what is saved
+ * @param isStacked one button under the other instead of side by side
+ * @param isCropped whether Instagram cuts the images, which is worth knowing before sharing them there
  */
 @Composable
 internal fun ShareActions(
     state: CanvasShareState,
     count: Int,
-    shareDetail: String,
-    saveDetail: String,
+    isStacked: Boolean,
+    isCropped: Boolean,
     onShare: () -> Unit,
     onSave: () -> Unit,
     onRetry: () -> Unit,
@@ -290,6 +316,7 @@ internal fun ShareActions(
     modifier: Modifier = Modifier,
 ) {
     val isReady = state.imageUris != null
+    val isLargeText = LocalDensity.current.fontScale > LARGE_TEXT
     Column(modifier.fillMaxWidth(), verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
         MakingProgress(state, count)
         Presence(value = state.problem) { problem ->
@@ -316,93 +343,60 @@ internal fun ShareActions(
                 ) { Text(stringResource(UiRes.string.common_retry)) }
             }
         }
-        Column(verticalArrangement = PresenceArrangement.spacedBy(ChoiceGap)) {
-            ShareChoice(
-                icon = Icons.Outlined.Share,
-                name = stringResource(UiRes.string.common_share),
-                detail = shareDetail,
-                isEnabled = isReady,
-                isMain = true,
-                shape = choiceShape(isFirst = true, isLast = false),
+        Presence(visible = isCropped) {
+            Text(
+                stringResource(Res.string.postcards_instagram_crops),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        FlowRow(
+            horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
+            verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
+            maxItemsInEachRow = if (isStacked || isLargeText) 1 else 2,
+        ) {
+            Button(
                 onClick = onShare,
-            )
-            ShareChoice(
-                icon = if (state.isSaved) Icons.Outlined.Check else Icons.Outlined.SaveAlt,
-                name = stringResource(if (state.isSaved) Res.string.postcards_saved_images else Res.string.postcards_save_images),
-                detail = saveDetail,
-                isEnabled = isReady && !state.isSaving && !state.isSaved,
-                shape = choiceShape(isFirst = false, isLast = onPrint == null),
+                modifier = Modifier.weight(1f).heightIn(min = ButtonHeight),
+                enabled = isReady,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonPadding,
+            ) {
+                ButtonLabel(Icons.Outlined.Share, stringResource(UiRes.string.common_share))
+            }
+            FilledTonalButton(
                 onClick = onSave,
-            )
-            Presence(value = onPrint) { print ->
-                ShareChoice(
-                    icon = Icons.Outlined.MailOutline,
-                    name = stringResource(Res.string.postcards_mail),
-                    detail = stringResource(Res.string.postcards_mail_detail),
-                    isEnabled = isReady,
-                    shape = choiceShape(isFirst = false, isLast = true),
-                    onClick = print,
+                modifier = Modifier.weight(LONGER_NAME).heightIn(min = ButtonHeight),
+                enabled = isReady && !state.isSaving && !state.isSaved,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = ButtonPadding,
+            ) {
+                ButtonLabel(
+                    if (state.isSaved) Icons.Outlined.Check else Icons.Outlined.SaveAlt,
+                    stringResource(if (state.isSaved) Res.string.postcards_saved_images else Res.string.postcards_save_images),
                 )
             }
-        }
-    }
-}
-
-/** One thing to do with the images, as a wide button that says what comes of it. */
-@Composable
-private fun ShareChoice(
-    icon: ImageVector,
-    name: String,
-    detail: String,
-    isEnabled: Boolean,
-    shape: Shape,
-    onClick: () -> Unit,
-    isMain: Boolean = false,
-) {
-    val palette = MaterialTheme.colorScheme
-    val spec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
-    val ground by animateColorAsState(
-        when {
-            !isEnabled -> palette.surfaceContainerHighest
-            isMain -> palette.primary
-            else -> palette.secondaryContainer
-        },
-        spec,
-    )
-    val ink by animateColorAsState(
-        when {
-            !isEnabled -> palette.onSurfaceVariant
-            isMain -> palette.onPrimary
-            else -> palette.onSecondaryContainer
-        },
-        spec,
-    )
-    Surface(onClick, Modifier.buttonRole().fillMaxWidth(), isEnabled, shape, color = ground, contentColor = ink) {
-        Row(
-            Modifier.heightIn(min = ChoiceHeight).padding(horizontal = Spacing.lg, vertical = Spacing.md),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(icon, contentDescription = null)
-            Column(Modifier.weight(1f)) {
-                Text(name, style = MaterialTheme.typography.titleMedium)
-                Text(detail, style = MaterialTheme.typography.bodySmall)
+            Presence(value = onPrint, modifier = Modifier.weight(1f)) { print ->
+                FilledTonalButton(
+                    onClick = print,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = ButtonHeight),
+                    enabled = isReady,
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = ButtonPadding,
+                ) { ButtonLabel(Icons.Outlined.MailOutline, stringResource(Res.string.postcards_mail)) }
             }
         }
     }
 }
 
-/** Round where the group of choices ends and nearly square where two of them meet. */
 @Composable
-private fun choiceShape(
-    isFirst: Boolean,
-    isLast: Boolean,
-): Shape {
-    val outer = MaterialTheme.shapes.large
-    val inner = MaterialTheme.shapes.extraSmall
-    val top = if (isFirst) outer.topStart else inner.topStart
-    val bottom = if (isLast) outer.bottomStart else inner.bottomStart
-    return RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
+private fun ButtonLabel(
+    icon: ImageVector,
+    name: String,
+) {
+    Icon(icon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+    Text(name, textAlign = TextAlign.Center)
 }
 
 /** Which image is being made, once that takes long enough to notice. */
@@ -433,10 +427,11 @@ private fun MakingProgress(
 }
 
 private val CardMaxWidth = 480.dp
-private val ActionsWidth = 308.dp
-private val ChoiceHeight = 64.dp
-private val ChoiceGap = 2.dp
-private val ShortStripHeight = 96.dp
+private val ButtonHeight = 48.dp
+
+/** Narrow at the sides, so two buttons fit next to each other on a small phone. */
+private val ButtonPadding = PaddingValues(horizontal = Spacing.md, vertical = Spacing.sm)
+private val LeastStripHeight = 72.dp
 private val SmallSlide = 90.dp
 private val LargeSlide = 130.dp
 
@@ -445,6 +440,18 @@ private const val FEW_SLIDES = 4
 
 /** The most of a panel's height the buttons take before they scroll. */
 private const val FOOTER_SHARE = 0.6f
+
+/** How much of a low panel's height the row of slides takes. */
+private const val STRIP_SHARE = 0.32f
+
+/** How much wider "Save to photos" is than "Share" next to it. */
+private const val LONGER_NAME = 1.4f
+
+/** From this text size on, no two buttons fit next to each other. */
+private const val LARGE_TEXT = 1.15f
+
+/** How much wider the slides are than the buttons where they stand side by side, enough for four in a row. */
+private const val GRID_SHARE = 1.35f
 private const val NOTICEABLE_WAIT = 400L
 
 private const val TYPING_PAUSE = 500L
