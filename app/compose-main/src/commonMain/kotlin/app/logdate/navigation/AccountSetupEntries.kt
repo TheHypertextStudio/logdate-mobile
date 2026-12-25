@@ -15,9 +15,9 @@ internal fun EntryProviderScope<NavKey>.accountSetupEntries(
     metadata: Map<String, Any> = emptyMap(),
 ) {
     cloudAccountSetupEntry(
-        onAccountCreated = { backStack.removeLastOrNull() },
-        onSkipped = { backStack.removeLastOrNull() },
-        onBack = { backStack.removeLastOrNull() },
+        onAccountCreated = { backStack.goBack() },
+        onSkipped = { backStack.goBack() },
+        onBack = { backStack.goBack() },
         onSignedIn = onSignedIn,
         metadata = metadata,
         onContinueWithBluesky = { backStack.add(BlueskySignInRoute()) },

@@ -115,17 +115,19 @@ fun NavBackStack<NavKey>.navigateToSettingsCategory(route: NavKey) {
 
 /**
  * Closes the open Settings page. With [twoPanes], where the list is already beside the page, a
- * category page closes together with the Settings root beneath it, so Settings is left.
+ * category page closes together with the Settings root beneath it, so Settings is left. The last page on
+ * the back stack stays, because navigation can't show an empty one.
  */
 fun NavBackStack<NavKey>.closeSettingsPage(twoPanes: Boolean) {
-    val closed = removeLastOrNull() ?: return
+    if (size <= 1) return
+    val closed = removeAt(lastIndex)
     if (!twoPanes || closed.settingsCategory() == null) return
-    if (lastOrNull() is SettingsRoute) removeLastOrNull()
+    if (size > 1 && lastOrNull() is SettingsRoute) removeAt(lastIndex)
 }
 
-/** Leaves Settings: closes every Settings page and the Settings root on top of the back stack. */
+/** Leaves Settings: closes every Settings page and the Settings root on top of the back stack, down to its last page. */
 fun NavBackStack<NavKey>.leaveSettings() {
-    while (lastOrNull()?.let { it is SettingsRoute || it.settingsCategory() != null } == true) removeAt(lastIndex)
+    while (size > 1 && (last() is SettingsRoute || last().settingsCategory() != null)) removeAt(lastIndex)
 }
 
 /**

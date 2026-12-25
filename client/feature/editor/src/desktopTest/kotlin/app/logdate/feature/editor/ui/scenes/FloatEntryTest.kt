@@ -39,6 +39,7 @@ class FloatEntryTest {
             launchMode: EditorLaunchMode,
         ): Boolean {
             floats += draftId
+            draftId?.let(floated::tryEmit)
             return true
         }
     }
@@ -49,11 +50,11 @@ class FloatEntryTest {
             val scope = MainScope()
             val vm = productionEditorViewModel(scope)
             val floater = RecordingFloater()
-            var left = false
+            var timesLeft = 0
             setContent {
                 LogDateTheme(dynamicColor = false) {
                     CompositionLocalProvider(LocalEntryFloater provides floater) {
-                        EntryEditorContent(onNavigateBack = { left = true }, onEntrySaved = {}, viewModel = vm)
+                        EntryEditorContent(onNavigateBack = { timesLeft++ }, onEntrySaved = {}, viewModel = vm)
                     }
                 }
             }
@@ -78,10 +79,12 @@ class FloatEntryTest {
                 }
             }
             onNodeWithTag("entry_float").performClick()
-            waitUntil(timeoutMillis = 5_000) { left }
+            waitUntil(timeoutMillis = 5_000) { timesLeft > 0 }
 
             val floated = assertNotNull(floater.floats.single(), "The entry floated without its draft")
             assertEquals((vm.editorState.value.draftState as DraftState.Active).id, floated)
+            waitForIdle()
+            assertEquals(1, timesLeft, "Floating an entry must leave its page once, or the page beneath closes too")
             scope.cancel()
         }
 
