@@ -6,6 +6,7 @@ package app.logdate.ui.timeline.newstuff
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,6 +18,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -24,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.logdate.client.text.asString
-import app.logdate.ui.common.applyPaddingIfLast
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.restore.LocalIsPostCloudRestore
@@ -35,6 +37,7 @@ import app.logdate.ui.timeline.TimelineSuggestionBlock
 import app.logdate.ui.timeline.TimelineSuggestionBlockType
 import app.logdate.ui.timeline.TimelineSuggestionBlockUiState
 import app.logdate.ui.timeline.collectLazyTimelineAudioNoteIds
+import app.logdate.ui.workspace.LocalWorkspaceBottomInset
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
@@ -81,6 +84,15 @@ internal enum class TimelineListContentType {
 /** Widest the timeline's reading column is allowed to get, regardless of window size. */
 private val TIMELINE_MAX_CONTENT_WIDTH = 720.dp
 
+/** Clearance below the last timeline item so it scrolls clear of floating controls. */
+private val TIMELINE_BOTTOM_CLEARANCE = 80.dp
+
+internal fun isStickyHeaderPinned(
+    headerOffset: Int?,
+    headerSize: Int?,
+    contentOffset: Int?,
+): Boolean = headerOffset == 0 && headerSize != null && (contentOffset == null || contentOffset < headerSize)
+
 internal data class TimelineDayStyle(
     val accentColor: Color,
     val softAccentColor: Color,
@@ -114,6 +126,7 @@ fun TimelineList(
     onRecordVoice: () -> Unit = onStartWriting,
     onSignInToRestoreAccount: () -> Unit = {},
 ) {
+    val bottomInset = LocalWorkspaceBottomInset.current
     val isPostCloudRestore = LocalIsPostCloudRestore.current
     val draftMessage = stringResource(Res.string.suggestion_draft_fallback)
     val emptyDayMessage = stringResource(Res.string.suggestion_empty_day_prompt)
@@ -237,6 +250,7 @@ fun TimelineList(
                     .widthIn(max = TIMELINE_MAX_CONTENT_WIDTH)
                     .align(Alignment.TopCenter),
             state = listState,
+            contentPadding = PaddingValues(bottom = bottomInset + TIMELINE_BOTTOM_CLEARANCE),
             // No uniform gap: a day's sticky header must sit tight against the content it
             // labels. Day-to-day separation is applied by the day item's own bottom padding.
         ) {
@@ -289,12 +303,26 @@ fun TimelineList(
                 }
             } else {
                 items.forEachIndexed { index, item ->
-                    stickyHeader(key = "header-${item.date}") {
-                        TimelineDayHeaderBar(item = item, onOpenDay = onOpenDay)
+                    val headerKey = "header-${item.date}"
+                    val dayKey = item.date.toString()
+                    stickyHeader(key = headerKey) {
+                        val pinned by remember(listState, headerKey, dayKey) {
+                            derivedStateOf {
+                                val visible = listState.layoutInfo.visibleItemsInfo
+                                val header = visible.firstOrNull { it.key == headerKey }
+                                val content = visible.firstOrNull { it.key == dayKey }
+                                isStickyHeaderPinned(
+                                    headerOffset = header?.offset,
+                                    headerSize = header?.size,
+                                    contentOffset = content?.offset,
+                                )
+                            }
+                        }
+                        TimelineDayHeaderBar(item = item, pinned = pinned, onOpenDay = onOpenDay)
                     }
 
                     item(
-                        key = item.date.toString(),
+                        key = dayKey,
                         contentType = layoutMode.contentType(),
                     ) {
                         TimelineDayListItem(
@@ -303,13 +331,6 @@ fun TimelineList(
                             onOpenDay = onOpenDay,
                             onOpenTextNote = onOpenTextNote,
                             pendingMomentContent = pendingMomentContent,
-                            modifier =
-                                Modifier
-                                    .padding(bottom = Spacing.xl)
-                                    .applyPaddingIfLast(
-                                        currentIndex = index,
-                                        totalItems = items.size,
-                                    ),
                         )
                     }
 

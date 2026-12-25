@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -105,6 +106,30 @@ class WorkspaceChromeFramesTest {
             drag(by = -300f)
             waitForIdle()
             onNodeWithText("Journals").assertIsDisplayed()
+        }
+
+    @Test fun chromeHiddenLocalTracksScrollState() =
+        runDesktopComposeUiTest(width = 400, height = 800) {
+            var observedChromeHidden = true
+            setContent {
+                LogDateTheme {
+                    WorkspaceScaffold(destinations, "day", {}) {
+                        val hidden = LocalWorkspaceChromeHidden.current
+                        SideEffect { observedChromeHidden = hidden }
+                        LazyColumn(Modifier.fillMaxSize().testTag("list")) {
+                            items(60) { Text("Row $it", Modifier.height(48.dp)) }
+                        }
+                    }
+                }
+            }
+            waitForIdle()
+            assertEquals(false, observedChromeHidden)
+            drag(by = -300f)
+            waitForIdle()
+            assertEquals(true, observedChromeHidden)
+            drag(by = 150f, hold = true)
+            waitForIdle()
+            assertEquals(false, observedChromeHidden)
         }
 
     private fun ComposeUiTest.showHome(

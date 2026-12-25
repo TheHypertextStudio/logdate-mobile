@@ -82,6 +82,7 @@ import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.theme.Spacing
+import app.logdate.ui.workspace.LocalWorkspaceBottomInset
 import app.logdate.ui.workspace.PanelContainment
 import app.logdate.ui.workspace.WorkspacePanel
 import app.logdate.util.getLocaleFirstDayOfWeek
@@ -425,7 +426,7 @@ private fun RewindCardScrollPane(
             contentPadding =
                 PaddingValues(
                     top = framing,
-                    bottom = framing,
+                    bottom = framing + LocalWorkspaceBottomInset.current,
                 ),
             verticalArrangement = Arrangement.spacedBy(0.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

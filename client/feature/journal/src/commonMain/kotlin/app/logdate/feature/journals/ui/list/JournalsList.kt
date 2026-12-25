@@ -3,6 +3,7 @@
 package app.logdate.feature.journals.ui.list
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,6 +21,7 @@ import app.logdate.shared.model.Journal
 import app.logdate.ui.common.clickableButton
 import app.logdate.ui.content.JournalContentCover
 import app.logdate.ui.theme.Spacing
+import app.logdate.ui.workspace.LocalWorkspaceBottomInset
 import logdate.client.feature.journal.generated.resources.Res
 import logdate.client.feature.journal.generated.resources.untitled_journal
 import org.jetbrains.compose.resources.stringResource
@@ -44,6 +46,7 @@ fun JournalsList(
     LazyColumn(
         state = listState,
         modifier = modifier,
+        contentPadding = PaddingValues(bottom = LocalWorkspaceBottomInset.current),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         items(

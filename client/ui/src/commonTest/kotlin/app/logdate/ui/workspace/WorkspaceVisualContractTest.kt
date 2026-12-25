@@ -34,4 +34,29 @@ class WorkspaceVisualContractTest {
         assertEquals(0f, upper.topStart.toPx(size, density))
         assertEquals(28f, upper.bottomStart.toPx(size, density))
     }
+
+    @Test fun flatteningTopAppliesOnlyToEdgeAttachedPanels() {
+        val base = RoundedCornerShape(28.dp)
+        val size = Size(400f, 800f)
+        val density = Density(1f)
+        val attached = panelShape(base, PanelPlacement.EdgeAttached, flattenTop = true)
+        val lower = panelShape(base, PanelPlacement.Lower, flattenTop = true)
+        val floating = panelShape(base, PanelPlacement.Floating, flattenTop = true)
+        assertEquals(0f, attached.topStart.toPx(size, density))
+        assertEquals(0f, attached.topEnd.toPx(size, density))
+        assertEquals(0f, attached.bottomStart.toPx(size, density))
+        assertEquals(0f, attached.bottomEnd.toPx(size, density))
+        assertEquals(28f, lower.topStart.toPx(size, density))
+        assertEquals(28f, lower.topEnd.toPx(size, density))
+        assertEquals(0f, lower.bottomStart.toPx(size, density))
+        assertEquals(28f, floating.topStart.toPx(size, density))
+        assertEquals(28f, floating.bottomStart.toPx(size, density))
+    }
+
+    @Test fun uncoveredBottomInsetSubtractsNavBarAndIme() {
+        assertEquals(0.dp, workspaceUncoveredBottomInset(systemBottom = 24.dp, barBottom = 80.dp, imeBottom = 0.dp))
+        assertEquals(14.dp, workspaceUncoveredBottomInset(systemBottom = 24.dp, barBottom = 10.dp, imeBottom = 0.dp))
+        assertEquals(24.dp, workspaceUncoveredBottomInset(systemBottom = 24.dp, barBottom = 0.dp, imeBottom = 0.dp))
+        assertEquals(0.dp, workspaceUncoveredBottomInset(systemBottom = 24.dp, barBottom = 0.dp, imeBottom = 300.dp))
+    }
 }

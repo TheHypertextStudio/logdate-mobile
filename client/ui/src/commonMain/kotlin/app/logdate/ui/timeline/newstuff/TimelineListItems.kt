@@ -3,6 +3,7 @@
 
 package app.logdate.ui.timeline.newstuff
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -58,6 +60,8 @@ import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.notes.NoteMediaImage
 import app.logdate.ui.notes.NoteMediaKind
 import app.logdate.ui.theme.Spacing
+import app.logdate.ui.theme.WorkspaceSurface
+import app.logdate.ui.theme.workspaceContainer
 import app.logdate.ui.timeline.INITIAL_DAY_ENTRY_COUNT
 import app.logdate.ui.timeline.TimelineDayUiState
 import app.logdate.ui.timeline.TimelineMediaItemUiState
@@ -87,7 +91,7 @@ internal fun TimeGapMessageItem(modifier: Modifier = Modifier) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier =
             modifier
-                .padding(horizontal = Spacing.lg)
+                .padding(horizontal = Spacing.lg, vertical = Spacing.xs)
                 .padding(start = Spacing.lg),
     )
 }
@@ -190,7 +194,7 @@ internal fun TimelineDayListItem(
             modifier
                 .openedPageBounds(TransitionKeys.timelineDayTransition(item.date))
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.xs, bottom = Spacing.md),
     ) {
         Presence(value = item.supportingSummary) { summary ->
             Text(
@@ -236,19 +240,37 @@ internal fun TimelineDayListItem(
 internal fun TimelineDayHeaderBar(
     item: TimelineDayUiState,
     modifier: Modifier = Modifier,
+    pinned: Boolean = false,
     onOpenDay: (LocalDate) -> Unit = {},
 ) {
+    val containerColor by animateColorAsState(
+        targetValue =
+            if (pinned) {
+                MaterialTheme.colorScheme.workspaceContainer(WorkspaceSurface.Raised)
+            } else {
+                MaterialTheme.colorScheme.surface
+            },
+        label = "timelineDayHeaderColor",
+    )
     Surface(
-        color = MaterialTheme.colorScheme.surface,
+        color = containerColor,
         modifier = modifier.fillMaxWidth().clickableButton { onOpenDay(item.date) },
     ) {
-        Text(
-            text = item.date.asRelativeDate(LocalToday.current),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = item.layout.style().accentColor,
-            modifier = Modifier.headingText().padding(horizontal = Spacing.lg, vertical = Spacing.sm),
-        )
+        Column(Modifier.fillMaxWidth()) {
+            Text(
+                text = item.date.asRelativeDate(LocalToday.current),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = item.layout.style().accentColor,
+                modifier =
+                    Modifier
+                        .headingText()
+                        .padding(start = Spacing.lg, end = Spacing.lg, top = Spacing.lg, bottom = Spacing.sm),
+            )
+            Presence(visible = pinned, axis = PresenceAxis.Fade) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            }
+        }
     }
 }
 

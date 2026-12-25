@@ -24,18 +24,22 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -72,9 +76,9 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.headingText
 import app.logdate.ui.creation.rememberEntryCreationSource
@@ -105,7 +109,7 @@ private const val NAVIGATION_MOTION_MS = 300
 private val RAIL_ITEM_INSET = 20.dp
 
 /** One motion for every navigation change as a window resizes, so nothing jumps; reduced motion snaps. */
-private fun <T> navigationMotion(reduceMotion: Boolean): FiniteAnimationSpec<T> =
+internal fun <T> navigationMotion(reduceMotion: Boolean): FiniteAnimationSpec<T> =
     if (reduceMotion) snap() else tween(NAVIGATION_MOTION_MS, easing = FastOutSlowInEasing)
 
 data class WorkspaceDestination(
@@ -238,11 +242,28 @@ fun WorkspaceScaffold(
                     )
                 }
             }
+        val baseInsets =
+            if (appBarInCaption != null) WindowInsets.safeDrawing.exclude(WindowInsets.captionBar) else WindowInsets.safeDrawing
+        val scaffoldWindowInsets =
+            if (rail) baseInsets else baseInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
+        val systemBottom =
+            if (rail) {
+                0.dp
+            } else {
+                WindowInsets.navigationBars
+                    .union(WindowInsets.displayCutout)
+                    .asPaddingValues()
+                    .calculateBottomPadding()
+            }
+        val imeBottom = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
         Scaffold(
-            snackbarHost = snackbarHost,
+            snackbarHost = {
+                val snackbarBottom =
+                    if (!rail && (chromeHidden || navigationCover.active)) (systemBottom - imeBottom).coerceAtLeast(0.dp) else 0.dp
+                Box(Modifier.padding(bottom = snackbarBottom)) { snackbarHost() }
+            },
             containerColor = canvas,
-            contentWindowInsets =
-                if (appBarInCaption != null) WindowInsets.safeDrawing.exclude(WindowInsets.captionBar) else WindowInsets.safeDrawing,
+            contentWindowInsets = scaffoldWindowInsets,
             bottomBar = {
                 AnimatedVisibility(
                     !rail && !chromeHidden && !navigationCover.active,
@@ -281,13 +302,22 @@ fun WorkspaceScaffold(
                 }
             },
         ) { scaffoldInsets ->
-            val insets = scaffoldInsets.keepingClearOf(WindowInsets.safeDrawing)
+            val bottomInset =
+                if (rail) {
+                    0.dp
+                } else {
+                    workspaceUncoveredBottomInset(
+                        systemBottom = systemBottom,
+                        barBottom = scaffoldInsets.calculateBottomPadding(),
+                        imeBottom = imeBottom,
+                    )
+                }
             WorkspaceSearchHost {
                 Column(
                     Modifier
                         .fillMaxSize()
-                        .padding(insets)
-                        .consumeWindowInsets(insets)
+                        .padding(scaffoldInsets)
+                        .consumeWindowInsets(scaffoldInsets)
                         .imePadding(),
                 ) {
                     @StaticBranch(StaticBranchReason.LayoutStructure)
@@ -340,6 +370,8 @@ fun WorkspaceScaffold(
                                         LocalWorkspaceHosted provides true,
                                         LocalWorkspaceOverBar provides navigation.isBar,
                                         LocalWorkspaceNavigationCover provides navigationCover,
+                                        LocalWorkspaceBottomInset provides bottomInset,
+                                        LocalWorkspaceChromeHidden provides (!rail && chromeHidden),
                                     ) {
                                         holder.SaveableStateProvider(selected.key) { content() }
                                     }
@@ -360,17 +392,12 @@ fun WorkspaceScaffold(
     }
 }
 
-/** This padding, but never less at the bottom than [insets], which a bar on its way out no longer covers. */
-@Composable
-private fun PaddingValues.keepingClearOf(insets: WindowInsets): PaddingValues {
-    val direction = LocalLayoutDirection.current
-    return PaddingValues(
-        start = calculateStartPadding(direction),
-        top = calculateTopPadding(),
-        end = calculateEndPadding(direction),
-        bottom = maxOf(calculateBottomPadding(), insets.asPaddingValues().calculateBottomPadding()),
-    )
-}
+/** Uncovered bottom system inset when the navigation bar and IME are not occupying it. */
+internal fun workspaceUncoveredBottomInset(
+    systemBottom: Dp,
+    barBottom: Dp,
+    imeBottom: Dp,
+): Dp = (systemBottom - maxOf(barBottom, imeBottom)).coerceAtLeast(0.dp)
 
 /** A caption bar shorter than this cannot hold the search field and account button. */
 private val MIN_CAPTION_APP_BAR_HEIGHT = 40.dp
