@@ -16,7 +16,7 @@ def failure_reason(log):
 
 def probe_failure(reason):
     """What the on-device probe named by [reason] reported, up to its first line in LogDate's own code."""
-    inspected = re.search(r"inspect (\S+)", reason or "")
+    inspected = re.search(r"(?:inspect|see) (\S+)", reason or "")
     if inspected is None or not Path(inspected[1]).is_file():
         return None
     output = Path(inspected[1]).read_text(errors="replace")
