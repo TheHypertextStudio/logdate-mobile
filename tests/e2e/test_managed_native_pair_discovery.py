@@ -513,7 +513,7 @@ class HarnessFailureReasonTest(unittest.TestCase):
             probe.write_text("INSTRUMENTATION_RESULT: shortMsg=Process crashed.\n")
             self.assertEqual(
                 "Process crashed.",
-                PAIR["probe_failure"](f"RuntimeError: probe failed; inspect {probe}"),
+                PAIR["probe_failure"](f"RuntimeError: Emulator acceptance failed; see {probe}"),
             )
         self.assertIsNone(PAIR["probe_failure"]("RuntimeError: snapshot changed durable data: files/a"))
 
