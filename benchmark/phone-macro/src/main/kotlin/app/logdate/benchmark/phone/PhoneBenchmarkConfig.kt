@@ -16,7 +16,7 @@ internal object PhoneBenchmarkConfig {
     private const val ONBOARDING_FIXTURE_EXTRA = "app.logdate.client.testing.onboarding.FIXTURE"
     private const val DEFAULT_WAIT_TIMEOUT_MS = 5_000L
     private const val SEARCH_BUTTON_ACCESSIBILITY = "logdate_home_search"
-    private const val SEARCH_FIELD_ACCESSIBILITY = "search_screen_input"
+    private const val SEARCH_FIELD_CLASS = "android.widget.EditText"
     private const val NEW_ENTRY_ACCESSIBILITY = "logdate_home_new_entry"
     private const val EDITOR_TEXT_INPUT_ACCESSIBILITY = "editor_text_input"
     private const val EDITOR_SAVE_ACCESSIBILITY = "editor_save_button"
@@ -240,7 +240,7 @@ internal object PhoneBenchmarkConfig {
         searchButton.click()
         check(
             device.wait(
-                Until.hasObject(By.descContains(SEARCH_FIELD_ACCESSIBILITY)),
+                Until.hasObject(By.clazz(SEARCH_FIELD_CLASS)),
                 DEFAULT_WAIT_TIMEOUT_MS,
             ),
         ) {
@@ -251,7 +251,7 @@ internal object PhoneBenchmarkConfig {
     fun MacrobenchmarkScope.typeSearchQuery(query: String) {
         val searchField =
             device.wait(
-                Until.findObject(By.descContains(SEARCH_FIELD_ACCESSIBILITY)),
+                Until.findObject(By.clazz(SEARCH_FIELD_CLASS)),
                 DEFAULT_WAIT_TIMEOUT_MS,
             )
         check(searchField != null) {
