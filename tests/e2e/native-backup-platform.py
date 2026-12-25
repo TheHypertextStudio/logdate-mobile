@@ -136,6 +136,37 @@ def enable_backup(h, serial, attempts=3):
     )
 
 
+def wait_for_settled_preferences(h, serial, quiet_seconds=15, timeout_seconds=90):
+    """Wait until the launched app stops writing preferences.
+
+    Startup work such as matching drafts with the account saves its result a few seconds after
+    launch. A snapshot taken before that would blame the backup for the app's own write. If the
+    app never settles, the comparison after the backup names the keys that kept changing.
+    """
+    path = "files/logdate.preferences_pb"
+    deadline = time.monotonic() + timeout_seconds
+    previous = None
+    quiet_since = time.monotonic()
+    while time.monotonic() < deadline:
+        listed = path.encode() in {
+            entry.removeprefix(b"./") for entry in h.package_user_files(serial)
+        }
+        current = (
+            h.canonical_preferences(
+                h.adb(serial, "exec-out", "run-as", h.PACKAGE, "cat", path)
+            )
+            if listed
+            else b""
+        )
+        now = time.monotonic()
+        if current != previous:
+            previous = current
+            quiet_since = now
+        elif now - quiet_since >= quiet_seconds:
+            return
+        time.sleep(1)
+
+
 def backup_source(
     h, serial, output, *, verify_after_backup=None, prepare_for_snapshot=None
 ):
@@ -157,6 +188,7 @@ def backup_source(
         h.wait_for_timeline(serial, output.parent, timeout_seconds=120, prefix="source")
     if prepare_for_snapshot is not None:
         prepare_for_snapshot()
+    h.wait_for_settled_preferences(serial)
     before = h.package_file_snapshot(serial)
     archive_before = h.capture_archive_records(serial, before)
     preference_path = "files/logdate.preferences_pb"
@@ -417,6 +449,7 @@ FUNCTIONS = {
     "package_file_snapshot": package_file_snapshot,
     "assert_snapshot_preserved": assert_snapshot_preserved,
     "enable_backup": enable_backup,
+    "wait_for_settled_preferences": wait_for_settled_preferences,
     "backup_source": backup_source,
     "select_local_transport": select_local_transport,
     "ensure_emulator_setup_complete": ensure_emulator_setup_complete,
