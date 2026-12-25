@@ -15,6 +15,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -27,10 +28,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import app.logdate.ui.LocalNavAnimatedVisibilityScope
 import app.logdate.ui.LocalSharedTransitionScope
 import app.logdate.ui.platform.rememberSystemReduceMotion
@@ -92,16 +95,18 @@ internal fun Modifier.rewindSceneTitle(rewindId: Uuid?): Modifier {
     val reduceMotion = rememberSystemReduceMotion().value
     if (rewindId == null || reduceMotion) return this
     return with(scope) {
-        this@rewindSceneTitle.sharedBounds(
-            rememberSharedContentState("${rewindSceneKey(rewindId)}-title"),
-            visibility,
-            enter = arrivingRewindTextEnter,
-            exit = leavingRewindTextExit,
-            zIndexInOverlay = REWIND_TEXT_LAYER + visibility.rewindOverlayOrder(),
-            boundsTransform = BoundsTransform { _, _ -> tween(REWIND_BOUNDS_MILLIS, easing = FastOutSlowInEasing) },
-            resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopCenter),
-            clipInOverlayDuringTransition = UnclippedText,
-        )
+        this@rewindSceneTitle
+            .withoutTravelRoom()
+            .sharedBounds(
+                rememberSharedContentState("${rewindSceneKey(rewindId)}-title"),
+                visibility,
+                enter = arrivingRewindTextEnter,
+                exit = leavingRewindTextExit,
+                zIndexInOverlay = REWIND_TEXT_LAYER + visibility.rewindOverlayOrder(),
+                boundsTransform = BoundsTransform { _, _ -> tween(REWIND_BOUNDS_MILLIS, easing = FastOutSlowInEasing) },
+                resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopCenter),
+                clipInOverlayDuringTransition = UnclippedText,
+            ).padding(bottom = TextTravelRoom)
     }
 }
 
@@ -148,6 +153,20 @@ internal object UnclippedText : SharedTransitionScope.OverlayClip {
         density: Density,
     ): Path? = null
 }
+
+/**
+ * Empty space below moving words. Fading words are cut off at the edge of their shared bounds, and one end of a move can
+ * wrap onto more lines than the other end has space for.
+ */
+internal val TextTravelRoom = 48.dp
+
+/** Keeps [TextTravelRoom] out of the layout around moving words, so they take the space the words alone need. */
+internal fun Modifier.withoutTravelRoom(): Modifier =
+    layout { measurable, constraints ->
+        val room = TextTravelRoom.roundToPx()
+        val words = measurable.measure(constraints.offset(vertical = room))
+        layout(words.width, (words.height - room).coerceAtLeast(0)) { words.place(0, 0) }
+    }
 
 /** Draws the arriving side of a move above the leaving side. */
 @Composable
