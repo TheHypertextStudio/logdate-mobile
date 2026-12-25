@@ -99,7 +99,6 @@ import app.logdate.feature.onboarding.navigation.SignIn
 import app.logdate.feature.onboarding.navigation.WelcomeBack
 import app.logdate.feature.postcards.navigation.PostcardEditorRoute
 import app.logdate.feature.postcards.navigation.PostcardViewerRoute
-import app.logdate.feature.postcards.navigation.PostcardsCollectionRoute
 import app.logdate.feature.print.navigation.BookRoute
 import app.logdate.feature.print.navigation.PostcardMailRoute
 import app.logdate.feature.print.navigation.PrintOrdersRoute
@@ -232,7 +231,6 @@ val appNavSavedStateConfiguration: SavedStateConfiguration =
                     subclass(MediaDetailRoute::class, MediaDetailRoute.serializer())
 
                     // Postcards
-                    subclass(PostcardsCollectionRoute::class, PostcardsCollectionRoute.serializer())
                     subclass(PostcardEditorRoute::class, PostcardEditorRoute.serializer())
                     subclass(PostcardViewerRoute::class, PostcardViewerRoute.serializer())
 
@@ -265,6 +263,9 @@ val appNavSavedStateConfiguration: SavedStateConfiguration =
                         app.logdate.client.ui.navigation.LocationTimelineRoute
                             .serializer(),
                     )
+
+                    // A session saved before an update can hold a page the app no longer has.
+                    defaultDeserializer { LibraryOverviewRoute.serializer() }
                 }
             }
     }
