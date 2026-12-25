@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -24,6 +26,7 @@ import app.logdate.feature.rewind.ui.components.keepDatesWhole
 import app.logdate.feature.rewind.ui.components.rewindDateLabel
 import app.logdate.feature.rewind.ui.overview.RewindOverviewPeriod
 import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
+import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.workspace.LocalWorkspaceBottomInset
 import kotlinx.datetime.DateTimeUnit
@@ -34,13 +37,28 @@ import logdate.client.feature.rewind.generated.resources.rewind_create_selected_
 import logdate.client.feature.rewind.generated.resources.rewind_last_week
 import logdate.client.feature.rewind.generated.resources.rewind_this_week_so_far
 import org.jetbrains.compose.resources.stringResource
+import kotlin.uuid.Uuid
 
 /** Every week the grid shows: the two newest, which can be opened before they have a story, then the rest. */
 internal data class RewindGridWeeks(
     val thisWeek: RewindPreviewUiState?,
     val lastWeek: RewindPreviewUiState?,
     val older: List<RewindPreviewUiState>,
-)
+) {
+    /** The two newest weeks. One without a story is left out when the period can't be chosen. */
+    fun recent(canChoosePeriod: Boolean): List<Pair<RewindOverviewPeriod, RewindPreviewUiState?>> =
+        listOf(RewindOverviewPeriod.ThisWeek to thisWeek, RewindOverviewPeriod.PreviousWeek to lastWeek)
+            .filter { (_, week) -> week != null || canChoosePeriod }
+
+    /** Where a week stands in the grid, or null when the grid doesn't show it. */
+    fun indexOf(
+        rewindId: Uuid,
+        canChoosePeriod: Boolean,
+    ): Int? =
+        (recent(canChoosePeriod).map { (_, week) -> week } + older)
+            .indexOfFirst { it?.rewindId == rewindId }
+            .takeIf { it >= 0 }
+}
 
 /**
  * Arranges [covers], newest first, for the grid. [selected] is the cover of [selectedPeriod]; the other recent week
@@ -79,11 +97,7 @@ internal fun RewindGrid(
     state: LazyGridState = rememberLazyGridState(),
 ) {
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-    val recent =
-        remember(weeks, canChoosePeriod) {
-            listOf(RewindOverviewPeriod.ThisWeek to weeks.thisWeek, RewindOverviewPeriod.PreviousWeek to weeks.lastWeek)
-                .filter { (_, week) -> week != null || canChoosePeriod }
-        }
+    val recent = remember(weeks, canChoosePeriod) { weeks.recent(canChoosePeriod) }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val smallest = if (maxWidth >= 600.dp) 180.dp else 132.dp
         LazyVerticalGrid(
@@ -115,7 +129,7 @@ internal fun RewindGrid(
                         ),
                     emptyText = stringResource(Res.string.rewind_create_selected_week),
                     onClick = { if (week != null) onChooseWeek(week) else onChoosePeriod(period) },
-                    modifier = Modifier.gridCover(),
+                    modifier = itemMotion().rewindBrowseBounds(rewindBrowseKey(week, period)).gridCover(),
                 )
             }
             items(weeks.older, key = { it.rewindId.toString() }) { rewind ->
@@ -123,11 +137,18 @@ internal fun RewindGrid(
                     rewind = rewind,
                     label = rewindDateLabel(rewind).keepDatesWhole(),
                     onClick = { onChooseWeek(rewind) },
-                    modifier = Modifier.gridCover(),
+                    modifier = itemMotion().rewindBrowseBounds(rewindBrowseKey(rewind, period = null)).gridCover(),
                 )
             }
         }
     }
+}
+
+/** Lets a tile glide to its new place when weeks arrive or the window changes size. */
+@Composable
+private fun LazyGridItemScope.itemMotion(): Modifier {
+    val reduceMotion by rememberSystemReduceMotion()
+    return if (reduceMotion) Modifier else Modifier.animateItem()
 }
 
 /** Fills the cell's width at the widest proportions a cover allows. */

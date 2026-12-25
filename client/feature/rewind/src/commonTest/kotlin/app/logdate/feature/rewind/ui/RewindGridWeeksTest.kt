@@ -35,6 +35,13 @@ class RewindGridWeeksTest {
         assertEquals(listOf(year), weeks.older)
     }
 
+    @Test fun aWeekIsFoundWhereTheGridShowsIt() {
+        val weeks = arrange(listOf(lastWeek, october), lastWeek, RewindOverviewPeriod.PreviousWeek)
+        assertEquals(2, weeks.indexOf(october.rewindId, canChoosePeriod = true))
+        assertEquals(1, weeks.indexOf(october.rewindId, canChoosePeriod = false))
+        assertNull(weeks.indexOf(september.rewindId, canChoosePeriod = true))
+    }
+
     private fun arrange(
         covers: List<RewindPreviewUiState>,
         selected: RewindPreviewUiState,
