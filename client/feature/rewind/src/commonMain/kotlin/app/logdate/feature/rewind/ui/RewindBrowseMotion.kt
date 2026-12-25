@@ -5,11 +5,16 @@ package app.logdate.feature.rewind.ui
 
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -21,6 +26,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.ContentScale
@@ -69,7 +75,8 @@ internal fun RewindBrowseSwap(
                 }
             }
         }
-    SharedTransitionLayout(modifier.onSizeChanged { paneSize = it }) {
+    // Weeks above or below the pane move out of it, not across the controls.
+    SharedTransitionLayout(modifier.clipToBounds().onSizeChanged { paneSize = it }) {
         ContentSwap(showsGrid, Modifier.fillMaxSize()) { shownGrid ->
             val motion =
                 remember(this@SharedTransitionLayout, this) { RewindBrowseMotion(this@SharedTransitionLayout, this, boundsTransform) }
@@ -88,10 +95,16 @@ internal fun Modifier.rewindBrowseBounds(key: String?): Modifier {
     val reduceMotion by rememberSystemReduceMotion()
     if (key == null || reduceMotion) return this
     val shape = MaterialTheme.shapes.large
+    val arriving = motion.visibility.transition.targetState == EnterExitState.Visible
     return with(motion.sharedTransition) {
         this@rewindBrowseBounds.sharedBounds(
             rememberSharedContentState(key),
             motion.visibility,
+            // The arriving cover fades in over the leaving one, which stays solid below it, so nothing shows through
+            // the card. It waits until the card is near its new size, when its own text is close to true size.
+            enter = fadeIn(tween(BROWSE_FADE_MILLIS, delayMillis = BROWSE_FADE_DELAY_MILLIS)),
+            exit = fadeOut(snap(delayMillis = BROWSE_BOUNDS_MILLIS)),
+            zIndexInOverlay = if (arriving) 1f else 0f,
             boundsTransform = motion.boundsTransform,
             // The two covers differ slightly in proportions; cropping keeps the card filled as it changes size.
             resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.Crop),
@@ -126,3 +139,5 @@ private fun Rect.scaledAround(
     )
 
 private const val BROWSE_BOUNDS_MILLIS = 350
+private const val BROWSE_FADE_DELAY_MILLIS = 80
+private const val BROWSE_FADE_MILLIS = 120
