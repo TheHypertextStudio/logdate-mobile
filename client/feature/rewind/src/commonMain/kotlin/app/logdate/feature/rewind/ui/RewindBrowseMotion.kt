@@ -5,16 +5,11 @@ package app.logdate.feature.rewind.ui
 
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
-import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -70,7 +65,7 @@ internal fun RewindBrowseSwap(
                 val center = Offset(paneSize.width / 2f, paneSize.height / 2f)
                 val start = initial.scaledAround(center, currentScale())
                 keyframes {
-                    durationMillis = BROWSE_BOUNDS_MILLIS
+                    durationMillis = REWIND_BOUNDS_MILLIS
                     start at 0 using FastOutSlowInEasing
                 }
             }
@@ -95,16 +90,13 @@ internal fun Modifier.rewindBrowseBounds(key: String?): Modifier {
     val reduceMotion by rememberSystemReduceMotion()
     if (key == null || reduceMotion) return this
     val shape = MaterialTheme.shapes.large
-    val arriving = motion.visibility.transition.targetState == EnterExitState.Visible
     return with(motion.sharedTransition) {
         this@rewindBrowseBounds.sharedBounds(
             rememberSharedContentState(key),
             motion.visibility,
-            // The arriving cover fades in over the leaving one, which stays solid below it, so nothing shows through
-            // the card. It waits until the card is near its new size, when its own text is close to true size.
-            enter = fadeIn(tween(BROWSE_FADE_MILLIS, delayMillis = BROWSE_FADE_DELAY_MILLIS)),
-            exit = fadeOut(snap(delayMillis = BROWSE_BOUNDS_MILLIS)),
-            zIndexInOverlay = if (arriving) 1f else 0f,
+            enter = arrivingRewindEnter,
+            exit = leavingRewindExit,
+            zIndexInOverlay = motion.visibility.rewindOverlayOrder(),
             boundsTransform = motion.boundsTransform,
             // The two covers differ slightly in proportions; cropping keeps the card filled as it changes size.
             resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.Crop),
@@ -137,7 +129,3 @@ private fun Rect.scaledAround(
         right = center.x + (right - center.x) * scale,
         bottom = center.y + (bottom - center.y) * scale,
     )
-
-private const val BROWSE_BOUNDS_MILLIS = 350
-private const val BROWSE_FADE_DELAY_MILLIS = 80
-private const val BROWSE_FADE_MILLIS = 120

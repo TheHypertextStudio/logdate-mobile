@@ -587,7 +587,7 @@ private fun FloatingRewindCard(
                     title = shown.title,
                     onClick = { onOpenRewind(RewindOpenRequest(shown.rewindId, shown.period)) }.takeIf { shown.rewindAvailable },
                     onClickLabel = stringResource(Res.string.rewind_open),
-                    modifier = Modifier.size(coverSize).rewindSceneBounds(shown.rewindId),
+                    modifier = Modifier.size(coverSize).rewindSceneBounds(shown.rewindId, RewindSceneEnd.Cover),
                 )
             }
 

@@ -5,6 +5,9 @@ package app.logdate.navigation
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -228,7 +231,7 @@ class RewindCurrentWeekInteractionTest {
             surface = { overview ->
                 SharedTransitionLayout {
                     CompositionLocalProvider(LocalSharedTransitionScope provides this) {
-                        AnimatedContent(opened.value) { showsStory ->
+                        AnimatedContent(opened.value, transitionSpec = { fadeIn() togetherWith fadeOut() }) { showsStory ->
                             CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
                                 if (showsStory) Story() else overview()
                             }

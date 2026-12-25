@@ -53,8 +53,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.rewind.ui.MilestoneBorderColors
+import app.logdate.feature.rewind.ui.REWIND_COVER_CORNER
 import app.logdate.feature.rewind.ui.RewindOpenCallback
 import app.logdate.feature.rewind.ui.RewindOpenRequest
+import app.logdate.feature.rewind.ui.RewindSceneEnd
 import app.logdate.feature.rewind.ui.detail.panelAccentBackground
 import app.logdate.feature.rewind.ui.detail.rewindAccentColor
 import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
@@ -147,7 +149,7 @@ internal fun RewindWeekScene(
     val playLabel = stringResource(Res.string.rewind_open)
     val dateLabel = rewindDateLabel(rewind)
 
-    val cardShape = RoundedCornerShape(28.dp)
+    val cardShape = RoundedCornerShape(REWIND_COVER_CORNER)
 
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val large = maxWidth >= 520.dp
@@ -156,7 +158,7 @@ internal fun RewindWeekScene(
             Modifier
                 .rewindCoverProportions()
                 .testTag(REWIND_COVER_TAG)
-                .rewindSceneBounds(rewind.rewindId)
+                .rewindSceneBounds(rewind.rewindId, RewindSceneEnd.Cover)
                 .clip(cardShape)
                 .background(panelAccentBackground(rewind.rewindId.hashCode()))
                 .then(
