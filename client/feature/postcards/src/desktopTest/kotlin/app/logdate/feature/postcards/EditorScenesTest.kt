@@ -230,6 +230,16 @@ class EditorScenesTest {
 
     @Test fun landscapePhoneShare() = scene("landscape-phone-share", 800, 360, screen = Shown.SHARE)
 
+    @Test fun landscapePhoneShareCameraOnTheRight() =
+        scene(
+            "landscape-phone-share-camera-right",
+            800,
+            360,
+            start = postcardStart,
+            screen = Shown.SHARE,
+            bars = SystemBars(24.dp, 24.dp, right = 48.dp),
+        )
+
     @Test fun openFoldableShare() = scene("open-foldable-share", 840, 960, screen = Shown.SHARE)
 
     @Test fun bookShare() = scene("book-share", 840, 960, posture = FoldablePosture.Book, screen = Shown.SHARE)
@@ -307,6 +317,7 @@ class EditorScenesTest {
         fontScale: Float = 1f,
         screen: Shown = Shown.EDITOR,
         guides: Set<CanvasGuide> = CanvasGuide.default,
+        bars: SystemBars = SystemBars.on(width, height),
         act: ComposeUiTest.() -> Unit = {},
     ) = runDesktopComposeUiTest(width = width * SCALE, height = height * SCALE) {
         val editor =
@@ -327,7 +338,7 @@ class EditorScenesTest {
             )
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(SCALE.toFloat(), fontScale)) {
-                Scene(editor, foldInfo(posture, width, height), isDark, screen)
+                Scene(editor, foldInfo(posture, width, height), isDark, screen, bars)
             }
         }
         settle()
@@ -432,24 +443,27 @@ class EditorScenesTest {
         fold: FoldableLayoutInfo,
         isDark: Boolean,
         screen: Shown,
+        bars: SystemBars,
     ) = provideFoldableLayoutInfo(fold) {
         LogDateTheme(dynamicColor = false, darkTheme = isDark) {
-            val state by editor.state.collectAsState()
-            val painter = rememberCanvasPainter()
-            when (screen) {
-                Shown.EDITOR -> {
-                    CanvasEditorContent(state, editor, painter, onClose = {}, onShare = {}, onOpenDay = {})
-                }
+            WithSystemBars(bars) {
+                val state by editor.state.collectAsState()
+                val painter = rememberCanvasPainter()
+                when (screen) {
+                    Shown.EDITOR -> {
+                        CanvasEditorContent(state, editor, painter, onClose = {}, onShare = {}, onOpenDay = {})
+                    }
 
-                Shown.SHARE -> {
-                    val images = rememberCanvasImages(state.document, emptyMap())
-                    CanvasShareContent(state.document, CanvasShareState(emptyList()), painter, images, {}, {}, {}, {}, {}, onPrint = {})
-                }
+                    Shown.SHARE -> {
+                        val images = rememberCanvasImages(state.document, emptyMap())
+                        CanvasShareContent(state.document, CanvasShareState(emptyList()), painter, images, {}, {}, {}, {}, {}, onPrint = {})
+                    }
 
-                Shown.FINISHED -> {
-                    val bar = ViewerBar("Mirror Lake", {}, viewerActions(state.document, {}, {}, {}, {}))
-                    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-                        PostcardViewerContent(state.document, emptyMap(), slide = 0, onSlide = {}, bar = bar)
+                    Shown.FINISHED -> {
+                        val bar = ViewerBar("Mirror Lake", {}, viewerActions(state.document, {}, {}, {}, {}))
+                        Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+                            PostcardViewerContent(state.document, emptyMap(), slide = 0, onSlide = {}, bar = bar)
+                        }
                     }
                 }
             }

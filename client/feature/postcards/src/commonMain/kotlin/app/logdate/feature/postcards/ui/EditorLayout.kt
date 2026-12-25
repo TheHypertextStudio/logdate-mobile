@@ -85,7 +85,10 @@ internal fun EditorLayout(
     FoldableTabletopLayout(
         modifier = modifier.fillMaxSize(),
         topPane = {
-            parts.Floating(FloatingControls(start = { WayBack(parts) }), insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+            parts.Floating(
+                FloatingControls(start = { parts.backButton() }),
+                insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top),
+            )
         },
         bottomPane = { pane ->
             parts.HalfOfControls(insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom), pane.width)
@@ -144,13 +147,13 @@ private fun BoxWithConstraintsScope.WholeWindow(
 private fun EditorParts.aroundShortCanvas(panelWidth: Dp) =
     FloatingControls(
         start = {
-            Column(Modifier.fillMaxHeight().padding(vertical = Spacing.sm)) {
+            Column(Modifier.fillMaxHeight()) {
                 backButton()
                 toolbar(Modifier.weight(1f), true, MaterialPlace.WITH_TOOLS)
             }
         },
         end = {
-            Row(Modifier.fillMaxHeight().padding(vertical = Spacing.sm)) {
+            Row(Modifier.fillMaxHeight()) {
                 sideBar()
                 panel(Modifier.width(panelWidth).fillMaxHeight(), MaterialPlace.WITH_TOOLS)
             }
@@ -165,7 +168,7 @@ private fun EditorParts.besideCanvas(
 ) = FloatingControls(
     top = { topBar(true) },
     start = {
-        Column(Modifier.fillMaxHeight().padding(vertical = Spacing.sm)) { toolbar(Modifier.weight(1f), true, material) }
+        Column(Modifier.fillMaxHeight()) { toolbar(Modifier.weight(1f), true, material) }
     },
     end = { SidePanel(panelWidth, material) },
     strip = { strip(StripUse.ALWAYS) },
@@ -192,11 +195,7 @@ private fun EditorParts.underCanvas(hasBack: Boolean = true) =
 private fun EditorParts.SidePanel(
     width: Dp,
     material: MaterialPlace,
-) = panel(Modifier.width(width).fillMaxHeight().padding(vertical = Spacing.sm), material)
-
-/** The way back in the window's corner, over the slides in the upper half of a device folded like a laptop. */
-@Composable
-private fun WayBack(parts: EditorParts) = Box(Modifier.padding(vertical = Spacing.sm)) { parts.backButton() }
+) = panel(Modifier.width(width).fillMaxHeight(), material)
 
 /** The controls in the lower half of a device folded like a laptop. */
 @Composable

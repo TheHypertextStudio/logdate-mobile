@@ -2,6 +2,7 @@ package app.logdate.client.e2e
 
 import android.content.ContentUris
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -13,6 +14,7 @@ import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import android.view.WindowInsets
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,10 +31,13 @@ import androidx.navigation3.runtime.NavKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import app.logdate.client.datastore.featureflags.FeatureFlag
+import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.feature.core.GlobalAppUiLoadedState
 import app.logdate.feature.core.main.HomeRoute
+import app.logdate.feature.postcards.model.CanvasFormat
 import app.logdate.feature.postcards.navigation.PostcardEditorRoute
 import app.logdate.feature.postcards.ui.CanvasStart
 import app.logdate.navigation.LogDateNavDisplay
@@ -70,10 +75,71 @@ class CarouselSaveAndShareE2ETest {
     private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
 
     @Test
-    fun aCarouselMadeFromADayIsSavedToPhotosAndShared(): Unit =
+    fun aCarouselMadeFromADayIsSavedToPhotosAndShared() =
+        editing(CanvasFormat.CAROUSEL) { canvas ->
+            waitForStillScreen()
+            capture("carousel-editor")
+            tap(hasText("Share") or hasContentDescription("Share"))
+            waitFor(hasText("Save to photos") and isEnabled())
+            waitForStillScreen()
+            capture("carousel-share")
+
+            tap(hasText("Save to photos"))
+            waitFor(hasText("Saved"))
+            capture("carousel-saved")
+            val saved = savedImages(canvas)
+            assertTrue(saved.isNotEmpty(), "No finished image reached the photo library")
+            saved.forEach(::assertReadyForInstagram)
+
+            tap(hasText("Share"))
+            compose.waitUntil(WAIT) { device.currentPackageName != context.packageName }
+            waitForStillScreen()
+            capture("carousel-share-sheet")
+            device.pressBack()
+        }
+
+    @Test
+    fun aPostcardIsSharedOnAnUprightPhone() = editing(CanvasFormat.POSTCARD) { captureSharing("postcard") }
+
+    @Test
+    fun aPostcardIsSharedOnAPhoneHeldSideways() = sideways { editing(CanvasFormat.POSTCARD) { captureSharing("sideways-postcard") } }
+
+    @Test
+    fun aCarouselIsSharedOnAPhoneHeldSideways() = sideways { editing(CanvasFormat.CAROUSEL) { captureSharing("sideways-carousel") } }
+
+    /** Photographs the editor and then the share screen, whose buttons all have to stay clear of the system's own parts. */
+    private fun captureSharing(name: String) {
+        waitForStillScreen()
+        capture("$name-editor")
+        tap(hasText("Share") or hasContentDescription("Share"))
+        waitFor(hasText("Save to photos") and isEnabled())
+        waitForStillScreen()
+        capture("$name-share")
+
+        val window = compose.activity.window.decorView
+        val covered =
+            window.rootWindowInsets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+        listOf(hasContentDescription("Back"), hasText("Share"), hasText("Save to photos")).forEach { button ->
+            val bounds = compose.onNode(button and hasClickAction()).fetchSemanticsNode().boundsInWindow
+            val isClear =
+                bounds.left >= covered.left &&
+                    bounds.top >= covered.top &&
+                    bounds.right <= window.width - covered.right &&
+                    bounds.bottom <= window.height - covered.bottom
+            assertTrue(isClear, "${button.description} at $bounds is under the system's $covered")
+        }
+    }
+
+    /** Opens a new canvas made from today's photos, with mailing on so every way to share shows. Leaves nothing behind. */
+    private fun editing(
+        format: CanvasFormat,
+        check: (canvas: Uuid) -> Unit,
+    ): Unit =
         runBlocking {
             require(Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish")
             val notes = GlobalContext.get().get<JournalNotesRepository>()
+            val flags = GlobalContext.get().get<FeatureFlagStore>()
+            val couldPrint = flags.isEnabled(FeatureFlag.PRINTING)
             val now = Clock.System.now()
             val day = now.toLocalDateTime(TimeZone.currentSystemDefault()).date
             val photos = listOf("#F2A65A", "#7FB7BE", "#B8A1D9").map(::photoWithLocation)
@@ -83,30 +149,36 @@ class CarouselSaveAndShareE2ETest {
                 }
             val canvas = Uuid.random()
             try {
+                flags.setEnabled(FeatureFlag.PRINTING, true)
                 entries.forEach { notes.create(it) }
                 showApp()
                 compose.waitUntil(WAIT) { current == HomeRoute }
-                compose.runOnIdle { pending = PostcardEditorRoute(canvas.toString(), CanvasStart.Day(day)) }
-                tap(hasText("Share") or hasContentDescription("Share"))
-
-                tap(hasText("Save to photos"))
-                compose.waitUntil(WAIT) { compose.onAllNodes(hasText("Saved")).fetchSemanticsNodes().isNotEmpty() }
-                capture("carousel-saved")
-                val saved = savedImages(canvas)
-                assertTrue(saved.isNotEmpty(), "No finished image reached the photo library")
-                saved.forEach(::assertReadyForInstagram)
-
-                tap(hasText("Share"))
-                compose.waitUntil(WAIT) { device.currentPackageName != context.packageName }
-                waitForStillScreen()
-                capture("carousel-share-sheet")
-                device.pressBack()
+                compose.runOnIdle { pending = PostcardEditorRoute(canvas.toString(), CanvasStart.Day(day, format)) }
+                check(canvas)
             } finally {
+                flags.setEnabled(FeatureFlag.PRINTING, couldPrint)
                 savedImages(canvas).forEach { context.contentResolver.delete(it, null, null) }
                 entries.forEach { notes.removeById(it.uid) }
                 photos.forEach(File::delete)
             }
         }
+
+    /** Turns the phone on its side and gives it a camera cutout, which is then at the side of the window. */
+    private fun sideways(check: () -> Unit) {
+        val overlay = "com.android.internal.display.cutout.emulation.hole"
+        assertTrue(overlay in device.executeShellCommand("cmd overlay list"), "The emulator can't show a camera cutout")
+        try {
+            device.executeShellCommand("cmd overlay enable-exclusive --category $overlay")
+            compose.runOnUiThread { compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+            compose.waitUntil(WAIT) {
+                compose.activity.window.decorView
+                    .run { width > height }
+            }
+            check()
+        } finally {
+            device.executeShellCommand("cmd overlay disable $overlay")
+        }
+    }
 
     /** A photo that knows where it was taken, so the test can tell when that leaks into a finished image. */
     private fun photoWithLocation(sky: String): File {
@@ -139,9 +211,9 @@ class CarouselSaveAndShareE2ETest {
         canvas.drawOval(350f, 580f, 1700f, 1400f, paint)
     }
 
-    /** Waits for the share sheet to finish loading its previews, which is when the screen stops changing. */
+    /** Waits for photos and previews to finish loading, which is when the screen stops changing. */
     private fun waitForStillScreen() {
-        val shot = File(context.cacheDir, "share-sheet.png")
+        val shot = File(context.cacheDir, "still.png")
         var before = ByteArray(0)
         repeat(STILL_CHECKS) {
             Thread.sleep(STILL_FOR)
@@ -167,6 +239,8 @@ class CarouselSaveAndShareE2ETest {
         assertEquals(1080 to 1350, picture.width to picture.height)
         assertNull(ExifInterface(bytes.inputStream()).getAttribute(ExifInterface.TAG_GPS_LATITUDE))
     }
+
+    private fun waitFor(match: SemanticsMatcher) = compose.waitUntil(WAIT) { compose.onAllNodes(match).fetchSemanticsNodes().isNotEmpty() }
 
     private fun tap(label: SemanticsMatcher) {
         val button = label and hasClickAction() and isEnabled()

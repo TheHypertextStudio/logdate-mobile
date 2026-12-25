@@ -303,7 +303,7 @@ private fun ViewerFrame(
         canvas = { insets ->
             val controls =
                 if (maxWidth > maxHeight) {
-                    FloatingControls(start = { FloatingBackButton(bar.onBack, Modifier.padding(vertical = Spacing.sm)) })
+                    FloatingControls(start = { FloatingBackButton(bar.onBack) })
                 } else {
                     FloatingControls(top = { ViewerTopBar(bar, emptyList()) })
                 }
@@ -317,7 +317,7 @@ private fun ViewerFrame(
         val controls =
             if (maxWidth > maxHeight && maxHeight < TallHeight) {
                 FloatingControls(
-                    start = { FloatingBackButton(bar.onBack, Modifier.padding(vertical = Spacing.sm)) },
+                    start = { FloatingBackButton(bar.onBack) },
                     end = { ViewerToolbar(bar, Modifier.fillMaxHeight(), isVertical = true) },
                 )
             } else {

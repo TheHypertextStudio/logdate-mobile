@@ -98,12 +98,9 @@
         <item quantity="other">%1$d images</item>
     </plurals>
     <string name="postcards_making_image">Making image %1$d of %2$d</string>
-    <string name="postcards_fits_instagram">Fits Instagram, without photo locations</string>
-    <string name="postcards_instagram_crops">Instagram crops this shape. 4:5 and 3:4 fit whole. Photo locations are left out.</string>
+    <string name="postcards_instagram_crops">Instagram crops this shape. 4:5 and 3:4 fit whole.</string>
     <string name="postcards_share_caption_help">Copied when you share</string>
     <string name="postcards_mail">Mail a postcard</string>
-    <string name="postcards_mail_detail">Printed and mailed to an address you type in</string>
-    <string name="postcards_image_size">%1$s, %2$d × %3$d</string>
     <string name="postcards_save_images">Save to photos</string>
     <string name="postcards_saved_images">Saved</string>
     <string name="postcards_save_images_failed">Couldn’t save the images. Free up some storage, then try again.</string>

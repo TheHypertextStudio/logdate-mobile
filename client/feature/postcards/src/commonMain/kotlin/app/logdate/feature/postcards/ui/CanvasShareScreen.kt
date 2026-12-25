@@ -65,7 +65,6 @@ import coil3.compose.LocalPlatformContext
 import kotlinx.coroutines.launch
 import logdate.client.feature.postcards.generated.resources.Res
 import logdate.client.feature.postcards.generated.resources.postcards_image_count
-import logdate.client.feature.postcards.generated.resources.postcards_image_size
 import logdate.client.feature.postcards.generated.resources.postcards_slide_number
 import logdate.client.ui.generated.resources.common_back
 import org.jetbrains.compose.resources.pluralStringResource
@@ -157,21 +156,19 @@ internal fun CanvasShareContent(
     val count = imageCount(areas.size)
     val parts =
         ShareParts(
+            count = count,
             isCarousel = areas.size > 1,
             grid = { modifier ->
                 SlideGrid(document, areas, current, painter, images, { scope.launch { row.animateScrollToItem(it) } }, modifier)
             },
             strip = strip,
             caption = { modifier, lines -> CaptionField(caption, modifier, lines) },
-            actions = {
+            actions = { isStacked ->
                 ShareActions(
                     state = state,
                     count = areas.size,
-                    shareDetail = instagramFit(document, painter),
-                    saveDetail =
-                        exportPixels(
-                            areas.first(),
-                        ).let { stringResource(Res.string.postcards_image_size, count, it.width, it.height) },
+                    isStacked = isStacked,
+                    isCropped = !document.frame.fitsInstagram(painter.contentArea(document)),
                     onShare = { onShare(caption.text.toString()) },
                     onSave = onSave,
                     onRetry = onRetry,
@@ -197,7 +194,7 @@ internal fun CanvasShareContent(
             canvas = { insets ->
                 val controls =
                     if (maxWidth > maxHeight) {
-                        FloatingControls(start = { FloatingBackButton(onBack, Modifier.padding(vertical = Spacing.sm)) })
+                        FloatingControls(start = { FloatingBackButton(onBack) })
                     } else {
                         FloatingControls(top = { ShareTopBar(document.title, count, onBack) })
                     }
@@ -209,8 +206,8 @@ internal fun CanvasShareContent(
                 when {
                     maxWidth > maxHeight && maxHeight < TallHeight -> {
                         FloatingControls(
-                            start = { FloatingBackButton(onBack, Modifier.padding(vertical = Spacing.sm)) },
-                            end = { ShortSharePanel(parts, sidePanel) },
+                            start = { FloatingBackButton(onBack) },
+                            end = { ShortSharePanel(parts, Modifier.width(280.dp).fillMaxHeight()) },
                         )
                     }
 
@@ -235,7 +232,7 @@ internal fun CanvasShareContent(
 }
 
 /** A panel beside the slides, as tall as the window like the editor's. */
-private val sidePanel = Modifier.width(340.dp).fillMaxHeight().padding(vertical = Spacing.sm)
+private val sidePanel = Modifier.width(340.dp).fillMaxHeight()
 
 /** Everything but the slides, in the half of a folded device that lies in the hand. */
 @Composable

@@ -28,7 +28,7 @@ import kotlin.math.roundToInt
  * What floats over a canvas, by where it sits. Anything left out takes no room.
  *
  * @param top a bar across the whole width
- * @param start controls at the side reading starts from, as tall as what is below the bar
+ * @param start controls at the side reading starts from, as tall as what is below the bar. They come with their margin.
  * @param end controls at the other side, just as tall
  * @param strip the small pictures of the slides, under the canvas and as wide as the window. It scrolls clear of the
  * controls at the sides with [LocalCoveredSides].
@@ -84,7 +84,9 @@ internal fun FloatingLayout(
 
         val topBar = topSlot.fit((width - insetLeft - insetRight), height)
         val top = insetTop + topBar.height
-        val sideHeight = height - top - insetBottom
+        // What stands at the sides keeps the same margin from every edge of the window, or more to clear a cutout or a bar.
+        val sideTop = maxOf(top, SideMargin.roundToPx())
+        val sideHeight = height - sideTop - maxOf(insetBottom, SideMargin.roundToPx())
 
         val start = startSlot.fit(width, sideHeight)
         val startSide = side(start.width, if (isLtr) insetLeft else insetRight)
@@ -92,7 +94,8 @@ internal fun FloatingLayout(
         val endSide = side(end.width, if (isLtr) insetRight else insetLeft)
         val free = (width - startSide.covered - endSide.covered).coerceAtLeast(0)
 
-        val bottomLimit = if (canvasHeight == null) sideHeight else (sideHeight * BOTTOM_SHARE).roundToInt()
+        val betweenBars = height - top - insetBottom
+        val bottomLimit = if (canvasHeight == null) betweenBars else (betweenBars * BOTTOM_SHARE).roundToInt()
         val bottom = bottomSlot.fit((free - 2 * BottomMargin.roundToPx()).coerceAtLeast(0), bottomLimit)
         val bottomEdge = maxOf(insetBottom, minOf(bottom.height, BottomMargin.roundToPx()))
         val room = (height - top - bottomEdge - bottom.height).coerceAtLeast(0)
@@ -130,8 +133,8 @@ internal fun FloatingLayout(
                 it.placeRelative(startSide.covered + (free - it.width) / 2, height - bottomEdge - it.height)
             }
             topBar.placeables.forEach { it.place(insetLeft, insetTop) }
-            start.placeables.forEach { it.placeRelative(startSide.edge, top) }
-            end.placeables.forEach { it.placeRelative(width - endSide.edge - it.width, top) }
+            start.placeables.forEach { it.placeRelative(startSide.edge, sideTop) }
+            end.placeables.forEach { it.placeRelative(width - endSide.edge - it.width, sideTop) }
         }
     }
 }
