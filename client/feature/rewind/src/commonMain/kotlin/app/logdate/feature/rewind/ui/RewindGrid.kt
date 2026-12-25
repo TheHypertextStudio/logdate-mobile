@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.rewind.ui.components.RewindSmallCover
+import app.logdate.feature.rewind.ui.components.keepDatesWhole
 import app.logdate.feature.rewind.ui.components.rewindDateLabel
 import app.logdate.feature.rewind.ui.overview.RewindOverviewPeriod
 import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
@@ -120,7 +121,7 @@ internal fun RewindGrid(
             items(weeks.older, key = { it.rewindId.toString() }) { rewind ->
                 RewindSmallCover(
                     rewind = rewind,
-                    label = rewindDateLabel(rewind),
+                    label = rewindDateLabel(rewind).keepDatesWhole(),
                     onClick = { onChooseWeek(rewind) },
                     modifier = Modifier.gridCover(),
                 )

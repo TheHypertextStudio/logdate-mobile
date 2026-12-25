@@ -70,6 +70,7 @@ import app.logdate.feature.rewind.ui.components.REWIND_COVER_TAG
 import app.logdate.feature.rewind.ui.components.RewindCoverCard
 import app.logdate.feature.rewind.ui.components.RewindSmallCover
 import app.logdate.feature.rewind.ui.components.RewindWeekScene
+import app.logdate.feature.rewind.ui.components.keepDatesWhole
 import app.logdate.feature.rewind.ui.components.rewindDateLabel
 import app.logdate.feature.rewind.ui.detail.rewindAccentColor
 import app.logdate.feature.rewind.ui.overview.RewindHistoryUiState
@@ -545,7 +546,7 @@ private fun FloatingRewindCard(
             CoverStyle.Small -> {
                 RewindSmallCover(
                     rewind = shown,
-                    label = rewindDateLabel(shown),
+                    label = rewindDateLabel(shown).keepDatesWhole(),
                     title = shown.title,
                     onClick = { onOpenRewind(RewindOpenRequest(shown.rewindId, shown.period)) }.takeIf { shown.rewindAvailable },
                     onClickLabel = stringResource(Res.string.rewind_open),
