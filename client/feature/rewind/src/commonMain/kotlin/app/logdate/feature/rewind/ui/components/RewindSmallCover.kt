@@ -23,8 +23,10 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.rewind.ui.MilestoneBorderColors
+import app.logdate.feature.rewind.ui.RewindCoverPart
 import app.logdate.feature.rewind.ui.detail.panelAccentBackground
 import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
+import app.logdate.feature.rewind.ui.rewindBrowsePart
 import app.logdate.feature.rewind.ui.rewindCoverProportions
 import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.formatting.LocalToday
@@ -75,7 +77,7 @@ internal fun String.keepDatesWhole(): String = split(" – ").joinToString(" –
 
 /**
  * A week drawn as one small upright cover: its first photo or words, then [title] and [label].
- * [rewind] is null for a week with no saved story, which shows [emptyText] instead.
+ * [rewind] is null for a week with no saved story, which shows [emptyText] instead. [titleModifier] is for the title.
  */
 @Composable
 internal fun RewindSmallCover(
@@ -86,6 +88,7 @@ internal fun RewindSmallCover(
     title: String? = null,
     emptyText: String? = null,
     onClickLabel: String? = null,
+    titleModifier: Modifier = Modifier,
 ) {
     val art = remember(rewind) { rewind?.takeIf { it.rewindAvailable }?.smallCoverArt() }
     val available = rewind?.rewindAvailable == true
@@ -118,7 +121,11 @@ internal fun RewindSmallCover(
                 },
             ).then(if (onClick != null) Modifier.clickableButton(onClickLabel = onClickLabel, onClick = onClick) else Modifier),
     ) {
-        Presence(value = art as? SmallCoverArt.Photo, modifier = Modifier.matchParentSize(), axis = PresenceAxis.None) { photo ->
+        Presence(
+            value = art as? SmallCoverArt.Photo,
+            modifier = Modifier.matchParentSize().rewindBrowsePart(rewind, RewindCoverPart.Photo),
+            axis = PresenceAxis.None,
+        ) { photo ->
             Box(Modifier.fillMaxSize()) {
                 AsyncImage(
                     model = photo.uri,
@@ -131,13 +138,15 @@ internal fun RewindSmallCover(
         }
         Column(Modifier.fillMaxSize().padding(Spacing.md), verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs)) {
             // The words take what the title and label leave, and are cut off there.
-            Text(
-                words.orEmpty(),
-                style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
-                color = content,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-            )
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                Text(
+                    words.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
+                    color = content,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.rewindBrowsePart(rewind, RewindCoverPart.Words),
+                )
+            }
             Presence(value = title) { text ->
                 Text(
                     text,
@@ -145,9 +154,15 @@ internal fun RewindSmallCover(
                     color = content,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.rewindBrowsePart(rewind, RewindCoverPart.Title).then(titleModifier),
                 )
             }
-            Text(label, style = MaterialTheme.typography.labelLarge, color = content)
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge,
+                color = content,
+                modifier = Modifier.rewindBrowsePart(rewind, RewindCoverPart.Dates),
+            )
         }
     }
 }

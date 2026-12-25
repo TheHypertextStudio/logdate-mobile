@@ -46,6 +46,7 @@ import app.logdate.client.text.toUiText
 import app.logdate.feature.rewind.ui.ImageRewindPanelUiState
 import app.logdate.feature.rewind.ui.RewindDetailUiState
 import app.logdate.feature.rewind.ui.RewindScreenContent
+import app.logdate.feature.rewind.ui.SubtitledRewindPanelUiState
 import app.logdate.feature.rewind.ui.detail.RewindDetailScreenContent
 import app.logdate.feature.rewind.ui.overview.RewindHistoryUiState
 import app.logdate.feature.rewind.ui.overview.RewindOverviewPeriod
@@ -54,6 +55,7 @@ import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
 import app.logdate.feature.rewind.ui.overview.RewindSceneMemory
 import app.logdate.ui.LocalNavAnimatedVisibilityScope
 import app.logdate.ui.LocalSharedTransitionScope
+import app.logdate.ui.common.formatting.LocalToday
 import app.logdate.ui.platform.LocalReduceMotionOverride
 import app.logdate.ui.theme.LogDateTheme
 import kotlinx.datetime.DayOfWeek
@@ -78,11 +80,12 @@ class RewindCurrentWeekInteractionTest {
             var updates = 0
             var opened: Uuid? = null
             setContent {
-                LogDateTheme {
+                SampleDay {
                     RewindScreenContent(
                         state.value,
                         onOpenRewind = { opened = it.id },
                         selectedPeriod = period.value,
+                        today = SAMPLE_TODAY,
                         onSelectPeriod = { period.value = it },
                         onRefreshCurrentWeek = {
                             updates++
@@ -113,11 +116,12 @@ class RewindCurrentWeekInteractionTest {
             val period = mutableStateOf(RewindOverviewPeriod.PreviousWeek)
             var creations = 0
             setContent {
-                LogDateTheme {
+                SampleDay {
                     RewindScreenContent(
                         RewindOverviewScreenUiState.NotReady(emptyList()),
                         onOpenRewind = {},
                         selectedPeriod = period.value,
+                        today = SAMPLE_TODAY,
                         onSelectPeriod = { period.value = it },
                         onCreateMemory = { creations++ },
                     )
@@ -135,7 +139,7 @@ class RewindCurrentWeekInteractionTest {
             val olderId = Uuid.parse("00000000-0000-0000-0000-000000000045")
             var opened: Uuid? = null
             setContent {
-                LogDateTheme {
+                SampleDay {
                     Box {
                         RewindScreenContent(
                             ready().copy(
@@ -154,6 +158,7 @@ class RewindCurrentWeekInteractionTest {
                             ),
                             onOpenRewind = { opened = it.id },
                             selectedPeriod = RewindOverviewPeriod.ThisWeek,
+                            today = SAMPLE_TODAY,
                             onSelectPeriod = {},
                             modifier = Modifier.size(if (narrow.value) 411.dp else 1280.dp, if (narrow.value) 891.dp else 800.dp),
                         )
@@ -177,11 +182,12 @@ class RewindCurrentWeekInteractionTest {
         runDesktopComposeUiTest(width = 411, height = 891) {
             var opened: Uuid? = null
             setContent {
-                LogDateTheme {
+                SampleDay {
                     RewindScreenContent(
                         ready().copy(pastRewinds = history()),
                         onOpenRewind = { opened = it.id },
                         selectedPeriod = RewindOverviewPeriod.ThisWeek,
+                        today = SAMPLE_TODAY,
                         onSelectPeriod = {},
                         firstDayOfWeek = DayOfWeek.MONDAY,
                     )
@@ -203,8 +209,10 @@ class RewindCurrentWeekInteractionTest {
     fun aWeekMovesBetweenItsCoverAndTheGrid() =
         browsingMotion { frame ->
             val coverWidth = coverWidths().max()
-            onNodeWithContentDescription("Show all weeks").performClick()
-            assertResizes(coverWidth, "to-grid", frame)
+            assertTitleTravels {
+                onNodeWithContentDescription("Show all weeks").performClick()
+                assertResizes(coverWidth, "to-grid", frame)
+            }
             val tileWidth = coverWidths().max()
             assertTrue(tileWidth < coverWidth / 1.5f, "A cover in the grid is $tileWidth wide, a large one $coverWidth")
             onNodeWithText("The table arrives Tuesday. We ate on the floor.").performClick()
@@ -230,10 +238,10 @@ class RewindCurrentWeekInteractionTest {
                 mainClock.advanceTimeByFrame()
                 frame("pull-release-${step + 1}")
                 // The first frames after letting go have barely moved, so a bigger change is a jump.
-                titleBounds().forEach { title ->
-                    val moved = maxOf(abs(title.left - pulled.left), abs(title.top - pulled.top), abs(title.width - pulled.width))
-                    assertTrue(moved < 16f, "The title jumped from $pulled to $title when the cover was let go")
-                }
+                val titles = titleBounds()
+                val moved =
+                    titles.minOf { maxOf(abs(it.left - pulled.left), abs(it.top - pulled.top), abs(it.width - pulled.width)) }
+                assertTrue(moved < 16f, "The title jumped from $pulled to $titles when the cover was let go")
             }
             assertResizes(coverWidth, "pull", frame)
             onNodeWithTag("rewind_grid").assertIsDisplayed()
@@ -257,10 +265,12 @@ class RewindCurrentWeekInteractionTest {
             onOpenRewind = { opened.value = true },
         ) { frame ->
             val titleWidth = titleWidths().single()
-            onAllNodesWithText("Play Rewind").onFirst().performClick()
-            val opening = stepThrough("open-story", frame) { titleWidths() }
-            assertTrue(opening.any { it > titleWidth * 1.03f }, "The cover never grew past $titleWidth: ${opening.distinct()}")
-            onNodeWithText("The long way home").assertIsDisplayed()
+            assertTitleTravels {
+                onAllNodesWithText("Play Rewind").onFirst().performClick()
+                val opening = stepThrough("open-story", frame) { titleWidths().also { seenTitles += titleBounds() } }
+                assertTrue(opening.any { it > titleWidth * 1.03f }, "The cover never grew past $titleWidth: ${opening.distinct()}")
+            }
+            onNodeWithText("3 entries").assertIsDisplayed()
             runOnUiThread { opened.value = false }
             val closing = stepThrough("close-story", frame) { titleWidths() }
             assertTrue(closing.any { it > titleWidth * 1.03f }, "The story never shrank to $titleWidth: ${closing.distinct()}")
@@ -274,6 +284,7 @@ class RewindCurrentWeekInteractionTest {
             uiState =
                 RewindDetailUiState.Success(
                     listOf(
+                        SubtitledRewindPanelUiState(title = "A little room to breathe", subtitle = "3 entries".toUiText()),
                         ImageRewindPanelUiState(
                             sourceId = Uuid.parse("00000000-0000-0000-0000-000000000051"),
                             timestamp = Instant.parse("2026-10-27T15:00:00Z"),
@@ -297,12 +308,13 @@ class RewindCurrentWeekInteractionTest {
     ) = runDesktopComposeUiTest(width = 411, height = 891) {
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f), LocalReduceMotionOverride provides false) {
-                LogDateTheme {
+                SampleDay {
                     surface {
                         RewindScreenContent(
                             remember { ready().copy(pastRewinds = history()) },
                             onOpenRewind = { onOpenRewind() },
                             selectedPeriod = RewindOverviewPeriod.ThisWeek,
+                            today = SAMPLE_TODAY,
                             onSelectPeriod = {},
                             firstDayOfWeek = DayOfWeek.MONDAY,
                         )
@@ -321,8 +333,21 @@ class RewindCurrentWeekInteractionTest {
         name: String,
         frame: (String) -> Unit,
     ) {
-        val widths = stepThrough(name, frame) { coverWidths() }
+        val widths = stepThrough(name, frame) { coverWidths().also { seenTitles += titleBounds() } }
         assertTrue(widths.any { it in coverWidth * 0.6f..coverWidth * 0.8f }, "No cover changed size in $name: ${widths.distinct()}")
+    }
+
+    /** Every place this week's title was drawn during the last switch. */
+    private val seenTitles = mutableListOf<Rect>()
+
+    /** Runs a [switch] and fails unless this week's title is seen partway between where it starts and where it ends. */
+    private fun ComposeUiTest.assertTitleTravels(switch: () -> Unit) {
+        val start = titleBounds().single()
+        seenTitles.clear()
+        switch()
+        val end = titleBounds().single()
+        val travelled = seenTitles.map { (it.top - start.top) / (end.top - start.top) }
+        assertTrue(travelled.any { it in 0.25f..0.75f }, "The title went from $start to $end without moving between them: $travelled")
     }
 
     /** Everything [measure] sees while the clock moves on by about 0.8 seconds. */
@@ -337,7 +362,7 @@ class RewindCurrentWeekInteractionTest {
             measure()
         }
 
-    /** How wide this week's title is drawn. Only the large cover shows it, so it follows that cover's size. */
+    /** How wide this week's title is drawn, wherever it shows. */
     private fun ComposeUiTest.titleWidths(): List<Float> = titleBounds().map { it.width }
 
     private fun ComposeUiTest.titleBounds(): List<Rect> =
@@ -353,11 +378,12 @@ class RewindCurrentWeekInteractionTest {
                 runDesktopComposeUiTest(width = width, height = height) {
                     setContent {
                         CompositionLocalProvider(LocalDensity provides Density(1f)) {
-                            LogDateTheme {
+                            SampleDay {
                                 RewindScreenContent(
                                     ready().copy(pastRewinds = history()),
                                     onOpenRewind = {},
                                     selectedPeriod = RewindOverviewPeriod.ThisWeek,
+                                    today = SAMPLE_TODAY,
                                     onSelectPeriod = {},
                                 )
                             }
@@ -443,7 +469,7 @@ class RewindCurrentWeekInteractionTest {
                 LocalDensity provides Density(1f, fontScale),
                 LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
             ) {
-                LogDateTheme(darkTheme = dark) {
+                SampleDay(dark = dark) {
                     RewindScreenContent(
                         ready().let { state ->
                             if (textOnly) {
@@ -465,6 +491,7 @@ class RewindCurrentWeekInteractionTest {
                         },
                         onOpenRewind = {},
                         selectedPeriod = RewindOverviewPeriod.ThisWeek,
+                        today = SAMPLE_TODAY,
                         onSelectPeriod = {},
                         onRefreshCurrentWeek = {},
                     )
@@ -491,11 +518,12 @@ class RewindCurrentWeekInteractionTest {
                 LocalDensity provides Density(1f, fontScale),
                 LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
             ) {
-                LogDateTheme(darkTheme = dark) {
+                SampleDay(dark = dark) {
                     RewindScreenContent(
                         ready().copy(pastRewinds = history()),
                         onOpenRewind = {},
                         selectedPeriod = RewindOverviewPeriod.ThisWeek,
+                        today = SAMPLE_TODAY,
                         onSelectPeriod = {},
                         onRefreshCurrentWeek = {},
                     )
@@ -591,7 +619,15 @@ class RewindCurrentWeekInteractionTest {
                 ),
         )
 
+    /** Draws on a day inside the sample weeks, so "last week" is one of them whenever the test runs. */
+    @Composable
+    private fun SampleDay(
+        dark: Boolean = false,
+        content: @Composable () -> Unit,
+    ) = CompositionLocalProvider(LocalToday provides SAMPLE_TODAY) { LogDateTheme(darkTheme = dark, content = content) }
+
     private companion object {
+        val SAMPLE_TODAY = LocalDate(2026, 10, 28)
         const val MOTION_STEPS = 24
         const val MOTION_STEP_MILLIS = 32L
     }

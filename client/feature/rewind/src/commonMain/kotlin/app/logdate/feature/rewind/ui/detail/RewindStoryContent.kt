@@ -30,6 +30,7 @@ import app.logdate.feature.rewind.ui.BasicTextRewindPanelUiState
 import app.logdate.feature.rewind.ui.BigStatisticRewindPanelUiState
 import app.logdate.feature.rewind.ui.HighlightedQuoteRewindPanelUiState
 import app.logdate.feature.rewind.ui.ImageRewindPanelUiState
+import app.logdate.feature.rewind.ui.LocalRewindSceneTitle
 import app.logdate.feature.rewind.ui.LocationMapRewindPanelUiState
 import app.logdate.feature.rewind.ui.MediaGroupRewindPanelUiState
 import app.logdate.feature.rewind.ui.NarrativeContextRewindPanelUiState
@@ -42,6 +43,7 @@ import app.logdate.feature.rewind.ui.TextNoteRewindPanelUiState
 import app.logdate.feature.rewind.ui.TopListRewindPanelUiState
 import app.logdate.feature.rewind.ui.TransitionRewindPanelUiState
 import app.logdate.feature.rewind.ui.WeatherChipUiState
+import app.logdate.feature.rewind.ui.rewindSceneTitle
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -418,6 +420,7 @@ private fun SubtitledPanel(
         ) {
             Text(
                 text = title,
+                modifier = Modifier.rewindSceneTitle(LocalRewindSceneTitle.current),
                 style = MaterialTheme.typography.headlineLarge.copy(fontSize = 34.sp, lineHeight = 42.sp),
                 color = contentColor,
                 textAlign = TextAlign.Center,
