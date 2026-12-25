@@ -10,6 +10,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.painter.Painter
 import app.logdate.client.stickerkit.contour.OutlineCache
 import app.logdate.client.stickerkit.render.ArtworkLoader
 import app.logdate.client.stickerkit.render.CoilArtworkLoader
@@ -20,6 +21,7 @@ import app.logdate.client.stickerkit.render.outlineToDraw
 import app.logdate.shared.model.stickers.StickerArtwork
 import app.logdate.shared.model.stickers.StickerShape
 import app.logdate.shared.model.stickers.StickerStyle
+import coil3.PlatformContext
 import coil3.compose.LocalPlatformContext
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
@@ -33,8 +35,9 @@ import kotlinx.coroutines.withContext
  * loaded or its outline cannot be computed. Size it like any image: the outline,
  * tilt and shadow fit inside the bounds it is given. Artwork with an unknown size or SHA-256
  * (stickers migrated from the old table) is measured from the decoded bitmap. Artwork is decoded
- * to at most 1024 pixels on its long edge and never enlarged; the outline is normalized, so the
- * drawn shape does not depend on the decoded size.
+ * to at most [maxArtworkEdge] pixels on its long edge and never enlarged; the outline is normalized,
+ * so the drawn shape does not depend on the decoded size. Ask for fewer pixels where many small
+ * stickers show at once, because each one on screen keeps its bitmap.
  */
 @Composable
 fun StickerImage(
@@ -42,10 +45,32 @@ fun StickerImage(
     style: StickerStyle,
     contentDescription: String?,
     modifier: Modifier = Modifier,
+    maxArtworkEdge: Int = CoilArtworkLoader.MAX_DECODED_EDGE,
 ) {
     val context = LocalPlatformContext.current
-    val loader = remember(context) { CoilArtworkLoader(context) }
-    StickerImage(artwork, style, contentDescription, modifier, loader)
+    val loader = remember(context, maxArtworkEdge) { CoilArtworkLoader(context, maxArtworkEdge) }
+    StickerImage(artwork, style, contentDescription, modifier, loader, maxArtworkEdge)
+}
+
+/**
+ * A sticker as a painter with its artwork already loaded, for drawing it outside a composition. The
+ * painter fits the whole sticker inside whatever size it is drawn at. Null when the artwork cannot be
+ * loaded or its outline cannot be computed.
+ */
+suspend fun loadStickerPainter(
+    context: PlatformContext,
+    artwork: StickerArtwork,
+    style: StickerStyle,
+    maxArtworkEdge: Int,
+): Painter? {
+    val bitmap = withContext(Dispatchers.Default) { CoilArtworkLoader(context, maxArtworkEdge).load(artwork.uri) } ?: return null
+    val outline =
+        if (style.shape == StickerShape.DIE_CUT) {
+            outlineOrNull(bitmap, artwork.outlineIdentity(maxArtworkEdge), OutlineCache.widthBucket(style.outlineWidth))
+        } else {
+            EmptyStickerOutline
+        }
+    return outline?.let { StickerPainter(bitmap, it, style) }
 }
 
 @Composable
@@ -55,12 +80,13 @@ internal fun StickerImage(
     contentDescription: String?,
     modifier: Modifier,
     loader: ArtworkLoader,
+    maxArtworkEdge: Int = CoilArtworkLoader.MAX_DECODED_EDGE,
 ) {
     val loaded by produceState<LoadedArtwork?>(null, artwork.uri, loader) {
         value = LoadedArtwork(artwork.uri, withContext(Dispatchers.Default) { loader.load(artwork.uri) })
     }
     val bitmap = loaded?.takeIf { it.uri == artwork.uri }?.bitmap
-    val identity = remember(artwork.uri, artwork.sha256) { artwork.cacheIdentity() }
+    val identity = remember(artwork.uri, artwork.sha256, maxArtworkEdge) { artwork.outlineIdentity(maxArtworkEdge) }
     val needsOutline = style.shape == StickerShape.DIE_CUT
     val bucket = OutlineCache.widthBucket(style.outlineWidth)
     val computed by produceState<ComputedOutline?>(null, bitmap, identity, bucket, needsOutline) {
@@ -96,6 +122,13 @@ fun StickerImage(
     val painter = remember(bitmap, outline, style) { StickerPainter(bitmap, outline, style) }
     Image(painter = painter, contentDescription = contentDescription, modifier = modifier)
 }
+
+/**
+ * What an outline read from this artwork at [maxArtworkEdge] is cached under. A small read gives a
+ * coarser outline, so it never stands in for the one that a full-size sticker is drawn with.
+ */
+private fun StickerArtwork.outlineIdentity(maxArtworkEdge: Int): String =
+    if (maxArtworkEdge >= CoilArtworkLoader.MAX_DECODED_EDGE) cacheIdentity() else "${cacheIdentity()}@$maxArtworkEdge"
 
 private class LoadedArtwork(
     val uri: String,

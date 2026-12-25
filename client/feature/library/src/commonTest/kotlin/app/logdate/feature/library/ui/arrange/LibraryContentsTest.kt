@@ -6,9 +6,12 @@ import app.logdate.client.repository.journals.NotePlace
 import app.logdate.feature.library.fakes.FakeJournalNotesRepository
 import app.logdate.feature.library.fakes.fakeCanvas
 import app.logdate.feature.library.fakes.fakeLibraryContents
+import app.logdate.feature.library.fakes.fakeSticker
 import app.logdate.feature.library.ui.LibraryGroupTitle
 import app.logdate.feature.postcards.memories.CanvasCover
 import app.logdate.shared.model.HandwritingDocument
+import app.logdate.shared.model.stickers.Sticker
+import app.logdate.shared.model.stickers.StickerPlace
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -135,12 +138,47 @@ class LibraryContentsTest {
             assertEquals(1, library.sources.size)
         }
 
+    @Test
+    fun `stickers are among the photos on the day they were made`() =
+        runTest {
+            val notes = listOf(photo(day = 0), photo(day = 2))
+            val sticker = fakeSticker(START + 1.days, photoUri = "photo-0")
+            val library = library(notes, stickers = flowOf(listOf(sticker)))
+
+            assertEquals(listOf(notes[1].uid, sticker.id, notes[0].uid), library.sources.map { it.id })
+            assertEquals(listOf(LibraryKind.Photo, LibraryKind.Sticker), library.kinds)
+
+            val only = library(notes, stickers = flowOf(listOf(sticker))) { show(LibraryKind.Sticker) }
+            assertEquals(listOf(sticker.id), only.sources.map { it.id })
+        }
+
+    @Test
+    fun `a sticker is at the place of its photo even after that photo is gone`() =
+        runTest {
+            val taken = photo(day = 0, beach)
+            val fromPhoto = fakeSticker(START + 1.days, photoUri = "photo-0")
+            val fromGonePhoto = fakeSticker(START + 2.days, photoUri = "gone", place = StickerPlace(Uuid.random(), "Home"))
+            val library = library(listOf(taken), stickers = flowOf(listOf(fromPhoto, fromGonePhoto))) { arrangeBy(LibraryOrder.Place) }
+
+            assertEquals(listOf("Ocean Beach", "Home").map(LibraryGroupTitle::Place), library.groups.map { it.title })
+            assertEquals(listOf(fromPhoto.id, taken.uid, fromGonePhoto.id), library.sources.map { it.id })
+        }
+
+    @Test
+    fun `the rest is shown when stickers can't be read`() =
+        runTest {
+            val library = library(listOf(photo(day = 0)), stickers = flow { error("The database is broken") })
+
+            assertEquals(1, library.sources.size)
+        }
+
     private suspend fun library(
         notes: List<JournalNote>,
         canvases: Flow<List<CanvasCover>> = flowOf(emptyList()),
+        stickers: Flow<List<Sticker>> = flowOf(emptyList()),
         arrange: suspend LibraryArrangement.() -> Unit = {},
     ): ArrangedLibrary {
-        val contents = fakeLibraryContents(FakeJournalNotesRepository(notes), canvases = canvases)
+        val contents = fakeLibraryContents(FakeJournalNotesRepository(notes), canvases = canvases, stickers = stickers)
         contents.arrangement.arrange()
         return contents.observeArranged().first()
     }

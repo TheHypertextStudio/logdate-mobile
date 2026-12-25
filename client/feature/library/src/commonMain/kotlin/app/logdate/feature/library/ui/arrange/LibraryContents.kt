@@ -10,6 +10,7 @@ import app.logdate.feature.library.ui.LibraryGroupTitle
 import app.logdate.feature.library.ui.LibraryMediaSource
 import app.logdate.feature.library.ui.buildLibraryMediaSources
 import app.logdate.feature.postcards.memories.CanvasCover
+import app.logdate.shared.model.stickers.Sticker
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -27,6 +28,7 @@ import kotlinx.datetime.yearMonth
  * Everything in the Library, arranged the way the person chose in [arrangement].
  *
  * @param canvases The postcards and carousels made so far. The Library shows the rest when they can't be read.
+ * @param stickers The stickers made so far. The Library shows the rest when they can't be read.
  */
 class LibraryContents(
     private val notesRepository: JournalNotesRepository,
@@ -34,10 +36,17 @@ class LibraryContents(
     private val namePlaces: NamePlacesUseCase,
     val arrangement: LibraryArrangement,
     canvases: Flow<List<CanvasCover>> = flowOf(emptyList()),
+    stickers: Flow<List<Sticker>> = flowOf(emptyList()),
 ) {
     private val readableCanvases =
         canvases.catch { e ->
             Napier.w("Couldn't read postcards and carousels", e)
+            emit(emptyList())
+        }
+
+    private val readableStickers =
+        stickers.catch { e ->
+            Napier.w("Couldn't read stickers", e)
             emit(emptyList())
         }
 
@@ -48,6 +57,7 @@ class LibraryContents(
             notesRepository.mediaNotesObserved.distinctUntilChanged(),
             notesRepository.handwritingObserved,
             readableCanvases,
+            readableStickers,
             ::buildLibraryMediaSources,
         )
 

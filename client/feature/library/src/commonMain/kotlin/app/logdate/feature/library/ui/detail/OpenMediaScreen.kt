@@ -181,6 +181,7 @@ private fun OpenMediaPane(
                         place = details.place.takeIf { page == currentIndex },
                         wordsVisible = showsChrome,
                         onOpenDay = actions.onOpenDay,
+                        onOpenStickerSource = actions.onOpenStickerSource.takeIf { page == currentIndex },
                         onTap = { if (detailsOpen) detailsOpen = false else chromeVisible = !chromeVisible },
                         onZoomChange = { isZoomed ->
                             when {

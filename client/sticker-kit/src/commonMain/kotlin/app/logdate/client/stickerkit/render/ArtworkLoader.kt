@@ -23,7 +23,7 @@ internal fun interface ArtworkLoader {
  * from earlier installs resolve exactly as they do for every other image in the app, and
  * decoded artwork shares Coil's caches. [imageLoader] is replaceable only for tests.
  *
- * Artwork is decoded to at most [MAX_DECODED_EDGE] pixels on its long edge and never enlarged,
+ * Artwork is decoded to at most [maxDecodedEdge] pixels on its long edge and never enlarged,
  * because the outline reads every pixel (about 5 bytes each) and stickers migrated from the
  * old table can be full-size photos. Outlines are normalized by the bitmap's width and height,
  * so a smaller bitmap draws the same shape.
@@ -34,6 +34,7 @@ internal fun interface ArtworkLoader {
  */
 internal class CoilArtworkLoader(
     private val context: PlatformContext,
+    private val maxDecodedEdge: Int = MAX_DECODED_EDGE,
     private val imageLoader: () -> ImageLoader = { SingletonImageLoader.get(context) },
 ) : ArtworkLoader {
     override suspend fun load(uri: String): ImageBitmap? {
@@ -42,9 +43,9 @@ internal class CoilArtworkLoader(
             ImageRequest
                 .Builder(context)
                 .data(uri)
-                .size(MAX_DECODED_EDGE)
+                .size(maxDecodedEdge)
                 .precision(Precision.INEXACT)
-                .memoryCacheKeyExtra(CAP_CACHE_KEY, MAX_DECODED_EDGE.toString())
+                .memoryCacheKeyExtra(CAP_CACHE_KEY, maxDecodedEdge.toString())
                 .forPixelAccess()
                 .build()
         return when (val result = imageLoader().execute(request)) {
@@ -77,7 +78,7 @@ internal class CoilArtworkLoader(
     private fun String.isServerUrl(): Boolean = startsWith("https://") || startsWith("http://")
 
     companion object {
-        /** The longest edge, in pixels, that artwork is decoded to. */
+        /** The longest edge, in pixels, that artwork is ever decoded to. */
         const val MAX_DECODED_EDGE: Int = 1024
 
         private const val CAP_CACHE_KEY = "sticker.maxDecodedEdge"

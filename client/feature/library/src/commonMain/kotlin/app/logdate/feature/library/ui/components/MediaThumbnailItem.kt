@@ -46,6 +46,7 @@ import logdate.client.feature.library.generated.resources.cd_library_carousel
 import logdate.client.feature.library.generated.resources.cd_library_handwriting
 import logdate.client.feature.library.generated.resources.cd_library_photo
 import logdate.client.feature.library.generated.resources.cd_library_postcard
+import logdate.client.feature.library.generated.resources.cd_library_sticker
 import logdate.client.feature.library.generated.resources.cd_library_video
 import logdate.client.feature.library.generated.resources.library_pick
 import logdate.client.feature.library.generated.resources.library_unpick
@@ -127,6 +128,7 @@ fun MediaThumbnailItem(
                     when {
                         item.canvas?.isCarousel == true -> Res.string.cd_library_carousel
                         item.canvas != null -> Res.string.cd_library_postcard
+                        item.sticker != null -> Res.string.cd_library_sticker
                         item.isHandwriting -> Res.string.cd_library_handwriting
                         item.isAudio -> Res.string.cd_library_audio
                         item.isVideo -> Res.string.cd_library_video
@@ -136,9 +138,10 @@ fun MediaThumbnailItem(
                 )
             ContentSwap(
                 targetState = item,
-                contentKey = { Triple(it.canvas != null, it.isHandwriting, it.isAudio) },
+                contentKey = { listOf(it.canvas != null, it.sticker != null, it.isHandwriting, it.isAudio) },
             ) { shown ->
                 val canvas = shown.canvas
+                val sticker = shown.sticker
                 if (canvas != null) {
                     CanvasCoverPicture(
                         cover = canvas,
@@ -149,6 +152,8 @@ fun MediaThumbnailItem(
                                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(PhotoCorner))
                                 .clearAndSetSemantics { contentDescription = description },
                     )
+                } else if (sticker != null) {
+                    StickerTile(sticker, description)
                 } else if (shown.isHandwriting) {
                     HandwrittenPage(
                         noteId = item.uid,

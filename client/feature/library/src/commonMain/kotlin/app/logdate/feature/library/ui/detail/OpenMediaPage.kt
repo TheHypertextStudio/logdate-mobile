@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import app.logdate.client.stickerkit.StickerImage
 import app.logdate.feature.editor.ui.common.MediaFrame
 import app.logdate.feature.editor.ui.common.MediaFrameDefaults
 import app.logdate.feature.editor.ui.common.mediaCaptionShade
@@ -73,16 +74,20 @@ import logdate.client.feature.library.generated.resources.cd_zoom_in
 import logdate.client.feature.library.generated.resources.cd_zoom_out
 import logdate.client.feature.library.generated.resources.library_audio_recording
 import logdate.client.feature.library.generated.resources.library_metadata_type_handwriting
+import logdate.client.feature.library.generated.resources.library_metadata_type_sticker
 import logdate.client.feature.library.generated.resources.library_open_day
+import logdate.client.feature.library.generated.resources.library_open_sticker_photo
+import logdate.client.feature.library.generated.resources.library_open_sticker_video
 import logdate.client.feature.library.generated.resources.library_place_and_date
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import kotlin.time.Instant
 
 /**
- * One photo, video or handwritten page, whole and as large as its page allows, with its words over its bottom edge.
+ * One photo, video, handwritten page or sticker, whole and as large as its page allows, with its words over its bottom edge.
  *
  * @param place where it was taken, or null while that is not known.
+ * @param onOpenStickerSource opens what a sticker was cut from. Null for anything else.
  * @param wordsVisible turn off to show the picture alone.
  */
 @Composable
@@ -96,10 +101,13 @@ internal fun OpenMediaPage(
     onSwipeUp: () -> Unit,
     onSwipeDown: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenStickerSource: OpenStickerSource? = null,
 ) {
     var zoomed by remember(item.uid) { mutableStateOf(false) }
     Box(modifier.swipesUpAndDown(enabled = !zoomed, onSwipeUp, onSwipeDown), contentAlignment = Alignment.Center) {
-        val words: @Composable (Color) -> Unit = { ink -> MediaWords(item.caption, place, item.capturedAt, ink, onOpenDay) }
+        val words: @Composable (
+            Color,
+        ) -> Unit = { ink -> MediaWords(item.caption, place, item.capturedAt, ink, onOpenDay, onOpenStickerSource) }
         ContentSwap(targetState = item.isVideo, contentAlignment = Alignment.Center) { isVideo ->
             if (isVideo) {
                 LaunchedEffect(item.uid) { onZoomChange(false) }
@@ -137,7 +145,10 @@ internal fun OpenMediaPage(
     }
 }
 
-/** What the person wrote about it, then where and when it was taken. The date opens that day in Timeline. */
+/**
+ * What the person wrote about it, then where and when it was taken or made. The date opens that day in
+ * Timeline. A sticker also has a way to the photo it was cut from.
+ */
 @Composable
 private fun MediaWords(
     caption: String,
@@ -145,6 +156,7 @@ private fun MediaWords(
     capturedAt: Instant?,
     ink: Color,
     onOpenDay: ((LocalDate) -> Unit)?,
+    onOpenStickerSource: OpenStickerSource?,
 ) {
     Column(Modifier.verticalScroll(rememberScrollState()).testTag(OpenMediaTags.WORDS)) {
         Presence(value = caption.ifBlank { null }) { words -> Text(words, color = ink, style = MaterialTheme.typography.bodyLarge) }
@@ -156,6 +168,11 @@ private fun MediaWords(
                 onClick = onOpenDay?.let { open -> { open(day) } },
                 clickLabel = stringResource(Res.string.library_open_day),
             )
+        }
+        Presence(value = onOpenStickerSource) { source ->
+            val label =
+                stringResource(if (source.isVideo) Res.string.library_open_sticker_video else Res.string.library_open_sticker_photo)
+            DayLink(text = label, ink = ink, onClick = source.open, clickLabel = label)
         }
     }
 }
@@ -196,7 +213,18 @@ private fun ZoomablePicture(
             .pointerInput(item.uid) { detectTapGestures(onTap = { latestOnTap() }, onDoubleTap = ::toggleZoom) },
         contentAlignment = Alignment.Center,
     ) {
-        val shape = if (item.isHandwriting) HANDWRITTEN_PAGE_SHAPE else item.shape ?: readShape ?: MediaFrameDefaults.LOADING_RATIO
+        val shape =
+            when {
+                // A sticker has no edges of its own to put words on, so they go at the bottom of the page.
+                item.sticker != null -> pageSize.takeIf { it.height > 0 }?.let { it.width.toFloat() / it.height } ?: 1f
+
+                item.isHandwriting -> HANDWRITTEN_PAGE_SHAPE
+
+                else -> item.shape ?: readShape ?: MediaFrameDefaults.LOADING_RATIO
+            }
+        // Larger text needs more room, but never so much that the sticker has little left.
+        val stickerWordsRoom =
+            with(LocalDensity.current) { maxOf(StickerWordsRoom, minOf(StickerWordsRoom * fontScale, pageSize.height.toDp() / 3)) }
         // The words stop short of the zoom button only where the photo reaches under it.
         val zoomButtonCoversWords =
             with(LocalDensity.current) {
@@ -210,7 +238,7 @@ private fun ZoomablePicture(
             aspectRatio = shape,
             caption = { ink -> Box(Modifier.padding(end = if (zoomButtonCoversWords) ZoomButtonRoom else 0.dp)) { words(ink) } },
             captionVisible = wordsVisible,
-            captionMax = WordsMaxHeight,
+            captionMax = if (item.sticker == null) WordsMaxHeight else maxOf(WordsMaxHeight, stickerWordsRoom),
             // Nothing is cut off an open photo, its corners included.
             shape = RectangleShape,
             modifier =
@@ -221,8 +249,19 @@ private fun ZoomablePicture(
                     translationY = offset.y
                 },
         ) {
-            ContentSwap(targetState = item.isHandwriting) { isHandwriting ->
-                if (isHandwriting) {
+            ContentSwap(targetState = item, contentKey = { it.isHandwriting to (it.sticker != null) }) { shown ->
+                if (shown.sticker != null) {
+                    StickerImage(
+                        artwork = shown.sticker.artwork,
+                        style = shown.sticker.style,
+                        contentDescription = item.description(),
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = Spacing.xl)
+                                .padding(top = TopControlsHeight, bottom = stickerWordsRoom),
+                    )
+                } else if (shown.isHandwriting) {
                     HandwrittenPage(item.uid, Modifier.fillMaxSize())
                 } else {
                     AsyncImage(
@@ -269,6 +308,7 @@ internal fun MediaViewerItem.description(): String =
     listOfNotNull(
         stringResource(
             when {
+                sticker != null -> Res.string.library_metadata_type_sticker
                 isHandwriting -> Res.string.library_metadata_type_handwriting
                 isAudio -> Res.string.library_audio_recording
                 isVideo -> Res.string.cd_library_video_badge
@@ -329,6 +369,9 @@ internal val TopControlsHeight = 64.dp
 
 /** Room for a few lines of the person's words above the date. More of them scroll. */
 private val WordsMaxHeight = 200.dp
+
+/** The least room under a sticker for its date and the way to its photo. */
+private val StickerWordsRoom = 128.dp
 private val ZoomButtonRoom = 64.dp
 private const val MAX_ZOOM = 4f
 private const val TAP_ZOOM = 2.5f

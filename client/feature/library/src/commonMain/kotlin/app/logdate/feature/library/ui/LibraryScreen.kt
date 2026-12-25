@@ -325,7 +325,7 @@ fun LibraryScreenContent(
 
 /** The newest photo or video, or the newest recording when there is nothing else. */
 private fun LibraryUiState.newestItem(): Uuid? {
-    val items = items().filter { it.canvas == null }
+    val items = items().filter { it.canvas == null && it.sticker == null }
     return (items.filter { !it.isAudio }.maxByOrNull { it.timestamp } ?: items.maxByOrNull { it.timestamp })?.uid
 }
 

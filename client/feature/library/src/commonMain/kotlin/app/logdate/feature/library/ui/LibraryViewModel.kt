@@ -157,5 +157,6 @@ class LibraryViewModel(
             shape = shape,
             isHandwriting = isHandwriting,
             canvas = canvas,
+            sticker = sticker,
         )
 }

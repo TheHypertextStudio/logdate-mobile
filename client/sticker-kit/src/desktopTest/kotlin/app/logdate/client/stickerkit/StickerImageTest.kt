@@ -27,12 +27,16 @@ import app.logdate.client.stickerkit.render.StickerPlaceholderPainter
 import app.logdate.shared.model.stickers.StickerArtwork
 import app.logdate.shared.model.stickers.StickerShape
 import app.logdate.shared.model.stickers.StickerStyle
+import coil3.PlatformContext
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.runTest
 import org.jetbrains.skia.EncodedImageFormat
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @Composable
@@ -177,6 +181,19 @@ class StickerImageTest {
             waitUntil(timeoutMillis = 10_000) { centerColor("Slow sticker").isCloseTo(TestArtwork.Orange, 0.06f) }
 
             assertEquals(placeholderNode, onNodeWithContentDescription("Slow sticker").fetchSemanticsNode().id)
+        }
+
+    @Test
+    fun `a sticker loaded for drawing is complete and one that is gone is null`() =
+        runTest {
+            val file = TestArtworkFiles.write(TestArtwork.opaque(64, 32), EncodedImageFormat.PNG)
+            val artwork = StickerArtwork(uri = "file://${file.absolutePath}", sha256 = "", width = 64, height = 32)
+
+            val painter = assertNotNull(loadStickerPainter(PlatformContext.INSTANCE, artwork, StickerStyle.Default, maxArtworkEdge = 160))
+            val gone = loadStickerPainter(PlatformContext.INSTANCE, artwork.copy(uri = "file:///gone.png"), StickerStyle.Default, 160)
+
+            assertEquals(StickerGeometry.intrinsicSize(64, 32, StickerStyle.Default), painter.intrinsicSize)
+            assertNull(gone)
         }
 
     @Test

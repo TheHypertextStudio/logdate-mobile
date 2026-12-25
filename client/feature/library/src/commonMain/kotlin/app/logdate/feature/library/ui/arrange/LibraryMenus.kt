@@ -39,6 +39,7 @@ import logdate.client.feature.library.generated.resources.library_kind_all
 import logdate.client.feature.library.generated.resources.library_kind_handwriting
 import logdate.client.feature.library.generated.resources.library_kind_photos
 import logdate.client.feature.library.generated.resources.library_kind_recordings
+import logdate.client.feature.library.generated.resources.library_kind_stickers
 import logdate.client.feature.library.generated.resources.library_kind_videos
 import logdate.client.feature.library.generated.resources.library_order
 import logdate.client.feature.library.generated.resources.library_order_date
@@ -212,6 +213,7 @@ private val LibraryKind?.label: StringResource
             LibraryKind.Recording -> Res.string.library_kind_recordings
             LibraryKind.Handwriting -> Res.string.library_kind_handwriting
             LibraryKind.Canvas -> Res.string.library_postcards
+            LibraryKind.Sticker -> Res.string.library_kind_stickers
         }
 
 object LibraryMenuTags {

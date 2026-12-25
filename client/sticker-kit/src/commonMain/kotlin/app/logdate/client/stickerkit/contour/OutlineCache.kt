@@ -12,8 +12,8 @@ import kotlin.math.roundToInt
  * outline-width bucket (hundredths of the long edge) and [StickerContour.ALGORITHM_VERSION];
  * the least recently used entry leaves first.
  *
- * Memory only: grids, shares and exports show baked images, which have their own disk cache,
- * so live outlines are needed for the few stickers on a detail or maker screen at a time.
+ * Memory only: shares and exports use baked images, which have their own disk cache. The outlines
+ * kept are those of the stickers on screen, including a grid's worth of them.
  */
 internal class OutlineCache(
     private val maxEntries: Int = DEFAULT_MAX_ENTRIES,

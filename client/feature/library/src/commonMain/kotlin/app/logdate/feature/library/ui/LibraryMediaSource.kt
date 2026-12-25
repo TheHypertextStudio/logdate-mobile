@@ -3,9 +3,12 @@ package app.logdate.feature.library.ui
 import app.logdate.client.repository.journals.HandwritingEntry
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.NoteLocation
+import app.logdate.client.repository.journals.NotePlace
 import app.logdate.client.repository.media.IndexedMedia
 import app.logdate.feature.library.ui.arrange.LibraryKind
 import app.logdate.feature.postcards.memories.CanvasCover
+import app.logdate.shared.model.stickers.Sticker
+import app.logdate.shared.model.stickers.StickerSource
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -29,16 +32,21 @@ internal data class LibraryMediaSource(
     val handwriting: HandwritingEntry? = null,
     /** The postcard or carousel this is, or null for anything else. */
     val canvas: CanvasCover? = null,
-    /** Where the photos on [canvas] were taken, when one of them knows. */
-    private val canvasLocation: NoteLocation? = null,
+    /** The sticker this is, or null for anything else. */
+    val sticker: Sticker? = null,
+    /** Where the photo that a [sticker] or [canvas] was made from was taken, when that is known. */
+    private val photoLocation: NoteLocation? = null,
 ) {
     val isHandwriting: Boolean get() = handwriting != null
 
     val isCanvas: Boolean get() = canvas != null
 
+    val isSticker: Boolean get() = sticker != null
+
     val kind: LibraryKind
         get() =
             when {
+                isSticker -> LibraryKind.Sticker
                 isCanvas -> LibraryKind.Canvas
                 isHandwriting -> LibraryKind.Handwriting
                 isAudio -> LibraryKind.Recording
@@ -52,7 +60,7 @@ internal data class LibraryMediaSource(
     /** Where it was made, when one of its entries knows. */
     val location: NoteLocation?
         get() =
-            (matchingNotes.map { it.location } + handwriting?.location + canvasLocation).firstOrNull { it?.hasLocation == true }
+            (matchingNotes.map { it.location } + handwriting?.location + photoLocation).firstOrNull { it?.hasLocation == true }
 
     /** The first caption the person wrote for this media, or an empty string. */
     fun caption(): String =
@@ -63,7 +71,7 @@ internal data class LibraryMediaSource(
                     is JournalNote.Video -> note.caption
                     else -> ""
                 }
-            }.plus(indexedMedia?.caption.orEmpty())
+            }.plus(listOf(indexedMedia?.caption.orEmpty(), sticker?.label.orEmpty()))
             .firstOrNull { it.isNotBlank() }
             .orEmpty()
 
@@ -76,12 +84,12 @@ internal data class LibraryMediaSource(
                     is JournalNote.Video -> note.altText
                     else -> ""
                 }.ifBlank { null }
-            }.orEmpty()
+            } ?: sticker?.description.orEmpty()
 }
 
 /**
- * Builds the user-visible Library dataset from indexed media, notes that hold media, handwriting, and
- * postcards and carousels.
+ * Builds the user-visible Library dataset from indexed media, notes that hold media, handwriting,
+ * postcards and carousels, and stickers.
  *
  * Duplicates are collapsed by URI, and indexed records win when both sources describe the same
  * media. Note-only items remain visible so the Library does not regress while older data is still
@@ -92,6 +100,7 @@ internal fun buildLibraryMediaSources(
     notes: List<JournalNote>,
     handwriting: List<HandwritingEntry> = emptyList(),
     canvases: List<CanvasCover> = emptyList(),
+    stickers: List<Sticker> = emptyList(),
 ): List<LibraryMediaSource> {
     val noteMediaByUri =
         notes
@@ -138,7 +147,8 @@ internal fun buildLibraryMediaSources(
             }
 
     val files = indexedSources + noteOnlySources
-    return (files + handwriting.map { it.asLibrarySource() } + canvasSources(canvases, files)).sortedByDescending { it.timestamp }
+    val made = canvasSources(canvases, files) + stickerSources(stickers, files)
+    return (files + handwriting.map { it.asLibrarySource() } + made).sortedByDescending { it.timestamp }
 }
 
 /**
@@ -158,7 +168,17 @@ internal class LibraryMediaIndex(
 
     fun positionOf(id: Uuid): Int? = positionById[id]
 
+    private val positionByUri: Map<String, Int> by lazy {
+        buildMap { sources.forEachIndexed { position, source -> if (source.uri.isNotEmpty()) getOrPut(source.uri) { position } } }
+    }
+
     fun find(id: Uuid): LibraryMediaSource? = positionOf(id)?.let(sources::get)
+
+    /** The photo or video that [sticker] was cut from, or null when it is no longer here. */
+    fun photoOf(sticker: Sticker): LibraryMediaSource? =
+        when (val source = sticker.source) {
+            is StickerSource.Cutout -> positionByUri[source.mediaRef]?.let(sources::get) ?: source.noteId?.let(::find)
+        }
 }
 
 private data class LibraryNoteMedia(
@@ -187,10 +207,37 @@ private fun canvasSources(
             indexedMedia = null,
             matchingNotes = emptyList(),
             canvas = canvas,
-            canvasLocation = canvas.photoRefs.firstNotNullOfOrNull { photos.find(it)?.location },
+            photoLocation = canvas.photoRefs.firstNotNullOfOrNull { photos.find(it)?.location },
         )
     }
 }
+
+/** The sources for [stickers], each on the day it was made and at the place of the photo it was cut from. */
+private fun stickerSources(
+    stickers: List<Sticker>,
+    files: List<LibraryMediaSource>,
+): List<LibraryMediaSource> {
+    if (stickers.isEmpty()) return emptyList()
+    val photos = LibraryMediaIndex(files)
+    return stickers.map { sticker ->
+        LibraryMediaSource(
+            id = sticker.id,
+            uri = "",
+            timestamp = sticker.createdAt,
+            isVideo = false,
+            isAudio = false,
+            durationMs = 0L,
+            indexedMedia = null,
+            matchingNotes = emptyList(),
+            sticker = sticker,
+            photoLocation = photos.photoOf(sticker)?.location ?: sticker.sourceLocation(),
+        )
+    }
+}
+
+/** Where the sticker itself says its photo was taken, for when that photo is gone. */
+private fun Sticker.sourceLocation(): NoteLocation? =
+    sourcePlace?.let { place -> place.id?.let { NoteLocation(place = NotePlace(it, place.name)) } }
 
 private fun HandwritingEntry.asLibrarySource() =
     LibraryMediaSource(

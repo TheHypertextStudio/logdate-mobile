@@ -22,6 +22,8 @@ enum class LibraryKind {
 
     /** Postcards and carousels. */
     Canvas,
+
+    Sticker,
 }
 
 /** What the Library is grouped by. */

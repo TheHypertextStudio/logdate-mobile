@@ -1,5 +1,6 @@
 package app.logdate.feature.library.ui
 
+import androidx.compose.ui.graphics.ImageBitmap
 import app.logdate.client.domain.places.ResolveLocationToPlaceUseCase
 import app.logdate.client.location.places.GeocodedAddress
 import app.logdate.client.location.places.PlaceSuggestion
@@ -18,21 +19,29 @@ import app.logdate.client.repository.transcription.TranscriptionData
 import app.logdate.client.repository.transcription.TranscriptionStatus
 import app.logdate.client.sharing.NoOpSharingLauncher
 import app.logdate.client.sharing.SharingLauncher
+import app.logdate.client.stickerkit.BakeFormat
+import app.logdate.client.stickerkit.BakedSticker
+import app.logdate.client.stickerkit.StickerBaker
 import app.logdate.feature.library.fakes.FakeIndexedMediaRepository
 import app.logdate.feature.library.fakes.FakeJournalContentRepository
 import app.logdate.feature.library.fakes.FakeJournalNotesRepository
 import app.logdate.feature.library.fakes.FakeTranscriptionRepository
 import app.logdate.feature.library.fakes.fakeCanvas
 import app.logdate.feature.library.fakes.fakeLibraryContents
+import app.logdate.feature.library.fakes.fakeSticker
 import app.logdate.feature.library.ui.arrange.LibraryContents
 import app.logdate.feature.library.ui.arrange.LibraryKind
 import app.logdate.feature.library.ui.arrange.LibraryOrder
 import app.logdate.feature.library.ui.detail.MediaDetailUiState
 import app.logdate.feature.library.ui.detail.MediaDetailViewModel
+import app.logdate.feature.library.ui.detail.StickerFiles
+import app.logdate.feature.postcards.ui.CanvasImageFiles
 import app.logdate.shared.model.HandwritingDocument
 import app.logdate.shared.model.Journal
 import app.logdate.shared.model.Location
 import app.logdate.shared.model.Place
+import app.logdate.shared.model.stickers.StickerArtwork
+import app.logdate.shared.model.stickers.StickerStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -50,6 +59,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
@@ -971,6 +981,68 @@ class MediaDetailViewModelTest {
         }
 
     @Test
+    fun `a sticker opens and leads to its photo even while the grid shows only stickers`() =
+        runTest(testDispatcher) {
+            val time = Instant.fromEpochMilliseconds(1710000000000)
+            val photo =
+                JournalNote.Image(
+                    creationTimestamp = time,
+                    lastUpdated = time,
+                    mediaRef = "photo",
+                    location = NoteLocation(place = NotePlace(Uuid.random(), "Beach")),
+                )
+            val sticker = fakeSticker(time + 1.hours, photoUri = "photo", noteId = photo.uid)
+            val notes = FakeJournalNotesRepository(listOf(photo))
+            val grid = fakeLibraryContents(notes, stickers = flowOf(listOf(sticker)))
+            grid.arrangement.show(LibraryKind.Sticker)
+            val viewModel = openedAt(sticker.id, notes, grid)
+            advanceUntilIdle()
+
+            val open = assertIs<MediaDetailUiState.StickerContent>(viewModel.uiState.value)
+            assertEquals("Beach", open.locationDisplayName)
+            assertEquals(1, viewModel.viewerState.value.totalItems)
+
+            viewModel.show(assertNotNull(open.source).id)
+            advanceUntilIdle()
+            assertEquals(photo.uid, assertIs<MediaDetailUiState.ImageContent>(viewModel.uiState.value).mediaId)
+        }
+
+    @Test
+    fun `a sticker whose photo is gone still opens`() =
+        runTest(testDispatcher) {
+            val sticker = fakeSticker(Instant.fromEpochMilliseconds(1710000000000), photoUri = "gone", noteId = Uuid.random())
+            val notes = FakeJournalNotesRepository()
+            val viewModel = openedAt(sticker.id, notes, fakeLibraryContents(notes, stickers = flowOf(listOf(sticker))))
+            advanceUntilIdle()
+
+            assertNull(assertIs<MediaDetailUiState.StickerContent>(viewModel.uiState.value).source)
+        }
+
+    @Test
+    fun `a sticker that can't be made into a picture is not shared`() =
+        runTest(testDispatcher) {
+            val sticker = fakeSticker(Instant.fromEpochMilliseconds(1710000000000))
+            val notes = FakeJournalNotesRepository()
+            val unreadable =
+                object : StickerBaker {
+                    override suspend fun bake(
+                        artwork: StickerArtwork,
+                        style: StickerStyle,
+                        sizePx: Int,
+                        format: BakeFormat,
+                    ): BakedSticker? = null
+                }
+            val files = StickerFiles(unreadable, NoPictures)
+            val viewModel = openedAt(sticker.id, notes, fakeLibraryContents(notes, stickers = flowOf(listOf(sticker))), files)
+
+            viewModel.shareSticker(sticker)
+            advanceUntilIdle()
+
+            assertTrue(viewModel.shareFailed.value)
+            assertEquals(emptyList(), sharing.shared)
+        }
+
+    @Test
     fun `share hands over the open file`() =
         runTest(testDispatcher) {
             val viewModel = openedAt(twoImages().first)
@@ -998,6 +1070,7 @@ class MediaDetailViewModelTest {
         id: Uuid,
         notes: JournalNotesRepository = FakeJournalNotesRepository(),
         grid: LibraryContents? = null,
+        stickerFiles: StickerFiles? = null,
     ) = MediaDetailViewModel(
         id,
         notes,
@@ -1008,6 +1081,7 @@ class MediaDetailViewModelTest {
         FakeTranscriptionRepository(),
         sharing,
         workContext = testDispatcher,
+        stickerFiles = stickerFiles,
         gridContents = grid,
     )
 
@@ -1058,4 +1132,12 @@ class MediaDetailViewModelTest {
         )
         return firstMediaId to secondMediaId
     }
+}
+
+private object NoPictures : CanvasImageFiles {
+    override suspend fun write(
+        name: String,
+        image: ImageBitmap,
+        isPhotographic: Boolean,
+    ): String = error("There is nothing to write")
 }

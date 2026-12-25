@@ -23,6 +23,7 @@ kotlin {
             implementation(projects.client.datastore)
             implementation(projects.client.util)
             implementation(projects.client.sharing)
+            implementation(projects.client.stickerKit)
             implementation(projects.client.feature.editor)
             implementation(projects.client.feature.journal)
             implementation(projects.client.feature.postcards)

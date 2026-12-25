@@ -1,6 +1,7 @@
 package app.logdate.feature.library.ui.detail
 
 import app.logdate.client.repository.journals.NoteLocation
+import app.logdate.shared.model.stickers.Sticker
 import org.jetbrains.compose.resources.StringResource
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -56,7 +57,21 @@ sealed interface MediaDetailUiState {
         val locationDisplayName: String? = null,
         val journals: List<JournalReference> = emptyList(),
     ) : MediaDetailUiState
+
+    data class StickerContent(
+        val sticker: Sticker,
+        /** Where the photo it was cut from was taken. */
+        val locationDisplayName: String? = null,
+        /** The photo or video it was cut from, while that is still in the Library. */
+        val source: StickerSourceItem? = null,
+    ) : MediaDetailUiState
 }
+
+/** The photo or video in the Library that a sticker was cut from. */
+data class StickerSourceItem(
+    val id: Uuid,
+    val isVideo: Boolean,
+)
 
 /**
  * A journal that contains this media item, used for "Appears in" cross-references.
@@ -94,7 +109,7 @@ data class PresenterState(
  */
 data class MediaViewerItem(
     val uid: Uuid,
-    /** The file it is kept in. Empty for handwriting, which has none. */
+    /** The file it is kept in. Empty for handwriting and stickers. */
     val uri: String,
     val isVideo: Boolean,
     val isAudio: Boolean = false,
@@ -107,6 +122,8 @@ data class MediaViewerItem(
     val shape: Float? = null,
     /** True for a handwritten page, which is drawn from its ink. */
     val isHandwriting: Boolean = false,
+    /** What to draw for a sticker, or null for anything else. */
+    val sticker: Sticker? = null,
 )
 
 /**

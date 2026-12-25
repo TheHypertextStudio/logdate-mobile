@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.StopScreenShare
 import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Videocam
@@ -56,6 +57,7 @@ import app.logdate.client.media.device.MediaDeviceKind
 import app.logdate.client.media.device.MediaDeviceSelectionUiState
 import app.logdate.client.media.device.systemControlledSelection
 import app.logdate.feature.library.ui.arrange.HandwrittenPage
+import app.logdate.feature.library.ui.components.StickerTile
 import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.formatting.dateAndClockTime
 import app.logdate.ui.common.headingText
@@ -81,9 +83,11 @@ import logdate.client.feature.library.generated.resources.library_managed_by_and
 import logdate.client.feature.library.generated.resources.library_metadata_camera
 import logdate.client.feature.library.generated.resources.library_metadata_captured
 import logdate.client.feature.library.generated.resources.library_metadata_location
+import logdate.client.feature.library.generated.resources.library_metadata_made
 import logdate.client.feature.library.generated.resources.library_metadata_type
 import logdate.client.feature.library.generated.resources.library_metadata_type_handwriting
 import logdate.client.feature.library.generated.resources.library_metadata_type_photo
+import logdate.client.feature.library.generated.resources.library_metadata_type_sticker
 import logdate.client.feature.library.generated.resources.library_metadata_type_video
 import logdate.client.feature.library.generated.resources.library_stop_presenting
 import org.jetbrains.compose.resources.StringResource
@@ -99,6 +103,7 @@ data class OpenMediaDetails(
     val journals: List<JournalReference> = emptyList(),
     val exif: ExifDisplayData? = null,
     val isHandwriting: Boolean = false,
+    val isSticker: Boolean = false,
 )
 
 /** Where an open photo or video leads. An action that is null is not offered. */
@@ -110,6 +115,13 @@ internal class OpenMediaActions(
     val onMakeSticker: (() -> Unit)?,
     val onFullScreen: (() -> Unit)?,
     val onPrint: (() -> Unit)? = null,
+    val onOpenStickerSource: OpenStickerSource? = null,
+)
+
+/** The way from a sticker to the photo or video that it was cut from. */
+internal class OpenStickerSource(
+    val isVideo: Boolean,
+    val open: () -> Unit,
 )
 
 /** Showing photos on another screen, such as a TV, and what controls it. */
@@ -173,7 +185,7 @@ internal fun MediaDetails(
         }
         MetadataRow(
             icon = { Icon(PlatformIcons.calendar(), contentDescription = null) },
-            label = stringResource(Res.string.library_metadata_captured),
+            label = stringResource(if (details.isSticker) Res.string.library_metadata_made else Res.string.library_metadata_captured),
             value = details.takenAt.dateAndClockTime(),
         )
         MetadataRow(
@@ -204,6 +216,7 @@ internal fun MediaDetails(
 private val OpenMediaDetails.typeIcon: ImageVector
     get() =
         when {
+            isSticker -> Icons.Filled.ContentCut
             isHandwriting -> Icons.Filled.Draw
             isVideo -> Icons.Filled.Videocam
             else -> Icons.Filled.Image
@@ -212,6 +225,7 @@ private val OpenMediaDetails.typeIcon: ImageVector
 private val OpenMediaDetails.typeName: StringResource
     get() =
         when {
+            isSticker -> Res.string.library_metadata_type_sticker
             isHandwriting -> Res.string.library_metadata_type_handwriting
             isVideo -> Res.string.library_metadata_type_video
             else -> Res.string.library_metadata_type_photo
@@ -326,8 +340,10 @@ internal fun PresenterNavigationStrip(
                                     },
                                 ).selectable(selected = isSelected, role = Role.Button) { onSelectItem(index) },
                     ) {
-                        ContentSwap(targetState = item.isHandwriting) { isHandwriting ->
-                            if (isHandwriting) {
+                        ContentSwap(targetState = item, contentKey = { it.isHandwriting to (it.sticker != null) }) { shown ->
+                            if (shown.sticker != null) {
+                                StickerTile(shown.sticker, item.description())
+                            } else if (shown.isHandwriting) {
                                 HandwrittenPage(item.uid, Modifier.fillMaxSize())
                             } else {
                                 NoteMediaImage(

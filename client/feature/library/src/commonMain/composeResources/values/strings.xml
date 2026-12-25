@@ -7,6 +7,7 @@
     <string name="cd_library_handwriting">Handwriting from %1$s</string>
     <string name="cd_library_postcard">Postcard from %1$s</string>
     <string name="cd_library_carousel">Carousel from %1$s</string>
+    <string name="cd_library_sticker">Sticker from %1$s</string>
     <string name="cd_library_photo_full">Photo</string>
     <string name="cd_library_video_badge">Video</string>
     <string name="library_bigger_photos">Bigger photos</string>
@@ -25,6 +26,7 @@
     <string name="library_kind_recordings">Recordings</string>
     <string name="library_kind_handwriting">Handwriting</string>
     <string name="library_postcards">Postcards and carousels</string>
+    <string name="library_kind_stickers">Stickers</string>
     <string name="library_new_postcard">New postcard</string>
     <string name="library_audio_recording">Audio recording</string>
     <string name="library_stop_presenting">Stop Presenting</string>
@@ -42,6 +44,9 @@
     <string name="cd_show_details">Details</string>
     <string name="cd_close_details">Close details</string>
     <string name="library_open_day">Open this day</string>
+    <string name="library_open_sticker_photo">Open the photo</string>
+    <string name="library_open_sticker_video">Open the video</string>
+    <string name="library_problem_share">Couldn&apos;t share. Try again.</string>
     <string name="library_place_and_date">%1$s · %2$s</string>
     <string name="cd_view_full_screen">View full screen</string>
     <string name="cd_pause_audio">Pause audio</string>
@@ -57,6 +62,8 @@
     <string name="library_metadata_type_video">Video</string>
     <string name="library_metadata_type_photo">Photo</string>
     <string name="library_metadata_type_handwriting">Handwriting</string>
+    <string name="library_metadata_type_sticker">Sticker</string>
+    <string name="library_metadata_made">Made</string>
     <string name="library_metadata_location">Location</string>
     <string name="library_metadata_camera">Camera</string>
     <string name="library_appears_in">Appears in</string>
