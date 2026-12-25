@@ -20,6 +20,8 @@ import kotlin.uuid.Uuid
 data class CanvasShareState(
     /** Where the finished images are, in slide order, or null until they are made. */
     val imageUris: List<String>? = null,
+    /** How many images are made so far. */
+    val made: Int = 0,
     val problem: ShareProblem? = null,
     val isSaving: Boolean = false,
     val isSaved: Boolean = false,
@@ -51,7 +53,7 @@ class CanvasShareViewModel(
         _state.value = CanvasShareState()
         making =
             viewModelScope.launch {
-                val uris = exporter.export(document, stickerUris, painter, context)
+                val uris = exporter.export(document, stickerUris, painter, context) { made -> _state.update { it.copy(made = made) } }
                 _state.value = if (uris == null) CanvasShareState(problem = ShareProblem.NOT_MADE) else CanvasShareState(imageUris = uris)
             }
     }

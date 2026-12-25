@@ -29,10 +29,9 @@ data class PhotoArrangement(
 /**
  * Lays photos across slides in the order given.
  *
- * A panorama runs across two slides. Ordinary photos never do, because the seam would cut through whatever is
- * in the middle of them. Upright photos fill a slide, and wide ones are framed on the background, alone or in
- * pairs, so a long carousel does not repeat one look. Photos share slides once there are more of them than
- * slides left.
+ * Framed photos lie over the seams, off their middle, so swiping carries a photo from one slide to the next.
+ * Between them an upright photo fills a slide now and then, and a panorama runs across two, so a long carousel
+ * does not repeat one look. See [planCarousel] for how the looks are chosen.
  */
 fun arrangeCarousel(
     photos: List<LayoutPhoto>,
@@ -41,50 +40,32 @@ fun arrangeCarousel(
 ): PhotoArrangement {
     val blank = CanvasFrame.carousel(size)
     val placer = PhotoPlacer(blank, newId)
-    var slide = 0
-    var next = 0
-    var previous: SlideLook? = null
-
-    while (next < photos.size && slide < CanvasFrame.MAX_SLIDES) {
-        val photo = photos[next]
-        val photosLeft = photos.size - next
-        val slidesLeft = CanvasFrame.MAX_SLIDES - slide
-        val crowded = photosLeft > slidesLeft
-        // Two photos alone get a slide each, because a carousel needs two slides.
-        val canPairWide = photosLeft >= 2 && photos[next + 1].isWide && (slide > 0 || photosLeft > 2)
-        val look =
-            when {
-                crowded -> SlideLook.PAIR
-
-                photo.isPanorama && slidesLeft - 2 >= photosLeft - 1 && previous != SlideLook.ACROSS -> SlideLook.ACROSS
-
-                // Two wide photos fill an upright slide, where one leaves half of it bare.
-                photo.isWide && previous != SlideLook.PAIR && canPairWide -> SlideLook.PAIR
-
-                photo.isWide -> SlideLook.FRAMED
-
-                previous == SlideLook.FULL && photosLeft >= PAIR_NEEDS -> SlideLook.PAIR
-
-                previous == SlideLook.FULL -> SlideLook.FRAMED
-
-                else -> SlideLook.FULL
-            }
-        when (look) {
-            SlideLook.ACROSS -> placer.fill(photo, slide, slides = 2)
-            SlideLook.FULL -> placer.fill(photo, slide, slides = 1)
-            SlideLook.FRAMED -> placer.framed(photo, slide)
-            SlideLook.PAIR -> placer.pair(photo, photos[next + 1], slide)
+    val plan = planCarousel(photos)
+    plan.forEachIndexed { index, step ->
+        if (step.look.fillsSlides) {
+            placer.fill(step.photos.single(), step.slide, step.look.slides)
+        } else {
+            placer.spread(
+                step,
+                lapsBack = plan.getOrNull(index - 1)?.look?.fillsSlides == true,
+                lapsOn = plan.getOrNull(index + 1)?.look?.fillsSlides == true,
+            )
         }
-        slide += look.slides
-        next += look.photos
-        previous = look
     }
-
     return PhotoArrangement(
-        frame = blank.copy(slideCount = slide.coerceIn(CanvasFrame.MIN_SLIDES, CanvasFrame.MAX_SLIDES)),
-        elements = placer.elements,
-        leftOut = photos.drop(next),
+        frame =
+            blank.copy(
+                slideCount = plan.sumOf { it.look.slides }.coerceIn(CanvasFrame.MIN_SLIDES, CanvasFrame.MAX_SLIDES),
+            ),
+        elements = placer.elements.withPrintsOnTop(),
+        leftOut = photos.drop(plan.sumOf { it.photos.size }),
     )
+}
+
+/** Photos that fill slides lie under the framed ones, which reach over their edges. */
+private fun List<CanvasElement.Photo>.withPrintsOnTop(): List<CanvasElement.Photo> {
+    val order = sortedBy { it.presentation == PhotoPresentation.Framed }.withIndex().associate { (index, photo) -> photo.id to index }
+    return map { it.copy(zIndex = order.getValue(it.id)) }
 }
 
 /** Lays one photo on each slide, filling it. Used where every slide stands for the same thing, such as a month. */
@@ -140,41 +121,12 @@ private fun postcardRows(count: Int): List<Int> =
         else -> List(count / 2) { 2 }
     }
 
-private enum class SlideLook(
-    val slides: Int,
-    val photos: Int,
-) {
-    ACROSS(slides = 2, photos = 1),
-    FULL(slides = 1, photos = 1),
-    FRAMED(slides = 1, photos = 1),
-    PAIR(slides = 1, photos = 2),
-}
+internal val LayoutPhoto.isPanorama: Boolean get() = aspectRatio >= PANORAMA_RATIO
 
-private val LayoutPhoto.isPanorama: Boolean get() = aspectRatio >= PANORAMA_RATIO
-
-private val LayoutPhoto.isWide: Boolean get() = aspectRatio >= WIDE_RATIO
+internal val LayoutPhoto.isWide: Boolean get() = aspectRatio >= WIDE_RATIO
 
 private val LayoutPhoto.usableRatio: Float
     get() = aspectRatio.takeIf { it.isFinite() && it > 0f }?.coerceIn(NARROWEST, WIDEST) ?: 1f
-
-private val LayoutPhoto.isUpright: Boolean get() = aspectRatio < 1f
-
-/**
- * Where two framed photos sit on a slide, and the most of it each picture takes. [first] and [second] are the
- * middles of the photos, as shares of the slide's width and height.
- */
-private enum class PairSpots(
-    val first: Pair<Float, Float>,
-    val second: Pair<Float, Float>,
-    val widthShare: Float,
-    val heightShare: Float,
-) {
-    /** One above the other, which suits wide photos. */
-    Stacked(first = 0.43f to 0.27f, second = 0.57f to 0.73f, widthShare = 0.66f, heightShare = 0.35f),
-
-    /** Side by side, the second one lower, which suits upright photos. */
-    Beside(first = 0.28f to 0.36f, second = 0.72f to 0.64f, widthShare = 0.42f, heightShare = 0.52f),
-}
 
 private class PhotoPlacer(
     private val frame: CanvasFrame,
@@ -195,24 +147,38 @@ private class PhotoPlacer(
         presentation = PhotoPresentation.EdgeToEdge,
     )
 
-    fun framed(
-        photo: LayoutPhoto,
-        slide: Int,
-    ) {
-        val (width, height) = fit(photo.usableRatio, frame.width * FRAMED_WIDTH_SHARE, frame.height * FRAMED_HEIGHT_SHARE)
-        centered(photo, slide, frame.width / 2, frame.height / 2, width, height, tilt = if (slide % 2 == 0) -TILT else TILT)
-    }
-
-    fun pair(
-        first: LayoutPhoto,
-        second: LayoutPhoto,
-        slide: Int,
-    ) {
-        val spots = if (first.isUpright && second.isUpright) PairSpots.Beside else PairSpots.Stacked
-        listOf(first to spots.first, second to spots.second).forEachIndexed { index, (photo, spot) ->
-            val (width, height) = fit(photo.usableRatio, frame.width * spots.widthShare, frame.height * spots.heightShare)
-            centered(photo, slide, frame.width * spot.first, frame.height * spot.second, width, height, if (index == 0) -TILT else TILT)
-        }
+    /**
+     * Places the framed photos of [step].
+     *
+     * @param lapsBack lays the first one over the edge of the slide before, which a photo fills
+     * @param lapsOn the same for the last one and the slide after
+     */
+    fun spread(
+        step: CarouselStep,
+        lapsBack: Boolean,
+        lapsOn: Boolean,
+    ) = step.photos.zip(step.spots).forEachIndexed { index, (photo, spot) ->
+        val isLappingBack = lapsBack && index == 0
+        val isLappingOn = lapsOn && index == step.photos.lastIndex && !isLappingBack
+        val widthShare = if (isLappingBack || isLappingOn) spot.widthShare * LAP_GROWTH else spot.widthShare
+        val (width, height) = fit(photo.usableRatio, frame.width * widthShare, frame.height * spot.heightShare)
+        val paper = PhotoPaper.around(width)
+        val paperWidth = width + 2 * paper.border
+        val left =
+            when {
+                isLappingBack -> -paperWidth * LAP_SHARE
+                isLappingOn -> step.look.slides * frame.width - paperWidth * (1 - LAP_SHARE)
+                else -> spot.center * frame.width - paperWidth / 2
+            }
+        add(
+            photo = photo,
+            left = frame.slideLeft(step.slide) + left,
+            top = frame.top + (frame.height - height - paper.border - paper.caption) * spot.down,
+            width = width,
+            height = height,
+            presentation = PhotoPresentation.Framed,
+            tilt = if (elements.size % 2 == 0) -TILT else TILT,
+        )
     }
 
     /** Places a framed photo in the middle of a [cell] wide column and returns the height it takes. */
@@ -227,27 +193,6 @@ private class PhotoPlacer(
         val paper = PhotoPaper.around(width)
         add(photo, cellLeft + (cell - width) / 2 - paper.border, top, width, height, PhotoPresentation.Framed, tilt)
         return height + paper.border + paper.caption
-    }
-
-    private fun centered(
-        photo: LayoutPhoto,
-        slide: Int,
-        centerX: Float,
-        centerY: Float,
-        width: Float,
-        height: Float,
-        tilt: Float,
-    ) {
-        val paper = PhotoPaper.around(width)
-        add(
-            photo = photo,
-            left = frame.slideLeft(slide) + centerX - width / 2 - paper.border,
-            top = frame.top + centerY - (height + paper.border + paper.caption) / 2,
-            width = width,
-            height = height,
-            presentation = PhotoPresentation.Framed,
-            tilt = tilt,
-        )
     }
 
     private fun add(
@@ -301,9 +246,11 @@ private const val WIDE_RATIO = 1.2f
 private const val PANORAMA_RATIO = 1.6f
 private const val NARROWEST = 0.5f
 private const val WIDEST = 2f
-private const val PAIR_NEEDS = 3
-private const val FRAMED_WIDTH_SHARE = 0.8f
-private const val FRAMED_HEIGHT_SHARE = 0.72f
+
+/** How much of a print lies over the slide next to its own, and how much larger it gets to do so. */
+private const val LAP_SHARE = 0.2f
+private const val LAP_GROWTH = 1.25f
+
 private const val TILT = 3f
 private const val POSTCARD_WIDTH = 480f
 

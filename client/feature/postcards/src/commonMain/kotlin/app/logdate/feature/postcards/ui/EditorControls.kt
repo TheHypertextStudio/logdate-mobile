@@ -2,6 +2,7 @@
 
 package app.logdate.feature.postcards.ui
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -44,13 +44,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -92,36 +92,49 @@ import logdate.client.ui.generated.resources.common_share
 import org.jetbrains.compose.resources.stringResource
 import logdate.client.ui.generated.resources.Res as UiRes
 
-/** Back, undo, redo, the size button, a preview of the finished images, and Share. */
+/** What the top bar does, wherever the window has room for it. */
+internal class TopBarActions(
+    val canUndo: Boolean,
+    val canRedo: Boolean,
+    /** Whether there is anything to preview or share. */
+    val canShow: Boolean,
+    val isSizeOpen: Boolean,
+    val onBack: () -> Unit,
+    val onUndo: () -> Unit,
+    val onRedo: () -> Unit,
+    val onSize: () -> Unit,
+    val onPreview: () -> Unit,
+    val onShare: () -> Unit,
+)
+
+/**
+ * Back, undo, redo, the size button, a preview of the finished images, and Share.
+ *
+ * @param isOverCanvas the canvas is zoomed and reaches under the bar, which then has a ground of its own
+ */
 @Composable
 internal fun EditorTopBar(
     frame: CanvasFrame,
-    canUndo: Boolean,
-    canRedo: Boolean,
-    isSizeOpen: Boolean,
-    onBack: () -> Unit,
-    onUndo: () -> Unit,
-    onRedo: () -> Unit,
-    onSize: () -> Unit,
-    canShow: Boolean,
-    onPreview: () -> Unit,
-    onShare: () -> Unit,
+    actions: TopBarActions,
+    isOverCanvas: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    BoxWithConstraints(modifier) {
+    val ground by animateFloatAsState(if (isOverCanvas) GROUND_ALPHA else 0f, MaterialTheme.motionScheme.defaultEffectsSpec())
+    val groundColor = MaterialTheme.colorScheme.surfaceContainer
+    BoxWithConstraints(modifier.drawBehind { drawRect(groundColor, alpha = ground) }) {
         val isWide = maxWidth >= RoomForShareWord
         Row(
             Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = actions.onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(UiRes.string.common_back))
             }
-            IconButton(onClick = onUndo, enabled = canUndo) {
+            IconButton(onClick = actions.onUndo, enabled = actions.canUndo) {
                 Icon(Icons.AutoMirrored.Outlined.Undo, stringResource(Res.string.postcards_undo))
             }
-            IconButton(onClick = onRedo, enabled = canRedo) {
+            IconButton(onClick = actions.onRedo, enabled = actions.canRedo) {
                 Icon(Icons.AutoMirrored.Outlined.Redo, stringResource(Res.string.postcards_redo))
             }
             BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
@@ -139,12 +152,12 @@ internal fun EditorTopBar(
                 val action = stringResource(Res.string.postcards_change_size)
                 val palette = MaterialTheme.colorScheme
                 FilledTonalButton(
-                    onClick = onSize,
+                    onClick = actions.onSize,
                     shapes = ButtonDefaults.shapes(),
                     colors =
                         ButtonDefaults.filledTonalButtonColors(
-                            containerColor = if (isSizeOpen) palette.secondaryContainer else palette.surfaceContainerHighest,
-                            contentColor = if (isSizeOpen) palette.onSecondaryContainer else palette.onSurface,
+                            containerColor = if (actions.isSizeOpen) palette.secondaryContainer else palette.surfaceContainerHighest,
+                            contentColor = if (actions.isSizeOpen) palette.onSecondaryContainer else palette.onSurface,
                         ),
                     contentPadding = ButtonDefaults.TextButtonWithIconContentPadding,
                     modifier = Modifier.semantics { contentDescription = action },
@@ -159,8 +172,8 @@ internal fun EditorTopBar(
                     Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, Modifier.padding(start = Spacing.xs).size(18.dp))
                 }
             }
-            PreviewButton(enabled = canShow, onClick = onPreview)
-            ShareButton(isWide = isWide, enabled = canShow, onClick = onShare)
+            PreviewButton(enabled = actions.canShow, onClick = actions.onPreview)
+            ShareButton(isWide = isWide, enabled = actions.canShow, onClick = actions.onShare)
         }
     }
 }
@@ -286,31 +299,6 @@ internal fun SlideStrip(
     }
 }
 
-/** One labeled action in a tool bar. */
-internal data class EditorAction(
-    val icon: ImageVector,
-    val label: String,
-    val isSelected: Boolean = false,
-    val isEnabled: Boolean = true,
-    val onClick: () -> Unit,
-)
-
-/** The floating tool bar at the bottom of the editor. */
-@Composable
-internal fun EditorToolbar(
-    actions: List<EditorAction>,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier.widthIn(max = ToolbarMaxWidth).fillMaxWidth(),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shadowElevation = 2.dp,
-    ) {
-        EditorActionRow(actions, Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs))
-    }
-}
-
 /** Labeled actions side by side, sharing the width. */
 @Composable
 internal fun EditorActionRow(
@@ -428,6 +416,6 @@ private val SizeButtonChrome = 52.dp
 
 /** How short and how tall the strip of slides gets. */
 internal val SlideStripHeights = 64.dp..128.dp
-private val ToolbarMaxWidth = 480.dp
 private val SMALLEST_LABEL = 9.sp
+private const val GROUND_ALPHA = 0.92f
 private const val DISABLED_ALPHA = 0.38f

@@ -42,7 +42,7 @@ suspend fun loadCanvasCover(
     painter: CanvasPainter,
     sidePx: Int,
 ): Painter {
-    val images = loadSmallCanvasImages(context, cover.document.elements, cover.stickerUris, sidePx)
+    val images = loadSmallCanvasImages(context, cover.document, cover.stickerUris, sidePx)
     return object : Painter() {
         override val intrinsicSize = Size(sidePx * cover.shape, sidePx.toFloat())
 

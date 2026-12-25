@@ -6,11 +6,21 @@ import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.uuid.Uuid
 
+/** How thick a line is drawn. */
+enum class StrokeSize(
+    val scale: Float,
+) {
+    THIN(1f),
+    MEDIUM(2.5f),
+    THICK(6f),
+}
+
 /** The stroke through [points], given in canvas units, or null when there is nothing to draw yet. */
 fun inkStroke(
     points: List<InkPoint>,
     tool: InkTool,
     color: String,
+    size: StrokeSize = StrokeSize.THIN,
     zIndex: Int = 0,
     id: Uuid = Uuid.random(),
 ): CanvasElement.Ink? {
@@ -21,7 +31,7 @@ fun inkStroke(
         id = id,
         tool = tool,
         color = color,
-        strokeWidth = if (tool == InkTool.HIGHLIGHTER) HIGHLIGHTER_WIDTH else PEN_WIDTH,
+        strokeWidth = (if (tool == InkTool.HIGHLIGHTER) HIGHLIGHTER_WIDTH else PEN_WIDTH) * size.scale,
         points = points.map { it.copy(x = it.x - left, y = it.y - top) },
         transform = ElementTransform(x = left, y = top),
         zIndex = zIndex,
@@ -39,6 +49,7 @@ fun drawnShape(
     endX: Float,
     endY: Float,
     color: String,
+    size: StrokeSize = StrokeSize.THIN,
     zIndex: Int = 0,
     id: Uuid = Uuid.random(),
 ): CanvasElement.Shape? {
@@ -51,7 +62,7 @@ fun drawnShape(
         id = id,
         shapeKind = kind,
         color = color,
-        strokeWidth = PEN_WIDTH,
+        strokeWidth = PEN_WIDTH * size.scale,
         width = width,
         height = height,
         transform =

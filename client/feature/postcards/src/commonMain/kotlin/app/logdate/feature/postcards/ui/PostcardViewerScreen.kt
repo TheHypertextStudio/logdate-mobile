@@ -2,23 +2,25 @@
 
 package app.logdate.feature.postcards.ui
 
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -34,16 +36,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.CanvasFormat
 import app.logdate.feature.postcards.model.PostcardDocument
-import app.logdate.ui.adaptive.HingeAwareOverlay
 import app.logdate.ui.common.AlertDialog
+import app.logdate.ui.common.IconTooltip
 import app.logdate.ui.common.headingText
 import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.theme.Spacing
 import kotlinx.datetime.LocalDate
 import logdate.client.feature.postcards.generated.resources.Res
 import logdate.client.feature.postcards.generated.resources.postcards_delete_detail
@@ -53,6 +57,7 @@ import logdate.client.ui.generated.resources.common_back
 import logdate.client.ui.generated.resources.common_cancel
 import logdate.client.ui.generated.resources.common_delete
 import logdate.client.ui.generated.resources.common_edit
+import logdate.client.ui.generated.resources.common_preview
 import logdate.client.ui.generated.resources.common_share
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -110,81 +115,74 @@ fun PostcardViewerScreen(
                 onClose = { mode = ViewerMode.VIEW },
             )
         } else {
-            Scaffold(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                contentWindowInsets = WindowInsets.safeDrawing,
-                topBar = {
-                    TopAppBar(
-                        title = {
-                            Text(
-                                loaded?.document?.title.orEmpty(),
-                                modifier = Modifier.headingText(),
-                                style = MaterialTheme.typography.titleMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        navigationIcon = {
-                            IconButton(onClick = onNavigateBack) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(UiRes.string.common_back))
-                            }
-                        },
-                        actions = {
-                            Presence(value = loaded, axis = PresenceAxis.Horizontal) { shown ->
-                                Row {
-                                    PreviewButton(shown.document.elements.isNotEmpty(), onClick = { mode = ViewerMode.PREVIEW })
-                                    IconButton(onClick = { onEditPostcard(shown.document.id) }) {
-                                        Icon(Icons.Filled.Edit, contentDescription = stringResource(UiRes.string.common_edit))
-                                    }
-                                    IconButton(onClick = { mode = ViewerMode.SHARE }, enabled = shown.document.elements.isNotEmpty()) {
-                                        Icon(Icons.Filled.Share, contentDescription = stringResource(UiRes.string.common_share))
-                                    }
-                                    IconButton(onClick = { isConfirmingDelete = true }) {
-                                        Icon(Icons.Filled.Delete, contentDescription = stringResource(UiRes.string.common_delete))
-                                    }
-                                }
-                            }
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                    )
-                },
-            ) { insets ->
-                ContentSwap(
-                    targetState = uiState,
-                    modifier = Modifier.fillMaxSize().padding(insets),
-                    contentAlignment = Alignment.Center,
-                    contentKey = { it::class },
-                ) { state ->
+            val bar =
+                ViewerBar(
+                    title = loaded?.document?.title.orEmpty(),
+                    onBack = onNavigateBack,
+                    actions =
+                        viewerActions(
+                            document = loaded?.document,
+                            onPreview = { mode = ViewerMode.PREVIEW },
+                            onEdit = { onEditPostcard(postcardId) },
+                            onShare = { mode = ViewerMode.SHARE },
+                            onDelete = { isConfirmingDelete = true },
+                        ),
+                )
+            Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+                ContentSwap(uiState, Modifier.fillMaxSize(), contentKey = { it::class }) { state ->
                     when (state) {
                         is PostcardViewerUiState.Loading -> {
-                            LoadingIndicator(Modifier.loadingDescription())
+                            SlidePlaceholder(bar)
                         }
 
                         is PostcardViewerUiState.Loaded -> {
-                            // On a folded device the canvas stays in one pane instead of crossing the fold.
-                            HingeAwareOverlay {
-                                PostcardViewerContent(
-                                    document = state.document,
-                                    slide = slide,
-                                    onSlide = { slide = it },
-                                    stickerUriMap = state.stickerUriMap,
-                                    onPhotoTap = onOpenDay?.let { open -> { photo -> photo.takenAt?.let { open(it.dayTaken()) } } },
-                                )
-                            }
+                            PostcardViewerContent(
+                                document = state.document,
+                                slide = slide,
+                                onSlide = { slide = it },
+                                stickerUriMap = state.stickerUriMap,
+                                onPhotoTap = onOpenDay?.let { open -> { photo -> photo.takenAt?.let { open(it.dayTaken()) } } },
+                                bar = bar,
+                            )
                         }
 
                         is PostcardViewerUiState.Unavailable -> {
-                            CanvasMessage(
-                                stringResource(Res.string.postcards_viewer_load_error),
-                                stringResource(UiRes.string.common_back),
-                                onNavigateBack,
-                            )
+                            ViewerFrame(
+                                ViewerBar(onBack = onNavigateBack),
+                                rememberCanvasViewportState(),
+                                canvasHeight = { it },
+                            ) { viewport ->
+                                Box(Modifier.betweenControls(viewport), contentAlignment = Alignment.Center) {
+                                    CanvasMessage(
+                                        stringResource(Res.string.postcards_viewer_load_error),
+                                        stringResource(UiRes.string.common_back),
+                                        onNavigateBack,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+internal fun viewerActions(
+    document: PostcardDocument?,
+    onPreview: () -> Unit,
+    onEdit: () -> Unit,
+    onShare: () -> Unit,
+    onDelete: () -> Unit,
+): List<EditorAction> {
+    val canShow = document?.isBlank == false
+    return listOf(
+        EditorAction(Icons.Outlined.Visibility, stringResource(UiRes.string.common_preview), isEnabled = canShow, onClick = onPreview),
+        EditorAction(Icons.Outlined.Edit, stringResource(UiRes.string.common_edit), isEnabled = document != null, onClick = onEdit),
+        EditorAction(Icons.Outlined.Share, stringResource(UiRes.string.common_share), isEnabled = canShow, onClick = onShare),
+        EditorAction(Icons.Outlined.Delete, stringResource(UiRes.string.common_delete), isEnabled = document != null, onClick = onDelete),
+    )
 }
 
 /** What a finished canvas is open for. */
@@ -208,6 +206,13 @@ private fun DeleteCanvasDialog(
     )
 }
 
+/** The name of a finished canvas and what can be done with it. */
+class ViewerBar internal constructor(
+    val title: String = "",
+    val onBack: () -> Unit = {},
+    internal val actions: List<EditorAction> = emptyList(),
+)
+
 /** The canvas to look at: slides to swipe through, and pinching to look closer. */
 @Composable
 fun PostcardViewerContent(
@@ -216,24 +221,16 @@ fun PostcardViewerContent(
     slide: Int,
     onSlide: (Int) -> Unit,
     onPhotoTap: ((CanvasElement.Photo) -> Unit)? = null,
+    bar: ViewerBar = ViewerBar(),
 ) {
     val painter = rememberCanvasPainter()
     val images = rememberCanvasImages(document, stickerUriMap)
-    val viewport = rememberCanvasViewportState()
     val content = painter.contentArea(document)
-    CanvasColumn(
+    val state = rememberCanvasViewportState()
+    ViewerFrame(
+        bar = bar,
+        viewport = state,
         canvasHeight = { document.heightAcross(it, content) },
-        canvas = {
-            CanvasSurface(
-                document = document,
-                slide = slide,
-                painter = painter,
-                images = images,
-                viewport = viewport,
-                onSlideChange = onSlide,
-                onElementTap = onPhotoTap?.let { open -> { element -> if (element is CanvasElement.Photo) open(element) } },
-            )
-        },
         strip = {
             Presence(visible = document.frame.format == CanvasFormat.CAROUSEL) {
                 SlideStrip(
@@ -242,14 +239,122 @@ fun PostcardViewerContent(
                     painter = painter,
                     images = images,
                     onSlide = {
-                        viewport.isZoomed = false
+                        state.isZoomed = false
                         onSlide(it)
                     },
                     onAddSlide = null,
                 )
             }
         },
-        tools = {},
-        modifier = Modifier.fillMaxSize(),
+    ) { viewport ->
+        CanvasSurface(
+            document = document,
+            slide = slide,
+            painter = painter,
+            images = images,
+            viewport = viewport,
+            onSlideChange = onSlide,
+            onElementTap = onPhotoTap?.let { open -> { element -> if (element is CanvasElement.Photo) open(element) } },
+        )
+    }
+}
+
+/** A blank slide where the canvas will be. */
+@Composable
+private fun SlidePlaceholder(bar: ViewerBar) {
+    ViewerFrame(bar, rememberCanvasViewportState(), canvasHeight = { it / PLACEHOLDER_SHAPE }) { viewport ->
+        Box(Modifier.betweenControls(viewport).padding(Spacing.lg), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .aspectRatio(PLACEHOLDER_SHAPE)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .loadingDescription(),
+            )
+        }
+    }
+}
+
+/**
+ * A finished canvas under its [bar]. A short window has no height for a bar across it, so the way back and the
+ * actions stand at the sides. A folded device has a half to spare for them, where they lie within reach.
+ */
+@Composable
+private fun ViewerFrame(
+    bar: ViewerBar,
+    viewport: CanvasViewportState,
+    canvasHeight: (Dp) -> Dp,
+    strip: @Composable () -> Unit = {},
+    canvas: @Composable (CanvasViewportState) -> Unit,
+) {
+    @Composable
+    fun Stage(
+        controls: FloatingControls,
+        insets: WindowInsets,
+    ) = FloatingLayout(canvasHeight, { canvas(viewport) }, controls, { viewport.padding = it }, Modifier.fillMaxSize(), insets)
+
+    FoldedHalves(
+        canvas = { Stage(FloatingControls(), it) },
+        controls = {
+            val controls = FloatingControls(top = { ViewerTopBar(bar, emptyList()) }, strip = strip, bottom = { ViewerToolbar(bar) })
+            FloatingLayout(null, {}, controls, {}, Modifier.fillMaxSize(), it)
+        },
+    ) { insets ->
+        val controls =
+            if (maxWidth > maxHeight && maxHeight < TallHeight) {
+                FloatingControls(
+                    start = { FloatingBackButton(bar.onBack, Modifier.padding(vertical = Spacing.sm)) },
+                    end = { ViewerToolbar(bar, Modifier.fillMaxHeight(), isVertical = true) },
+                )
+            } else {
+                FloatingControls(top = { ViewerTopBar(bar, bar.actions) }, strip = strip)
+            }
+        Stage(controls, insets)
+    }
+}
+
+@Composable
+private fun ViewerToolbar(
+    bar: ViewerBar,
+    modifier: Modifier = Modifier,
+    isVertical: Boolean = false,
+) = Presence(visible = bar.actions.isNotEmpty(), axis = PresenceAxis.None) {
+    EditorToolbar(bar.actions, modifier, isVertical)
+}
+
+@Composable
+private fun ViewerTopBar(
+    bar: ViewerBar,
+    actions: List<EditorAction>,
+) {
+    TopAppBar(
+        title = {
+            Text(
+                bar.title,
+                modifier = Modifier.headingText(),
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        navigationIcon = {
+            IconButton(onClick = bar.onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(UiRes.string.common_back))
+            }
+        },
+        actions = {
+            actions.forEach { action ->
+                IconTooltip(action.label) {
+                    IconButton(
+                        onClick = action.onClick,
+                        enabled = action.isEnabled,
+                    ) { Icon(action.icon, contentDescription = action.label) }
+                }
+            }
+        },
+        windowInsets = WindowInsets(0),
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0f)),
     )
 }
+
+/** Width divided by height of the most common slide. */
+private const val PLACEHOLDER_SHAPE = 0.8f

@@ -1,19 +1,28 @@
 package app.logdate.feature.postcards
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.DesktopComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -31,7 +40,6 @@ import app.logdate.feature.postcards.fakes.FakeCanvasMemories
 import app.logdate.feature.postcards.fakes.FakePostcardRepository
 import app.logdate.feature.postcards.fakes.FakeStickerRepository
 import app.logdate.feature.postcards.memories.DayMaterial
-import app.logdate.feature.postcards.memories.MemoryPhoto
 import app.logdate.feature.postcards.memories.MemoryWords
 import app.logdate.feature.postcards.model.CanvasFormat
 import app.logdate.feature.postcards.model.CanvasGuide
@@ -41,8 +49,11 @@ import app.logdate.feature.postcards.ui.CanvasShareContent
 import app.logdate.feature.postcards.ui.CanvasShareState
 import app.logdate.feature.postcards.ui.CanvasStart
 import app.logdate.feature.postcards.ui.PostcardEditorTarget
+import app.logdate.feature.postcards.ui.PostcardViewerContent
+import app.logdate.feature.postcards.ui.ViewerBar
 import app.logdate.feature.postcards.ui.rememberCanvasImages
 import app.logdate.feature.postcards.ui.rememberCanvasPainter
+import app.logdate.feature.postcards.ui.viewerActions
 import app.logdate.ui.foldable.FoldableHingeBounds
 import app.logdate.ui.foldable.FoldableHingeInfo
 import app.logdate.ui.foldable.FoldableHingeOrientation
@@ -71,14 +82,14 @@ class EditorScenesTest {
 
     @Test fun phoneSelectedPhoto() =
         scene("phone-photo") {
-            onAllNodesWithContentDescription("Photo", substring = true).onFirst().performClick()
+            clickPhotoInView()
         }
 
     @Test fun phoneSelectedText() =
         scene("phone-words") {
-            onNodeWithText("Text").performClick()
+            onNodeWithContentDescription("Text").performClick()
             waitForIdle()
-            onNode(hasContentDescription("Text")).performTextInput("Milo found the lake")
+            onNode(hasContentDescription("Text") and hasSetTextAction()).performTextInput("Milo found the lake")
             onNodeWithText("Done").performClick()
         }
 
@@ -144,17 +155,17 @@ class EditorScenesTest {
         act()
     }
 
-    @Test fun phoneMaterial() = scene("phone-add") { onNodeWithText("Add").performClick() }
+    @Test fun phoneMaterial() = scene("phone-add") { onNodeWithContentDescription("Add").performClick() }
 
-    @Test fun phoneSlides() = scene("phone-slides") { onNodeWithText("Slides").performClick() }
+    @Test fun phoneSlides() = scene("phone-slides") { onNodeWithContentDescription("Slides").performClick() }
 
-    @Test fun phoneDraw() = scene("phone-draw") { onNodeWithText("Draw").performClick() }
+    @Test fun phoneDraw() = scene("phone-draw") { onNodeWithContentDescription("Draw").performClick() }
 
     @Test fun phoneText() =
         scene("phone-text") {
-            onNodeWithText("Text").performClick()
+            onNodeWithContentDescription("Text").performClick()
             waitForIdle()
-            onNode(hasContentDescription("Text")).performTextInput("Milo found the lake")
+            onNode(hasContentDescription("Text") and hasSetTextAction()).performTextInput("Milo found the lake")
         }
 
     @Test fun phonePostcard() =
@@ -169,19 +180,96 @@ class EditorScenesTest {
 
     @Test fun phoneLargeText() = scene("phone-large-text", fontScale = 2f)
 
-    @Test fun phoneShare() = scene("phone-share", isSharing = true)
+    @Test fun phoneShare() = scene("phone-share", screen = Shown.SHARE)
 
-    @Test fun phoneSharePostcard() = scene("phone-share-postcard", start = postcardStart, isSharing = true)
+    @Test fun phoneSharePostcard() = scene("phone-share-postcard", start = postcardStart, screen = Shown.SHARE)
 
     @Test fun phoneSharePostcardLargeText() =
         scene(
             "phone-share-postcard-large-text",
             start = postcardStart,
-            isSharing = true,
+            screen = Shown.SHARE,
             fontScale = 2f,
         )
 
-    @Test fun landscapePhoneSharePostcard() = scene("landscape-phone-share-postcard", 800, 360, start = postcardStart, isSharing = true)
+    @Test fun landscapePhoneSharePostcard() = scene("landscape-phone-share-postcard", 800, 360, start = postcardStart, screen = Shown.SHARE)
+
+    @Test fun landscapePhonePhoto() =
+        scene("landscape-phone-photo", 800, 360) {
+            clickPhotoInView()
+        }
+
+    @Test fun landscapePhoneMaterial() = scene("landscape-phone-add", 800, 360) { onNodeWithContentDescription("Add").performClick() }
+
+    @Test fun landscapePhoneBackground() =
+        scene("landscape-phone-background", 800, 360) { onNodeWithContentDescription("Background").performClick() }
+
+    @Test fun phoneBackgroundColor() =
+        scene("phone-background-color") {
+            onNodeWithContentDescription("Background").performClick()
+            waitForIdle()
+            onNodeWithText("Mix a color").performClick()
+        }
+
+    @Test fun phoneBackgroundPhoto() = scene("phone-background-photo") { pickBackgroundPhoto() }
+
+    @Test fun phoneBackgroundDrawing() =
+        scene("phone-background-drawing") {
+            onNodeWithContentDescription("Background").performClick()
+            waitForIdle()
+            onNodeWithText("Draw").performClick()
+            waitForIdle()
+            onNodeWithContentDescription("Thick").performClick()
+            onRoot().performTouchInput {
+                down(Offset(width * 0.2f, height * 0.2f))
+                repeat(40) { moveBy(Offset(width * 0.015f, if (it % 10 < 5) height * 0.02f else height * -0.018f)) }
+            }
+        }
+
+    @Test fun tabletBackground() = scene("tablet-background", 1280, 800) { pickBackgroundPhoto() }
+
+    @Test fun landscapePhoneShare() = scene("landscape-phone-share", 800, 360, screen = Shown.SHARE)
+
+    @Test fun openFoldableShare() = scene("open-foldable-share", 840, 960, screen = Shown.SHARE)
+
+    @Test fun bookShare() = scene("book-share", 840, 960, posture = FoldablePosture.Book, screen = Shown.SHARE)
+
+    @Test fun tabletopShare() = scene("tabletop-share", 840, 960, posture = FoldablePosture.Tabletop, screen = Shown.SHARE)
+
+    @Test fun tabletShare() = scene("tablet-share", 1280, 800, screen = Shown.SHARE)
+
+    @Test fun phoneFinished() = scene("phone-finished", screen = Shown.FINISHED)
+
+    @Test fun landscapePhoneFinished() = scene("landscape-phone-finished", 800, 360, screen = Shown.FINISHED)
+
+    @Test fun bookFinished() =
+        scene(
+            "book-finished",
+            840,
+            960,
+            posture = FoldablePosture.Book,
+            start = postcardStart,
+            screen = Shown.FINISHED,
+        )
+
+    @Test fun tabletopFinished() = scene("tabletop-finished", 840, 960, posture = FoldablePosture.Tabletop, screen = Shown.FINISHED)
+
+    private fun ComposeUiTest.clickPhotoInView() {
+        onAllNodesWithContentDescription("Photo", substring = true)
+            .filter(SemanticsMatcher("starts on screen") { it.positionInRoot.x in 0f..(it.size.width / 2f) })
+            .onFirst()
+            .performClick()
+    }
+
+    private fun ComposeUiTest.pickBackgroundPhoto() {
+        onNodeWithContentDescription("Background").performClick()
+        waitForIdle()
+        onAllNodesWithText("Photo").onFirst().performClick()
+        waitForIdle()
+        onAllNodes(hasContentDescription("Photo", substring = true) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected))
+            .onFirst()
+            .performClick()
+    }
 
     @Test fun phoneYear() = scene("phone-year", start = CanvasStart.Year(2026))
 
@@ -207,7 +295,7 @@ class EditorScenesTest {
         start: CanvasStart = CanvasStart.Day(day),
         isDark: Boolean = false,
         fontScale: Float = 1f,
-        isSharing: Boolean = false,
+        screen: Shown = Shown.EDITOR,
         guides: Set<CanvasGuide> = CanvasGuide.default,
         act: ComposeUiTest.() -> Unit = {},
     ) = runDesktopComposeUiTest(width = width * SCALE, height = height * SCALE) {
@@ -229,7 +317,7 @@ class EditorScenesTest {
             )
         setContent {
             CompositionLocalProvider(LocalDensity provides Density(SCALE.toFloat(), fontScale)) {
-                Scene(editor, foldInfo(posture, width, height), isDark, isSharing)
+                Scene(editor, foldInfo(posture, width, height), isDark, screen)
             }
         }
         settle()
@@ -241,42 +329,40 @@ class EditorScenesTest {
     private fun DesktopComposeUiTest.save(name: String) {
         val output = File("build/reports/canvas-editor/$name.png")
         output.parentFile.mkdirs()
-        output.writeBytes(Image.makeFromBitmap(onRoot().captureToImage().asSkiaBitmap()).encodeToData()!!.bytes)
+        output.writeBytes(Image.makeFromBitmap(captureScreen().asSkiaBitmap()).encodeToData()!!.bytes)
     }
 
-    /** Pictures load on other threads, which the test clock doesn't wait for. */
+    /** Pictures load on other threads, which the test clock doesn't wait for, so this waits until nothing on screen changes. */
     private fun DesktopComposeUiTest.settle() {
-        waitForIdle()
-        Thread.sleep(900)
-        waitForIdle()
+        var shown = 0
+        var unchanged = 0
+        repeat(30) {
+            waitForIdle()
+            Thread.sleep(300)
+            waitForIdle()
+            val now = pixels().contentHashCode()
+            unchanged = if (now == shown) unchanged + 1 else 0
+            shown = now
+            if (unchanged == 3) return
+        }
     }
+
+    /** The screen with whatever dialog or menu is open over it left out. */
+    private fun DesktopComposeUiTest.captureScreen(): ImageBitmap = onAllNodes(isRoot()).onFirst().captureToImage()
+
+    private fun DesktopComposeUiTest.pixels(): IntArray {
+        val screen = captureScreen()
+        return IntArray(screen.width * screen.height).also { screen.readPixels(it) }
+    }
+
+    private enum class Shown { EDITOR, SHARE, FINISHED }
 
     private companion object {
         const val SCALE = 2
         val day = LocalDate(2026, 6, 14)
         val noon = Instant.parse("2026-06-14T12:00:00Z")
 
-        val pictures: List<File> =
-            System.getenv("LOGDATE_SCENE_PHOTOS")?.let {
-                File(it)
-                    .listFiles()
-                    .orEmpty()
-                    .filter { file ->
-                        file.extension == "jpg"
-                    }.sorted()
-            }
-                ?: List(6) { File("../../../app/android-main/src/debug/assets/sample_note_photo.jpg").canonicalFile }
-
-        val photos =
-            pictures.mapIndexed { index, file ->
-                val image = Image.makeFromEncoded(file.readBytes())
-                MemoryPhoto(
-                    "${file.toURI()}#$index",
-                    Uuid.random(),
-                    noon + index.minutes,
-                    aspectRatio = image.width.toFloat() / image.height,
-                )
-            }
+        val photos = SceneMaterial.photos
 
         val postcardStart = CanvasStart.Photos(photos.take(4).map { it.momentRef.toString() }, CanvasFormat.POSTCARD)
 
@@ -335,25 +421,27 @@ class EditorScenesTest {
         editor: CanvasEditorViewModel,
         fold: FoldableLayoutInfo,
         isDark: Boolean,
-        isSharing: Boolean,
+        screen: Shown,
     ) = provideFoldableLayoutInfo(fold) {
         LogDateTheme(dynamicColor = false, darkTheme = isDark) {
             val state by editor.state.collectAsState()
             val painter = rememberCanvasPainter()
-            if (isSharing) {
-                CanvasShareContent(
-                    state.document,
-                    CanvasShareState(emptyList()),
-                    painter,
-                    rememberCanvasImages(state.document, emptyMap()),
-                    {},
-                    {},
-                    {},
-                    {},
-                    onPrint = {},
-                )
-            } else {
-                CanvasEditorContent(state, editor, painter, onClose = {}, onShare = {}, onOpenDay = {})
+            when (screen) {
+                Shown.EDITOR -> {
+                    CanvasEditorContent(state, editor, painter, onClose = {}, onShare = {}, onOpenDay = {})
+                }
+
+                Shown.SHARE -> {
+                    val images = rememberCanvasImages(state.document, emptyMap())
+                    CanvasShareContent(state.document, CanvasShareState(emptyList()), painter, images, {}, {}, {}, {}, onPrint = {})
+                }
+
+                Shown.FINISHED -> {
+                    val bar = ViewerBar("Mirror Lake", {}, viewerActions(state.document, {}, {}, {}, {}))
+                    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+                        PostcardViewerContent(state.document, emptyMap(), slide = 0, onSlide = {}, bar = bar)
+                    }
+                }
             }
         }
     }

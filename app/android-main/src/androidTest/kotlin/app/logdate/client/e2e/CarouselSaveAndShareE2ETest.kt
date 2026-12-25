@@ -4,7 +4,11 @@ import android.content.ContentUris
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
 import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
@@ -20,6 +24,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.core.graphics.toColorInt
 import androidx.navigation3.runtime.NavKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -71,7 +76,7 @@ class CarouselSaveAndShareE2ETest {
             val notes = GlobalContext.get().get<JournalNotesRepository>()
             val now = Clock.System.now()
             val day = now.toLocalDateTime(TimeZone.currentSystemDefault()).date
-            val photos = listOf(Color.RED, Color.GREEN, Color.BLUE).map(::photoWithLocation)
+            val photos = listOf("#F2A65A", "#7FB7BE", "#B8A1D9").map(::photoWithLocation)
             val entries =
                 photos.map { photo ->
                     JournalNote.Image(creationTimestamp = now, lastUpdated = now, mediaRef = Uri.fromFile(photo).toString())
@@ -93,6 +98,7 @@ class CarouselSaveAndShareE2ETest {
 
                 tap(hasText("Share"))
                 compose.waitUntil(WAIT) { device.currentPackageName != context.packageName }
+                waitForStillScreen()
                 capture("carousel-share-sheet")
                 device.pressBack()
             } finally {
@@ -103,9 +109,9 @@ class CarouselSaveAndShareE2ETest {
         }
 
     /** A photo that knows where it was taken, so the test can tell when that leaks into a finished image. */
-    private fun photoWithLocation(color: Int): File {
+    private fun photoWithLocation(sky: String): File {
         val file = File(context.filesDir, "carousel-${Uuid.random()}.jpg")
-        val picture = Bitmap.createBitmap(1200, 900, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
+        val picture = Bitmap.createBitmap(1200, 900, Bitmap.Config.ARGB_8888).also { drawLandscape(Canvas(it), sky.toColorInt()) }
         file.outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 90, it) }
         ExifInterface(file.path).apply {
             setAttribute(ExifInterface.TAG_GPS_LATITUDE, "36/1,10/1,0/1")
@@ -114,6 +120,36 @@ class CarouselSaveAndShareE2ETest {
         }
         checkNotNull(ExifInterface(file.path).getAttribute(ExifInterface.TAG_GPS_LATITUDE)) { "The photo has no location to leak" }
         return file
+    }
+
+    /** Hills under an evening sky, so the screenshots show how a photo looks in the carousel and the share sheet. */
+    private fun drawLandscape(
+        canvas: Canvas,
+        sky: Int,
+    ) {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.shader = LinearGradient(0f, 0f, 0f, 700f, sky, Color.WHITE, Shader.TileMode.CLAMP)
+        canvas.drawPaint(paint)
+        paint.shader = null
+        paint.color = Color.WHITE
+        canvas.drawCircle(820f, 380f, 70f, paint)
+        paint.color = "#5B7B6F".toColorInt()
+        canvas.drawOval(-300f, 480f, 900f, 1300f, paint)
+        paint.color = "#33524A".toColorInt()
+        canvas.drawOval(350f, 580f, 1700f, 1400f, paint)
+    }
+
+    /** Waits for the share sheet to finish loading its previews, which is when the screen stops changing. */
+    private fun waitForStillScreen() {
+        val shot = File(context.cacheDir, "share-sheet.png")
+        var before = ByteArray(0)
+        repeat(STILL_CHECKS) {
+            Thread.sleep(STILL_FOR)
+            assertTrue(device.takeScreenshot(shot))
+            val now = shot.readBytes()
+            if (now.contentEquals(before)) return
+            before = now
+        }
     }
 
     private fun savedImages(canvas: Uuid): List<Uri> {
@@ -159,5 +195,7 @@ class CarouselSaveAndShareE2ETest {
 
     private companion object {
         const val WAIT = 30_000L
+        const val STILL_FOR = 700L
+        const val STILL_CHECKS = 15
     }
 }

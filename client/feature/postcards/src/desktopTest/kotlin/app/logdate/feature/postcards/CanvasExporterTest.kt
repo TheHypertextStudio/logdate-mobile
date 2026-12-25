@@ -131,15 +131,19 @@ class CanvasExporterTest {
                 }
             }
             waitForIdle()
-            Thread.sleep(PICTURE_LOAD_MS)
-            waitForIdle()
-            val screen = onRoot().captureToImage()
             val exported = decode(export(document).first())
-
             val area = document.frame.exportArea(0, null)
             val topLeft = viewport.toScreen(Offset(area.left, area.top))
             val bottomRight = viewport.toScreen(Offset(area.right, area.bottom))
-            val match = shareOfMatchingSquares(screen, topLeft, bottomRight, exported)
+
+            // Pictures load on other threads, which the test clock doesn't wait for.
+            var match = 0f
+            for (attempt in 1..PICTURE_LOAD_ATTEMPTS) {
+                Thread.sleep(PICTURE_LOAD_MS)
+                waitForIdle()
+                match = shareOfMatchingSquares(onRoot().captureToImage(), topLeft, bottomRight, exported)
+                if (match > 0.99f) break
+            }
             assertTrue(match > 0.99f, "only $match of the slide matches its image")
         }
 
@@ -247,6 +251,7 @@ class CanvasExporterTest {
         const val GRID = 50
         const val SAMPLES = 8
         const val COLOR_TOLERANCE = 0.08f
-        const val PICTURE_LOAD_MS = 900L
+        const val PICTURE_LOAD_MS = 500L
+        const val PICTURE_LOAD_ATTEMPTS = 20
     }
 }

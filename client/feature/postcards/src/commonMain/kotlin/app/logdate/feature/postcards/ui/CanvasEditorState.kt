@@ -9,6 +9,7 @@ import app.logdate.feature.postcards.model.ElementSize
 import app.logdate.feature.postcards.model.InkTool
 import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.feature.postcards.model.ShapeKind
+import app.logdate.feature.postcards.model.StrokeSize
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -23,9 +24,28 @@ enum class CanvasTool {
     SHAPE,
 }
 
+/** Where drawing goes. */
+enum class DrawingLayer {
+    /** Over everything, as an item that can be moved like any other. */
+    FRONT,
+
+    /** On the background itself, under everything. */
+    BACKGROUND,
+}
+
 /** What an empty canvas starts with. */
 @Serializable
 sealed interface CanvasStart {
+    /** Whether this becomes a carousel, so its slides can show before their photos are known. */
+    val isCarousel: Boolean
+        get() =
+            when (this) {
+                Blank -> false
+                is Photos -> format == CanvasFormat.CAROUSEL
+                is Day -> format == CanvasFormat.CAROUSEL
+                is Year -> true
+            }
+
     /** Nothing. */
     @Serializable
     data object Blank : CanvasStart
@@ -115,6 +135,8 @@ data class CanvasEditorState(
     val inkTool: InkTool = InkTool.PEN,
     val shapeKind: ShapeKind = ShapeKind.RECTANGLE,
     val strokeColor: String = CanvasPalette.DARK_INK,
+    val strokeSize: StrokeSize = StrokeSize.THIN,
+    val drawingLayer: DrawingLayer = DrawingLayer.FRONT,
     /** The help with laying things out that is turned on. */
     val guides: Set<CanvasGuide> = CanvasGuide.default,
     /** The slide being worked on. */
@@ -131,14 +153,27 @@ data class CanvasEditorState(
 ) {
     val selectedElement: CanvasElement? get() = document.elements.find { it.id == selectedElementId }
 
+    /** Whether the canvas can be worked on. */
+    val isReady: Boolean get() = load == CanvasLoad.Ready
+
+    val isDrawingOnBackground: Boolean get() = drawingTool != null && drawingLayer == DrawingLayer.BACKGROUND
+
     /** What dragging draws, or null when dragging arranges things instead. */
     val drawingTool: DrawingTool?
         get() =
             when (activeTool) {
-                CanvasTool.INK -> DrawingTool.Stroke(inkTool)
+                CanvasTool.INK -> if (inkTool == InkTool.ERASER) DrawingTool.Eraser else DrawingTool.Stroke(inkTool)
                 CanvasTool.SHAPE -> DrawingTool.Shape(shapeKind)
                 else -> null
             }
+
+    /** This state with [document] on screen, dropping a selection or slide that is no longer in it. */
+    fun withDocument(document: PostcardDocument): CanvasEditorState =
+        copy(
+            document = document,
+            selectedElementId = selectedElementId?.takeIf { id -> document.elements.any { it.id == id } },
+            slide = slide.coerceIn(0, document.frame.imageCount - 1),
+        )
 }
 
 /** Measures an element before its transform. The editor's [CanvasPainter] provides it. */

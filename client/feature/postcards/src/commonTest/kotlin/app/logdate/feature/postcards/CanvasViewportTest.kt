@@ -3,6 +3,7 @@ package app.logdate.feature.postcards
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import app.logdate.feature.postcards.model.CanvasArea
+import app.logdate.feature.postcards.ui.CanvasPadding
 import app.logdate.feature.postcards.ui.CanvasViewportState
 import app.logdate.feature.postcards.ui.ViewportSubject
 import app.logdate.feature.postcards.ui.fitPosition
@@ -62,6 +63,31 @@ class CanvasViewportTest {
 
         assertEquals(phone.width / 2, fit.offset.x, 0.01f)
         assertEquals((600f - 32f) / 600f, fit.scale, 0.001f)
+    }
+
+    @Test
+    fun `slides fit between the controls while the ones beside them run on under them`() {
+        val padding = CanvasPadding(left = 88f, top = 0f, right = 88f, bottom = 40f)
+        val fit = fitPosition(carousel(slide = 2), Size(800f, 360f), margin = 16f, padding)
+
+        assertEquals((360f - 40f - 32f) / 450f, fit.scale, 0.001f)
+        assertEquals(400f, fit.offset.x + 360f * 2.5f * fit.scale, 0.01f)
+        assertEquals(16f, fit.offset.y, 0.01f)
+        assertTrue(fit.offset.x < 88f, "slides should reach under the controls at the side")
+    }
+
+    @Test
+    fun `the first slide starts beside the controls instead of under them`() {
+        val fit = fitPosition(carousel(slide = 0), Size(800f, 360f), margin = 16f, CanvasPadding(left = 88f, right = 88f))
+
+        assertEquals(88f + 16f, fit.offset.x, 0.01f)
+    }
+
+    @Test
+    fun `an item across two slides is centered while it is worked on`() {
+        val fit = fitPosition(carousel(slide = 1).copy(focus = 720f), phone, margin = 16f)
+
+        assertEquals(phone.width / 2, fit.offset.x + 720f * fit.scale, 0.01f)
     }
 
     @Test

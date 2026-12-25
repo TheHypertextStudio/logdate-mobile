@@ -22,6 +22,13 @@ internal fun CanvasElement.withZIndex(zIndex: Int): CanvasElement =
         is CanvasElement.Sticker -> copy(zIndex = zIndex)
     }
 
+/** This photo with another picture in it. Its place, size and presentation stay. */
+internal fun CanvasElement.Photo.showing(photo: MemoryPhoto): CanvasElement.Photo =
+    copy(mediaUri = photo.mediaUri, momentRef = photo.momentRef, altText = photo.altText, takenAt = photo.takenAt)
+
+/** Whether this was drawn by hand, so the eraser can take it away. */
+internal val CanvasElement.isDrawn: Boolean get() = this is CanvasElement.Ink || this is CanvasElement.Shape
+
 internal fun PostcardDocument.changeText(
     id: Uuid,
     transform: (CanvasElement.Text) -> CanvasElement.Text,
@@ -58,3 +65,38 @@ internal fun MemoryPhoto.toElement(
         zIndex = zIndex,
     )
 }
+
+/** The place over everything else. */
+internal val PostcardDocument.nextZIndex: Int get() = (elements.maxOfOrNull { it.zIndex } ?: -1) + 1
+
+/** New words centered on a spot. */
+internal fun wordsElement(
+    content: String,
+    fontFamily: String,
+    color: String,
+    fontSize: Float,
+    centerX: Float,
+    centerY: Float,
+    zIndex: Int,
+) = CanvasElement.Text(
+    id = Uuid.random(),
+    content = content,
+    fontFamily = fontFamily,
+    color = color,
+    fontSize = fontSize,
+    transform = ElementTransform(x = centerX - CanvasElement.Text.DEFAULT_WIDTH / 2, y = centerY - fontSize),
+    zIndex = zIndex,
+)
+
+/** A new sticker centered on a spot. */
+internal fun stickerElement(
+    stickerRef: Uuid,
+    centerX: Float,
+    centerY: Float,
+    zIndex: Int,
+) = CanvasElement.Sticker(
+    id = Uuid.random(),
+    stickerRef = stickerRef,
+    transform = ElementTransform(x = centerX - STICKER_SIZE / 2, y = centerY - STICKER_SIZE / 2),
+    zIndex = zIndex,
+)

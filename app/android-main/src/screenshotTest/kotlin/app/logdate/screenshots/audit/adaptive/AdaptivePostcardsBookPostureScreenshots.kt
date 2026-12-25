@@ -1,5 +1,7 @@
 package app.logdate.screenshots.audit.adaptive
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -12,7 +14,6 @@ import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.feature.postcards.model.ShapeKind
 import app.logdate.feature.postcards.ui.PostcardViewerContent
 import app.logdate.screenshots.common.ScreenshotTheme
-import app.logdate.ui.adaptive.HingeAwareOverlay
 import app.logdate.ui.foldable.FoldableHingeBounds
 import app.logdate.ui.foldable.FoldableHingeInfo
 import app.logdate.ui.foldable.FoldableHingeOrientation
@@ -129,7 +130,7 @@ private fun samplePostcardDocument(): PostcardDocument =
 fun A118_PostcardViewerBookPosture() {
     provideFoldableLayoutInfo(bookPostureLayoutInfo) {
         ScreenshotTheme {
-            HingeAwareOverlay {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
                 PostcardViewerContent(
                     document = samplePostcardDocument(),
                     stickerUriMap = emptyMap(),
@@ -148,7 +149,7 @@ fun A118_PostcardViewerBookPosture() {
 fun A119_PostcardViewerTabletopPosture() {
     provideFoldableLayoutInfo(tabletopPostureLayoutInfo) {
         ScreenshotTheme {
-            HingeAwareOverlay {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
                 PostcardViewerContent(
                     document = samplePostcardDocument(),
                     stickerUriMap = emptyMap(),
