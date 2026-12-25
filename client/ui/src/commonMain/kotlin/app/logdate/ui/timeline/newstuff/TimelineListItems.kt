@@ -266,9 +266,16 @@ fun TimelineMediaTile(
     noteId: Uuid? = null,
     onOpenNote: (Uuid) -> Unit = {},
 ) {
+    val noteBounds =
+        if (noteId == null) {
+            Modifier
+        } else {
+            Modifier.openedPageBounds(TransitionKeys.noteViewerTransition(noteId), remeasureToBounds = true)
+        }
     Box(
         modifier =
             modifier
+                .then(noteBounds)
                 .clip(RoundedCornerShape(28.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .aspectRatio(aspectRatio)

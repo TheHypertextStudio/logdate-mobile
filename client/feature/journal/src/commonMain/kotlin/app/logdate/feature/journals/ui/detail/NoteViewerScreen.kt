@@ -1,12 +1,10 @@
 @file:Suppress(
     "ktlint:standard:function-naming",
 )
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 
 package app.logdate.feature.journals.ui.detail
 
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,13 +45,12 @@ import app.logdate.client.text.asString
 import app.logdate.feature.editor.ui.video.VideoPlayerContent
 import app.logdate.feature.journals.ui.AddToJournalPicker
 import app.logdate.feature.journals.ui.deriveCoverColor
-import app.logdate.ui.LocalNavAnimatedVisibilityScope
-import app.logdate.ui.LocalSharedTransitionScope
 import app.logdate.ui.common.MarkdownText
 import app.logdate.ui.common.StatusMessage
 import app.logdate.ui.common.formatting.dateAndClockTime
 import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.common.transitions.TransitionKeys
+import app.logdate.ui.common.transitions.openedPageBounds
 import app.logdate.ui.handwriting.HandwritingPreview
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -92,7 +89,7 @@ fun NoteViewerScreen(
     onGoBack: () -> Unit,
     onEdit: ((Uuid) -> Unit)? = null,
     journalId: Uuid? = null,
-    enableSharedBounds: Boolean = journalId != null,
+    enableSharedBounds: Boolean = true,
     onOpenLocationTimeline: (() -> Unit)? = null,
     onNavigateToNote: (Uuid) -> Unit = {},
     onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
@@ -106,10 +103,11 @@ fun NoteViewerScreen(
     val allJournals by viewModel.allJournals.collectAsState()
     val memberJournalIds by viewModel.memberJournalIds.collectAsState()
     val sharedBoundsModifier =
-        rememberNoteViewerSharedBoundsModifier(
-            noteId = noteId,
-            enableSharedBounds = enableSharedBounds,
-        )
+        if (enableSharedBounds) {
+            Modifier.openedPageBounds(TransitionKeys.noteViewerTransition(noteId), remeasureToBounds = true)
+        } else {
+            Modifier
+        }
     var showAddToJournal by remember { mutableStateOf(false) }
     val shareChooserTitle = stringResource(Res.string.note_viewer_share_chooser_title)
     val shareCurrentNote = { viewModel.shareCurrentNote(shareChooserTitle) }
@@ -381,35 +379,6 @@ private fun AudioNoteViewerEntry(
         onSkipForward = { viewModel.skipByMillis(10_000L) },
         modifier = modifier,
     )
-}
-
-// endregion
-
-// region Shared transition
-
-@Composable
-private fun rememberNoteViewerSharedBoundsModifier(
-    noteId: Uuid,
-    enableSharedBounds: Boolean,
-): Modifier {
-    if (!enableSharedBounds) {
-        return Modifier
-    }
-
-    val sharedTransitionScope = LocalSharedTransitionScope.current
-    val animatedVisibilityScope = LocalNavAnimatedVisibilityScope.current
-
-    return if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                rememberSharedContentState(TransitionKeys.noteViewerTransition(noteId)),
-                animatedVisibilityScope = animatedVisibilityScope,
-                resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
-            )
-        }
-    } else {
-        Modifier
-    }
 }
 
 // endregion

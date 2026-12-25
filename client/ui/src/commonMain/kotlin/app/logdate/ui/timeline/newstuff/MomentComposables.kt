@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalLayoutApi::class)
+@file:OptIn(ExperimentalLayoutApi::class, androidx.compose.animation.ExperimentalSharedTransitionApi::class)
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.logdate.ui.timeline.newstuff
@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
@@ -36,7 +37,10 @@ import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.moments.MarkedMoment
+import app.logdate.ui.LocalSharedTransitionScope
 import app.logdate.ui.audio.MomentAudioCard
+import app.logdate.ui.common.transitions.TransitionKeys
+import app.logdate.ui.common.transitions.openedPageBounds
 import app.logdate.ui.handwriting.HandwritingPreview
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -128,33 +132,40 @@ internal fun SemanticTimelineDayContent(
                         contentKey = { (target, presentation) -> target.slot(presentation) },
                         label = "TimelineMoment",
                     ) { (shown, presentation) ->
-                        val pending = shown.pendingMark
-                        if (pending != null) {
-                            Box(itemModifier) { pendingMomentContent(pending) }
-                        } else if (presentation == DayPresentation.STACKED) {
-                            StackedMomentCard(
-                                moment = shown,
-                                style = style,
-                                layoutMode = layoutMode,
-                                modifier = itemModifier,
-                                onOpenTextNote = onOpenTextNote,
-                            )
-                        } else if (shown.isHero) {
-                            HeroMomentContainer(
-                                moment = shown,
-                                style = style,
-                                layoutMode = layoutMode,
-                                modifier = itemModifier,
-                                onOpenTextNote = onOpenTextNote,
-                            )
-                        } else {
-                            SupportingMomentContainer(
-                                moment = shown,
-                                style = style,
-                                layoutMode = layoutMode,
-                                modifier = itemModifier,
-                                onOpenTextNote = onOpenTextNote,
-                            )
+                        // While a moment changes slot, its outgoing and incoming layouts share note ids.
+                        val sharedTransition =
+                            LocalSharedTransitionScope.current.takeIf {
+                                shown.slot(presentation) == moment.slot(item.dayPresentation)
+                            }
+                        CompositionLocalProvider(LocalSharedTransitionScope provides sharedTransition) {
+                            val pending = shown.pendingMark
+                            if (pending != null) {
+                                Box(itemModifier) { pendingMomentContent(pending) }
+                            } else if (presentation == DayPresentation.STACKED) {
+                                StackedMomentCard(
+                                    moment = shown,
+                                    style = style,
+                                    layoutMode = layoutMode,
+                                    modifier = itemModifier,
+                                    onOpenTextNote = onOpenTextNote,
+                                )
+                            } else if (shown.isHero) {
+                                HeroMomentContainer(
+                                    moment = shown,
+                                    style = style,
+                                    layoutMode = layoutMode,
+                                    modifier = itemModifier,
+                                    onOpenTextNote = onOpenTextNote,
+                                )
+                            } else {
+                                SupportingMomentContainer(
+                                    moment = shown,
+                                    style = style,
+                                    layoutMode = layoutMode,
+                                    modifier = itemModifier,
+                                    onOpenTextNote = onOpenTextNote,
+                                )
+                            }
                         }
                     }
                 }
@@ -227,10 +238,15 @@ private fun HeroMomentContainer(
                         emphasized = true,
                         maxLines = 5,
                         containerColor = style.softAccentColor,
+                        modifier = Modifier.noteViewerBounds(moment.textNoteId),
                         onClick = moment.openTextEntryAction(onOpenTextNote),
                     )
                 } else {
-                    TextQuoteContainer(text = snippet, onClick = moment.openTextEntryAction(onOpenTextNote))
+                    TextQuoteContainer(
+                        text = snippet,
+                        modifier = Modifier.noteViewerBounds(moment.textNoteId),
+                        onClick = moment.openTextEntryAction(onOpenTextNote),
+                    )
                 }
             }
         }
@@ -241,6 +257,7 @@ private fun HeroMomentContainer(
                 timeOfDay = moment.timeOfDay,
                 modifier =
                     Modifier
+                        .noteViewerBounds(audio.noteId)
                         .openTextEntryOnClick(
                             audio.noteId?.let { id ->
                                 {
@@ -277,64 +294,77 @@ private fun SupportingMomentContainer(
         contentKey = { it.media.size == 1 && it.textSnippet != null },
         label = "SupportingMoment",
     ) { shown ->
-        val snippet = shown.textSnippet
-        if (shown.media.size == 1 && snippet != null) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                modifier = modifier.fillMaxWidth().animateContentSize(),
-            ) {
-                MomentHeader(moment = shown, timeOfDay = shown.timeOfDay, color = style.accentColor)
-                MomentHandwritingContent(shown, onOpenTextNote)
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-                    modifier = Modifier.fillMaxWidth(),
+        val isSingleInline = shown.media.size == 1 && shown.textSnippet != null
+        val targetIsSingleInline = moment.media.size == 1 && moment.textSnippet != null
+        val sharedTransition = LocalSharedTransitionScope.current.takeIf { isSingleInline == targetIsSingleInline }
+        CompositionLocalProvider(LocalSharedTransitionScope provides sharedTransition) {
+            val snippet = shown.textSnippet
+            if (shown.media.size == 1 && snippet != null) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    modifier = modifier.fillMaxWidth().animateContentSize(),
                 ) {
-                    TimelineMediaTile(
-                        media = shown.media.first().toMediaItem(),
-                        onOpenNote = onOpenTextNote,
-                        noteId = shown.media.first().noteId,
-                        aspectRatio = 1f,
-                        modifier = Modifier.weight(imageWeight),
-                    )
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-                        modifier = Modifier.weight(1f - imageWeight),
+                    MomentHeader(moment = shown, timeOfDay = shown.timeOfDay, color = style.accentColor)
+                    MomentHandwritingContent(shown, onOpenTextNote)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        TextQuoteContainer(
-                            text = snippet,
-                            maxLines = 5,
-                            onClick = shown.openTextEntryAction(onOpenTextNote),
+                        TimelineMediaTile(
+                            media = shown.media.first().toMediaItem(),
+                            onOpenNote = onOpenTextNote,
+                            noteId = shown.media.first().noteId,
+                            aspectRatio = 1f,
+                            modifier = Modifier.weight(imageWeight),
                         )
-                        PersonAvatarRow(people = shown.people)
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                            modifier = Modifier.weight(1f - imageWeight),
+                        ) {
+                            TextQuoteContainer(
+                                text = snippet,
+                                maxLines = 5,
+                                modifier = Modifier.noteViewerBounds(shown.textNoteId),
+                                onClick = shown.openTextEntryAction(onOpenTextNote),
+                            )
+                            PersonAvatarRow(people = shown.people)
+                        }
                     }
                 }
-            }
-        } else {
-            Column(
-                verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
-                modifier = modifier.fillMaxWidth().animateContentSize(),
-            ) {
-                MomentHeader(moment = shown, timeOfDay = shown.timeOfDay, color = style.accentColor)
-                MomentHandwritingContent(shown, onOpenTextNote)
-                Presence(value = shown.media.takeIf { it.isNotEmpty() }) { media ->
-                    MomentMediaGrid(media = media, layoutMode = layoutMode, emphasized = false, onOpenNote = onOpenTextNote)
+            } else {
+                Column(
+                    verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
+                    modifier = modifier.fillMaxWidth().animateContentSize(),
+                ) {
+                    MomentHeader(moment = shown, timeOfDay = shown.timeOfDay, color = style.accentColor)
+                    MomentHandwritingContent(shown, onOpenTextNote)
+                    Presence(value = shown.media.takeIf { it.isNotEmpty() }) { media ->
+                        MomentMediaGrid(media = media, layoutMode = layoutMode, emphasized = false, onOpenNote = onOpenTextNote)
+                    }
+                    Presence(value = shown.audio) { audio ->
+                        MomentAudioCard(
+                            audio = audio,
+                            timeOfDay = shown.timeOfDay,
+                            modifier =
+                                Modifier
+                                    .noteViewerBounds(audio.noteId)
+                                    .openTextEntryOnClick(
+                                        audio.noteId?.let { id ->
+                                            { onOpenTextNote(id) }
+                                        },
+                                    ),
+                        )
+                    }
+                    Presence(value = shown.textSnippet) { text ->
+                        TextQuoteContainer(
+                            text = text,
+                            maxLines = 6,
+                            modifier = Modifier.noteViewerBounds(shown.textNoteId),
+                            onClick = shown.openTextEntryAction(onOpenTextNote),
+                        )
+                    }
+                    PersonAvatarRow(people = shown.people)
                 }
-                Presence(value = shown.audio) { audio ->
-                    MomentAudioCard(
-                        audio = audio,
-                        timeOfDay = shown.timeOfDay,
-                        modifier =
-                            Modifier.openTextEntryOnClick(
-                                audio.noteId?.let { id ->
-                                    { onOpenTextNote(id) }
-                                },
-                            ),
-                    )
-                }
-                Presence(value = shown.textSnippet) { text ->
-                    TextQuoteContainer(text = text, maxLines = 6, onClick = shown.openTextEntryAction(onOpenTextNote))
-                }
-                PersonAvatarRow(people = shown.people)
             }
         }
     }
@@ -373,11 +403,13 @@ private fun StackedMomentCard(
                     audio = audio,
                     timeOfDay = moment.timeOfDay,
                     modifier =
-                        Modifier.openTextEntryOnClick(
-                            audio.noteId?.let { id ->
-                                { onOpenTextNote(id) }
-                            },
-                        ),
+                        Modifier
+                            .noteViewerBounds(audio.noteId)
+                            .openTextEntryOnClick(
+                                audio.noteId?.let { id ->
+                                    { onOpenTextNote(id) }
+                                },
+                            ),
                 )
             }
             Presence(value = moment.textSnippet) { snippet ->
@@ -387,7 +419,9 @@ private fun StackedMomentCard(
                     maxLines = if (layoutMode == TimelineDayLayoutMode.COMPACT) 4 else 6,
                     overflow = TextOverflow.Ellipsis,
                     modifier =
-                        Modifier.openTextEntryOnClick(moment.openTextEntryAction(onOpenTextNote)),
+                        Modifier
+                            .noteViewerBounds(moment.textNoteId)
+                            .openTextEntryOnClick(moment.openTextEntryAction(onOpenTextNote)),
                 )
             }
             PersonAvatarRow(people = moment.people)
@@ -512,93 +546,96 @@ internal fun MomentMediaGrid(
         contentKey = { it.size.coerceAtMost(3) },
         label = "MomentMediaGrid",
     ) { shown ->
-        when (shown.size) {
-            0 -> {}
+        val sharedTransition = LocalSharedTransitionScope.current.takeIf { shown.size.coerceAtMost(3) == media.size.coerceAtMost(3) }
+        CompositionLocalProvider(LocalSharedTransitionScope provides sharedTransition) {
+            when (shown.size) {
+                0 -> {}
 
-            1 -> {
-                TimelineMediaTile(
-                    media = shown.first().toMediaItem(),
-                    onOpenNote = onOpenNote,
-                    noteId = shown.first().noteId,
-                    // A lone photo derives its height from its own width, so a portrait ratio that
-                    // reads well on a phone grows taller than the viewport once the column widens.
-                    // Widen the ratio as the column does to keep the whole photo on screen.
-                    aspectRatio =
-                        when {
-                            layoutMode == TimelineDayLayoutMode.COMPACT && emphasized -> 1.2f
-                            layoutMode == TimelineDayLayoutMode.COMPACT -> 1.05f
-                            emphasized -> 1.5f
-                            else -> 1.35f
-                        },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-
-            2 -> {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    TimelineMediaTile(
-                        media = shown[0].toMediaItem(),
-                        onOpenNote = onOpenNote,
-                        noteId = shown[0].noteId,
-                        aspectRatio = if (emphasized) 0.95f else 1f,
-                        modifier = Modifier.weight(1.2f),
-                    )
-                    TimelineMediaTile(
-                        media = shown[1].toMediaItem(),
-                        onOpenNote = onOpenNote,
-                        noteId = shown[1].noteId,
-                        aspectRatio = if (layoutMode == TimelineDayLayoutMode.COMPACT) 0.95f else 1.15f,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-
-            else -> {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
+                1 -> {
                     TimelineMediaTile(
                         media = shown.first().toMediaItem(),
                         onOpenNote = onOpenNote,
                         noteId = shown.first().noteId,
-                        aspectRatio = if (emphasized) 0.9f else 1.05f,
-                        modifier = Modifier.weight(1.35f),
+                        // A lone photo derives its height from its own width, so a portrait ratio that
+                        // reads well on a phone grows taller than the viewport once the column widens.
+                        // Widen the ratio as the column does to keep the whole photo on screen.
+                        aspectRatio =
+                            when {
+                                layoutMode == TimelineDayLayoutMode.COMPACT && emphasized -> 1.2f
+                                layoutMode == TimelineDayLayoutMode.COMPACT -> 1.05f
+                                emphasized -> 1.5f
+                                else -> 1.35f
+                            },
+                        modifier = Modifier.fillMaxWidth(),
                     )
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                        modifier = Modifier.weight(1f),
+                }
+
+                2 -> {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        val tail = shown.drop(1).take(2)
-                        val hiddenCount = (shown.size - 3).coerceAtLeast(0)
-                        tail.forEachIndexed { index, item ->
-                            Box(Modifier.fillMaxWidth()) {
-                                TimelineMediaTile(
-                                    media = item.toMediaItem(),
-                                    onOpenNote = onOpenNote,
-                                    noteId = item.noteId,
-                                    aspectRatio = 1.2f,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                                Presence(
-                                    value = hiddenCount.takeIf { showOverflowBadge && it > 0 && index == tail.lastIndex },
-                                    modifier = Modifier.align(Alignment.BottomEnd),
-                                    axis = PresenceAxis.None,
-                                ) { count ->
-                                    Surface(
-                                        color = Color.Black.copy(alpha = 0.65f),
-                                        contentColor = Color.White,
-                                        shape = RoundedCornerShape(16.dp),
-                                        modifier = Modifier.padding(Spacing.sm),
-                                    ) {
-                                        Text(
-                                            text = "+$count",
-                                            style = MaterialTheme.typography.labelLarge,
-                                            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
-                                        )
+                        TimelineMediaTile(
+                            media = shown[0].toMediaItem(),
+                            onOpenNote = onOpenNote,
+                            noteId = shown[0].noteId,
+                            aspectRatio = if (emphasized) 0.95f else 1f,
+                            modifier = Modifier.weight(1.2f),
+                        )
+                        TimelineMediaTile(
+                            media = shown[1].toMediaItem(),
+                            onOpenNote = onOpenNote,
+                            noteId = shown[1].noteId,
+                            aspectRatio = if (layoutMode == TimelineDayLayoutMode.COMPACT) 0.95f else 1.15f,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+
+                else -> {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        TimelineMediaTile(
+                            media = shown.first().toMediaItem(),
+                            onOpenNote = onOpenNote,
+                            noteId = shown.first().noteId,
+                            aspectRatio = if (emphasized) 0.9f else 1.05f,
+                            modifier = Modifier.weight(1.35f),
+                        )
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            val tail = shown.drop(1).take(2)
+                            val hiddenCount = (shown.size - 3).coerceAtLeast(0)
+                            tail.forEachIndexed { index, item ->
+                                Box(Modifier.fillMaxWidth()) {
+                                    TimelineMediaTile(
+                                        media = item.toMediaItem(),
+                                        onOpenNote = onOpenNote,
+                                        noteId = item.noteId,
+                                        aspectRatio = 1.2f,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                    Presence(
+                                        value = hiddenCount.takeIf { showOverflowBadge && it > 0 && index == tail.lastIndex },
+                                        modifier = Modifier.align(Alignment.BottomEnd),
+                                        axis = PresenceAxis.None,
+                                    ) { count ->
+                                        Surface(
+                                            color = Color.Black.copy(alpha = 0.65f),
+                                            contentColor = Color.White,
+                                            shape = RoundedCornerShape(16.dp),
+                                            modifier = Modifier.padding(Spacing.sm),
+                                        ) {
+                                            Text(
+                                                text = "+$count",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                modifier = Modifier.padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -616,6 +653,14 @@ private fun MomentUiState.entryNoteId(): Uuid? =
     textNoteId ?: media.firstNotNullOfOrNull { it.noteId } ?: audio?.noteId ?: handwriting.firstOrNull()?.noteId
 
 @Composable
+private fun Modifier.noteViewerBounds(noteId: Uuid?): Modifier =
+    if (noteId == null) {
+        this
+    } else {
+        openedPageBounds(TransitionKeys.noteViewerTransition(noteId), remeasureToBounds = true)
+    }
+
+@Composable
 private fun MomentHandwritingContent(
     moment: MomentUiState,
     onOpenNote: (Uuid) -> Unit,
@@ -629,6 +674,7 @@ private fun MomentHandwritingContent(
                     Modifier
                         .fillMaxWidth()
                         .height(180.dp)
+                        .noteViewerBounds(note.noteId)
                         .openTextEntryOnClick { onOpenNote(note.noteId) },
             )
         }

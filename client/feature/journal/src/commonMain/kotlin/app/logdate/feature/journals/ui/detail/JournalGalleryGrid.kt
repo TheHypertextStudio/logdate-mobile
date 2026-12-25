@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.clickableButton
+import app.logdate.ui.common.transitions.TransitionKeys
+import app.logdate.ui.common.transitions.openedPageBounds
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.notes.NoteMediaImage
 import app.logdate.ui.notes.NoteMediaKind
@@ -48,7 +50,11 @@ fun JournalGalleryGrid(
             items = mediaEntries,
             key = { it.id },
         ) { entry ->
-            ContentSwap(targetState = entry, contentKey = { it::class }) { shownEntry ->
+            ContentSwap(
+                targetState = entry,
+                contentKey = { it::class },
+                modifier = Modifier.openedPageBounds(TransitionKeys.noteViewerTransition(entry.id), remeasureToBounds = true),
+            ) { shownEntry ->
                 when (shownEntry) {
                     is EntryDisplayData.ImageEntry -> {
                         GalleryThumbnail(
