@@ -3,11 +3,9 @@
 
 package app.logdate.feature.rewind.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,16 +15,21 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.ViewCarousel
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -36,7 +39,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,33 +47,37 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
+import app.logdate.feature.rewind.ui.components.REWIND_COVER_TAG
 import app.logdate.feature.rewind.ui.components.RewindCoverCard
+import app.logdate.feature.rewind.ui.components.RewindSmallCover
 import app.logdate.feature.rewind.ui.components.RewindWeekScene
+import app.logdate.feature.rewind.ui.components.rewindDateLabel
 import app.logdate.feature.rewind.ui.detail.rewindAccentColor
 import app.logdate.feature.rewind.ui.overview.RewindHistoryUiState
 import app.logdate.feature.rewind.ui.overview.RewindOverviewPeriod
 import app.logdate.feature.rewind.ui.overview.RewindOverviewScreenUiState
 import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
 import app.logdate.ui.common.DropdownMenu
+import app.logdate.ui.common.PlatformBackHandler
 import app.logdate.ui.common.buttonRole
 import app.logdate.ui.common.formatting.LocalToday
 import app.logdate.ui.common.headingText
@@ -79,6 +85,8 @@ import app.logdate.ui.content.ImageScrimOverlay
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.motion.StaticBranch
+import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.theme.Spacing
@@ -87,8 +95,6 @@ import app.logdate.ui.workspace.PanelContainment
 import app.logdate.ui.workspace.WorkspacePanel
 import app.logdate.util.getLocaleFirstDayOfWeek
 import coil3.compose.AsyncImage
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -239,37 +245,82 @@ fun RewindScreenContent(
             if (hasWeeklyInPreviousYear && !annualAlreadyExists) previousYear else null
         }
 
+    val covers = remember(rewindItems) { uniqueRewindPreviews(rewindItems).sortedByDescending { it.start } }
+    val selectedCover = rewindItems.firstOrNull()
+    val selectedIndex = covers.indexOfFirst { it.rewindId == selectedCover?.rewindId }.coerceAtLeast(0)
     var focusedWeek by remember { mutableStateOf<RewindPreviewUiState?>(null) }
+    var showsGrid by rememberSaveable { mutableStateOf(false) }
     var jumpRevision by rememberSaveable { mutableIntStateOf(0) }
+    // Held above the grid and covers so each keeps its place while the other shows.
+    val coverListState = rememberLazyListState(initialFirstVisibleItemIndex = selectedIndex)
+    val gridState = rememberLazyGridState()
+    var handledAnchor by rememberSaveable { mutableStateOf<String?>(null) }
+    var handledJump by rememberSaveable { mutableIntStateOf(-1) }
+    LaunchedEffect(selectedCover?.rewindId, jumpRevision) {
+        val anchor = selectedCover?.rewindId?.toString()
+        if (anchor != null && (anchor != handledAnchor || jumpRevision != handledJump)) {
+            coverListState.requestScrollToItem(selectedIndex)
+            handledAnchor = anchor
+            handledJump = jumpRevision
+        }
+    }
+    PlatformBackHandler(enabled = showsGrid) { showsGrid = false }
+
     WorkspacePanel(modifier, containment = PanelContainment.Collection) {
         Column(Modifier.fillMaxSize()) {
-            PeriodControls(
+            RewindControls(
                 state,
                 selectedPeriod,
-                onSelectPeriod?.let { choose ->
-                    { period ->
-                        jumpRevision++
-                        choose(period)
-                    }
-                },
-                onRefreshCurrentWeek,
+                showsGrid = showsGrid,
+                onShowGrid = { showsGrid = it },
+                onRefreshCurrentWeek = onRefreshCurrentWeek,
                 focusedRewindId = focusedWeek?.rewindId,
             )
             aboveWeeks?.invoke()
-            RewindCardScrollPane(
-                rewinds = uniqueRewindPreviews(rewindItems).sortedByDescending { it.start },
-                initialRewindId = rewindItems.firstOrNull()?.rewindId,
-                scrollRequest = jumpRevision,
-                onFocusedRewind = { focusedWeek = it },
-                onOpenRewind = onOpenRewind,
-                annualRewindYear = annualRewindYear,
-                onGenerateAnnualRewind = onGenerateAnnualRewind,
-                showEndOfListSurprise = false,
-                showNextCardIndicator = false,
-                animateCards = false,
-                modifier = Modifier.weight(1f),
-            )
-            val offersPreparation = state is RewindOverviewScreenUiState.NotReady && !state.isGeneratingRewind
+            ContentSwap(showsGrid, Modifier.weight(1f).fillMaxWidth()) { grid ->
+                if (grid) {
+                    RewindGrid(
+                        weeks =
+                            remember(covers, selectedCover, selectedPeriod, firstDayOfWeek, today) {
+                                val (startOfThisWeek, _) = selectedWeekBounds(RewindOverviewPeriod.ThisWeek, firstDayOfWeek, today)
+                                rewindGridWeeks(covers, selectedCover, selectedPeriod, startOfThisWeek)
+                            },
+                        onChooseWeek = { week ->
+                            coverListState.requestScrollToItem(covers.indexOfFirst { it.rewindId == week.rewindId }.coerceAtLeast(0))
+                            showsGrid = false
+                        },
+                        onChoosePeriod = { period ->
+                            jumpRevision++
+                            onSelectPeriod?.invoke(period)
+                            showsGrid = false
+                        },
+                        canChoosePeriod = onSelectPeriod != null,
+                        state = gridState,
+                        modifier = Modifier.nestedScroll(rememberBrowsingPull(direction = -1f) { showsGrid = false }),
+                    )
+                } else {
+                    val pull = rememberBrowsingPull(direction = 1f) { showsGrid = true }
+                    val reduceMotion by rememberSystemReduceMotion()
+                    RewindCovers(
+                        rewinds = covers,
+                        listState = coverListState,
+                        onFocusedRewind = { focusedWeek = it },
+                        onOpenRewind = onOpenRewind,
+                        annualRewindYear = annualRewindYear,
+                        onGenerateAnnualRewind = onGenerateAnnualRewind,
+                        modifier =
+                            Modifier
+                                .nestedScroll(pull)
+                                .graphicsLayer {
+                                    // The covers shrink toward the grid as they are pulled.
+                                    val scale = if (reduceMotion) 1f else 1f - PULLED_COVER_SHRINK * pull.progress
+                                    scaleX = scale
+                                    scaleY = scale
+                                },
+                    )
+                }
+            }
+            val offersPreparation = state is RewindOverviewScreenUiState.NotReady && !state.isGeneratingRewind && !showsGrid
             Presence(value = preparationAction?.takeIf { offersPreparation }) { action ->
                 Button(onClick = action, modifier = Modifier.padding(Spacing.lg)) { Text(preparationLabel) }
             }
@@ -277,59 +328,51 @@ fun RewindScreenContent(
     }
 }
 
+/** How much smaller the covers are when a pull is about to open the grid. */
+private const val PULLED_COVER_SHRINK = 0.16f
+
 @Composable
-private fun PeriodControls(
+private fun rememberBrowsingPull(
+    direction: Float,
+    onSwitch: () -> Unit,
+): RewindBrowsingPull {
+    val threshold = with(LocalDensity.current) { 96.dp.toPx() }
+    val reduceMotion = rememberSystemReduceMotion()
+    val currentSwitch by rememberUpdatedState(onSwitch)
+    return remember(threshold, direction, reduceMotion) {
+        RewindBrowsingPull(threshold, direction, { reduceMotion.value }, { currentSwitch() })
+    }
+}
+
+@Composable
+private fun RewindControls(
     state: RewindOverviewScreenUiState,
     selectedPeriod: RewindOverviewPeriod,
-    onSelectPeriod: ((RewindOverviewPeriod) -> Unit)?,
+    showsGrid: Boolean,
+    onShowGrid: (Boolean) -> Unit,
     onRefreshCurrentWeek: (() -> Unit)?,
     focusedRewindId: Uuid? = null,
 ) {
-    if (onSelectPeriod == null) return
-    var showWeeks by remember { mutableStateOf(false) }
-    val jumpLabel = stringResource(Res.string.rewind_jump_week)
     var showOptions by remember(selectedPeriod) { mutableStateOf(false) }
     val currentWeek =
         (state as? RewindOverviewScreenUiState.Ready)
             ?.takeIf {
-                selectedPeriod == RewindOverviewPeriod.ThisWeek &&
+                !showsGrid &&
+                    selectedPeriod == RewindOverviewPeriod.ThisWeek &&
                     onRefreshCurrentWeek != null &&
                     (focusedRewindId == null || focusedRewindId == it.mostRecentRewind.rewindId)
             }
     Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.md)) {
         Row(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.weight(1f)) {
-                TextButton(onClick = { showWeeks = true }, modifier = Modifier.semantics { contentDescription = jumpLabel }) {
-                    Text(stringResource(Res.string.rewind_weeks))
-                    Icon(PlatformIcons.expandMore(), contentDescription = null, modifier = Modifier.size(18.dp))
-                }
-                DropdownMenu(expanded = showWeeks, onDismissRequest = { showWeeks = false }) {
-                    RewindOverviewPeriod.entries.forEach { period ->
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    stringResource(
-                                        if (period ==
-                                            RewindOverviewPeriod.ThisWeek
-                                        ) {
-                                            Res.string.rewind_this_week_so_far
-                                        } else {
-                                            Res.string.rewind_last_week
-                                        },
-                                    ),
-                                )
-                            },
-                            onClick = {
-                                showWeeks = false
-                                onSelectPeriod(period)
-                            },
-                        )
-                    }
-                }
+            IconButton(onClick = { onShowGrid(!showsGrid) }) {
+                Icon(
+                    imageVector = if (showsGrid) Icons.Default.ViewCarousel else Icons.Default.GridView,
+                    contentDescription = stringResource(if (showsGrid) Res.string.rewind_show_covers else Res.string.rewind_show_grid),
+                )
             }
             Presence(value = currentWeek, axis = PresenceAxis.Horizontal) { week ->
                 Box {
@@ -370,215 +413,175 @@ private fun PeriodControls(
     }
 }
 
+/**
+ * Weeks as large covers. A pane taller than it is wide stacks them; a wider one sets them side by side, so extra
+ * width shows more weeks instead of stretching one.
+ */
 @Composable
-private fun RewindCardScrollPane(
+private fun RewindCovers(
     rewinds: List<RewindPreviewUiState>,
+    listState: LazyListState,
     onOpenRewind: RewindOpenCallback,
+    modifier: Modifier = Modifier,
     annualRewindYear: Int? = null,
     onGenerateAnnualRewind: ((year: Int) -> Unit)? = null,
-    initialRewindId: Uuid? = null,
-    scrollRequest: Int = 0,
     onFocusedRewind: ((RewindPreviewUiState) -> Unit)? = null,
-    showEndOfListSurprise: Boolean = true,
-    showNextCardIndicator: Boolean = true,
-    animateCards: Boolean = true,
-    modifier: Modifier = Modifier,
 ) {
-    val selectedIndex = rewinds.indexOfFirst { it.rewindId == initialRewindId }.coerceAtLeast(0)
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = selectedIndex)
-    var handledAnchor by rememberSaveable { mutableStateOf<String?>(null) }
-    var handledRequest by rememberSaveable { mutableIntStateOf(-1) }
-    LaunchedEffect(initialRewindId, scrollRequest) {
-        val anchor = initialRewindId?.toString()
-        if (anchor != null && (anchor != handledAnchor || scrollRequest != handledRequest)) {
-            listState.scrollToItem(selectedIndex)
-            handledAnchor = anchor
-            handledRequest = scrollRequest
-        }
-    }
-    val focusedIndex by remember(listState) {
-        derivedStateOf {
-            val layout = listState.layoutInfo
-            val center = (layout.viewportStartOffset + layout.viewportEndOffset) / 2f
-            layout.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2f - center) }?.index ?: selectedIndex
-        }
-    }
-    val focusedRewind = rewinds.getOrNull(focusedIndex)
-    LaunchedEffect(focusedRewind) { focusedRewind?.let { onFocusedRewind?.invoke(it) } }
-    val snapFlingBehavior = rememberSnapFlingBehavior(lazyListState = listState)
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val bottomInset = LocalWorkspaceBottomInset.current
+        val sideBySide = maxWidth > maxHeight
+        val pane = DpSize(maxWidth, if (sideBySide) maxHeight - bottomInset else maxHeight)
+        val slotHeight = if (sideBySide) pane.height - Spacing.md * 2 else (pane.height * .88f).coerceAtMost(840.dp) - Spacing.md * 2
+        val coverSize = rewindCoverSize(DpSize(pane.width - Spacing.lg * 2, slotHeight.coerceIn(1.dp, 840.dp)))
+        val pendingSize = pendingRewindCoverSize(pane)
 
-    val animateEntrance = animateCards && !LocalInspectionMode.current
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val coverLayout = rewindCoverLayout(maxWidth, maxHeight)
-        val cardHeight = (maxHeight * .88f).coerceAtMost(840.dp)
-        val framing = 0.dp
-        val indicatorBottom = (framing - Spacing.xxxl).coerceAtLeast(Spacing.lg)
-
-        // Track which card indices have already played their entrance animation,
-        // so scrolling away and back doesn't replay it. This intentionally does
-        // not survive configuration changes — replaying on rotate is fine since
-        // the list's identity changes.
-        val animatedIndices = remember { mutableStateSetOf<Int>() }
-
-        LazyColumn(
-            state = listState,
-            flingBehavior = snapFlingBehavior,
-            contentPadding =
-                PaddingValues(
-                    top = framing,
-                    bottom = framing + LocalWorkspaceBottomInset.current,
-                ),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxSize(),
-        ) {
-            itemsIndexed(rewinds, key = { _, rewind -> rewind.rewindId }) { index, rewind ->
-                val alreadyAnimated = index in animatedIndices
-                var visible by remember { mutableStateOf(!animateEntrance || alreadyAnimated) }
-                LaunchedEffect(animateEntrance) {
-                    if (animateEntrance && !alreadyAnimated) {
-                        delay((index * 80L).coerceAtMost(480L))
-                        visible = true
-                        animatedIndices += index
-                    }
-                }
-                AnimatedVisibility(
-                    visible = visible,
-                    // Fade only — no vertical slide. With spacedBy gaps between cards, a
-                    // slide-up made each card look like it was materializing out of the
-                    // empty space beneath it as it scrolled into view.
-                    enter = fadeIn(animationSpec = tween(300)),
-                ) {
-                    FloatingRewindCard(
-                        rewind = rewind,
-                        onOpenRewind = onOpenRewind,
-                        listState = listState,
-                        index = index,
-                        cardHeight = if (!rewind.rewindAvailable) coverLayout.height else cardHeight,
-                        modifier =
-                            if (!rewind.rewindAvailable) {
-                                Modifier.widthIn(max = coverLayout.width).fillMaxWidth()
-                            } else {
-                                Modifier.widthIn(max = 1120.dp).fillMaxWidth()
-                            },
-                    )
-                }
+        val focusedIndex by remember(listState, sideBySide) {
+            derivedStateOf {
+                val layout = listState.layoutInfo
+                // A stack settles with a cover in the middle; side by side, with one at the leading edge.
+                val focus = if (sideBySide) 0f else (layout.viewportStartOffset + layout.viewportEndOffset) / 2f
+                layout.visibleItemsInfo.minByOrNull { abs(it.offset + (if (sideBySide) 0f else it.size / 2f) - focus) }?.index
             }
+        }
+        val focusedRewind = focusedIndex?.let(rewinds::getOrNull)
+        LaunchedEffect(focusedRewind) { focusedRewind?.let { onFocusedRewind?.invoke(it) } }
 
+        val covers: LazyListScope.() -> Unit = {
+            itemsIndexed(rewinds, key = { _, rewind -> rewind.rewindId }) { index, rewind ->
+                FloatingRewindCard(
+                    rewind = rewind,
+                    onOpenRewind = onOpenRewind,
+                    listState = listState,
+                    index = index,
+                    coverSize = coverSize,
+                    pendingSize = pendingSize,
+                )
+            }
             // Year in Review trigger — shown when a completed year has enough data
             if (annualRewindYear != null && onGenerateAnnualRewind != null) {
-                item {
-                    Card(
-                        onClick = { onGenerateAnnualRewind(annualRewindYear) },
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 24.dp)
-                                .widthIn(max = 360.dp)
-                                .height(120.dp)
-                                .buttonRole(),
-                        colors =
-                            CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                            ),
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxSize().padding(Spacing.lg),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text(
-                                text =
-                                    stringResource(
-                                        Res.string.annual_rewind_generate,
-                                        annualRewindYear,
-                                    ),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Surprise ending item
-            if (showEndOfListSurprise) {
-                item {
-                    EndOfListSurprise(
-                        listState = listState,
-                        itemCount = rewinds.size,
-                        cardHeight = cardHeight,
-                        modifier = Modifier.widthIn(max = maxWidth).fillMaxWidth(),
-                    )
-                }
+                item { AnnualRewindCard(annualRewindYear, onGenerateAnnualRewind) }
             }
         }
 
-        Presence(visible = showNextCardIndicator, modifier = Modifier.align(Alignment.BottomCenter), axis = PresenceAxis.None) {
-            NextCardIndicator(
-                listState = listState,
-                itemCount = rewinds.size,
-                modifier = Modifier.padding(start = Spacing.lg, end = Spacing.lg, bottom = indicatorBottom, top = Spacing.lg),
+        @StaticBranch(StaticBranchReason.LayoutStructure)
+        if (sideBySide) {
+            LazyRow(
+                state = listState,
+                flingBehavior = rememberSnapFlingBehavior(listState, SnapPosition.Start),
+                contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, bottom = bottomInset),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxSize(),
+                content = covers,
+            )
+        } else {
+            LazyColumn(
+                state = listState,
+                flingBehavior = rememberSnapFlingBehavior(listState),
+                contentPadding = PaddingValues(top = Spacing.md, bottom = Spacing.md + bottomInset),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md * 2),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxSize(),
+                content = covers,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AnnualRewindCard(
+    year: Int,
+    onGenerate: (year: Int) -> Unit,
+) {
+    Card(
+        onClick = { onGenerate(year) },
+        modifier =
+            Modifier
+                .padding(horizontal = Spacing.sm)
+                .widthIn(max = 360.dp)
+                .heightIn(min = 120.dp)
+                .buttonRole(),
+        colors =
+            CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+            ),
+    ) {
+        Box(Modifier.heightIn(min = 120.dp).padding(Spacing.lg), contentAlignment = Alignment.Center) {
+            Text(
+                text = stringResource(Res.string.annual_rewind_generate, year),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
             )
         }
     }
 }
 
 /**
- * A simple floating rewind card with consistent size and appearance.
+ * One week in the list of covers. A saved story opens when tapped; a week without one only says so.
  *
- * ## Visual States:
- * - **Available Rewind**: Primary container surface, bold typography, fully interactive
- * - **Pending Rewind**: Muted surfaceVariant color, medium weight typography, non-interactive
- *
- * ## Content Layout:
- * - **Label**: Week identifier with primary/outline color based on availability
- * - **Title**: Main rewind name with bold/medium weight based on state
- * - **Message**: Descriptive text about the rewind contents
- * - **Date Range**: Start and end dates with arrow separator
- *
- * ## Interaction:
- * - Only available rewinds respond to clicks
- * - Visual feedback through Material 3 card ripple effects
- * - Maintains accessibility for screen readers and keyboard navigation
- *
- * @param rewind The rewind data to display
- * @param onOpenRewind Callback invoked when an available card is tapped
- * @param listState The scroll state (unused but kept for API consistency)
- * @param index The card's position in the list (unused but kept for API consistency)
- * @param cardHeight Fixed height for consistent card sizing
- * @param modifier Modifier for customizing the card appearance
+ * [coverSize] is the space for a saved story and [pendingSize] the space for a week without one. When covers are
+ * small, both draw the grid's small cover with the week's title.
  */
 @Composable
-fun FloatingRewindCard(
+private fun FloatingRewindCard(
     rewind: RewindPreviewUiState,
     onOpenRewind: RewindOpenCallback,
     listState: LazyListState,
     index: Int,
-    cardHeight: androidx.compose.ui.unit.Dp,
-    modifier: Modifier = Modifier,
+    coverSize: DpSize,
+    pendingSize: DpSize,
 ) {
-    ContentSwap(targetState = rewind, contentKey = { it.rewindAvailable }) { shown ->
-        if (shown.rewindAvailable) {
-            RewindWeekScene(shown, onOpenRewind, modifier.height(cardHeight))
-        } else {
-            val reduceMotion by rememberSystemReduceMotion()
-            val elevation by remember(listState, index, reduceMotion) {
-                derivedStateOf {
-                    val layout = listState.layoutInfo
-                    val item = layout.visibleItemsInfo.firstOrNull { it.index == index }
-                    val viewportCenter = (layout.viewportStartOffset + layout.viewportEndOffset) / 2f
-                    val viewportHalfHeight = (layout.viewportEndOffset - layout.viewportStartOffset) / 2f
-                    val distance = item?.let { (it.offset + it.size / 2f - viewportCenter) / viewportHalfHeight.coerceAtLeast(1f) } ?: 1f
-                    rewindCoverElevation(distance, reduceMotion)
-                }
+    val style =
+        when {
+            coverSize.isSmallRewindCover() -> CoverStyle.Small
+            rewind.rewindAvailable -> CoverStyle.Story
+            else -> CoverStyle.Pending
+        }
+    ContentSwap(targetState = rewind to style, contentKey = { it.second }) { (shown, shownStyle) ->
+        when (shownStyle) {
+            CoverStyle.Small -> {
+                RewindSmallCover(
+                    rewind = shown,
+                    label = rewindDateLabel(shown),
+                    title = shown.title,
+                    onClick = { onOpenRewind(RewindOpenRequest(shown.rewindId, shown.period)) }.takeIf { shown.rewindAvailable },
+                    onClickLabel = stringResource(Res.string.rewind_open),
+                    modifier = Modifier.size(coverSize).rewindSceneBounds(shown.rewindId),
+                )
             }
-            RewindCoverContent(shown, onOpenRewind, cardHeight, elevation, modifier)
+
+            CoverStyle.Story -> {
+                RewindWeekScene(shown, onOpenRewind, Modifier.size(coverSize))
+            }
+
+            CoverStyle.Pending -> {
+                val reduceMotion by rememberSystemReduceMotion()
+                val elevation by remember(listState, index, reduceMotion) {
+                    derivedStateOf {
+                        val layout = listState.layoutInfo
+                        val item = layout.visibleItemsInfo.firstOrNull { it.index == index }
+                        val viewportCenter = (layout.viewportStartOffset + layout.viewportEndOffset) / 2f
+                        val viewportHalfHeight = (layout.viewportEndOffset - layout.viewportStartOffset) / 2f
+                        val distance =
+                            item?.let { (it.offset + it.size / 2f - viewportCenter) / viewportHalfHeight.coerceAtLeast(1f) } ?: 1f
+                        rewindCoverElevation(distance, reduceMotion)
+                    }
+                }
+                RewindCoverContent(
+                    shown,
+                    onOpenRewind,
+                    pendingSize.height,
+                    elevation,
+                    Modifier.width(pendingSize.width).testTag(REWIND_COVER_TAG),
+                )
+            }
         }
     }
 }
+
+private enum class CoverStyle { Small, Story, Pending }
 
 @Composable
 private fun RewindCoverContent(
@@ -687,176 +690,6 @@ private fun RewindCoverContent(
             RewindCoverCard(
                 rewind = rewind,
                 modifier = Modifier.fillMaxWidth().heightIn(min = cardHeight).padding(Spacing.lg),
-            )
-        }
-    }
-}
-
-/**
- * A floating indicator that appears when more cards are available below the current view.
- *
- * This affordance helps users discover that they can scroll to see more rewinds. The indicator:
- * - Appears only when there are more cards below the currently centered one
- * - Uses a subtle circular design with Material 3 primaryContainer color
- * - Positioned in the bottom-right corner with appropriate padding
- * - Automatically disappears when user reaches the last card
- *
- * ## UX Rationale:
- * The indicator solves the "mystery meat navigation" problem by clearly signaling that more
- * content is available. This is especially important in snap-scrolling interfaces where
- * users might not realize there's more content below.
- *
- * ## Visual Design:
- * - **Size**: 48dp circular surface (meets minimum touch target)
- * - **Icon**: Simple downward arrow indicating scroll direction
- * - **Transparency**: 70% opacity to avoid overwhelming the main content
- * - **Color**: primaryContainer for subtle brand consistency
- *
- * @param listState The scroll state for determining current position
- * @param itemCount Total number of items to check if more are available
- * @param modifier Modifier for positioning and styling the indicator
- */
-@Composable
-fun NextCardIndicator(
-    listState: LazyListState,
-    itemCount: Int,
-    modifier: Modifier = Modifier,
-) {
-    val scope = rememberCoroutineScope()
-    val reduceMotion by rememberSystemReduceMotion()
-    val currentIndex by remember {
-        derivedStateOf {
-            val layoutInfo = listState.layoutInfo
-            val visibleItems = layoutInfo.visibleItemsInfo
-
-            if (visibleItems.isEmpty()) return@derivedStateOf 0
-
-            val viewportHeight = layoutInfo.viewportSize.height
-            if (viewportHeight == 0) return@derivedStateOf 0
-
-            val center = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2f
-
-            // Find item closest to center with optimized calculation
-            var closestIndex = 0
-            var minDistance = Float.MAX_VALUE
-
-            for (item in visibleItems) {
-                val itemCenter = item.offset + item.size / 2f
-                val distance = abs(itemCenter - center)
-                if (distance < minDistance) {
-                    minDistance = distance
-                    closestIndex = item.index
-                }
-            }
-
-            closestIndex
-        }
-    }
-
-    val hasNext = currentIndex < itemCount - 1
-
-    Presence(visible = hasNext, modifier = modifier, axis = PresenceAxis.None) {
-        Surface(
-            onClick = {
-                scope.launch {
-                    if (reduceMotion) listState.scrollToItem(currentIndex + 1) else listState.animateScrollToItem(currentIndex + 1)
-                }
-            },
-            modifier =
-                Modifier
-                    .size(48.dp)
-                    .buttonRole(),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = PlatformIcons.expandMore(),
-                    contentDescription = stringResource(Res.string.more_rewinds_below),
-                )
-            }
-        }
-    }
-}
-
-/**
- * A delightful surprise message that appears when users reach the end of their rewind history.
- *
- * This hidden gem celebrates users who take the time to scroll through all their past rewinds.
- * The element uses careful z-index positioning to appear behind the floating cards, creating
- * a layered reveal effect as users scroll past the final card.
- *
- * ## UX Philosophy:
- * Small moments of delight like this help create emotional connection with the app. Users who
- * engage deeply with their content (scrolling through all rewinds) deserve recognition and
- * positive reinforcement for their engagement.
- *
- * ## Technical Implementation:
- * - **Z-Index**: Positioned at -1 to appear behind cards
- * - **Visibility**: Only appears when last item is visible
- * - **Content**: Celebration emoji + encouraging message
- * - **Timing**: Perfectly aligned with the last card's scroll position
- *
- * ## Content Strategy:
- * - **Emoji**: Universal celebration symbol (🎉)
- * - **Primary Message**: Achievement-focused ("Congrats, you've reached the end!")
- * - **Secondary Message**: Contextual explanation of the accomplishment
- * - **Tone**: Warm and encouraging, matching app personality
- *
- * @param listState The scroll state for detecting when to show the surprise
- * @param itemCount Total number of cards to determine if we're at the end
- * @param cardHeight Height matching the cards for proper visual alignment
- * @param modifier Modifier for positioning and sizing the surprise content
- */
-@Composable
-fun EndOfListSurprise(
-    listState: LazyListState,
-    itemCount: Int,
-    cardHeight: androidx.compose.ui.unit.Dp,
-    modifier: Modifier = Modifier,
-) {
-    val isNearEnd by remember {
-        derivedStateOf {
-            val layoutInfo = listState.layoutInfo
-            val lastVisibleItem = layoutInfo.visibleItemsInfo.lastOrNull()
-            lastVisibleItem?.index == itemCount // This is the surprise item index
-        }
-    }
-
-    Box(
-        modifier =
-            modifier
-                .height(cardHeight)
-                .alpha(if (isNearEnd) 1f else 0f)
-                .zIndex(-1f),
-        // Behind the cards
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
-        ) {
-            Text(
-                text = stringResource(Res.string.text_2),
-                style = MaterialTheme.typography.displayLarge,
-                modifier = Modifier.headingText(),
-            )
-            Text(
-                text = stringResource(Res.string.congrats_youve_reached_the_end),
-                style = MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.headingText(),
-            )
-            Text(
-                text = stringResource(Res.string.youve_reviewed_all_your_weekly_rewinds),
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -1023,8 +856,9 @@ private fun FloatingCardListPreview() {
         )
 
     WorkspacePanel(Modifier.fillMaxSize(), containment = PanelContainment.Collection) {
-        RewindCardScrollPane(
+        RewindCovers(
             rewinds = rewinds,
+            listState = rememberLazyListState(),
             onOpenRewind = {},
         )
     }

@@ -20,10 +20,9 @@ The Rewind feature provides users with a beautiful, engaging way to view and int
 
 ### Interaction Model
 
-- **Snap Scrolling**: Cards automatically center when scrolling stops
-- **State-Aware Interactions**: Only available rewinds respond to taps
-- **Visual Hierarchy**: Ready cards are vibrant and bold, pending cards are muted
-- **Accessibility**: Maintains proper touch targets and screen reader compatibility
+- **Snap scrolling**: A cover settles in place when scrolling stops
+- **Grid**: Pulling down at the top of the covers, or the grid button, shows every week as a small cover. Choosing one returns to that week; pulling up past the end, the button or Back returns to where you were
+- **Playback**: Only a saved story opens when tapped; the grid never starts playback
 
 ## 🏗️ Architecture Overview
 
@@ -32,12 +31,14 @@ The Rewind feature provides users with a beautiful, engaging way to view and int
 ```
 RewindScreenContent
 └── WorkspacePanel
-    ├── PeriodControls
-    └── RewindCardScrollPane
-        ├── LazyColumn (with snap behavior)
-        │   ├── FloatingRewindCard (multiple)
-        │   └── EndOfListSurprise
-        └── NextCardIndicator
+    ├── RewindControls
+    ├── RewindCovers (LazyColumn, or LazyRow in a pane wider than it is tall)
+    │   └── FloatingRewindCard
+    │       ├── RewindWeekScene (saved story)
+    │       ├── RewindCoverCard (week without a story)
+    │       └── RewindSmallCover (when covers are small)
+    └── RewindGrid
+        └── RewindSmallCover
 ```
 
 ### Key Components
@@ -48,45 +49,17 @@ RewindScreenContent
 - **Responsibilities**: Combines current/past rewinds, handles different UI states
 - **UX Impact**: Ensures consistent experience across Loading/NotReady/Ready states
 
-#### `RewindCardScrollPane`
+#### `RewindCovers`
 
-- **Purpose**: Implements the core scrolling experience
-- **Responsibilities**: Snap behavior, visual depth, progressive disclosure
-- **UX Impact**: Creates the signature floating card experience
+Stacks the covers in a pane taller than it is wide, and sets them side by side in a wider one, so extra width shows more weeks.
 
-#### `FloatingRewindCard`
+#### `RewindGrid`
 
-- **Purpose**: Individual card with dynamic visual effects
-- **Responsibilities**: Scale/fade animations, state-aware styling, content display
-- **UX Impact**: Provides focus and hierarchy through scroll-based animations
+Shows this week and last week first, then older weeks by month. `RewindBrowsingPull` turns a drag past the end of either list into the switch between covers and grid.
 
-#### `NextCardIndicator`
+## 📱 Cover proportions
 
-- **Purpose**: Affordance for discovering more content
-- **Responsibilities**: Show/hide based on scroll position, clear directional cue
-- **UX Impact**: Solves "mystery meat navigation" in snap-scrolling interfaces
-
-#### `EndOfListSurprise`
-
-- **Purpose**: Delightful completion moment
-- **Responsibilities**: Hidden reveal when user reaches end of content
-- **UX Impact**: Rewards engagement with positive reinforcement
-
-## 📱 Responsive Design
-
-### Layout Constraints
-
-- **Card Width**: Fills screen width with 24dp minimum edge padding
-- **Maximum Width**: 360dp for optimal readability on large screens
-- **Card Height**: Fills available view height with maximum 9:16 aspect ratio constraint
-- **Spacing**: 32dp between cards for comfortable scrolling
-
-### Visual Effects
-
-- **Scale Animation**: Cards shrink by up to 20% when away from center
-- **Alpha Animation**: Cards fade by up to 60% when not focused
-- **Elevation**: Dynamic shadow depth (0-12dp) based on focus
-- **Z-Index**: Focused card appears above others in visual stack
+A cover is always upright: between 9:16 and 3:4, width to height. `rewindCoverProportions` applies the limit inside the cover itself, so a container can't stretch it. Extra space goes around a cover or to its neighbors.
 
 ## 🎨 Visual States
 

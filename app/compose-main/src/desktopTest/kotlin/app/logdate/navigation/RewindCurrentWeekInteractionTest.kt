@@ -9,16 +9,21 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -30,12 +35,14 @@ import app.logdate.feature.rewind.ui.overview.RewindOverviewScreenUiState
 import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
 import app.logdate.feature.rewind.ui.overview.RewindSceneMemory
 import app.logdate.ui.theme.LogDateTheme
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalTestApi::class)
@@ -61,7 +68,7 @@ class RewindCurrentWeekInteractionTest {
                     )
                 }
             }
-            onNodeWithContentDescription("Jump to week").performClick()
+            onNodeWithContentDescription("Show all weeks").performClick()
             onNodeWithText("This week so far").performClick()
             onNodeWithText("Update Rewind").assertDoesNotExist()
             onNodeWithText("Include latest memories").assertDoesNotExist()
@@ -134,14 +141,96 @@ class RewindCurrentWeekInteractionTest {
             onNodeWithText("We spent Saturday on the trail.").assertIsDisplayed().performClick()
             assertEquals(olderId, opened)
             runOnUiThread { narrow.value = true }
+            onNode(hasScrollAction()).performScrollToNode(hasText("We spent Saturday on the trail."))
             onNodeWithText("We spent Saturday on the trail.").assertIsDisplayed()
-            runOnUiThread { narrow.value = false }
-            onNodeWithText("We spent Saturday on the trail.").assertIsDisplayed()
-            onNodeWithContentDescription("Jump to week").performClick()
+            onNodeWithContentDescription("Show all weeks").performClick()
             onNodeWithText("This week so far").performClick()
             onNodeWithText("October 26 – October 28").assertIsDisplayed()
             assertEquals(olderId, opened, "Jumping through weeks must not automatically open playback")
         }
+
+    @Test
+    fun pullingDownOpensTheGridAndAWeekInItReturnsToThatWeek() =
+        runDesktopComposeUiTest(width = 411, height = 891) {
+            var opened: Uuid? = null
+            setContent {
+                LogDateTheme {
+                    RewindScreenContent(
+                        ready().copy(pastRewinds = history()),
+                        onOpenRewind = { opened = it.id },
+                        selectedPeriod = RewindOverviewPeriod.ThisWeek,
+                        onSelectPeriod = {},
+                        firstDayOfWeek = DayOfWeek.MONDAY,
+                    )
+                }
+            }
+            onNode(hasScrollAction()).performTouchInput { swipeDown(startY = top + 20f, endY = top + 60f) }
+            onNodeWithTag("rewind_grid").assertDoesNotExist()
+            onNode(hasScrollAction()).performTouchInput { swipeDown(startY = top + 20f, endY = top + 400f) }
+            onNodeWithTag("rewind_grid").assertIsDisplayed()
+            onNodeWithText("This week so far").assertIsDisplayed()
+            onNodeWithTag("rewind_grid").performScrollToNode(hasText("August 2026"))
+            onNodeWithText("August 17 – August 23").performClick()
+            onNodeWithTag("rewind_grid").assertDoesNotExist()
+            onNodeWithText("Tomatoes from the garden").assertIsDisplayed()
+            assertEquals(null, opened, "Choosing a week must not open playback")
+        }
+
+    @Test
+    fun coversKeepTheirProportionsInEveryWindow() {
+        listOf(411 to 891, 320 to 640, 891 to 411, 640 to 360, 673 to 841, 841 to 673, 800 to 1280, 1280 to 800, 1600 to 1000, 500 to 500)
+            .forEach { (width, height) ->
+                runDesktopComposeUiTest(width = width, height = height) {
+                    setContent {
+                        CompositionLocalProvider(LocalDensity provides Density(1f)) {
+                            LogDateTheme {
+                                RewindScreenContent(
+                                    ready().copy(pastRewinds = history()),
+                                    onOpenRewind = {},
+                                    selectedPeriod = RewindOverviewPeriod.ThisWeek,
+                                    onSelectPeriod = {},
+                                )
+                            }
+                        }
+                    }
+                    assertCoverProportions("covers in $width x $height")
+                    onNodeWithContentDescription("Show all weeks").performClick()
+                    assertCoverProportions("grid in $width x $height")
+                }
+            }
+    }
+
+    private fun ComposeUiTest.assertCoverProportions(where: String) {
+        waitForIdle()
+        val covers = onAllNodesWithTag("rewind_cover").fetchSemanticsNodes()
+        assertTrue(covers.isNotEmpty(), "No $where")
+        covers.forEach { cover ->
+            val proportions = cover.size.width.toFloat() / cover.size.height
+            assertTrue(proportions in 0.55f..0.76f, "$where are ${cover.size}, which is $proportions")
+        }
+    }
+
+    @Test fun gridPhone() = gridCapture("grid-phone", 411, 891)
+
+    @Test fun gridDarkPhone() = gridCapture("grid-dark-phone", 411, 891, dark = true)
+
+    @Test fun gridLandscape() = gridCapture("grid-landscape", 891, 411)
+
+    @Test fun gridTablet() = gridCapture("grid-tablet", 1280, 800)
+
+    @Test fun gridLargeText() = gridCapture("grid-large-text", 411, 891, fontScale = 2f)
+
+    @Test fun gridRightToLeft() = gridCapture("grid-rtl", 411, 891, rtl = true)
+
+    @Test fun historyLandscape() = populatedCapture("history-landscape", 891, 411, history = history())
+
+    @Test fun historyLandscapeLargeText() = populatedCapture("history-landscape-large-text", 891, 411, 2f, history = history())
+
+    @Test fun historyTablet() = populatedCapture("history-tablet", 1280, 800, history = history())
+
+    @Test fun historyFoldable() = populatedCapture("history-foldable", 841, 673, history = history())
+
+    @Test fun historySmallWindow() = populatedCapture("history-small-window", 500, 500, history = history())
 
     @Test fun phone() = populatedCapture("phone", 411, 891)
 
@@ -173,10 +262,11 @@ class RewindCurrentWeekInteractionTest {
         name: String,
         width: Int,
         height: Int,
-        dark: Boolean = false,
         fontScale: Float = 1f,
+        dark: Boolean = false,
         rtl: Boolean = false,
         textOnly: Boolean = false,
+        history: List<RewindHistoryUiState> = emptyList(),
     ) = runDesktopComposeUiTest(width = width, height = height) {
         setContent {
             CompositionLocalProvider(
@@ -200,7 +290,7 @@ class RewindCurrentWeekInteractionTest {
                                         ),
                                 )
                             } else {
-                                state
+                                state.copy(pastRewinds = history)
                             }
                         },
                         onOpenRewind = {},
@@ -215,8 +305,41 @@ class RewindCurrentWeekInteractionTest {
         onNodeWithText("3 entries").assertDoesNotExist()
         onNodeWithContentDescription("Rewind options").assertIsDisplayed()
         onNodeWithText("Update Rewind").assertDoesNotExist()
-        onNodeWithText("Play Rewind").assertIsDisplayed()
-        val outputRoot = System.getenv("LOGDATE_REWIND_CAPTURE_DIR") ?: return@runDesktopComposeUiTest
+        saveCapture(name)
+    }
+
+    private fun gridCapture(
+        name: String,
+        width: Int,
+        height: Int,
+        fontScale: Float = 1f,
+        dark: Boolean = false,
+        rtl: Boolean = false,
+    ) = runDesktopComposeUiTest(width = width, height = height) {
+        setContent {
+            CompositionLocalProvider(
+                LocalDensity provides Density(1f, fontScale),
+                LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+            ) {
+                LogDateTheme(darkTheme = dark) {
+                    RewindScreenContent(
+                        ready().copy(pastRewinds = history()),
+                        onOpenRewind = {},
+                        selectedPeriod = RewindOverviewPeriod.ThisWeek,
+                        onSelectPeriod = {},
+                        onRefreshCurrentWeek = {},
+                    )
+                }
+            }
+        }
+        onNodeWithContentDescription("Show all weeks").performClick()
+        onNodeWithText("This week so far").assertIsDisplayed()
+        onNodeWithContentDescription("Show large covers").assertIsDisplayed()
+        saveCapture(name)
+    }
+
+    private fun ComposeUiTest.saveCapture(name: String) {
+        val outputRoot = System.getenv("LOGDATE_REWIND_CAPTURE_DIR") ?: return
         mainClock.advanceTimeBy(1000)
         waitForIdle()
         val image = onRoot().captureToImage()
@@ -227,6 +350,44 @@ class RewindCurrentWeekInteractionTest {
         file.parentFile.mkdirs()
         check(ImageIO.write(output, "png", file))
     }
+
+    /** Seven older weeks: photos, words and a voice memory. */
+    private fun history(): List<RewindHistoryUiState> {
+        val photo = samplePhoto("workspace_sample_photo.jpg")
+        return listOf(
+            Triple("Rain on the ferry", LocalDate(2026, 10, 19), RewindSceneMemory.Visual(photo)),
+            Triple(
+                "Dinner on the floor",
+                LocalDate(2026, 10, 12),
+                RewindSceneMemory.Writing("The table arrives Tuesday. We ate on the floor."),
+            ),
+            Triple("First cold morning", LocalDate(2026, 9, 28), RewindSceneMemory.Visual(photo)),
+            Triple(
+                "The long bike ride",
+                LocalDate(2026, 9, 14),
+                RewindSceneMemory.Recording(42_000, "We made it to the lighthouse before sunset."),
+            ),
+            Triple("Two trains north", LocalDate(2026, 9, 7), RewindSceneMemory.Visual(photo)),
+            Triple(
+                "Tomatoes from the garden",
+                LocalDate(2026, 8, 17),
+                RewindSceneMemory.Writing("Picked the first ones before breakfast."),
+            ),
+            Triple("A house full of people", LocalDate(2026, 8, 3), RewindSceneMemory.Visual(photo)),
+        ).map { (title, start, memory) ->
+            RewindHistoryUiState(
+                uid = Uuid.random(),
+                title = title,
+                label = "",
+                startDate = start,
+                endDate = LocalDate.fromEpochDays(start.toEpochDays() + 6),
+                message = "",
+                memories = listOf(memory),
+            )
+        }
+    }
+
+    private fun samplePhoto(name: String) = File("../android-main/src/debug/res/drawable/$name").toURI().toString()
 
     private fun ready() =
         RewindOverviewScreenUiState.Ready(
@@ -246,12 +407,12 @@ class RewindCurrentWeekInteractionTest {
                     memories =
                         listOf(
                             RewindSceneMemory.Visual(
-                                File("../android-main/src/debug/res/drawable/workspace_sample_photo.jpg").toURI().toString(),
+                                samplePhoto("workspace_sample_photo.jpg"),
                             ),
                             RewindSceneMemory.Writing("I took the long way home and stopped by the park."),
                             RewindSceneMemory.Recording(42000, "A few thoughts from the walk home."),
                         ),
-                    heroImageUri = File("../android-main/src/debug/res/drawable/workspace_sample_photo.jpg").toURI().toString(),
+                    heroImageUri = samplePhoto("workspace_sample_photo.jpg"),
                 ),
         )
 }

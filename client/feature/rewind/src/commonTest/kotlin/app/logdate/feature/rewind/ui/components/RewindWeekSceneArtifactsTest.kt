@@ -146,7 +146,6 @@ class RewindWeekSceneArtifactsTest {
                             maxHeight = maxH,
                             imageAspect = 4f / 3f,
                             direction = 1f,
-                            wide = maxW >= 600.dp,
                         )
                     assertTrue(slot.width > 0.dp, "width must be positive for $artifact at $maxW x $maxH depth=$depthIndex")
                     assertTrue(slot.height > 0.dp, "height must be positive for $artifact at $maxW x $maxH depth=$depthIndex")

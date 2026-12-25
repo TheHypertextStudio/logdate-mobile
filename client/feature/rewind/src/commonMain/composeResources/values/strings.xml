@@ -132,8 +132,8 @@
     <string name="rewind_create_selected_week">Create Rewind</string>
     <string name="rewind_add_memory">Add a memory</string>
     <string name="rewind_recording_memory">Voice memory</string>
-    <string name="rewind_weeks">Weeks</string>
-    <string name="rewind_jump_week">Jump to week</string>
+    <string name="rewind_show_grid">Show all weeks</string>
+    <string name="rewind_show_covers">Show large covers</string>
     <string name="rewind_options">Rewind options</string>
     <string name="rewind_open">Play Rewind</string>
     <string name="rewind_update">Include latest memories</string>
@@ -160,15 +160,8 @@
     <string
     name="past_rewinds_empty"
   >No past rewinds yet. Your weekly stories will show up here once they&apos;re generated.</string>
-    <string name="more_rewinds_below">More rewinds below</string>
-    <string
-    name="youve_reviewed_all_your_weekly_rewinds"
-  >You&apos;ve reviewed all your weekly rewinds</string>
 
     <!-- State messages -->
-    <string
-    name="congrats_youve_reached_the_end"
-  >That&apos;s your story so far</string>
     <string
     name="go_live_a_little_will_ya"
   >Your story starts with your first entry</string>
@@ -213,7 +206,6 @@
 
     <!-- Icon labels -->
     <string name="text">↓</string>
-    <string name="text_2">🎉</string>
     <string name="rewind_play_audio">Play recording</string>
     <string name="rewind_pause_audio">Pause recording</string>
     <string name="rewind_more_actions">More rewind actions</string>
