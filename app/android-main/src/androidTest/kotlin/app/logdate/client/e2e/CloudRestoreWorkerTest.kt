@@ -502,7 +502,15 @@ class CloudRestoreWorkerTest : CloudArchiveWorkerFixture() {
             val cloud =
                 FakeCloudBackupDataSource(Result.success(BackupUploadResult("unused", 1L, 1L))).apply {
                     backups = listOf(backup)
-                    downloadedFile = encrypted
+                    // Move instead of copying so peak disk usage stays near 2 GiB (encrypted + decrypted)
+                    // instead of 3 GiB, which exceeds smaller emulator data partitions.
+                    fileDownloadOverride = { destination ->
+                        if (!encrypted.renameTo(destination)) {
+                            encrypted.copyTo(destination, overwrite = true)
+                            encrypted.delete()
+                        }
+                        Result.success(backup)
+                    }
                 }
             val params = restoreWorkerParameters()
             var restored: File? = null

@@ -10,6 +10,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import app.logdate.client.MainActivity
+import app.logdate.client.database.LogDateDatabase
 import app.logdate.client.domain.moments.ObserveTimelineMarksUseCase
 import app.logdate.client.domain.timeline.GetStreamingTimelineUseCase
 import app.logdate.client.domain.timeline.GetTimelineDayUseCase
@@ -128,7 +129,9 @@ class TimelineLocalLoadingE2ETest {
                 }
             }
         } finally {
-            runBlocking { corpus.forEach { notes.removeById(it.uid) } }
+            // Deleting 827 notes one transaction at a time triggers per-note sync and observers for over two minutes.
+            val textNoteDao = container.get<LogDateDatabase>().textNoteDao()
+            runBlocking { corpusIds.chunked(500).forEach { textNoteDao.removeNote(it) } }
             device.executeShellCommand("wm size $oldSize")
             device.executeShellCommand("wm density $oldDensity")
             device.executeShellCommand("svc wifi ${if (wifi) "enable" else "disable"}")
