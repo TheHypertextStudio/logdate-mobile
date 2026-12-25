@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -191,28 +192,25 @@ internal fun RewindWeekScene(
                     ),
             )
 
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .padding(start = inset, end = inset, top = inset, bottom = 156.dp),
-            ) {
-                PortalStage(artifacts, rewind, accent, dateLabel, parallax)
-            }
-            Box(
-                Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.62f))))
-                    .padding(start = inset, end = inset, top = Spacing.xxxl, bottom = inset),
-            ) {
-                EditorialAnchorCopy(
-                    dateLabel = dateLabel,
-                    title = rewind.title,
-                    subtitle = rewind.milestone?.summary,
-                    playLabel = playLabel,
-                    large = large,
-                    onPlay = { onOpenRewind(RewindOpenRequest(rewind.rewindId, rewind.period)) },
-                )
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxWidth().padding(start = inset, end = inset, top = inset)) {
+                    PortalStage(artifacts, rewind, accent, dateLabel, parallax)
+                }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.62f))))
+                        .padding(start = inset, end = inset, top = Spacing.lg, bottom = inset),
+                ) {
+                    EditorialAnchorCopy(
+                        dateLabel = dateLabel,
+                        title = rewind.title,
+                        subtitle = rewind.milestone?.summary,
+                        playLabel = playLabel,
+                        large = large,
+                        onPlay = { onOpenRewind(RewindOpenRequest(rewind.rewindId, rewind.period)) },
+                    )
+                }
             }
 
             Presence(
@@ -330,7 +328,9 @@ private fun EditorialAnchorCopy(
         )
         Text(
             title,
-            style = if (large) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall,
+            style =
+                (if (large) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall)
+                    .copy(textDirection = TextDirection.Content),
             color = Color.White,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

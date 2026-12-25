@@ -55,7 +55,7 @@ Stacks the covers in a pane taller than it is wide, and sets them side by side i
 
 #### `RewindGrid`
 
-Shows this week and last week first, then older weeks by month. `RewindBrowsingPull` turns a drag past the end of either list into the switch between covers and grid.
+Shows this week and last week first, then older weeks. `RewindBrowsingPull` turns a drag past the end of either list into the switch between covers and grid.
 
 ## 📱 Cover proportions
 

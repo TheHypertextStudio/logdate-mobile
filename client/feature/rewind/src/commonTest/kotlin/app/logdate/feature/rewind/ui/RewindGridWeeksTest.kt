@@ -3,7 +3,6 @@ package app.logdate.feature.rewind.ui
 import app.logdate.feature.rewind.ui.overview.RewindOverviewPeriod
 import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -15,25 +14,25 @@ class RewindGridWeeksTest {
     private val october = week(LocalDate(2026, 10, 12))
     private val september = week(LocalDate(2026, 9, 28))
 
-    @Test fun recentWeeksComeFirstAndTheRestAreGroupedByMonth() {
+    @Test fun recentWeeksComeFirstAndTheRestFollowInOrder() {
         val weeks = arrange(listOf(thisWeek, lastWeek, october, september), thisWeek, RewindOverviewPeriod.ThisWeek)
         assertEquals(thisWeek, weeks.thisWeek)
         assertEquals(lastWeek, weeks.lastWeek)
-        assertEquals(listOf(YearMonth(2026, 10) to listOf(october), YearMonth(2026, 9) to listOf(september)), weeks.months)
+        assertEquals(listOf(october, september), weeks.older)
     }
 
     @Test fun aRecentWeekWithoutASavedStoryIsStillOffered() {
         val weeks = arrange(listOf(lastWeek, october), lastWeek, RewindOverviewPeriod.PreviousWeek)
         assertNull(weeks.thisWeek)
         assertEquals(lastWeek, weeks.lastWeek)
-        assertEquals(listOf(october), weeks.months.single().second)
+        assertEquals(listOf(october), weeks.older)
     }
 
     @Test fun aYearStartingWithARecentWeekIsNotMistakenForThatWeek() {
         val year = lastWeek.copy(end = LocalDate(2027, 10, 18))
         val weeks = arrange(listOf(thisWeek, year), thisWeek, RewindOverviewPeriod.ThisWeek)
         assertNull(weeks.lastWeek)
-        assertEquals(listOf(year), weeks.months.single().second)
+        assertEquals(listOf(year), weeks.older)
     }
 
     private fun arrange(
