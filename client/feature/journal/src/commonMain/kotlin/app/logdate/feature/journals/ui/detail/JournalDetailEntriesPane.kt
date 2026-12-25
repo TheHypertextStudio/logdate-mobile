@@ -4,7 +4,6 @@
 package app.logdate.feature.journals.ui.detail
 
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +29,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,13 +38,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.journals.ui.deriveCoverColor
-import app.logdate.ui.LocalNavAnimatedVisibilityScope
 import app.logdate.ui.LocalSharedTransitionScope
 import app.logdate.ui.common.StatusMessage
 import app.logdate.ui.common.applyStandardContentWidth
 import app.logdate.ui.common.buttonRole
 import app.logdate.ui.common.headingText
 import app.logdate.ui.common.transitions.TransitionKeys
+import app.logdate.ui.common.transitions.openedPageBounds
 import app.logdate.ui.handwriting.HandwritingPreview
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -103,27 +103,32 @@ internal fun JournalDetailEntriesPane(
                     .weight(1f),
             contentAlignment = Alignment.TopCenter,
         ) { showGallery ->
-            if (showGallery) {
-                JournalGalleryGrid(
-                    mediaEntries = mediaEntries,
-                    onOpenEntry = onNavigateToNoteDetail,
-                    modifier =
-                        Modifier
-                            .padding(vertical = Spacing.sm)
-                            .journalDetailContentWidth(constrainContentWidth),
-                )
-            } else {
-                JournalTimelinePane(
-                    uiState = uiState,
-                    listState = listState,
-                    onNavigateToNoteDetail = onNavigateToNoteDetail,
-                    onRemoveNoteFromJournal = onRemoveNoteFromJournal,
-                    modifier =
-                        Modifier
-                            .fillMaxSize()
-                            .padding(vertical = Spacing.sm)
-                            .journalDetailContentWidth(constrainContentWidth),
-                )
+            // While Timeline and Gallery cross-fade, an entry present in both would register the
+            // same shared-bounds key twice.
+            val sharedTransition = LocalSharedTransitionScope.current.takeIf { showGallery == (selectedTab == 1 && hasMedia) }
+            CompositionLocalProvider(LocalSharedTransitionScope provides sharedTransition) {
+                if (showGallery) {
+                    JournalGalleryGrid(
+                        mediaEntries = mediaEntries,
+                        onOpenEntry = onNavigateToNoteDetail,
+                        modifier =
+                            Modifier
+                                .padding(vertical = Spacing.sm)
+                                .journalDetailContentWidth(constrainContentWidth),
+                    )
+                } else {
+                    JournalTimelinePane(
+                        uiState = uiState,
+                        listState = listState,
+                        onNavigateToNoteDetail = onNavigateToNoteDetail,
+                        onRemoveNoteFromJournal = onRemoveNoteFromJournal,
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                .padding(vertical = Spacing.sm)
+                                .journalDetailContentWidth(constrainContentWidth),
+                    )
+                }
             }
         }
     }
@@ -253,7 +258,7 @@ private fun JournalEntryItem(
     modifier: Modifier = Modifier,
 ) {
     val noteViewerSharedBoundsModifier =
-        rememberNoteViewerSharedBoundsModifier(entry.id)
+        Modifier.openedPageBounds(TransitionKeys.noteViewerTransition(entry.id), remeasureToBounds = true)
 
     Column(modifier = modifier) {
         ContentSwap(targetState = entry, contentKey = { it::class }) { shownEntry ->
@@ -320,24 +325,6 @@ private fun JournalEntryItem(
                 modifier = Modifier.padding(top = Spacing.xs),
             )
         }
-    }
-}
-
-@Composable
-private fun rememberNoteViewerSharedBoundsModifier(noteId: Uuid): Modifier {
-    val sharedTransitionScope = LocalSharedTransitionScope.current
-    val animatedVisibilityScope = LocalNavAnimatedVisibilityScope.current
-
-    return if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-        with(sharedTransitionScope) {
-            Modifier.sharedBounds(
-                rememberSharedContentState(TransitionKeys.noteViewerTransition(noteId)),
-                animatedVisibilityScope = animatedVisibilityScope,
-                resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
-            )
-        }
-    } else {
-        Modifier
     }
 }
 

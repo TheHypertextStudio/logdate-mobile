@@ -30,6 +30,8 @@ import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.formatting.dateAndClockTime
 import app.logdate.ui.common.headingText
 import app.logdate.ui.common.noteDragSource
+import app.logdate.ui.common.transitions.TransitionKeys
+import app.logdate.ui.common.transitions.openedPageBounds
 import app.logdate.ui.media.mediaDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -70,7 +72,10 @@ internal fun NotesListSection(
         notes.forEach { note ->
             ContextMenuArea(items = noteContextMenuItems(note.noteId, windows, openInNewWindow)) {
                 Column(
-                    modifier = Modifier.clickableButton { onNoteClick(note.noteId) },
+                    modifier =
+                        Modifier
+                            .openedPageBounds(TransitionKeys.noteViewerTransition(note.noteId), remeasureToBounds = true)
+                            .clickableButton { onNoteClick(note.noteId) },
                 ) {
                     ContentSwap(targetState = note, contentKey = { it::class }, label = "DayNote") { shown ->
                         when (shown) {
