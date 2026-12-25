@@ -76,7 +76,7 @@ internal fun rewindDateLabel(rewind: RewindPreviewUiState): String {
 internal fun String.keepDatesWhole(): String = split(" – ").joinToString(" – ") { it.replace(' ', '\u00A0') }
 
 /**
- * A week drawn as one small upright cover: its first photo or words, then [title] and [label].
+ * A week drawn as one small upright cover: its first photo or words, then [label] and [title] in the order the large cover has them.
  * [rewind] is null for a week with no saved story, which shows [emptyText] instead. [titleModifier] is for the title.
  */
 @Composable
@@ -147,22 +147,24 @@ internal fun RewindSmallCover(
                     modifier = Modifier.rewindBrowsePart(rewind, RewindCoverPart.Words),
                 )
             }
-            Presence(value = title) { text ->
-                Text(
-                    text,
-                    style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Content),
-                    color = content,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.rewindBrowsePart(rewind, RewindCoverPart.Title).then(titleModifier),
-                )
-            }
             Text(
                 label,
                 style = MaterialTheme.typography.labelLarge,
                 color = content,
                 modifier = Modifier.rewindBrowsePart(rewind, RewindCoverPart.Dates),
             )
+            Presence(value = title) { text ->
+                Box(Modifier.rewindBrowsePart(rewind, RewindCoverPart.Title)) {
+                    Text(
+                        text,
+                        style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Content),
+                        color = content,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = titleModifier,
+                    )
+                }
+            }
         }
     }
 }
