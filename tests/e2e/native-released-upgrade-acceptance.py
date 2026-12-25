@@ -132,6 +132,8 @@ def run(options):
         _, source_files = H["backup_source"](
             source, output / "released-native-backup.log",
             verify_after_backup=lambda: probe(source, "baseline-restart", 205, 55, output / "released-source-after-backup.log"),
+            # The released app predates draft matching.
+            matches_drafts=False,
         )
         payload = H["adb"](source, "exec-out", "tar", "-C", H["TRANSPORT_FILES"], "-cf", "-", "1")
         transport = output / "released-native-transport.tar"

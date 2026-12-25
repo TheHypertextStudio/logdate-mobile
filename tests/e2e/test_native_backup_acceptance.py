@@ -261,7 +261,7 @@ class RestoreSnapshotValidationTest(unittest.TestCase):
             tempfile.TemporaryDirectory() as directory,
             patch.object(harness, "adb", side_effect=adb),
             patch.object(harness, "enable_backup"),
-            patch.object(harness, "wait_for_settled_preferences"),
+            patch.object(harness, "wait_for_matched_drafts"),
             patch.object(harness, "package_file_snapshot", side_effect=[before, after]),
             patch.object(harness, "private_file"),
         ):
@@ -285,39 +285,56 @@ class RestoreSnapshotValidationTest(unittest.TestCase):
             calls,
         )
 
-    def settle(self, writes):
-        """Runs the wait against an app that writes [writes] as (second, value) after launch."""
+    def wait_for_drafts(self, writes):
+        """Waits on an app that writes (second, file, contents); returns when the wait ended."""
         harness = NATIVE_BACKUP_ACCEPTANCE
         clock = [0.0]
 
-        def adb(serial, *arguments, **kwargs):
-            value = [value for second, value in writes if second <= clock[0]][-1]
-            return harness.length_delimited_field(
-                1, BackupPayloadFixture.preference_entry("matches", value)
-            )
+        def files():
+            return {path: value for second, path, value in writes if second <= clock[0]}
 
         def advance(seconds):
             clock[0] += seconds
 
         with (
-            patch.object(harness, "adb", side_effect=adb),
+            patch.object(harness, "adb", side_effect=lambda *args: files()[args[-1]]),
             patch.object(
                 harness,
                 "package_user_files",
-                return_value=[b"./files/logdate.preferences_pb"],
+                side_effect=lambda serial: [b"./" + path.encode() for path in files()],
             ),
             patch("time.monotonic", side_effect=lambda: clock[0]),
             patch("time.sleep", side_effect=advance),
         ):
-            harness.wait_for_settled_preferences("emulator-5554")
+            harness.wait_for_matched_drafts("emulator-5554")
         return clock[0]
 
-    def test_snapshot_waits_out_a_write_the_app_makes_after_launch(self):
-        self.assertEqual(23, self.settle([(0, "seeded"), (8, "matched")]))
+    def test_a_slow_launch_is_waited_out_until_its_drafts_are_matched(self):
+        preferences = "files/logdate.preferences_pb"
+        drafts = "files/datastore/entry_drafts.preferences_pb"
+        matched_at = self.wait_for_drafts(
+            [
+                (0, preferences, b"seeded"),
+                (70, drafts, b"draft"),
+                (71, preferences, b"seeded entry_draft_matches"),
+            ]
+        )
+        self.assertEqual(101, matched_at)
 
-    def test_an_app_that_never_settles_reaches_the_strict_comparison(self):
-        writes = [(second, str(second)) for second in range(0, 200, 5)]
-        self.assertEqual(90, self.settle(writes))
+    def test_drafts_matched_again_after_an_earlier_launch_are_waited_out(self):
+        preferences = "files/logdate.preferences_pb"
+        matched_at = self.wait_for_drafts(
+            [
+                (0, preferences, b"entry_draft_matches signed out"),
+                (20, preferences, b"entry_draft_matches signed in"),
+            ]
+        )
+        self.assertEqual(50, matched_at)
+
+    def test_an_app_that_never_matches_reaches_the_strict_comparison(self):
+        self.assertEqual(
+            180, self.wait_for_drafts([(0, "files/logdate.preferences_pb", b"seeded")])
+        )
 
     def test_datastore_atomic_write_staging_is_not_an_accepted_preferences_change(self):
         retained = {

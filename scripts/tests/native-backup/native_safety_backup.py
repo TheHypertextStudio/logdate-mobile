@@ -10,10 +10,10 @@ from native_safety_support import HARNESS
 class NativeBackupSafety:
     def setUp(self):
         super().setUp()
-        # These contracts script the device's exact replies; settling has its own tests.
-        settled = patch.object(HARNESS, "wait_for_settled_preferences")
-        settled.start()
-        self.addCleanup(settled.stop)
+        # These contracts script the device's exact replies; the wait has its own tests.
+        matched = patch.object(HARNESS, "wait_for_matched_drafts")
+        matched.start()
+        self.addCleanup(matched.stop)
 
     def test_native_backup_checks_source_data_before_and_after_transport_backup(self):
         retained = {
