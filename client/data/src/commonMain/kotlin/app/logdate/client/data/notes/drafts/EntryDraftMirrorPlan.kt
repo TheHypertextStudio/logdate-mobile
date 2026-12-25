@@ -117,6 +117,11 @@ private fun planBothPresent(
     val deviceChanged = last == null || !device.updatedAt.isSameSaveAs(last.deviceUpdatedAt)
     val accountChanged = last == null || !account.lastModifiedAt.isSameSaveAs(last.accountModifiedAt)
     if (deviceCopy != null && deviceChanged && !accountChanged) return DraftMirrorStep.SaveToAccount(deviceCopy)
+    if (deviceCopy != null && !deviceChanged && !accountChanged && account.withMissingMediaFrom(deviceCopy) != account) {
+        // Recovering a photo after moving to a new phone isn't a save. The account's copy still holds the
+        // file that couldn't be opened, and must not be written over the recovered one.
+        return DraftMirrorStep.SaveToAccount(deviceCopy.withMissingMediaFrom(account))
+    }
 
     val fromAccount = device.withSyncedContent(account) ?: return DraftMirrorStep.Leave
     if (deviceCopy == null || !deviceChanged) return DraftMirrorStep.SaveToDevice(fromAccount)

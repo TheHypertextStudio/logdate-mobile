@@ -1,5 +1,6 @@
 package app.logdate.client.data.notes.drafts
 
+import app.logdate.client.media.storage.UnavailableMediaReferences
 import app.logdate.client.repository.journals.EntryDraft
 import app.logdate.client.repository.journals.EntryEditBase
 import app.logdate.client.repository.journals.JournalNote
@@ -126,6 +127,44 @@ class EntryDraftMirrorPlanTest {
 
         assertEquals(DraftMirrorStep.Leave, plan(device, waiting, matched))
         assertEquals(DraftMirrorStep.Leave, plan(null, waiting, null))
+    }
+
+    @Test
+    fun `a photo recovered on a new phone is not lost to the account copy that still misses it`() {
+        val missing = UnavailableMediaReferences.nativeRestore("content://media/external/images/1")
+        val photo = JournalNote.Image(creationTimestamp = matchedAt, lastUpdated = matchedAt, mediaRef = missing)
+        val restored = device.copy(notes = listOf(note, photo))
+        val stillMissing = assertNotNull(restored.toSyncedDraft())
+        // Recovery replaces the reference without counting as a save, so neither time changes.
+        val recovered = restored.copy(notes = listOf(note, photo.copy(mediaRef = "logdate-media://images/recovered.jpg")))
+        val saved = assertNotNull(recovered.toSyncedDraft())
+
+        assertEquals(DraftMirrorStep.SaveToAccount(saved), plan(recovered, stillMissing, matched))
+        assertEquals(DraftMirrorStep.SaveToDevice(assertNotNull(restored.withSyncedContent(saved))), plan(restored, saved, matched))
+    }
+
+    @Test
+    fun `photos recovered on different sides are all kept`() {
+        val photos =
+            List(2) { index ->
+                JournalNote.Image(
+                    creationTimestamp = matchedAt,
+                    lastUpdated = matchedAt,
+                    mediaRef = UnavailableMediaReferences.nativeRestore("content://media/external/images/$index"),
+                )
+            }
+
+        fun recovered(index: Int) =
+            photos.mapIndexed { at, photo -> if (at == index) photo.copy(mediaRef = "logdate-media://images/$at.jpg") else photo }
+        val here = device.copy(notes = recovered(0))
+        val there = assertNotNull(device.copy(notes = recovered(1)).toSyncedDraft())
+
+        val step = assertIs<DraftMirrorStep.SaveToAccount>(plan(here, there, matched))
+
+        assertEquals(
+            listOf("logdate-media://images/0.jpg", "logdate-media://images/1.jpg"),
+            step.draft.blocks.map { assertIs<SerializableImageBlock>(it).uri },
+        )
     }
 
     private companion object {
