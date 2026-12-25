@@ -258,10 +258,11 @@ jobs:
         run: |
           LOGDATE_TEST_POSTGRES_IMAGE="$(docker inspect --format '{{.Image}}' "logdate-ci-postgres-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${GITHUB_JOB}")" \
             python3 scripts/tests/database/test-function-privileges.py
+      # ubuntu-24.04-arm does not pre-cache Temurin 17, and api.adoptium.net is offline (HTTP 403).
       - name: Set up JDK 17
         uses: actions/setup-java@v6.1.0
         with:
-          distribution: temurin
+          distribution: corretto
           java-version: '17'
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v6.4.0
@@ -532,7 +533,8 @@ jobs:
   # The merge queue only builds, so a test that two changes break together first fails here.
   main-report:
     name: Report main
-    needs: [changes, test, multiplatform-tests, e2e-tests, lint, scripts, android-release, workflow-lint]
+    needs:
+      [changes, test, multiplatform-tests, e2e-tests, lint, scripts, android-release, workflow-lint]
     if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 5
@@ -559,16 +561,7 @@ jobs:
     name: required
     if: ${{ always() }}
     needs:
-      [
-        changes,
-        test,
-        multiplatform-tests,
-        e2e-tests,
-        lint,
-        scripts,
-        android-release,
-        workflow-lint,
-      ]
+      [changes, test, multiplatform-tests, e2e-tests, lint, scripts, android-release, workflow-lint]
     runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     timeout-minutes: 5
     permissions:
