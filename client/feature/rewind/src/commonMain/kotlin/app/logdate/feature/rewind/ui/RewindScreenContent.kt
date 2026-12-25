@@ -1057,4 +1057,8 @@ private fun RewindHistoryUiState.toPreview(): RewindPreviewUiState =
         memories = memories,
         milestone = milestone,
         period = period,
+        weatherContext = weatherContext,
+        locationPath = locationPath,
+        peopleHighlighted = peopleHighlighted,
+        entryDayBuckets = entryDayBuckets,
     )

@@ -2,6 +2,8 @@ package app.logdate.feature.rewind.ui.overview
 
 import app.logdate.client.domain.rewind.RewindParams
 import app.logdate.shared.model.ActivityType
+import app.logdate.shared.model.MapPoint
+import app.logdate.shared.model.WeatherContext
 import kotlinx.datetime.LocalDate
 import kotlin.uuid.Uuid
 
@@ -187,4 +189,8 @@ data class RewindPreviewUiState(
     val milestone: MilestoneSummaryUiState? = null,
     /** The exact period of the Rewind, used to find it again if its id changes. Null for placeholders. */
     val period: RewindParams? = null,
+    val weatherContext: WeatherContext? = null,
+    val locationPath: List<MapPoint> = emptyList(),
+    val peopleHighlighted: List<String> = emptyList(),
+    val entryDayBuckets: List<Int> = emptyList(),
 )

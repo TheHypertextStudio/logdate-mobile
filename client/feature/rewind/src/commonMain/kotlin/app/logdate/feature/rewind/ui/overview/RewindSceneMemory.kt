@@ -30,12 +30,16 @@ internal fun List<RewindContent>.toSceneMemories(): List<RewindSceneMemory> {
                 it is RewindContent.TextNote ||
                 it is RewindContent.AudioNote
         }.distinctBy { it.sourceId }
-    val visual = originals.filter { it is RewindContent.Image || it is RewindContent.Video }.maxByOrNull { it.significanceScore }
+    val visuals =
+        originals
+            .filter { it is RewindContent.Image || it is RewindContent.Video }
+            .sortedByDescending { it.significanceScore }
+            .take(2)
     val writing = originals.filterIsInstance<RewindContent.TextNote>().firstOrNull { it.content.isNotBlank() }
     val recording = originals.filterIsInstance<RewindContent.AudioNote>().firstOrNull()
-    return (listOfNotNull(visual, writing, recording) + originals)
+    return (visuals + listOfNotNull(writing, recording) + originals)
         .distinctBy { it.sourceId }
-        .take(3)
+        .take(4)
         .map {
             when (it) {
                 is RewindContent.Image -> {

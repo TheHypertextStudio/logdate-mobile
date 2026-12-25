@@ -16,8 +16,10 @@ import app.logdate.client.domain.rewind.rewindPeriodLastInstant
 import app.logdate.client.intelligence.milestones.MilestoneKind
 import app.logdate.client.intelligence.milestones.parseMilestoneSignal
 import app.logdate.client.intelligence.rewind.RewindMessageGenerator
+import app.logdate.shared.model.MapPoint
 import app.logdate.shared.model.Rewind
 import app.logdate.shared.model.RewindContent
+import app.logdate.shared.model.WeatherContext
 import app.logdate.util.getLocaleFirstDayOfWeek
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
@@ -104,6 +106,10 @@ class RewindOverviewViewModel(
                             highlightedQuote = summary.highlightedQuote,
                             dominantActivity = rewind.metadata.detectedActivities.firstOrNull(),
                             memories = rewind.content.toSceneMemories(),
+                            weatherContext = summary.weatherContext,
+                            locationPath = summary.locationPath,
+                            peopleHighlighted = summary.peopleHighlighted,
+                            entryDayBuckets = summary.entryDayBuckets,
                             period = RewindParams(rewind.startDate, rewind.endDate),
                         )
                     }.forWeeklyLaunch()
@@ -152,6 +158,10 @@ class RewindOverviewViewModel(
                                 highlightedQuote = summary.highlightedQuote,
                                 dominantActivity = rewind.metadata.detectedActivities.firstOrNull(),
                                 memories = rewind.content.toSceneMemories(),
+                                weatherContext = summary.weatherContext,
+                                locationPath = summary.locationPath,
+                                peopleHighlighted = summary.peopleHighlighted,
+                                entryDayBuckets = summary.entryDayBuckets,
                                 period = RewindParams(rewind.startDate, rewind.endDate),
                             ),
                     )
@@ -264,6 +274,10 @@ internal data class RewindCardSummary(
     val themes: List<String>,
     val heroImageUri: String?,
     val highlightedQuote: String?,
+    val weatherContext: WeatherContext?,
+    val locationPath: List<MapPoint>,
+    val peopleHighlighted: List<String>,
+    val entryDayBuckets: List<Int>,
 ) {
     suspend fun message(generator: RewindMessageGenerator): String =
         generator.generateContextualMessage(
@@ -276,19 +290,47 @@ internal data class RewindCardSummary(
 }
 
 internal fun Rewind.cardSummary(zone: TimeZone = TimeZone.currentSystemDefault()): RewindCardSummary {
+    val start = startDate.toLocalDateTime(zone).date
+    val buckets = IntArray(7)
     var photos = 0
     var texts = 0
     var recordings = 0
     content.forEach { item ->
-        when (item) {
-            is RewindContent.Image -> photos++
-            is RewindContent.TextNote -> texts++
-            is RewindContent.AudioNote -> recordings++
-            else -> Unit
+        val countForCadence =
+            when (item) {
+                is RewindContent.Image -> {
+                    photos++
+                    true
+                }
+
+                is RewindContent.TextNote -> {
+                    texts++
+                    true
+                }
+
+                is RewindContent.AudioNote -> {
+                    recordings++
+                    true
+                }
+
+                is RewindContent.Video -> {
+                    true
+                }
+
+                else -> {
+                    false
+                }
+            }
+        if (countForCadence) {
+            val itemDate = item.timestamp.toLocalDateTime(zone).date
+            val dayIndex = (itemDate.toEpochDays() - start.toEpochDays()).toInt()
+            if (dayIndex in buckets.indices) {
+                buckets[dayIndex]++
+            }
         }
     }
     return RewindCardSummary(
-        start = startDate.toLocalDateTime(zone).date,
+        start = start,
         end = rewindPeriodLastInstant(startDate, endDate).toLocalDateTime(zone).date,
         photoCount = photos,
         textCount = texts,
@@ -298,6 +340,10 @@ internal fun Rewind.cardSummary(zone: TimeZone = TimeZone.currentSystemDefault()
         themes = metadata.detectedActivities.map { it.name },
         heroImageUri = heroImageUri(),
         highlightedQuote = metadata.highlightedQuotes.firstOrNull()?.text,
+        weatherContext = metadata.weatherContext,
+        locationPath = metadata.locationPath,
+        peopleHighlighted = metadata.peopleHighlighted,
+        entryDayBuckets = buckets.toList(),
     )
 }
 

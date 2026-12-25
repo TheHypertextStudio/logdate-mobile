@@ -51,7 +51,10 @@ class RewindSceneMemoryTest {
     @Test
     fun samplingIsBoundedAndDoesNotInventARecordingOrTranscript() {
         val scene = List(12) { index -> RewindContent.TextNote(time, Uuid.random(), "Memory $index") }.toSceneMemories()
-        assertEquals(3, scene.size)
-        assertEquals(listOf("Memory 0", "Memory 1", "Memory 2"), scene.map { assertIs<RewindSceneMemory.Writing>(it).text })
+        assertEquals(4, scene.size)
+        assertEquals(
+            listOf("Memory 0", "Memory 1", "Memory 2", "Memory 3"),
+            scene.map { assertIs<RewindSceneMemory.Writing>(it).text },
+        )
     }
 }
