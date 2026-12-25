@@ -137,11 +137,11 @@ internal fun SemanticTimelineDayContent(
                             LocalSharedTransitionScope.current.takeIf {
                                 shown.slot(presentation) == moment.slot(item.dayPresentation)
                             }
-                        CompositionLocalProvider(LocalSharedTransitionScope provides sharedTransition) {
-                            val pending = shown.pendingMark
-                            if (pending != null) {
-                                Box(itemModifier) { pendingMomentContent(pending) }
-                            } else if (presentation == DayPresentation.STACKED) {
+                        val pending = shown.pendingMark
+                        if (pending != null) {
+                            Box(itemModifier) { pendingMomentContent(pending) }
+                        } else if (presentation == DayPresentation.STACKED) {
+                            CompositionLocalProvider(LocalSharedTransitionScope provides sharedTransition) {
                                 StackedMomentCard(
                                     moment = shown,
                                     style = style,
@@ -149,7 +149,9 @@ internal fun SemanticTimelineDayContent(
                                     modifier = itemModifier,
                                     onOpenTextNote = onOpenTextNote,
                                 )
-                            } else if (shown.isHero) {
+                            }
+                        } else if (shown.isHero) {
+                            CompositionLocalProvider(LocalSharedTransitionScope provides sharedTransition) {
                                 HeroMomentContainer(
                                     moment = shown,
                                     style = style,
@@ -157,7 +159,9 @@ internal fun SemanticTimelineDayContent(
                                     modifier = itemModifier,
                                     onOpenTextNote = onOpenTextNote,
                                 )
-                            } else {
+                            }
+                        } else {
+                            CompositionLocalProvider(LocalSharedTransitionScope provides sharedTransition) {
                                 SupportingMomentContainer(
                                     moment = shown,
                                     style = style,
@@ -297,9 +301,9 @@ private fun SupportingMomentContainer(
         val isSingleInline = shown.media.size == 1 && shown.textSnippet != null
         val targetIsSingleInline = moment.media.size == 1 && moment.textSnippet != null
         val sharedTransition = LocalSharedTransitionScope.current.takeIf { isSingleInline == targetIsSingleInline }
-        CompositionLocalProvider(LocalSharedTransitionScope provides sharedTransition) {
-            val snippet = shown.textSnippet
-            if (shown.media.size == 1 && snippet != null) {
+        val snippet = shown.textSnippet
+        if (shown.media.size == 1 && snippet != null) {
+            CompositionLocalProvider(LocalSharedTransitionScope provides sharedTransition) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                     modifier = modifier.fillMaxWidth().animateContentSize(),
@@ -331,7 +335,9 @@ private fun SupportingMomentContainer(
                         }
                     }
                 }
-            } else {
+            }
+        } else {
+            CompositionLocalProvider(LocalSharedTransitionScope provides sharedTransition) {
                 Column(
                     verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
                     modifier = modifier.fillMaxWidth().animateContentSize(),
@@ -547,11 +553,11 @@ internal fun MomentMediaGrid(
         label = "MomentMediaGrid",
     ) { shown ->
         val sharedTransition = LocalSharedTransitionScope.current.takeIf { shown.size.coerceAtMost(3) == media.size.coerceAtMost(3) }
-        CompositionLocalProvider(LocalSharedTransitionScope provides sharedTransition) {
-            when (shown.size) {
-                0 -> {}
+        when (shown.size) {
+            0 -> {}
 
-                1 -> {
+            1 -> {
+                CompositionLocalProvider(LocalSharedTransitionScope provides sharedTransition) {
                     TimelineMediaTile(
                         media = shown.first().toMediaItem(),
                         onOpenNote = onOpenNote,
@@ -569,8 +575,10 @@ internal fun MomentMediaGrid(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
+            }
 
-                2 -> {
+            2 -> {
+                CompositionLocalProvider(LocalSharedTransitionScope provides sharedTransition) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                         modifier = Modifier.fillMaxWidth(),
@@ -591,8 +599,10 @@ internal fun MomentMediaGrid(
                         )
                     }
                 }
+            }
 
-                else -> {
+            else -> {
+                CompositionLocalProvider(LocalSharedTransitionScope provides sharedTransition) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                         modifier = Modifier.fillMaxWidth(),

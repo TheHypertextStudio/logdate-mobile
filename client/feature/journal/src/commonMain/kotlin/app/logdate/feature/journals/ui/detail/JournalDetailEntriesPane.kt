@@ -106,8 +106,8 @@ internal fun JournalDetailEntriesPane(
             // While Timeline and Gallery cross-fade, an entry present in both would register the
             // same shared-bounds key twice.
             val sharedTransition = LocalSharedTransitionScope.current.takeIf { showGallery == (selectedTab == 1 && hasMedia) }
-            CompositionLocalProvider(LocalSharedTransitionScope provides sharedTransition) {
-                if (showGallery) {
+            if (showGallery) {
+                CompositionLocalProvider(LocalSharedTransitionScope provides sharedTransition) {
                     JournalGalleryGrid(
                         mediaEntries = mediaEntries,
                         onOpenEntry = onNavigateToNoteDetail,
@@ -116,7 +116,9 @@ internal fun JournalDetailEntriesPane(
                                 .padding(vertical = Spacing.sm)
                                 .journalDetailContentWidth(constrainContentWidth),
                     )
-                } else {
+                }
+            } else {
+                CompositionLocalProvider(LocalSharedTransitionScope provides sharedTransition) {
                     JournalTimelinePane(
                         uiState = uiState,
                         listState = listState,
