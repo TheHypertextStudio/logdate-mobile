@@ -89,9 +89,12 @@ internal fun RewindSmallCover(
     val words =
         when {
             !available -> emptyText
+
             art is SmallCoverArt.Words -> art.text
+
             // A week with nothing to show still names itself.
             art == null && title == null -> rewind.title
+
             else -> null
         }
     val shape = MaterialTheme.shapes.large
