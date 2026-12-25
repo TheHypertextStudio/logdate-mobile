@@ -1,5 +1,35 @@
 """Managed acceptance pair with explicit entrypoint dependencies."""
 
+import re
+
+FAILURE_REASON = re.compile(r"(?:\w+\.)*\w*(?:Error|Exception|Expired|Exit): .+")
+
+
+def failure_reason(log):
+    """The last exception a harness log ends with, or None when it names none."""
+    lines = log.read_text(errors="replace").splitlines()
+    return next(
+        (line[:500] for line in reversed(lines) if FAILURE_REASON.fullmatch(line)), None
+    )
+
+
+def run_logged(h, log, arguments, env, timeout):
+    """Run a harness into its own log, and name its failure in the job's log too."""
+    try:
+        with log.open("wb") as harness_log:
+            h.subprocess.run(
+                arguments,
+                cwd=h.ROOT,
+                env=env,
+                stdout=harness_log,
+                stderr=h.subprocess.STDOUT,
+                check=True,
+                timeout=timeout,
+            )
+    except (h.subprocess.CalledProcessError, h.subprocess.TimeoutExpired):
+        print(f"{log.name}: {failure_reason(log)}", flush=True)
+        raise
+
 
 def run_managed_pair(
     h,
@@ -228,29 +258,23 @@ def run_managed_pair(
                 fixture_environment=frozen_fixture,
                 fixture_control=fixture_control,
             )
-            with (output / "native-harness.log").open("wb") as harness_log:
-                h.subprocess.run(
-                    scenario_args,
-                    cwd=h.ROOT,
-                    env=env,
-                    stdout=harness_log,
-                    stderr=h.subprocess.STDOUT,
-                    check=True,
-                    timeout=budget["native"],
-                )
+            run_logged(
+                h,
+                output / "native-harness.log",
+                scenario_args,
+                env,
+                budget["native"],
+            )
             for followup in options.after_transfer:
-                with (output / f"{followup}-harness.log").open("wb") as harness_log:
-                    h.subprocess.run(
-                        h.followup_command(
-                            followup, destination, app, probe, output / followup
-                        ),
-                        cwd=h.ROOT,
-                        env=env,
-                        stdout=harness_log,
-                        stderr=h.subprocess.STDOUT,
-                        check=True,
-                        timeout=budget["followup"],
-                    )
+                run_logged(
+                    h,
+                    output / f"{followup}-harness.log",
+                    h.followup_command(
+                        followup, destination, app, probe, output / followup
+                    ),
+                    env,
+                    budget["followup"],
+                )
             accepted = True
         except BaseException as failure:
             primary = failure

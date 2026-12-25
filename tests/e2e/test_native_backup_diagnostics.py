@@ -37,6 +37,7 @@ class NativeBackupDiagnosticsTest(unittest.TestCase):
             tempfile.TemporaryDirectory() as directory,
             patch.object(H, "adb", side_effect=adb),
             patch.object(H, "enable_backup"),
+            patch.object(H, "wait_for_settled_preferences"),
             patch.object(H, "package_file_snapshot", side_effect=snapshots),
         ):
             output = Path(directory) / "backup.log"
@@ -63,6 +64,7 @@ class NativeBackupDiagnosticsTest(unittest.TestCase):
             tempfile.TemporaryDirectory() as directory,
             patch.object(H, "adb", side_effect=adb),
             patch.object(H, "enable_backup"),
+            patch.object(H, "wait_for_settled_preferences"),
             patch.object(
                 H,
                 "package_file_snapshot",

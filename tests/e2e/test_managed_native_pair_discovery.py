@@ -1,8 +1,13 @@
 """Bounded settling must never turn an ambiguous owned set into device authority."""
 
+import contextlib
+import io
 from pathlib import Path
 from types import SimpleNamespace
 import runpy
+import subprocess
+import sys
+import tempfile
 import unittest
 from unittest.mock import Mock
 
@@ -467,6 +472,27 @@ class ManagedPairDiscoveryTest(unittest.TestCase):
             namespace["validate_native_arguments"].assert_called_once_with([])
         finally:
             namespace["validate_native_arguments"] = original
+
+
+class HarnessFailureReasonTest(unittest.TestCase):
+    def test_a_failed_harness_names_its_reason_and_still_fails(self):
+        script = "raise RuntimeError('snapshot changed durable data: files/a')"
+        h = SimpleNamespace(subprocess=subprocess, ROOT=Path.cwd())
+        with tempfile.TemporaryDirectory() as directory:
+            printed = io.StringIO()
+            with contextlib.redirect_stdout(printed):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    PAIR["run_logged"](
+                        h,
+                        Path(directory) / "native-harness.log",
+                        [sys.executable, "-c", script],
+                        None,
+                        60,
+                    )
+        self.assertEqual(
+            "native-harness.log: RuntimeError: snapshot changed durable data: files/a\n",
+            printed.getvalue(),
+        )
 
 
 if __name__ == "__main__":
