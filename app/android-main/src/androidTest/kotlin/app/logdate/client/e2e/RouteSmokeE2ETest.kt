@@ -40,6 +40,11 @@ class RouteSmokeE2ETest(
 
     @Test(timeout = 30_000)
     fun destinationDrawsContentOnItsFirstSeconds() {
+        // Wait for Activity startup and Koin initialization before timing the screen's first draw,
+        // so cold-starting MainActivity on the first case does not consume the whole content budget.
+        composeRule.waitUntil(timeoutMillis = ACTIVITY_LAUNCH_TIMEOUT_MILLIS) {
+            composeRule.onAllNodes(anyNode, useUnmergedTree = true).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
         composeRule.waitUntil(timeoutMillis = FIRST_CONTENT_TIMEOUT_MILLIS) {
             composeRule.onAllNodes(visibleContent, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
@@ -66,7 +71,10 @@ class RouteSmokeE2ETest(
     }
 
     companion object {
+        private const val ACTIVITY_LAUNCH_TIMEOUT_MILLIS = 15_000L
         private const val FIRST_CONTENT_TIMEOUT_MILLIS = 3_000L
+
+        private val anyNode = SemanticsMatcher("any semantics node") { true }
 
         private val visibleContent =
             SemanticsMatcher("shows text, an icon description or the route loading state") { node ->

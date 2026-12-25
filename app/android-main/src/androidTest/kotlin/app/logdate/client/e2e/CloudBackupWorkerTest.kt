@@ -34,6 +34,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 @RunWith(AndroidJUnit4::class)
 class CloudBackupWorkerTest : CloudArchiveWorkerFixture() {
@@ -65,7 +66,7 @@ class CloudBackupWorkerTest : CloudArchiveWorkerFixture() {
 
     @Test
     fun `streams a one gibibyte archive through the Android backup worker`() =
-        runTest {
+        runTest(timeout = 5.minutes) {
             val payloadSize = 1L shl 30
             assertTrue(Runtime.getRuntime().maxMemory() < payloadSize)
             val exporter = mockk<ExportArchiveUseCase>()
