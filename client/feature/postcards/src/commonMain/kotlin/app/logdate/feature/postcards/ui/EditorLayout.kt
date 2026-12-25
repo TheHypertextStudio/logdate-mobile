@@ -233,7 +233,9 @@ private fun EditorParts.Floating(
 )
 
 private val RoomForTwo = 720.dp
-private val WideWidth = 840.dp
+
+/** A window this wide has room for a panel beside the canvas even when it is taller than wide. */
+internal val WideWidth = 840.dp
 private val RoomyWidth = 1200.dp
 
 /** A window lower than this has no height for a bar across it. */
