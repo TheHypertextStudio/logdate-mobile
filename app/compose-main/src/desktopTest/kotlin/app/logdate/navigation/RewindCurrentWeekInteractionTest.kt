@@ -23,6 +23,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -208,13 +209,14 @@ class RewindCurrentWeekInteractionTest {
     fun aPulledCoverLeavesFromTheSizeItWasPulledTo() =
         browsingMotion { frame ->
             val coverWidth = coverWidths().max()
+            val titleWidth = titleWidths().single()
             onNode(hasScrollAction()).performTouchInput { swipeDown(startY = top + 20f, endY = top + 400f) }
             mainClock.advanceTimeByFrame()
             mainClock.advanceTimeByFrame()
             frame("pull-start")
-            val leaving = coverWidths().max()
-            assertTrue(leaving < coverWidth * 0.9f, "The cover jumped back to $leaving of $coverWidth before moving")
+            val leaving = titleWidths().max() / titleWidth
             assertResizes(coverWidth, "pull", frame)
+            assertTrue(leaving in 0.7f..0.9f, "A cover pulled to 0.84 of its size left at $leaving")
             onNodeWithTag("rewind_grid").assertIsDisplayed()
         }
 
@@ -235,14 +237,14 @@ class RewindCurrentWeekInteractionTest {
             },
             onOpenRewind = { opened.value = true },
         ) { frame ->
-            val coverWidth = coverWidths().max()
+            val titleWidth = titleWidths().single()
             onNodeWithText("Play Rewind").performClick()
-            val opening = stepThrough("open-story", frame)
-            assertTrue(opening.any { it > coverWidth * 1.03f }, "The cover never grew past $coverWidth: ${opening.distinct()}")
+            val opening = stepThrough("open-story", frame) { titleWidths() }
+            assertTrue(opening.any { it > titleWidth * 1.03f }, "The cover never grew past $titleWidth: ${opening.distinct()}")
             onNodeWithText("The long way home").assertIsDisplayed()
             runOnUiThread { opened.value = false }
-            val closing = stepThrough("close-story", frame)
-            assertTrue(closing.any { it > coverWidth * 1.03f }, "The story never shrank to $coverWidth: ${closing.distinct()}")
+            val closing = stepThrough("close-story", frame) { titleWidths() }
+            assertTrue(closing.any { it > titleWidth * 1.03f }, "The story never shrank to $titleWidth: ${closing.distinct()}")
             onNodeWithText("Play Rewind").assertIsDisplayed()
         }
     }
@@ -300,20 +302,25 @@ class RewindCurrentWeekInteractionTest {
         name: String,
         frame: (String) -> Unit,
     ) {
-        val widths = stepThrough(name, frame)
+        val widths = stepThrough(name, frame) { coverWidths() }
         assertTrue(widths.any { it in coverWidth * 0.6f..coverWidth * 0.8f }, "No cover changed size in $name: ${widths.distinct()}")
     }
 
-    /** Every cover width seen while the clock moves on by about 0.8 seconds. */
+    /** Everything [measure] sees while the clock moves on by about 0.8 seconds. */
     private fun ComposeUiTest.stepThrough(
         name: String,
         frame: (String) -> Unit,
+        measure: () -> List<Float>,
     ): List<Float> =
         (1..MOTION_STEPS).flatMap { step ->
             mainClock.advanceTimeBy(MOTION_STEP_MILLIS)
             frame("$name-${step.toString().padStart(2, '0')}")
-            coverWidths()
+            measure()
         }
+
+    /** How wide this week's title is drawn. Only the large cover shows it, so it follows that cover's size. */
+    private fun ComposeUiTest.titleWidths(): List<Float> =
+        onAllNodesWithText("A little room to breathe", useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot.width }
 
     private fun ComposeUiTest.coverWidths(): List<Float> =
         onAllNodesWithTag("rewind_cover").fetchSemanticsNodes().map { it.boundsInRoot.width }
