@@ -1,5 +1,6 @@
 package app.logdate.client.data.notes.drafts
 
+import app.logdate.client.media.storage.UnavailableMediaReferences
 import app.logdate.client.repository.journals.EntryDraft
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.NoteCoordinates
@@ -59,6 +60,46 @@ internal fun EditorDraft.toEntryDraft(): EntryDraft? =
 /** Whether both copies hold the same writing, whatever time each was saved. */
 internal fun EditorDraft.hasSameContentAs(other: EditorDraft): Boolean =
     id == other.id && blocks == other.blocks && selectedJournalIds == other.selectedJournalIds
+
+/**
+ * This copy, with each photo, video or recording it can't open taken from [other] when that one can.
+ *
+ * Only for two copies nobody saved since they matched: otherwise the file in [other] may be one the
+ * person has since replaced.
+ */
+internal fun EditorDraft.withMissingMediaFrom(other: EditorDraft): EditorDraft {
+    val openable = other.blocks.associate { it.id to it.mediaUri()?.takeIf(::isOnThisDevice) }
+    return copy(
+        blocks =
+            blocks.map { block ->
+                val replacement = openable[block.id]
+                if (replacement == null || block.mediaUri()?.let(::isOnThisDevice) == true) block else block.withMediaUri(replacement)
+            },
+    )
+}
+
+private fun isOnThisDevice(reference: String): Boolean =
+    !UnavailableMediaReferences.isUnavailable(reference) &&
+        !reference.startsWith("http://") &&
+        !reference.startsWith("https://")
+
+private fun SerializableEntryBlock.mediaUri(): String? =
+    when (this) {
+        is SerializableImageBlock -> uri
+        is SerializableVideoBlock -> uri
+        is SerializableAudioBlock -> uri
+        is SerializableCameraBlock -> uri
+        is SerializableTextBlock, is SerializableHandwritingBlock -> null
+    }
+
+private fun SerializableEntryBlock.withMediaUri(uri: String): SerializableEntryBlock =
+    when (this) {
+        is SerializableImageBlock -> copy(uri = uri)
+        is SerializableVideoBlock -> copy(uri = uri)
+        is SerializableAudioBlock -> copy(uri = uri)
+        is SerializableCameraBlock -> copy(uri = uri)
+        is SerializableTextBlock, is SerializableHandwritingBlock -> this
+    }
 
 private fun JournalNote.toSyncedBlock(): SerializableEntryBlock {
     val latitude = location?.effectiveLatitude
