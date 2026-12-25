@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -126,9 +127,13 @@ class DefaultRewindGenerationManager(
      * Android can end the app mid-generation, which leaves the request unfinished with nothing working
      * on it. Counting it as active would block that period's Rewind for good, so it expires.
      */
-    private fun RewindGenerationRequestEntity.isActive(): Boolean =
-        (status == RewindGenerationRequestEntity.Status.PENDING || status == RewindGenerationRequestEntity.Status.PROCESSING) &&
-            clock.now() - requestTime < ABANDONED_AFTER
+    private fun RewindGenerationRequestEntity.isActive(): Boolean {
+        if (status != RewindGenerationRequestEntity.Status.PENDING && status != RewindGenerationRequestEntity.Status.PROCESSING) {
+            return false
+        }
+        val age = clock.now() - requestTime
+        return age >= Duration.ZERO && age < ABANDONED_AFTER
+    }
 
     // Helper extension function to convert entity to model
     private fun RewindGenerationRequestEntity.toModel(): RewindGenerationRequest =
