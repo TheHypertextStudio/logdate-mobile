@@ -190,7 +190,7 @@ fun mediaTileRequest(
     mediaRef: String,
     shorterSidePx: Int,
 ): ImageRequest {
-    val size = tileReadSize(shorterSidePx) ?: shorterSidePx
+    val size = tileReadSize(shorterSidePx)
     return ImageRequest
         .Builder(context)
         .data(mediaRef)
@@ -199,11 +199,11 @@ fun mediaTileRequest(
         .build()
 }
 
-/** The smallest fixed size that covers [shorterSidePx], or null when the tile is larger than all of them. */
-internal fun tileReadSize(shorterSidePx: Int): Int? = TILE_READ_SIZES.firstOrNull { it >= shorterSidePx }
+/** The smallest fixed size that covers [shorterSidePx], capped at the largest stored tile size. */
+internal fun tileReadSize(shorterSidePx: Int): Int = TILE_READ_SIZES.firstOrNull { it >= shorterSidePx } ?: TILE_READ_SIZES.last()
 
 /** Up to the largest size whose decoded picture is kept between launches. */
-private val TILE_READ_SIZES = listOf(96, 160, 240, 360, 480, 640)
+private val TILE_READ_SIZES = listOf(96, 160, 240, 360, 480, 640, 1024)
 
 /**
  * A photo or video frame at its own proportions across the available width, bounded by

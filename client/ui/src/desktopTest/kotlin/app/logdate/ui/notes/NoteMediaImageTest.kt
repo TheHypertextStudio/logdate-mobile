@@ -11,6 +11,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.journals.JournalNote
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.time.Instant
 
 @OptIn(ExperimentalTestApi::class)
@@ -69,4 +70,15 @@ class NoteMediaImageTest {
             onNodeWithText("Coffee outside", useUnmergedTree = true).assertExists()
             onNodeWithText("Coffee outside").assertDoesNotExist()
         }
+
+    @Test
+    fun tileReadSizeCoversLargeTilesAndCapsAtLargestStoredBucket() {
+        assertEquals(96, tileReadSize(48))
+        assertEquals(480, tileReadSize(368))
+        assertEquals(640, tileReadSize(640))
+        assertEquals(1024, tileReadSize(683))
+        assertEquals(1024, tileReadSize(780))
+        assertEquals(1024, tileReadSize(1014))
+        assertEquals(1024, tileReadSize(1400))
+    }
 }
