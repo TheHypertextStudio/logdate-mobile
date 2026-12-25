@@ -272,7 +272,7 @@ class LibraryViewModelTest {
                     IndexedMedia.Image(
                         uid = Uuid.random(),
                         uri = "content://media/external/images/2",
-                        timestamp = Instant.fromEpochMilliseconds(1704067200000), // January 2024
+                        timestamp = Instant.parse("2024-01-15T12:00:00Z"), // January 2024 in every timezone
                     ),
                 )
             val repository = FakeIndexedMediaRepository(media)
