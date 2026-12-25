@@ -75,6 +75,8 @@ import app.logdate.ui.common.IconTooltip
 import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.focusableWithRing
 import app.logdate.ui.motion.ContentSwap
+import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
@@ -112,6 +114,7 @@ internal class TopBarActions(
 /**
  * Back, undo, redo, the size button, a preview of the finished images, and Share.
  *
+ * @param hasBack false where the way back stands somewhere else
  * @param isOverCanvas the canvas is zoomed and reaches under the bar, which then has a ground of its own
  */
 @Composable
@@ -120,6 +123,7 @@ internal fun EditorTopBar(
     actions: TopBarActions,
     isOverCanvas: Boolean,
     modifier: Modifier = Modifier,
+    hasBack: Boolean = true,
 ) {
     val ground by animateFloatAsState(if (isOverCanvas) GROUND_ALPHA else 0f, MaterialTheme.motionScheme.defaultEffectsSpec())
     val groundColor = MaterialTheme.colorScheme.surfaceContainer
@@ -128,10 +132,12 @@ internal fun EditorTopBar(
         Row(
             Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+            horizontalArrangement = PresenceArrangement.spacedBy(Spacing.xs),
         ) {
-            IconButton(onClick = actions.onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(UiRes.string.common_back))
+            Presence(visible = hasBack) {
+                IconButton(onClick = actions.onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(UiRes.string.common_back))
+                }
             }
             IconButton(onClick = actions.onUndo, enabled = actions.canUndo) {
                 Icon(Icons.AutoMirrored.Outlined.Undo, stringResource(Res.string.postcards_undo))

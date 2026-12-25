@@ -58,9 +58,13 @@ class CanvasShareViewModel(
             }
     }
 
-    fun share(title: String) {
+    /** Hands the images to another app, with [caption] for the apps that take words along with them. */
+    fun share(
+        title: String,
+        caption: String,
+    ) {
         val uris = _state.value.imageUris ?: return
-        sharing.shareContent(mediaUris = uris, title = title.ifEmpty { null })
+        sharing.shareContent(text = caption.ifBlank { null }, mediaUris = uris, title = title.ifEmpty { null })
     }
 
     /** Copies the images to the device's photo library. */

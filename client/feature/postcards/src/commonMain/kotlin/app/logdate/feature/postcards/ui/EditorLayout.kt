@@ -1,5 +1,6 @@
 package app.logdate.feature.postcards.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
@@ -47,7 +48,7 @@ internal enum class StripUse {
  * The pieces of the editor, placed by [EditorLayout].
  *
  * @param canvasHeight how tall the canvas has to be to show a slide across a width
- * @param topBar back, undo, size and sharing, across the window
+ * @param topBar back, undo, size and sharing, across the window; false leaves out the way back
  * @param backButton only the way back, where there is no top bar
  * @param sideBar the rest of the top bar as a toolbar at the side
  * @param strip small pictures of the slides
@@ -59,7 +60,7 @@ internal class EditorParts(
     val viewport: CanvasViewportState,
     val canvasHeight: (Dp) -> Dp,
     val canvas: @Composable () -> Unit,
-    val topBar: @Composable () -> Unit,
+    val topBar: @Composable (hasBack: Boolean) -> Unit,
     val backButton: @Composable () -> Unit,
     val sideBar: @Composable () -> Unit,
     val strip: @Composable (StripUse) -> Unit,
@@ -84,7 +85,7 @@ internal fun EditorLayout(
     FoldableTabletopLayout(
         modifier = modifier.fillMaxSize(),
         topPane = {
-            parts.Floating(FloatingControls(), insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+            parts.Floating(FloatingControls(start = { WayBack(parts) }), insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
         },
         bottomPane = { pane ->
             parts.HalfOfControls(insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom), pane.width)
@@ -94,7 +95,7 @@ internal fun EditorLayout(
                 startPane = {
                     parts.Floating(
                         FloatingControls(
-                            top = parts.topBar,
+                            top = { parts.topBar(true) },
                             strip = { parts.strip(StripUse.ALWAYS) },
                             bottom = { parts.toolbar(Modifier, false, MaterialPlace.ALWAYS) },
                         ),
@@ -162,7 +163,7 @@ private fun EditorParts.besideCanvas(
     panelWidth: Dp,
     material: MaterialPlace,
 ) = FloatingControls(
-    top = topBar,
+    top = { topBar(true) },
     start = {
         Column(Modifier.fillMaxHeight().padding(vertical = Spacing.sm)) { toolbar(Modifier.weight(1f), true, material) }
     },
@@ -173,16 +174,16 @@ private fun EditorParts.besideCanvas(
 /** Tools under the canvas, which open at the end. */
 private fun EditorParts.besideTallCanvas(panelWidth: Dp) =
     FloatingControls(
-        top = topBar,
+        top = { topBar(true) },
         end = { SidePanel(panelWidth, MaterialPlace.ALWAYS) },
         strip = { strip(StripUse.ALWAYS) },
         bottom = { toolbar(Modifier, false, MaterialPlace.ALWAYS) },
     )
 
 /** Tools under the canvas, which open in their own place. */
-private fun EditorParts.underCanvas() =
+private fun EditorParts.underCanvas(hasBack: Boolean = true) =
     FloatingControls(
-        top = topBar,
+        top = { topBar(hasBack) },
         strip = { strip(StripUse.BETWEEN_TOOLS) },
         bottom = { toolbarOrPanel(Modifier) },
     )
@@ -192,6 +193,10 @@ private fun EditorParts.SidePanel(
     width: Dp,
     material: MaterialPlace,
 ) = panel(Modifier.width(width).fillMaxHeight().padding(vertical = Spacing.sm), material)
+
+/** The way back in the window's corner, over the slides in the upper half of a device folded like a laptop. */
+@Composable
+private fun WayBack(parts: EditorParts) = Box(Modifier.padding(vertical = Spacing.sm)) { parts.backButton() }
 
 /** The controls in the lower half of a device folded like a laptop. */
 @Composable
@@ -205,13 +210,13 @@ private fun EditorParts.HalfOfControls(
         controls =
             if (width >= RoomForTwo) {
                 FloatingControls(
-                    top = topBar,
+                    top = { topBar(false) },
                     end = { SidePanel(width / 2, MaterialPlace.ALWAYS) },
                     strip = { strip(StripUse.ALWAYS) },
                     bottom = { toolbar(Modifier, false, MaterialPlace.ALWAYS) },
                 )
             } else {
-                underCanvas()
+                underCanvas(hasBack = false)
             },
         onPadding = {},
         modifier = Modifier.fillMaxSize(),

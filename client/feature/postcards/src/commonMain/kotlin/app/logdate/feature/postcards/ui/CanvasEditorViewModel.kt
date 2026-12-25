@@ -442,6 +442,8 @@ class CanvasEditorViewModel(
 
     fun setTitle(title: String) = change { copy(title = title) }
 
+    fun setCaption(caption: String) = change { copy(caption = caption) }
+
     /** Returns false only when the work could not be stored. A canvas nobody put anything on is not kept. */
     private suspend fun save(): Boolean =
         saving.withLock {

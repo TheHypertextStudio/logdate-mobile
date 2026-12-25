@@ -219,7 +219,7 @@ enum class FeatureFlag(
 
     /**
      * Printing and mailing things made in LogDate, beginning with postcards: "Print postcard" on a photo,
-     * "Print and mail" on a finished postcard, and Orders in the account menu.
+     * "Mail a postcard" on a finished postcard, and Orders in the account menu.
      *
      * Off by default while orders go to a test printer, which prints, mails and charges nothing. The flag
      * only hides the ways in, so test orders are still there when it is turned back on.

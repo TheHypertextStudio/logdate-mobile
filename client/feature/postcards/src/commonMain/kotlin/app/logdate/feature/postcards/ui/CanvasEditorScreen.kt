@@ -71,7 +71,14 @@ fun CanvasEditorScreen(
 
     ContentSwap(isSharing) { sharing ->
         if (sharing) {
-            CanvasShareScreen(state.document, state.stickerUriMap, painter, onBack = { isSharing = false }, onPrint = onPrint)
+            CanvasShareScreen(
+                document = state.document,
+                stickerUris = state.stickerUriMap,
+                painter = painter,
+                onBack = { isSharing = false },
+                onCaption = viewModel::setCaption,
+                onPrint = onPrint,
+            )
         } else {
             CanvasEditorContent(state, viewModel, painter, onClose = {
                 viewModel.close(onClose)

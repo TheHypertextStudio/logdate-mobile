@@ -44,3 +44,10 @@ internal inline fun PostcardDocument.toPostcard(nameless: () -> String): Postcar
         documentJson = PostcardDocument.json.encodeToString(PostcardDocument.serializer(), document),
     )
 }
+
+/** This canvas with [caption] in place of the one it had, or null when that changes nothing or a newer version made it. */
+internal fun Postcard.withCaption(caption: String): Postcard? =
+    readDocument()
+        ?.takeIf { it.caption != caption && it.version <= PostcardDocument.CURRENT_VERSION }
+        ?.copy(caption = caption)
+        ?.toPostcard { title }

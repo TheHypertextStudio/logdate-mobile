@@ -265,7 +265,7 @@ internal fun EditorWorkspace(
                     onAddPhotos = { work.show(EditorPanel.MATERIAL) },
                 )
             },
-            topBar = { EditorTopBar(state.document.frame, topBar, isOverCanvas = viewport.isZoomed) },
+            topBar = { hasBack -> EditorTopBar(state.document.frame, topBar, isOverCanvas = viewport.isZoomed, hasBack = hasBack) },
             backButton = { FloatingBackButton(onClose) },
             sideBar = { EditorSideBar(topBar, Modifier.fillMaxHeight()) },
             strip = { use -> work.Strip(images, use) },

@@ -443,7 +443,7 @@ class EditorScenesTest {
 
                 Shown.SHARE -> {
                     val images = rememberCanvasImages(state.document, emptyMap())
-                    CanvasShareContent(state.document, CanvasShareState(emptyList()), painter, images, {}, {}, {}, {}, onPrint = {})
+                    CanvasShareContent(state.document, CanvasShareState(emptyList()), painter, images, {}, {}, {}, {}, {}, onPrint = {})
                 }
 
                 Shown.FINISHED -> {

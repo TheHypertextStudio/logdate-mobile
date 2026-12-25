@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import app.logdate.feature.postcards.model.CanvasFormat
 import app.logdate.feature.postcards.model.CanvasFrame
@@ -25,6 +26,8 @@ import kotlin.uuid.Uuid
 class CanvasSharePrintTest {
     private var printed: String? = null
     private val onPrint: (String) -> Unit = { printed = it }
+    private var shared: String? = null
+    private var kept: String? = null
 
     @Test
     fun aPostcardIsPrintedFromTheImageItBecame() =
@@ -51,6 +54,18 @@ class CanvasSharePrintTest {
             onNodeWithText(PRINT).assertDoesNotExist()
         }
 
+    @Test
+    fun theCaptionIsSharedAndKept() =
+        share(postcard, images = listOf("file:card.jpg"), onPrint = null) {
+            onNodeWithText("Caption").performTextInput("Mirror Lake")
+            onNodeWithText("Share").performClick()
+            assertEquals("Mirror Lake", shared)
+
+            mainClock.advanceTimeBy(1_000)
+            waitForIdle()
+            assertEquals("Mirror Lake", kept)
+        }
+
     private fun share(
         document: PostcardDocument,
         images: List<String>?,
@@ -65,7 +80,8 @@ class CanvasSharePrintTest {
                     painter = rememberCanvasPainter(),
                     images = rememberCanvasImages(document, emptyMap()),
                     onBack = {},
-                    onShare = {},
+                    onCaption = { kept = it },
+                    onShare = { shared = it },
                     onSave = {},
                     onRetry = {},
                     onPrint = onPrint,
@@ -77,7 +93,7 @@ class CanvasSharePrintTest {
     }
 
     private companion object {
-        const val PRINT = "Print and mail"
+        const val PRINT = "Mail a postcard"
         val carousel = CanvasFrame(format = CanvasFormat.CAROUSEL, size = CanvasSize.PORTRAIT, slideCount = 3)
         val postcard =
             PostcardDocument(
