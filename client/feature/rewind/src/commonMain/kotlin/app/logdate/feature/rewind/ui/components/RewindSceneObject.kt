@@ -2,6 +2,7 @@
 
 package app.logdate.feature.rewind.ui.components
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,19 +28,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.logdate.feature.rewind.ui.overview.RewindSceneMemory
+import app.logdate.shared.model.MapPoint
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformIcons
+import app.logdate.ui.theme.Spacing
+import app.logdate.ui.theme.mediaPaper
+import app.logdate.ui.theme.mediaScrim
+import app.logdate.ui.theme.onMediaPaper
+import app.logdate.ui.theme.onMediaScrim
 import coil3.compose.AsyncImage
 import logdate.client.feature.rewind.generated.resources.Res
 import logdate.client.feature.rewind.generated.resources.cd_rewind_journal_photo
@@ -46,139 +58,294 @@ import logdate.client.feature.rewind.generated.resources.cd_rewind_video_frame
 import logdate.client.feature.rewind.generated.resources.rewind_media_unavailable
 import logdate.client.feature.rewind.generated.resources.rewind_recording_memory
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
 
-/** A memory's own material, without a cover title, metadata row, or caption panel. */
+/** A real memory rendered on a depth plane inside a weekly Rewind overview card. */
+internal sealed interface PortalArtifact {
+    data class PhotoPrint(
+        val uri: String,
+        val words: String? = null,
+        val isVideo: Boolean = false,
+    ) : PortalArtifact
+
+    data class NoteCard(
+        val text: String,
+    ) : PortalArtifact
+
+    data class VoiceCard(
+        val durationMs: Long,
+        val transcript: String?,
+        val seed: Int = 0,
+    ) : PortalArtifact
+
+    data class RouteCard(
+        val points: List<MapPoint>,
+        val primaryLocation: String?,
+    ) : PortalArtifact
+}
+
+/** Renders one real memory object using LogDate's theme surfaces and typography. */
 @Composable
-internal fun RewindSceneObject(
-    memory: RewindSceneMemory,
+internal fun RewindPortalArtifactView(
+    artifact: PortalArtifact,
     foreground: Boolean,
     dateLabel: String,
-    writingStyle: TextStyle,
     onImageAspect: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ContentSwap(targetState = memory, modifier = modifier, contentKey = { it::class }) { shown ->
+    ContentSwap(targetState = artifact, modifier = modifier, contentKey = { it::class }) { shown ->
+        val fill = Modifier.fillMaxSize()
         when (shown) {
-            is RewindSceneMemory.Visual -> {
-                var failed by remember(shown.uri) { mutableStateOf(false) }
-                // Instant-print frame: paper borders the photo, with a deeper bottom chin.
-                // The caller clips the whole object to 3.dp outer corners; the photo itself stays square.
-                Column(
-                    Modifier
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(Color(0xFFF9F1E5))
-                        .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 18.dp),
-                ) {
-                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                        AsyncImage(
-                            model = shown.uri,
-                            contentDescription =
-                                shown.words ?: stringResource(
-                                    if (shown.isVideo) Res.string.cd_rewind_video_frame else Res.string.cd_rewind_journal_photo,
-                                    dateLabel,
-                                ),
-                            contentScale = if (foreground) ContentScale.Fit else ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(0.dp)),
-                            onSuccess = {
-                                failed = false
-                                val image = it.result.image
-                                if (image.height > 0) onImageAspect(image.width.toFloat() / image.height)
-                            },
-                            onError = { failed = true },
-                        )
-                        Presence(visible = failed, axis = PresenceAxis.None) {
-                            Text(
-                                stringResource(Res.string.rewind_media_unavailable),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(24.dp),
-                            )
-                        }
-                        Presence(visible = shown.isVideo, modifier = Modifier.align(Alignment.BottomEnd), axis = PresenceAxis.None) {
-                            Icon(
-                                PlatformIcons.play(),
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.padding(16.dp).size(24.dp),
-                            )
-                        }
-                    }
-                }
-            }
+            is PortalArtifact.PhotoPrint -> PhotoPrintArtifact(shown, dateLabel, onImageAspect, fill)
+            is PortalArtifact.NoteCard -> NoteCardArtifact(shown, foreground, fill)
+            is PortalArtifact.VoiceCard -> VoiceCardArtifact(shown, fill)
+            is PortalArtifact.RouteCard -> RouteCardArtifact(shown, fill)
+        }
+    }
+}
 
-            is RewindSceneMemory.Writing -> {
-                val density = LocalDensity.current
-                val dark = MaterialTheme.colorScheme.surface.luminance() < 0.3f
-                val paper = if (dark) Color(0xFF2B2522) else Color(0xFFF9F1E5)
-                val ink = if (dark) Color(0xFFF3ECE4) else Color(0xFF1F1B18)
-                BoxWithConstraints(
+@Composable
+private fun PhotoPrintArtifact(
+    artifact: PortalArtifact.PhotoPrint,
+    dateLabel: String,
+    onImageAspect: (Float) -> Unit,
+    modifier: Modifier,
+) {
+    var failed by remember(artifact.uri) { mutableStateOf(false) }
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(scheme.mediaPaper)
+            .padding(Spacing.sm),
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(10.dp))
+                .background(scheme.surfaceContainerHigh),
+            contentAlignment = Alignment.Center,
+        ) {
+            AsyncImage(
+                model = artifact.uri,
+                contentDescription =
+                    artifact.words ?: stringResource(
+                        if (artifact.isVideo) Res.string.cd_rewind_video_frame else Res.string.cd_rewind_journal_photo,
+                        dateLabel,
+                    ),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+                onSuccess = {
+                    failed = false
+                    val image = it.result.image
+                    if (image.height > 0) onImageAspect(image.width.toFloat() / image.height)
+                },
+                onError = { failed = true },
+            )
+            Presence(visible = failed, axis = PresenceAxis.None) {
+                Text(
+                    stringResource(Res.string.rewind_media_unavailable),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onMediaPaper,
+                    modifier = Modifier.padding(Spacing.lg),
+                )
+            }
+            Presence(visible = artifact.isVideo, modifier = Modifier.align(Alignment.BottomEnd), axis = PresenceAxis.None) {
+                Box(
                     Modifier
-                        .fillMaxSize()
-                        .background(paper)
-                        .padding(28.dp),
-                    contentAlignment = Alignment.CenterStart,
+                        .padding(Spacing.sm)
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(scheme.mediaScrim),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    val lineHeight = with(density) { writingStyle.lineHeight.toDp() }
-                    val lines = (maxHeight / lineHeight).toInt().coerceIn(1, 10)
-                    Text(
-                        shown.text,
-                        style = writingStyle,
-                        color = ink,
-                        maxLines = lines,
-                        overflow = TextOverflow.Ellipsis,
+                    Icon(
+                        PlatformIcons.play(),
+                        contentDescription = null,
+                        tint = scheme.onMediaScrim,
+                        modifier = Modifier.size(16.dp),
                     )
-                }
-            }
-
-            is RewindSceneMemory.Recording -> {
-                Column(
-                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.tertiaryContainer).padding(20.dp),
-                    verticalArrangement = PresenceArrangement.spacedBy(12.dp, Alignment.CenterVertically),
-                ) {
-                    Row(horizontalArrangement = PresenceArrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            PlatformIcons.mic(),
-                            stringResource(Res.string.rewind_recording_memory),
-                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                        )
-                        RewindRecordingWaveform(MaterialTheme.colorScheme.onTertiaryContainer)
-                        Presence(value = shown.durationMs.takeIf { it > 0 }, axis = PresenceAxis.Horizontal) { durationMs ->
-                            val seconds = durationMs / 1000
-                            Text(
-                                "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}",
-                                color = MaterialTheme.colorScheme.onTertiaryContainer,
-                            )
-                        }
-                    }
-                    val roomForTranscript = LocalDensity.current.fontScale < 1.5f
-                    Presence(value = shown.transcript?.takeIf { it.isNotBlank() && roomForTranscript }) { transcript ->
-                        Text(
-                            transcript,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
                 }
             }
         }
     }
 }
 
-/** A quiet row of vertical bars standing in for the recording's waveform. */
 @Composable
-private fun RewindRecordingWaveform(color: Color) {
+private fun NoteCardArtifact(
+    artifact: PortalArtifact.NoteCard,
+    foreground: Boolean,
+    modifier: Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val isDark = scheme.surface.luminance() < 0.5f
+    val container = if (isDark) scheme.surfaceContainerHigh else scheme.mediaPaper
+    val content = if (isDark) scheme.onSurface else scheme.onMediaPaper
+    val density = LocalDensity.current
+    val style =
+        if (foreground) {
+            MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal)
+        } else {
+            MaterialTheme.typography.bodyLarge
+        }
+
+    BoxWithConstraints(
+        modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(container)
+            .padding(if (foreground) Spacing.xl else Spacing.lg),
+        contentAlignment = if (foreground) Alignment.CenterStart else Alignment.BottomStart,
+    ) {
+        val lineHeight = with(density) { style.lineHeight.toDp().coerceAtLeast(18.dp) }
+        val maxLines = (maxHeight / lineHeight).toInt().coerceIn(2, if (foreground) 6 else 4)
+        Text(
+            artifact.text,
+            style = style,
+            color = content,
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun VoiceCardArtifact(
+    artifact: PortalArtifact.VoiceCard,
+    modifier: Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val roomForTranscript = LocalDensity.current.fontScale < 1.5f
+    Column(
+        modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(scheme.tertiaryContainer)
+            .padding(Spacing.lg),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm, Alignment.Top),
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = PresenceArrangement.spacedBy(Spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                PlatformIcons.mic(),
+                contentDescription = stringResource(Res.string.rewind_recording_memory),
+                tint = scheme.onTertiaryContainer,
+                modifier = Modifier.size(20.dp),
+            )
+            VoiceWaveformBars(scheme.onTertiaryContainer, artifact.seed, Modifier.weight(1f))
+            Presence(value = artifact.durationMs.takeIf { it > 0 }, axis = PresenceAxis.Horizontal) { durationMs ->
+                val seconds = durationMs / 1000
+                Text(
+                    "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}",
+                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                    color = scheme.onTertiaryContainer,
+                )
+            }
+        }
+        Presence(value = artifact.transcript?.takeIf { it.isNotBlank() && roomForTranscript }) { transcript ->
+            Text(
+                transcript,
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onTertiaryContainer,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RouteCardArtifact(
+    artifact: PortalArtifact.RouteCard,
+    modifier: Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(scheme.surfaceContainerHigh)
+            .padding(Spacing.lg),
+        verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(scheme.surfaceContainer),
+        ) {
+            val routeColor = scheme.primary
+            val markerRing = scheme.surfaceContainer
+            Canvas(Modifier.fillMaxSize()) {
+                val pts = artifact.points
+                if (pts.size < 2) return@Canvas
+                val minLat = pts.minOf { it.latitude }
+                val maxLat = pts.maxOf { it.latitude }
+                val minLon = pts.minOf { it.longitude }
+                val maxLon = pts.maxOf { it.longitude }
+                val latSpan = (maxLat - minLat).coerceAtLeast(0.001)
+                val lonSpan = (maxLon - minLon).coerceAtLeast(0.001)
+                val padX = size.width * 0.14f
+                val padY = size.height * 0.18f
+                val mapped =
+                    pts.map { p ->
+                        val nx = ((p.longitude - minLon) / lonSpan).toFloat()
+                        val ny = (1.0 - (p.latitude - minLat) / latSpan).toFloat()
+                        Offset(padX + nx * (size.width - padX * 2), padY + ny * (size.height - padY * 2))
+                    }
+                val path =
+                    Path().apply {
+                        moveTo(mapped.first().x, mapped.first().y)
+                        mapped.drop(1).forEach { lineTo(it.x, it.y) }
+                    }
+                drawPath(
+                    path = path,
+                    color = routeColor,
+                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                )
+                listOf(mapped.first(), mapped.last()).forEach { end ->
+                    drawCircle(markerRing, radius = 6.dp.toPx(), center = end)
+                    drawCircle(routeColor, radius = 4.dp.toPx(), center = end)
+                }
+            }
+        }
+        Presence(value = artifact.primaryLocation?.takeIf { it.isNotBlank() }) { location ->
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(PlatformIcons.location(), contentDescription = null, tint = scheme.primary, modifier = Modifier.size(16.dp))
+                Text(
+                    location,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoiceWaveformBars(
+    color: Color,
+    seed: Int,
+    modifier: Modifier = Modifier,
+) {
+    val heights = listOf(8, 16, 22, 12, 24, 18, 10, 20, 14, 18)
+    val shift = abs(seed) % heights.size
     Row(
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val heights = listOf(10.dp, 18.dp, 26.dp, 14.dp, 30.dp, 20.dp, 12.dp, 24.dp)
-        heights.forEach { height ->
+        heights.indices.forEach { index ->
             Box(
                 Modifier
                     .width(3.dp)
-                    .height(height)
+                    .height(heights[(index + shift) % heights.size].dp)
                     .clip(RoundedCornerShape(50))
                     .background(color),
             )
