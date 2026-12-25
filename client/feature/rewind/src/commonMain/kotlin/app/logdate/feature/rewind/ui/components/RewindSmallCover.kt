@@ -13,13 +13,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.rewind.ui.MilestoneBorderColors
@@ -29,9 +29,9 @@ import app.logdate.feature.rewind.ui.rewindCoverProportions
 import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.formatting.LocalToday
 import app.logdate.ui.content.ImageScrimOverlay
-import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.formatDateLocalized
 import app.logdate.util.toReadableDateShort
@@ -72,7 +72,7 @@ internal fun rewindDateLabel(rewind: RewindPreviewUiState): String {
 
 /**
  * A week drawn as one small upright cover: its first photo or words, then [title] and [label].
- * [rewind] is null for a week whose story has not been loaded.
+ * [rewind] is null for a week with no saved story, which shows [emptyText] instead.
  */
 @Composable
 internal fun RewindSmallCover(
@@ -81,9 +81,11 @@ internal fun RewindSmallCover(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     title: String? = null,
+    emptyText: String? = null,
     onClickLabel: String? = null,
 ) {
     val art = remember(rewind) { rewind?.takeIf { it.rewindAvailable }?.smallCoverArt() }
+    val words = if (art == null) emptyText else (art as? SmallCoverArt.Words)?.text
     val available = rewind?.rewindAvailable == true
     val shape = MaterialTheme.shapes.large
     val scheme = MaterialTheme.colorScheme
@@ -103,44 +105,30 @@ internal fun RewindSmallCover(
                 },
             ).then(if (onClick != null) Modifier.clickableButton(onClickLabel = onClickLabel, onClick = onClick) else Modifier),
     ) {
-        ContentSwap(art, Modifier.fillMaxSize()) { shown ->
-            when (shown) {
-                is SmallCoverArt.Photo -> {
-                    Box(Modifier.fillMaxSize()) {
-                        AsyncImage(
-                            model = shown.uri,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                        ImageScrimOverlay(alphaStops = listOf(0f, 0f, 0.72f))
-                    }
-                }
-
-                is SmallCoverArt.Words -> {
-                    Text(
-                        shown.text,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = content,
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(Spacing.md),
-                    )
-                }
-
-                null -> {
-                    Box(Modifier.fillMaxSize())
-                }
+        Presence(value = art as? SmallCoverArt.Photo, modifier = Modifier.matchParentSize(), axis = PresenceAxis.None) { photo ->
+            Box(Modifier.fillMaxSize()) {
+                AsyncImage(
+                    model = photo.uri,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                ImageScrimOverlay(alphaStops = listOf(0f, 0f, 0.72f))
             }
         }
-        Column(
-            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(Spacing.md),
-            verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs, Alignment.Bottom),
-        ) {
+        Column(Modifier.fillMaxSize().padding(Spacing.md), verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs)) {
+            // The words take what the title and label leave, and are cut off there.
+            Text(
+                words.orEmpty(),
+                style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
+                color = content,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
             Presence(value = title) { text ->
                 Text(
                     text,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Content),
                     color = content,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

@@ -8,15 +8,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -27,25 +23,22 @@ import app.logdate.feature.rewind.ui.components.RewindSmallCover
 import app.logdate.feature.rewind.ui.components.rewindDateLabel
 import app.logdate.feature.rewind.ui.overview.RewindOverviewPeriod
 import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
-import app.logdate.ui.common.headingText
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.workspace.LocalWorkspaceBottomInset
-import app.logdate.util.formatMonthYearLocalized
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.YearMonth
 import kotlinx.datetime.minus
-import kotlinx.datetime.yearMonth
 import logdate.client.feature.rewind.generated.resources.Res
+import logdate.client.feature.rewind.generated.resources.rewind_create_selected_week
 import logdate.client.feature.rewind.generated.resources.rewind_last_week
 import logdate.client.feature.rewind.generated.resources.rewind_this_week_so_far
 import org.jetbrains.compose.resources.stringResource
 
-/** Every week the grid shows: the two newest, which can be opened before they have a story, then the rest by month. */
+/** Every week the grid shows: the two newest, which can be opened before they have a story, then the rest. */
 internal data class RewindGridWeeks(
     val thisWeek: RewindPreviewUiState?,
     val lastWeek: RewindPreviewUiState?,
-    val months: List<Pair<YearMonth, List<RewindPreviewUiState>>>,
+    val older: List<RewindPreviewUiState>,
 )
 
 /**
@@ -68,11 +61,7 @@ internal fun rewindGridWeeks(
     return RewindGridWeeks(
         thisWeek = thisWeek,
         lastWeek = lastWeek,
-        months =
-            covers
-                .filter { it.rewindId !in recent }
-                .groupBy { it.start.yearMonth }
-                .toList(),
+        older = covers.filter { it.rewindId !in recent },
     )
 }
 
@@ -123,27 +112,18 @@ internal fun RewindGrid(
                                 Res.string.rewind_last_week
                             },
                         ),
+                    emptyText = stringResource(Res.string.rewind_create_selected_week),
                     onClick = { if (week != null) onChooseWeek(week) else onChoosePeriod(period) },
                     modifier = Modifier.gridCover(),
                 )
             }
-            weeks.months.forEach { (month, rewinds) ->
-                item(key = month.toString(), span = { GridItemSpan(maxLineSpan) }) {
-                    Text(
-                        formatMonthYearLocalized(month),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.fillMaxWidth().padding(top = Spacing.md).headingText(),
-                    )
-                }
-                items(rewinds, key = { it.rewindId.toString() }) { rewind ->
-                    RewindSmallCover(
-                        rewind = rewind,
-                        label = rewindDateLabel(rewind),
-                        onClick = { onChooseWeek(rewind) },
-                        modifier = Modifier.gridCover(),
-                    )
-                }
+            items(weeks.older, key = { it.rewindId.toString() }) { rewind ->
+                RewindSmallCover(
+                    rewind = rewind,
+                    label = rewindDateLabel(rewind),
+                    onClick = { onChooseWeek(rewind) },
+                    modifier = Modifier.gridCover(),
+                )
             }
         }
     }

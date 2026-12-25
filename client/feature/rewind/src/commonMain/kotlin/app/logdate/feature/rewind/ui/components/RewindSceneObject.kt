@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.shared.model.MapPoint
@@ -200,7 +201,7 @@ private fun NoteCardArtifact(
         val maxLines = (maxHeight / lineHeight).toInt().coerceIn(2, if (foreground) 6 else 4)
         Text(
             artifact.text,
-            style = style,
+            style = style.copy(textDirection = TextDirection.Content),
             color = content,
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
@@ -246,7 +247,7 @@ private fun VoiceCardArtifact(
         Presence(value = artifact.transcript?.takeIf { it.isNotBlank() && roomForTranscript }) { transcript ->
             Text(
                 transcript,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
                 color = scheme.onTertiaryContainer,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

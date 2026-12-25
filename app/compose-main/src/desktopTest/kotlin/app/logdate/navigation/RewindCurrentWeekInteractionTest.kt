@@ -169,7 +169,7 @@ class RewindCurrentWeekInteractionTest {
             onNode(hasScrollAction()).performTouchInput { swipeDown(startY = top + 20f, endY = top + 400f) }
             onNodeWithTag("rewind_grid").assertIsDisplayed()
             onNodeWithText("This week so far").assertIsDisplayed()
-            onNodeWithTag("rewind_grid").performScrollToNode(hasText("August 2026"))
+            onNodeWithTag("rewind_grid").performScrollToNode(hasText("August 17 – August 23"))
             onNodeWithText("August 17 – August 23").performClick()
             onNodeWithTag("rewind_grid").assertDoesNotExist()
             onNodeWithText("Tomatoes from the garden").assertIsDisplayed()
