@@ -43,6 +43,7 @@ import app.logdate.feature.rewind.ui.InspectableRewindPanel
 import app.logdate.feature.rewind.ui.RewindDetailUiState
 import app.logdate.feature.rewind.ui.RewindDetailViewModel
 import app.logdate.feature.rewind.ui.RewindPanelUiState
+import app.logdate.feature.rewind.ui.RewindSceneEnd
 import app.logdate.feature.rewind.ui.UndoHideState
 import app.logdate.feature.rewind.ui.rewindSceneBounds
 import app.logdate.ui.common.AlertDialog
@@ -296,7 +297,7 @@ fun RewindDetailScreenContent(
 
     val rootBoundsModifier =
         if (rewindId != null) {
-            Modifier.rewindSceneBounds(rewindId)
+            Modifier.rewindSceneBounds(rewindId, RewindSceneEnd.Story)
         } else {
             Modifier
         }

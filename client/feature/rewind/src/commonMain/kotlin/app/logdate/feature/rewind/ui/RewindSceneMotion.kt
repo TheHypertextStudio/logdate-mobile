@@ -1,36 +1,76 @@
+@file:OptIn(ExperimentalSharedTransitionApi::class)
+
 package app.logdate.feature.rewind.ui
 
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.BoundsTransform
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import app.logdate.ui.LocalNavAnimatedVisibilityScope
 import app.logdate.ui.LocalSharedTransitionScope
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import kotlin.uuid.Uuid
 
+/** Which end of the move between a cover and its story a surface is. */
+internal enum class RewindSceneEnd(
+    val cornerRadius: Dp,
+    val otherCornerRadius: Dp,
+) {
+    Cover(cornerRadius = REWIND_COVER_CORNER, otherCornerRadius = 0.dp),
+    Story(cornerRadius = 0.dp, otherCornerRadius = REWIND_COVER_CORNER),
+}
+
+/** The corners of a large cover. */
+internal val REWIND_COVER_CORNER = 28.dp
+
 /**
- * Ties a Rewind scene card in the overview to the opened story screen, so on a phone the card
- * grows into the story stack and shrinks back on Back. Reduce motion swaps the two without the
- * growth.
+ * Ties a Rewind cover in the overview to the opened story screen, so on a phone the cover grows into the story and
+ * shrinks back on Back, its corners straightening on the way. Reduce motion swaps the two without the growth.
  */
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun Modifier.rewindSceneBounds(rewindId: Uuid): Modifier {
+internal fun Modifier.rewindSceneBounds(
+    rewindId: Uuid,
+    end: RewindSceneEnd,
+): Modifier {
     val scope = LocalSharedTransitionScope.current ?: return this
     val visibility = LocalNavAnimatedVisibilityScope.current ?: return this
     val reduceMotion = rememberSystemReduceMotion().value
+    val cornerRadius =
+        visibility.transition.animateDp({ tween(REWIND_BOUNDS_MILLIS, easing = FastOutSlowInEasing) }) { state ->
+            if (state == EnterExitState.Visible) end.cornerRadius else end.otherCornerRadius
+        }
+    val shape = remember(cornerRadius) { MovingCornerShape(cornerRadius) }
     return with(scope) {
         this@rewindSceneBounds.sharedBounds(
             rememberSharedContentState(rewindSceneKey(rewindId)),
             visibility,
+            enter = if (reduceMotion) fadeIn() else arrivingRewindEnter,
+            exit = if (reduceMotion) fadeOut() else leavingRewindExit,
+            zIndexInOverlay = visibility.rewindOverlayOrder(),
             boundsTransform =
                 BoundsTransform { _, _ ->
                     if (reduceMotion) snap() else tween(REWIND_BOUNDS_MILLIS, easing = FastOutSlowInEasing)
                 },
+            clipInOverlayDuringTransition = OverlayClip(shape),
         )
     }
 }
@@ -38,4 +78,29 @@ fun Modifier.rewindSceneBounds(rewindId: Uuid): Modifier {
 /** The shared-element key for one Rewind, shared between the overview card and the detail screen. */
 fun rewindSceneKey(rewindId: Uuid): String = "rewind-scene-$rewindId"
 
-private const val REWIND_BOUNDS_MILLIS = 350
+/** Rounded corners whose radius is read as they are drawn, so moving them doesn't recompose the card. */
+private class MovingCornerShape(
+    private val radius: State<Dp>,
+) : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ) = RoundedCornerShape(radius.value).createOutline(size, layoutDirection, density)
+}
+
+/** How long a cover takes to move into its story or its place in the grid. */
+internal const val REWIND_BOUNDS_MILLIS = 350
+
+/**
+ * The arriving side of a move fades in over the leaving side, which stays solid below it, so nothing shows through
+ * the card. It waits until the card is near its new size, when its own text is close to true size.
+ */
+internal val arrivingRewindEnter: EnterTransition = fadeIn(tween(durationMillis = 120, delayMillis = 80))
+
+/** Holds the leaving side solid until the arriving side covers it. */
+internal val leavingRewindExit: ExitTransition = fadeOut(snap(delayMillis = 200))
+
+/** Draws the arriving side of a move above the leaving side. */
+@Composable
+internal fun AnimatedVisibilityScope.rewindOverlayOrder(): Float = if (transition.targetState == EnterExitState.Visible) 1f else 0f
