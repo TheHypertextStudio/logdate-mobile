@@ -4,6 +4,7 @@ import app.logdate.feature.postcards.memories.DayMaterial
 import app.logdate.feature.postcards.memories.MemoryPhoto
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.CanvasFormat
+import app.logdate.feature.postcards.model.CanvasFrame
 import app.logdate.feature.postcards.model.CanvasGuide
 import app.logdate.feature.postcards.model.ElementSize
 import app.logdate.feature.postcards.model.InkTool
@@ -155,6 +156,12 @@ data class CanvasEditorState(
 
     /** Whether the canvas can be worked on. */
     val isReady: Boolean get() = load == CanvasLoad.Ready
+
+    /** Whether to offer new slides on the canvas itself. They stay out of the way of drawing and of a selected item. */
+    val canAddSlides: Boolean
+        get() =
+            isReady && document.frame.format == CanvasFormat.CAROUSEL && document.frame.slideCount < CanvasFrame.MAX_SLIDES &&
+                drawingTool == null && selectedElement == null
 
     val isDrawingOnBackground: Boolean get() = drawingTool != null && drawingLayer == DrawingLayer.BACKGROUND
 

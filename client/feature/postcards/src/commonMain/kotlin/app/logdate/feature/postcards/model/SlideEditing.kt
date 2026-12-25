@@ -14,20 +14,14 @@ fun PostcardDocument.slideOf(
         .coerceIn(0, frame.slideCount - 1)
 }
 
-/** Adds an empty slide after [index]. Items on later slides move along with them. */
+/** Adds an empty slide after [index], or in front of all of them after -1. Items on later slides move along with them. */
 fun PostcardDocument.withSlideAfter(
     index: Int,
     size: (CanvasElement) -> ElementSize,
 ): PostcardDocument {
     if (frame.slideCount >= CanvasFrame.MAX_SLIDES) return this
     return copy(frame = frame.copy(slideCount = frame.slideCount + 1)).withItems {
-        if (slideOf(it, size) >
-            index
-        ) {
-            it.shiftedBySlides(1, frame)
-        } else {
-            it
-        }
+        it.shiftedBySlides(if (slideOf(it, size) > index) 1 else 0, frame)
     }
 }
 

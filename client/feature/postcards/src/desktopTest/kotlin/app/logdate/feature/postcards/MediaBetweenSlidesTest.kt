@@ -74,7 +74,7 @@ class MediaBetweenSlidesTest {
     @Test
     fun words() =
         example("words", photos = listOf(5, 6)) {
-            addSlide { ElementSize(slide * 0.7f, slide * 0.5f) }
+            addSlide(measure = { ElementSize(slide * 0.7f, slide * 0.5f) })
             addPhoto(SceneMaterial.photos[3], slide * 2.6f, height * 0.68f)
             write("a week at the lake", seam = 2, y = 0.12f, size = 68f)
         }

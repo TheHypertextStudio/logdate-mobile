@@ -117,6 +117,24 @@ class CanvasEditorInteractionTest {
         }
 
     @Test
+    fun `the plus between two slides adds one there and steps aside while an item is selected`() =
+        editorTest(CanvasStart.Photos(photos.map { it.momentRef.toString() })) { editor ->
+            val count = editor.state.value.document.frame.slideCount
+            onNodeWithContentDescription("Add slide before slide 2").performClick()
+            waitForIdle()
+            assertEquals(count + 1, editor.state.value.document.frame.slideCount)
+            assertEquals(1, editor.state.value.slide)
+
+            editor.selectElement(
+                editor.state.value.document.elements
+                    .first()
+                    .id,
+            )
+            waitForIdle()
+            onNodeWithContentDescription("Add slide before slide 1").assertDoesNotExist()
+        }
+
+    @Test
     fun `a photo dragged near the middle lands on it with one tick`() =
         editorTest(CanvasStart.Blank) { editor ->
             val middle = placePhotoBesideMiddle(editor)

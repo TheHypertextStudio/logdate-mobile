@@ -82,7 +82,7 @@ internal fun EditorCanvas(
     val loading = stringResource(UiRes.string.common_loading)
     Box(modifier.fillMaxWidth().cursorIcon(if (state.drawingTool == null) CursorType.DEFAULT else CursorType.CROSSHAIR)) {
         CanvasSurface(
-            document = state.document,
+            document = rememberMakingRoom(state.document),
             slide = state.slide,
             painter = painter,
             images = images,
@@ -131,6 +131,9 @@ internal fun EditorCanvas(
                     onAddPhotos,
                 )
             }
+        }
+        Presence(visible = state.canAddSlides && !viewport.isZoomed && !isFrameResizable, axis = PresenceAxis.None) {
+            AddSlideButtons(state.document, painter, viewport, onAdd = { viewModel.addSlide(painter::size, it) })
         }
         Presence(visible = viewport.isZoomed, axis = PresenceAxis.None) {
             Box(Modifier.betweenControls(viewport).padding(Spacing.sm), contentAlignment = Alignment.TopEnd) {

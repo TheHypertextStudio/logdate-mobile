@@ -100,3 +100,11 @@ internal fun stickerElement(
     transform = ElementTransform(x = centerX - STICKER_SIZE / 2, y = centerY - STICKER_SIZE / 2),
     zIndex = zIndex,
 )
+
+internal const val DEFAULT_TEXT_SIZE = 28f
+
+/** How much of a slide's width a newly added photo takes. */
+internal const val NEW_PHOTO_SHARE = 0.6f
+
+/** How small and how large an item can be made. */
+internal val ELEMENT_SCALE = 0.1f..10f
