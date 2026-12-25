@@ -91,6 +91,10 @@ class EditorState(
      */
     fun hasContent(): Boolean = blocks.any { it.hasContent() }
 
+    /** The drafts there is something to open in. One whose words were all cleared is left out. */
+    val draftsWithContent: List<EntryDraft>
+        get() = availableDrafts.filter { it.notes.isNotEmpty() || it.pendingMedia.isNotEmpty() }
+
     /**
      * Returns true if the editor state has an error.
      */

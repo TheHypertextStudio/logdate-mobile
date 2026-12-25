@@ -44,7 +44,7 @@ internal fun EntryEditorTopBar(
         onSelectJournal = { onJournalSelection(listOf(it.id)) },
         onShowDrafts = onShowDrafts,
         onFloat = onFloat,
-        draftCount = state.availableDrafts.size,
+        draftCount = state.draftsWithContent.size,
         autoSaveStatus = autoSaveStatus,
         entryBlocks = state.blocks,
         untouched = state.leavesUntouchedOnBack(),
