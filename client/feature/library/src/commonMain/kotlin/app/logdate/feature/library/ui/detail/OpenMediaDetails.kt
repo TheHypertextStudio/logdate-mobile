@@ -45,7 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -64,11 +64,12 @@ import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
+import app.logdate.ui.notes.NoteMediaImage
+import app.logdate.ui.notes.NoteMediaKind
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.theme.WorkspaceSurface
 import app.logdate.ui.theme.workspaceContainer
-import coil3.compose.AsyncImage
 import kotlinx.datetime.LocalDate
 import logdate.client.feature.library.generated.resources.Res
 import logdate.client.feature.library.generated.resources.cd_close_details
@@ -298,6 +299,7 @@ internal fun PresenterNavigationStrip(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        val stripThumbPx = with(LocalDensity.current) { StripSelectedSize.roundToPx() }
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
@@ -310,7 +312,7 @@ internal fun PresenterNavigationStrip(
                     Box(
                         modifier =
                             Modifier
-                                .size(if (isSelected) 56.dp else 48.dp)
+                                .size(if (isSelected) StripSelectedSize else StripUnselectedSize)
                                 .clip(thumbnailShape)
                                 .then(
                                     if (isSelected) {
@@ -328,11 +330,14 @@ internal fun PresenterNavigationStrip(
                             if (isHandwriting) {
                                 HandwrittenPage(item.uid, Modifier.fillMaxSize())
                             } else {
-                                AsyncImage(
-                                    model = item.uri,
+                                NoteMediaImage(
+                                    mediaRef = item.uri,
+                                    kind = if (item.isVideo) NoteMediaKind.Video else NoteMediaKind.Photo,
                                     contentDescription = item.description(),
-                                    contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize(),
+                                    compact = true,
+                                    showVideoBadge = false,
+                                    shorterSidePx = stripThumbPx,
                                 )
                             }
                         }
@@ -442,3 +447,5 @@ private fun MetadataRow(
 }
 
 private val DetailsMaxWidth = 640.dp
+private val StripSelectedSize = 56.dp
+private val StripUnselectedSize = 48.dp

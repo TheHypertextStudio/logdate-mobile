@@ -42,7 +42,11 @@ internal class StoredThumbnailDecoderFactory(
         val original = imageLoader.components.newDecoder(result, options, imageLoader, next)?.first ?: return null
         return Decoder {
             readStored(key, options, imageLoader, next)
-                ?: original.decode()?.also { decoded -> store(key, decoded, isVideo = result.mimeType.isVideo()) }
+                ?: original.decode()?.also { decoded ->
+                    if (options.diskCachePolicy.writeEnabled) {
+                        store(key, decoded, isVideo = result.mimeType.isVideo())
+                    }
+                }
         }
     }
 
@@ -102,7 +106,7 @@ internal class StoredThumbnailDecoderFactory(
     ): String? {
         val width = (options.size.width as? Dimension.Pixels)?.px ?: return null
         val height = (options.size.height as? Dimension.Pixels)?.px ?: return null
-        if (maxOf(width, height) > MAX_THUMBNAIL_PX || !options.diskCachePolicy.writeEnabled) return null
+        if (maxOf(width, height) > MAX_THUMBNAIL_PX) return null
         // A request for a particular moment of a video is not the grid's picture of it.
         if (options.videoFrameIndex >= 0 || options.videoFrameMicros >= 0 || options.videoFramePercent >= 0) return null
         val file = fileIdentity(source) ?: return null
@@ -119,8 +123,8 @@ internal class StoredThumbnailDecoderFactory(
     private fun String?.isVideo(): Boolean = this?.startsWith("video/") == true
 
     internal companion object {
-        /** Covers a grid tile on a phone or tablet; anything larger is shown from the original file. */
-        const val MAX_THUMBNAIL_PX = 640
+        /** Covers a grid tile on a phone or tablet, including Large size; anything larger is shown from the original file. */
+        const val MAX_THUMBNAIL_PX = 1024
         private const val STORED_MIME_TYPE = "image/webp"
         private const val STORED_QUALITY = 85
     }

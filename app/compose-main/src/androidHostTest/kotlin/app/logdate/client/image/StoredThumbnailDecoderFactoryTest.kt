@@ -9,6 +9,7 @@ import coil3.decode.Decoder
 import coil3.decode.ImageSource
 import coil3.disk.DiskCache
 import coil3.fetch.SourceFetchResult
+import coil3.request.CachePolicy
 import coil3.request.Options
 import coil3.size.Size
 import kotlinx.coroutines.test.runTest
@@ -114,10 +115,40 @@ class StoredThumbnailDecoderFactoryTest {
         }
 
     @Test
-    fun `a full-screen view reads the original file`() {
-        assertNull(factory.create(source(), Options(context, size = Size(1344, 2992)), loader))
-        assertNull(factory.create(source(), Options(context, size = Size.ORIGINAL), loader))
-    }
+    fun `a large grid tile uses a stored copy while a full-screen view reads the original file`() =
+        runTest {
+            val largeTile = Size(StoredThumbnailDecoderFactory.MAX_THUMBNAIL_PX, StoredThumbnailDecoderFactory.MAX_THUMBNAIL_PX)
+            assertNotNull(assertNotNull(factory.create(source(), Options(context, size = largeTile), loader)).decode())
+            assertNotNull(assertNotNull(factory.create(source(), Options(context, size = largeTile), loader)).decode())
+
+            assertEquals(originalPath(), decodedFiles.first())
+            assertTrue(decodedFiles.last() != originalPath(), "the large grid tile decoded the full-size photo again")
+            assertNull(factory.create(source(), Options(context, size = Size(1344, 2992)), loader))
+            assertNull(factory.create(source(), Options(context, size = Size.ORIGINAL), loader))
+        }
+
+    @Test
+    fun `a read-only policy still reads an existing stored copy`() =
+        runTest {
+            decodeTile()
+            val readOnly = Options(context, size = Size(448, 448), diskCachePolicy = CachePolicy.READ_ONLY)
+            val second = assertNotNull(assertNotNull(factory.create(source(), readOnly, loader)).decode())
+
+            assertEquals(originalPath(), decodedFiles.first())
+            assertEquals(2, decodedFiles.size)
+            assertTrue(decodedFiles.last() != originalPath(), "read-only policy skipped the stored copy")
+            assertTrue(second.isSampled)
+        }
+
+    @Test
+    fun `a read-only policy does not store a new copy on a miss`() =
+        runTest {
+            val readOnly = Options(context, size = Size(448, 448), diskCachePolicy = CachePolicy.READ_ONLY)
+            assertNotNull(assertNotNull(factory.create(source(), readOnly, loader)).decode())
+            assertNotNull(assertNotNull(factory.create(source(), readOnly, loader)).decode())
+
+            assertEquals(listOf(originalPath(), originalPath()), decodedFiles)
+        }
 
     private suspend fun decodeTile(): DecodeResult =
         assertNotNull(assertNotNull(factory.create(source(), Options(context, size = Size(448, 448)), loader)).decode())
