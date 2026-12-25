@@ -264,16 +264,16 @@ class RewindCurrentWeekInteractionTest {
             },
             onOpenRewind = { opened.value = true },
         ) { frame ->
-            val titleWidth = titleWidths().single()
+            val coverWidth = coverWidths().max()
             assertTitleTravels {
                 onAllNodesWithText("Play Rewind").onFirst().performClick()
-                val opening = stepThrough("open-story", frame) { titleWidths().also { seenTitles += titleBounds() } }
-                assertTrue(opening.any { it > titleWidth * 1.03f }, "The cover never grew past $titleWidth: ${opening.distinct()}")
+                val opening = stepThrough("open-story", frame) { coverWidths().also { seenTitles += titleBounds() } }
+                assertTrue(opening.any { it > coverWidth * 1.03f }, "The cover never grew past $coverWidth: ${opening.distinct()}")
             }
             onNodeWithText("3 entries").assertIsDisplayed()
             runOnUiThread { opened.value = false }
-            val closing = stepThrough("close-story", frame) { titleWidths() }
-            assertTrue(closing.any { it > titleWidth * 1.03f }, "The story never shrank to $titleWidth: ${closing.distinct()}")
+            val closing = stepThrough("close-story", frame) { coverWidths() }
+            assertTrue(closing.any { it > coverWidth * 1.03f }, "The story never shrank to $coverWidth: ${closing.distinct()}")
             onAllNodesWithText("Play Rewind").onFirst().assertIsDisplayed()
         }
     }

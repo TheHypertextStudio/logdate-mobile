@@ -22,8 +22,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Density
@@ -96,10 +97,10 @@ internal fun Modifier.rewindSceneTitle(rewindId: Uuid?): Modifier {
             visibility,
             enter = arrivingRewindTextEnter,
             exit = leavingRewindTextExit,
-            zIndexInOverlay = REWIND_PART_LAYER + visibility.rewindOverlayOrder(),
+            zIndexInOverlay = REWIND_TEXT_LAYER + visibility.rewindOverlayOrder(),
             boundsTransform = BoundsTransform { _, _ -> tween(REWIND_BOUNDS_MILLIS, easing = FastOutSlowInEasing) },
             resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopCenter),
-            clipInOverlayDuringTransition = OverlayClip(RectangleShape),
+            clipInOverlayDuringTransition = UnclippedText,
         )
     }
 }
@@ -134,8 +135,19 @@ internal val leavingRewindExit: ExitTransition = fadeOut(snap(delayMillis = 200)
 internal val arrivingRewindTextEnter: EnterTransition = fadeIn(tween(durationMillis = 120, delayMillis = 80))
 internal val leavingRewindTextExit: ExitTransition = fadeOut(tween(durationMillis = 120, delayMillis = 80))
 
-/** Draws the words and photo of a card above the card itself. */
-internal const val REWIND_PART_LAYER = 2f
+/** Draws a card's photo above the card, and its words above both. */
+internal const val REWIND_PHOTO_LAYER = 2f
+internal const val REWIND_TEXT_LAYER = 4f
+
+/** Lets words show whole while they travel. They can take more lines at one end than their space at the other has. */
+internal object UnclippedText : SharedTransitionScope.OverlayClip {
+    override fun getClipPath(
+        sharedContentState: SharedTransitionScope.SharedContentState,
+        bounds: Rect,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Path? = null
+}
 
 /** Draws the arriving side of a move above the leaving side. */
 @Composable

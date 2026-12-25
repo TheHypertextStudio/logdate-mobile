@@ -332,20 +332,19 @@ private fun EditorialAnchorCopy(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.rewindBrowsePart(rewind, RewindCoverPart.Dates),
         )
-        Text(
-            rewind.title,
-            style =
-                (if (large) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall)
-                    .copy(textDirection = TextDirection.Content),
-            color = Color.White,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier =
-                Modifier
-                    .rewindBrowsePart(rewind, RewindCoverPart.Title)
-                    .rewindSceneTitle(rewind.rewindId)
-                    .headingText(),
-        )
+        // The box keeps its size while the title travels to the story, so the two moves don't scale each other.
+        Box(Modifier.rewindBrowsePart(rewind, RewindCoverPart.Title)) {
+            Text(
+                rewind.title,
+                style =
+                    (if (large) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall)
+                        .copy(textDirection = TextDirection.Content),
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.rewindSceneTitle(rewind.rewindId).headingText(),
+            )
+        }
         Presence(value = subtitle?.takeIf { it.isNotBlank() }) { text ->
             Text(
                 text,
