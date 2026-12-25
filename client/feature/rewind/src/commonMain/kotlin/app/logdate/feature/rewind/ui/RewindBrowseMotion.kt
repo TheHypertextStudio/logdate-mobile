@@ -52,7 +52,8 @@ internal fun RewindBrowseSwap(
     coversScale: () -> Float,
     gridScale: () -> Float,
     modifier: Modifier = Modifier,
-    content: @Composable (showsGrid: Boolean) -> Unit,
+    covers: @Composable () -> Unit,
+    grid: @Composable () -> Unit,
 ) {
     var paneSize by remember { mutableStateOf(IntSize.Zero) }
     // The view being left is the one that was pulled.
@@ -69,10 +70,10 @@ internal fun RewindBrowseSwap(
             }
         }
     SharedTransitionLayout(modifier.onSizeChanged { paneSize = it }) {
-        ContentSwap(showsGrid, Modifier.fillMaxSize()) { grid ->
+        ContentSwap(showsGrid, Modifier.fillMaxSize()) { shownGrid ->
             val motion =
                 remember(this@SharedTransitionLayout, this) { RewindBrowseMotion(this@SharedTransitionLayout, this, boundsTransform) }
-            CompositionLocalProvider(LocalRewindBrowseMotion provides motion) { content(grid) }
+            CompositionLocalProvider(LocalRewindBrowseMotion provides motion, content = if (shownGrid) grid else covers)
         }
     }
 }

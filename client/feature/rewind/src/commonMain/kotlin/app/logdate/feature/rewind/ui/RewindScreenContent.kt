@@ -299,8 +299,30 @@ fun RewindScreenContent(
             // The covers shrink toward the grid as they are pulled, and the grid grows toward the covers.
             val coversScale = { if (reduceMotion) 1f else 1f - PULLED_COVER_SHRINK * pullToGrid.progress }
             val gridScale = { if (reduceMotion) 1f else 1f + PULLED_GRID_GROWTH * pullToCovers.progress }
-            RewindBrowseSwap(showsGrid, coversScale, gridScale, Modifier.weight(1f).fillMaxWidth()) { grid ->
-                if (grid) {
+            RewindBrowseSwap(
+                showsGrid = showsGrid,
+                coversScale = coversScale,
+                gridScale = gridScale,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                covers = {
+                    RewindCovers(
+                        rewinds = covers,
+                        listState = coverListState,
+                        onFocusedRewind = { focusedWeek = it },
+                        onOpenRewind = onOpenRewind,
+                        annualRewindYear = annualRewindYear,
+                        onGenerateAnnualRewind = onGenerateAnnualRewind,
+                        browseKey = { rewindBrowseKey(it, selectedPeriod.takeIf { _ -> it.rewindId == selectedCover?.rewindId }) },
+                        modifier =
+                            Modifier
+                                .nestedScroll(pullToGrid)
+                                .graphicsLayer {
+                                    scaleX = coversScale()
+                                    scaleY = coversScale()
+                                },
+                    )
+                },
+                grid = {
                     RewindGrid(
                         weeks = gridWeeks,
                         onChooseWeek = { week ->
@@ -320,25 +342,8 @@ fun RewindScreenContent(
                                 scaleY = gridScale()
                             },
                     )
-                } else {
-                    RewindCovers(
-                        rewinds = covers,
-                        listState = coverListState,
-                        onFocusedRewind = { focusedWeek = it },
-                        onOpenRewind = onOpenRewind,
-                        annualRewindYear = annualRewindYear,
-                        onGenerateAnnualRewind = onGenerateAnnualRewind,
-                        browseKey = { rewindBrowseKey(it, selectedPeriod.takeIf { _ -> it.rewindId == selectedCover?.rewindId }) },
-                        modifier =
-                            Modifier
-                                .nestedScroll(pullToGrid)
-                                .graphicsLayer {
-                                    scaleX = coversScale()
-                                    scaleY = coversScale()
-                                },
-                    )
-                }
-            }
+                },
+            )
             val offersPreparation = state is RewindOverviewScreenUiState.NotReady && !state.isGeneratingRewind && !showsGrid
             Presence(value = preparationAction?.takeIf { offersPreparation }) { action ->
                 Button(onClick = action, modifier = Modifier.padding(Spacing.lg)) { Text(preparationLabel) }
@@ -452,8 +457,8 @@ private fun RewindCovers(
     rewinds: List<RewindPreviewUiState>,
     listState: LazyListState,
     onOpenRewind: RewindOpenCallback,
-    browseKey: (RewindPreviewUiState) -> String?,
     modifier: Modifier = Modifier,
+    browseKey: (RewindPreviewUiState) -> String? = { null },
     annualRewindYear: Int? = null,
     onGenerateAnnualRewind: ((year: Int) -> Unit)? = null,
     onFocusedRewind: ((RewindPreviewUiState) -> Unit)? = null,
