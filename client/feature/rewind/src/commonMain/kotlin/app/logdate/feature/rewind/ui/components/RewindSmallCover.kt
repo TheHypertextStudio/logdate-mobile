@@ -85,8 +85,15 @@ internal fun RewindSmallCover(
     onClickLabel: String? = null,
 ) {
     val art = remember(rewind) { rewind?.takeIf { it.rewindAvailable }?.smallCoverArt() }
-    val words = if (art == null) emptyText else (art as? SmallCoverArt.Words)?.text
     val available = rewind?.rewindAvailable == true
+    val words =
+        when {
+            !available -> emptyText
+            art is SmallCoverArt.Words -> art.text
+            // A week with nothing to show still names itself.
+            art == null && title == null -> rewind.title
+            else -> null
+        }
     val shape = MaterialTheme.shapes.large
     val scheme = MaterialTheme.colorScheme
     val container = if (available) panelAccentBackground(rewind.rewindId.hashCode()) else scheme.surfaceContainerHigh
