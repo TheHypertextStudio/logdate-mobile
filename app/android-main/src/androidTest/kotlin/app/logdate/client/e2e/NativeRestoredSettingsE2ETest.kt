@@ -240,8 +240,9 @@ class NativeRestoredSettingsE2ETest {
         instrumentation.runOnMainSync { context.startActivity(foregroundIntent) }
         val ready = MainActivity::class.java.getDeclaredField("bootstrapReady").apply { isAccessible = true }
         var lastActivityReadiness = "No lifecycle readiness poll completed"
+        // The first launch creates the encrypted database, which can take over 20 seconds on a busy CI emulator.
         val resumedActivity =
-            withTimeoutOrNull(20_000) {
+            withTimeoutOrNull(60_000) {
                 var resumed: Activity? = null
                 while (resumed == null) {
                     resumed =
