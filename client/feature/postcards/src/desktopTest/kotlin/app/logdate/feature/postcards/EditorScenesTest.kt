@@ -33,22 +33,14 @@ import app.logdate.feature.postcards.fakes.FakeStickerRepository
 import app.logdate.feature.postcards.memories.DayMaterial
 import app.logdate.feature.postcards.memories.MemoryPhoto
 import app.logdate.feature.postcards.memories.MemoryWords
-import app.logdate.feature.postcards.model.CanvasBackground
 import app.logdate.feature.postcards.model.CanvasFormat
 import app.logdate.feature.postcards.model.CanvasGuide
-import app.logdate.feature.postcards.model.CanvasSize
-import app.logdate.feature.postcards.model.LayoutPhoto
-import app.logdate.feature.postcards.model.PostcardDocument
-import app.logdate.feature.postcards.model.arrangeCarousel
-import app.logdate.feature.postcards.model.arrangePostcard
 import app.logdate.feature.postcards.ui.CanvasEditorContent
 import app.logdate.feature.postcards.ui.CanvasEditorViewModel
 import app.logdate.feature.postcards.ui.CanvasShareContent
 import app.logdate.feature.postcards.ui.CanvasShareState
-import app.logdate.feature.postcards.ui.CanvasShelf
 import app.logdate.feature.postcards.ui.CanvasStart
 import app.logdate.feature.postcards.ui.PostcardEditorTarget
-import app.logdate.feature.postcards.ui.PostcardsCollectionContent
 import app.logdate.feature.postcards.ui.rememberCanvasImages
 import app.logdate.feature.postcards.ui.rememberCanvasPainter
 import app.logdate.ui.foldable.FoldableHingeBounds
@@ -207,38 +199,6 @@ class EditorScenesTest {
 
     @Test fun desktop() = scene("desktop", 1440, 900)
 
-    @Test fun collectionPhone() = collection("collection-phone")
-
-    @Test fun collectionEmpty() = collection("collection-empty", canvases = emptyList())
-
-    @Test fun collectionLargeText() = collection("collection-large-text", isDark = true, fontScale = 2f)
-
-    @Test fun collectionBook() = collection("collection-book", 840, 960, posture = FoldablePosture.Book)
-
-    @Test fun collectionTablet() = collection("collection-tablet", 1280, 800)
-
-    private fun collection(
-        name: String,
-        width: Int = 400,
-        height: Int = 860,
-        posture: FoldablePosture? = null,
-        isDark: Boolean = false,
-        fontScale: Float = 1f,
-        canvases: List<PostcardDocument> = finished,
-    ) = runDesktopComposeUiTest(width = width * SCALE, height = height * SCALE) {
-        setContent {
-            CompositionLocalProvider(LocalDensity provides Density(SCALE.toFloat(), fontScale)) {
-                provideFoldableLayoutInfo(foldInfo(posture, width, height)) {
-                    LogDateTheme(dynamicColor = false, darkTheme = isDark) {
-                        PostcardsCollectionContent(CanvasShelf(canvases), onBack = {}, onOpenPostcard = {}, onCreateNew = {})
-                    }
-                }
-            }
-        }
-        settle()
-        save(name)
-    }
-
     private fun scene(
         name: String,
         width: Int = 400,
@@ -319,30 +279,6 @@ class EditorScenesTest {
             }
 
         val postcardStart = CanvasStart.Photos(photos.take(4).map { it.momentRef.toString() }, CanvasFormat.POSTCARD)
-
-        private fun layoutPhotos(range: IntRange) =
-            photos.slice(range.first.coerceAtMost(photos.lastIndex)..range.last.coerceAtMost(photos.lastIndex)).map {
-                LayoutPhoto(it.mediaUri, it.momentRef, it.takenAt, it.aspectRatio ?: 1f)
-            }
-
-        val finished: List<PostcardDocument> =
-            listOf(
-                arrangeCarousel(layoutPhotos(0..5)),
-                arrangePostcard(layoutPhotos(1..4)),
-                arrangeCarousel(layoutPhotos(2..5), CanvasSize.SQUARE),
-                arrangePostcard(layoutPhotos(5..6)),
-                arrangeCarousel(layoutPhotos(4..8)),
-            ).map { arrangement ->
-                PostcardDocument(
-                    id = Uuid.random(),
-                    title = "",
-                    createdAt = noon,
-                    modifiedAt = noon,
-                    frame = arrangement.frame,
-                    background = CanvasBackground.SolidColor("#F3ECDF"),
-                    elements = arrangement.elements,
-                )
-            }
 
         val material =
             DayMaterial(

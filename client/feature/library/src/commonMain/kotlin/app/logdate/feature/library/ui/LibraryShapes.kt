@@ -1,21 +1,17 @@
 package app.logdate.feature.library.ui
 
-import app.logdate.client.media.MediaSizeReader
+import app.logdate.client.media.MediaSizes
+import app.logdate.client.media.MediaToMeasure
 import app.logdate.client.repository.media.IndexedMedia
 import app.logdate.client.repository.media.IndexedMediaRepository
 import app.logdate.client.repository.media.MediaPixelSize
 import app.logdate.feature.library.ui.arrange.HANDWRITTEN_PAGE_SHAPE
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -24,14 +20,18 @@ import kotlin.time.Duration.Companion.milliseconds
  *
  * Each file is opened once to read its size. The size is saved with the media index and never read
  * again. Media that is not in the index yet has nowhere to save it, so its size is kept until the
- * Library closes.
+ * app closes.
  */
 internal class LibraryShapes(
-    private val sizeReader: MediaSizeReader,
+    private val mediaSizes: MediaSizes,
     private val indexedMediaRepository: IndexedMediaRepository,
 ) {
-    /** Sizes read since the Library opened, by media reference. Null where the file can't be read. */
-    private val readSizes = MutableStateFlow<Map<String, MediaPixelSize?>>(emptyMap())
+    /** Sizes read since the app started, by media reference. Null where the file can't be read. */
+    private val readSizes get() = mediaSizes.known
+
+    init {
+        mediaSizes.retryUnreadable()
+    }
 
     /**
      * The shape of each of [sources], by id, updated as more files are read. Newest ones come first.
@@ -51,34 +51,10 @@ internal class LibraryShapes(
     private suspend fun readAndSave(unsaved: List<LibraryMediaSource>) {
         val batches = listOf(unsaved.take(FIRST_BATCH)) + unsaved.drop(FIRST_BATCH).chunked(LATER_BATCH)
         batches.filter { it.isNotEmpty() }.forEach { batch ->
-            val unread = batch.filterNot { it.uri in readSizes.value }
-            if (unread.isNotEmpty()) readAll(unread)
+            // A change to the Library stops the reading. What was read by then is kept, or a Library
+            // that keeps changing, as while it syncs, would open the same files over and over.
+            mediaSizes.read(batch.map { MediaToMeasure(it.uri, it.isVideo) })
             save(batch)
-        }
-    }
-
-    /**
-     * Reads the size of each of [sources] and shares them all at once, so the grid moves once.
-     *
-     * A change to the Library stops the reading. What was read by then is kept, or a Library that
-     * keeps changing, as while it syncs, would open the same files over and over.
-     */
-    private suspend fun readAll(sources: List<LibraryMediaSource>) {
-        val done = MutableStateFlow<List<Pair<String, MediaPixelSize?>>>(emptyList())
-        try {
-            coroutineScope {
-                val turns = Semaphore(FILES_AT_ONCE)
-                sources.forEach { source ->
-                    launch {
-                        turns.withPermit {
-                            val size = sizeReader.readSize(source.uri, source.isVideo)
-                            done.update { it + (source.uri to size) }
-                        }
-                    }
-                }
-            }
-        } finally {
-            readSizes.update { it + done.value }
         }
     }
 
@@ -104,12 +80,11 @@ internal class LibraryShapes(
 
         /** Each saved batch refreshes the Library, so later ones are larger. */
         const val LATER_BATCH = 500
-        const val FILES_AT_ONCE = 4
         val FIRST_WAIT = 500.milliseconds
     }
 }
 
-/** Finds the shape of a photo or video among saved sizes and those [read] since the Library opened. */
+/** Finds the shape of a photo or video among saved sizes and those [read] since the app started. */
 internal class LibraryShapeLookup(
     private val read: Map<String, MediaPixelSize?>,
 ) {

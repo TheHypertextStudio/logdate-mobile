@@ -11,7 +11,6 @@ import app.logdate.feature.postcards.ui.CanvasShareViewModel
 import app.logdate.feature.postcards.ui.DayCanvasesViewModel
 import app.logdate.feature.postcards.ui.PostcardEditorTarget
 import app.logdate.feature.postcards.ui.PostcardViewerViewModel
-import app.logdate.feature.postcards.ui.PostcardsCollectionViewModel
 import app.logdate.feature.postcards.ui.StoredCanvasGuideSettings
 import app.logdate.feature.postcards.ui.YearCarouselViewModel
 import kotlinx.datetime.LocalDate
@@ -41,7 +40,6 @@ val postcardsFeatureModule =
         }
         viewModel { (day: LocalDate) -> DayCanvasesViewModel(day = day, finished = get(), stickers = get()) }
         viewModel { (year: Int) -> YearCarouselViewModel(year = year, finished = get(), stickers = get(), memories = get()) }
-        viewModelOf(::PostcardsCollectionViewModel)
         viewModelOf(::CanvasShareViewModel)
         factory<CanvasGuideSettings> { StoredCanvasGuideSettings(get()) }
         factory { CanvasExporter(get()) }

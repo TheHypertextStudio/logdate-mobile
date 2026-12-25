@@ -6,15 +6,10 @@ import app.logdate.feature.postcards.ui.CanvasEditorScreen
 import app.logdate.feature.postcards.ui.CanvasStart
 import app.logdate.feature.postcards.ui.PostcardEditorTarget
 import app.logdate.feature.postcards.ui.PostcardViewerScreen
-import app.logdate.feature.postcards.ui.PostcardsCollectionScreen
 import app.logdate.ui.navigation.taggedEntry
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 import kotlin.uuid.Uuid
-
-/** Every postcard and carousel made so far. Opened from the Library. */
-@Serializable
-data object PostcardsCollectionRoute : NavKey
 
 /**
  * Open the canvas editor for the postcard or carousel [postcardId].
@@ -35,21 +30,6 @@ data class PostcardViewerRoute(
     val postcardId: String,
 ) : NavKey {
     constructor(postcardId: Uuid) : this(postcardId.toString())
-}
-
-/** Registers the Postcards collection entry. */
-fun EntryProviderScope<NavKey>.postcardsCollectionEntry(
-    onBack: () -> Unit,
-    onOpenPostcard: (Uuid) -> Unit,
-    onCreateNew: () -> Unit,
-) {
-    taggedEntry<PostcardsCollectionRoute> {
-        PostcardsCollectionScreen(
-            onBack = onBack,
-            onOpenPostcard = onOpenPostcard,
-            onCreateNew = onCreateNew,
-        )
-    }
 }
 
 /** Registers the canvas editor entry. */
@@ -87,23 +67,16 @@ fun EntryProviderScope<NavKey>.postcardViewerEntry(
 }
 
 /**
- * Registers all three Postcards entries at once.
+ * Registers the canvas editor and the viewer.
  *
  * @param onPrint prints and mails a finished postcard, from the image it was made into. Null while that isn't offered.
  */
 fun EntryProviderScope<NavKey>.postcardsEntries(
-    onOpenPostcard: (Uuid) -> Unit,
     onEditPostcard: (Uuid) -> Unit,
-    onCreateNew: () -> Unit,
     onNavigateBack: () -> Unit,
     onOpenDay: (LocalDate) -> Unit,
     onPrint: ((String) -> Unit)? = null,
 ) {
-    postcardsCollectionEntry(
-        onBack = onNavigateBack,
-        onOpenPostcard = onOpenPostcard,
-        onCreateNew = onCreateNew,
-    )
     postcardEditorEntry(onClose = onNavigateBack, onOpenDay = onOpenDay, onPrint = onPrint)
     postcardViewerEntry(onNavigateBack = onNavigateBack, onEditPostcard = onEditPostcard, onOpenDay = onOpenDay, onPrint = onPrint)
 }

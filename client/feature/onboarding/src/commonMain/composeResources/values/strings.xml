@@ -60,7 +60,6 @@
     <string
     name="memory_no_recent_items_body"
   >No photos or videos on this device are available to import.</string>
-    <string name="memory_selection_image_placeholder">IMAGE</string>
     <string
     name="account_passkey_biometric_description"
   >No passwords to remember. Use your device&apos;s biometric authentication (Face ID, Touch ID, or fingerprint) for secure, convenient access.</string>

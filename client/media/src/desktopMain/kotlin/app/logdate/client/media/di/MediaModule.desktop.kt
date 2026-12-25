@@ -7,6 +7,7 @@ import app.logdate.client.media.MediaDetailsReader
 import app.logdate.client.media.MediaManager
 import app.logdate.client.media.MediaManagerDetailsReader
 import app.logdate.client.media.MediaSizeReader
+import app.logdate.client.media.MediaSizes
 import app.logdate.client.media.NoOpMediaCleaner
 import app.logdate.client.media.audio.transcription.DesktopTranscriptionManager
 import app.logdate.client.media.audio.transcription.TranscriptionManager
@@ -39,6 +40,7 @@ actual val mediaModule: Module =
         single<StoredMediaReferences> { get<MediaFileResolver>() }
         single<MediaManager> { DesktopMediaManager(get()) }
         single<MediaSizeReader> { DesktopMediaSizeReader(get()) }
+        single { MediaSizes(get()) }
         single<MediaDetailsReader> { MediaManagerDetailsReader(get()) }
         single<MediaCleaner> { NoOpMediaCleaner }
 

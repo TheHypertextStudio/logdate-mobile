@@ -9,6 +9,7 @@ import app.logdate.client.media.MediaDetailsReader
 import app.logdate.client.media.MediaManager
 import app.logdate.client.media.MediaManagerDetailsReader
 import app.logdate.client.media.MediaSizeReader
+import app.logdate.client.media.MediaSizes
 import app.logdate.client.media.audio.transcription.IosTranscriptionManager
 import app.logdate.client.media.audio.transcription.TranscriptionManager
 import app.logdate.client.media.display.RemoteDisplayManager
@@ -42,6 +43,7 @@ actual val mediaModule: Module =
         single<StoredMediaReferences> { get<MediaFileResolver>() }
         single<MediaManager> { IosPhotoLibraryMediaManager(IosMediaManager(get())) }
         single<MediaSizeReader> { IosMediaSizeReader(get()) }
+        single { MediaSizes(get()) }
         single<MediaDetailsReader> { MediaManagerDetailsReader(get()) }
         single<MediaCleaner> { IosMediaCleaner(get()) }
 

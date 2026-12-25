@@ -99,7 +99,6 @@ import app.logdate.feature.onboarding.navigation.SignIn
 import app.logdate.feature.onboarding.navigation.WelcomeBack
 import app.logdate.feature.postcards.navigation.PostcardEditorRoute
 import app.logdate.feature.postcards.navigation.PostcardViewerRoute
-import app.logdate.feature.postcards.navigation.PostcardsCollectionRoute
 import app.logdate.feature.rewind.navigation.RewindDetailRoute
 import app.logdate.feature.stickers.navigation.StickerMakerRoute
 import app.logdate.navigation.OnboardingFirstEntryRoute
@@ -183,7 +182,6 @@ internal object RouteSmokeCases {
             PersonalIntro,
             PostcardEditorRoute(),
             PostcardViewerRoute(postcardId = MISSING_ID),
-            PostcardsCollectionRoute,
             PrivacySettingsRoute,
             ProfileRoute,
             RecommendationSettingsRoute,

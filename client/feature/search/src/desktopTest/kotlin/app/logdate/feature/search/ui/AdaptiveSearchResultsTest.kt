@@ -2,6 +2,7 @@ package app.logdate.feature.search.ui
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -124,6 +125,28 @@ class AdaptiveSearchResultsTest {
         assertEquals("2:10", formatDuration(130_000))
         assertEquals("61:01", formatDuration(3_661_000))
     }
+
+    @Test
+    fun `photos that do not fit are counted and open the day`() =
+        runComposeUiTest {
+            val photos = List(40) { result("Lake", SearchContentType.MEDIA_CAPTION, "2025-07-19T15:00:00Z") }
+            val opened = mutableListOf<SearchResult>()
+            setContent {
+                LogDateTheme {
+                    AdaptiveSearchResults(
+                        groupSearchResults(photos, TimeZone.UTC),
+                        photos.associate { it.key to SearchResultDetail.Image("file:///${it.uid}.jpg") },
+                        {},
+                        {},
+                        { opened += it },
+                    )
+                }
+            }
+
+            onNode(hasContentDescription("Show ", substring = true)).performClick()
+
+            runOnIdle { assertEquals(1, opened.size) }
+        }
 
     private fun result(
         content: String,
