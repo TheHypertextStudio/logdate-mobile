@@ -5,6 +5,7 @@ import android.media.MediaPlayer
 import androidx.test.platform.app.InstrumentationRegistry
 import app.logdate.client.data.notes.drafts.AndroidLocalEntryDraftStore
 import app.logdate.client.database.LogDateDatabase
+import app.logdate.client.datastore.KeyValueStorage
 import app.logdate.client.datastore.SessionStorage
 import app.logdate.client.device.identity.CanonicalOwnerProvider
 import app.logdate.client.media.MediaManager
@@ -169,6 +170,8 @@ internal class NativeJournalFixture(
             ),
         )
         nativeTransferPhase("source_rich_draft_saved")
+        awaitDraftOnDevice(id(10))
+        nativeTransferPhase("source_rich_draft_on_device")
         if (includePendingCameraDraft) {
             val capture = File(context.filesDir, "camera-captures/pending-camera-transfer.jpg")
             check(capture.parentFile?.mkdirs() == true || capture.parentFile?.isDirectory == true)
@@ -204,6 +207,19 @@ internal class NativeJournalFixture(
                         ),
                 ),
             )
+        }
+    }
+
+    /**
+     * Waits until the app has copied the account's draft to the editor's drafts and recorded the match.
+     *
+     * The app does this a few seconds after the draft appears. A backup taken before it finishes would
+     * look as if Android's backup had changed the source's drafts.
+     */
+    private suspend fun awaitDraftOnDevice(draftId: Uuid) {
+        val storage = GlobalContext.get().get<KeyValueStorage>()
+        withTimeout(60_000) {
+            while (draftId.toString() !in storage.getStringOrThrow("entry_draft_matches").orEmpty()) delay(250)
         }
     }
 

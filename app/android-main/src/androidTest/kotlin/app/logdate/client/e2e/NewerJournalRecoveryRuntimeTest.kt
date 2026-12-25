@@ -29,6 +29,7 @@ import org.koin.core.context.GlobalContext
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -124,7 +125,10 @@ class NewerJournalRecoveryRuntimeTest {
                         }
                     instrumentation.addMonitor(monitor)
                     try {
-                        device.findObject(By.text("Update LogDate")).click()
+                        assertNotNull(
+                            device.wait(Until.findObject(By.text("Update LogDate")), 10_000),
+                            "The app update must stay available",
+                        ).click()
                         instrumentation.waitForIdleSync()
                         assertEquals(listOf("market://details?id=${context.packageName}"), urls)
                         assertEquals(before, snapshot(file, key))
