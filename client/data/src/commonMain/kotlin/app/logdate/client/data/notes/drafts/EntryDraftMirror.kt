@@ -69,11 +69,11 @@ class EntryDraftMirror(
 
     internal suspend fun reconcile() =
         passes.withLock {
-            val account = accountDrafts.getDraftRecoveryScope()
+            val account = journals.getDraftRecoveryScope()
             val onDevice = deviceDrafts.getDraftSnapshotsForRecovery().associateBy(EntryDraft::id)
             // Unlike getAllDrafts, this throws when storage is unreadable instead of looking empty.
             val inAccount = accountDrafts.getAllDraftsForSync().associateBy(EditorDraft::id)
-            check(accountDrafts.getDraftRecoveryScope() == account) { "The account changed while drafts were read" }
+            check(journals.getDraftRecoveryScope() == account) { "The account changed while drafts were read" }
 
             val matches = readMatches()
             seenOnDevice += onDevice.keys
@@ -168,7 +168,7 @@ class EntryDraftMirror(
             id = pair.id,
             expected = pair.account,
             replacement = replacement,
-            recoveryScope = journals.getDraftRecoveryScope(),
+            recoveryScope = pair.scope,
         )
 
     private suspend fun readMatches(): Map<Uuid, MirroredDraft> {
