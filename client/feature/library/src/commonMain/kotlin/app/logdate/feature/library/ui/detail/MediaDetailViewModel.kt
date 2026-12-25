@@ -22,7 +22,9 @@ import app.logdate.feature.library.ui.savedShape
 import app.logdate.shared.model.AltitudeUnit
 import app.logdate.shared.model.Location
 import app.logdate.shared.model.LocationAltitude
+import app.logdate.shared.model.stickers.Sticker
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -39,6 +41,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import logdate.client.feature.library.generated.resources.Res
 import logdate.client.feature.library.generated.resources.library_media_detail_error_load_failed
 import logdate.client.feature.library.generated.resources.library_media_detail_error_not_found
@@ -49,6 +52,7 @@ import kotlin.uuid.Uuid
  * Loads one thing in the Library by its id, with where it was made, the journals it is in, and what
  * is before and after it.
  *
+ * @param stickerFiles Makes the pictures that stickers are shared as.
  * @param handwrittenPages Where the ink of handwritten pages is read from.
  * @param gridContents What the Library's grid shows, when this was opened from it. The items before and
  *   after are then the ones beside it in the grid. Otherwise they are the next newest and next oldest.
@@ -64,6 +68,7 @@ class MediaDetailViewModel(
     private val sharingLauncher: SharingLauncher,
     private val workContext: CoroutineContext = Dispatchers.Default,
     val handwrittenPages: HandwrittenPages? = null,
+    private val stickerFiles: StickerFiles? = null,
     private val gridContents: LibraryContents? = null,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<MediaDetailUiState>(MediaDetailUiState.Loading)
@@ -132,6 +137,23 @@ class MediaDetailViewModel(
         }
     }
 
+    /** Hands a picture of [sticker] to the phone's share sheet. */
+    fun shareSticker(sticker: Sticker) {
+        _shareFailed.value = false
+        viewModelScope.launch {
+            val picture =
+                try {
+                    withContext(workContext) { stickerFiles?.write(sticker) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Napier.e("Couldn't make a picture of a sticker", e)
+                    null
+                }
+            if (picture == null) _shareFailed.value = true else share(picture)
+        }
+    }
+
     /** Start presenting the current media on the first available external display. */
     fun startPresenting() {
         viewModelScope.launch {
@@ -170,11 +192,12 @@ class MediaDetailViewModel(
     private fun observeMedia() {
         viewModelScope.launch {
             combine(observeRuns().flowOn(workContext), currentMediaId) { runs, selectedMediaId ->
-                Selection(runs.firstOrNull { it.index.find(selectedMediaId) != null } ?: runs.first(), selectedMediaId)
+                val run = runs.firstOrNull { it.index.find(selectedMediaId) != null } ?: runs.first()
+                Selection(run, selectedMediaId, everything = runs.last().index)
             }.catch { error ->
                 Napier.e("Failed to load media detail", error)
                 _uiState.value = MediaDetailUiState.Error(Res.string.library_media_detail_error_load_failed)
-            }.collectLatest { (run, selectedMediaId) ->
+            }.collectLatest { (run, selectedMediaId, everything) ->
                 val (index, viewerItems) = run
                 val media = index.find(selectedMediaId)
                 if (media == null) {
@@ -191,7 +214,7 @@ class MediaDetailViewModel(
                 if (media.id != selectedMediaId) {
                     currentMediaId.value = media.id
                 }
-                updateForMedia(media)
+                updateForMedia(media, everything)
             }
         }
     }
@@ -223,70 +246,88 @@ class MediaDetailViewModel(
     private data class Selection(
         val run: MediaRun,
         val selectedMediaId: Uuid,
+        /** Everything in the Library, whatever the grid shows. */
+        val everything: LibraryMediaIndex,
     )
 
-    private suspend fun updateForMedia(media: LibraryMediaSource) =
-        coroutineScope {
-            val primaryNote = media.matchingNotes.firstOrNull()
+    private suspend fun updateForMedia(
+        media: LibraryMediaSource,
+        everything: LibraryMediaIndex,
+    ) = coroutineScope {
+        val primaryNote = media.matchingNotes.firstOrNull()
 
-            val journalsDeferred = async { loadJournals(media.noteIds) }
-            val exifDeferred =
-                async {
-                    if (media.indexedMedia is IndexedMedia.Image) {
-                        loadExif(media.indexedMedia.uid)
-                    } else {
-                        null
-                    }
+        val journalsDeferred = async { loadJournals(media.noteIds) }
+        val exifDeferred =
+            async {
+                if (media.indexedMedia is IndexedMedia.Image) {
+                    loadExif(media.indexedMedia.uid)
+                } else {
+                    null
                 }
-            val locationDeferred = async { resolveLocationName(media.handwriting?.location ?: primaryNote?.location) }
+            }
+        val locationDeferred = async { resolveLocationName(media.location) }
 
-            val transcriptDeferred = async { if (media.isAudio) loadTranscript(media.matchingNotes) else null }
+        val transcriptDeferred = async { if (media.isAudio) loadTranscript(media.matchingNotes) else null }
 
-            val journals = journalsDeferred.await()
-            val exif = exifDeferred.await()
-            val locationDisplayName = locationDeferred.await()
+        val journals = journalsDeferred.await()
+        val exif = exifDeferred.await()
+        val locationDisplayName = locationDeferred.await()
 
-            _uiState.value =
-                when {
-                    media.handwriting != null -> {
-                        MediaDetailUiState.HandwritingContent(
-                            mediaId = media.id,
-                            createdAt = media.timestamp,
-                            location = media.handwriting.location,
-                            locationDisplayName = locationDisplayName,
-                            journals = journals,
-                        )
-                    }
-
-                    media.isVideo -> {
-                        MediaDetailUiState.VideoContent(
-                            mediaId = media.id,
-                            mediaRef = media.uri,
-                            createdAt = media.timestamp,
-                            location = primaryNote?.location,
-                            locationDisplayName = locationDisplayName,
-                            journals = journals,
-                        )
-                    }
-
-                    media.isAudio -> {
-                        MediaDetailUiState.AudioContent(
-                            mediaId = media.id,
-                            mediaRef = media.uri,
-                            durationMs = media.durationMs,
-                            transcript = transcriptDeferred.await(),
-                            createdAt = media.timestamp,
-                            location = primaryNote?.location,
-                            locationDisplayName = locationDisplayName,
-                            journals = journals,
-                        )
-                    }
-
-                    else -> {
-                        imageContentState(media, primaryNote, locationDisplayName, journals, exif)
-                    }
+        _uiState.value =
+            when {
+                media.sticker != null -> {
+                    stickerContentState(media.sticker, locationDisplayName, everything)
                 }
-        }
+
+                media.handwriting != null -> {
+                    MediaDetailUiState.HandwritingContent(
+                        mediaId = media.id,
+                        createdAt = media.timestamp,
+                        location = media.handwriting.location,
+                        locationDisplayName = locationDisplayName,
+                        journals = journals,
+                    )
+                }
+
+                media.isVideo -> {
+                    MediaDetailUiState.VideoContent(
+                        mediaId = media.id,
+                        mediaRef = media.uri,
+                        createdAt = media.timestamp,
+                        location = primaryNote?.location,
+                        locationDisplayName = locationDisplayName,
+                        journals = journals,
+                    )
+                }
+
+                media.isAudio -> {
+                    MediaDetailUiState.AudioContent(
+                        mediaId = media.id,
+                        mediaRef = media.uri,
+                        durationMs = media.durationMs,
+                        transcript = transcriptDeferred.await(),
+                        createdAt = media.timestamp,
+                        location = primaryNote?.location,
+                        locationDisplayName = locationDisplayName,
+                        journals = journals,
+                    )
+                }
+
+                else -> {
+                    imageContentState(media, primaryNote, locationDisplayName, journals, exif)
+                }
+            }
+    }
+
+    private fun stickerContentState(
+        sticker: Sticker,
+        locationDisplayName: String?,
+        everything: LibraryMediaIndex,
+    ) = MediaDetailUiState.StickerContent(
+        sticker = sticker,
+        locationDisplayName = locationDisplayName,
+        source = everything.photoOf(sticker)?.let { StickerSourceItem(it.id, it.isVideo) },
+    )
 
     private fun imageContentState(
         media: LibraryMediaSource,
@@ -422,7 +463,8 @@ private fun LibraryMediaSource.toViewerItem() =
         capturedAt = timestamp,
         shape = savedShape(),
         isHandwriting = isHandwriting,
+        sticker = sticker,
     )
 
 /** Whether another screen can show it. That screen is given a picture or a video file. */
-private val MediaViewerItem.canBePresented: Boolean get() = !isAudio && !isHandwriting
+private val MediaViewerItem.canBePresented: Boolean get() = !isAudio && !isHandwriting && sticker == null

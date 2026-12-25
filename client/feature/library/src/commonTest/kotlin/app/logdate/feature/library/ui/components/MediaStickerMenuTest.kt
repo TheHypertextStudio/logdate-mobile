@@ -1,5 +1,6 @@
 package app.logdate.feature.library.ui.components
 
+import app.logdate.feature.library.fakes.fakeSticker
 import app.logdate.feature.library.ui.LibraryMediaItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,10 +31,11 @@ class MediaStickerMenuTest {
     }
 
     @Test
-    fun `videos and recordings and handwriting offer nothing`() {
+    fun `anything that isn't a photo offers nothing`() {
         assertTrue(stickerMenuItems(photo.copy(isVideo = true), "Make a sticker") { _, _ -> }.isEmpty())
         assertTrue(stickerMenuItems(photo.copy(isAudio = true), "Make a sticker") { _, _ -> }.isEmpty())
         assertTrue(stickerMenuItems(photo.copy(isHandwriting = true), "Make a sticker") { _, _ -> }.isEmpty())
+        assertTrue(stickerMenuItems(photo.copy(sticker = fakeSticker(photo.timestamp)), "Make a sticker") { _, _ -> }.isEmpty())
     }
 
     @Test

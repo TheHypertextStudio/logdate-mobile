@@ -94,12 +94,16 @@ internal class LibraryShapeLookup(
             source.isAudio -> RECORDING_SHAPE
             source.isHandwriting -> HANDWRITTEN_PAGE_SHAPE
             source.canvas != null -> source.canvas.shape
+            source.isSticker -> STICKER_SHAPE
             else -> (source.savedSize() ?: read[source.uri])?.let { it.widthPx.toFloat() / it.heightPx }
         }
 
     private companion object {
         /** Wide enough for a waveform to read as one. */
         const val RECORDING_SHAPE = 1.5f
+
+        /** Stickers have outlines of their own, so each gets the same square to sit in. */
+        const val STICKER_SHAPE = 1f
     }
 }
 
@@ -107,7 +111,7 @@ internal class LibraryShapeLookup(
 internal fun LibraryMediaSource.savedShape(): Float? = savedSize()?.let { it.widthPx.toFloat() / it.heightPx }
 
 /** Whether it is a photo or a video, whose file says how large it is. */
-private val LibraryMediaSource.isPicture: Boolean get() = !isAudio && !isHandwriting && !isCanvas
+private val LibraryMediaSource.isPicture: Boolean get() = !isAudio && !isHandwriting && !isCanvas && !isSticker
 
 private fun LibraryMediaSource.savedSize(): MediaPixelSize? {
     val (width, height) =

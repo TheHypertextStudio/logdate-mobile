@@ -88,6 +88,20 @@ class CoilArtworkLoaderTest {
         }
 
     @Test
+    fun `small stickers read a smaller picture that never stands in for the full one`() =
+        runTest {
+            val target = File(root, "${MediaCollection.Library.id}/objects/stickers/tile.png")
+            TestArtworkFiles.write(TestArtwork.opaque(1000, 500), EncodedImageFormat.PNG, target)
+            val uri = "logdate-media://library/objects/stickers/tile.png"
+
+            val small = assertNotNull(CoilArtworkLoader(PlatformContext.INSTANCE, maxDecodedEdge = 200) { imageLoader }.load(uri))
+            val full = assertNotNull(loader.load(uri))
+
+            assertEquals(200, small.width)
+            assertEquals(1000, full.width)
+        }
+
+    @Test
     fun `artwork at the cap or smaller keeps its size`() =
         runTest {
             val target = File(root, "${MediaCollection.Library.id}/objects/stickers/cap.png")

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import app.logdate.feature.library.fakes.fakeCanvas
+import app.logdate.feature.library.fakes.fakeSticker
 import app.logdate.ui.common.MultiSelectState
 import app.logdate.ui.common.SELECTION_BAR_TAG
 import app.logdate.ui.theme.LogDateTheme
@@ -24,13 +25,14 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
-/** Postcards and carousels among the photos in the Library. */
+/** Postcards, carousels and stickers among the photos in the Library. */
 @OptIn(ExperimentalTestApi::class)
 class LibraryCanvasesTest {
     private val day = Instant.parse("2026-12-20T12:00:00Z")
     private val photo = LibraryMediaItem(Uuid.random(), "file:///photo.jpg", isVideo = false, day, shape = 1f)
     private val postcard = canvas(isCarousel = false)
     private val carousel = canvas(isCarousel = true)
+    private val sticker = fakeSticker(day).let { LibraryMediaItem(it.id, "", isVideo = false, day, shape = 1f, sticker = it) }
     private val picks = MultiSelectState()
     private val openedCanvases = mutableListOf<Uuid>()
     private val openedMedia = mutableListOf<Uuid>()
@@ -48,9 +50,19 @@ class LibraryCanvasesTest {
         }
 
     @Test
-    fun `holding a postcard picks nothing`() =
+    fun `a sticker opens in the photo viewer`() =
+        library {
+            tile("Sticker from").performClick()
+
+            assertEquals(listOf(sticker.uid), openedMedia)
+            assertEquals(emptyList(), openedCanvases)
+        }
+
+    @Test
+    fun `holding a postcard or a sticker picks nothing`() =
         library {
             tile("Postcard").performTouchInput { longClick() }
+            tile("Sticker from").performTouchInput { longClick() }
 
             assertTrue(picks.selectedIds.isEmpty())
             onNodeWithTag(SELECTION_BAR_TAG).assertDoesNotExist()
@@ -82,7 +94,11 @@ class LibraryCanvasesTest {
             setContent {
                 LogDateTheme {
                     LibraryScreenContent(
-                        state = LibraryUiState.Content(listOf(LibraryGridGroup(YearMonth(2026, 12), listOf(photo, postcard, carousel))), 3),
+                        state =
+                            LibraryUiState.Content(
+                                listOf(LibraryGridGroup(YearMonth(2026, 12), listOf(photo, postcard, carousel, sticker))),
+                                4,
+                            ),
                         onItemClick = openedMedia::add,
                         onOpenCanvas = openedCanvases::add,
                         onNewPostcard = { newPostcards++ },

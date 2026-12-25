@@ -2,6 +2,7 @@ package app.logdate.feature.library.ui
 
 import app.logdate.feature.library.ui.arrange.LibraryMenuState
 import app.logdate.feature.postcards.memories.CanvasCover
+import app.logdate.shared.model.stickers.Sticker
 import kotlinx.datetime.YearMonth
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -51,7 +52,7 @@ sealed interface LibraryGroupTitle {
  */
 data class LibraryMediaItem(
     val uid: Uuid,
-    /** The file it is kept in. Empty for handwriting, postcards and carousels, which have none. */
+    /** The file it is kept in. Empty for handwriting, postcards, carousels and stickers. */
     val uri: String,
     val isVideo: Boolean,
     val timestamp: Instant,
@@ -66,7 +67,9 @@ data class LibraryMediaItem(
     val isHandwriting: Boolean = false,
     /** What to draw for a postcard or carousel, or null for anything else. */
     val canvas: CanvasCover? = null,
+    /** What to draw for a sticker, or null for anything else. */
+    val sticker: Sticker? = null,
 ) {
-    /** Postcards and carousels are opened, not picked: nothing in the pick bar works on them. */
-    val canBePicked: Boolean get() = canvas == null
+    /** Postcards, carousels and stickers are opened, not picked: nothing in the pick bar works on them. */
+    val canBePicked: Boolean get() = canvas == null && sticker == null
 }

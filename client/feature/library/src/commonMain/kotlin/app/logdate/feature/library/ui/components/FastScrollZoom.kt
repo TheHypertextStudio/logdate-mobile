@@ -482,14 +482,15 @@ private fun Overview(
     }
 }
 
-private class OverviewLook(
+internal class OverviewLook(
     val waiting: Color,
     val outline: Color,
     val ink: Color,
     val recording: Painter,
 )
 
-private fun DrawScope.drawTile(
+/** Draws [tile] at the top left of this scope, no larger than the tile is. */
+internal fun DrawScope.drawTile(
     tile: OverviewTile,
     picture: Painter?,
     look: OverviewLook,
@@ -510,8 +511,12 @@ private fun DrawScope.drawTile(
             }
         }
 
-        picture == null -> {
+        picture == null || tile.item.sticker != null -> {
             drawRect(look.waiting, size = room)
+            // A sticker is shown whole on the tile's own color, as it is in the grid.
+            val margin = StickerMargin.toPx().coerceAtMost(room.minDimension / 8)
+            val inside = Size(room.width - 2 * margin, room.height - 2 * margin)
+            picture?.let { translate(margin, margin) { with(it) { draw(inside) } } }
         }
 
         else -> {

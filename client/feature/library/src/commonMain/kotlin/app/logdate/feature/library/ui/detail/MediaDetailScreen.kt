@@ -40,6 +40,7 @@ import app.logdate.client.media.audio.AudioPlaybackMetadata
 import app.logdate.client.media.device.AudioRouteRepository
 import app.logdate.client.media.device.MediaDeviceSelectionUiState
 import app.logdate.feature.library.ui.arrange.LocalHandwrittenPages
+import app.logdate.shared.model.stickers.Sticker
 import app.logdate.ui.adaptive.ActivityRouteFrame
 import app.logdate.ui.common.formatting.dateAndClockTime
 import app.logdate.ui.common.headingText
@@ -63,7 +64,7 @@ import logdate.client.feature.library.generated.resources.cd_pause_audio
 import logdate.client.feature.library.generated.resources.cd_play_audio
 import logdate.client.feature.library.generated.resources.library_audio_recording
 import logdate.client.feature.library.generated.resources.library_open_day
-import logdate.client.feature.library.generated.resources.library_pick_problem_share
+import logdate.client.feature.library.generated.resources.library_problem_share
 import logdate.client.feature.library.generated.resources.library_recording_playback_title
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -150,10 +151,12 @@ fun MediaDetailScreen(
             onNavigateToJournal = onNavigateToJournal,
             onOpenDay = onOpenDay,
             onShare = if (viewModel.canShare) viewModel::share else null,
+            onShareSticker = if (viewModel.canShare) viewModel::shareSticker else null,
+            onOpenStickerSource = viewModel::show,
             onMakeSticker = onMakeSticker,
             onFullScreen = onFullScreen?.let { open -> { open(shownId) } },
             onPrintPhoto = onPrintPhoto,
-            problem = if (shareFailed) stringResource(Res.string.library_pick_problem_share) else null,
+            problem = if (shareFailed) stringResource(Res.string.library_problem_share) else null,
             besideGrid = besideGrid,
             onStartPresenting = viewModel::startPresenting,
             onStopPresenting = viewModel::stopPresenting,
@@ -189,10 +192,12 @@ internal fun KeepGridInStep(
 /**
  * Shows an open photo, video or recording from its state.
  *
- * Photos, videos and handwriting are drawn by [OpenMediaScreen]. A recording, and the message when nothing could
+ * Photos, videos, handwriting and stickers are drawn by [OpenMediaScreen]. A recording, and the message when nothing could
  * be opened, fill a panel.
  *
  * @param onShare shares the file at the given reference. Null where this device can't share files.
+ * @param onShareSticker shares a picture of a sticker. Null where this device can't share files.
+ * @param onOpenStickerSource shows the photo or video that a sticker was cut from.
  * @param onMakeSticker makes a sticker from a photo and the note it belongs to. Null hides the action.
  * @param problem why the last action did not work, and what to do about it.
  */
@@ -208,6 +213,8 @@ fun MediaDetailContent(
     onNavigateToJournal: (Uuid) -> Unit = {},
     onOpenDay: ((LocalDate) -> Unit)? = null,
     onShare: ((String) -> Unit)? = null,
+    onShareSticker: ((Sticker) -> Unit)? = null,
+    onOpenStickerSource: ((Uuid) -> Unit)? = null,
     onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)? = null,
     onFullScreen: (() -> Unit)? = null,
     onPrintPhoto: ((String, LocalDate?) -> Unit)? = null,
@@ -236,11 +243,17 @@ fun MediaDetailContent(
                         onBack = onBack,
                         onOpenJournal = onNavigateToJournal,
                         onOpenDay = onOpenDay,
-                        onShare = onShare.takeUnless { openItem.isHandwriting }?.let { share -> { share(openItem.uri) } },
+                        onShare =
+                            if (openItem.sticker != null) {
+                                onShareSticker?.let { share -> { share(openItem.sticker) } }
+                            } else {
+                                onShare.takeIf { openItem.hasFile }?.let { share -> { share(openItem.uri) } }
+                            },
+                        onOpenStickerSource = onOpenStickerSource.forSticker(shown),
                         onMakeSticker = onMakeSticker.forPhoto(shown),
                         onFullScreen = onFullScreen,
                         onPrint =
-                            onPrintPhoto?.takeUnless { openItem.isVideo || openItem.isHandwriting }?.let { print ->
+                            onPrintPhoto?.takeIf { openItem.hasFile && !openItem.isVideo }?.let { print ->
                                 { print(openItem.uri, openItem.capturedAt?.toLocalDateTime(TimeZone.currentSystemDefault())?.date) }
                             },
                     ),
@@ -251,11 +264,11 @@ fun MediaDetailContent(
                 problem = problem,
                 presenter =
                     OpenMediaPresenter(
-                        // Another screen can't show handwriting yet, so starting there is not offered.
+                        // Another screen can't show handwriting or stickers yet, so starting there is not offered.
                         state =
                             presenterState.copy(
                                 isExternalDisplayAvailable =
-                                    presenterState.isExternalDisplayAvailable && (presenterState.isPresenting || !openItem.isHandwriting),
+                                    presenterState.isExternalDisplayAvailable && (presenterState.isPresenting || openItem.hasFile),
                             ),
                         outputSelection = outputSelection,
                         onOutputDeviceSelected = onOutputDeviceSelected,
@@ -287,6 +300,13 @@ fun MediaDetailContent(
 private fun ((String, Uuid?) -> Unit)?.forPhoto(state: MediaDetailUiState): (() -> Unit)? =
     (state as? MediaDetailUiState.ImageContent)?.let { photo -> this?.let { make -> { make(photo.mediaRef, photo.sourceNoteId) } } }
 
+/** Opens what the open sticker was cut from. Null for anything else, and once that photo or video is gone. */
+private fun ((Uuid) -> Unit)?.forSticker(state: MediaDetailUiState): OpenStickerSource? {
+    val open = this ?: return null
+    val source = (state as? MediaDetailUiState.StickerContent)?.source ?: return null
+    return OpenStickerSource(source.isVideo) { open(source.id) }
+}
+
 /** Most of what opens is a photo, so a page that is still loading is as dark as one. */
 @Composable
 private fun MediaLoading(besideGrid: Boolean) {
@@ -297,7 +317,10 @@ private fun MediaLoading(besideGrid: Boolean) {
     }
 }
 
-/** The photo, video or handwritten page this shows, for when the Library's other items have not loaded. Null for anything else. */
+/** Whether it is a file that can be handed over as it is. */
+private val MediaViewerItem.hasFile: Boolean get() = uri.isNotEmpty()
+
+/** The photo, video, handwritten page or sticker this shows, for when the Library's other items have not loaded. Null for anything else. */
 private fun MediaDetailUiState.openItem(): MediaViewerItem? =
     when (this) {
         is MediaDetailUiState.ImageContent -> {
@@ -318,6 +341,10 @@ private fun MediaDetailUiState.openItem(): MediaViewerItem? =
             )
         }
 
+        is MediaDetailUiState.StickerContent -> {
+            MediaViewerItem(sticker.id, uri = "", isVideo = false, capturedAt = sticker.createdAt, sticker = sticker)
+        }
+
         else -> {
             null
         }
@@ -328,6 +355,7 @@ private fun MediaDetailUiState.details(): OpenMediaDetails =
         is MediaDetailUiState.ImageContent -> OpenMediaDetails(false, createdAt, locationDisplayName, journals, exif)
         is MediaDetailUiState.VideoContent -> OpenMediaDetails(true, createdAt, locationDisplayName, journals)
         is MediaDetailUiState.HandwritingContent -> OpenMediaDetails(false, createdAt, locationDisplayName, journals, isHandwriting = true)
+        is MediaDetailUiState.StickerContent -> OpenMediaDetails(false, sticker.createdAt, locationDisplayName, isSticker = true)
         else -> error("Only what fills the page has details")
     }
 

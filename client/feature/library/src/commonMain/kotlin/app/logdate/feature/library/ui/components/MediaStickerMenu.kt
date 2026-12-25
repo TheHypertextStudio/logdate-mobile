@@ -14,6 +14,6 @@ internal fun stickerMenuItems(
     label: String,
     onMakeSticker: ((sourceUri: String, sourceNoteId: Uuid?) -> Unit)?,
 ): List<ContextMenuItem> {
-    if (onMakeSticker == null || item.isVideo || item.isAudio || item.isHandwriting || item.canvas != null) return emptyList()
+    if (onMakeSticker == null || !item.canBePicked || item.isVideo || item.isAudio || item.isHandwriting) return emptyList()
     return listOf(ContextMenuItem(label = label, onClick = { onMakeSticker(item.uri, item.noteIds.firstOrNull()) }))
 }

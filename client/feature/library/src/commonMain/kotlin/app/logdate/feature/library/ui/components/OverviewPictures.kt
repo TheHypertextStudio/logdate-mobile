@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.painter.Painter
+import app.logdate.client.stickerkit.loadStickerPainter
 import app.logdate.feature.library.ui.LibraryMediaItem
 import app.logdate.feature.postcards.ui.CanvasPainter
 import app.logdate.feature.postcards.ui.loadCanvasCover
@@ -62,6 +63,7 @@ internal class OverviewPictures(
     private suspend fun read(tile: OverviewTile): Painter? {
         val sidePx = minOf(tile.width, tile.height, LARGEST_READ)
         tile.item.canvas?.let { return loadCanvasCover(context, it, canvasPainter(), sidePx) }
+        tile.item.sticker?.let { return loadStickerPainter(context, it.artwork, it.style, maxArtworkEdge = sidePx) }
         return SingletonImageLoader
             .get(context)
             .execute(mediaTileRequest(context, tile.item.uri, shorterSidePx = sidePx))
