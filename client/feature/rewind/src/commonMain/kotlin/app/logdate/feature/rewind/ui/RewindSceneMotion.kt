@@ -8,6 +8,7 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.snap
@@ -18,9 +19,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -75,6 +80,30 @@ internal fun Modifier.rewindSceneBounds(
     }
 }
 
+/** The Rewind whose title the story is showing on its first panel, or null anywhere else. */
+internal val LocalRewindSceneTitle = staticCompositionLocalOf<Uuid?> { null }
+
+/** Carries a Rewind's title from its cover to the first panel of its story, and back. */
+@Composable
+internal fun Modifier.rewindSceneTitle(rewindId: Uuid?): Modifier {
+    val scope = LocalSharedTransitionScope.current ?: return this
+    val visibility = LocalNavAnimatedVisibilityScope.current ?: return this
+    val reduceMotion = rememberSystemReduceMotion().value
+    if (rewindId == null || reduceMotion) return this
+    return with(scope) {
+        this@rewindSceneTitle.sharedBounds(
+            rememberSharedContentState("${rewindSceneKey(rewindId)}-title"),
+            visibility,
+            enter = arrivingRewindTextEnter,
+            exit = leavingRewindTextExit,
+            zIndexInOverlay = REWIND_PART_LAYER + visibility.rewindOverlayOrder(),
+            boundsTransform = BoundsTransform { _, _ -> tween(REWIND_BOUNDS_MILLIS, easing = FastOutSlowInEasing) },
+            resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopCenter),
+            clipInOverlayDuringTransition = OverlayClip(RectangleShape),
+        )
+    }
+}
+
 /** The shared-element key for one Rewind, shared between the overview card and the detail screen. */
 fun rewindSceneKey(rewindId: Uuid): String = "rewind-scene-$rewindId"
 
@@ -100,6 +129,13 @@ internal val arrivingRewindEnter: EnterTransition = fadeIn(tween(durationMillis 
 
 /** Holds the leaving side solid until the arriving side covers it. */
 internal val leavingRewindExit: ExitTransition = fadeOut(snap(delayMillis = 200))
+
+/** Words trade places while they travel. Holding both solid would draw them twice, since they wrap differently. */
+internal val arrivingRewindTextEnter: EnterTransition = fadeIn(tween(durationMillis = 120, delayMillis = 80))
+internal val leavingRewindTextExit: ExitTransition = fadeOut(tween(durationMillis = 120, delayMillis = 80))
+
+/** Draws the words and photo of a card above the card itself. */
+internal const val REWIND_PART_LAYER = 2f
 
 /** Draws the arriving side of a move above the leaving side. */
 @Composable

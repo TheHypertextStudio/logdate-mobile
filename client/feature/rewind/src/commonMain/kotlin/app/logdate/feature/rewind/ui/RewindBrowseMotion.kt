@@ -17,8 +17,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import app.logdate.feature.rewind.ui.overview.RewindOverviewPeriod
@@ -64,10 +66,13 @@ internal fun RewindBrowseSwap(
 
 /**
  * Ties a week's large cover to its cover in the grid. Put it on both, with the same [rewindBrowseKey]. With reduce
- * motion, the two only fade.
+ * motion, the two only fade. [rewind] is the week's saved story, if it has one, and newer weeks pass over older ones.
  */
 @Composable
-internal fun Modifier.rewindBrowseBounds(key: String?): Modifier {
+internal fun Modifier.rewindBrowseBounds(
+    key: String?,
+    rewind: RewindPreviewUiState?,
+): Modifier {
     val motion = LocalRewindBrowseMotion.current ?: return this
     val reduceMotion by rememberSystemReduceMotion()
     if (key == null || reduceMotion) return this
@@ -78,7 +83,7 @@ internal fun Modifier.rewindBrowseBounds(key: String?): Modifier {
             motion.visibility,
             enter = arrivingRewindEnter,
             exit = leavingRewindExit,
-            zIndexInOverlay = motion.visibility.rewindOverlayOrder(),
+            zIndexInOverlay = rewind.overlayLayer() + motion.visibility.rewindOverlayOrder(),
             boundsTransform = BoundsTransform { _, _ -> tween(REWIND_BOUNDS_MILLIS, easing = FastOutSlowInEasing) },
             // The two covers differ slightly in proportions; cropping keeps the card filled as it changes size.
             resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.Crop),
@@ -86,6 +91,48 @@ internal fun Modifier.rewindBrowseBounds(key: String?): Modifier {
         )
     }
 }
+
+/** A piece of a week that its large cover and its cover in the grid both show. */
+internal enum class RewindCoverPart { Title, Dates, Photo, Words }
+
+/**
+ * Carries one [part] of a week between its large cover and its cover in the grid, so its words and photo travel on
+ * their own instead of fading with the card. A part only one of the two shows fades with it.
+ */
+@Composable
+internal fun Modifier.rewindBrowsePart(
+    rewind: RewindPreviewUiState?,
+    part: RewindCoverPart,
+): Modifier {
+    val motion = LocalRewindBrowseMotion.current ?: return this
+    val reduceMotion by rememberSystemReduceMotion()
+    if (rewind?.rewindAvailable != true || reduceMotion) return this
+    val isPhoto = part == RewindCoverPart.Photo
+    val shape = if (isPhoto) MaterialTheme.shapes.large else RectangleShape
+    return with(motion.sharedTransition) {
+        this@rewindBrowsePart.sharedBounds(
+            rememberSharedContentState("rewind-browse-${rewind.rewindId}-${part.name}"),
+            motion.visibility,
+            enter = if (isPhoto) arrivingRewindEnter else arrivingRewindTextEnter,
+            exit = if (isPhoto) leavingRewindExit else leavingRewindTextExit,
+            zIndexInOverlay = rewind.overlayLayer() + REWIND_PART_LAYER + motion.visibility.rewindOverlayOrder(),
+            boundsTransform = BoundsTransform { _, _ -> tween(REWIND_BOUNDS_MILLIS, easing = FastOutSlowInEasing) },
+            resizeMode =
+                if (isPhoto) {
+                    SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.Crop)
+                } else {
+                    SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopStart)
+                },
+            clipInOverlayDuringTransition = OverlayClip(shape),
+        )
+    }
+}
+
+/** Keeps a week's words and photo above its own card but below the card of a newer week it passes. */
+private fun RewindPreviewUiState?.overlayLayer(): Float = if (this?.rewindAvailable == true) start.toEpochDays() * LAYERS_PER_WEEK else 0f
+
+/** A card and its parts, each once for the leaving side and once for the arriving side. */
+private const val LAYERS_PER_WEEK = 4f
 
 /**
  * Names a week the same way in the covers and the grid. A recent week without a saved story has no lasting id, so it

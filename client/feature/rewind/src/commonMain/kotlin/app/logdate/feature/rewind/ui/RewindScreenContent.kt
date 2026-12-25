@@ -110,6 +110,18 @@ import kotlin.time.Clock
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
+/** Today's date, read again each time the screen is drawn afresh, so it doesn't stay on yesterday past midnight. */
+@Composable
+private fun currentDate(): LocalDate =
+    if (LocalInspectionMode.current) {
+        LocalToday.current
+    } else {
+        Clock.System
+            .now()
+            .toLocalDateTime(TimeZone.currentSystemDefault())
+            .date
+    }
+
 /** Scrollable weekly entry cards. Opening playback remains an explicit action on a saved story. */
 @OptIn(ExperimentalUuidApi::class)
 @Composable
@@ -125,6 +137,7 @@ fun RewindScreenContent(
     firstDayOfWeek: DayOfWeek = getLocaleFirstDayOfWeek(),
     onCreateMemory: (() -> Unit)? = null,
     aboveWeeks: (@Composable () -> Unit)? = null,
+    today: LocalDate = currentDate(),
 ) {
     // Combine current and past rewinds into a single list, always showing at least current week placeholder
     val generationFailedMessage = stringResource(Res.string.rewind_generation_failed)
@@ -151,15 +164,6 @@ fun RewindScreenContent(
                 else -> Res.string.rewind_create_selected_week
             },
         )
-    val today =
-        if (LocalInspectionMode.current) {
-            LocalToday.current
-        } else {
-            Clock.System
-                .now()
-                .toLocalDateTime(TimeZone.currentSystemDefault())
-                .date
-        }
     val rewindItems =
         remember(
             state,
@@ -266,14 +270,14 @@ fun RewindScreenContent(
         }
     }
     val gridWeeks =
-        remember(covers, selectedCover, selectedPeriod, firstDayOfWeek, today) {
+        remember(covers, selectedCover, selectedPeriod, firstDayOfWeek, today, onSelectPeriod != null) {
             val (startOfThisWeek, _) = selectedWeekBounds(RewindOverviewPeriod.ThisWeek, firstDayOfWeek, today)
-            rewindGridWeeks(covers, selectedCover, selectedPeriod, startOfThisWeek)
+            rewindGridWeeks(covers, selectedCover, selectedPeriod, startOfThisWeek, canChoosePeriod = onSelectPeriod != null)
         }
     val openGrid = {
         // The week being looked at has to be on screen in the grid for its cover to move there.
-        val index = focusedWeek?.let { gridWeeks.indexOf(it.rewindId, canChoosePeriod = onSelectPeriod != null) }
-        if (index != null && !gridState.showsWholeItem(index)) {
+        val index = gridWeeks.indexOfFirst { it.rewind != null && it.rewind.rewindId == focusedWeek?.rewindId }
+        if (index >= 0 && !gridState.showsWholeItem(index)) {
             gridState.requestScrollToItem(index, -coverListState.layoutInfo.viewportSize.height / 3)
         }
         showsGrid = true
@@ -328,7 +332,6 @@ fun RewindScreenContent(
                             onSelectPeriod?.invoke(period)
                             showsGrid = false
                         },
-                        canChoosePeriod = onSelectPeriod != null,
                         state = gridState,
                         modifier = Modifier.nestedScroll(pullToCovers),
                     )
@@ -483,7 +486,7 @@ private fun RewindCovers(
                     index = index,
                     coverSize = coverSize,
                     pendingSize = pendingSize,
-                    modifier = Modifier.rewindBrowseBounds(browseKey(rewind)),
+                    modifier = Modifier.rewindBrowseBounds(browseKey(rewind), rewind),
                 )
             }
             // Year in Review trigger — shown when a completed year has enough data
@@ -579,6 +582,7 @@ private fun FloatingRewindCard(
                     title = shown.title,
                     onClick = { onOpenRewind(RewindOpenRequest(shown.rewindId, shown.period)) }.takeIf { shown.rewindAvailable },
                     onClickLabel = stringResource(Res.string.rewind_open),
+                    titleModifier = Modifier.rewindSceneTitle(shown.rewindId),
                     modifier = Modifier.size(coverSize).rewindSceneBounds(shown.rewindId, RewindSceneEnd.Cover),
                 )
             }

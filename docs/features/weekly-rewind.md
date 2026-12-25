@@ -18,9 +18,9 @@ People scroll through their Rewinds. Each week is a memory scene composed from i
 
 A cover is always upright, between 9:16 and 3:4, on every screen. A pane taller than it is wide stacks the covers. A wider one sets them side by side, so extra width shows more weeks. Where covers are small, as on a phone held sideways, each shows one photo or a few of the week's words with its title and dates.
 
-Pulling down at the top of the covers, or using the grid button, shows every week as a small cover: this week and last week first, then older weeks. A recent week without a saved story offers to create one. Choosing one returns to that week's large cover. Pulling up past the end of the grid, the button or Back returns to where you were. Scrolling remains the primary way to browse.
+Pulling down at the top of the covers, or using the grid button, shows every week as a small cover with its title, newest first by date. This week or last week without a saved story offers to create one, in its place by date. Choosing one returns to that week's large cover. Pulling up past the end of the grid, the button or Back returns to where you were. Scrolling remains the primary way to browse.
 
-Every switch follows the week being looked at. Its cover moves and resizes into its place in the grid, and back when a week is chosen; the rest fades. The covers shrink while they are pulled down and the grid grows while it is pulled up, and the switch carries on from there without a jump. Opening a story grows its cover to fill the screen, and closing it shrinks the story back. With reduce motion on, views fade and nothing moves.
+Every switch follows the week being looked at. Its cover moves and resizes into its place in the grid, and back when a week is chosen; the rest fades. Its title, dates, photo and words each move from one to the other. The covers shrink while they are pulled down and the grid grows while it is pulled up, and the switch carries on from there without a jump. Opening a story grows its cover to fill the screen while the title moves to the story's first page, and closing it shrinks the story back. With reduce motion on, views fade and nothing moves.
 
 Phone and larger-screen layouts use the same period selection, saved stories and playback.
 History shows one weekly cover when an earlier current-week snapshot and its completed week
