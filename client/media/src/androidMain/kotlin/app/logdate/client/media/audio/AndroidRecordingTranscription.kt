@@ -184,7 +184,15 @@ internal suspend fun AndroidAudioRecordingManager.finishTranscription(finish: Tr
     val filePath = finish.filePath
     if (needsFileRecovery && service.supportsFileTranscription && filePath != null) {
         scope.launch {
-            val result = service.transcribeAudioFile(filePath)
+            val result =
+                try {
+                    service.transcribeAudioFile(filePath)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Napier.e("File transcription recovery failed for ${session.noteId}", e)
+                    TranscriptionResult.Error(TranscriptionFailure.Unknown)
+                }
             if (result is TranscriptionResult.Success) {
                 scheduleTranscriptPersistence(result, session.noteId, session.ownership)
             }
@@ -216,7 +224,9 @@ internal suspend fun AndroidAudioRecordingManager.persistRefinedTranscript(
     val session = transcriptSession.await() ?: return
     if (!transcriptWriter.persist(result, session)) {
         Napier.e("Transcript persistence exhausted retries for $noteId")
-        structuredTranscriptionFlow.value = TranscriptionResult.Error(TranscriptionFailure.PersistenceError)
+        if (noteId == sessionTargetNoteId) {
+            structuredTranscriptionFlow.value = TranscriptionResult.Error(TranscriptionFailure.PersistenceError)
+        }
     }
 }
 

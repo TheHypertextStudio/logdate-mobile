@@ -10,6 +10,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /**
  * Manages the lifecycle of a Silero VAD instance.
@@ -26,10 +28,15 @@ class SherpaOnnxVadProvider(
 ) {
     private var vad: Vad? = null
     private val initMutex = Mutex()
+    private val lifecycleLock = ReentrantLock()
+    private var lifecycleGeneration = 0L
 
     suspend fun ensureInitialized() =
         initMutex.withLock {
-            if (vad != null) return@withLock
+            val generation =
+                lifecycleLock.withLock {
+                    if (vad != null) null else lifecycleGeneration
+                } ?: return@withLock
 
             val modelPath =
                 withContext(modelLoadDispatcher) {
@@ -54,11 +61,28 @@ class SherpaOnnxVadProvider(
                     provider = "cpu",
                 )
 
-            vad =
+            val created =
                 withContext(modelLoadDispatcher) {
                     Vad(assetManager = null, config = config)
                 }
-            Napier.d("Silero VAD loaded")
+            val discarded =
+                lifecycleLock.withLock {
+                    if (lifecycleGeneration != generation) {
+                        true
+                    } else {
+                        vad = created
+                        false
+                    }
+                }
+            if (discarded) {
+                try {
+                    created.release()
+                } catch (e: Exception) {
+                    Napier.e("Error releasing discarded VAD", e)
+                }
+            } else {
+                Napier.d("Silero VAD loaded")
+            }
         }
 
     private fun requireVad(): Vad = vad ?: throw IllegalStateException("VAD not initialized; call ensureInitialized() first")
@@ -73,35 +97,37 @@ class SherpaOnnxVadProvider(
      */
     fun acceptWaveform(samples: FloatArray) {
         if (samples.isEmpty()) return
-        val v = requireVad()
+        lifecycleLock.withLock {
+            val v = requireVad()
 
-        var offset = 0
-        // If we have a partial buffer, top it up first
-        if (pendingBufferLen > 0) {
-            val needed = WINDOW_SIZE - pendingBufferLen
-            val available = samples.size.coerceAtMost(needed)
-            System.arraycopy(samples, 0, pendingBuffer, pendingBufferLen, available)
-            pendingBufferLen += available
-            offset += available
-            if (pendingBufferLen == WINDOW_SIZE) {
-                v.acceptWaveform(pendingBuffer)
-                pendingBufferLen = 0
+            var offset = 0
+            // If we have a partial buffer, top it up first
+            if (pendingBufferLen > 0) {
+                val needed = WINDOW_SIZE - pendingBufferLen
+                val available = samples.size.coerceAtMost(needed)
+                System.arraycopy(samples, 0, pendingBuffer, pendingBufferLen, available)
+                pendingBufferLen += available
+                offset += available
+                if (pendingBufferLen == WINDOW_SIZE) {
+                    v.acceptWaveform(pendingBuffer)
+                    pendingBufferLen = 0
+                }
             }
-        }
 
-        // Feed full windows
-        while (offset + WINDOW_SIZE <= samples.size) {
-            val window = FloatArray(WINDOW_SIZE)
-            System.arraycopy(samples, offset, window, 0, WINDOW_SIZE)
-            v.acceptWaveform(window)
-            offset += WINDOW_SIZE
-        }
+            // Feed full windows
+            while (offset + WINDOW_SIZE <= samples.size) {
+                val window = FloatArray(WINDOW_SIZE)
+                System.arraycopy(samples, offset, window, 0, WINDOW_SIZE)
+                v.acceptWaveform(window)
+                offset += WINDOW_SIZE
+            }
 
-        // Buffer any remainder
-        val remainder = samples.size - offset
-        if (remainder > 0) {
-            System.arraycopy(samples, offset, pendingBuffer, 0, remainder)
-            pendingBufferLen = remainder
+            // Buffer any remainder
+            val remainder = samples.size - offset
+            if (remainder > 0) {
+                System.arraycopy(samples, offset, pendingBuffer, 0, remainder)
+                pendingBufferLen = remainder
+            }
         }
     }
 
@@ -110,37 +136,45 @@ class SherpaOnnxVadProvider(
      * in-progress speech segment. Call when audio capture stops.
      */
     fun flush() {
-        val v = vad ?: return
-        if (pendingBufferLen > 0) {
-            // Zero-pad the trailing partial window
-            for (i in pendingBufferLen until WINDOW_SIZE) {
-                pendingBuffer[i] = 0f
+        lifecycleLock.withLock {
+            val v = vad ?: return
+            if (pendingBufferLen > 0) {
+                // Zero-pad the trailing partial window
+                for (i in pendingBufferLen until WINDOW_SIZE) {
+                    pendingBuffer[i] = 0f
+                }
+                v.acceptWaveform(pendingBuffer)
+                pendingBufferLen = 0
             }
-            v.acceptWaveform(pendingBuffer)
-            pendingBufferLen = 0
+            v.flush()
         }
-        v.flush()
     }
 
-    fun isEmpty(): Boolean = requireVad().empty()
+    fun isEmpty(): Boolean = lifecycleLock.withLock { requireVad().empty() }
 
-    fun front(): SpeechSegment = requireVad().front()
+    fun front(): SpeechSegment = lifecycleLock.withLock { requireVad().front() }
 
-    fun pop() = requireVad().pop()
+    fun pop() = lifecycleLock.withLock { requireVad().pop() }
 
     fun reset() {
-        pendingBufferLen = 0
-        vad?.reset()
+        lifecycleLock.withLock {
+            pendingBufferLen = 0
+            vad?.reset()
+        }
     }
 
     fun release() {
-        try {
-            vad?.release()
-        } catch (e: Exception) {
-            Napier.e("Error releasing VAD", e)
+        lifecycleLock.withLock {
+            lifecycleGeneration++
+            val old = vad
+            vad = null
+            pendingBufferLen = 0
+            try {
+                old?.release()
+            } catch (e: Exception) {
+                Napier.e("Error releasing VAD", e)
+            }
         }
-        vad = null
-        pendingBufferLen = 0
     }
 
     private val pendingBuffer = FloatArray(WINDOW_SIZE)

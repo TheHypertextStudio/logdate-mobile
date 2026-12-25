@@ -9,6 +9,7 @@ import app.logdate.client.media.audio.download.ModelDownloadStatus
 import app.logdate.client.media.storage.MediaFileResolver
 import app.logdate.client.media.storage.fileUrl
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,14 +62,6 @@ internal class IosTranscriptionService(
     override suspend fun stopLiveTranscription(): TranscriptionResult = unsupportedLiveResult
 
     override suspend fun transcribeAudioFile(audioUri: String): TranscriptionResult {
-        val r = recognizer ?: return TranscriptionResult.Error(TranscriptionFailure.NotAvailable)
-
-        // isAvailable() is an ObjC getter exposed as a function in Kotlin/Native.
-        if (!r.isAvailable()) {
-            Napier.w("iOS SFSpeechRecognizer not available — locale may be unsupported")
-            return TranscriptionResult.Error(TranscriptionFailure.NotAvailable)
-        }
-
         val url = mediaFiles.fileUrl(audioUri) ?: return TranscriptionResult.Error(TranscriptionFailure.AudioError)
         val request = SFSpeechURLRecognitionRequest(uRL = url)
         // Force on-device recognition — no audio leaves the device.
@@ -77,8 +70,17 @@ internal class IosTranscriptionService(
         request.shouldReportPartialResults = false
 
         return try {
-            val text = withContext(Dispatchers.Main) { recognize(r, request) }
-            TranscriptionResult.Success(text = text, isFinal = true)
+            withContext(Dispatchers.Main) {
+                val r = recognizer ?: return@withContext TranscriptionResult.Error(TranscriptionFailure.NotAvailable)
+                // isAvailable() is an ObjC getter exposed as a function in Kotlin/Native.
+                if (!r.isAvailable()) {
+                    Napier.w("iOS SFSpeechRecognizer not available — locale may be unsupported")
+                    return@withContext TranscriptionResult.Error(TranscriptionFailure.NotAvailable)
+                }
+                TranscriptionResult.Success(text = recognize(r, request), isFinal = true)
+            }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Napier.e("iOS file transcription failed for $audioUri", e)
             TranscriptionResult.Error(TranscriptionFailure.Unknown)

@@ -220,6 +220,7 @@ internal class FakeTranscriptionService(
     private val liveStartResult: TranscriptionStartResult = TranscriptionStartResult.Started,
     private val liveStopResult: TranscriptionResult = TranscriptionResult.Cancelled,
     private val allowFileRecovery: Boolean = false,
+    private val fileThrows: Boolean = false,
     private val fallbackResult: TranscriptionResult = TranscriptionResult.Cancelled,
 ) : TranscriptionService {
     private val results = MutableSharedFlow<TranscriptionResult>(replay = 1)
@@ -256,6 +257,7 @@ internal class FakeTranscriptionService(
 
     override suspend fun transcribeAudioFile(audioUri: String): TranscriptionResult {
         fileTranscriptionCalls++
+        if (fileThrows) throw IllegalStateException("file transcription failed")
         return if (audioUri in fileRecoveries) {
             fileRecoveries.getValue(audioUri).await()
         } else if (audioUri == "/recordings/first.m4a") {

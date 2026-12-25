@@ -617,6 +617,24 @@ class OfflineFirstTranscriptionRepositoryTest {
             assertEquals(listOf(listOf(targetId)), rows.observedNoteIdBatches)
         }
 
+    @Test
+    fun `persistRecordingTranscript returns null immediately when note was deleted`() =
+        runTest {
+            val id = Uuid.random()
+            val notes = FakeAudioNoteDao()
+            val repository =
+                OfflineFirstTranscriptionRepository(FakeTranscriptionDao(), notes, FakeTranscriptionManager(true), now = { now })
+            val work = repository.captureRecordingTranscript(id, "file:///deleted.m4a")
+            val result =
+                repository.persistRecordingTranscript(
+                    work,
+                    TranscriptDocument.fromPlainText("Late words"),
+                    WorkStatus.COMPLETED,
+                )
+            assertEquals(null, result)
+            assertEquals(null, repository.getTranscription(id))
+        }
+
     private fun audioNote(noteId: Uuid) =
         AudioNoteEntity(
             uid = noteId,

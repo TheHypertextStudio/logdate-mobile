@@ -17,6 +17,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /**
  * Manages the lifecycle of Sherpa-ONNX recognizer and punctuation models.
@@ -32,10 +34,15 @@ class SherpaOnnxRecognizerProvider(
     private var recognizer: OnlineRecognizer? = null
     private var punctuation: OnlinePunctuation? = null
     private val initMutex = Mutex()
+    private val lifecycleLock = ReentrantLock()
+    private var lifecycleGeneration = 0L
 
     suspend fun ensureInitialized() =
         initMutex.withLock {
-            if (recognizer != null) return@withLock
+            val generation =
+                lifecycleLock.withLock {
+                    if (recognizer != null) null else lifecycleGeneration
+                } ?: return@withLock
 
             val sttModelPath =
                 withContext(modelLoadDispatcher) {
@@ -73,7 +80,7 @@ class SherpaOnnxRecognizerProvider(
                     decodingMethod = "greedy_search",
                 )
 
-            recognizer =
+            val createdRecognizer =
                 withContext(modelLoadDispatcher) {
                     OnlineRecognizer(assetManager = null, config = config)
                 }
@@ -83,57 +90,92 @@ class SherpaOnnxRecognizerProvider(
                 withContext(modelLoadDispatcher) {
                     modelManager.getPunctuationModelPath()
                 }
-            if (punctModelPath != null) {
-                Napier.d("Punctuation model path: $punctModelPath")
-                val punctConfig =
-                    OnlinePunctuationConfig(
-                        model =
-                            OnlinePunctuationModelConfig(
-                                cnnBilstm = "$punctModelPath/model.onnx",
-                                bpeVocab = "$punctModelPath/bpe.vocab",
-                                numThreads = 1,
-                                provider = "cpu",
-                            ),
-                    )
-                punctuation =
+            val createdPunctuation =
+                if (punctModelPath != null) {
+                    Napier.d("Punctuation model path: $punctModelPath")
+                    val punctConfig =
+                        OnlinePunctuationConfig(
+                            model =
+                                OnlinePunctuationModelConfig(
+                                    cnnBilstm = "$punctModelPath/model.onnx",
+                                    bpeVocab = "$punctModelPath/bpe.vocab",
+                                    numThreads = 1,
+                                    provider = "cpu",
+                                ),
+                        )
                     withContext(modelLoadDispatcher) {
                         OnlinePunctuation(assetManager = null, config = punctConfig)
+                    }.also {
+                        Napier.d("Sherpa-ONNX punctuation model loaded from $punctModelPath")
                     }
-                Napier.d("Sherpa-ONNX punctuation model loaded from $punctModelPath")
-            } else {
-                Napier.w("Punctuation model not available; transcription will lack punctuation")
+                } else {
+                    Napier.w("Punctuation model not available; transcription will lack punctuation")
+                    null
+                }
+
+            val discarded =
+                lifecycleLock.withLock {
+                    if (lifecycleGeneration != generation) {
+                        true
+                    } else {
+                        recognizer = createdRecognizer
+                        punctuation = createdPunctuation
+                        false
+                    }
+                }
+            if (discarded) {
+                releaseSafely("recognizer") { createdRecognizer.release() }
+                createdPunctuation?.let { releaseSafely("punctuation") { it.release() } }
             }
         }
 
     private fun requireRecognizer(): OnlineRecognizer =
         recognizer ?: throw IllegalStateException("Recognizer not initialized; call ensureInitialized() first")
 
-    fun createStream(): OnlineStream = requireRecognizer().createStream()
+    fun createStream(): OnlineStream = lifecycleLock.withLock { requireRecognizer().createStream() }
 
-    fun isReady(stream: OnlineStream): Boolean = requireRecognizer().isReady(stream)
+    fun isReady(stream: OnlineStream): Boolean = lifecycleLock.withLock { requireRecognizer().isReady(stream) }
 
-    fun decode(stream: OnlineStream) = requireRecognizer().decode(stream)
+    fun decode(stream: OnlineStream) = lifecycleLock.withLock { requireRecognizer().decode(stream) }
 
-    fun getResult(stream: OnlineStream) = requireRecognizer().getResult(stream)
+    fun getResult(stream: OnlineStream) = lifecycleLock.withLock { requireRecognizer().getResult(stream) }
 
-    fun isEndpoint(stream: OnlineStream): Boolean = requireRecognizer().isEndpoint(stream)
+    fun isEndpoint(stream: OnlineStream): Boolean = lifecycleLock.withLock { requireRecognizer().isEndpoint(stream) }
 
-    fun reset(stream: OnlineStream) = requireRecognizer().reset(stream)
+    fun reset(stream: OnlineStream) = lifecycleLock.withLock { requireRecognizer().reset(stream) }
 
     fun addPunctuation(text: String): String =
-        try {
-            val lowered = text.lowercase()
-            punctuation?.addPunctuation(lowered) ?: lowered
-        } catch (e: Exception) {
-            Napier.e("Punctuation model error, returning raw text", e)
-            text
+        lifecycleLock.withLock {
+            try {
+                val lowered = text.lowercase()
+                punctuation?.addPunctuation(lowered) ?: lowered
+            } catch (e: Exception) {
+                Napier.e("Punctuation model error, returning raw text", e)
+                text
+            }
         }
 
     internal fun release() {
-        recognizer?.release()
-        recognizer = null
-        punctuation?.release()
-        punctuation = null
+        lifecycleLock.withLock {
+            lifecycleGeneration++
+            val oldRecognizer = recognizer
+            val oldPunctuation = punctuation
+            recognizer = null
+            punctuation = null
+            oldRecognizer?.let { releaseSafely("recognizer") { it.release() } }
+            oldPunctuation?.let { releaseSafely("punctuation") { it.release() } }
+        }
+    }
+
+    private fun releaseSafely(
+        name: String,
+        action: () -> Unit,
+    ) {
+        try {
+            action()
+        } catch (e: Exception) {
+            Napier.e("Error releasing Sherpa-ONNX $name", e)
+        }
     }
 
     companion object {

@@ -189,6 +189,47 @@ class ModelPackageDownloadTest {
         }
     }
 
+    @Test
+    fun changingSourceUrlDiscardsRetainedArchiveFromPreviousSource() {
+        val root = Files.createTempDirectory("changed-model-url").toFile()
+        val destination = root.resolve("model")
+        val firstBody = "old-source-archive".toByteArray()
+        val secondBody = "new-source-archive".toByteArray()
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/first") { exchange ->
+            exchange.sendResponseHeaders(200, firstBody.size.toLong())
+            exchange.responseBody.use { it.write(firstBody) }
+        }
+        server.createContext("/second") { exchange ->
+            exchange.sendResponseHeaders(200, secondBody.size.toLong())
+            exchange.responseBody.use { it.write(secondBody) }
+        }
+        server.start()
+        try {
+            val origin = "http://127.0.0.1:${server.address.port}"
+            val firstResult =
+                runBlocking {
+                    downloadModelPackage(
+                        "$origin/first",
+                        installation(destination),
+                        { if (root.resolve("model.downloaded").isFile) 0L else root.usableSpace },
+                    ).toList()
+                }
+            assertEquals(ModelDownloadStatus.OutOfStorage, firstResult.last())
+            assertTrue(root.resolve("model.downloaded").isFile)
+
+            val secondResult =
+                runBlocking {
+                    downloadModelPackage("$origin/second", installation(destination), { root.usableSpace }).toList()
+                }
+            assertEquals(ModelDownloadStatus.Completed, secondResult.last())
+            assertEquals("new-source-archive", destination.resolve("model.bin").readText())
+        } finally {
+            server.stop(0)
+            root.deleteRecursively()
+        }
+    }
+
     private fun installation(
         destination: File,
         expectedBody: String? = null,

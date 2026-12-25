@@ -67,7 +67,7 @@ object TimedTranscriptBuilder {
                 return@forEach
             }
 
-            val timestampMs = utteranceStartMs + (timestampSeconds * 1000f).toLong()
+            val timestampMs = (utteranceStartMs + (timestampSeconds * 1000f).toLong()).coerceAtLeast(0L)
 
             if (token.startsWith(TOKEN_WORD_PREFIX)) {
                 flushWord(currentWord, currentStartMs, wordStarts)

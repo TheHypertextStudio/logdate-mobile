@@ -26,12 +26,12 @@ internal class ModelPackageTransferState(
     val minimumFreeBytes: Long get() = values.getProperty("minimumFreeBytes")?.toLongOrNull() ?: 0
     private val invalidCount: Int get() = values.getProperty("invalidCount")?.toIntOrNull() ?: 0
 
-    fun useSource(url: String) {
-        if (values.getProperty("url") != url) {
-            values.clear()
-            values.setProperty("url", url)
-            save()
-        }
+    fun useSource(url: String): Boolean {
+        if (values.getProperty("url") == url) return false
+        values.clear()
+        values.setProperty("url", url)
+        save()
+        return true
     }
 
     fun requireSpace(bytes: Long) {
