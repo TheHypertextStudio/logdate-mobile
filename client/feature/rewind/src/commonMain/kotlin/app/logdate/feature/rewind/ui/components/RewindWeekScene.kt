@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,6 +45,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,25 +58,21 @@ import app.logdate.feature.rewind.ui.detail.panelAccentBackground
 import app.logdate.feature.rewind.ui.detail.rewindAccentColor
 import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
 import app.logdate.feature.rewind.ui.overview.RewindSceneMemory
+import app.logdate.feature.rewind.ui.rewindCoverProportions
 import app.logdate.feature.rewind.ui.rewindSceneBounds
 import app.logdate.shared.model.WeatherCategory
 import app.logdate.shared.model.WeatherContext
 import app.logdate.ui.common.clickableButton
-import app.logdate.ui.common.formatting.LocalToday
 import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.DeviceParallaxLayers
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
-import app.logdate.ui.motion.StaticBranch
-import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.motion.rememberDeviceParallaxLayers
 import app.logdate.ui.platform.PlatformIcons
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.theme.Spacing
-import app.logdate.util.formatDateLocalized
-import app.logdate.util.toReadableDateShort
 import coil3.compose.AsyncImage
 import logdate.client.feature.rewind.generated.resources.Res
 import logdate.client.feature.rewind.generated.resources.rewind_open
@@ -148,24 +144,17 @@ internal fun RewindWeekScene(
     val density = LocalDensity.current
     val accent = rewindAccentColor(rewind.dominantActivity, rewind.rewindId.hashCode())
     val playLabel = stringResource(Res.string.rewind_open)
-    val showYear = rewind.start.year != LocalToday.current.year || rewind.end.year != LocalToday.current.year
-    val start = if (showYear) formatDateLocalized(rewind.start) else rewind.start.toReadableDateShort()
-    val end = if (showYear) formatDateLocalized(rewind.end) else rewind.end.toReadableDateShort()
-    val dateLabel = if (start == end) start else "$start – $end"
+    val dateLabel = rewindDateLabel(rewind)
 
-    BoxWithConstraints(modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md)) {
-        val wide = maxWidth >= 600.dp && density.fontScale < 1.5f
-        val compactHeight = maxHeight < 420.dp
-        val inset =
-            when {
-                wide -> Spacing.xxl
-                compactHeight -> Spacing.lg
-                else -> Spacing.xl
-            }
-        val cardShape = RoundedCornerShape(28.dp)
+    val cardShape = RoundedCornerShape(28.dp)
+
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val large = maxWidth >= 520.dp
+        val inset = if (large) Spacing.xxl else Spacing.xl
         Box(
             Modifier
-                .fillMaxSize()
+                .rewindCoverProportions()
+                .testTag(REWIND_COVER_TAG)
                 .rewindSceneBounds(rewind.rewindId)
                 .clip(cardShape)
                 .background(panelAccentBackground(rewind.rewindId.hashCode()))
@@ -202,74 +191,28 @@ internal fun RewindWeekScene(
                     ),
             )
 
-            @StaticBranch(StaticBranchReason.LayoutStructure)
-            if (wide) {
-                Row(Modifier.fillMaxSize()) {
-                    Box(Modifier.weight(0.56f).fillMaxHeight().padding(inset)) {
-                        PortalStage(artifacts, rewind, accent, dateLabel, parallax, wide = true)
-                    }
-                    Column(
-                        Modifier
-                            .weight(0.44f)
-                            .fillMaxHeight()
-                            .padding(start = Spacing.sm, end = inset, top = inset, bottom = inset),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.Start,
-                    ) {
-                        EditorialAnchorCopy(
-                            dateLabel = dateLabel,
-                            title = rewind.title,
-                            subtitle = rewind.milestone?.summary,
-                            playLabel = playLabel,
-                            wide = !compactHeight,
-                            compact = compactHeight,
-                            onPlay = { onOpenRewind(RewindOpenRequest(rewind.rewindId, rewind.period)) },
-                        )
-                    }
-                }
-            } else if (compactHeight) {
-                Column(
-                    Modifier.fillMaxSize().padding(inset),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-                ) {
-                    Box(Modifier.weight(1f).fillMaxWidth()) {
-                        PortalStage(artifacts, rewind, accent, dateLabel, parallax, wide = false)
-                    }
-                    EditorialAnchorCopy(
-                        dateLabel = dateLabel,
-                        title = rewind.title,
-                        subtitle = rewind.milestone?.summary,
-                        playLabel = playLabel,
-                        wide = false,
-                        compact = true,
-                        onPlay = { onOpenRewind(RewindOpenRequest(rewind.rewindId, rewind.period)) },
-                    )
-                }
-            } else {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .padding(start = inset, end = inset, top = inset, bottom = 156.dp),
-                ) {
-                    PortalStage(artifacts, rewind, accent, dateLabel, parallax, wide = false)
-                }
-                Box(
-                    Modifier
-                        .align(Alignment.BottomStart)
-                        .fillMaxWidth()
-                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.62f))))
-                        .padding(start = inset, end = inset, top = Spacing.xxxl, bottom = inset),
-                ) {
-                    EditorialAnchorCopy(
-                        dateLabel = dateLabel,
-                        title = rewind.title,
-                        subtitle = rewind.milestone?.summary,
-                        playLabel = playLabel,
-                        wide = false,
-                        compact = false,
-                        onPlay = { onOpenRewind(RewindOpenRequest(rewind.rewindId, rewind.period)) },
-                    )
-                }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .padding(start = inset, end = inset, top = inset, bottom = 156.dp),
+            ) {
+                PortalStage(artifacts, rewind, accent, dateLabel, parallax)
+            }
+            Box(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.62f))))
+                    .padding(start = inset, end = inset, top = Spacing.xxxl, bottom = inset),
+            ) {
+                EditorialAnchorCopy(
+                    dateLabel = dateLabel,
+                    title = rewind.title,
+                    subtitle = rewind.milestone?.summary,
+                    playLabel = playLabel,
+                    large = large,
+                    onPlay = { onOpenRewind(RewindOpenRequest(rewind.rewindId, rewind.period)) },
+                )
             }
 
             Presence(
@@ -290,13 +233,12 @@ private fun PortalStage(
     accent: Color,
     dateLabel: String,
     parallax: DeviceParallaxLayers,
-    wide: Boolean,
 ) {
     ContentSwap(targetState = artifacts, contentKey = { it.isEmpty() }) { shown ->
         if (shown.isEmpty()) {
-            EditorialCoverFallback(rewind.message, accent, wide)
+            EditorialCoverFallback(rewind.message, accent)
         } else {
-            PortalArtifactTabletop(shown, rewind, dateLabel, parallax, wide, Modifier.fillMaxSize())
+            PortalArtifactTabletop(shown, rewind, dateLabel, parallax, Modifier.fillMaxSize())
         }
     }
 }
@@ -305,12 +247,11 @@ private fun PortalStage(
 private fun EditorialCoverFallback(
     message: String,
     accent: Color,
-    wide: Boolean,
 ) {
     Column(
         Modifier
             .fillMaxSize()
-            .padding(horizontal = if (wide) Spacing.lg else Spacing.sm),
+            .padding(horizontal = Spacing.sm),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.Start,
     ) {
@@ -376,33 +317,26 @@ private fun EditorialAnchorCopy(
     title: String,
     subtitle: String?,
     playLabel: String,
-    wide: Boolean,
-    compact: Boolean,
+    large: Boolean,
     onPlay: () -> Unit,
 ) {
-    val gap = if (compact) Spacing.xs else Spacing.sm
-    Column(verticalArrangement = PresenceArrangement.spacedBy(gap)) {
+    Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
         Text(
             dateLabel,
-            style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelLarge,
             color = Color.White.copy(alpha = 0.80f),
-            maxLines = if (compact) 1 else 2,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             title,
-            style =
-                when {
-                    wide -> MaterialTheme.typography.displaySmall
-                    compact -> MaterialTheme.typography.titleLarge
-                    else -> MaterialTheme.typography.headlineSmall
-                },
+            style = if (large) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall,
             color = Color.White,
-            maxLines = if (wide) 3 else 2,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.headingText(),
         )
-        Presence(value = subtitle?.takeIf { it.isNotBlank() && !compact }) { text ->
+        Presence(value = subtitle?.takeIf { it.isNotBlank() }) { text ->
             Text(
                 text,
                 style = MaterialTheme.typography.bodyMedium,
@@ -413,7 +347,7 @@ private fun EditorialAnchorCopy(
         }
         FilledTonalButton(
             onClick = onPlay,
-            modifier = Modifier.padding(top = if (compact) 0.dp else Spacing.xs).height(40.dp),
+            modifier = Modifier.padding(top = Spacing.xs).height(40.dp),
             contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = 0.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
@@ -443,14 +377,13 @@ internal fun slotForArtifact(
     maxHeight: Dp,
     imageAspect: Float,
     direction: Float,
-    wide: Boolean,
 ): ArtifactSlot {
     val usableW = maxWidth.coerceAtLeast(120.dp)
     val usableH = maxHeight.coerceAtLeast(120.dp)
     return if (depthIndex == 0) {
-        frontArtifactSlot(artifact, totalCount > 1, usableW, usableH, imageAspect, direction, wide)
+        frontArtifactSlot(artifact, totalCount > 1, usableW, usableH, imageAspect, direction)
     } else {
-        companionArtifactSlot(artifact, depthIndex, usableW, usableH, direction, wide)
+        companionArtifactSlot(artifact, depthIndex, usableW, usableH, direction)
     }
 }
 
@@ -470,14 +403,13 @@ private fun frontArtifactSlot(
     usableH: Dp,
     imageAspect: Float,
     direction: Float,
-    wide: Boolean,
 ): ArtifactSlot {
     val (w, h) =
         when (artifact) {
             is PortalArtifact.PhotoPrint -> {
                 val maxH = (usableH * 0.76f).coerceAtLeast(80.dp)
                 val targetW =
-                    (usableW * if (wide) 0.72f else 0.82f)
+                    (usableW * 0.82f)
                         .coerceAtMost(usableH * imageAspect * 0.90f)
                         .coerceAtMost(360.dp)
                         .coerceAtMost(usableW)
@@ -485,7 +417,7 @@ private fun frontArtifactSlot(
             }
 
             is PortalArtifact.RouteCard -> {
-                val targetW = (usableW * if (wide) 0.74f else 0.84f).coerceAtMost(360.dp).coerceAtMost(usableW)
+                val targetW = (usableW * 0.84f).coerceAtMost(360.dp).coerceAtMost(usableW)
                 targetW to (targetW * 0.72f).coerceAtMost(usableH * 0.72f)
             }
 
@@ -496,7 +428,7 @@ private fun frontArtifactSlot(
 
             is PortalArtifact.NoteCard -> {
                 val maxH = (usableH * 0.66f).coerceAtLeast(80.dp)
-                val targetW = (usableW * if (wide) 0.76f else 0.84f).coerceAtMost(360.dp).coerceAtMost(usableW)
+                val targetW = (usableW * 0.84f).coerceAtMost(360.dp).coerceAtMost(usableW)
                 targetW to (targetW * 0.62f).coerceIn(144.dp.coerceAtMost(maxH), maxH)
             }
         }
@@ -518,7 +450,6 @@ private fun companionArtifactSlot(
     usableW: Dp,
     usableH: Dp,
     direction: Float,
-    wide: Boolean,
 ): ArtifactSlot {
     val (w, h) =
         when (artifact) {
@@ -542,12 +473,10 @@ private fun companionArtifactSlot(
                     (usableH * 0.40f).bounded(108.dp, 152.dp, usableH)
             }
         }
-    val oxFactor = if (wide) 0.22f else 0.14f
-    val oyFactor = if (wide) 0.30f else 0.28f
     val maxOX = ((usableW - w) / 2 - Spacing.xs).coerceAtLeast(0.dp)
     val maxOY = ((usableH - h) / 2 - Spacing.xs).coerceAtLeast(0.dp)
-    val ox = (usableW * oxFactor * if (depthIndex == 1) -direction else direction).coerceIn(-maxOX, maxOX)
-    val oy = (usableH * oyFactor * if (depthIndex == 1) 1f else -1f).coerceIn(-maxOY, maxOY)
+    val ox = (usableW * 0.14f * if (depthIndex == 1) -direction else direction).coerceIn(-maxOX, maxOX)
+    val oy = (usableH * 0.28f * if (depthIndex == 1) 1f else -1f).coerceIn(-maxOY, maxOY)
     val rotation = if (depthIndex == 1) -direction * 4.5f else direction * 3.5f
     return ArtifactSlot(
         width = w,
@@ -567,7 +496,6 @@ private fun PortalArtifactTabletop(
     rewind: RewindPreviewUiState,
     dateLabel: String,
     parallax: DeviceParallaxLayers,
-    wide: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val firstPhoto = artifacts.firstOrNull() as? PortalArtifact.PhotoPrint
@@ -578,12 +506,12 @@ private fun PortalArtifactTabletop(
     BoxWithConstraints(modifier) {
         val availW = maxWidth
         val availH = maxHeight
-        // Short viewports keep only the lead artifact so companions never peek out as clipped text strips.
+        // Short stages keep only the lead artifact so companions never peek out as clipped text strips.
         val visibleArtifacts = if (availH < 200.dp) artifacts.take(1) else artifacts
         visibleArtifacts.indices.reversed().forEach { depthIndex ->
             val artifact = visibleArtifacts[depthIndex]
             val front = depthIndex == 0
-            val slot = slotForArtifact(artifact, depthIndex, visibleArtifacts.size, availW, availH, imageAspect, direction, wide)
+            val slot = slotForArtifact(artifact, depthIndex, visibleArtifacts.size, availW, availH, imageAspect, direction)
             val renderedW = slot.width.coerceAtMost(availW)
             val renderedH = slot.height.coerceAtMost(availH)
             val cornerShape = RoundedCornerShape(if (artifact is PortalArtifact.PhotoPrint) 16.dp else 20.dp)
