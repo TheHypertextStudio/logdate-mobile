@@ -34,6 +34,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import app.logdate.feature.postcards.model.CanvasArea
@@ -70,7 +71,6 @@ class CanvasEditing(
  * One finger moves the selected element when it starts on it, and otherwise moves between slides. Two
  * fingers resize and turn the selected element, or zoom the canvas when nothing is selected. A tap selects.
  *
- * @param slidesInView how many slides to fit, when the canvas is wide enough for them
  * @param onSlideChange called when a swipe or tap brings another slide into view
  */
 @Composable
@@ -80,7 +80,6 @@ fun CanvasSurface(
     painter: CanvasPainter,
     images: CanvasImages,
     viewport: CanvasViewportState,
-    slidesInView: Int,
     onSlideChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
     editing: CanvasEditing? = null,
@@ -94,7 +93,7 @@ fun CanvasSurface(
     // While a finger is down the fit stays put, so a growing postcard never moves under the finger.
     val content = remember(document.elements, painter) { painter.contentArea(document) }
     val subject = document.viewportSubject(slide, content)
-    FollowSubject(viewport, subject, slidesInView, margin, isHeld = isTouched)
+    FollowSubject(viewport, subject, margin, isHeld = isTouched)
 
     val gestures =
         rememberUpdatedState(
@@ -103,7 +102,6 @@ fun CanvasSurface(
                 painter,
                 viewport,
                 subject,
-                slidesInView,
                 margin,
                 editing,
                 onSlideChange,
@@ -117,7 +115,7 @@ fun CanvasSurface(
         modifier
             .fillMaxSize()
             .clipToBounds()
-            .onSizeChanged { viewport.resize(it.toSize(), isTouched) { size -> fitPosition(subject, size, slidesInView, margin) } }
+            .onSizeChanged { viewport.resize(it.toSize(), isTouched) { size -> fitPosition(subject, size, margin) } }
             .pointerInput(viewport) { detectSurfaceGestures { gestures.value } }
             .pointerInput(viewport) {
                 detectTapGestures { position -> gestures.value.onEmptyTap(position) }
@@ -145,6 +143,12 @@ fun CanvasSurface(
 /** The slides' areas on the canvas. */
 internal fun PostcardDocument.slideAreas(content: CanvasArea?): List<CanvasArea> = List(frame.imageCount) { frame.exportArea(it, content) }
 
+/** How tall the canvas has to be to show a slide as wide as [width] allows. */
+internal fun PostcardDocument.heightAcross(
+    width: Dp,
+    content: CanvasArea?,
+): Dp = viewportSubject(slide = 0, content).heightAcross(width.value, SurfaceMargin.value).dp
+
 private fun PostcardDocument.viewportSubject(
     slide: Int,
     content: CanvasArea?,
@@ -158,14 +162,13 @@ private fun PostcardDocument.viewportSubject(
 private fun FollowSubject(
     viewport: CanvasViewportState,
     subject: ViewportSubject,
-    slidesInView: Int,
     margin: Float,
     isHeld: Boolean,
 ) {
     val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-    LaunchedEffect(subject, slidesInView, viewport.size, viewport.isZoomed, isHeld) {
+    LaunchedEffect(subject, viewport.size, viewport.isZoomed, isHeld) {
         if (isHeld || viewport.isZoomed || viewport.size.isEmpty()) return@LaunchedEffect
-        viewport.animateTo(fitPosition(subject, viewport.size, slidesInView, margin), spec)
+        viewport.animateTo(fitPosition(subject, viewport.size, margin), spec)
     }
 }
 

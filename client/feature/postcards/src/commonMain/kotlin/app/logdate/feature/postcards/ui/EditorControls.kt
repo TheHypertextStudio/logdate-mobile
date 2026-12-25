@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -212,7 +213,11 @@ internal val CanvasFormat.label
             CanvasFormat.CAROUSEL -> Res.string.postcards_format_carousel
         }
 
-/** Every slide as a small picture. Tapping one shows it. With [onAddSlide], the last item adds a slide. */
+/**
+ * Every slide as a small picture. Tapping one shows it. With [onAddSlide], the last item adds a slide.
+ *
+ * The pictures are as tall as the space given, up to [SlideStripHeights].
+ */
 @Composable
 internal fun SlideStrip(
     document: PostcardDocument,
@@ -230,8 +235,9 @@ internal fun SlideStrip(
     }
     val content = painter.contentArea(document)
     val areas = document.slideAreas(content)
+    val shape = areas.first().let { it.width / it.height }.coerceIn(0.4f, 2f)
     LazyRow(
-        modifier.fillMaxWidth(),
+        modifier.fillMaxWidth().height(SlideStripHeights.endInclusive),
         state = listState,
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
@@ -243,8 +249,8 @@ internal fun SlideStrip(
             val area = areas[index]
             Box(
                 Modifier
-                    .height(StripHeight)
-                    .aspectRatio((area.width / area.height).coerceIn(0.4f, 2f))
+                    .fillMaxHeight()
+                    .aspectRatio(shape, matchHeightConstraintsFirst = true)
                     .border(
                         width = 2.dp,
                         color =
@@ -269,8 +275,9 @@ internal fun SlideStrip(
                 FilledTonalIconButton(
                     onClick = onAddSlide,
                     enabled = areas.size < CanvasFrame.MAX_SLIDES,
-                    shapes = IconButtonDefaults.shapes(),
-                    modifier = Modifier.size(48.dp),
+                    shapes = IconButtonDefaults.shapes(shape = MaterialTheme.shapes.medium),
+                    // Shaped like the slide it adds, and never narrower than a finger.
+                    modifier = Modifier.fillMaxHeight().aspectRatio(shape.coerceAtLeast(0.75f), matchHeightConstraintsFirst = true),
                 ) {
                     Icon(Icons.Filled.Add, stringResource(Res.string.postcards_add_slide))
                 }
@@ -418,7 +425,9 @@ internal fun ScrollingRow(
 /** The size button's padding and arrow. */
 private val RoomForShareWord = 480.dp
 private val SizeButtonChrome = 52.dp
-private val StripHeight = 64.dp
+
+/** How short and how tall the strip of slides gets. */
+internal val SlideStripHeights = 64.dp..128.dp
 private val ToolbarMaxWidth = 480.dp
 private val SMALLEST_LABEL = 9.sp
 private const val DISABLED_ALPHA = 0.38f

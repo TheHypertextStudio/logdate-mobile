@@ -1,7 +1,7 @@
 package app.logdate.feature.postcards.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -54,20 +54,13 @@ internal fun EditorCanvas(
     onAddPhotos: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BoxWithConstraints(modifier.fillMaxWidth().cursorIcon(if (state.drawingTool == null) CursorType.DEFAULT else CursorType.CROSSHAIR)) {
-        val slidesInView =
-            when {
-                maxWidth < TwoSlidesWidth -> 1
-                maxWidth < ThreeSlidesWidth -> 2
-                else -> 3
-            }
+    Box(modifier.fillMaxWidth().cursorIcon(if (state.drawingTool == null) CursorType.DEFAULT else CursorType.CROSSHAIR)) {
         CanvasSurface(
             document = state.document,
             slide = state.slide,
             painter = painter,
             images = images,
             viewport = viewport,
-            slidesInView = slidesInView,
             onSlideChange = viewModel::showSlide,
             editing =
                 CanvasEditing(
@@ -148,9 +141,6 @@ internal fun CanvasPainter.inkOver(
         }
     return if (isOverPhoto) CanvasPalette.LIGHT_INK else CanvasPalette.DARK_INK
 }
-
-private val TwoSlidesWidth = 560.dp
-private val ThreeSlidesWidth = 900.dp
 
 /** How far down a slide new words go. */
 private const val WORDS_HEIGHT = 0.86f

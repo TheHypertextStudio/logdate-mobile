@@ -36,20 +36,18 @@ data class ViewportSubject(
 /**
  * The position that fits [subject] into [viewport].
  *
- * Slides are as large as fits [slidesInView] of them, with the next one showing at the edge. The first and
- * last slide sit against the [margin]; slides between them are centered.
+ * Slides are as tall as the viewport while one fits its width with the next showing at the edge, so a wide
+ * window shows more slides, not smaller ones. The first and last slide sit against the [margin]; slides
+ * between them are centered.
  */
 fun fitPosition(
     subject: ViewportSubject,
     viewport: Size,
-    slidesInView: Int,
     margin: Float,
 ): ViewportPosition {
-    val shown = slidesInView.coerceIn(1, subject.slideCount)
-    val peek = if (subject.slideCount > shown) margin * PEEK_MARGINS else 0f
     val scale =
         minOf(
-            (viewport.width - 2 * margin - peek) / (shown * subject.slideWidth),
+            subject.scaleAcross(viewport.width, margin),
             (viewport.height - 2 * margin) / subject.area.height,
         ).coerceAtLeast(MIN_FIT_SCALE)
     val strip = subject.area.width * scale
@@ -58,11 +56,25 @@ fun fitPosition(
         if (strip <= viewport.width - 2 * margin) {
             (viewport.width - strip) / 2
         } else {
-            val shownWidth = shown * subject.slideWidth * scale
-            val firstShown = subject.slide.coerceAtMost(subject.slideCount - shown)
-            ((viewport.width - shownWidth) / 2 - firstShown * subject.slideWidth * scale).coerceIn(viewport.width - margin - strip, margin)
+            val slideWidth = subject.slideWidth * scale
+            ((viewport.width - slideWidth) / 2 - subject.slide * slideWidth).coerceIn(viewport.width - margin - strip, margin)
         }
     return ViewportPosition(scale, Offset(stripLeft - subject.area.left * scale, y))
+}
+
+/** How tall a viewport of [width] has to be to show a slide as wide as it can get. */
+internal fun ViewportSubject.heightAcross(
+    width: Float,
+    margin: Float,
+): Float = area.height * scaleAcross(width, margin) + 2 * margin
+
+/** The scale that fits one slide across [width], with a little of the next one when there are several. */
+private fun ViewportSubject.scaleAcross(
+    width: Float,
+    margin: Float,
+): Float {
+    val peek = if (slideCount > 1) margin * PEEK_MARGINS else 0f
+    return ((width - 2 * margin - peek) / slideWidth).coerceAtLeast(MIN_FIT_SCALE)
 }
 
 /** Pan and zoom of the canvas on screen. */
@@ -134,5 +146,5 @@ class CanvasViewportState {
 @Composable
 fun rememberCanvasViewportState(): CanvasViewportState = remember { CanvasViewportState() }
 
-private const val PEEK_MARGINS = 1.5f
+private const val PEEK_MARGINS = 0.5f
 private const val MIN_FIT_SCALE = 0.01f

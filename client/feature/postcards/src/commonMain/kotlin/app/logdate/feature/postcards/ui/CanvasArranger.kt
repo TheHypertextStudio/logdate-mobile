@@ -70,7 +70,13 @@ class CanvasArranger(
 
     /** The photos of [document] laid out from scratch, keeping their captions. */
     suspend fun again(document: PostcardDocument): PhotoArrangement {
-        val photos = document.elements.filterIsInstance<CanvasElement.Photo>().sortedBy { it.transform.x }
+        val placed = document.elements.filterIsInstance<CanvasElement.Photo>()
+        // The order they are read in: along the slides, or down a postcard.
+        val photos =
+            when (document.frame.format) {
+                CanvasFormat.CAROUSEL -> placed.sortedBy { it.transform.x }
+                CanvasFormat.POSTCARD -> placed.sortedBy { it.transform.y }
+            }
         val shaped =
             memories
                 .withShapes(photos.map { MemoryPhoto(it.mediaUri, it.momentRef, it.takenAt, it.caption, altText = it.altText) })

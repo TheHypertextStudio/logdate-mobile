@@ -1,6 +1,7 @@
 package app.logdate.feature.postcards.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -132,34 +133,41 @@ internal fun MaterialPanel(
                         MaterialSource.STICKERS -> emptyList()
                     }
                 val shapes = rememberPhotoShapes(remember(photos) { photos.map { MediaToMeasure(it.mediaUri, isVideo = false) } })
-                PhotoGrid(
-                    contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, top = Spacing.xs, bottom = Spacing.lg),
-                    photoHeight = PhotoGridDefaults.SmallPhotos,
-                    isReady = shapes.isReady,
-                ) {
-                    when (shown) {
-                        MaterialSource.THIS_DAY -> {
-                            dayItems(day, shapes, usedUris, onPhoto, onWords)
-                        }
+                BoxWithConstraints {
+                    val isRoomy = maxHeight >= TallPanel && maxWidth >= WidePanel
+                    PhotoGrid(
+                        contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, top = Spacing.xs, bottom = Spacing.lg),
+                        photoHeight = if (isRoomy) PhotoGridDefaults.Photos else PhotoGridDefaults.SmallPhotos,
+                        isReady = shapes.isReady,
+                    ) {
+                        when (shown) {
+                            MaterialSource.THIS_DAY -> {
+                                dayItems(day, shapes, usedUris, onPhoto, onWords)
+                            }
 
-                        MaterialSource.ALL_PHOTOS -> {
-                            if (allPhotos.isEmpty()) wide(key = "empty") { PanelNote(stringResource(Res.string.postcards_photos_empty)) }
-                            photoItems(allPhotos, shapes, usedUris, onPhoto)
-                        }
+                            MaterialSource.ALL_PHOTOS -> {
+                                if (allPhotos.isEmpty()) {
+                                    wide(key = "empty") {
+                                        PanelNote(stringResource(Res.string.postcards_photos_empty))
+                                    }
+                                }
+                                photoItems(allPhotos, shapes, usedUris, onPhoto)
+                            }
 
-                        MaterialSource.STICKERS -> {
-                            photos(stickers, key = { it.id.toString() }, shape = { 1f }) { sticker, tileModifier, _ ->
-                                val name = sticker.label ?: stringResource(Res.string.postcards_tool_sticker)
-                                AsyncImage(
-                                    model = sticker.imageUri,
-                                    contentDescription = name,
-                                    contentScale = ContentScale.Fit,
-                                    modifier =
-                                        tileModifier
-                                            .clip(MaterialTheme.shapes.medium)
-                                            .clickableButton { onSticker(sticker) }
-                                            .padding(Spacing.sm),
-                                )
+                            MaterialSource.STICKERS -> {
+                                photos(stickers, key = { it.id.toString() }, shape = { 1f }) { sticker, tileModifier, _ ->
+                                    val name = sticker.label ?: stringResource(Res.string.postcards_tool_sticker)
+                                    AsyncImage(
+                                        model = sticker.imageUri,
+                                        contentDescription = name,
+                                        contentScale = ContentScale.Fit,
+                                        modifier =
+                                            tileModifier
+                                                .clip(MaterialTheme.shapes.medium)
+                                                .clickableButton { onSticker(sticker) }
+                                                .padding(Spacing.sm),
+                                    )
+                                }
                             }
                         }
                     }
@@ -227,7 +235,7 @@ private fun PhotoGridScope.photoItems(
                     if (isUsed) stateDescription = used
                 }.clickableButton { onPhoto(photo) },
         shorterSidePx = shorterSidePx,
-        isPicked = isUsed,
+        isUsed = isUsed,
     )
 }
 
@@ -260,3 +268,7 @@ private fun PanelNote(text: String) {
         modifier = Modifier.padding(vertical = Spacing.lg),
     )
 }
+
+/** A panel this large, such as half of an open foldable, has room for photos at their usual size, two to a row. */
+private val TallPanel = 560.dp
+private val WidePanel = 380.dp

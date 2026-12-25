@@ -60,6 +60,8 @@ import org.jetbrains.compose.resources.stringResource
  * @param modifier Its size, and anything that belongs outside its rounded corners.
  * @param action What tapping it does, such as `clickableButton` or `toggleable`, with what a screen
  *   reader says for it.
+ * @param isUsed Whether it is already where the grid adds things to, such as on a canvas. It has a check like
+ *   a picked tile, and keeps its size, because most of the grid can be in use at once.
  * @param isOpen Whether it is open beside the grid. It is outlined.
  * @param isEnabled Whether it can be tapped. It fades when it can't.
  * @param transition Follows the tile as it grows into its own page.
@@ -69,6 +71,7 @@ fun PhotoTile(
     modifier: Modifier = Modifier,
     action: Modifier = Modifier,
     isPicked: Boolean = false,
+    isUsed: Boolean = false,
     isOpen: Boolean = false,
     isEnabled: Boolean = true,
     isVideo: Boolean = false,
@@ -123,7 +126,7 @@ fun PhotoTile(
                 modifier = Modifier.padding(4.dp).size(20.dp),
             )
         }
-        Presence(visible = isPicked, modifier = Modifier.align(Alignment.TopStart), axis = PresenceAxis.None) {
+        Presence(visible = isPicked || isUsed, modifier = Modifier.align(Alignment.TopStart), axis = PresenceAxis.None) {
             Icon(
                 painter = PlatformIcons.check(),
                 contentDescription = null,
@@ -146,6 +149,7 @@ fun PhotoTile(
  * screen reader stops at.
  *
  * @param shorterSidePx How many pixels its shorter side has, from the grid.
+ * @param isUsed Whether it is already where the grid adds things to.
  * @param hidden How many more photos there are than the grid shows. More than none covers the
  *   picture with the number.
  * @param transition Follows the tile as it grows into something larger.
@@ -159,6 +163,7 @@ fun MediaTile(
     action: Modifier = Modifier,
     shorterSidePx: Int? = null,
     isPicked: Boolean = false,
+    isUsed: Boolean = false,
     isEnabled: Boolean = true,
     hidden: Int = 0,
     contentScale: ContentScale = ContentScale.Crop,
@@ -170,6 +175,7 @@ fun MediaTile(
         modifier = modifier,
         action = action,
         isPicked = isPicked,
+        isUsed = isUsed,
         isEnabled = isEnabled,
         isVideo = isVideo && hidden == 0,
     ) {

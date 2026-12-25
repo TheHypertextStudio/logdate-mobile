@@ -156,24 +156,26 @@ internal fun CanvasShareContent(
                 if (maxHeight < ShortHeight && maxWidth > maxHeight) {
                     Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                         SlidePreviews(document, painter, images, Modifier.weight(1f).fillMaxHeight())
-                        ShareControls(
-                            document,
-                            state,
-                            painter,
-                            onShare,
-                            onSave,
-                            onRetry,
-                            print,
+                        Column(
                             Modifier.width(ControlsWidth).padding(horizontal = Spacing.lg),
-                        )
+                            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                        ) {
+                            ShareNotes(document, painter)
+                            ShareActions(state, onShare, onSave, onRetry, print)
+                        }
                     }
                 } else {
                     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        SlidePreviews(document, painter, images, Modifier.weight(1f).fillMaxWidth())
-                        ShareControls(
-                            document,
+                        Column(
+                            Modifier.weight(1f),
+                            verticalArrangement = Arrangement.SpaceEvenly,
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            SlidePreviews(document, painter, images, Modifier.weight(1f, fill = false).fillMaxWidth())
+                            ShareNotes(document, painter, Modifier.widthIn(max = ControlsMaxWidth).padding(horizontal = Spacing.lg))
+                        }
+                        ShareActions(
                             state,
-                            painter,
                             onShare,
                             onSave,
                             onRetry,
@@ -197,8 +199,8 @@ private fun SlidePreviews(
     val areas = document.slideAreas(painter.contentArea(document))
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val ratio = areas.first().let { it.width / it.height }
-        val room = maxHeight - Spacing.lg * 2
-        val width = minOf(room * ratio, maxWidth - Spacing.xxl * 2, PreviewMaxHeight * ratio)
+        val nextShows = if (areas.size > 1) Spacing.lg else 0.dp
+        val width = minOf((maxHeight - Spacing.lg * 2) * ratio, maxWidth - Spacing.lg * 2 - nextShows)
         LazyRow(
             contentPadding = PaddingValues(Spacing.lg),
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -219,24 +221,32 @@ private fun SlidePreviews(
 }
 
 @Composable
-private fun ShareControls(
+private fun ShareNotes(
     document: PostcardDocument,
-    state: CanvasShareState,
     painter: CanvasPainter,
+    modifier: Modifier = Modifier,
+) {
+    val fits = document.frame.fitsInstagram(painter.contentArea(document))
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        ShareNote(
+            if (fits) Icons.Outlined.CheckCircle else Icons.Outlined.Crop,
+            stringResource(if (fits) Res.string.postcards_fits_instagram else Res.string.postcards_instagram_crops),
+        )
+        ShareNote(Icons.Outlined.LocationOff, stringResource(Res.string.postcards_no_locations))
+    }
+}
+
+@Composable
+private fun ShareActions(
+    state: CanvasShareState,
     onShare: () -> Unit,
     onSave: () -> Unit,
     onRetry: () -> Unit,
     onPrint: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val fits = document.frame.fitsInstagram(painter.contentArea(document))
     val isReady = state.imageUris != null
     Column(modifier.fillMaxWidth(), verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
-        ShareNote(
-            if (fits) Icons.Outlined.CheckCircle else Icons.Outlined.Crop,
-            stringResource(if (fits) Res.string.postcards_fits_instagram else Res.string.postcards_instagram_crops),
-        )
-        ShareNote(Icons.Outlined.LocationOff, stringResource(Res.string.postcards_no_locations))
         Presence(value = state.problem) { problem ->
             Row(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -270,7 +280,7 @@ private fun ShareControls(
             ) {
                 Text(
                     stringResource(if (state.isSaved) Res.string.postcards_saved_images else Res.string.postcards_save_images),
-                    maxLines = 1,
+                    textAlign = TextAlign.Center,
                 )
             }
             Button(
@@ -309,5 +319,4 @@ private fun ShareNote(
 private val ShortHeight = 480.dp
 private val ControlsWidth = 340.dp
 private val ControlsMaxWidth = 480.dp
-private val PreviewMaxHeight = 560.dp
 private val ButtonHeight = 48.dp
