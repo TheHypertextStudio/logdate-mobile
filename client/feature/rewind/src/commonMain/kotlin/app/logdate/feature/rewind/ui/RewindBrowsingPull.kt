@@ -43,7 +43,7 @@ internal class RewindBrowsingPull(
         val release = ++gesture
         when {
             progress >= 1f -> {
-                distance = 0f
+                // Stays pulled, so the covers leave from the size they are drawn at.
                 onSwitch()
             }
 
@@ -56,6 +56,12 @@ internal class RewindBrowsingPull(
             }
         }
         return available
+    }
+
+    /** Forgets the last pull, once the view it belongs to is back. */
+    fun reset() {
+        gesture++
+        distance = 0f
     }
 
     private fun drag(

@@ -1,9 +1,14 @@
 package app.logdate.navigation
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
@@ -28,12 +33,19 @@ import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import app.logdate.client.text.toUiText
+import app.logdate.feature.rewind.ui.ImageRewindPanelUiState
+import app.logdate.feature.rewind.ui.RewindDetailUiState
 import app.logdate.feature.rewind.ui.RewindScreenContent
+import app.logdate.feature.rewind.ui.detail.RewindDetailScreenContent
 import app.logdate.feature.rewind.ui.overview.RewindHistoryUiState
 import app.logdate.feature.rewind.ui.overview.RewindOverviewPeriod
 import app.logdate.feature.rewind.ui.overview.RewindOverviewScreenUiState
 import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
 import app.logdate.feature.rewind.ui.overview.RewindSceneMemory
+import app.logdate.ui.LocalNavAnimatedVisibilityScope
+import app.logdate.ui.LocalSharedTransitionScope
+import app.logdate.ui.platform.LocalReduceMotionOverride
 import app.logdate.ui.theme.LogDateTheme
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -43,9 +55,10 @@ import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, ExperimentalSharedTransitionApi::class)
 class RewindCurrentWeekInteractionTest {
     @Test
     fun currentWeekCanBeSelectedUpdatedAndOpenedWithoutLosingTheSavedStory() =
@@ -175,6 +188,133 @@ class RewindCurrentWeekInteractionTest {
             onNodeWithText("Tomatoes from the garden").assertIsDisplayed()
             assertEquals(null, opened, "Choosing a week must not open playback")
         }
+
+    @Test
+    fun aWeekMovesBetweenItsCoverAndTheGrid() =
+        browsingMotion { frame ->
+            val coverWidth = coverWidths().max()
+            onNodeWithContentDescription("Show all weeks").performClick()
+            assertResizes(coverWidth, "to-grid", frame)
+            val tileWidth = coverWidths().max()
+            assertTrue(tileWidth < coverWidth / 1.5f, "A cover in the grid is $tileWidth wide, a large one $coverWidth")
+            onNodeWithText("The table arrives Tuesday. We ate on the floor.").performClick()
+            assertResizes(coverWidth, "to-cover", frame)
+            onNodeWithText("Dinner on the floor").assertIsDisplayed()
+        }
+
+    @Test
+    fun aPulledCoverLeavesFromTheSizeItWasPulledTo() =
+        browsingMotion { frame ->
+            val coverWidth = coverWidths().max()
+            onNode(hasScrollAction()).performTouchInput { swipeDown(startY = top + 20f, endY = top + 400f) }
+            mainClock.advanceTimeByFrame()
+            mainClock.advanceTimeByFrame()
+            frame("pull-start")
+            val leaving = coverWidths().max()
+            assertTrue(leaving < coverWidth * 0.9f, "The cover jumped back to $leaving of $coverWidth before moving")
+            assertResizes(coverWidth, "pull", frame)
+            onNodeWithTag("rewind_grid").assertIsDisplayed()
+        }
+
+    @Test
+    fun aCoverGrowsIntoItsStoryAndShrinksBack() {
+        val opened = mutableStateOf(false)
+        browsingMotion(
+            surface = { overview ->
+                SharedTransitionLayout {
+                    CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                        AnimatedContent(opened.value) { showsStory ->
+                            CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
+                                if (showsStory) Story() else overview()
+                            }
+                        }
+                    }
+                }
+            },
+            onOpenRewind = { opened.value = true },
+        ) { frame ->
+            val coverWidth = coverWidths().max()
+            onNodeWithText("Play Rewind").performClick()
+            val opening = stepThrough("open-story", frame)
+            assertTrue(opening.any { it > coverWidth * 1.03f }, "The cover never grew past $coverWidth: ${opening.distinct()}")
+            onNodeWithText("The long way home").assertIsDisplayed()
+            runOnUiThread { opened.value = false }
+            val closing = stepThrough("close-story", frame)
+            assertTrue(closing.any { it > coverWidth * 1.03f }, "The story never shrank to $coverWidth: ${closing.distinct()}")
+            onNodeWithText("Play Rewind").assertIsDisplayed()
+        }
+    }
+
+    @Composable
+    private fun Story() {
+        RewindDetailScreenContent(
+            uiState =
+                RewindDetailUiState.Success(
+                    listOf(
+                        ImageRewindPanelUiState(
+                            sourceId = Uuid.parse("00000000-0000-0000-0000-000000000051"),
+                            timestamp = Instant.parse("2026-10-27T15:00:00Z"),
+                            imageUri = samplePhoto("workspace_sample_photo.jpg"),
+                            caption = "The long way home",
+                            dateFormatted = "Tuesday, October 27".toUiText(),
+                        ),
+                    ),
+                ),
+            onExitRewind = {},
+            rewindId = ready().mostRecentRewind.rewindId,
+            externalPause = true,
+        )
+    }
+
+    /** Runs [check] with animations on and the clock held, so each step can look at the frames between two views. */
+    private fun browsingMotion(
+        surface: @Composable (overview: @Composable () -> Unit) -> Unit = { it() },
+        onOpenRewind: () -> Unit = {},
+        check: ComposeUiTest.(frame: (String) -> Unit) -> Unit,
+    ) = runDesktopComposeUiTest(width = 411, height = 891) {
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f), LocalReduceMotionOverride provides false) {
+                LogDateTheme {
+                    surface {
+                        RewindScreenContent(
+                            remember { ready().copy(pastRewinds = history()) },
+                            onOpenRewind = { onOpenRewind() },
+                            selectedPeriod = RewindOverviewPeriod.ThisWeek,
+                            onSelectPeriod = {},
+                            firstDayOfWeek = DayOfWeek.MONDAY,
+                        )
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        mainClock.autoAdvance = false
+        check { name -> saveCapture("motion/$name", settle = false) }
+    }
+
+    /** Steps through a switch and fails unless a cover is seen partway between the grid's size and [coverWidth]. */
+    private fun ComposeUiTest.assertResizes(
+        coverWidth: Float,
+        name: String,
+        frame: (String) -> Unit,
+    ) {
+        val widths = stepThrough(name, frame)
+        assertTrue(widths.any { it in coverWidth * 0.6f..coverWidth * 0.8f }, "No cover changed size in $name: ${widths.distinct()}")
+    }
+
+    /** Every cover width seen while the clock moves on by about 0.8 seconds. */
+    private fun ComposeUiTest.stepThrough(
+        name: String,
+        frame: (String) -> Unit,
+    ): List<Float> =
+        (1..MOTION_STEPS).flatMap { step ->
+            mainClock.advanceTimeBy(MOTION_STEP_MILLIS)
+            frame("$name-${step.toString().padStart(2, '0')}")
+            coverWidths()
+        }
+
+    private fun ComposeUiTest.coverWidths(): List<Float> =
+        onAllNodesWithTag("rewind_cover").fetchSemanticsNodes().map { it.boundsInRoot.width }
 
     @Test
     fun coversKeepTheirProportionsInEveryWindow() {
@@ -338,10 +478,15 @@ class RewindCurrentWeekInteractionTest {
         saveCapture(name)
     }
 
-    private fun ComposeUiTest.saveCapture(name: String) {
+    private fun ComposeUiTest.saveCapture(
+        name: String,
+        settle: Boolean = true,
+    ) {
         val outputRoot = System.getenv("LOGDATE_REWIND_CAPTURE_DIR") ?: return
-        mainClock.advanceTimeBy(1000)
-        waitForIdle()
+        if (settle) {
+            mainClock.advanceTimeBy(1000)
+            waitForIdle()
+        }
         val image = onRoot().captureToImage()
         val pixels = image.toPixelMap()
         val output = BufferedImage(image.width, image.height, BufferedImage.TYPE_INT_ARGB)
@@ -415,4 +560,9 @@ class RewindCurrentWeekInteractionTest {
                     heroImageUri = samplePhoto("workspace_sample_photo.jpg"),
                 ),
         )
+
+    private companion object {
+        const val MOTION_STEPS = 24
+        const val MOTION_STEP_MILLIS = 32L
+    }
 }

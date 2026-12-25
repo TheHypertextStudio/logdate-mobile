@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -265,6 +266,22 @@ fun RewindScreenContent(
             handledJump = jumpRevision
         }
     }
+    val gridWeeks =
+        remember(covers, selectedCover, selectedPeriod, firstDayOfWeek, today) {
+            val (startOfThisWeek, _) = selectedWeekBounds(RewindOverviewPeriod.ThisWeek, firstDayOfWeek, today)
+            rewindGridWeeks(covers, selectedCover, selectedPeriod, startOfThisWeek)
+        }
+    val openGrid = {
+        // The week being looked at has to be on screen in the grid for its cover to move there.
+        val index = focusedWeek?.let { gridWeeks.indexOf(it.rewindId, canChoosePeriod = onSelectPeriod != null) }
+        if (index != null && !gridState.showsWholeItem(index)) {
+            gridState.requestScrollToItem(index, -coverListState.layoutInfo.viewportSize.height / 3)
+        }
+        showsGrid = true
+    }
+    val pullToGrid = rememberBrowsingPull(direction = 1f, onSwitch = openGrid)
+    val pullToCovers = rememberBrowsingPull(direction = -1f) { showsGrid = false }
+    LaunchedEffect(showsGrid) { (if (showsGrid) pullToCovers else pullToGrid).reset() }
     PlatformBackHandler(enabled = showsGrid) { showsGrid = false }
 
     WorkspacePanel(modifier, containment = PanelContainment.Collection) {
@@ -273,19 +290,19 @@ fun RewindScreenContent(
                 state,
                 selectedPeriod,
                 showsGrid = showsGrid,
-                onShowGrid = { showsGrid = it },
+                onShowGrid = { if (it) openGrid() else showsGrid = false },
                 onRefreshCurrentWeek = onRefreshCurrentWeek,
                 focusedRewindId = focusedWeek?.rewindId,
             )
             aboveWeeks?.invoke()
-            ContentSwap(showsGrid, Modifier.weight(1f).fillMaxWidth()) { grid ->
+            val reduceMotion by rememberSystemReduceMotion()
+            // The covers shrink toward the grid as they are pulled, and the grid grows toward the covers.
+            val coversScale = { if (reduceMotion) 1f else 1f - PULLED_COVER_SHRINK * pullToGrid.progress }
+            val gridScale = { if (reduceMotion) 1f else 1f + PULLED_GRID_GROWTH * pullToCovers.progress }
+            RewindBrowseSwap(showsGrid, coversScale, gridScale, Modifier.weight(1f).fillMaxWidth()) { grid ->
                 if (grid) {
                     RewindGrid(
-                        weeks =
-                            remember(covers, selectedCover, selectedPeriod, firstDayOfWeek, today) {
-                                val (startOfThisWeek, _) = selectedWeekBounds(RewindOverviewPeriod.ThisWeek, firstDayOfWeek, today)
-                                rewindGridWeeks(covers, selectedCover, selectedPeriod, startOfThisWeek)
-                            },
+                        weeks = gridWeeks,
                         onChooseWeek = { week ->
                             coverListState.requestScrollToItem(covers.indexOfFirst { it.rewindId == week.rewindId }.coerceAtLeast(0))
                             showsGrid = false
@@ -297,11 +314,13 @@ fun RewindScreenContent(
                         },
                         canChoosePeriod = onSelectPeriod != null,
                         state = gridState,
-                        modifier = Modifier.nestedScroll(rememberBrowsingPull(direction = -1f) { showsGrid = false }),
+                        modifier =
+                            Modifier.nestedScroll(pullToCovers).graphicsLayer {
+                                scaleX = gridScale()
+                                scaleY = gridScale()
+                            },
                     )
                 } else {
-                    val pull = rememberBrowsingPull(direction = 1f) { showsGrid = true }
-                    val reduceMotion by rememberSystemReduceMotion()
                     RewindCovers(
                         rewinds = covers,
                         listState = coverListState,
@@ -309,14 +328,13 @@ fun RewindScreenContent(
                         onOpenRewind = onOpenRewind,
                         annualRewindYear = annualRewindYear,
                         onGenerateAnnualRewind = onGenerateAnnualRewind,
+                        browseKey = { rewindBrowseKey(it, selectedPeriod.takeIf { _ -> it.rewindId == selectedCover?.rewindId }) },
                         modifier =
                             Modifier
-                                .nestedScroll(pull)
+                                .nestedScroll(pullToGrid)
                                 .graphicsLayer {
-                                    // The covers shrink toward the grid as they are pulled.
-                                    val scale = if (reduceMotion) 1f else 1f - PULLED_COVER_SHRINK * pull.progress
-                                    scaleX = scale
-                                    scaleY = scale
+                                    scaleX = coversScale()
+                                    scaleY = coversScale()
                                 },
                     )
                 }
@@ -331,6 +349,15 @@ fun RewindScreenContent(
 
 /** How much smaller the covers are when a pull is about to open the grid. */
 private const val PULLED_COVER_SHRINK = 0.16f
+
+/** How much larger the grid is when a pull is about to return to the covers. */
+private const val PULLED_GRID_GROWTH = 0.08f
+
+private fun LazyGridState.showsWholeItem(index: Int): Boolean {
+    val layout = layoutInfo
+    val item = layout.visibleItemsInfo.firstOrNull { it.index == index } ?: return false
+    return item.offset.y >= layout.viewportStartOffset && item.offset.y + item.size.height <= layout.viewportEndOffset
+}
 
 @Composable
 private fun rememberBrowsingPull(
@@ -370,10 +397,12 @@ private fun RewindControls(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = { onShowGrid(!showsGrid) }) {
-                Icon(
-                    imageVector = if (showsGrid) Icons.Default.ViewCarousel else Icons.Default.GridView,
-                    contentDescription = stringResource(if (showsGrid) Res.string.rewind_show_covers else Res.string.rewind_show_grid),
-                )
+                ContentSwap(showsGrid) { grid ->
+                    Icon(
+                        imageVector = if (grid) Icons.Default.ViewCarousel else Icons.Default.GridView,
+                        contentDescription = stringResource(if (grid) Res.string.rewind_show_covers else Res.string.rewind_show_grid),
+                    )
+                }
             }
             Presence(value = currentWeek, axis = PresenceAxis.Horizontal) { week ->
                 Box {
@@ -423,6 +452,7 @@ private fun RewindCovers(
     rewinds: List<RewindPreviewUiState>,
     listState: LazyListState,
     onOpenRewind: RewindOpenCallback,
+    browseKey: (RewindPreviewUiState) -> String?,
     modifier: Modifier = Modifier,
     annualRewindYear: Int? = null,
     onGenerateAnnualRewind: ((year: Int) -> Unit)? = null,
@@ -456,6 +486,7 @@ private fun RewindCovers(
                     index = index,
                     coverSize = coverSize,
                     pendingSize = pendingSize,
+                    modifier = Modifier.rewindBrowseBounds(browseKey(rewind)),
                 )
             }
             // Year in Review trigger — shown when a completed year has enough data
@@ -534,6 +565,7 @@ private fun FloatingRewindCard(
     index: Int,
     coverSize: DpSize,
     pendingSize: DpSize,
+    modifier: Modifier = Modifier,
 ) {
     val style =
         when {
@@ -541,7 +573,7 @@ private fun FloatingRewindCard(
             rewind.rewindAvailable -> CoverStyle.Story
             else -> CoverStyle.Pending
         }
-    ContentSwap(targetState = rewind to style, contentKey = { it.second }) { (shown, shownStyle) ->
+    ContentSwap(targetState = rewind to style, modifier = modifier, contentKey = { it.second }) { (shown, shownStyle) ->
         when (shownStyle) {
             CoverStyle.Small -> {
                 RewindSmallCover(
