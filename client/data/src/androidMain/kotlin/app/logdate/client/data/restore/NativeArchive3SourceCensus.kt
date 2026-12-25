@@ -64,12 +64,13 @@ internal object NativeArchive3SourceCensus {
             }
         }
 
-    // Source columns were reviewed against the exported Room 69 schema before claiming complete scope.
+    // Source columns were reviewed against the exported Room 70 schema before claiming complete scope.
     // Descriptions of photos and videos (alt_text) travel inside the caption; see NativeArchive3SnapshotWriter.
     // Version 68 only adds an index on text_notes, so it holds nothing new to carry.
     // Version 69 only rebuilds stickers, and a journal that has any is not claimed as complete.
+    // Version 70 only adds indexes on places, user_places, location_activity, and history_records.
     // NativeArchive3SourceCensusTest fails when a newer schema is exported, so each schema change is reviewed here.
-    internal const val REVIEWED_ROOM_IDENTITY = "50693ff70f3c8babc955b4764a5eba15"
+    internal const val REVIEWED_ROOM_IDENTITY = "a4fd987056cf36c6b2e3e5d63c1fff22"
     private const val SYNC_RECORDS_IMPORT_MARKER = "sync_records_imported_from_preferences_v1"
     private val ignorablePreference =
         Regex(

@@ -2,9 +2,16 @@ package app.logdate.client.database.entities
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "user_places")
+@Entity(
+    tableName = "user_places",
+    indices = [
+        Index("name"),
+        Index("latitude", "longitude"),
+    ],
+)
 data class UserPlaceEntity(
     @PrimaryKey
     @ColumnInfo(name = "id")
