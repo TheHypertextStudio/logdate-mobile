@@ -11,6 +11,7 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
 import app.logdate.feature.rewind.ui.overview.RewindOverviewPeriod
 import app.logdate.feature.rewind.ui.overview.RewindPreviewUiState
 import app.logdate.ui.motion.ContentSwap
@@ -109,21 +111,23 @@ internal fun Modifier.rewindBrowsePart(
     val isPhoto = part == RewindCoverPart.Photo
     val layer = if (isPhoto) REWIND_PHOTO_LAYER else REWIND_TEXT_LAYER
     return with(motion.sharedTransition) {
-        this@rewindBrowsePart.sharedBounds(
-            rememberSharedContentState("rewind-browse-${rewind.rewindId}-${part.name}"),
-            motion.visibility,
-            enter = if (isPhoto) arrivingRewindEnter else arrivingRewindTextEnter,
-            exit = if (isPhoto) leavingRewindExit else leavingRewindTextExit,
-            zIndexInOverlay = rewind.overlayLayer() + layer + motion.visibility.rewindOverlayOrder(),
-            boundsTransform = BoundsTransform { _, _ -> tween(REWIND_BOUNDS_MILLIS, easing = FastOutSlowInEasing) },
-            resizeMode =
-                if (isPhoto) {
-                    SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.Crop)
-                } else {
-                    SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopStart)
-                },
-            clipInOverlayDuringTransition = if (isPhoto) OverlayClip(MaterialTheme.shapes.large) else UnclippedText,
-        )
+        this@rewindBrowsePart
+            .then(if (isPhoto) Modifier else Modifier.withoutTravelRoom())
+            .sharedBounds(
+                rememberSharedContentState("rewind-browse-${rewind.rewindId}-${part.name}"),
+                motion.visibility,
+                enter = if (isPhoto) arrivingRewindEnter else arrivingRewindTextEnter,
+                exit = if (isPhoto) leavingRewindExit else leavingRewindTextExit,
+                zIndexInOverlay = rewind.overlayLayer() + layer + motion.visibility.rewindOverlayOrder(),
+                boundsTransform = BoundsTransform { _, _ -> tween(REWIND_BOUNDS_MILLIS, easing = FastOutSlowInEasing) },
+                resizeMode =
+                    if (isPhoto) {
+                        SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.Crop)
+                    } else {
+                        SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopStart)
+                    },
+                clipInOverlayDuringTransition = if (isPhoto) OverlayClip(MaterialTheme.shapes.large) else UnclippedText,
+            ).padding(bottom = if (isPhoto) 0.dp else TextTravelRoom)
     }
 }
 
