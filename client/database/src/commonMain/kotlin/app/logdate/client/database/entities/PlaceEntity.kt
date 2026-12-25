@@ -24,6 +24,7 @@ import kotlin.uuid.Uuid
     indices = [
         Index("latitude", "longitude"),
         Index("ap_uri"),
+        Index("deleted_at", "last_updated"),
     ],
 )
 data class PlaceEntity(

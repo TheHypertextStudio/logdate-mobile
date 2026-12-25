@@ -12,6 +12,7 @@ import kotlin.time.Instant
         Index(value = ["timestamp"]),
         Index(value = ["user_id", "device_id", "recorded_at", "id"]),
         Index(value = ["user_id", "device_id", "timestamp", "id"]),
+        Index(value = ["device_id", "timestamp", "recorded_at"]),
     ],
 )
 data class LocationActivityEntity(
