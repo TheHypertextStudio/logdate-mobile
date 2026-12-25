@@ -107,7 +107,6 @@ internal fun Modifier.rewindBrowsePart(
     val reduceMotion by rememberSystemReduceMotion()
     if (rewind?.rewindAvailable != true || reduceMotion) return this
     val isPhoto = part == RewindCoverPart.Photo
-    val clip = if (isPhoto) OverlayClip(MaterialTheme.shapes.large) else UnclippedText
     val layer = if (isPhoto) REWIND_PHOTO_LAYER else REWIND_TEXT_LAYER
     return with(motion.sharedTransition) {
         this@rewindBrowsePart.sharedBounds(
@@ -123,7 +122,7 @@ internal fun Modifier.rewindBrowsePart(
                 } else {
                     SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopStart)
                 },
-            clipInOverlayDuringTransition = clip,
+            clipInOverlayDuringTransition = if (isPhoto) OverlayClip(MaterialTheme.shapes.large) else UnclippedText,
         )
     }
 }
