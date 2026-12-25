@@ -11,6 +11,8 @@ import app.logdate.shared.model.Person
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.time.Instant
 
 class HomeTimelineRetainedContextTest {
@@ -65,5 +67,15 @@ class HomeTimelineRetainedContextTest {
                 .people
                 .map { it.name },
         )
+    }
+
+    @Test
+    fun aDayWithoutASummarySaysSoOnlyWhenOneIsWaitingForTheNetwork() {
+        val at = Instant.parse("2026-10-28T12:00:00Z")
+        val day = TimelineDay(at, at, "", LocalDate(2026, 10, 28))
+        assertNotNull(
+            day.copy(summaryUnavailableReason = TimelineSummaryUnavailableReason.NO_NETWORK).toHomeTimelineUiState().summaryNotice,
+        )
+        assertNull(day.copy(summaryUnavailableReason = TimelineSummaryUnavailableReason.UNAVAILABLE).toHomeTimelineUiState().summaryNotice)
     }
 }
