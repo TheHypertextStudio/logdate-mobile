@@ -24,6 +24,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -238,14 +239,14 @@ class RewindCurrentWeekInteractionTest {
             onOpenRewind = { opened.value = true },
         ) { frame ->
             val titleWidth = titleWidths().single()
-            onNodeWithText("Play Rewind").performClick()
+            onAllNodesWithText("Play Rewind").onFirst().performClick()
             val opening = stepThrough("open-story", frame) { titleWidths() }
             assertTrue(opening.any { it > titleWidth * 1.03f }, "The cover never grew past $titleWidth: ${opening.distinct()}")
             onNodeWithText("The long way home").assertIsDisplayed()
             runOnUiThread { opened.value = false }
             val closing = stepThrough("close-story", frame) { titleWidths() }
             assertTrue(closing.any { it > titleWidth * 1.03f }, "The story never shrank to $titleWidth: ${closing.distinct()}")
-            onNodeWithText("Play Rewind").assertIsDisplayed()
+            onAllNodesWithText("Play Rewind").onFirst().assertIsDisplayed()
         }
     }
 
