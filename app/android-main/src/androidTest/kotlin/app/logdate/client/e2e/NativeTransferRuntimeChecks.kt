@@ -51,6 +51,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 
+private const val RECORDED_SOUND_TIMEOUT_MS = 30_000L
+
 internal suspend fun verifyPhoneRecordingBackupPolicy(
     instrumentation: android.app.Instrumentation,
     context: android.content.Context,
@@ -78,12 +80,23 @@ internal suspend fun verifyPhoneRecordingBackupPolicy(
                 controller.serviceState.filterNotNull().first { it.isRecording || it.failureMessage != null }
             }
         assertTrue(state.isRecording, state.failureMessage ?: "Recording service did not start")
-        withTimeout(5_000) {
-            while (!staged.isFile) delay(25)
+        // The recorder can only be stopped once sound has reached the file, which takes a while on a busy emulator.
+        withTimeout(RECORDED_SOUND_TIMEOUT_MS) {
+            while (staged.length() == 0L) {
+                val failure = controller.serviceState.value?.failureMessage
+                assertNull(failure, "Recording ended before any sound was written: $failure")
+                delay(25)
+            }
         }
         assertFalse(final.exists(), "The in-flight phone recording was visible in the transferable media directory")
         delay(2_500)
-        assertEquals(final.absolutePath, controller.stopRecordingNow())
+        val stagedBytes = staged.length()
+        val stoppedPath = controller.stopRecordingNow()
+        assertEquals(
+            final.absolutePath,
+            stoppedPath,
+            "The recording did not stop cleanly with $stagedBytes bytes written: ${controller.serviceState.value}",
+        )
         assertTrue(final.isFile && final.length() > 0L, "The finalized phone recording was not published")
         assertFalse(staged.exists(), "The finalized phone recording left its staging file behind")
     } finally {
