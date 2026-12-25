@@ -95,7 +95,6 @@ import app.logdate.feature.library.ui.LibraryScreen
 import app.logdate.feature.location.timeline.ui.LocationTimelineScreen
 import app.logdate.feature.onboarding.navigation.onboardingEntries
 import app.logdate.feature.postcards.navigation.PostcardEditorRoute
-import app.logdate.feature.postcards.navigation.PostcardViewerRoute
 import app.logdate.feature.postcards.navigation.postcardsEntries
 import app.logdate.feature.print.navigation.printEntries
 import app.logdate.feature.rewind.navigation.RewindDetailRoute
@@ -542,9 +541,7 @@ fun LogDateNavDisplay(
                                         canNavigateBack = { backStack.size > 1 },
                                     )
                                     postcardsEntries(
-                                        onOpenPostcard = { backStack.add(PostcardViewerRoute(it)) },
                                         onEditPostcard = { backStack.add(PostcardEditorRoute(it)) },
-                                        onCreateNew = { backStack.add(PostcardEditorRoute()) },
                                         onNavigateBack = { backStack.removeLastOrNull() },
                                         onOpenDay = { day -> backStack.add(TimelineDetailRoute(day.toString())) },
                                         onPrint = printing?.let { it::mailFinished },

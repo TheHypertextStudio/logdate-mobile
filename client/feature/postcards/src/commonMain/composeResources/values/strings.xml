@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="postcards_title">Postcards and carousels</string>
-    <string name="postcards_new">New postcard</string>
-    <string name="postcards_empty">Nothing here yet</string>
     <string name="postcards_untitled">Untitled</string>
     <string name="postcards_viewer_load_error">Could not load Postcard</string>
     <string name="postcards_undo">Undo</string>

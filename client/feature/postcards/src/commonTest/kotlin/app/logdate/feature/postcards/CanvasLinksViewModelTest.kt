@@ -10,7 +10,6 @@ import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.feature.postcards.ui.DayCanvasesViewModel
 import app.logdate.feature.postcards.ui.PostcardViewerUiState
 import app.logdate.feature.postcards.ui.PostcardViewerViewModel
-import app.logdate.feature.postcards.ui.PostcardsCollectionViewModel
 import app.logdate.feature.postcards.ui.YearCarousel
 import app.logdate.feature.postcards.ui.YearCarouselViewModel
 import app.logdate.feature.postcards.ui.yearToLookBackOn
@@ -60,18 +59,6 @@ class CanvasLinksViewModelTest {
             follow(viewModel.shelf)
 
             assertEquals(listOf(fromDay), viewModel.shelf.value.canvases)
-        }
-
-    @Test
-    fun `the collection has everything made so far`() =
-        runTest {
-            val made = listOf(canvas(day = day), canvas(year = 2026), canvas())
-            val viewModel =
-                PostcardsCollectionViewModel(FinishedCanvases(FakePostcardRepository(made.map { it.stored() })), FakeStickerRepository())
-            assertNull(viewModel.shelf.value)
-            follow(viewModel.shelf)
-
-            assertEquals(made, viewModel.shelf.value?.canvases)
         }
 
     @Test
