@@ -7,13 +7,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AddPhotoAlternate
@@ -164,7 +168,8 @@ fun JournalCreationScreenContent(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .padding(paddingValues),
+                    .padding(paddingValues)
+                    .consumeWindowInsets(paddingValues),
             minPaneWidth = 320.dp,
             startPane = {
                 JournalCreationTextFields(
@@ -176,7 +181,7 @@ fun JournalCreationScreenContent(
                     onFinish = ::handleNewJournal,
                     titleFocusRequester = titleFocusRequester,
                     descriptionFocusRequester = descriptionFocusRequester,
-                    modifier = Modifier.fillMaxSize().padding(Spacing.lg),
+                    modifier = Modifier.fillMaxSize().imePadding().padding(Spacing.lg),
                 )
             },
             endPane = {
@@ -187,7 +192,7 @@ fun JournalCreationScreenContent(
                     onSelectNotes = { showNotePicker = true },
                     canFinish = canFinish,
                     onFinish = ::handleNewJournal,
-                    modifier = Modifier.fillMaxSize().padding(Spacing.lg),
+                    modifier = Modifier.fillMaxSize().imePadding().padding(Spacing.lg),
                 )
             },
             standardContent = {
@@ -204,7 +209,7 @@ fun JournalCreationScreenContent(
                     onFinish = ::handleNewJournal,
                     titleFocusRequester = titleFocusRequester,
                     descriptionFocusRequester = descriptionFocusRequester,
-                    modifier = Modifier.fillMaxSize().padding(Spacing.lg),
+                    modifier = Modifier.fillMaxSize().imePadding().padding(Spacing.lg),
                 )
             },
         )
@@ -238,13 +243,15 @@ private fun JournalCreationStandardContent(
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
+        // Finish stays above the keyboard, so the fields scroll in whatever height is left.
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(bottom = Spacing.lg),
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(Spacing.lg),
         ) {
             JournalCreationTextFields(
