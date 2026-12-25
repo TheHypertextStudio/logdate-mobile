@@ -54,6 +54,17 @@ class DefaultRewindGenerationManagerTest {
         }
 
     @Test
+    fun `a request stamped in the future does not block its period`() =
+        runBlocking {
+            val futureStamped = manager.requestGeneration(start, end)
+            now -= 1.minutes
+
+            assertFalse(manager.isGenerationInProgress(start, end))
+            assertNotEquals(futureStamped.id, manager.requestGeneration(start, end).id)
+            assertTrue(manager.isGenerationInProgress(start, end))
+        }
+
+    @Test
     fun `a retry after a failure counts as in progress`() =
         runBlocking {
             val failed = manager.requestGeneration(start, end)

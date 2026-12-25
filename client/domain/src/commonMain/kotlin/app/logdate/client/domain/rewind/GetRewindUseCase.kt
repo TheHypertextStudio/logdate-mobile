@@ -52,6 +52,7 @@ class GetRewindUseCase(
             rewindRepository.getRewindBetween(params.start, params.end).collect { rewind ->
                 if (rewind != null) {
                     Napier.d("Found existing rewind for period")
+                    attempt?.cancel()
                     attempt = null // A Rewind deleted later may be generated again
                     send(RewindQueryResult.Success(rewind))
                 } else if (attempt == null) {
@@ -77,13 +78,26 @@ class GetRewindUseCase(
     private suspend fun generationOutcomeWithoutRewind(params: RewindParams): RewindQueryResult? =
         try {
             var result = generateBasicRewindUseCase(params.start, params.end)
-            while (result is GenerateBasicRewindResult.AlreadyInProgress) {
-                Napier.d("Another caller was generating this period, trying again")
+            var retries = 0
+            while (result is GenerateBasicRewindResult.AlreadyInProgress && retries < MAX_IN_PROGRESS_RETRIES) {
+                retries++
+                Napier.d("Another caller was generating this period, trying again ($retries/$MAX_IN_PROGRESS_RETRIES)")
                 result = generateBasicRewindUseCase(params.start, params.end)
             }
             when (result) {
-                is GenerateBasicRewindResult.Success, is GenerateBasicRewindResult.AlreadyInProgress -> null
-                is GenerateBasicRewindResult.NoContent -> RewindQueryResult.NoneAvailable
+                is GenerateBasicRewindResult.Success -> {
+                    null
+                }
+
+                is GenerateBasicRewindResult.AlreadyInProgress -> {
+                    Napier.w("Rewind generation remained in progress after $retries retries; reporting failure")
+                    RewindQueryResult.Failed
+                }
+
+                is GenerateBasicRewindResult.NoContent -> {
+                    RewindQueryResult.NoneAvailable
+                }
+
                 is GenerateBasicRewindResult.Error -> {
                     Napier.e("Failed to generate rewind: ${result.error}", result.exception)
                     RewindQueryResult.Failed
@@ -103,6 +117,10 @@ class GetRewindUseCase(
      * @return Flow emitting the rewind, or null while no rewind has this id.
      */
     operator fun invoke(rewindId: kotlin.uuid.Uuid): Flow<app.logdate.shared.model.Rewind?> = rewindRepository.getRewind(rewindId)
+
+    private companion object {
+        const val MAX_IN_PROGRESS_RETRIES = 6
+    }
 }
 
 /**

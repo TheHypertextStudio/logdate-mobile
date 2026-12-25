@@ -280,13 +280,15 @@ class GenerateBasicRewindUseCase(
         pollInterval: Duration,
     ): Boolean {
         val endWaitTime = Clock.System.now() + timeout
-        while (Clock.System.now() < endWaitTime) {
+        var waited = Duration.ZERO
+        while (Clock.System.now() < endWaitTime && (pollInterval <= Duration.ZERO || waited < timeout)) {
             rewindRepository.getRewindBetween(startTime, endTime).firstOrNull()?.let { return true }
             if (!generationManager.isGenerationInProgress(startTime, endTime)) {
                 Napier.w("Generation no longer in progress but no rewind found")
                 return false
             }
             delay(pollInterval)
+            waited += pollInterval
         }
         return false
     }

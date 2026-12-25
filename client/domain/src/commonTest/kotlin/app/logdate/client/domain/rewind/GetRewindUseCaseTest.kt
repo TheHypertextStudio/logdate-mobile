@@ -49,13 +49,18 @@ import app.logdate.client.repository.transcription.TranscriptionStatus
 import app.logdate.shared.model.Location
 import app.logdate.shared.model.Rewind
 import app.logdate.shared.model.RewindGenerationRequest
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -265,6 +270,58 @@ class GetRewindUseCaseTest {
         }
 
     @Test
+    fun `empty journal settles on none available instead of staying generating`() =
+        runTest {
+            rewindRepository.rewindResult = null
+            generationManager.inProgress = false
+
+            val results =
+                useCase(RewindParams(Instant.fromEpochMilliseconds(2_000), Instant.fromEpochMilliseconds(6_000)))
+                    .toList()
+
+            assertEquals(listOf(RewindQueryResult.Generating, RewindQueryResult.NoneAvailable), results)
+        }
+
+    @Test
+    fun `stuck in progress generation stops loading and offers retry`() =
+        runTest {
+            generationManager.inProgress = true
+            rewindRepository.rewindResult = null
+
+            val results =
+                useCase(RewindParams(Instant.fromEpochMilliseconds(2_000), Instant.fromEpochMilliseconds(6_000)))
+                    .toList()
+
+            assertEquals(listOf(RewindQueryResult.Generating, RewindQueryResult.Failed), results)
+        }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `finding a rewind cancels an in progress attempt so it cannot overwrite success`() =
+        runTest {
+            val rewinds = MutableSharedFlow<Rewind?>(replay = 1)
+            rewinds.emit(null)
+            rewindRepository.rewindFlow = rewinds
+            generationManager.inProgress = true
+            val found = buildRewind()
+            val results = mutableListOf<RewindQueryResult>()
+
+            val job =
+                launch {
+                    useCase(RewindParams(Instant.fromEpochMilliseconds(2_000), Instant.fromEpochMilliseconds(6_000)))
+                        .collect { results += it }
+                }
+            runCurrent()
+            assertEquals<List<RewindQueryResult>>(listOf(RewindQueryResult.Generating), results)
+
+            rewinds.emit(found)
+            advanceUntilIdle()
+            job.cancel()
+
+            assertEquals(listOf(RewindQueryResult.Generating, RewindQueryResult.Success(found)), results)
+        }
+
+    @Test
     fun `invoke should handle different time ranges correctly`() =
         runTest {
             // Given
@@ -395,6 +452,7 @@ class GetRewindUseCaseTest {
 
     private class FakeRewindRepository : RewindRepository {
         var rewindResult: Rewind? = null
+        var rewindFlow: Flow<Rewind?>? = null
         var emptyEmissions = 1
         val getRewindBetweenCalls = mutableListOf<Pair<Instant, Instant>>()
 
@@ -403,6 +461,7 @@ class GetRewindUseCaseTest {
             end: Instant,
         ): Flow<Rewind?> {
             getRewindBetweenCalls.add(Pair(start, end))
+            rewindFlow?.let { return it }
             val rewind = rewindResult ?: return List(emptyEmissions) { null }.asFlow()
             return flowOf(rewind)
         }
