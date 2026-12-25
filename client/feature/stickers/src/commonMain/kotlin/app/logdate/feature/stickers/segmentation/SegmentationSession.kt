@@ -10,8 +10,12 @@ data class NormalizedPoint(
     val y: Float,
 )
 
-/** A tap or scribble on anything, for engines that offer [SegmentationCapabilities.promptAnything]. */
-sealed interface SegmentationPrompt {
+/**
+ * A tap or scribble on anything, for engines that offer [SegmentationCapabilities.promptAnything].
+ *
+ * Restore `sealed` once the prompt picker instantiates [Point] and [Scribble]; SearchDeadCode 0.21.0 cannot suppress DC008.
+ */
+interface SegmentationPrompt {
     data class Point(
         val point: NormalizedPoint,
     ) : SegmentationPrompt

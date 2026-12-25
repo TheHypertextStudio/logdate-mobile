@@ -131,6 +131,8 @@ retain_patterns:
   - 'settledAt'
   - 'reseal'
   - 'verifyTombstone'
+  # Staged sticker lasso refine tool exercised by unit tests ahead of wiring the toolbar button.
+  - 'lasso'
 detection:
   # Only declarations nothing reaches (DC001) and sealed variants nothing creates (DC008) fail the
   # gate: the compiler and detekt report unused locals, parameters and imports. The lint command turns
