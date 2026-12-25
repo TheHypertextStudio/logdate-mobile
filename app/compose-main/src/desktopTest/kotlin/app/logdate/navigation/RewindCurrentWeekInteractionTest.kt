@@ -15,6 +15,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
@@ -59,6 +61,7 @@ import kotlinx.datetime.LocalDate
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -210,17 +213,29 @@ class RewindCurrentWeekInteractionTest {
         }
 
     @Test
-    fun aPulledCoverLeavesFromTheSizeItWasPulledTo() =
+    fun aPulledCoverLeavesFromWhereItWasPulledTo() =
         browsingMotion { frame ->
             val coverWidth = coverWidths().max()
             val titleWidth = titleWidths().single()
-            onNode(hasScrollAction()).performTouchInput { swipeDown(startY = top + 20f, endY = top + 400f) }
+            onNode(hasScrollAction()).performTouchInput {
+                down(Offset(centerX, top + 20f))
+                repeat(20) { moveBy(Offset(0f, 20f)) }
+            }
             mainClock.advanceTimeByFrame()
-            mainClock.advanceTimeByFrame()
-            frame("pull-start")
-            val leaving = titleWidths().max() / titleWidth
+            frame("pull-held")
+            val pulled = titleBounds().single()
+            assertTrue(pulled.width / titleWidth in 0.8f..0.88f, "Pulling drew the title ${pulled.width} wide, from $titleWidth")
+            onNode(hasScrollAction()).performTouchInput { up() }
+            repeat(3) { step ->
+                mainClock.advanceTimeByFrame()
+                frame("pull-release-${step + 1}")
+                // The first frames after letting go have barely moved, so a bigger change is a jump.
+                titleBounds().forEach { title ->
+                    val moved = maxOf(abs(title.left - pulled.left), abs(title.top - pulled.top), abs(title.width - pulled.width))
+                    assertTrue(moved < 16f, "The title jumped from $pulled to $title when the cover was let go")
+                }
+            }
             assertResizes(coverWidth, "pull", frame)
-            assertTrue(leaving in 0.7f..0.9f, "A cover pulled to 0.84 of its size left at $leaving")
             onNodeWithTag("rewind_grid").assertIsDisplayed()
         }
 
@@ -323,8 +338,10 @@ class RewindCurrentWeekInteractionTest {
         }
 
     /** How wide this week's title is drawn. Only the large cover shows it, so it follows that cover's size. */
-    private fun ComposeUiTest.titleWidths(): List<Float> =
-        onAllNodesWithText("A little room to breathe", useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot.width }
+    private fun ComposeUiTest.titleWidths(): List<Float> = titleBounds().map { it.width }
+
+    private fun ComposeUiTest.titleBounds(): List<Rect> =
+        onAllNodesWithText("A little room to breathe", useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
 
     private fun ComposeUiTest.coverWidths(): List<Float> =
         onAllNodesWithTag("rewind_cover").fetchSemanticsNodes().map { it.boundsInRoot.width }

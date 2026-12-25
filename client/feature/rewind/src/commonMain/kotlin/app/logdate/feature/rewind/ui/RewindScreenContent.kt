@@ -56,7 +56,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -279,9 +278,10 @@ fun RewindScreenContent(
         }
         showsGrid = true
     }
-    val pullToGrid = rememberBrowsingPull(direction = 1f, onSwitch = openGrid)
-    val pullToCovers = rememberBrowsingPull(direction = -1f) { showsGrid = false }
-    LaunchedEffect(showsGrid) { (if (showsGrid) pullToCovers else pullToGrid).reset() }
+    val pullToGrid = rememberBrowsingPull(enabled = !showsGrid, direction = 1f, onSwitch = openGrid)
+    val pullToCovers = rememberBrowsingPull(enabled = showsGrid, direction = -1f) { showsGrid = false }
+    // A pull that switched eases back to full size while the weeks move.
+    LaunchedEffect(showsGrid) { (if (showsGrid) pullToGrid else pullToCovers).settle() }
     PlatformBackHandler(enabled = showsGrid) { showsGrid = false }
 
     WorkspacePanel(modifier, containment = PanelContainment.Collection) {
@@ -297,12 +297,12 @@ fun RewindScreenContent(
             aboveWeeks?.invoke()
             val reduceMotion by rememberSystemReduceMotion()
             // The covers shrink toward the grid as they are pulled, and the grid grows toward the covers.
-            val coversScale = { if (reduceMotion) 1f else 1f - PULLED_COVER_SHRINK * pullToGrid.progress }
-            val gridScale = { if (reduceMotion) 1f else 1f + PULLED_GRID_GROWTH * pullToCovers.progress }
+            val pulledScale = {
+                if (reduceMotion) 1f else 1f - PULLED_COVER_SHRINK * pullToGrid.progress + PULLED_GRID_GROWTH * pullToCovers.progress
+            }
             RewindBrowseSwap(
                 showsGrid = showsGrid,
-                coversScale = coversScale,
-                gridScale = gridScale,
+                scale = pulledScale,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 covers = {
                     RewindCovers(
@@ -313,13 +313,7 @@ fun RewindScreenContent(
                         annualRewindYear = annualRewindYear,
                         onGenerateAnnualRewind = onGenerateAnnualRewind,
                         browseKey = { rewindBrowseKey(it, selectedPeriod.takeIf { _ -> it.rewindId == selectedCover?.rewindId }) },
-                        modifier =
-                            Modifier
-                                .nestedScroll(pullToGrid)
-                                .graphicsLayer {
-                                    scaleX = coversScale()
-                                    scaleY = coversScale()
-                                },
+                        modifier = Modifier.nestedScroll(pullToGrid),
                     )
                 },
                 grid = {
@@ -336,11 +330,7 @@ fun RewindScreenContent(
                         },
                         canChoosePeriod = onSelectPeriod != null,
                         state = gridState,
-                        modifier =
-                            Modifier.nestedScroll(pullToCovers).graphicsLayer {
-                                scaleX = gridScale()
-                                scaleY = gridScale()
-                            },
+                        modifier = Modifier.nestedScroll(pullToCovers),
                     )
                 },
             )
@@ -366,14 +356,16 @@ private fun LazyGridState.showsWholeItem(index: Int): Boolean {
 
 @Composable
 private fun rememberBrowsingPull(
+    enabled: Boolean,
     direction: Float,
     onSwitch: () -> Unit,
 ): RewindBrowsingPull {
     val threshold = with(LocalDensity.current) { 96.dp.toPx() }
     val reduceMotion = rememberSystemReduceMotion()
     val currentSwitch by rememberUpdatedState(onSwitch)
+    val isEnabled by rememberUpdatedState(enabled)
     return remember(threshold, direction, reduceMotion) {
-        RewindBrowsingPull(threshold, direction, { reduceMotion.value }, { currentSwitch() })
+        RewindBrowsingPull(threshold, direction, { isEnabled }, { reduceMotion.value }, { currentSwitch() })
     }
 }
 
