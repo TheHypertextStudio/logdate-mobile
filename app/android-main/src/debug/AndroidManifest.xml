@@ -39,5 +39,10 @@
       android:exported="false"
       android:process=":media_reclamation_probe"
     />
+        <provider
+      android:name="app.logdate.client.e2e.CrashOnPurposeProvider"
+      android:authorities="${applicationId}.crash-on-purpose"
+      android:exported="false"
+    />
     </application>
 </manifest>
