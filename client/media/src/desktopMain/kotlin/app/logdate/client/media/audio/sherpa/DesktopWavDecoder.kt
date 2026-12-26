@@ -3,7 +3,10 @@ package app.logdate.client.media.audio.sherpa
 import app.logdate.client.media.storage.MediaFileResolver
 import app.logdate.client.media.storage.desktopMediaFileResolver
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import java.io.File
+import java.io.FileNotFoundException
 import javax.sound.sampled.AudioFormat
 import javax.sound.sampled.AudioInputStream
 import javax.sound.sampled.AudioSystem
@@ -30,14 +33,29 @@ internal class DesktopWavDecoder(
         }
         return try {
             AudioSystem.getAudioInputStream(file).use { source ->
-                val resampled = AudioSystem.getAudioInputStream(targetFormat, downmixToMono(source))
-                readAllAsFloat(resampled)
+                val bytes = AudioSystem.getAudioInputStream(targetFormat, downmixToMono(source)).readAllBytes()
+                toFloats(bytes, bytes.size)
             }
         } catch (e: Exception) {
             Napier.e("Desktop WAV decoder failed for ${file.absolutePath}", e)
             null
         }
     }
+
+    /** Reads the recording about a second at a time, so a long one is never in memory whole. Fails if it can't be read. */
+    fun streamMono16kHz(uri: String): Flow<FloatArray> =
+        flow {
+            val file = uriToFile(uri) ?: throw FileNotFoundException(uri)
+            AudioSystem.getAudioInputStream(file).use { source ->
+                val stream = AudioSystem.getAudioInputStream(targetFormat, downmixToMono(source))
+                val bytes = ByteArray(BYTES_PER_READ)
+                while (true) {
+                    val count = stream.readNBytes(bytes, 0, bytes.size)
+                    if (count > 0) emit(toFloats(bytes, count))
+                    if (count < bytes.size) break
+                }
+            }
+        }
 
     /**
      * Wraps the source stream in a mono-output stream when needed. Java
@@ -62,37 +80,22 @@ internal class DesktopWavDecoder(
         return AudioSystem.getAudioInputStream(monoFormat, source)
     }
 
-    /**
-     * Drains an `AudioInputStream` of 16-bit PCM into a normalized float
-     * array. The stream is expected to already be at the target sample rate
-     * and channel count — caller handles resampling/downmixing upstream.
-     */
-    private fun readAllAsFloat(stream: AudioInputStream): FloatArray {
-        val format = stream.format
-        require(format.sampleSizeInBits == 16) {
-            "Decoder expects 16-bit PCM after resampling but got ${format.sampleSizeInBits}-bit"
-        }
-        val bigEndian = format.isBigEndian
-        val bytes = stream.readAllBytes()
-        val sampleCount = bytes.size / 2
-        val out = FloatArray(sampleCount)
-        for (i in 0 until sampleCount) {
+    private fun toFloats(
+        bytes: ByteArray,
+        byteCount: Int,
+    ): FloatArray =
+        FloatArray(byteCount / 2) { i ->
             val low = bytes[i * 2].toInt() and 0xFF
             val high = bytes[i * 2 + 1].toInt() and 0xFF
-            val sample =
-                if (bigEndian) {
-                    ((low shl 8) or high).toShort().toInt()
-                } else {
-                    ((high shl 8) or low).toShort().toInt()
-                }
-            out[i] = sample / 32768.0f
+            ((high shl 8) or low).toShort() / 32768.0f
         }
-        return out
-    }
 
     private fun uriToFile(uri: String): File? = mediaFiles.filePath(uri)?.let(::File)
 
     companion object {
+        /** One second of 16-bit samples at 16 kHz. */
+        private const val BYTES_PER_READ = 32_000
+
         // Speech models expect mono 16 kHz signed 16-bit PCM. Java Sound's
         // automatic conversion handles the rate change for us.
         private val targetFormat =

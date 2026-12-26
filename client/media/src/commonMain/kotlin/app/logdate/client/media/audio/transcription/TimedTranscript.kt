@@ -138,7 +138,7 @@ object TimedTranscriptBuilder {
         words += WordStart(text = text, startMs = startMs)
     }
 
-    private fun normalize(text: String): String =
+    internal fun normalize(text: String): String =
         text
             .trim()
             .lowercase()

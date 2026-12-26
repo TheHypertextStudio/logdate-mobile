@@ -2,11 +2,15 @@ package app.logdate.client.media.audio.sherpa
 
 import app.logdate.client.media.audio.download.ModelDownloadController
 import app.logdate.client.media.audio.download.ModelDownloadStatus
-import app.logdate.client.media.audio.transcription.TranscriptAccumulator
+import app.logdate.client.media.audio.transcription.FileSpeechTranscriber
+import app.logdate.client.media.audio.transcription.FileTranscriptionProgress
+import app.logdate.client.media.audio.transcription.SpokenSegment
+import app.logdate.client.media.audio.transcription.TimedTranscript
 import app.logdate.client.media.audio.transcription.TranscriptionFailure
 import app.logdate.client.media.audio.transcription.TranscriptionResult
 import app.logdate.client.media.audio.transcription.TranscriptionService
 import app.logdate.client.media.audio.transcription.TranscriptionStartResult
+import app.logdate.client.media.audio.transcription.feedFileTranscriptionAudio
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -17,6 +21,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -29,8 +34,8 @@ import kotlinx.coroutines.sync.withLock
  *
  * Flow:
  *   1. The user records normally via `DesktopAudioRecordingManager` (writes WAV).
- *   2. After stop, `transcribeAudioFile` reads the WAV, segments it through
- *      the VAD, and runs each segment through Whisper.
+ *   2. After stop, `transcribeAudioFile` reads the WAV about a second at a time,
+ *      segments it through the VAD, and runs each segment through Whisper.
  *   3. Refined results stream out of [getTranscriptionFlow] one segment at
  *      a time, so the UI can show the transcript filling in.
  *
@@ -86,65 +91,90 @@ internal class DesktopSherpaTranscriptionService(
 
     override suspend fun stopLiveTranscription(): TranscriptionResult = unsupportedLiveResult
 
-    override suspend fun transcribeAudioFile(audioUri: String): TranscriptionResult =
+    override suspend fun transcribeAudioFile(audioUri: String): TranscriptionResult = transcribe(audioUri, progress = null)
+
+    override suspend fun transcribeAudioFile(
+        audioUri: String,
+        progress: FileTranscriptionProgress,
+    ): TranscriptionResult = transcribe(audioUri, progress)
+
+    private suspend fun transcribe(
+        audioUri: String,
+        progress: FileTranscriptionProgress?,
+    ): TranscriptionResult =
         fileTranscriptionMutex.withLock {
             try {
-                if (!offlineRecognizer.ensureInitialized()) {
+                if (!offlineRecognizer.ensureInitialized() || !vadProvider.ensureInitialized()) {
                     return@withLock TranscriptionResult.Error(TranscriptionFailure.NotAvailable)
                 }
-                if (!vadProvider.ensureInitialized()) {
-                    return@withLock TranscriptionResult.Error(TranscriptionFailure.NotAvailable)
+                val transcript = recognizeSpeech(audioUri, ShownProgress(progress))
+                if (transcript.utterances.isEmpty()) {
+                    return@withLock TranscriptionResult.Error(TranscriptionFailure.NoSpeechDetected)
                 }
-
-                val samples = wavDecoder.decodeToMono16kHz(audioUri)
-                if (samples == null || samples.isEmpty()) {
-                    return@withLock TranscriptionResult.Error(TranscriptionFailure.AudioError)
-                }
-
-                val accumulator = TranscriptAccumulator()
-                try {
-                    // Push the entire recording through the VAD in one shot, then
-                    // drain its segment queue and Whisper-decode each speech run.
-                    vadProvider.acceptWaveform(samples)
-                    vadProvider.flush()
-
-                    while (!vadProvider.isEmpty()) {
-                        val segment = vadProvider.front()
-                        vadProvider.pop()
-
-                        val result = offlineRecognizer.transcribe(segment.samples) ?: continue
-                        if (result.text.isBlank()) continue
-
-                        accumulator.addSegment(result.text)
-                        _transcriptionFlow.emit(
-                            TranscriptionResult.Success(
-                                text = accumulator.build(),
-                                timedTranscript = accumulator.buildTimedTranscript(),
-                                isFinal = false,
-                                isRefining = true,
-                            ),
-                        )
-                    }
-                } finally {
-                    vadProvider.reset()
-                }
-
-                val finalResult =
-                    TranscriptionResult.Success(
-                        text = accumulator.build(),
-                        timedTranscript = accumulator.buildTimedTranscript(),
-                        isFinal = true,
-                        isRefining = false,
-                    )
-                _transcriptionFlow.emit(finalResult)
-                finalResult
+                TranscriptionResult
+                    .Success(text = transcript.plainText, timedTranscript = transcript, isFinal = true)
+                    .also { _transcriptionFlow.emit(it) }
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: UnreadableAudioException) {
+                Napier.e("Could not read the recording", e)
+                TranscriptionResult.Error(TranscriptionFailure.AudioError)
             } catch (e: Exception) {
                 Napier.e("Desktop file transcription failed", e)
                 TranscriptionResult.Error(TranscriptionFailure.Unknown)
             }
         }
+
+    /** Reads the recording a little at a time, and recognizes each run of speech as soon as it ends. */
+    private suspend fun recognizeSpeech(
+        audioUri: String,
+        progress: FileTranscriptionProgress,
+    ): TimedTranscript {
+        val transcriber =
+            FileSpeechTranscriber(
+                progress = progress,
+                nextSegment = ::nextSegment,
+                recognize = { samples -> offlineRecognizer.transcribe(samples)?.text?.trim() },
+            )
+        try {
+            val audio = wavDecoder.streamMono16kHz(audioUri).catch { throw UnreadableAudioException(it) }
+            val hasSamples =
+                feedFileTranscriptionAudio(audio) { samples ->
+                    vadProvider.acceptWaveform(samples)
+                    transcriber.recognizeFound()
+                }
+            if (!hasSamples) throw UnreadableAudioException(null)
+            vadProvider.flush()
+            transcriber.recognizeFound()
+        } finally {
+            vadProvider.reset()
+        }
+        return transcriber.transcript
+    }
+
+    private fun nextSegment(): SpokenSegment? {
+        if (vadProvider.isEmpty()) return null
+        val segment = vadProvider.front()
+        return SpokenSegment(segment.start, segment.samples.copyOf()).also { vadProvider.pop() }
+    }
+
+    /** Shows the words as they are recognized, and passes them on to be saved. */
+    private inner class ShownProgress(
+        private val saved: FileTranscriptionProgress?,
+    ) : FileTranscriptionProgress {
+        override val resumeFrom: TimedTranscript? get() = saved?.resumeFrom
+
+        override suspend fun report(transcript: TimedTranscript) {
+            _transcriptionFlow.emit(
+                TranscriptionResult.Success(text = transcript.plainText, timedTranscript = transcript, isRefining = true),
+            )
+            saved?.report(transcript)
+        }
+    }
+
+    private class UnreadableAudioException(
+        cause: Throwable?,
+    ) : Exception(cause)
 
     override suspend fun cancelTranscription() = Unit
 

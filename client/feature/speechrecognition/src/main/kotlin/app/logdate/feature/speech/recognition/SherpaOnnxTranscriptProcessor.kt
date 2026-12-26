@@ -1,10 +1,13 @@
 package app.logdate.feature.speech.recognition
 
+import app.logdate.client.media.audio.transcription.FileSpeechTranscriber
 import app.logdate.client.media.audio.transcription.FileTranscriptionProgress
+import app.logdate.client.media.audio.transcription.SpokenSegment
 import app.logdate.client.media.audio.transcription.TranscriptAccumulator
 import app.logdate.client.media.audio.transcription.TranscriptionFailure
 import app.logdate.client.media.audio.transcription.TranscriptionResult
 import app.logdate.client.media.audio.transcription.TranscriptionSessionTerminalizer
+import app.logdate.client.media.audio.transcription.feedFileTranscriptionAudio
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers

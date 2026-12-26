@@ -1,6 +1,6 @@
-package app.logdate.feature.speech.recognition
+package app.logdate.client.media.audio.transcription
 
-import org.junit.Test
+import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 

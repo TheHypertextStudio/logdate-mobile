@@ -1,11 +1,11 @@
-package app.logdate.feature.speech.recognition
+package app.logdate.client.media.audio.transcription
 
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 
 /** Streams bounded PCM chunks in the caller's job so worker cancellation releases decoding. */
-internal suspend fun feedFileTranscriptionAudio(
+suspend fun feedFileTranscriptionAudio(
     frames: Flow<FloatArray>,
     accept: suspend (FloatArray) -> Unit,
 ): Boolean {

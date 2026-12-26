@@ -1,9 +1,10 @@
-package app.logdate.feature.speech.recognition
+package app.logdate.client.media.audio.transcription
 
-import app.logdate.client.media.audio.transcription.TimedUtterance
+/** The sample rate speech models listen at. */
+const val SPEECH_SAMPLE_RATE = 16_000
 
 /** One run of speech the voice detector cut from a recording, starting [startSample] samples into it. */
-internal class SpokenSegment(
+class SpokenSegment(
     private val startSample: Int,
     val samples: FloatArray,
 ) {
@@ -16,5 +17,5 @@ internal class SpokenSegment(
             TimedUtterance(text = it, startMs = millis(startSample.toLong()), endMs = endMs)
         }
 
-    private fun millis(sample: Long): Long = sample * 1_000 / SherpaOnnxVadProvider.SAMPLE_RATE
+    private fun millis(sample: Long): Long = sample * 1_000 / SPEECH_SAMPLE_RATE
 }
