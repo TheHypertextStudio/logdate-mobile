@@ -180,7 +180,14 @@ fun WorkspaceSearchField(
     TextField(
         value = query,
         onValueChange = onQueryChange,
-        placeholder = { Text(hint, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        placeholder = {
+            Text(
+                hint,
+                autoSize = TextAutoSize.StepBased(MIN_HINT_SIZE, MaterialTheme.typography.bodyLarge.fontSize),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         leadingIcon = { Icon(PlatformIcons.search(), null) },
         singleLine = true,
         modifier = modifier.searchBarMaxWidth().testTag("workspace_search"),
