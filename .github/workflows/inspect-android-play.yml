@@ -87,8 +87,5 @@ jobs:
           PLAY_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
           set -euo pipefail
-          python3 -m venv "$RUNNER_TEMP/engine"
-          "$RUNNER_TEMP/engine/bin/pip" install --quiet --disable-pip-version-check \
-            'git+https://github.com/TheHypertextStudio/release-engineering@v1'
           mapfile -d '' bundles < <(find "$RUNNER_TEMP/bundles" -name '*.aab' -print0)
-          "$RUNNER_TEMP/engine/bin/python" -m studio.play_text --application-id studio.hypertext.logdate "${bundles[@]}"
+          ./scripts/compare-play-text.sh studio.hypertext.logdate 0 "${bundles[@]}"
