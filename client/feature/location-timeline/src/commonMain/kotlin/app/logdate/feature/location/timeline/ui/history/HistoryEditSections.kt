@@ -361,7 +361,7 @@ internal fun ColumnScope.HistoryPlaceEditSection(
                                 val supporting =
                                     listOfNotNull(distText, suggestion.locality?.takeIf { it.isNotBlank() }?.toUiText())
                                         .takeIf { it.isNotEmpty() }
-                                        ?.let { UiText.Joined(it, " · ") }
+                                        ?.let { UiText.Joined(it) }
                                 ClassicListItem(
                                     headlineContent = { Text(suggestion.name) },
                                     supportingContent = supporting?.let { text -> { Text(text.asString()) } },

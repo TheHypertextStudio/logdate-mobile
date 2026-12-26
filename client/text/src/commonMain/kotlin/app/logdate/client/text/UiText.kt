@@ -39,9 +39,12 @@ sealed interface UiText {
 
     data class Joined(
         val parts: List<UiText>,
-        val separator: String,
+        val separator: String = FACT_GAP,
     ) : UiText
 }
+
+/** The space between short facts on one line, such as a day's visits and distance. A dot or bar never goes between them. */
+const val FACT_GAP = "\u2003"
 
 fun StringResource.toUiText(vararg args: Any): UiText = UiText.Resource(this, args.toList())
 

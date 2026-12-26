@@ -3,7 +3,7 @@
     <!-- Your day -->
     <string name="history_today">Today</string>
     <string name="history_loading_day">Loading your day…</string>
-    <string name="history_day_summary">%1$s · %2$s</string>
+    <string name="history_day_summary">%1$s\u2003%2$s</string>
     <plurals name="history_visit_count">
         <item quantity="one">%1$d visit</item>
         <item quantity="other">%1$d visits</item>
@@ -27,8 +27,8 @@
         <item quantity="other">%1$d days</item>
     </plurals>
     <plurals name="history_place_last_visited">
-        <item quantity="one">Last visited %1$s · %2$d visit</item>
-        <item quantity="other">Last visited %1$s · %2$d visits</item>
+        <item quantity="one">Last visited %1$s\u2003%2$d visit</item>
+        <item quantity="other">Last visited %1$s\u2003%2$d visits</item>
     </plurals>
     <string name="history_place_location_recorded">Location recorded %1$s</string>
     <string name="history_place_latest_memory">Latest memory %1$s</string>

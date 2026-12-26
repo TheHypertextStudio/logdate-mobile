@@ -124,10 +124,10 @@ private val sampleWeek =
 internal val historyDay =
     HumanLocationHistoryState(
         dateLabel = UiText.Raw("Tuesday, September 29"),
-        daySummary = UiText.Raw("6 visits · 14.2 km · 4 memories"),
+        daySummary = UiText.Raw("6 visits\u200314.2 km\u20034 memories"),
         selectedItemId = "cafe-morning",
         selectedDate = LocalDate(2026, 9, 29),
-        timezoneBadgeLabel = UiText.Raw("Los Angeles · UTC-7"),
+        timezoneBadgeLabel = UiText.Raw("Los Angeles\u2003UTC-7"),
         weekDays = sampleWeek,
         items =
             listOf(
@@ -144,7 +144,7 @@ internal val historyDay =
                     HistoryItemKind.Journey,
                     UiText.Raw("Walked"),
                     UiText.Raw("9:10–9:28 AM"),
-                    UiText.Raw("1.2 km · 18 min"),
+                    UiText.Raw("1.2 km\u200318 min"),
                     travelMode = TravelMode.WALKING,
                 ),
                 HistoryItemUi(
@@ -152,7 +152,7 @@ internal val historyDay =
                     HistoryItemKind.Visit,
                     UiText.Raw("Mothership Coffee"),
                     UiText.Raw("9:28–10:45 AM"),
-                    UiText.Raw("Arts District · 1 hr 17 min"),
+                    UiText.Raw("Arts District\u20031 hr 17 min"),
                     listOf(
                         cafeMemory,
                         HistoryMemoryUi(memoryUuid(2), UiText.Raw("Pour over"), HistoryMemoryKind.Image, thumbnailUri = "file:///p1.jpg"),
@@ -176,7 +176,7 @@ internal val historyDay =
                     HistoryItemKind.Journey,
                     UiText.Raw("Walked"),
                     UiText.Raw("10:45–11:12 AM"),
-                    UiText.Raw("1.8 km · 27 min"),
+                    UiText.Raw("1.8 km\u200327 min"),
                     travelMode = TravelMode.WALKING,
                 ),
                 HistoryItemUi(
@@ -215,14 +215,14 @@ internal val historyDay =
                     HistoryItemKind.Visit,
                     UiText.Raw("Mothership Coffee"),
                     UiText.Raw("1:45–2:10 PM"),
-                    UiText.Raw("Back for another coffee · 25 min"),
+                    UiText.Raw("Back for another coffee\u200325 min"),
                 ),
                 HistoryItemUi(
                     "bus",
                     HistoryItemKind.Journey,
                     UiText.Raw("Bus"),
                     UiText.Raw("2:10–2:42 PM"),
-                    UiText.Raw("8.4 km · 32 min"),
+                    UiText.Raw("8.4 km\u200332 min"),
                     travelMode = TravelMode.BUS,
                 ),
                 HistoryItemUi(
@@ -256,7 +256,7 @@ internal val historyDay =
                 HistoryPlaceUi(
                     "cafe",
                     UiText.Raw("Mothership Coffee"),
-                    UiText.Raw("2 visits today · Arts District"),
+                    UiText.Raw("2 visits today\u2003Arts District"),
                     listOf(cafeMemory),
                     category = "COFFEE",
                     visitCount = 2,
@@ -264,7 +264,7 @@ internal val historyDay =
                 HistoryPlaceUi(
                     "library",
                     UiText.Raw("Las Vegas Library"),
-                    UiText.Raw("Visited today · 2 memories"),
+                    UiText.Raw("Visited today\u20032 memories"),
                     category = "OUTDOORS",
                     visitCount = 1,
                 ),

@@ -146,7 +146,7 @@ private fun JourneyLeg.toJourneyUi(fallbackZone: TimeZone): HistoryItemUi {
 
             durationMinutes > 0 -> {
                 val durText = UiText.Resource(Res.string.history_duration_minutes, listOf(durationMinutes))
-                distanceLabel?.let { UiText.Joined(listOf(it, durText), " · ") } ?: durText
+                distanceLabel?.let { UiText.Joined(listOf(it, durText)) } ?: durText
             }
 
             else -> {
