@@ -35,6 +35,7 @@ import app.logdate.ui.audio.AudioPlaybackDisplayInfo
 import app.logdate.ui.audio.LocalAudioPlaybackState
 import app.logdate.ui.audio.PlayPauseButton
 import app.logdate.ui.audio.PlayPauseButtonSize
+import app.logdate.ui.audio.playsInView
 import app.logdate.ui.audio.rememberSoundTitle
 import app.logdate.ui.audio.rememberWaveform
 import app.logdate.ui.audio.waveform.SoundWaveform
@@ -183,7 +184,7 @@ internal fun AudioEntryCard(
         capturedDuring = entry.capturedDuring,
         onClick = onClick,
         onRemoveFromJournal = onRemoveFromJournal,
-        modifier = modifier,
+        modifier = modifier.playsInView(entry.id),
         cardModifier = cardModifier,
     ) {
         BoxWithConstraints(modifier = Modifier.weight(1f)) {

@@ -34,6 +34,7 @@ import app.logdate.feature.journals.ui.JournalsOverviewScreen
 import app.logdate.feature.journals.ui.JournalsOverviewViewModel
 import app.logdate.feature.rewind.ui.RewindOpenCallback
 import app.logdate.feature.rewind.ui.RewindOverviewScreen
+import app.logdate.ui.audio.MiniAudioPlayer
 import app.logdate.ui.audio.TranscriptionProvider
 import app.logdate.ui.keyboard.AppKeyboardShortcut
 import app.logdate.ui.keyboard.AppShortcutScope
@@ -96,6 +97,8 @@ fun HomeScreen(
     onAddToLibrary: (() -> Unit)? = null,
     /** Shown above the weeks in Rewind. */
     aboveRewindWeeks: (@Composable () -> Unit)? = null,
+    /** Opens a memory on its own page, such as the recording in the mini player. */
+    onOpenNote: (Uuid) -> Unit = {},
     /** Called when another Home tab is chosen, so an item open beside the last one closes. */
     onLeaveDestination: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -181,6 +184,7 @@ fun HomeScreen(
             },
         createDrop = newEntryDrop.takeIf { currentDestination != HomeRouteDestination.Journals },
         onSearch = onOpenSearch,
+        dock = { MiniAudioPlayer(onOpenFullPlayer = onOpenNote) },
         actions = {
             HomeWorkspaceAccountAction(
                 syncPresentation.value,

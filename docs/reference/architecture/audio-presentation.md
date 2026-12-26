@@ -114,6 +114,7 @@ Build any screen that plays or records with these, all in `:client:ui`, so recor
 | A length or position in time          | `formatPlaybackTime` (`0:42`, `1:02:03`) |
 | Amplitudes for a recording            | `rememberWaveform`                      |
 | A title from the sounds in it         | `rememberSoundTitle`                    |
+| Anything with its own play button     | `Modifier.playsInView`                  |
 
 The waveform is a row of beads. Each bead covers an equal part of the recording: sound stretches it tall and quiet rests as
 a dot, so the rhythm of the recording stays readable at any width. A bead sits higher when the sound is high and lower when it
@@ -144,3 +145,9 @@ pauses when headphones disconnect; Media3 also keeps player state consistent acr
 depends only on the `AudioPlaybackManager` interface. Cards read the
 shared playback state from `LocalAudioPlaybackState`, so only one recording plays at a time and every card for the playing
 recording shows the same progress.
+
+`MiniAudioPlayer` keeps the playing recording in reach while someone browses Home. It arrives when the recording's own play
+button scrolls away or its screen closes, and leaves when that button is back, the recording ends, or someone stops it. For that,
+every card and player marks itself with `Modifier.playsInView`. The player sits in the `dock` of `WorkspaceScaffold`: under the
+content, above the navigation bar, and never over either. It stays while scrolling hides the navigation bar, and hides with the
+navigation in full-screen flows such as a Rewind story.

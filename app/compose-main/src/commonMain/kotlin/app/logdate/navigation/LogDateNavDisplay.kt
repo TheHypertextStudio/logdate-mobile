@@ -304,6 +304,7 @@ fun LogDateNavDisplay(
                                             onAddToLibrary = addToLibrary,
                                             onWriteMark = { backStack.add(EntryEditorRoute(markId = it.toString())) },
                                             onRecordVoice = { backStack.add(EntryEditorRoute(launchMode = EditorLaunchMode.Voice)) },
+                                            onOpenNote = { backStack.navigateToNoteDetail(it) },
                                             onOpenJournal = { backStack.add(JournalDetailsRoute(it)) },
                                             onCreateJournal = { backStack.add(JournalCreationRoute()) },
                                             onBrowseJournals = { backStack.add(JournalsOverviewRoute) },

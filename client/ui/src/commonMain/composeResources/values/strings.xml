@@ -54,6 +54,9 @@
     <string name="preview_transcript">Show transcript</string>
     <string name="hide_transcript">Hide transcript</string>
     <string name="stop_playback">Stop playback</string>
+    <string name="playing_audio_note">Audio note</string>
+    <!-- Read by screen readers as "Double-tap to open audio note". -->
+    <string name="open_audio_note">open audio note</string>
     <string name="media_device_selected">Selected</string>
     <string name="playback_play">Play</string>
     <string name="playback_pause">Pause</string>

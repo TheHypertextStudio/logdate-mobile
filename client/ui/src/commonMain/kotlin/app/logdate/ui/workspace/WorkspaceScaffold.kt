@@ -16,6 +16,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -67,15 +68,18 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -161,6 +165,8 @@ data class WorkspaceRailJournals(
  *
  * @param destinationAction What the selected destination adds to the header. On phones it takes the
  *   place of the create button, so the header holds one main action. Rails keep theirs beside it.
+ * @param dock A small player or similar that stays under the content while someone browses. It hides with
+ *   the navigation in full-screen flows, and stays when only scrolling hides the navigation.
  * @param createDrop Lets files and text dropped on the create button start something new.
  */
 @Composable
@@ -181,6 +187,7 @@ fun WorkspaceScaffold(
     createOnPull: Boolean = false,
     destinationAction: WorkspaceDestinationAction? = null,
     createDrop: WorkspaceCreateDrop? = null,
+    dock: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     val selected = destinations.firstOrNull { it.key == selectedKey } ?: destinations.firstOrNull() ?: return
@@ -320,6 +327,7 @@ fun WorkspaceScaffold(
                         imeBottom = imeBottom,
                     )
                 }
+            var dockHeight by remember { mutableStateOf(0.dp) }
             val direction = LocalLayoutDirection.current
             val panelSides =
                 if (rail) {
@@ -393,7 +401,7 @@ fun WorkspaceScaffold(
                                             LocalWorkspaceOverBar provides navigation.isBar,
                                             LocalPanelSideInsets provides panelSides,
                                             LocalWorkspaceNavigationCover provides navigationCover,
-                                            LocalWorkspaceBottomInset provides bottomInset,
+                                            LocalWorkspaceBottomInset provides (bottomInset - dockHeight).coerceAtLeast(0.dp),
                                             LocalWorkspaceChromeHidden provides (!rail && chromeHidden),
                                         ) {
                                             holder.SaveableStateProvider(selected.key) { content() }
@@ -407,9 +415,55 @@ fun WorkspaceScaffold(
                                         content = viewport,
                                     )
                                 }
+                                WorkspaceDock(
+                                    visible = !navigationCover.active,
+                                    beside = rail,
+                                    color = if (rail) canvas else barColor,
+                                    bottomInset = bottomInset,
+                                    onHeight = { dockHeight = it },
+                                    dock = dock,
+                                )
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * What stays under the content while someone browses, above the navigation bar or the system's own bar.
+ * With nothing in [dock] it has no height, so the content keeps the whole screen. [beside] a rail it lines up
+ * with the first panel. Over a navigation bar it is centered, like the bar's own items.
+ */
+@Composable
+private fun WorkspaceDock(
+    visible: Boolean,
+    beside: Boolean,
+    color: Color,
+    bottomInset: Dp,
+    onHeight: (Dp) -> Unit,
+    dock: @Composable () -> Unit,
+) {
+    val density = LocalDensity.current
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .background(color)
+            .onSizeChanged { onHeight(with(density) { it.height.toDp() }) },
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Presence(visible = visible) {
+            // The dock brings its own height, and only then does it keep clear of the system bar.
+            Layout(content = dock) { measurables, constraints ->
+                val edge = Spacing.lg.roundToPx()
+                val room = constraints.copy(minWidth = 0, minHeight = 0, maxWidth = (constraints.maxWidth - edge * 2).coerceAtLeast(0))
+                val shown = measurables.map { it.measure(room) }
+                val height = shown.maxOfOrNull { it.height } ?: 0
+                val clearance = bottomInset.roundToPx().coerceAtMost(height)
+                layout(constraints.maxWidth, height + clearance) {
+                    shown.forEach { it.placeRelative(if (beside) edge else (constraints.maxWidth - it.width) / 2, 0) }
                 }
             }
         }

@@ -7,6 +7,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Today
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,6 +32,7 @@ import app.logdate.client.media.device.systemControlledSelection
 import app.logdate.client.media.storage.MediaCollection
 import app.logdate.client.media.storage.MediaDirectories
 import app.logdate.client.media.storage.MediaFileResolver
+import app.logdate.feature.core.main.HomeWorkspaceComposition
 import app.logdate.feature.editor.ui.audio.ActiveRecordingDisplay
 import app.logdate.feature.editor.ui.audio.AudioRecordingControls
 import app.logdate.feature.editor.ui.audio.expansion.ImmersiveAudioScreen
@@ -37,7 +42,11 @@ import app.logdate.feature.library.ui.detail.MediaDetailUiState
 import app.logdate.feature.rewind.ui.detail.AudioNotePanel
 import app.logdate.shared.model.Transcript
 import app.logdate.ui.audio.AudioContextProcessor
+import app.logdate.ui.audio.AudioPlaybackDisplayInfo
+import app.logdate.ui.audio.AudioPlaybackState
 import app.logdate.ui.audio.LocalAudioContextProcessor
+import app.logdate.ui.audio.LocalAudioPlaybackState
+import app.logdate.ui.audio.MiniAudioPlayer
 import app.logdate.ui.audio.WaveformStorage
 import app.logdate.ui.audio.expansion.AudioNoteCard
 import app.logdate.ui.audio.extraction.AmplitudeExtractor
@@ -51,8 +60,8 @@ import app.logdate.ui.foldable.FoldableOcclusionType
 import app.logdate.ui.foldable.FoldablePosture
 import app.logdate.ui.foldable.LocalFoldableLayoutInfoOverride
 import app.logdate.ui.theme.LogDateTheme
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
+import app.logdate.ui.workspace.WorkspaceDestination
+import app.logdate.ui.workspace.WorkspacePanel
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
@@ -60,6 +69,8 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 
 @OptIn(ExperimentalTestApi::class)
 class AudioScreensRenderTest {
@@ -227,6 +238,48 @@ class AudioScreensRenderTest {
         shoot("quiet-recording-tabletop", width = 840, height = 900, fold = tabletop, content = recordingScreen)
         shoot("quiet-recording-large-text", fontScale = 2f, content = recordingScreen)
         shoot("quiet-recording-rtl", direction = LayoutDirection.Rtl, content = recordingScreen)
+    }
+
+    /** The mini player under the content someone is browsing while a recording plays. */
+    @Test
+    fun `the mini player keeps a recording in reach at every size`() {
+        val playing =
+            AudioPlaybackState(
+                currentlyPlayingId = Uuid.parse("0194b1c0-0000-7000-8000-000000000001"),
+                currentUri = "beach.m4a",
+                isPlaying = true,
+                progress = .4f,
+                duration = 73.seconds,
+                displayInfo = AudioPlaybackDisplayInfo("We walked down to the lake after dinner"),
+            )
+        val home: @Composable () -> Unit = {
+            CompositionLocalProvider(LocalAudioPlaybackState provides playing) {
+                HomeWorkspaceComposition(
+                    destinations =
+                        listOf(
+                            WorkspaceDestination("Timeline", "Timeline", Icons.Default.Today),
+                            WorkspaceDestination("Library", "Library", Icons.Default.PhotoLibrary),
+                            WorkspaceDestination("Journals", "Journals", Icons.Default.Book),
+                        ),
+                    selectedKey = "Timeline",
+                    onSelect = {},
+                    onCreate = {},
+                    onSearch = {},
+                    dock = { MiniAudioPlayer(onOpenFullPlayer = {}) },
+                ) {
+                    WorkspacePanel(Modifier.fillMaxSize()) { cards() }
+                }
+            }
+        }
+        shoot("mini-player", content = home)
+        shoot("mini-player-dark", dark = true, content = home)
+        shoot("mini-player-landscape", width = 891, height = 411, content = home)
+        shoot("mini-player-foldable", width = 840, height = 900, content = home)
+        shoot("mini-player-tablet", width = 1280, height = 800, content = home)
+        val tabletop = halfFolded(FoldablePosture.Tabletop, 0, 450, 840, 450)
+        shoot("mini-player-tabletop", width = 840, height = 900, fold = tabletop, content = home)
+        shoot("mini-player-large-text", fontScale = 2f, content = home)
+        shoot("mini-player-rtl", direction = LayoutDirection.Rtl, content = home)
     }
 
     @Test
