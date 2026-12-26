@@ -27,7 +27,7 @@ class CapturedDuringTest {
                 ) { CaptureTimeLabel(text = "3:42 PM", capturedOnWatch = false, capturedDuring = CaptureActivity.MOVING) }
             }
 
-            onNodeWithText("3:42 PM · While moving").assertExists()
+            onNodeWithText("3:42 PM\u2003While moving").assertExists()
         }
 
     @Test
@@ -41,7 +41,7 @@ class CapturedDuringTest {
                 }
             }
 
-            onNodeWithText("8:05 AM · In a vehicle").assertExists()
+            onNodeWithText("8:05 AM\u2003In a vehicle").assertExists()
             onNodeWithContentDescription("Captured on your watch").assertExists()
         }
 

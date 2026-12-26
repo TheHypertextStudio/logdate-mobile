@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.client.domain.moments.MarkPhotoSuggestions
 import app.logdate.client.repository.moments.MarkedMoment
+import app.logdate.client.text.FACT_GAP
 import app.logdate.feature.editor.ui.editor.TextBlockUiState
 import app.logdate.feature.editor.ui.text.TextBlockContent
 import app.logdate.ui.common.DropdownMenu
@@ -102,7 +103,7 @@ fun MarkedMomentContent(
                 modifier = Modifier.fillMaxWidth().padding(Spacing.md),
             ) {
                 Text(
-                    text = listOfNotNull(stringResource(Res.string.mark_watch_label), placeName).joinToString(" · "),
+                    text = listOfNotNull(stringResource(Res.string.mark_watch_label), placeName).joinToString(FACT_GAP),
                     style = MaterialTheme.typography.labelLarge,
                     color = contentColor,
                 )

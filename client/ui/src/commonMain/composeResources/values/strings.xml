@@ -140,7 +140,7 @@
     <string name="captured_on_watch">Captured on your watch</string>
     <string name="captured_while_moving">While moving</string>
     <string name="captured_in_vehicle">In a vehicle</string>
-    <string name="captured_time_with_activity">%1$s · %2$s</string>
+    <string name="captured_time_with_activity">%1$s\u2003%2$s</string>
     <string name="selection_count">%1$d selected</string>
     <string name="selection_clear">Clear selection</string>
     <string name="search_result_show_actions">Show actions</string>

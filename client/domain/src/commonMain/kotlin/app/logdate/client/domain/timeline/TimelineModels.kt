@@ -407,7 +407,7 @@ internal fun extractDayParts(entries: List<JournalNote>): List<DayPart> {
                     .mapNotNull { entry -> entry.location?.displayName }
                     .distinct()
                     .take(2)
-                    .joinToString(" • ")
+                    .joinToString(", ")
                     .ifBlank { null }
 
             DayPart(

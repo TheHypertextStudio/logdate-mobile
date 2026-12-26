@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import app.logdate.client.awareness.daylight.DaylightPeriod
 import app.logdate.client.awareness.daylight.stringRes
+import app.logdate.client.text.FACT_GAP
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
@@ -65,11 +66,11 @@ private fun MomentLabel(
     val periodName = timeOfDay?.let { stringResource(it.stringRes) }
     val withPeriod =
         if (periodName != null && !label.lowercase().contains(periodName.lowercase())) {
-            "$label \u00b7 $periodName"
+            "$label$FACT_GAP$periodName"
         } else {
             label
         }
-    val displayText = if (activity != null) "$withPeriod \u00b7 $activity" else withPeriod
+    val displayText = if (activity != null) "$withPeriod$FACT_GAP$activity" else withPeriod
     Text(
         text = displayText,
         style = MaterialTheme.typography.titleSmall,
