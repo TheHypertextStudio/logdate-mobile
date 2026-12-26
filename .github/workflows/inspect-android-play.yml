@@ -16,9 +16,10 @@ jobs:
     name: Inspect configured Play tracks
     environment: production
     runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       contents: read
+      actions: read
       id-token: write
     steps:
       - name: Check out repository
@@ -58,3 +59,36 @@ jobs:
             jq '[.listings[]? | {language, title, hasShortDescription: ((.shortDescription // "") != ""), hasFullDescription: ((.fullDescription // "") != "")}]'
           echo 'App details:'
           google_api GET "$application/edits/$edit/details" | jq '{defaultLanguage, hasContactEmail: ((.contactEmail // "") != ""), hasContactWebsite: ((.contactWebsite // "") != "")}'
+
+      # Google Play builds the apps people install from the uploaded bundle and can put its own saved text into them.
+      - name: Find the newest published bundles
+        id: bundles
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          artifact="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" --paginate \
+            --jq '.artifacts[] | select(.expired | not) | select(.name | startswith("android-release-bundle-internal-")) | [.created_at, .id] | @tsv' |
+            sort -r | awk 'NR == 1 { print $2 }')"
+          if [[ -z "$artifact" ]]; then
+            echo 'No published bundle is kept any more, so there is nothing to compare.'
+            exit 0
+          fi
+          mkdir -p "$RUNNER_TEMP/bundles"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > "$RUNNER_TEMP/bundles.zip"
+          unzip -q "$RUNNER_TEMP/bundles.zip" -d "$RUNNER_TEMP/bundles"
+          echo "found=true" >> "$GITHUB_OUTPUT"
+
+      - name: Compare Google Play's text with the bundles
+        if: steps.bundles.outputs.found == 'true'
+        shell: bash
+        env:
+          PLAY_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/engine"
+          "$RUNNER_TEMP/engine/bin/pip" install --quiet --disable-pip-version-check \
+            'git+https://github.com/TheHypertextStudio/release-engineering@v1'
+          mapfile -d '' bundles < <(find "$RUNNER_TEMP/bundles" -name '*.aab' -print0)
+          "$RUNNER_TEMP/engine/bin/python" -m studio.play_text --application-id studio.hypertext.logdate "${bundles[@]}"
