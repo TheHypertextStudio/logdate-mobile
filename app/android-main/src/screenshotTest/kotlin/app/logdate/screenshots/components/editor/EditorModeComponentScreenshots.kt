@@ -35,8 +35,7 @@ import app.logdate.screenshots.common.ScreenshotTestData.PHONE
 import app.logdate.screenshots.common.ScreenshotTestData.PHONE_LANDSCAPE
 import app.logdate.screenshots.common.ScreenshotTestData.TABLET_PORTRAIT
 import app.logdate.screenshots.common.ScreenshotTheme
-import app.logdate.ui.audio.expansion.SpatialExpandedAudioBlock
-import app.logdate.ui.audio.model.AudioPalette
+import app.logdate.ui.audio.expansion.AudioNoteCard
 import coil3.annotation.ExperimentalCoilApi
 import coil3.asImage
 import coil3.compose.AsyncImagePreviewHandler
@@ -44,7 +43,6 @@ import coil3.compose.LocalAsyncImagePreviewHandler
 import com.android.tools.screenshot.PreviewTest
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 
 private const val SAMPLE_IMAGE_URI =
     "file:///android_asset/sample_note_photo.jpg"
@@ -68,17 +66,6 @@ private const val TABLETOP_FOLDABLE = "spec:width=1440dp,height=900dp"
     uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES,
 )
 private annotation class MediaImportStatePreviewMatrix
-
-private val mockPalette =
-    AudioPalette(
-        waveformGradientStart = 0xFFE8A044,
-        waveformGradientEnd = 0xFFD4603A,
-        playedFillColor = 0xFFE8A044,
-        accentColor = 0xFFE8A044,
-        immersiveBackground = 0xFF1A0F05,
-    )
-
-private val mockCreatedAt = Instant.fromEpochMilliseconds(1_740_000_000_000L)
 
 @PreviewTest
 @ScreenshotPreviewMatrix
@@ -233,13 +220,12 @@ fun EditorMode_AudioRecording() {
 @Composable
 fun EditorMode_AudioPlayback() {
     EditorModeFrame {
-        SpatialExpandedAudioBlock(
+        AudioNoteCard(
             amplitudes = ScreenshotTestData.mockAmplitudes,
             progress = 0.42f,
             isPlaying = true,
-            palette = mockPalette,
             durationMs = 185_000L,
-            createdAt = mockCreatedAt,
+            expanded = true,
             modifier = Modifier.fillMaxSize(),
         )
     }

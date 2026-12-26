@@ -76,7 +76,7 @@ fun planServerMigration(
  *
  * @property committedAtMillis when the app switched to [to]; upload failures from before then
  *   belong to the old server
- * @property remoteOnlyMedia how many photos, videos and voice notes exist only on [from], so
+ * @property remoteOnlyMedia how many photos, videos and audio notes exist only on [from], so
  *   deleting the account there would lose them
  * @property strategy whether the move preserved the account's DID or used the fallback path
  * @property preservedDid the portable DID preserved across the move when [strategy] is [ServerMoveStrategy.PRESERVE_DID]

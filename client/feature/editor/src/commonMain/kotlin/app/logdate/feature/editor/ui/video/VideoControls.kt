@@ -29,9 +29,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
-import app.logdate.feature.editor.ui.formatMediaDuration
 import app.logdate.ui.media.AutoHidingControls
 import app.logdate.ui.media.PlaybackSlider
+import app.logdate.ui.media.formatPlaybackTime
 import app.logdate.ui.media.togglesControls
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -137,7 +137,7 @@ internal fun VideoControls(
                         modifier = Modifier.weight(1f),
                     )
                     Text(
-                        text = formatMediaDuration(positionMs, false),
+                        text = formatPlaybackTime(positionMs),
                         color = ink,
                         style = MaterialTheme.typography.labelMedium,
                         // The slider already says the time in words.

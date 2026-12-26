@@ -14,6 +14,6 @@
     <!-- Entry creation actions -->
     <string name="new_note_action_finish">Finish</string>
     <string name="new_note_action_add_photo">Add photo</string>
-    <string name="new_note_action_add_voice_note">New voice note</string>
+    <string name="new_note_action_add_voice_note">New audio note</string>
     <string name="new_note_action_record_video">Record video</string>
 </resources>

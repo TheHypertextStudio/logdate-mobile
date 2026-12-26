@@ -8,7 +8,7 @@ import kotlin.math.min
  * Today's page: what the pile becomes when the table is tidied.
  *
  * It is laid out the way LogDate shows a day. The date and the word "Today" head the page, and
- * what was added today stands under them: the photo, the words, the voice note. There is one page
+ * what was added today stands under them: the photo, the words, the audio note. There is one page
  * on a screen of any size, because there is one today.
  *
  * [width] and [height] are the page at a scale of one, [scale] is how large it is drawn, and
@@ -43,7 +43,7 @@ internal class TidiedDay(
  * Lines today up on a page in [stage], the room between the words and the actions.
  *
  * The page has three shapes and the one that shows the photo largest is used: wide, with the
- * photo beside the words and the voice note, which is the page a phone gets; long, with
+ * photo beside the words and the audio note, which is the page a phone gets; long, with
  * everything in a row, for a screen with little height such as an unfolded phone; and tall, with
  * everything in a column, for a narrow room. Where no page can be drawn large enough to read
  * there is none, and the pile stays as it is.
@@ -98,7 +98,7 @@ private const val STAMP_ON_PAGE = 73f / 104f
 // date is 73 by 81 at its head, and the entries start 14 under it.
 private val PAGE_SHAPES =
     listOf(
-        // Wide: the photo on the left, the words and the voice note beside it.
+        // Wide: the photo on the left, the words and the audio note beside it.
         PageShape(
             width = 363f,
             height = 301f,
@@ -109,7 +109,7 @@ private val PAGE_SHAPES =
             voice = Slot(253.7f, 215f, 0.86f),
             favour = 1.06f,
         ),
-        // Long: the date and its words, then the photo, then the words and the voice note, in a row.
+        // Long: the date and its words, then the photo, then the words and the audio note, in a row.
         PageShape(
             width = 539f,
             height = 206f,

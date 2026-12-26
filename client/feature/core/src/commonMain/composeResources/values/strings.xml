@@ -166,7 +166,7 @@
   >Your list of people, stored on this device</string>
     <string
     name="people_settings_description"
-  >This list is built on this device from names in your entries and voice note transcripts. A name found there is added only after you review it. The list isn&apos;t synced or included in exports.</string>
+  >This list is built on this device from names in your entries and audio note transcripts. A name found there is added only after you review it. The list isn&apos;t synced or included in exports.</string>
     <string name="people_browse_label">Browse people</string>
     <plurals name="people_browse_description">
         <item quantity="one">%1$d person in your list</item>
@@ -332,7 +332,7 @@
     <string name="feature_preview_recording_bubble_title">Recording bubble</string>
     <string
     name="feature_preview_recording_bubble_description"
-  >Show a running voice recording in a floating bubble over other apps.</string>
+  >Show a running recording in a floating bubble over other apps.</string>
     <string name="feature_preview_lock_screen_widget_title">Lock screen capture widget</string>
     <string
     name="feature_preview_lock_screen_widget_description"

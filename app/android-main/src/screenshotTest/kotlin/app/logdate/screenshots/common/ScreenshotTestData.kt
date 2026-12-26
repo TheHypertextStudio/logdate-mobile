@@ -1,6 +1,8 @@
 package app.logdate.screenshots.common
 
+import app.logdate.client.media.audio.SoundSample
 import app.logdate.shared.model.Journal
+import kotlin.math.sin
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -73,7 +75,7 @@ object ScreenshotTestData {
 
     val sampleJournals = listOf(sampleJournal, sampleJournal2, sampleJournal3)
 
-    /** ~40 bars of fake waveform data. */
+    /** A made-up audio note of about 40 moments. */
     val mockAmplitudes =
         listOf(
             0.3f,
@@ -116,7 +118,7 @@ object ScreenshotTestData {
             0.6f,
             0.4f,
             0.3f,
-        )
+        ).risingAndFalling()
 
     /** Audio levels for recording display. */
     val mockAudioLevels =
@@ -141,7 +143,10 @@ object ScreenshotTestData {
             0.6f,
             0.8f,
             0.4f,
-        )
+        ).risingAndFalling()
 
     val baseInstant: Instant = baseTimestamp
 }
+
+/** Gives made-up loudness the slow rise and fall of a spoken sentence. */
+private fun List<Float>.risingAndFalling(): List<SoundSample> = mapIndexed { index, level -> SoundSample(level, lift = sin(index * .45f)) }

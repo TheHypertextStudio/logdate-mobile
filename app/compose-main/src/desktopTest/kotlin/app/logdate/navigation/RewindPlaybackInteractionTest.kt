@@ -10,6 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -70,7 +71,6 @@ class RewindPlaybackInteractionTest {
                             transcript = Transcript.Available("A peaceful afternoon on the walk home."),
                             dateFormatted = "Thursday, September 24",
                             recordedAt = Instant.parse("2026-09-24T15:00:00Z"),
-                            cachedAmplitudes = listOf(0.2f, 0.8f),
                             isPlaying = false,
                             playbackProgress = 0f,
                             onTogglePlayback = { _, _ -> },
@@ -80,15 +80,9 @@ class RewindPlaybackInteractionTest {
             }
             onNodeWithText("0:42").assertIsDisplayed()
             onNodeWithText("Thursday, September 24").assertIsDisplayed()
-            val transcript = onNodeWithText("A peaceful afternoon on the walk home.").captureToImage().toPixelMap()
-            val hasLightText =
-                (0 until transcript.width).any { x ->
-                    (0 until transcript.height).any { y ->
-                        val pixel = transcript[x, y]
-                        pixel.red > 0.9f && pixel.green > 0.9f && pixel.blue > 0.9f
-                    }
-                }
-            assertTrue(hasLightText, "Audio transcripts need light text on their dark story background")
+            val words = onNodeWithText("A peaceful afternoon on the walk home.").captureToImage().toPixelMap()
+            val shades = (0 until words.width).flatMap { x -> (0 until words.height).map { y -> words[x, y].luminance() } }
+            assertTrue((shades.max() + .05f) / (shades.min() + .05f) >= 4.5f, "Words on an audio note must stand out from its card")
         }
 
     @Test fun interactiveStoryContentReceivesTapsWithoutAdvancing() =

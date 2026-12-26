@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
+import app.logdate.client.media.audio.HeardPitch
+import app.logdate.client.media.audio.PitchTracker
 import app.logdate.client.media.audio.download.ModelDownloadController
 import app.logdate.client.media.audio.download.ModelDownloadStatus
 import app.logdate.client.media.audio.sherpa.internal.DualPassLiveCoordinator
@@ -84,6 +86,12 @@ class SherpaOnnxTranscriptionService(
     @Volatile
     private var isListening = false
 
+    @Volatile
+    private var latestPitch: HeardPitch? = null
+
+    override val currentPitch: HeardPitch?
+        get() = latestPitch.takeIf { isListening }
+
     private val floatBuffer = FloatArray(BUFFER_SIZE_SHORTS)
 
     override suspend fun warmUp() {
@@ -136,6 +144,8 @@ class SherpaOnnxTranscriptionService(
                 scope.launch(Dispatchers.IO) {
                     try {
                         val shortBuffer = ShortArray(BUFFER_SIZE_SHORTS)
+                        latestPitch = null
+                        val pitch = PitchTracker(SherpaOnnxRecognizerProvider.SAMPLE_RATE) { latestPitch = it }
                         var consecutiveEmptyReads = 0
 
                         suspend fun readSamples(): Int {
@@ -143,6 +153,7 @@ class SherpaOnnxTranscriptionService(
                             when {
                                 count > 0 -> {
                                     consecutiveEmptyReads = 0
+                                    for (index in 0 until count) pitch.add(shortBuffer[index] / 32768f)
                                 }
 
                                 count < 0 -> {

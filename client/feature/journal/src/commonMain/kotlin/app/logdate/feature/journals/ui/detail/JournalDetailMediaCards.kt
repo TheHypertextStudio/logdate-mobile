@@ -5,26 +5,19 @@ package app.logdate.feature.journals.ui.detail
 
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,27 +27,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.editor.audio.AudioLabelResolver
 import app.logdate.feature.editor.audio.formatAudioLabel
-import app.logdate.feature.editor.ui.audio.AnimatedPlayPauseButton
 import app.logdate.ui.audio.AudioPlaybackDisplayInfo
 import app.logdate.ui.audio.LocalAudioPlaybackState
-import app.logdate.ui.audio.color.PaletteGenerator
+import app.logdate.ui.audio.PlayPauseButton
+import app.logdate.ui.audio.PlayPauseButtonSize
+import app.logdate.ui.audio.rememberSoundTitle
+import app.logdate.ui.audio.rememberWaveform
+import app.logdate.ui.audio.waveform.SoundWaveform
 import app.logdate.ui.common.AspectRatios
 import app.logdate.ui.common.MarkdownPreviewText
 import app.logdate.ui.common.MarkdownText
 import app.logdate.ui.media.MediaDeviceSelector
+import app.logdate.ui.media.formatPlaybackTime
 import app.logdate.ui.media.mediaDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
-import app.logdate.ui.notes.NoteMediaImage
 import app.logdate.ui.notes.NoteMediaKind
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.journal.generated.resources.Res
@@ -180,30 +173,9 @@ internal fun AudioEntryCard(
                 locationName = entry.locationName,
             )
         }
-    val resolvedTitle = formatAudioLabel(labelResult)
+    val resolvedTitle = rememberSoundTitle(entry.id, unlessSpoken = true) ?: formatAudioLabel(labelResult)
 
-    // Derive palette from daylight period for the progress indicator and mini-player
-    val paletteGenerator = remember { PaletteGenerator() }
-    val palette =
-        remember(labelResult) {
-            when (labelResult) {
-                is app.logdate.feature.editor.audio.AudioLabelResult.Contextual -> {
-                    paletteGenerator.generate(labelResult.period)
-                }
-
-                else -> {
-                    null
-                }
-            }
-        }
-    val accentColor = palette?.let { Color(it.accentColor) }
-
-    // Smooth progress animation
-    val animatedProgress by animateFloatAsState(
-        targetValue = if (isCurrentEntry) audioPlaybackState.progress else 0f,
-        animationSpec = tween(durationMillis = 100),
-        label = "AudioCardProgress",
-    )
+    val amplitudes = rememberWaveform(entry.mediaRef, entry.durationMs)
 
     InlineEntryCardShell(
         timestamp = entry.timestamp,
@@ -218,7 +190,7 @@ internal fun AudioEntryCard(
             val stackRouteControls = maxWidth < 360.dp && isCurrentEntry
             Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    AnimatedPlayPauseButton(
+                    PlayPauseButton(
                         isPlaying = isEntryPlaying,
                         onClick = {
                             if (isEntryPlaying) {
@@ -229,19 +201,16 @@ internal fun AudioEntryCard(
                                     entry.mediaRef,
                                     AudioPlaybackDisplayInfo(
                                         title = resolvedTitle,
-                                        subtitle = if (entry.durationMs > 0) formatAudioDuration(entry.durationMs) else null,
-                                        accentColor = palette?.accentColor,
+                                        subtitle = if (entry.durationMs > 0) formatPlaybackTime(entry.durationMs) else null,
                                     ),
                                 )
                             }
                         },
-                        modifier =
-                            Modifier
-                                .size(40.dp)
-                                .testTag("journal-audio-playback-button"),
-                        iconSize = 20.dp,
+                        size = PlayPauseButtonSize.Small,
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(),
+                        modifier = Modifier.testTag("journal-audio-playback-button"),
                     )
-                    Spacer(Modifier.width(Spacing.sm))
+                    Spacer(Modifier.width(Spacing.md))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = resolvedTitle,
@@ -249,21 +218,16 @@ internal fun AudioEntryCard(
                             maxLines = 1,
                         )
                         Spacer(Modifier.height(4.dp))
-                        LinearProgressIndicator(
-                            progress = { animatedProgress },
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(4.dp)
-                                    .clip(RoundedCornerShape(2.dp)),
-                            color = accentColor ?: MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            strokeCap = StrokeCap.Round,
+                        SoundWaveform(
+                            amplitudes = amplitudes,
+                            progress = if (isCurrentEntry) audioPlaybackState.progress else 0f,
+                            isPlaying = isEntryPlaying,
+                            modifier = Modifier.fillMaxWidth().height(40.dp),
                         )
                         Spacer(Modifier.height(2.dp))
                         Presence(visible = entry.durationMs > 0) {
                             Text(
-                                text = formatAudioDuration(entry.durationMs),
+                                text = formatPlaybackTime(entry.durationMs),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -292,16 +256,6 @@ internal fun AudioEntryCard(
             }
         }
     }
-}
-
-/**
- * Formats milliseconds into a human-readable duration string (e.g. "1:23" or "0:05").
- */
-private fun formatAudioDuration(ms: Long): String {
-    val totalSeconds = ms / 1000
-    val minutes = totalSeconds / 60
-    val seconds = totalSeconds % 60
-    return "$minutes:${seconds.toString().padStart(2, '0')}"
 }
 
 // endregion

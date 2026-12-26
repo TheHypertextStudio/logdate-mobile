@@ -1,5 +1,6 @@
 package app.logdate.client.media.audio.transcription
 
+import app.logdate.client.media.audio.HeardPitch
 import app.logdate.client.media.audio.download.ModelDownloadStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -165,6 +166,13 @@ interface TranscriptionService {
      * Whether this service supports live transcription
      */
     val supportsLiveTranscription: Boolean
+
+    /**
+     * How high the sound is right now while live transcription listens, as
+     * [app.logdate.client.media.audio.PitchTracker] hears it. It is null when it is quiet or not listening.
+     */
+    val currentPitch: HeardPitch?
+        get() = null
 
     /**
      * Whether this service supports file transcription

@@ -23,7 +23,7 @@ enum class AssistantCapability {
     @SerialName("people:read")
     READ_PEOPLE,
 
-    /** Opens a new voice note or entry in LogDate for the person to finish. */
+    /** Opens a new audio note or entry in LogDate for the person to finish. */
     @SerialName("capture:start")
     START_CAPTURE,
 }

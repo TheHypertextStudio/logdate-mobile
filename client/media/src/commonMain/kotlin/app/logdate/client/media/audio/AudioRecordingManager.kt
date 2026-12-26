@@ -57,6 +57,13 @@ interface AudioRecordingManager {
     fun getAudioLevelFlow(): Flow<Float>
 
     /**
+     * How high the sound is right now, as [PitchTracker] hears it. It is null when it is quiet, and
+     * where nothing listens to the raw audio, such as without live transcription.
+     */
+    val currentPitch: HeardPitch?
+        get() = null
+
+    /**
      * Gets a flow of time elapsed during recording
      */
     fun getRecordingDurationFlow(): Flow<Duration>

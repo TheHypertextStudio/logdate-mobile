@@ -2,11 +2,9 @@ package app.logdate.ui.audio
 
 import app.logdate.client.awareness.daylight.DaylightClassifier
 import app.logdate.client.awareness.daylight.DaylightPeriod
-import app.logdate.ui.audio.analysis.SegmentDetector
-import app.logdate.ui.audio.color.PaletteGenerator
+import app.logdate.client.media.audio.SoundSample
+import app.logdate.client.media.audio.asSound
 import app.logdate.ui.audio.extraction.AmplitudeExtractor
-import app.logdate.ui.audio.model.AudioPalette
-import app.logdate.ui.audio.model.AudioSegment
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -22,21 +20,34 @@ import kotlin.time.Instant
 internal fun waveformStorageKey(
     audioUri: String,
     durationMs: Long,
+): String = "waveform-v3:${audioUri.length}:$audioUri:$durationMs"
+
+/** Where loudness was kept before waveforms knew the voice's pitch. */
+internal fun loudnessStorageKey(
+    audioUri: String,
+    durationMs: Long,
 ): String = "waveform-v2:${audioUri.length}:$audioUri:$durationMs"
+
+/** Every level, then every lift. */
+internal fun List<SoundSample>.packed(): List<Float> = map { it.level } + map { it.lift }
+
+/** The samples in a [packed] list, or null if it is damaged. */
+internal fun List<Float>.unpackedSound(): List<SoundSample>? {
+    val count = size / 2
+    if (isEmpty() || size % 2 != 0) return null
+    val samples = List(count) { SoundSample(level = this[it], lift = this[it + count]) }
+    return samples.takeIf { all -> all.all { it.level in 0f..1f && it.lift in -1f..1f } }
+}
 
 /**
  * Processed audio context containing all derived data for visualization.
  *
- * @param amplitudes Normalized waveform amplitudes (0.0 to 1.0)
- * @param segments Detected audio segments for haptic feedback
+ * @param amplitudes How loud and how high the recording is, moment by moment
  * @param daylightPeriod Time-of-day classification
- * @param palette Contextual color palette based on daylight period
  */
 data class AudioContext(
-    val amplitudes: List<Float>,
-    val segments: List<AudioSegment>,
+    val amplitudes: List<SoundSample>,
     val daylightPeriod: DaylightPeriod,
-    val palette: AudioPalette,
 )
 
 /**
@@ -44,9 +55,7 @@ data class AudioContext(
  *
  * Orchestrates:
  * - Waveform extraction and caching
- * - Segment detection
  * - Daylight classification
- * - Palette generation
  *
  * Results are cached using [WaveformStorage] to avoid re-processing
  * on subsequent loads.
@@ -54,9 +63,7 @@ data class AudioContext(
 class AudioContextProcessor(
     private val amplitudeExtractor: AmplitudeExtractor,
     private val waveformStorage: WaveformStorage,
-    private val segmentDetector: SegmentDetector = SegmentDetector(),
     private val daylightClassifier: DaylightClassifier = DaylightClassifier(),
-    private val paletteGenerator: PaletteGenerator = PaletteGenerator(),
     private val coroutineContext: CoroutineContext = Dispatchers.Default,
 ) {
     private data class MediaKey(
@@ -64,18 +71,18 @@ class AudioContextProcessor(
         val durationMs: Long,
     )
 
-    private val completed = MutableStateFlow<Map<MediaKey, List<Float>>>(emptyMap())
+    private val completed = MutableStateFlow<Map<MediaKey, List<SoundSample>>>(emptyMap())
 
     /** Last complete samples for a mounted recording, available before asynchronous cache IO. */
     fun cachedAmplitudes(
         audioUri: String,
         durationMs: Long,
-    ): List<Float>? = completed.value[MediaKey(audioUri, durationMs)]
+    ): List<SoundSample>? = completed.value[MediaKey(audioUri, durationMs)]
 
     private fun retain(
         audioUri: String,
         durationMs: Long,
-        amplitudes: List<Float>,
+        amplitudes: List<SoundSample>,
     ) {
         if (amplitudes.isEmpty()) return
         val key = MediaKey(audioUri, durationMs)
@@ -94,11 +101,13 @@ class AudioContextProcessor(
     private suspend fun cacheAmplitudes(
         audioUri: String,
         durationMs: Long,
-        amplitudes: List<Float>,
+        amplitudes: List<SoundSample>,
     ) {
         retain(audioUri, durationMs, amplitudes)
         try {
-            waveformStorage.save(waveformStorageKey(audioUri, durationMs), amplitudes)
+            waveformStorage.save(waveformStorageKey(audioUri, durationMs), amplitudes.packed())
+            waveformStorage.delete(loudnessStorageKey(audioUri, durationMs))
+            waveformStorage.delete(audioUri)
             Napier.d { "Cached waveform for $audioUri" }
         } catch (error: CancellationException) {
             throw error
@@ -110,32 +119,23 @@ class AudioContextProcessor(
     private suspend fun loadCached(
         audioUri: String,
         durationMs: Long,
-    ): List<Float>? =
+    ): List<SoundSample>? = readStored(waveformStorageKey(audioUri, durationMs))?.unpackedSound()
+
+    /**
+     * The loudness kept by an older version of LogDate, which didn't listen for pitch. It draws the
+     * waveform until the recording has been read again, or for good when its audio isn't here.
+     */
+    private suspend fun loadLoudness(
+        audioUri: String,
+        durationMs: Long,
+    ): List<SoundSample>? =
+        (readStored(loudnessStorageKey(audioUri, durationMs)) ?: readStored(audioUri))
+            ?.takeIf { levels -> levels.isNotEmpty() && levels.all { it in 0f..1f } }
+            ?.asSound()
+
+    private suspend fun readStored(key: String): List<Float>? =
         try {
-            val key = waveformStorageKey(audioUri, durationMs)
-            val cached =
-                waveformStorage
-                    .load(key)
-                    ?.takeIf { it.isNotEmpty() && it.all { level -> level.isFinite() && level in 0f..1f } }
-            if (cached != null) {
-                cached
-            } else {
-                val legacy =
-                    waveformStorage
-                        .load(audioUri)
-                        ?.takeIf { it.isNotEmpty() && it.all { level -> level.isFinite() && level in 0f..1f } }
-                if (legacy != null) {
-                    try {
-                        waveformStorage.save(key, legacy)
-                        waveformStorage.delete(audioUri)
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (error: Exception) {
-                        Napier.w(error) { "Keeping readable waveform samples despite cache migration failure" }
-                    }
-                }
-                legacy
-            }
+            waveformStorage.load(key)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -168,39 +168,30 @@ class AudioContextProcessor(
             Napier.d { "Processing audio context for $audioUri" }
 
             val amplitudes = loadOrExtractAmplitudes(audioUri, durationMs)
-            val segments =
-                if (amplitudes.isNotEmpty() && durationMs > 0) {
-                    segmentDetector.detectSegments(amplitudes, durationMs)
-                } else {
-                    emptyList()
-                }
             val daylightPeriod = classifyDaylightPeriod(createdAt, latitude, longitude)
-            val palette = paletteGenerator.generate(daylightPeriod)
 
-            Napier.d { "Audio context processed: ${amplitudes.size} amplitudes, ${segments.size} segments, $daylightPeriod" }
+            Napier.d { "Audio context processed: ${amplitudes.size} amplitudes, $daylightPeriod" }
 
             AudioContext(
                 amplitudes = amplitudes,
-                segments = segments,
                 daylightPeriod = daylightPeriod,
-                palette = palette,
             )
         }
 
     /**
      * Loads only a recording's waveform amplitudes, from memory, disk or decoding, without the
-     * daylight, palette and segment work of [process]. For small previews that draw bars alone.
+     * daylight work of [process]. For small previews that draw bars alone.
      */
     suspend fun amplitudes(
         audioUri: String,
         durationMs: Long,
-    ): List<Float> = withContext(coroutineContext) { loadOrExtractAmplitudes(audioUri, durationMs) }
+    ): List<SoundSample> = withContext(coroutineContext) { loadOrExtractAmplitudes(audioUri, durationMs) }
 
     /**
      * Processes an audio file progressively, emitting context updates as the waveform
-     * decodes. The first emission carries the daylight period and palette plus any
+     * decodes. The first emission carries the daylight period plus any
      * cached amplitudes (or empty if uncached) so the UI can paint immediately; later
-     * emissions refresh the amplitudes and segments as decoding fills in.
+     * emissions refresh the amplitudes as decoding fills in.
      *
      * On cache hit, only one emission is sent — the cached waveform is already complete.
      * On cache miss, the underlying extractor's progressive flow drives multiple emissions,
@@ -217,7 +208,6 @@ class AudioContextProcessor(
             Napier.d { "Processing audio context progressively for $audioUri" }
 
             val daylightPeriod = classifyDaylightPeriod(createdAt, latitude, longitude)
-            val palette = paletteGenerator.generate(daylightPeriod)
 
             val cached = cachedAmplitudes(audioUri, durationMs) ?: loadCached(audioUri, durationMs)
             if (cached != null) {
@@ -226,52 +216,34 @@ class AudioContextProcessor(
                 emit(
                     AudioContext(
                         amplitudes = cached,
-                        segments =
-                            if (cached.isNotEmpty() && durationMs > 0) {
-                                segmentDetector.detectSegments(cached, durationMs)
-                            } else {
-                                emptyList()
-                            },
                         daylightPeriod = daylightPeriod,
-                        palette = palette,
                     ),
                 )
                 return@flow
             }
 
-            // First emission: empty waveform, but palette and segments-from-empty are set so
-            // the player paints immediately while decoding runs.
+            // First emission: an empty waveform, or an older one without pitch, but the daylight
+            // period is set so the player paints immediately while decoding runs.
+            val loudness = loadLoudness(audioUri, durationMs).orEmpty()
             emit(
                 AudioContext(
-                    amplitudes = emptyList(),
-                    segments = emptyList(),
+                    amplitudes = loudness,
                     daylightPeriod = daylightPeriod,
-                    palette = palette,
                 ),
             )
 
             if (isRemoteAudio(audioUri)) return@flow
-            var lastSnapshot: List<Float> = emptyList()
+            var lastSnapshot: List<SoundSample> = emptyList()
             amplitudeExtractor
                 .extractAmplitudesProgressively(audioUri)
                 .collect { snapshot ->
                     lastSnapshot = snapshot
-                    emit(
-                        AudioContext(
-                            amplitudes = snapshot,
-                            segments =
-                                if (snapshot.isNotEmpty() && durationMs > 0) {
-                                    segmentDetector.detectSegments(snapshot, durationMs)
-                                } else {
-                                    emptyList()
-                                },
-                            daylightPeriod = daylightPeriod,
-                            palette = palette,
-                        ),
-                    )
+                    // An older waveform is already whole, so only the finished reading replaces it.
+                    if (loudness.isEmpty()) emit(AudioContext(snapshot, daylightPeriod))
                 }
 
             if (lastSnapshot.isNotEmpty()) {
+                if (loudness.isNotEmpty()) emit(AudioContext(lastSnapshot, daylightPeriod))
                 cacheAmplitudes(audioUri, durationMs, lastSnapshot)
             }
         }.flowOn(coroutineContext)
@@ -282,14 +254,14 @@ class AudioContextProcessor(
     private suspend fun loadOrExtractAmplitudes(
         audioUri: String,
         durationMs: Long,
-    ): List<Float> {
+    ): List<SoundSample> {
         (cachedAmplitudes(audioUri, durationMs) ?: loadCached(audioUri, durationMs))?.let { cached ->
             retain(audioUri, durationMs, cached)
             Napier.d { "Loaded cached waveform for $audioUri" }
             return cached
         }
 
-        if (isRemoteAudio(audioUri)) return emptyList()
+        if (isRemoteAudio(audioUri)) return loadLoudness(audioUri, durationMs).orEmpty()
         Napier.d { "Extracting amplitudes from $audioUri" }
         val amplitudes = amplitudeExtractor.extractAmplitudes(audioUri)
 
@@ -297,14 +269,14 @@ class AudioContextProcessor(
             cacheAmplitudes(audioUri, durationMs, amplitudes)
         }
 
-        return amplitudes
+        return amplitudes.ifEmpty { loadLoudness(audioUri, durationMs).orEmpty() }
     }
 
     /**
      * Builds an initial context for immediate display while waveform extraction runs.
      *
-     * Palette and daylight period are derived from the recording timestamp and location —
-     * fast operations that don't require audio decoding. Amplitudes and segments are empty
+     * The daylight period is derived from the recording timestamp and location —
+     * fast operations that don't require audio decoding. Amplitudes are empty
      * and will be populated once [process] completes in the background.
      */
     fun buildInitialContext(
@@ -315,9 +287,7 @@ class AudioContextProcessor(
         val daylightPeriod = classifyDaylightPeriod(createdAt, latitude, longitude)
         return AudioContext(
             amplitudes = emptyList(),
-            segments = emptyList(),
             daylightPeriod = daylightPeriod,
-            palette = paletteGenerator.generate(daylightPeriod),
         )
     }
 
@@ -345,7 +315,10 @@ class AudioContextProcessor(
         completed.update { rows -> rows.filterKeys { it.uri != audioUri } }
         try {
             waveformStorage.delete(audioUri)
-            knownKeys.forEach { waveformStorage.delete(waveformStorageKey(it.uri, it.durationMs)) }
+            knownKeys.forEach {
+                waveformStorage.delete(waveformStorageKey(it.uri, it.durationMs))
+                waveformStorage.delete(loudnessStorageKey(it.uri, it.durationMs))
+            }
             Napier.d { "Cleared waveform cache for $audioUri" }
         } catch (e: Exception) {
             Napier.w(e) { "Failed to clear waveform cache for $audioUri" }

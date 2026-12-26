@@ -24,7 +24,7 @@ import app.logdate.client.notifications.R as NotificationResources
 class WatchNoteArrivalNotifierTest {
     private val context =
         mockk<Context> {
-            every { getString(NotificationResources.string.notification_watch_note_audio_title) } returns "Voice note from your watch"
+            every { getString(NotificationResources.string.notification_watch_note_audio_title) } returns "Audio note from your watch"
             every { getString(NotificationResources.string.notification_watch_note_text_title) } returns "Note from your watch"
             every { getString(NotificationResources.string.notification_watch_note_photo_title) } returns "Photo from your watch"
             every { getString(NotificationResources.string.notification_watch_note_video_title) } returns "Video from your watch"
@@ -51,13 +51,13 @@ class WatchNoteArrivalNotifierTest {
         }
 
     @Test
-    fun `a voice note from the watch is announced with the localized copy`() =
+    fun `an audio note from the watch is announced with the localized copy`() =
         runTest {
             val note = audioNote()
 
             notifier.noteReceived(note)
 
-            assertEquals(listOf(note.uid to WatchNoteArrivalContent("Voice note from your watch", "Tap to open it in the editor")), posted)
+            assertEquals(listOf(note.uid to WatchNoteArrivalContent("Audio note from your watch", "Tap to open it in the editor")), posted)
         }
 
     @Test

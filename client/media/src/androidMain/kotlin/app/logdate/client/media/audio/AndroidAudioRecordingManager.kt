@@ -378,6 +378,9 @@ class AndroidAudioRecordingManager(
 
     override fun getAudioLevelFlow(): Flow<Float> = audioLevelFlow
 
+    override val currentPitch: HeardPitch?
+        get() = transcriptionService?.currentPitch
+
     override fun getRecordingDurationFlow(): Flow<Duration> = recordingDurationFlow
 
     override fun getTranscriptionFlow(): Flow<String?> = transcriptionFlow

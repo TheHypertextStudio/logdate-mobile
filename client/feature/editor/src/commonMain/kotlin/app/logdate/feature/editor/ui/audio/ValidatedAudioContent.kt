@@ -20,8 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import app.logdate.feature.editor.ui.formatMediaDuration
 import app.logdate.ui.common.loadingDescription
+import app.logdate.ui.media.formatPlaybackTime
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -87,7 +87,7 @@ internal fun ValidatedAudioContent(
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Presence(visible = knownDurationMs > 0, axis = PresenceAxis.None) {
-                    Text(formatMediaDuration(knownDurationMs, true), style = MaterialTheme.typography.labelLarge)
+                    Text(formatPlaybackTime(knownDurationMs), style = MaterialTheme.typography.labelLarge)
                 }
                 LoadingIndicator(Modifier.loadingDescription())
             }
@@ -106,7 +106,7 @@ internal fun AudioUnavailableContent(
     Column(verticalArrangement = PresenceArrangement.spacedBy(8.dp)) {
         Text(stringResource(Res.string.audio_preview_unavailable), style = MaterialTheme.typography.titleMedium)
         Presence(visible = knownDurationMs > 0, axis = PresenceAxis.None) {
-            Text(formatMediaDuration(knownDurationMs, true), style = MaterialTheme.typography.labelLarge)
+            Text(formatPlaybackTime(knownDurationMs), style = MaterialTheme.typography.labelLarge)
         }
         Text(stringResource(Res.string.audio_preview_unavailable_details), style = MaterialTheme.typography.bodyMedium)
         TextButton(onClick = onRetry, modifier = Modifier.testTag("audio_preview_retry")) {

@@ -5,6 +5,8 @@ import app.logdate.client.media.audio.AudioPlaybackManager
 import app.logdate.client.media.audio.AudioPlaybackMetadata
 import app.logdate.client.media.audio.AudioPlaybackStatus
 import app.logdate.client.media.audio.AudioPlaybackStatusProvider
+import app.logdate.client.media.audio.SoundSample
+import app.logdate.client.media.audio.asSound
 import app.logdate.client.repository.audio.AudioTag
 import app.logdate.client.repository.audio.AudioTagRepository
 import app.logdate.client.repository.journals.JournalContentRepository
@@ -221,12 +223,12 @@ class FakeAudioPlaybackManager :
 }
 
 class FakeAmplitudeExtractor(
-    private val amplitudes: List<Float> = listOf(0.1f, 0.2f, 0.3f),
+    private val amplitudes: List<SoundSample> = listOf(0.1f, 0.2f, 0.3f).asSound(),
 ) : AmplitudeExtractor {
     override suspend fun extractAmplitudes(
         uri: String,
         targetSampleCount: Int,
-    ): List<Float> = amplitudes
+    ): List<SoundSample> = amplitudes
 }
 
 class FakeWaveformStorage : WaveformStorage {

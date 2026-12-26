@@ -17,10 +17,15 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.dp
+import app.logdate.client.media.audio.asSound
+import app.logdate.client.repository.audio.AudioTag
+import app.logdate.client.repository.audio.AudioTagRepository
 import app.logdate.client.repository.transcription.TranscriptionStatus
 import app.logdate.ui.audio.extraction.AmplitudeExtractor
 import app.logdate.ui.theme.LogDateTheme
 import app.logdate.ui.timeline.MomentAudioUiState
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import java.awt.image.BufferedImage
 import java.io.File
@@ -56,10 +61,10 @@ class AudioTranscriptionStatusTest {
                     override suspend fun extractAmplitudes(
                         uri: String,
                         targetSampleCount: Int,
-                    ) = samples
+                    ) = samples.asSound()
                 },
                 object : WaveformStorage {
-                    override suspend fun load(audioUri: String): List<Float>? = samples
+                    override suspend fun load(audioUri: String): List<Float>? = null
 
                     override suspend fun save(
                         audioUri: String,
@@ -87,7 +92,10 @@ class AudioTranscriptionStatusTest {
         setContent {
             val current = status.value
             LogDateTheme(dynamicColor = false) {
-                CompositionLocalProvider(LocalAudioContextProcessor provides processor) {
+                CompositionLocalProvider(
+                    LocalAudioContextProcessor provides processor,
+                    LocalAudioTagRepository provides HeardInRain,
+                ) {
                     Surface(Modifier.fillMaxSize()) {
                         Column(Modifier.padding(24.dp)) {
                             Text("Audio status · offscreen desktop fixture")
@@ -102,7 +110,7 @@ class AudioTranscriptionStatusTest {
                                     getTranscriptionStatus = { current },
                                 ),
                             ) {
-                                MomentAudioCard(MomentAudioUiState(uri, 5000, noteId = id, recordedAt = recordedAt), null)
+                                MomentAudioCard(MomentAudioUiState(uri, 5000, noteId = id, recordedAt = recordedAt))
                             }
                         }
                     }
@@ -121,8 +129,25 @@ class AudioTranscriptionStatusTest {
         onNodeWithText("Retry transcription").performClick()
         runOnIdle { assertEquals(2, retries) }
         runOnIdle { status.value = TranscriptionStatus.COMPLETED }
-        onNodeWithText("No speech detected").assertExists()
+        onNodeWithText("Transcription failed. Audio kept.").assertDoesNotExist()
+        onNodeWithText("No speech detected").assertDoesNotExist()
+        onNodeWithText("Rain and birds").assertExists()
         capture("04-complete-no-speech")
         onNodeWithText("Transcribing…").assertDoesNotExist()
     }
+}
+
+/** Every recording was made in the rain, near birds. */
+private object HeardInRain : AudioTagRepository {
+    override suspend fun replaceTagsForNote(
+        noteId: Uuid,
+        tags: List<AudioTag>,
+    ) = Unit
+
+    override suspend fun getTagsForNote(noteId: Uuid): List<AudioTag> =
+        listOf(AudioTag(noteId, "Bird", .7f, 0, 5_000), AudioTag(noteId, "Rain", .9f, 0, 5_000))
+
+    override fun observeTagsForNote(noteId: Uuid): Flow<List<AudioTag>> = flow { emit(getTagsForNote(noteId)) }
+
+    override suspend fun findNotesBySoundName(soundName: String): List<Uuid> = emptyList()
 }

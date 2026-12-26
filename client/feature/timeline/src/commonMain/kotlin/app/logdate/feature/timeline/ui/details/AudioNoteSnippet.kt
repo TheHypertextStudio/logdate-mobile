@@ -50,7 +50,6 @@ fun AudioNoteSnippet(
                     noteId = uiState.noteId,
                     recordedAt = uiState.timestamp,
                 ),
-            timeOfDay = null,
         )
     }
 }

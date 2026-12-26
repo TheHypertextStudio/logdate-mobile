@@ -26,7 +26,7 @@ class ValidatedAudioContentTest {
                 }
             }
             onNodeWithText("Loading recording…").assertIsDisplayed()
-            onNodeWithText("00:08").assertIsDisplayed()
+            onNodeWithText("0:08").assertIsDisplayed()
             onNodeWithText("Playable 8000").assertDoesNotExist()
             gate.complete(8_000)
             waitUntil { onNodeWithText("Playable 8000").isDisplayed() }
@@ -47,7 +47,7 @@ class ValidatedAudioContentTest {
             }
             waitUntil { onNodeWithTag("audio_preview_retry").isDisplayed() }
             onNodeWithText("Recording unavailable").assertIsDisplayed()
-            onNodeWithText("00:08").assertIsDisplayed()
+            onNodeWithText("0:08").assertIsDisplayed()
             onNodeWithText("Playable 8000").assertDoesNotExist()
             onNodeWithTag("audio_preview_retry").performClick()
             waitUntil { onNodeWithText("Playable 8000").isDisplayed() }

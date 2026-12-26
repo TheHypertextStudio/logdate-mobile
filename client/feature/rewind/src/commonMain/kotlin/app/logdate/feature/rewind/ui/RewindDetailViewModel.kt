@@ -16,7 +16,6 @@ import app.logdate.client.domain.rewind.rewindPeriodLastInstant
 import app.logdate.client.media.audio.AudioPlaybackManager
 import app.logdate.client.sharing.RewindQuote
 import app.logdate.client.sharing.RewindQuoteCardRenderer
-import app.logdate.client.sharing.RewindStatsSummary
 import app.logdate.client.sharing.RewindStatsSummaryRenderer
 import app.logdate.client.sharing.SharingLauncher
 import app.logdate.client.sharing.SummaryRenderResult
@@ -34,33 +33,24 @@ import app.logdate.shared.model.ReflectionPromptKey
 import app.logdate.shared.model.ReflectionPromptResponse
 import app.logdate.shared.model.Rewind
 import app.logdate.shared.model.RewindContent
-import app.logdate.shared.model.RewindSocialPreset
 import app.logdate.shared.model.WeatherCategory
 import app.logdate.shared.model.WeatherContext
-import app.logdate.ui.audio.WaveformStorage
 import io.github.aakira.napier.Napier
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.Month
@@ -136,9 +126,6 @@ import kotlin.uuid.Uuid
  *   view count and stamps the first-viewed timestamp on the first call
  * @param preferences User preferences data source, read for the replies-enabled toggle
  * @param audioPlaybackManager Plays back audio-note panels; at most one plays at a time
- * @param waveformStorage Reads cached waveform amplitudes for audio-note panels, keyed
- *   by audio URI. Misses (older recordings, or storage never populated) resolve to
- *   null, and the panel reads the waveform from the recording itself.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RewindDetailViewModel(
@@ -153,7 +140,6 @@ class RewindDetailViewModel(
     private val updateRewindCuration: UpdateRewindCurationUseCase,
     private val preferences: LogdatePreferencesDataSource,
     private val audioPlaybackManager: AudioPlaybackManager,
-    private val waveformStorage: WaveformStorage,
 ) : ViewModel() {
     private val loadTargetState = MutableStateFlow<RewindLoadTarget>(RewindLoadTarget.Unselected)
     private val latestRewind = MutableStateFlow<Rewind?>(null)
@@ -248,7 +234,6 @@ class RewindDetailViewModel(
             responsesFor = { shownId -> observeReflectionPromptResponses(shownId) },
             repliesEnabled = preferences.observeRewindReflectionRepliesEnabled(),
             panelsFor = { loaded, replies, showReplies -> transformRewindToStoryPanels(loaded, replies, showReplies) },
-            waveformsFor = { rewinds -> rewinds.cachedWaveforms() },
             panelContext = Dispatchers.Default,
         )
 
@@ -256,33 +241,6 @@ class RewindDetailViewModel(
     fun retry() {
         loadAttempt.value++
     }
-
-    /**
-     * Reads the cached waveform of each recording in the Rewind together, after its panels already
-     * show, so opening a Rewind never waits on waveform storage.
-     */
-    private fun Flow<Rewind>.cachedWaveforms(): Flow<Map<String, List<Float>>> =
-        map { rewind -> rewind.content.filterIsInstance<RewindContent.AudioNote>().mapTo(LinkedHashSet()) { it.uri } }
-            .distinctUntilChanged()
-            .transformLatest { uris ->
-                emit(emptyMap())
-                if (uris.isEmpty()) return@transformLatest
-                val loaded =
-                    coroutineScope {
-                        uris.map { uri -> async { uri to loadWaveform(uri) } }.awaitAll()
-                    }
-                emit(loaded.mapNotNull { (uri, amplitudes) -> amplitudes?.let { uri to it } }.toMap())
-            }.flowOn(Dispatchers.Default)
-
-    private suspend fun loadWaveform(uri: String): List<Float>? =
-        try {
-            waveformStorage.load(uri)
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (failure: Exception) {
-            Napier.w("Could not read a cached Rewind waveform", failure)
-            null
-        }
 
     /**
      * Loads a Rewind and records that the user opened it.
@@ -936,16 +894,6 @@ class RewindDetailViewModel(
         const val PROMPT_SEED_OFFSET = 0x9C0D
         const val MAP_SEED_OFFSET = 0x3F8C
     }
-}
-
-internal fun RewindDetailUiState.withWaveforms(waveforms: Map<String, List<Float>>): RewindDetailUiState {
-    if (this !is RewindDetailUiState.Success || waveforms.isEmpty()) return this
-    return copy(
-        panels =
-            panels.map { panel ->
-                if (panel is AudioNoteRewindPanelUiState) panel.copy(cachedAmplitudes = waveforms[panel.uri]) else panel
-            },
-    )
 }
 
 private fun String.toPhotoBackdrop(): PanelBackdrop = if (isNotBlank()) PanelBackdrop.Photo(this) else PanelBackdrop.ThemeDefault

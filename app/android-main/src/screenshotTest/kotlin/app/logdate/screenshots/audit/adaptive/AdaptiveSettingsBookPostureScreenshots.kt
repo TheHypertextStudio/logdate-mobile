@@ -160,7 +160,7 @@ fun A26_AdvancedSettingsBookPosture() {
 }
 
 @PreviewTest
-@Preview(name = "Voice notes settings book posture", showBackground = true, device = BOOK_FOLDABLE)
+@Preview(name = "Audio notes settings book posture", showBackground = true, device = BOOK_FOLDABLE)
 @Composable
 fun A27_VoiceNotesSettingsBookPosture() {
     BookPostureSettingsScene(SharedScreenshotSceneId.VoiceNotesSettings)

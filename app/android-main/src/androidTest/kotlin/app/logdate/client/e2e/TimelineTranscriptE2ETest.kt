@@ -128,8 +128,8 @@ class TimelineTranscriptE2ETest {
 /** A day whose transcript is not on the moment, so it must resolve through the provider. */
 private fun providerBackedAudioDay(noteId: Uuid): TimelineDayUiState =
     TimelineDayUiState(
-        summary = "Voice note day",
-        supportingSummary = "A day with a transcribed voice note",
+        summary = "Audio note day",
+        supportingSummary = "A day with a transcribed audio note",
         date = LocalDate(2026, 3, 25),
         moments =
             listOf(

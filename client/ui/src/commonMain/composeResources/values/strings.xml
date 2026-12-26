@@ -28,7 +28,7 @@
     <string name="suggestion_label_trip">Trip finished</string>
     <string name="suggestion_label_morning">Good morning</string>
     <string name="suggestion_add_moment">Add a moment</string>
-    <string name="suggestion_record_voice">Record a voice note</string>
+    <string name="suggestion_record_voice">Record an audio note</string>
     <string name="suggestion_morning_message">How is your day starting?</string>
     <plurals name="suggestion_after_moving_message">
         <item quantity="one">You were moving for a minute. How did it go?</item>
@@ -51,9 +51,8 @@
     <string name="people_chip_names_and_others">%1$s and %2$d others</string>
 
     <!-- Playback controls -->
-    <string name="audio_recording">Audio Recording</string>
-    <string name="preview_transcript">Preview Transcript</string>
-    <string name="hide_transcript">Hide Transcript</string>
+    <string name="preview_transcript">Show transcript</string>
+    <string name="hide_transcript">Hide transcript</string>
     <string name="stop_playback">Stop playback</string>
     <string name="media_device_selected">Selected</string>
     <string name="playback_play">Play</string>
@@ -83,7 +82,7 @@
     <string name="timeline_empty_title">Start your timeline</string>
     <string
     name="timeline_empty_message"
-  >Capture a note, photo, or voice memo and LogDate will shape it into your timeline.</string>
+  >Capture a note, photo, or audio note and LogDate will shape it into your timeline.</string>
     <string name="timeline_empty_action">Create Entry</string>
     <string name="timeline_loading_older_days">Loading older days</string>
     <string name="timeline_moment_photo_count">%1$d photos</string>
@@ -115,7 +114,7 @@
          row's "date · type" supporting line. Plural forms used in filter chips live in the
          search feature module's strings.xml. -->
     <string name="search_type_label_note">Note</string>
-    <string name="search_type_label_voice_note">Voice note</string>
+    <string name="search_type_label_voice_note">Audio note</string>
     <string name="search_type_label_journal">Journal</string>
     <string name="search_type_label_photo">Photo</string>
     <string name="search_type_label_place">Place</string>

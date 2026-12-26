@@ -27,7 +27,7 @@ internal fun interface SceneSound {
 internal expect fun rememberSceneSound(): SceneSound?
 
 /**
- * The voice notes on the table, which play when tapped. Nothing says they do: it is there for the
+ * The audio notes on the table, which play when tapped. Nothing says they do: it is there for the
  * person who tries.
  *
  * Only one plays at a time. Tapping the one that is playing stops it, and tapping another moves
@@ -65,7 +65,7 @@ internal class SceneVoice(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {
-                    Napier.w("Could not play the opening's voice note", failure)
+                    Napier.w("Could not play the opening's audio note", failure)
                 } finally {
                     if (playing == piece.id) {
                         playing = null
@@ -82,7 +82,7 @@ internal class SceneVoice(
 
 internal val LocalSceneVoice = staticCompositionLocalOf<SceneVoice?> { null }
 
-/** The clip a voice note plays: a few bars of "Happy Birthday" for the wish, a short chime for today's. */
+/** The clip an audio note plays: a few bars of "Happy Birthday" for the wish, a short chime for today's. */
 private fun VoiceContent.clipPath(): String =
     if (heard ==
         SceneText.Wish

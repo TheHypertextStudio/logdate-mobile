@@ -238,7 +238,7 @@ object AndroidAudioRouteDevices {
  * True for outputs a person would actually choose for listening.
  *
  * The platform reports the earpiece and telephony routes as playback sinks, but neither is a
- * sensible destination for a voice note, and listing them only pads the picker.
+ * sensible destination for an audio note, and listing them only pads the picker.
  */
 private fun AudioDeviceInfo.isSelectableMediaOutput(): Boolean =
     type != AudioDeviceInfo.TYPE_BUILTIN_EARPIECE && type != AudioDeviceInfo.TYPE_TELEPHONY

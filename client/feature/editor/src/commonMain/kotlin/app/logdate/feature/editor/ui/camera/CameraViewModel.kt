@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.logdate.client.media.device.MediaDeviceSelectionUiState
 import app.logdate.client.text.UiText
 import app.logdate.client.text.toUiText
-import app.logdate.feature.editor.ui.formatMediaDuration
+import app.logdate.ui.media.formatPlaybackTime
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -269,7 +269,7 @@ data class CameraUiState(
      */
     val formattedDuration: String
         get() {
-            return formatMediaDuration(recordingDurationMs, true)
+            return formatPlaybackTime(recordingDurationMs)
         }
 }
 

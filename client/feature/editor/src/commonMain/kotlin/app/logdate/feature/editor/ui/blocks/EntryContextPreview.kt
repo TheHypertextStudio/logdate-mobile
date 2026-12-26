@@ -26,12 +26,12 @@ import app.logdate.feature.editor.ui.editor.HandwritingBlockUiState
 import app.logdate.feature.editor.ui.editor.ImageBlockUiState
 import app.logdate.feature.editor.ui.editor.TextBlockUiState
 import app.logdate.feature.editor.ui.editor.VideoBlockUiState
-import app.logdate.feature.editor.ui.formatMediaDuration
 import app.logdate.feature.editor.ui.handwriting.HandwritingCanvas
 import app.logdate.feature.editor.ui.image.ImageBlockPreview
 import app.logdate.feature.editor.ui.layout.EditorBlockCornerRadius
 import app.logdate.ui.common.MarkdownPreviewText
 import app.logdate.ui.common.parseMarkdownDocument
+import app.logdate.ui.media.formatPlaybackTime
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -109,7 +109,7 @@ internal fun EntryContextPreview(
 
                         is AudioBlockUiState -> {
                             Column(Modifier.padding(24.dp), verticalArrangement = PresenceArrangement.spacedBy(12.dp)) {
-                                Text(formatMediaDuration(current.duration, true), style = MaterialTheme.typography.labelMedium)
+                                Text(formatPlaybackTime(current.duration), style = MaterialTheme.typography.labelMedium)
                                 Presence(value = current.transcription.takeIf { it.isNotBlank() }) { transcription ->
                                     Text(
                                         transcription,

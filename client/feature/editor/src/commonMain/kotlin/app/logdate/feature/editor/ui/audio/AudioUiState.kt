@@ -1,5 +1,6 @@
 package app.logdate.feature.editor.ui.audio
 
+import app.logdate.client.media.audio.SoundSample
 import app.logdate.client.media.audio.download.ModelDownloadStatus
 import app.logdate.client.media.audio.transcription.LiveTranscriptFrame
 import app.logdate.client.media.audio.transcription.TimedTranscript
@@ -44,7 +45,7 @@ data class AudioUiState(
      * editor; only the one matching this id should reflect the recording's live state.
      */
     val recordingTargetNoteId: Uuid? = null,
-    val audioLevels: List<Float> = emptyList(),
+    val audioLevels: List<SoundSample> = emptyList(),
     val duration: Duration = ZERO,
     // Playback state
     val isPlaying: Boolean = false,

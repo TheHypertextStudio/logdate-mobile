@@ -5,6 +5,8 @@
 
 package app.logdate.ui.audio.extraction
 
+import app.logdate.client.media.audio.SoundSample
+import app.logdate.client.media.audio.asSound
 import app.logdate.client.media.storage.MediaFileResolver
 import app.logdate.client.media.storage.fileUrl
 import io.github.aakira.napier.Napier
@@ -43,7 +45,7 @@ class IosAmplitudeExtractor(
     override suspend fun extractAmplitudes(
         uri: String,
         targetSampleCount: Int,
-    ): List<Float> =
+    ): List<SoundSample> =
         withContext(Dispatchers.Default) {
             val url =
                 mediaFiles.fileUrl(uri) ?: run {
@@ -115,7 +117,7 @@ class IosAmplitudeExtractor(
                 }
 
                 val downsampled = downsampleToTarget(samples, targetSampleCount)
-                normalizeAmplitudes(downsampled)
+                normalizeAmplitudes(downsampled).asSound()
             }
         }
 

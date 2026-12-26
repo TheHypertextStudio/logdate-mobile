@@ -28,7 +28,7 @@ enum class AudioExpansionState {
 
     /**
      * In-place expansion within the timeline flow.
-     * Shows: full waveform with palette colors, play/pause, context bar.
+     * Shows: the whole transcript, a taller waveform that seeks, and the time heard.
      * Triggered by playback start (if `expandOnPlayback=true`) or explicit tap.
      */
     SPATIAL_EXPANDED,
@@ -42,7 +42,7 @@ enum class AudioExpansionState {
 
     /**
      * Full-screen immersive experience (overlay).
-     * Shows: edge-to-edge waveform, auto-hiding controls, palette gradient background.
+     * Shows: the recording alone on a tinted screen, with controls that hide while it plays.
      * Triggered by swipe up from [ELEVATED] or explicit fullscreen action.
      */
     IMMERSIVE,

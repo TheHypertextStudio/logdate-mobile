@@ -53,8 +53,8 @@ import androidx.compose.ui.unit.dp
 import app.logdate.client.domain.storage.StoredItem
 import app.logdate.client.domain.storage.StoredKind
 import app.logdate.feature.core.settings.ui.formatByteSize
-import app.logdate.ui.audio.formatAudioDuration
 import app.logdate.ui.common.SettingsDefaults
+import app.logdate.ui.media.formatPlaybackTime
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -197,7 +197,7 @@ internal fun ItemRow(
     val details =
         listOfNotNull(
             date.takeIf { item.text != null },
-            item.durationMs?.let { formatAudioDuration(it) },
+            item.durationMs?.let { formatPlaybackTime(it) },
             stringResource(Res.string.storage_cleanup_size_unknown).takeIf { item.sizeBytes == null },
         )
     val supporting =
@@ -300,7 +300,7 @@ private fun sizeText(item: StoredItem): String =
 private fun sizeAndLength(item: StoredItem): String {
     val size = sizeText(item)
     if (item.sizeBytes == null) return size
-    val length = item.durationMs?.let { formatAudioDuration(it) } ?: return size
+    val length = item.durationMs?.let { formatPlaybackTime(it) } ?: return size
     return stringResource(Res.string.storage_cleanup_detail, size, length)
 }
 

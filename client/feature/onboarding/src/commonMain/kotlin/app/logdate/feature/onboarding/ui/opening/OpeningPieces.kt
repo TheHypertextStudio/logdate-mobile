@@ -6,7 +6,7 @@ import kotlinx.datetime.LocalTime
  * The things that lie on the table when LogDate first opens.
  *
  * They are an example of a few days of someone's life, in the forms LogDate keeps a memory in: a
- * photo, a clip, a few words, a voice note, something drawn by hand. Today's are a pile with
+ * photo, a clip, a few words, an audio note, something drawn by hand. Today's are a pile with
  * today's date on it. The rest lie around the edges of the screen. Each piece has the size it is
  * drawn at before the scene scales it.
  */
@@ -38,7 +38,7 @@ internal data class NoteContent(
     val time: LocalTime? = null,
 ) : PieceContent
 
-/** A voice note, with what was said where LogDate has written it out. */
+/** An audio note, with what was said where LogDate has written it out. */
 internal data class VoiceContent(
     val length: String,
     val tone: PieceTone,

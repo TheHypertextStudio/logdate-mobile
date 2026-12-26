@@ -336,7 +336,8 @@ shared pieces, which already get it right, instead of raw Material or Foundation
 | Checkbox with its label      | `LabeledCheckbox`                                                         |
 | Spinner with no words beside it | `Modifier.loadingDescription`                                          |
 | Link in text                 | `TextLink`                                                                |
-| Slider                       | `Modifier.sliderValue`; `PlaybackSlider` for recordings                   |
+| Slider                       | `Modifier.sliderValue`; `PlaybackSlider` for videos                       |
+| Recording                    | `SoundScrubber`, `PlayPauseButton`, `formatPlaybackTime`                  |
 | Photo or video               | `mediaDescription`, with the person's `altText` before the caption        |
 | Handwriting                  | `handwritingDescription`                                                  |
 | Text on a color you computed | `readableInkOn` or `readableOn` (4.5:1)                                   |
@@ -347,6 +348,14 @@ Repeated controls name what they act on ("Remove lake from recent searches"). To
 48dp. Give text room with `heightIn`, never a fixed `height`. Every drag has a button or custom action
 that does the same. `scripts/check_accessibility_contract.py` fails CI on unlabeled taps, checkboxes, and
 sliders.
+
+## Audio UI contract
+
+An audio note can hold a voice, music, rain, or a whole room, and it may have no words. Call it an audio note, never a
+voice note, and never tell someone that a recording has nothing in it because nobody spoke. Every screen that records
+or plays one uses the shared waveform, play button, time format, and theme colors from `client/ui`. Never draw another
+waveform or give a recording its own palette. `scripts/check_audio_ui_contract.py` fails CI on it. The pieces are listed
+in [Audio presentation](docs/reference/architecture/audio-presentation.md#shared-pieces).
 
 ## Persistent state budgets
 

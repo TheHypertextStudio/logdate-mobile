@@ -64,9 +64,6 @@ import app.logdate.ui.audio.AudioContext
 import app.logdate.ui.audio.AudioPlaybackDisplayInfo
 import app.logdate.ui.audio.AudioPlaybackState
 import app.logdate.ui.audio.LocalAudioPlaybackState
-import app.logdate.ui.audio.model.AudioPalette
-import app.logdate.ui.audio.model.AudioSegment
-import app.logdate.ui.audio.model.SegmentType
 import app.logdate.ui.foldable.FoldableHingeBounds
 import app.logdate.ui.foldable.FoldableHingeInfo
 import app.logdate.ui.foldable.FoldableHingeOrientation
@@ -219,20 +216,7 @@ private val auditNoteShared =
 private val auditAudioContext =
     AudioContext(
         amplitudes = ScreenshotTestData.mockAmplitudes,
-        segments =
-            listOf(
-                AudioSegment(timestampMs = 8_000L, type = SegmentType.SPEECH_ONSET),
-                AudioSegment(timestampMs = 34_000L, type = SegmentType.VOLUME_PEAK),
-            ),
         daylightPeriod = DaylightPeriod.GOLDEN_HOUR,
-        palette =
-            AudioPalette(
-                waveformGradientStart = 0xFFE8A044,
-                waveformGradientEnd = 0xFFD4603A,
-                playedFillColor = 0xFFE8A044,
-                accentColor = 0xFFE8A044,
-                immersiveBackground = 0xFF1A0F05,
-            ),
     )
 
 private val auditAudioPlaybackState =
@@ -246,7 +230,6 @@ private val auditAudioPlaybackState =
             AudioPlaybackDisplayInfo(
                 title = "Audio note",
                 subtitle = "3:02",
-                accentColor = 0xFFE8A044,
             ),
     )
 

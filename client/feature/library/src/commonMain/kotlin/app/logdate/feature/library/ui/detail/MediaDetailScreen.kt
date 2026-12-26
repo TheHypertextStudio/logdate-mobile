@@ -7,16 +7,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
@@ -33,6 +34,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.client.media.audio.AudioPlaybackManager
@@ -42,10 +44,16 @@ import app.logdate.client.media.device.MediaDeviceSelectionUiState
 import app.logdate.feature.library.ui.arrange.LocalHandwrittenPages
 import app.logdate.shared.model.stickers.Sticker
 import app.logdate.ui.adaptive.ActivityRouteFrame
+import app.logdate.ui.audio.PlayPauseButton
+import app.logdate.ui.audio.PlayPauseButtonSize
+import app.logdate.ui.audio.rememberSoundTitle
+import app.logdate.ui.audio.rememberWaveform
+import app.logdate.ui.audio.waveform.SoundScrubber
+import app.logdate.ui.audio.waveform.SoundWaveformDefaults
 import app.logdate.ui.common.formatting.dateAndClockTime
 import app.logdate.ui.common.headingText
 import app.logdate.ui.common.loadingDescription
-import app.logdate.ui.media.PlaybackSlider
+import app.logdate.ui.media.formatPlaybackTime
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.StaticBranch
@@ -60,8 +68,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import logdate.client.feature.library.generated.resources.Res
 import logdate.client.feature.library.generated.resources.cd_back_to_library
-import logdate.client.feature.library.generated.resources.cd_pause_audio
-import logdate.client.feature.library.generated.resources.cd_play_audio
 import logdate.client.feature.library.generated.resources.library_audio_recording
 import logdate.client.feature.library.generated.resources.library_open_day
 import logdate.client.feature.library.generated.resources.library_problem_share
@@ -391,19 +397,12 @@ private fun AudioMediaDetailContent(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
-            painter = PlatformIcons.audioFile(),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(48.dp),
-        )
-        Spacer(Modifier.height(Spacing.lg))
         Text(
-            stringResource(Res.string.library_audio_recording),
+            rememberSoundTitle(state.mediaId).takeIf { state.transcript == null } ?: stringResource(Res.string.library_audio_recording),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.headingText(),
         )
@@ -417,38 +416,35 @@ private fun AudioMediaDetailContent(
             clickLabel = stringResource(Res.string.library_open_day),
         )
         Spacer(Modifier.height(Spacing.lg))
-        PlaybackSlider(
+        SoundScrubber(
+            amplitudes = rememberWaveform(state.mediaRef, state.durationMs),
             progress = progress,
             durationMs = state.durationMs,
             onSeek = onSeek,
-            modifier = Modifier.fillMaxWidth(0.82f),
+            isPlaying = isPlaying,
+            beadWidth = SoundWaveformDefaults.LargeBeadWidth,
+            modifier = Modifier.widthIn(max = RecordingMaxWidth).fillMaxWidth().height(144.dp),
         )
-        Spacer(Modifier.height(Spacing.md))
-        FilledTonalIconButton(onClick = onToggle, modifier = Modifier.size(64.dp)) {
-            Icon(
-                painter =
-                    if (isPlaying) {
-                        PlatformIcons.pause()
-                    } else {
-                        PlatformIcons.play()
-                    },
-                contentDescription =
-                    if (isPlaying) {
-                        stringResource(Res.string.cd_pause_audio)
-                    } else {
-                        stringResource(Res.string.cd_play_audio)
-                    },
-                modifier = Modifier.size(32.dp),
-            )
+        // The waveform already says both times.
+        Row(
+            modifier = Modifier.widthIn(max = RecordingMaxWidth).fillMaxWidth().clearAndSetSemantics { },
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(formatPlaybackTime((progress * state.durationMs).toLong()), style = MaterialTheme.typography.labelLarge)
+            Text(formatPlaybackTime(state.durationMs), style = MaterialTheme.typography.labelLarge)
         }
+        Spacer(Modifier.height(Spacing.lg))
+        PlayPauseButton(isPlaying = isPlaying, onClick = onToggle, size = PlayPauseButtonSize.Large)
         Presence(value = state.transcript) { words ->
             Text(
                 text = words,
                 style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.fillMaxWidth(0.82f).padding(vertical = Spacing.lg),
+                modifier = Modifier.widthIn(max = RecordingMaxWidth).fillMaxWidth().padding(vertical = Spacing.lg),
             )
         }
     }
 }
+
+private val RecordingMaxWidth = 560.dp
 
 private const val FILLS_PAGE = "fills-page"

@@ -80,7 +80,7 @@ internal enum class MaterialSource {
 }
 
 /**
- * What can go on the canvas: the day's photos, words, voice notes and places, then every other photo.
+ * What can go on the canvas: the day's photos, words, audio notes and places, then every other photo.
  * Tapping something adds it. It goes on a surface that floats.
  *
  * @param isReplacing the next photo tapped takes the place of the selected one

@@ -41,7 +41,7 @@ class NoteWordsTest {
     }
 
     @Test
-    fun `a voice note speaks through its transcript before its caption`() {
+    fun `an audio note speaks through its transcript before its caption`() {
         val audio =
             JournalNote.Audio(
                 mediaRef = "logdate-media://audio/a.m4a",
@@ -52,12 +52,5 @@ class NoteWordsTest {
             )
         assertEquals("The rain finally stopped", audio.noteWords())
         assertEquals("Walk home", audio.copy(transcription = "").noteWords())
-    }
-
-    @Test
-    fun `a waveform thumbnail keeps each run's loudest sample`() {
-        assertEquals(listOf(0.9f, 0.4f), listOf(0.1f, 0.9f, 0.4f, 0.2f).peaks(2))
-        assertEquals(listOf(0.3f), listOf(0.3f).peaks(12))
-        assertEquals(emptyList(), emptyList<Float>().peaks(12))
     }
 }

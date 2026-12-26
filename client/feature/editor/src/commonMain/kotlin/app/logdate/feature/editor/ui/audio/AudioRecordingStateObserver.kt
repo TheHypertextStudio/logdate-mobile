@@ -1,6 +1,8 @@
 package app.logdate.feature.editor.ui.audio
 
 import app.logdate.client.media.audio.AudioRecordingManager
+import app.logdate.client.media.audio.LiveSoundLift
+import app.logdate.client.media.audio.SoundSample
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -91,8 +93,10 @@ internal class AudioRecordingStateObserver(
     private fun belongsToScreen(owner: Uuid?): Boolean = owner == null || owner == recordingOwner()
 
     private suspend fun observeAudioLevels() {
+        val lift = LiveSoundLift()
         manager.getAudioLevelFlow().collect { level ->
-            state.update { current -> current.copy(audioLevels = (current.audioLevels + level).takeLast(50)) }
+            val sample = SoundSample(level, lift.next(manager.currentPitch))
+            state.update { current -> current.copy(audioLevels = (current.audioLevels + sample).takeLast(LIVE_LEVELS)) }
         }
     }
 
@@ -103,3 +107,6 @@ internal class AudioRecordingStateObserver(
             .collect { result -> state.update { it.withTranscriptionResult(result) } }
     }
 }
+
+/** Enough recent levels to fill the live waveform across a tablet. */
+private const val LIVE_LEVELS = 160

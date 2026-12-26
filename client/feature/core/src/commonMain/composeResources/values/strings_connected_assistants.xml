@@ -9,7 +9,7 @@
     <string name="assistant_capability_places_description">Where you’ve been and when</string>
     <string name="assistant_capability_people">People</string>
     <string name="assistant_capability_people_description">Who comes up in your entries</string>
-    <string name="assistant_capability_capture">Start a voice note or entry</string>
+    <string name="assistant_capability_capture">Start an audio note or entry</string>
     <string name="assistant_capability_capture_description">You record or write it yourself</string>
     <string name="assistant_unfiled">Entries outside journals</string>
     <string name="assistant_journals_more">%1$s and %2$d more</string>

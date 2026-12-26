@@ -88,7 +88,7 @@ class AssistantConnectContentTest {
         runDesktopComposeUiTest(width = 560, height = 2400) {
             setContent { Sheet(AssistantAccessSelection(), requested = setOf(READ_PLACES)) }
             onNodeWithText("Places").assertIsDisplayed()
-            listOf("Entries", "People", "Start a voice note or entry", "Do").forEach { onNodeWithText(it).assertDoesNotExist() }
+            listOf("Entries", "People", "Start an audio note or entry", "Do").forEach { onNodeWithText(it).assertDoesNotExist() }
         }
 
     @Test
@@ -141,7 +141,7 @@ class AssistantConnectContentTest {
             }
             onNodeWithText("Allow").assertIsDisplayed()
             onNodeWithText("Don’t allow").assertIsDisplayed()
-            listOf("People", "Start a voice note or entry", "Can’t write or change your entries").forEach { label ->
+            listOf("People", "Start an audio note or entry", "Can’t write or change your entries").forEach { label ->
                 onNode(hasScrollToIndexAction()).performScrollToNode(hasText(label))
                 onNodeWithText(label).assertIsDisplayed()
             }

@@ -1,6 +1,7 @@
 package app.logdate.client.media.audio.transcription
 
 import android.content.Context
+import app.logdate.client.media.audio.HeardPitch
 import app.logdate.client.media.audio.SpeechFeatureProviderLoader
 import app.logdate.client.media.audio.SpeechModelLoadDispatcher
 import app.logdate.client.media.audio.download.ModelDownloadStatus
@@ -106,6 +107,9 @@ internal class InstallTimeTranscriptionService(
     }
 
     override val supportsLiveTranscription: Boolean = true
+
+    override val currentPitch: HeardPitch?
+        get() = delegate?.currentPitch
 
     override val supportsFileTranscription: Boolean
         get() = delegate?.supportsFileTranscription == true

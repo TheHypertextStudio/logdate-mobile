@@ -56,7 +56,7 @@ class MiniAudioPlayerE2ETest {
     }
 
     private fun assertOutputRouteControlsAreUsable() {
-        composeRule.onNodeWithText("Voice note from journal").assertIsDisplayed()
+        composeRule.onNodeWithText("Audio note from journal").assertIsDisplayed()
         composeRule
             .onAllNodesWithTag(MediaDeviceSelectorTags.chip("Audio output"))[0]
             .assertIsDisplayed()
@@ -92,7 +92,7 @@ class MiniAudioPlayerE2ETest {
             duration = 2.minutes,
             displayInfo =
                 AudioPlaybackDisplayInfo(
-                    title = "Voice note from journal",
+                    title = "Audio note from journal",
                     subtitle = "1:48",
                 ),
             outputSelection = systemControlledOutputSelection(),

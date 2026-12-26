@@ -32,7 +32,7 @@ class AndroidAssistantsContentTest {
 
             onNodeWithText("Android assistants").assertIsDisplayed()
             onNodeWithText("Entries").assertIsOff()
-            onNodeWithText("Start a voice note or entry").assertIsOff()
+            onNodeWithText("Start an audio note or entry").assertIsOff()
             onNodeWithText("Can’t write or change your entries").assertIsDisplayed()
             onNodeWithText("Can’t see anything while LogDate is locked").assertIsDisplayed()
         }
@@ -44,7 +44,7 @@ class AndroidAssistantsContentTest {
             setContent { Page(access) { access = it } }
 
             onNodeWithText("Entries").performClick()
-            onNodeWithText("Start a voice note or entry").performClick()
+            onNodeWithText("Start an audio note or entry").performClick()
             runOnIdle {
                 assertEquals(setOf(READ_MEMORIES, START_CAPTURE), access.capabilities)
                 assertEquals(setOf(travel), access.journalIds)

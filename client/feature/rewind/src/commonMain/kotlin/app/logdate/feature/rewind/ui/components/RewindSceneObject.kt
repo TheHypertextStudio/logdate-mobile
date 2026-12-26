@@ -29,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -41,7 +40,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.logdate.client.media.audio.SoundSample
 import app.logdate.shared.model.MapPoint
+import app.logdate.ui.audio.waveform.SoundWaveform
+import app.logdate.ui.audio.waveform.SoundWaveformDefaults
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -60,6 +62,7 @@ import logdate.client.feature.rewind.generated.resources.rewind_media_unavailabl
 import logdate.client.feature.rewind.generated.resources.rewind_recording_memory
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
+import kotlin.math.sin
 
 /** A real memory rendered on a depth plane inside a weekly Rewind overview card. */
 internal sealed interface PortalArtifact {
@@ -237,7 +240,13 @@ private fun VoiceCardArtifact(
                 tint = scheme.onTertiaryContainer,
                 modifier = Modifier.size(20.dp),
             )
-            VoiceWaveformBars(scheme.onTertiaryContainer, artifact.seed, Modifier.weight(1f))
+            SoundWaveform(
+                amplitudes = remember(artifact.seed) { sceneSound(artifact.seed) },
+                progress = 1f,
+                beadWidth = 3.dp,
+                colors = SoundWaveformDefaults.colors(played = scheme.onTertiaryContainer),
+                modifier = Modifier.weight(1f).height(28.dp),
+            )
             Presence(value = artifact.durationMs.takeIf { it > 0 }, axis = PresenceAxis.Horizontal) { durationMs ->
                 val seconds = durationMs / 1000
                 Text(
@@ -332,27 +341,9 @@ private fun RouteCardArtifact(
     }
 }
 
-@Composable
-private fun VoiceWaveformBars(
-    color: Color,
-    seed: Int,
-    modifier: Modifier = Modifier,
-) {
-    val heights = listOf(8, 16, 22, 12, 24, 18, 10, 20, 14, 18)
-    val shift = abs(seed) % heights.size
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        heights.indices.forEach { index ->
-            Box(
-                Modifier
-                    .width(3.dp)
-                    .height(heights[(index + shift) % heights.size].dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(color),
-            )
-        }
-    }
+/** A made-up voice for the tiny recorder in the scene, which stands for a recording rather than showing one. */
+private fun sceneSound(seed: Int): List<SoundSample> {
+    val levels = listOf(.12f, .24f, .4f, .16f, .5f, .28f, .14f, .34f, .2f, .28f)
+    val shift = abs(seed) % levels.size
+    return levels.indices.map { SoundSample(levels[(it + shift) % levels.size], lift = sin((it + shift) * .9f)) }
 }

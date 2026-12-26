@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.LayoutDirection
+import app.logdate.client.media.audio.SoundSample
 import app.logdate.feature.editor.ui.editor.AudioBlockUiState
 import app.logdate.feature.editor.ui.editor.AudioCaptureState
 import kotlin.test.Test
@@ -43,7 +44,7 @@ class CompletedAudioSeekingTest {
                             isExpanded = true,
                             isPlaying = false,
                             playbackProgress = progress.value,
-                            waveformAmplitudes = List(300) { .8f },
+                            waveformAmplitudes = List(300) { SoundSample(.8f) },
                             onPlayPauseClicked = {},
                             onDeleteClicked = {},
                             onSeekPositionChanged = { progress.value = it },
