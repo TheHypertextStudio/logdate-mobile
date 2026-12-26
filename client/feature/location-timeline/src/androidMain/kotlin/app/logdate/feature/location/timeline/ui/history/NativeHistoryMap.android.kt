@@ -78,6 +78,9 @@ import logdate.client.feature.location.timeline.generated.resources.history_map_
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
+/** How long the sheet stays still before the map moves to make room for it. */
+private const val SHEET_REST_MILLIS = 120L
+
 @Composable
 internal actual fun NativeHistoryMap(
     items: List<LocationDayItem>,
@@ -152,6 +155,8 @@ internal actual fun NativeHistoryMap(
 
     val dayKey = historyKey ?: items.firstOrNull()?.id
     var fitted by rememberSaveable(dayKey) { mutableStateOf(false) }
+    // Whether the camera still shows every place, rather than one place, a group or wherever the person moved it.
+    var showsWholeDay by rememberSaveable(dayKey) { mutableStateOf(false) }
     var timedOut by remember { mutableStateOf(false) }
     var previousSelection by remember { mutableStateOf(selectedId) }
     var currentZoom by remember { mutableFloatStateOf(camera.position.zoom) }
@@ -171,12 +176,21 @@ internal actual fun NativeHistoryMap(
         if (loaded && shouldFitHistoryDay(fitted, geometry.coordinates.isNotEmpty())) {
             fitDayBounds(camera, geometry.coordinates, animate = false, reduceMotion = reduceMotion)
             fitted = true
+            showsWholeDay = true
             userExploring = false
+        }
+    }
+    // Raising the sheet would leave places under it, so the day is fitted again once the sheet comes to rest.
+    LaunchedEffect(overlap) {
+        delay(SHEET_REST_MILLIS)
+        if (shouldRefitHistoryDay(loaded, showsWholeDay, geometry.coordinates.isNotEmpty())) {
+            fitDayBounds(camera, geometry.coordinates, animate = true, reduceMotion = reduceMotion)
         }
     }
     LaunchedEffect(selectedId, loaded) {
         if (shouldMoveHistoryCamera(loaded, previousSelection, selectedId)) {
             userExploring = false
+            showsWholeDay = false
             val marker = geometry.markers.firstOrNull { it.id == selectedId }
             val path = geometry.paths.firstOrNull { it.id == selectedId }
             when {
@@ -200,12 +214,14 @@ internal actual fun NativeHistoryMap(
             .collect { gestured ->
                 if (gestured) {
                     userExploring = true
+                    showsWholeDay = false
                     onInteraction()
                 }
             }
     }
     LaunchedEffect(replaySample, loaded, userExploring) {
         if (loaded && replaySample != null && !userExploring) {
+            showsWholeDay = false
             val update = CameraUpdateFactory.newLatLng(LatLng(replaySample.latitude, replaySample.longitude))
             if (reduceMotion) camera.move(update) else camera.animate(update, 220)
         }
@@ -284,6 +300,7 @@ internal actual fun NativeHistoryMap(
                         zIndex = 20f,
                         onClick = {
                             userExploring = false
+                            showsWholeDay = false
                             onInteraction()
                             scope.launch { fitClusterBounds(camera, cluster.memberCoordinates, reduceMotion) }
                             true
@@ -418,6 +435,7 @@ internal actual fun NativeHistoryMap(
                 useHybridMap = useHybridMap,
                 onFitDay = {
                     userExploring = false
+                    showsWholeDay = true
                     onInteraction()
                     scope.launch { fitDayBounds(camera, geometry.coordinates, animate = true, reduceMotion = reduceMotion) }
                 },
