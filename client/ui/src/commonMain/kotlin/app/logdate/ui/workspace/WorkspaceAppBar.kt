@@ -29,9 +29,11 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.logdate.ui.common.buttonRole
 import app.logdate.ui.common.handwritingDelegator
@@ -146,7 +148,7 @@ fun WorkspaceSearchBar(
                     Icon(PlatformIcons.search(), contentDescription = null)
                     Text(
                         stringResource(Res.string.workspace_search_hint),
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = hintStyle(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         // Three words, so the largest text can give each its own line. On a narrow phone the
                         // longest word doesn't fit even then, and the text gets smaller instead of cutting it short.
@@ -183,6 +185,7 @@ fun WorkspaceSearchField(
         placeholder = {
             Text(
                 hint,
+                style = hintStyle(),
                 autoSize = TextAutoSize.StepBased(MIN_HINT_SIZE, MaterialTheme.typography.bodyLarge.fontSize),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -254,4 +257,9 @@ private fun CompactSearchField(
 /** The standard Material search bar height. */
 private val SEARCH_BAR_HEIGHT = 56.dp
 
-private val MIN_HINT_SIZE = 12.sp
+private val MIN_HINT_SIZE = 10.sp
+
+/** The hint's lines move closer together as its words shrink. */
+@Composable
+private fun hintStyle(): TextStyle =
+    MaterialTheme.typography.bodyLarge.let { it.copy(lineHeight = (it.lineHeight.value / it.fontSize.value).em) }
