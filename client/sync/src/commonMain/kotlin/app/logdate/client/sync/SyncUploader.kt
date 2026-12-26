@@ -298,7 +298,7 @@ internal class SyncUploader(
                                         if (syncableRepository !=
                                             null
                                         ) {
-                                            syncableRepository.deleteFromSync(noteId)
+                                            syncableRepository.applyDeletionFromSync(noteId)
                                         } else {
                                             journalNotesRepository.removeById(noteId)
                                         }
@@ -371,7 +371,7 @@ internal class SyncUploader(
                                     },
                                     onDeleted = {
                                         if (syncableRepository != null) {
-                                            syncableRepository.deleteFromSync(noteId)
+                                            syncableRepository.applyDeletionFromSync(noteId)
                                         } else {
                                             journalNotesRepository.removeById(noteId)
                                         }

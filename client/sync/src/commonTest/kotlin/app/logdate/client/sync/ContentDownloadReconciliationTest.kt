@@ -389,6 +389,7 @@ class ContentDownloadReconciliationTest {
 
         val downloaded = notes.getNoteById(photo.uid) as? JournalNote.Image
         assertEquals("New caption", downloaded?.caption)
+        assertEquals(emptyList(), notes.deletionsFromSync, "An edit from another device is not a deletion")
         return downloaded?.altText
     }
 

@@ -349,7 +349,7 @@ internal class SyncDownloader(
 
     private suspend fun deleteNote(id: Uuid) {
         val syncable = journalNotesRepository as? SyncableJournalNotesRepository
-        if (syncable != null) syncable.deleteFromSync(id) else journalNotesRepository.removeById(id)
+        if (syncable != null) syncable.applyDeletionFromSync(id) else journalNotesRepository.removeById(id)
     }
 
     private suspend fun fetchContentChanges(cursor: Instant): Result<ChangesPage<JournalNote>> =

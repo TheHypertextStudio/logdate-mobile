@@ -186,6 +186,14 @@ private class FakeIndexedMediaDao : IndexedMediaDao {
         return before - videos.value.size
     }
 
+    override suspend fun removeImageByUri(uri: String) {
+        images.value = images.value.filterNot { it.uri == uri }
+    }
+
+    override suspend fun removeVideoByUri(uri: String) {
+        videos.value = videos.value.filterNot { it.uri == uri }
+    }
+
     override suspend fun getAllMediaForPeriod(
         start: Instant,
         end: Instant,

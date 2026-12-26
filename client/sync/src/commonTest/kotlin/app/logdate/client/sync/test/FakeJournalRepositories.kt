@@ -88,6 +88,14 @@ class FakeJournalNotesRepository : SyncableJournalNotesRepository {
         removeById(noteId)
     }
 
+    /** The notes sync deleted for good, not the ones it took out to write a newer copy. */
+    val deletionsFromSync = mutableListOf<Uuid>()
+
+    override suspend fun applyDeletionFromSync(noteId: Uuid) {
+        deletionsFromSync += noteId
+        deleteFromSync(noteId)
+    }
+
     override suspend fun updateSyncMetadata(
         note: JournalNote,
         syncVersion: Long,
