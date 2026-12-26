@@ -172,6 +172,7 @@ jobs:
           path: |
             **/build/test-results/**
             **/build/reports/tests
+            **/hs_err_pid*.log
 
       - name: Stop test services
         if: ${{ always() && matrix.part == 'server' && needs.changes.outputs.tests == 'true' }}

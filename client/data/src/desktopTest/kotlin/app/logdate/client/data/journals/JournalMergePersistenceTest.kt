@@ -19,6 +19,7 @@ import app.logdate.client.sync.RoomSyncTransactionManager
 import app.logdate.client.sync.SyncTransactionManager
 import app.logdate.client.sync.metadata.AssociationPendingKey
 import app.logdate.shared.model.EditorDraft
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -415,7 +416,8 @@ class JournalMergePersistenceTest {
                         }
                     assertTrue(next.isEmpty())
                 } finally {
-                    observer.cancel()
+                    // Closing the database under a running query crashes the JVM in native code.
+                    observer.cancelAndJoin()
                 }
             }
         }

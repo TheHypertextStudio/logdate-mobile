@@ -21,7 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import java.nio.file.Files
@@ -192,11 +192,13 @@ class TranscriptOutboxIntegrationTest {
         runBlocking {
             val file = Files.createTempFile("logdate-transcript-outbox-", ".db")
             val database = getRoomDatabase(Room.databaseBuilder<LogDateDatabase>(file.toString()))
-            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            val job = SupervisorJob()
+            val scope = CoroutineScope(job + Dispatchers.Default)
             try {
                 scope.block(database)
             } finally {
-                scope.cancel()
+                // Closing the database under a running query crashes the JVM in native code.
+                job.cancelAndJoin()
                 database.close()
                 Files.deleteIfExists(file)
                 Files.deleteIfExists(file.resolveSibling("${file.fileName}-wal"))
