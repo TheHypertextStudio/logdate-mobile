@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import app.logdate.client.text.asString
@@ -44,7 +45,9 @@ import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import app.logdate.ui.workspace.LocalSupportingOverlap
+import app.logdate.ui.workspace.LocalWorkspaceBackdrop
 import app.logdate.ui.workspace.PanelHeader
+import app.logdate.ui.workspace.clearOfSupportingOverlap
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.JointType
@@ -100,7 +103,7 @@ internal actual fun NativeHistoryMap(
             if (status) {
                 PanelHeader(
                     stringResource(Res.string.history_map_unavailable_title),
-                    modifier,
+                    modifier.clearOfSupportingOverlap(),
                     stringResource(Res.string.history_map_unavailable_body),
                 )
             } else {
@@ -144,6 +147,8 @@ internal actual fun NativeHistoryMap(
                 MapStyleOptions.loadRawResourceStyle(context, if (darkTheme) R.raw.map_style_dark else R.raw.map_style_light)
             }.getOrNull()
         }
+
+    LightStatusBarIcons(useHybridMap && LocalWorkspaceBackdrop.current != null)
 
     val dayKey = historyKey ?: items.firstOrNull()?.id
     var fitted by rememberSaveable(dayKey) { mutableStateOf(false) }
@@ -228,7 +233,13 @@ internal actual fun NativeHistoryMap(
         GoogleMap(
             modifier = Modifier.fillMaxSize().testTag("history-native-map").semantics { stateDescription = mapStateDescription },
             cameraPositionState = camera,
-            contentPadding = PaddingValues(bottom = overlap + 8.dp),
+            contentPadding =
+                PaddingValues.Absolute(
+                    left = overlap.calculateLeftPadding(LayoutDirection.Ltr),
+                    top = overlap.calculateTopPadding(),
+                    right = overlap.calculateRightPadding(LayoutDirection.Ltr),
+                    bottom = overlap.calculateBottomPadding() + 8.dp,
+                ),
             properties =
                 MapProperties(
                     isMyLocationEnabled = hasLocationPermission,
@@ -400,7 +411,7 @@ internal actual fun NativeHistoryMap(
 
         Presence(
             visible = geometry.coordinates.isNotEmpty(),
-            modifier = Modifier.align(Alignment.TopEnd),
+            modifier = Modifier.align(Alignment.TopEnd).clearOfSupportingOverlap(),
             axis = PresenceAxis.None,
         ) {
             HistoryMapFloatingControls(
@@ -415,12 +426,12 @@ internal actual fun NativeHistoryMap(
         }
         Presence(
             value = geometry.markers.firstOrNull { it.id == selectedId },
-            modifier = Modifier.align(Alignment.TopStart),
+            modifier = Modifier.align(Alignment.TopStart).clearOfSupportingOverlap(),
             axis = PresenceAxis.None,
         ) { marker ->
             HistorySelectedMarkerPill(marker)
         }
-        Presence(visible = timedOut && showStatus, axis = PresenceAxis.None) {
+        Presence(visible = timedOut && showStatus, modifier = Modifier.clearOfSupportingOverlap(), axis = PresenceAxis.None) {
             PanelHeader(
                 stringResource(Res.string.history_map_slow_title),
                 subtitle = stringResource(Res.string.history_map_slow_body),

@@ -65,6 +65,7 @@ import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -75,12 +76,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import app.logdate.ui.common.headingText
 import app.logdate.ui.creation.rememberEntryCreationSource
 import app.logdate.ui.foldable.rememberFoldableLayoutInfo
@@ -206,6 +209,10 @@ fun WorkspaceScaffold(
         // own controls, unless the text is too large to fit its height.
         val captionBar = if (onSearch != null) LocalWorkspaceCaptionBar.current ?: rememberPlatformCaptionBar(canvas) else null
         val appBarInCaption = captionBar?.takeIf { it.height >= MIN_CAPTION_APP_BAR_HEIGHT && !largeText }
+        val fontScale = LocalDensity.current.fontScale
+        val backdrop = remember(maxWidth, fontScale) { WorkspaceBackdrop() }
+        val appBarEnter = fadeIn(navigationMotion(reduceMotion)) + expandVertically(navigationMotion(reduceMotion))
+        val appBarExit = fadeOut(navigationMotion(reduceMotion)) + shrinkVertically(navigationMotion(reduceMotion))
         val headerActions: @Composable RowScope.() -> Unit = {
             @StaticBranch(StaticBranchReason.OptionalSlot)
             onCreate?.let {
@@ -320,78 +327,86 @@ fun WorkspaceScaffold(
                 } else {
                     PanelSideInsets(scaffoldInsets.calculateLeftPadding(direction), scaffoldInsets.calculateRightPadding(direction))
                 }
-            WorkspaceSearchHost {
-                Column(
-                    Modifier
-                        .fillMaxSize()
-                        .padding(scaffoldInsets)
-                        .consumeWindowInsets(scaffoldInsets)
-                        .imePadding(),
-                ) {
-                    @StaticBranch(StaticBranchReason.LayoutStructure)
-                    if (appBarInCaption != null && onSearch != null) {
-                        WorkspaceCaptionAppBar(selected.title, appBarInCaption, onSearch, headerActions)
-                    }
-                    Row(Modifier.fillMaxWidth().weight(1f)) {
-                        AnimatedVisibility(
-                            rail,
-                            enter = fadeIn(navigationMotion(reduceMotion)) + expandHorizontally(navigationMotion(reduceMotion)),
-                            exit = fadeOut(navigationMotion(reduceMotion)) + shrinkHorizontally(navigationMotion(reduceMotion)),
-                        ) {
-                            WorkspaceNavigationRail(
-                                destinations = destinations,
-                                selectedKey = selected.key,
-                                onSelect = onSelect,
-                                defaultExpanded = navigation == WorkspaceNavigationMode.Sidebar,
-                                modal = navigation == WorkspaceNavigationMode.Rail,
-                                containerColor = canvas,
-                                createAction = railCreate,
-                                journals = journals,
-                            )
+            SideEffect { backdrop.systemTop = scaffoldInsets.calculateTopPadding() }
+            CompositionLocalProvider(
+                LocalWorkspaceBackdrop provides backdrop.takeIf { navigation.isBar && appBarInCaption == null },
+            ) {
+                WorkspaceSearchHost {
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .padding(scaffoldInsets)
+                            .consumeWindowInsets(scaffoldInsets)
+                            .imePadding(),
+                    ) {
+                        @StaticBranch(StaticBranchReason.LayoutStructure)
+                        if (appBarInCaption != null && onSearch != null) {
+                            WorkspaceCaptionAppBar(selected.title, appBarInCaption, onSearch, headerActions)
                         }
-                        Column(Modifier.weight(1f).fillMaxHeight()) {
-                            @StaticBranch(StaticBranchReason.LayoutStructure)
-                            if (appBarInCaption == null) {
-                                AnimatedVisibility(
-                                    !chromeHidden,
-                                    enter = fadeIn(navigationMotion(reduceMotion)) + expandVertically(navigationMotion(reduceMotion)),
-                                    exit = fadeOut(navigationMotion(reduceMotion)) + shrinkVertically(navigationMotion(reduceMotion)),
-                                ) {
-                                    @StaticBranch(StaticBranchReason.OptionalSlot)
-                                    if (onSearch != null) {
-                                        WorkspaceAppBar(selected.title, onSearch, actions = headerActions)
-                                    } else {
-                                        PanelHeader(selected.title, role = PanelHeaderRole.Destination, actions = headerActions)
-                                    }
-                                }
-                            }
-                            status()
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f)
-                                    .nestedScroll(edge.connection)
-                                    .nestedScroll(chromeScroll.connection),
+                        Row(Modifier.fillMaxWidth().weight(1f)) {
+                            AnimatedVisibility(
+                                rail,
+                                enter = fadeIn(navigationMotion(reduceMotion)) + expandHorizontally(navigationMotion(reduceMotion)),
+                                exit = fadeOut(navigationMotion(reduceMotion)) + shrinkHorizontally(navigationMotion(reduceMotion)),
                             ) {
-                                val viewport: @Composable () -> Unit = {
-                                    CompositionLocalProvider(
-                                        LocalWorkspaceHosted provides true,
-                                        LocalWorkspaceOverBar provides navigation.isBar,
-                                        LocalPanelSideInsets provides panelSides,
-                                        LocalWorkspaceNavigationCover provides navigationCover,
-                                        LocalWorkspaceBottomInset provides bottomInset,
-                                        LocalWorkspaceChromeHidden provides (!rail && chromeHidden),
-                                    ) {
-                                        holder.SaveableStateProvider(selected.key) { content() }
-                                    }
-                                }
-                                // The pull stays mounted and only enables where it creates, so switching destinations
-                                // never re-parents the destination's content.
-                                WorkspaceEntryPull(
-                                    onCreate = onCreate ?: {},
-                                    enabled = createOnPull && createEntryTransition && onCreate != null,
-                                    content = viewport,
+                                WorkspaceNavigationRail(
+                                    destinations = destinations,
+                                    selectedKey = selected.key,
+                                    onSelect = onSelect,
+                                    defaultExpanded = navigation == WorkspaceNavigationMode.Sidebar,
+                                    modal = navigation == WorkspaceNavigationMode.Rail,
+                                    containerColor = canvas,
+                                    createAction = railCreate,
+                                    journals = journals,
                                 )
+                            }
+                            Column(Modifier.weight(1f).fillMaxHeight()) {
+                                // The bar stays above a map that fills the screen behind it, and is measured before the content.
+                                Column(Modifier.zIndex(1f).onSizeChanged { backdrop.onAppBarMeasured(it.height) }) {
+                                    @StaticBranch(StaticBranchReason.LayoutStructure)
+                                    if (appBarInCaption == null) {
+                                        AnimatedVisibility(
+                                            !chromeHidden,
+                                            enter = appBarEnter,
+                                            exit = appBarExit,
+                                        ) {
+                                            @StaticBranch(StaticBranchReason.OptionalSlot)
+                                            if (onSearch != null) {
+                                                WorkspaceAppBar(selected.title, onSearch, actions = headerActions)
+                                            } else {
+                                                PanelHeader(selected.title, role = PanelHeaderRole.Destination, actions = headerActions)
+                                            }
+                                        }
+                                    }
+                                    status()
+                                }
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f)
+                                        .nestedScroll(edge.connection)
+                                        .nestedScroll(chromeScroll.connection),
+                                ) {
+                                    val viewport: @Composable () -> Unit = {
+                                        CompositionLocalProvider(
+                                            LocalWorkspaceHosted provides true,
+                                            LocalWorkspaceOverBar provides navigation.isBar,
+                                            LocalPanelSideInsets provides panelSides,
+                                            LocalWorkspaceNavigationCover provides navigationCover,
+                                            LocalWorkspaceBottomInset provides bottomInset,
+                                            LocalWorkspaceChromeHidden provides (!rail && chromeHidden),
+                                        ) {
+                                            holder.SaveableStateProvider(selected.key) { content() }
+                                        }
+                                    }
+                                    // The pull stays mounted and only enables where it creates, so switching destinations
+                                    // never re-parents the destination's content.
+                                    WorkspaceEntryPull(
+                                        onCreate = onCreate ?: {},
+                                        enabled = createOnPull && createEntryTransition && onCreate != null,
+                                        content = viewport,
+                                    )
+                                }
                             }
                         }
                     }

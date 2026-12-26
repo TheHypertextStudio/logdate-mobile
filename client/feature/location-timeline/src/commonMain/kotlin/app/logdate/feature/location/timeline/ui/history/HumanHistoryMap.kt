@@ -17,7 +17,6 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -41,6 +40,7 @@ import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.motion.StaticBranch
 import app.logdate.ui.motion.StaticBranchReason
+import app.logdate.ui.workspace.clearOfSupportingOverlap
 import logdate.client.feature.location.timeline.generated.resources.Res
 import logdate.client.feature.location.timeline.generated.resources.history_map_approximate_location
 import logdate.client.feature.location.timeline.generated.resources.history_map_no_locations
@@ -257,13 +257,10 @@ fun HumanHistoryMap(
     val mapOverviewCd = stringResource(Res.string.history_map_overview_cd)
     Surface(
         modifier =
-            modifier
-                .clip(RoundedCornerShape(16.dp))
-                .semantics { contentDescription = mapOverviewCd },
-        shape = RoundedCornerShape(16.dp),
+            modifier.semantics { contentDescription = mapOverviewCd },
         color = colors.surfaceContainerLow,
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.fillMaxSize().clearOfSupportingOverlap()) {
             val coordinates = geometry.coordinates
             Presence(visible = coordinates.isEmpty(), modifier = Modifier.align(Alignment.Center), axis = PresenceAxis.None) {
                 Text(

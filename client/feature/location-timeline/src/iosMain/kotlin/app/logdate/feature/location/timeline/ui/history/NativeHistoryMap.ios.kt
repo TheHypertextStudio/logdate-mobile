@@ -9,6 +9,7 @@ import app.logdate.shared.model.location.LocationDayItem
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.workspace.PanelHeader
+import app.logdate.ui.workspace.clearOfSupportingOverlap
 import logdate.client.feature.location.timeline.generated.resources.Res
 import logdate.client.feature.location.timeline.generated.resources.history_map_unavailable_on_device
 import logdate.client.feature.location.timeline.generated.resources.history_map_unavailable_on_device_body
@@ -33,7 +34,7 @@ internal actual fun NativeHistoryMap(
     Presence(visible = showStatus, axis = PresenceAxis.None) {
         PanelHeader(
             stringResource(Res.string.history_map_unavailable_on_device),
-            modifier,
+            modifier.clearOfSupportingOverlap(),
             stringResource(Res.string.history_map_unavailable_on_device_body),
         )
     }

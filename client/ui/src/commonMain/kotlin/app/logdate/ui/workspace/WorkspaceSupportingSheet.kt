@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,7 +28,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,9 +63,12 @@ import logdate.client.ui.generated.resources.workspace_sheet_full_view
 import logdate.client.ui.generated.resources.workspace_sheet_show_map
 import org.jetbrains.compose.resources.stringResource
 
-val LocalSupportingOverlap = staticCompositionLocalOf { 0.dp }
-
-/** Keeps the visual focus mounted while the same supporting panel changes extent or placement. */
+/**
+ * Keeps the visual focus mounted while the same supporting panel changes extent or placement.
+ *
+ * On phones the visual fills the screen behind the app bar, and the supporting panel is over it: a sheet on a
+ * screen held upright, and a panel at one side on a screen held sideways.
+ */
 @Composable
 // Foundation 1.11's untargeted fling is not reported by isAnimationRunning. Keep explicit takeover
 // until the default covers it; WorkspaceSheetGestureTest verifies a content touch interrupts a fling.
@@ -101,14 +104,19 @@ fun WorkspaceSupportingSheet(
     val foldable = rememberFoldableLayoutInfo()
     val (origin, originModifier) = rememberWindowOrigin()
     BoxWithConstraints(modifier.fillMaxSize().then(originModifier), contentAlignment = AbsoluteAlignment.TopLeft) {
-        val composition =
+        val panels =
             resolveSupportingWorkspaceComposition(
                 maxWidth,
                 maxHeight,
                 foldable = foldable,
                 origin = origin,
                 layoutDirection = direction,
-            ).aboveNavigation(maxWidth, maxHeight)
+            )
+        // A fold between the halves gives each its own panel.
+        val backdrop = LocalWorkspaceBackdrop.current.takeIf { foldable.hinge?.isSeparating != true }
+        val composition =
+            if (backdrop != null) panels.overBackdrop(maxWidth, maxHeight) else panels.aboveNavigation(maxWidth, maxHeight)
+        FillBehindAppBar(backdrop, active = focusAvailable)
         val mapBounds = composition.focus
         val anchors = supportingSheetAnchors(mapBounds.height, 160.dp * density.fontScale.coerceAtMost(2f))
         val side = composition.browse.takeIf { focusAvailable }
@@ -130,24 +138,40 @@ fun WorkspaceSupportingSheet(
         val normalSheetHeight = composition.browse?.height ?: with(density) { (-motion.state.requireOffset()).toDp() }
         val sheetHeight = if (!focusAvailable) maxHeight else normalSheetHeight
         val mapPlacement =
-            mapBounds.placementAbove(
-                maxHeight,
-                otherwise =
-                    if (mapBounds.x > 0.dp || parentPlacement == PanelPlacement.Floating) {
-                        PanelPlacement.Floating
-                    } else {
-                        PanelPlacement.EdgeAttached
-                    },
-            )
+            if (backdrop != null) {
+                PanelPlacement.Backdrop
+            } else {
+                mapBounds.placementAbove(
+                    maxHeight,
+                    otherwise =
+                        if (mapBounds.x > 0.dp || parentPlacement == PanelPlacement.Floating) {
+                            PanelPlacement.Floating
+                        } else {
+                            PanelPlacement.EdgeAttached
+                        },
+                )
+            }
         val sides = LocalPanelSideInsets.current
         val mapSides = sides.beside(mapBounds, maxWidth)
-        val overlap =
+        val bottomOverlap =
             if (composition.browse ==
                 null
             ) {
                 normalSheetHeight.coerceAtMost((mapBounds.height - 180.dp).coerceAtLeast(0.dp))
             } else {
                 0.dp
+            }
+        val overlap =
+            if (backdrop != null) {
+                val sideOverlap = supportingSideOverlap(composition.browse, maxWidth)
+                PaddingValues.Absolute(
+                    left = mapSides.left + sideOverlap.left,
+                    top = backdrop.systemTop + with(density) { backdrop.clearance.toDp() },
+                    right = mapSides.right + sideOverlap.right,
+                    bottom = bottomOverlap,
+                )
+            } else {
+                PaddingValues(bottom = bottomOverlap)
             }
         Box(
             Modifier
@@ -170,7 +194,7 @@ fun WorkspaceSupportingSheet(
         val sheetWidth = if (!focusAvailable) maxWidth else side?.width ?: mapBounds.width
         val sheetBounds = PanelBounds(sheetX, sheetY, sheetWidth, sheetHeight)
         val sheetPlacement =
-            if (side == null && mapPlacement != PanelPlacement.Floating) {
+            if ((backdrop != null && focusAvailable) || (side == null && mapPlacement != PanelPlacement.Floating)) {
                 PanelPlacement.Lower
             } else {
                 sheetBounds.placementAbove(maxHeight, otherwise = PanelPlacement.Floating)
@@ -184,7 +208,8 @@ fun WorkspaceSupportingSheet(
                 WorkspacePanel(
                     Modifier.fillMaxSize(),
                     role = PanelRole.Browse,
-                    containment = if (side == null) PanelContainment.Working else supportingContainment,
+                    // Over a map the panel needs its own surface, whatever it holds.
+                    containment = if (side == null || backdrop != null) PanelContainment.Working else supportingContainment,
                     placement = sheetPlacement,
                 ) {
                     Column(
