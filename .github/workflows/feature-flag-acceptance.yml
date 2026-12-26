@@ -13,7 +13,7 @@ jobs:
         with:
           lfs: true
       - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk /opt/ghc /usr/local/share/boost
-      - run: bash scripts/write-local-google-services.sh
+      - run: LOGDATE_APPLICATION_ID=studio.hypertext.logdate.cleanupcheck bash scripts/write-local-google-services.sh
       - uses: actions/setup-java@v6.1.0
         with:
           distribution: temurin
@@ -25,9 +25,11 @@ jobs:
       - name: Build
         run: |
           ./gradlew :app:android-main:assembleDebug :app:android-main:assembleDebugAndroidTest \
-            -Plogdate.androidTestCoverage=false --max-workers=2 --no-daemon --console=plain
+            -Plogdate.applicationId=studio.hypertext.logdate.cleanupcheck -Plogdate.androidTestCoverage=false --max-workers=2 --no-daemon --console=plain
           mkdir -p out && find app/android-main/build/outputs/apk -name '*.apk' -exec cp {} out/ \;
           (cd out && sha256sum ./*.apk && ls -l)
+          for apk in out/*.apk; do "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/aapt2" dump badging "$apk" | head -3; done
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/aapt2" dump xmltree out/*androidTest*.apk --file AndroidManifest.xml | grep -A8 instrumentation
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: cleanup-test-apks
