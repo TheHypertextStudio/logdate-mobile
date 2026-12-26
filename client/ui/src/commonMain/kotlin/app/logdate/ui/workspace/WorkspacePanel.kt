@@ -93,6 +93,15 @@ internal data class PanelSideInsets(
         left = if (bounds.x <= 0.dp) left else 0.dp,
         right = if (bounds.x + bounds.width >= width) right else 0.dp,
     )
+
+    /** These with the room around a lone panel at [bounds], so its surface fills a space [width] wide. */
+    fun across(
+        bounds: PanelBounds,
+        width: Dp,
+    ) = PanelSideInsets(
+        left = left + bounds.x.coerceAtLeast(0.dp),
+        right = right + (width - bounds.x - bounds.width).coerceAtLeast(0.dp),
+    )
 }
 
 internal val LocalPanelSideInsets = compositionLocalOf { PanelSideInsets() }
