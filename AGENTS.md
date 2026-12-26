@@ -223,7 +223,7 @@ and `connected*AndroidTest`, which uninstalls the app when it finishes.
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Build commands                     | [`./run help`](./run)                                                                                                                                 |
 | Product purpose & positioning      | [`docs/product-info/product-positioning.md`](./docs/product-info/product-positioning.md)                                                              |
-| Architecture & module map          | [`README.md`](./README.md) and module `README.md` files                                                                                               |
+| Architecture & module map          | [`docs/repository-layout.md`](./docs/repository-layout.md) and module `README.md` files                                                               |
 | Commit message format              | [`docs/reference/standards/commit-messages.md`](./docs/reference/standards/commit-messages.md)                                                        |
 | Valid commit scopes                | [`.hypertext/commits.json`](./.hypertext/commits.json) and [`docs/reference/standards/commit-scopes.md`](./docs/reference/standards/commit-scopes.md) |
 | Git workflow & safety              | [`docs/reference/standards/git-guidelines.md`](./docs/reference/standards/git-guidelines.md)                                                          |
