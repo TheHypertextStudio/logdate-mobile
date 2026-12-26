@@ -104,8 +104,9 @@ fun TimelineDayDetailPanel(
     WorkspacePanel(modifier) {
         Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
-                PanelHeader(timestamp.toReadableDateShort(), actions = {
+                PanelHeader(timestamp.toReadableDateShort(), navigation = {
                     IconButton(onClick = onExit) { Icon(PlatformIcons.back(), stringResource(Res.string.cd_back_to_your_days)) }
+                }, actions = {
                     Presence(value = onMakeCarousel, axis = PresenceAxis.Horizontal) { makeCarousel ->
                         IconButton(onClick = makeCarousel) { Icon(PlatformIcons.carousel(), stringResource(Res.string.make_carousel)) }
                     }
