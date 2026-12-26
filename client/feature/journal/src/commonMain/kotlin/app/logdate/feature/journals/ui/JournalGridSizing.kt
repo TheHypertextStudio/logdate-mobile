@@ -3,6 +3,7 @@ package app.logdate.feature.journals.ui
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.AspectRatios
+import app.logdate.ui.theme.Spacing
 
 /** The narrowest a cover may be in a panel [panelWidth] wide. */
 internal fun journalGridMinimumCoverWidth(panelWidth: Dp): Dp = (panelWidth * .23f).coerceIn(132.dp, 260.dp)
@@ -16,11 +17,13 @@ internal fun journalGridCompactCoverWidth(
     visibleHeight: Dp,
     fontScale: Float,
 ): Dp? {
-    val fullWidth = journalGridMinimumCoverWidth(panelWidth)
+    val narrowest = journalGridMinimumCoverWidth(panelWidth)
+    val columns = ((panelWidth - Spacing.lg) / (narrowest + Spacing.lg)).toInt().coerceAtLeast(1)
+    val fullWidth = ((panelWidth - Spacing.lg) / columns - Spacing.lg).coerceIn(narrowest, maxOf(narrowest, JournalCoverMaxWidth))
     if (fullWidth / AspectRatios.JOURNAL_COVER <= visibleHeight) return null
     val readable = NARROWEST_COVER_WIDTH * fontScale.coerceAtLeast(1f)
     return (visibleHeight * AspectRatios.JOURNAL_COVER).coerceAtLeast(readable).coerceAtMost(fullWidth)
 }
 
 /** A long word in a title still fits on one line at this width. */
-private val NARROWEST_COVER_WIDTH = 96.dp
+internal val NARROWEST_COVER_WIDTH = 96.dp
