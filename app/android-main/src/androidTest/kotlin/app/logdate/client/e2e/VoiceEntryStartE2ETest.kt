@@ -105,7 +105,13 @@ class VoiceEntryStartE2ETest {
         ActivityScenario.launch<MainActivity>(launch).use {
             val manager = KoinPlatform.getKoin().get<AudioRecordingManager>()
             compose.waitUntil(30_000) { compose.onAllNodes(createEntry and isEnabled()).onFirst().isDisplayed() }
+            Napier.i(
+                "VoiceEntryStart: tapping create at ${compose.onAllNodes(
+                    createEntry and isEnabled(),
+                ).onFirst().fetchSemanticsNode().boundsInRoot}",
+            )
             compose.onAllNodes(createEntry and isEnabled()).onFirst().performClick()
+            Napier.i("VoiceEntryStart: tapped create")
             try {
                 compose.waitUntil(15_000) { compose.onNode(hasTestTag("editor_text_input")).isDisplayed() }
             } catch (failure: Throwable) {
@@ -172,7 +178,6 @@ class VoiceEntryStartE2ETest {
 
     /** Back reaches Home, possibly through the editor's own steps and its exit question. */
     private fun assertBackLeavesTheEditor(scenario: String) {
-        val trace = StringBuilder("SCREEN before ${screen()}")
         repeat(4) { press ->
             if (homeShown()) return
             if (compose.onNode(hasTestTag("exit_dialog_discard")).isDisplayed()) {
@@ -181,6 +186,7 @@ class VoiceEntryStartE2ETest {
                 compose.waitUntil(15_000) { homeShown() }
                 return
             } else {
+                Napier.i("VoiceEntryStart: pressing Back $press")
                 device.pressBack()
             }
             val reacted =
@@ -188,9 +194,9 @@ class VoiceEntryStartE2ETest {
                     compose.waitUntil(5_000) { homeShown() || compose.onNode(hasTestTag("exit_dialog_discard")).isDisplayed() }
                 }.isSuccess
             capture("$scenario-back-$press")
-            trace.append(" SCREEN press $press reacted=$reacted ${screen()}")
+            Napier.i("VoiceEntryStart: press $press reacted=$reacted")
             if (!reacted && press >= 2) {
-                throw AssertionError("Back did not leave the editor after ${press + 1} presses ($scenario) $trace")
+                throw AssertionError("Back did not leave the editor after ${press + 1} presses ($scenario) SCREEN ${screen()}")
             }
         }
         compose.waitUntil(15_000) { homeShown() }
@@ -223,7 +229,13 @@ class VoiceEntryStartE2ETest {
                 .lineSequence()
                 .firstOrNull { "mCurrentFocus" in it }
                 ?.trim()
-        return "[$ime | $focus | ${shown.take(1100)}]"
+        return "[$ime | $focus | ${shown.take(1100)}] LOG " +
+            device
+                .executeShellCommand(
+                    "logcat -d -t 70 -v time -s LogDateAppLog",
+                ).lineSequence()
+                .joinToString(" ## ") { it.take(230) }
+                .take(7000)
     }
 
     private fun homeShown(): Boolean = compose.onAllNodes(createEntry).onFirst().isDisplayed()
