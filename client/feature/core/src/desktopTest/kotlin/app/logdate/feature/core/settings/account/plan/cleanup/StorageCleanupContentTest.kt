@@ -315,7 +315,7 @@ class StorageCleanupContentTest {
         val videos = StorageCleanupFixtures.videos
         cleanupPage(StoredKind.Videos, ready(videos)) {
             saveScreenshot("cleanup-videos", onRoot().captureToImage())
-            onNode(hasContentDescription("412 MB · 3:24", substring = true)).assertIsDisplayed()
+            onNode(hasContentDescription("412 MB\u20033:24", substring = true)).assertIsDisplayed()
         }
     }
 

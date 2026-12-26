@@ -89,9 +89,9 @@ class PlacesBetaSettingsWindowsTest {
                         compose.onNodeWithText("Developer Tools").assertDoesNotExist()
                         compose.onNodeWithText("Labs").performScrollTo().performClick()
                         compose.waitUntil(10_000) {
-                            compose.onAllNodesWithText("Places & location history · Beta").fetchSemanticsNodes().isNotEmpty()
+                            compose.onAllNodesWithText("Places & location history (beta)").fetchSemanticsNodes().isNotEmpty()
                         }
-                        compose.onNodeWithText("Places & location history · Beta").performScrollTo().assertIsDisplayed()
+                        compose.onNodeWithText("Places & location history (beta)").performScrollTo().assertIsDisplayed()
                         compose.onNodeWithText("Redesigned watch app").assertDoesNotExist()
                         compose.waitForIdle()
                         check(device.takeScreenshot(File(output, "$label-labs.png")))

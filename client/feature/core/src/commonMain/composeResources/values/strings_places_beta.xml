@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <resources>
-    <string name="places_beta_title">Places &amp; location history · Beta</string>
+    <string name="places_beta_title">Places &amp; location history (beta)</string>
     <string
     name="places_beta_description"
   >Explore where you’ve been and revisit the memories connected to each place.</string>

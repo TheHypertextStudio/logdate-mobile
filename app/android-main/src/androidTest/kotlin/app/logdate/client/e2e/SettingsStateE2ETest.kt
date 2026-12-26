@@ -276,7 +276,7 @@ class SettingsStateE2ETest {
         assertEquals(2, server.checks)
         capture("hosting-checking")
         compose.runOnUiThread { pending.complete(ServerHealth.Reachable("1.4.0")) }
-        compose.onNodeWithText("Connected · version 1.4.0").assertIsDisplayed()
+        compose.onNodeWithText("Connected, version 1.4.0").assertIsDisplayed()
         capture("hosting-connected")
     }
 

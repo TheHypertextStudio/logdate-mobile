@@ -210,7 +210,7 @@ internal fun NotificationPreview(
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text =
-                    stringResource(Res.string.onboarding_notifications_preview_app) + " · " + time,
+                    stringResource(Res.string.onboarding_notifications_preview_app) + "\u2003" + time,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

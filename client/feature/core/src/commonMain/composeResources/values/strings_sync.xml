@@ -32,22 +32,22 @@
   >Back up your entries and keep them available on your devices</string>
     <string name="sync_now">Back up now</string>
     <string name="syncing">Backing up…</string>
-    <string name="syncing_remaining">Backing up · %1$d to go</string>
-    <string name="last_synced_time">Entries synced · %1$s</string>
+    <string name="syncing_remaining">Backing up, %1$d to go</string>
+    <string name="last_synced_time">Entries synced\u2003%1$s</string>
     <string name="last_backed_up_time">Last backed up %1$s</string>
     <string name="last_sync_failed">Couldn't finish backing up</string>
     <string name="never_synced">No entries synced yet</string>
 
     <!-- Backup status, shared by the timeline's status button, the sync banner, and Sync issues -->
     <string name="sync_status_open">Open backup status</string>
-    <string name="sync_status_progress_percent">Backing up · %1$d percent done</string>
+    <string name="sync_status_progress_percent">Backing up, %1$d percent done</string>
     <plurals name="sync_status_waiting">
         <item quantity="one">%1$d item waiting to back up</item>
         <item quantity="other">%1$d items waiting to back up</item>
     </plurals>
     <plurals name="sync_status_recovering">
-        <item quantity="one">Finishing recovery · %1$d item left</item>
-        <item quantity="other">Finishing recovery · %1$d items left</item>
+        <item quantity="one">Finishing recovery, %1$d item left</item>
+        <item quantity="other">Finishing recovery, %1$d items left</item>
     </plurals>
     <plurals name="sync_status_not_backed_up">
         <item quantity="one">%1$d item hasn't backed up yet</item>
@@ -90,7 +90,7 @@
     name="sync_status_queue_unavailable"
   >Couldn't read the list of waiting items. Backup status may be incomplete.</string>
     <string name="sync_status_unavailable">Can't check backup status right now</string>
-    <string name="sync_status_queued">Backup requested · waiting to start</string>
+    <string name="sync_status_queued">Backup requested, waiting to start</string>
     <string name="sync_status_retry_scheduled">Backup will retry automatically</string>
     <string
     name="sync_background_limited"
@@ -128,7 +128,7 @@
     <string name="sync_feedback_needs_account">Sign in to start backing up</string>
     <string name="sync_feedback_sign_in_action">Sign in</string>
     <string name="sync_feedback_up_to_date">Everything is backed up</string>
-    <string name="sync_feedback_succeeded">Backed up %1$d · received %2$d</string>
+    <string name="sync_feedback_succeeded">Backed up %1$d, received %2$d</string>
     <string name="sync_feedback_failed">Couldn't back up: %1$s</string>
     <string name="sync_feedback_started">Backup requested. Waiting to start.</string>
 

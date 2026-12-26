@@ -14,7 +14,7 @@
     <string name="sync_review_journal">Journal</string>
     <string name="sync_review_attachment">Attachment</string>
     <string name="sync_review_draft">Draft</string>
-    <string name="sync_review_context">%1$s · %2$s · %3$s</string>
+    <string name="sync_review_context">%1$s\u2003%2$s\u2003%3$s</string>
     <string name="sync_review_versions">Saved versions of an entry</string>
     <string name="sync_review_show_versions">Show saved writing</string>
     <string name="sync_review_hide_versions">Hide saved writing</string>

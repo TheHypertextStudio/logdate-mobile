@@ -68,7 +68,7 @@ internal fun SearchResultListItem(
                         .date
                         .toReadableDateShort(),
                     typeLabel,
-                ).joinToString(" · ")
+                ).joinToString("\u2003")
             }
         }
     ClassicListItem(

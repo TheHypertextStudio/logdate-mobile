@@ -49,7 +49,7 @@ internal fun JournalMergeCardMetadata(
         descriptions += pluralStringResource(Res.plurals.journal_merge_combined, preview.combinedCount, preview.combinedCount)
     }
     Text(
-        labels.joinToString(" · "),
+        labels.joinToString("\u2003"),
         Modifier.clearAndSetSemantics { this[SemanticsProperties.ContentDescription] = descriptions },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

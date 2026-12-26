@@ -81,7 +81,7 @@ class PlacesBetaPlacementTest {
                 }
             }
             onNode(hasScrollAction()).performScrollToNode(hasText("Your library"))
-            onNodeWithText("Places & location history · Beta").assertDoesNotExist()
+            onNodeWithText("Places & location history (beta)").assertDoesNotExist()
             onNode(hasScrollAction()).performScrollToNode(hasText("About LogDate"))
             onNodeWithText("About LogDate").assertIsDisplayed()
         }
@@ -104,7 +104,7 @@ class PlacesBetaPlacementTest {
                     )
                 }
             }
-            val places = onNodeWithText("Places & location history · Beta").fetchSemanticsNode().boundsInRoot
+            val places = onNodeWithText("Places & location history (beta)").fetchSemanticsNode().boundsInRoot
             val people = onNodeWithText("People").fetchSemanticsNode().boundsInRoot
             val activity = onNodeWithText("Link phone activity").fetchSemanticsNode().boundsInRoot
             assertTrue(places.top < people.top && people.top < activity.top)
@@ -153,9 +153,9 @@ class PlacesBetaPlacementTest {
                 }
             }
         }
-        onNodeWithText("Places & location history · Beta").performScrollTo().assertIsDisplayed()
+        onNodeWithText("Places & location history (beta)").performScrollTo().assertIsDisplayed()
         onNodeWithText("Explore where you’ve been and revisit the memories connected to each place.").assertIsDisplayed()
-        onNode(isToggleable() and hasText("Places & location history · Beta")).assertIsOn().performClick()
+        onNode(isToggleable() and hasText("Places & location history (beta)")).assertIsOn().performClick()
         assertEquals(false, requested)
         onNodeWithText("Redesigned watch app").assertDoesNotExist()
         saveScreenshot(name, onRoot().captureToImage())

@@ -355,7 +355,7 @@ private fun PinnedPrintCard(
     val printBitmap = renderPinnedPrint(bitmap, summary, angle, printWidth, printHeight, isWide)
     Image(
         provider = ImageProvider(printBitmap),
-        contentDescription = listOf(summary.trim(), dateFormatted).filter(String::isNotBlank).joinToString(" · "),
+        contentDescription = listOf(summary.trim(), dateFormatted).filter(String::isNotBlank).joinToString(", "),
         contentScale = ContentScale.Fit,
         modifier = GlanceModifier.fillMaxSize().clickable(actionStartActivity(launchIntent)),
     )

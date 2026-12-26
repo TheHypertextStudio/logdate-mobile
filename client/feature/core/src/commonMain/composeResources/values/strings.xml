@@ -273,7 +273,6 @@
     <string name="view_timeline">View Timeline</string>
 
     <!-- UI labels -->
-    <string name="text_4">•</string>
     <string name="text_15_min">15 min</string>
     <string name="text_30_min">30 min</string>
     <string name="text_60_min">60 min</string>

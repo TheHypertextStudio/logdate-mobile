@@ -320,7 +320,7 @@ fun ConnectedAssistantContent(
                     listOfNotNull(
                         stringResource(Res.string.assistant_connected_on, assistant.connectedLabel),
                         assistant.lastUsedLabel?.let { stringResource(Res.string.assistants_used, it) },
-                    ).joinToString(" · "),
+                    ).joinToString("\u2003"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,

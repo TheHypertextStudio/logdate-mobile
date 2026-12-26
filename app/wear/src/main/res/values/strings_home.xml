@@ -36,7 +36,7 @@
 
     <!-- Moments, in the new watch app -->
     <string name="wear_moment_text">Note</string>
-    <string name="wear_moment_voice">Voice note · %1$s</string>
+    <string name="wear_moment_voice">Voice note\u2003%1$s</string>
     <string name="wear_moment_photo">Photo</string>
     <string name="wear_moment_video">Video</string>
 

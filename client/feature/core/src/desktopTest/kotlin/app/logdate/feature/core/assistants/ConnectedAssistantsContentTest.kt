@@ -116,7 +116,7 @@ class ConnectedAssistantsContentTest {
                 }
             }
 
-            onNodeWithText("Connected October 30 · Used today").assertIsDisplayed()
+            onNodeWithText("Connected October 30\u2003Used today").assertIsDisplayed()
             onNodeWithText("Looked at October places").assertIsDisplayed()
             onNodeWithText("Places").assertIsOn().performClick()
             runOnIdle { assertFalse(READ_PLACES in access.capabilities) }

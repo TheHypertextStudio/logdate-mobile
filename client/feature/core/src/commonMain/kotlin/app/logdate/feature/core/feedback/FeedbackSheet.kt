@@ -222,4 +222,4 @@ private fun FeedbackEmblem(failure: Boolean) {
     }
 }
 
-private fun FeedbackDetails.summaryLine(): String = listOfNotNull(appLine, systemLine, device).joinToString(" · ")
+private fun FeedbackDetails.summaryLine(): String = listOfNotNull(appLine, systemLine, device).joinToString("\u2003")

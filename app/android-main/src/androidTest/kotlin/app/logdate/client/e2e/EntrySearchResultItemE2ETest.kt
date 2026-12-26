@@ -67,7 +67,7 @@ class EntrySearchResultItemE2ETest {
             )
         }
 
-        composeRule.onNodeWithText("Mar 15, 2026 · Text note").assertIsDisplayed()
+        composeRule.onNodeWithText("Mar 15, 2026\u2003Text note").assertIsDisplayed()
     }
 
     @Test
@@ -91,7 +91,7 @@ class EntrySearchResultItemE2ETest {
             )
         }
 
-        composeRule.onNodeWithText("Mar 16, 2026 · Voice note").assertIsDisplayed()
+        composeRule.onNodeWithText("Mar 16, 2026\u2003Voice note").assertIsDisplayed()
     }
 
     // endregion

@@ -1,8 +1,8 @@
 <resources>
     <!-- Title panel subtitle: the date range, then the week's counts -->
     <string name="rewind_state_title_subtitle">%1$s\n%2$s</string>
-    <string name="rewind_state_counts_two">%1$s · %2$s</string>
-    <string name="rewind_state_counts_three">%1$s · %2$s · %3$s</string>
+    <string name="rewind_state_counts_two">%1$s\u2003%2$s</string>
+    <string name="rewind_state_counts_three">%1$s\u2003%2$s\u2003%3$s</string>
     <plurals name="rewind_state_count_entries">
         <item quantity="one">%1$d entry</item>
         <item quantity="other">%1$d entries</item>
