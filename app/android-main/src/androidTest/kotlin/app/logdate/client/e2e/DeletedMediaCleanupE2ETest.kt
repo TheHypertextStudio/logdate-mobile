@@ -186,7 +186,8 @@ class DeletedMediaCleanupE2ETest {
 
     private suspend fun removeEverySign(item: AddedMedia) {
         deleteAsEarlierVersionsDid(item)
-        koin.get<LogDateDatabase>().indexedMediaDao().removeImageByUri(item.uri)
+        val index = koin.get<LogDateDatabase>().indexedMediaDao()
+        libraryPlaces(item).also { assertEquals(1, it.size) }.forEach { index.removeImageByUri(it) }
     }
 
     /** The app looks for leftovers once, and may have done so when this install first opened. */
@@ -195,7 +196,17 @@ class DeletedMediaCleanupE2ETest {
         assertTrue(!looked.exists() || looked.delete())
     }
 
-    private suspend fun inLibrary(item: AddedMedia): Boolean = koin.get<LogDateDatabase>().indexedMediaDao().isImageIndexed(item.uri)
+    private suspend fun inLibrary(item: AddedMedia): Boolean = libraryPlaces(item).isNotEmpty()
+
+    /** The Library writes a file's place differently from [AddedMedia.uri], so this goes by the file's name. */
+    private suspend fun libraryPlaces(item: AddedMedia): List<String> =
+        koin
+            .get<LogDateDatabase>()
+            .indexedMediaDao()
+            .getAllIndexedImages()
+            .first()
+            .map { it.uri }
+            .filter { it.endsWith("/" + storedFile(item).name) }
 
     /** The app counts the day from the dates of these files. */
     private fun aDayPasses() {
