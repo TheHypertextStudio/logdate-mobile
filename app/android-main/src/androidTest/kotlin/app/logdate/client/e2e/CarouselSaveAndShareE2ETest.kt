@@ -16,6 +16,7 @@ import android.os.Build
 import android.provider.MediaStore
 import android.view.WindowInsets
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -35,6 +36,7 @@ import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
+import app.logdate.client.repository.media.IndexedMediaRepository
 import app.logdate.feature.core.GlobalAppUiLoadedState
 import app.logdate.feature.core.main.HomeRoute
 import app.logdate.feature.postcards.model.CanvasFormat
@@ -42,6 +44,7 @@ import app.logdate.feature.postcards.navigation.PostcardEditorRoute
 import app.logdate.feature.postcards.ui.CanvasStart
 import app.logdate.navigation.LogDateNavDisplay
 import app.logdate.ui.theme.LogDateTheme
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -77,13 +80,7 @@ class CarouselSaveAndShareE2ETest {
     @Test
     fun aCarouselMadeFromADayIsSavedToPhotosAndShared() =
         editing(CanvasFormat.CAROUSEL) { canvas ->
-            waitForStillScreen()
-            capture("carousel-editor")
-            tap(hasText("Share") or hasContentDescription("Share"))
-            waitFor(hasText("Save to photos") and isEnabled())
-            waitForStillScreen()
-            capture("carousel-share")
-
+            openSharing("carousel")
             tap(hasText("Save to photos"))
             waitFor(hasText("Saved"))
             capture("carousel-saved")
@@ -109,13 +106,7 @@ class CarouselSaveAndShareE2ETest {
 
     /** Photographs the editor and then the share screen, whose buttons all have to stay clear of the system's own parts. */
     private fun captureSharing(name: String) {
-        waitForStillScreen()
-        capture("$name-editor")
-        tap(hasText("Share") or hasContentDescription("Share"))
-        waitFor(hasText("Save to photos") and isEnabled())
-        waitForStillScreen()
-        capture("$name-share")
-
+        openSharing(name)
         val window = compose.activity.window.decorView
         val covered =
             window.rootWindowInsets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
@@ -130,6 +121,18 @@ class CarouselSaveAndShareE2ETest {
         }
     }
 
+    /** Photographs the editor and then the share screen it opens. */
+    private fun openSharing(name: String) {
+        val share = hasText("Share") or hasContentDescription("Share")
+        waitFor(share and hasClickAction() and isEnabled())
+        waitForStillScreen()
+        capture("$name-editor")
+        tap(share)
+        waitFor(hasText("Save to photos") and isEnabled())
+        waitForStillScreen()
+        capture("$name-share")
+    }
+
     /** Opens a new canvas made from today's photos, with mailing on so every way to share shows. Leaves nothing behind. */
     private fun editing(
         format: CanvasFormat,
@@ -140,6 +143,13 @@ class CarouselSaveAndShareE2ETest {
             val notes = GlobalContext.get().get<JournalNotesRepository>()
             val flags = GlobalContext.get().get<FeatureFlagStore>()
             val couldPrint = flags.isEnabled(FeatureFlag.PRINTING)
+            val indexed =
+                GlobalContext
+                    .get()
+                    .get<IndexedMediaRepository>()
+                    .observeAllMedia()
+                    .first()
+                    .mapTo(mutableSetOf()) { it.uid }
             val now = Clock.System.now()
             val day = now.toLocalDateTime(TimeZone.currentSystemDefault()).date
             val photos = listOf("#F2A65A", "#7FB7BE", "#B8A1D9").map(::photoWithLocation)
@@ -159,6 +169,13 @@ class CarouselSaveAndShareE2ETest {
                 flags.setEnabled(FeatureFlag.PRINTING, couldPrint)
                 savedImages(canvas).forEach { context.contentResolver.delete(it, null, null) }
                 entries.forEach { notes.removeById(it.uid) }
+                // Deleting an entry keeps its photo in the Library's index, and the next test's day would show it.
+                val index = GlobalContext.get().get<IndexedMediaRepository>()
+                index
+                    .observeAllMedia()
+                    .first()
+                    .filterNot { it.uid in indexed }
+                    .forEach { index.remove(it.uid) }
                 photos.forEach(File::delete)
             }
         }
@@ -249,6 +266,7 @@ class CarouselSaveAndShareE2ETest {
     }
 
     private fun showApp() {
+        compose.runOnUiThread { compose.activity.enableEdgeToEdge() }
         compose.setContent {
             LogDateTheme(dynamicColor = false) {
                 LogDateNavDisplay(
