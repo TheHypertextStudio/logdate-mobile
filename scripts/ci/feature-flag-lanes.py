@@ -72,8 +72,8 @@ LANES = {
     # The Places beta switch in Labs, Places on Home and as its own page, at phone and tablet sizes.
     "places-phone": (PHONE, PLACES, []),
     "places-tablet": (TABLET, PLACES, []),
-    # A carousel made from a day, saved to the photo library, and handed to the share sheet.
-    "carousel-phone": (PHONE, [f"{E2E}.CarouselSaveAndShareE2ETest"], []),
+    # Every button of the carousel editor, and a carousel saved to the photo library and handed to the share sheet.
+    "carousel-phone": (PHONE, [f"{E2E}.CarouselSaveAndShareE2ETest", f"{E2E}.CarouselEditorE2ETest"], []),
     # Deleted entries' photos leave the phone a day later, unless a carousel or another entry uses them.
     "deleted-media-phone": (PHONE, [f"{E2E}.DeletedMediaCleanupE2ETest"], []),
     # Live Updates, quick reply on capture nudges, and the lock screen Capture widget.
@@ -124,8 +124,9 @@ PATH_LANES = [
     (ANDROID_TESTS + "*/osintegration/WidgetRenders.kt", lanes_named("os-surfaces")),
     (ANDROID_TESTS + "*/QuietSave*", lanes_named("quiet-save")),
     (ANDROID_TESTS + "*/PlacesBeta*", lanes_named("places")),
-    (ANDROID_TESTS + "*/CarouselSaveAndShare*", lanes_named("carousel")),
-    ("client/feature/postcards/src/androidMain/*", lanes_named("carousel")),
+    (ANDROID_TESTS + "*/Carousel*", lanes_named("carousel")),
+    (ANDROID_TESTS + "*/CanvasOnAndroid.kt", lanes_named("carousel")),
+    ("client/feature/postcards/src/*Main/*", lanes_named("carousel")),
     # An erased file can't be recovered, so any code that decides what is erased runs its lane.
     (ANDROID_TESTS + "*/DeletedMediaCleanupE2ETest.kt", lanes_named("deleted-media")),
     ("app/compose-main/src/androidMain/kotlin/app/logdate/client/storage/*", lanes_named("deleted-media")),
