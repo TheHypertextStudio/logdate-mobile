@@ -52,6 +52,22 @@ class AndroidTranscriptionPriorityTest {
     }
 
     @Test
+    fun `asking for a transcript that waits to be tried again starts it at once`() {
+        val noteId = Uuid.random()
+        val waiting = buildTranscriptionWorkRequest(noteId, "memo.m4a", TranscriptionPriority.FOREGROUND)
+        val queued = QueueFixture(listOf(WorkInfo(waiting.id, WorkInfo.State.ENQUEUED, waiting.tags, runAttemptCount = 3)))
+        val queue = queued.queue(canExpedite = true)
+        queue.enqueue(noteId, "memo.m4a", "1", TranscriptionPriority.RECOVERY)
+        assertTrue(queued.replaced.isEmpty())
+        queue.enqueue(noteId, "memo.m4a", "1", TranscriptionPriority.FOREGROUND)
+        assertTrue(queued.updated.isEmpty())
+        assertTrue(queued.enqueued.isEmpty())
+        val replacement = queued.replaced.single()
+        assertEquals(waiting.workSpec.input, replacement.workSpec.input)
+        assertTrue(replacement.workSpec.expedited)
+    }
+
+    @Test
     fun `Android 11 foreground work remains schedulable without an unsupported expedited worker`() {
         val queued = QueueFixture()
         queued.queue(canExpedite = false).enqueue(Uuid.random(), "memo.m4a", "1", TranscriptionPriority.FOREGROUND)
@@ -65,6 +81,7 @@ class AndroidTranscriptionPriorityTest {
     ) {
         val enqueued = mutableListOf<OneTimeWorkRequest>()
         val names = mutableListOf<String>()
+        val replaced = mutableListOf<OneTimeWorkRequest>()
         val updated = mutableListOf<OneTimeWorkRequest>()
 
         fun queue(canExpedite: Boolean) =
@@ -74,6 +91,7 @@ class AndroidTranscriptionPriorityTest {
                     names += name
                     enqueued += request
                 },
+                replaceUnique = { _, request -> replaced += request },
                 update = { request ->
                     updated += request
                     current = listOf(WorkInfo(request.id, WorkInfo.State.ENQUEUED, request.tags))

@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.Flow
 /** Streams bounded PCM chunks in the caller's job so worker cancellation releases decoding. */
 internal suspend fun feedFileTranscriptionAudio(
     frames: Flow<FloatArray>,
-    accept: (FloatArray) -> Unit,
+    accept: suspend (FloatArray) -> Unit,
 ): Boolean {
     var hasSamples = false
     frames.collect { samples ->

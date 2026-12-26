@@ -95,7 +95,7 @@ internal class FileTranscriptionScheduler(
                     val runner =
                         TranscriptionWorkRunner(
                             store::updateTranscription,
-                            service::transcribeAudioFile,
+                            { uri -> service.transcribeAudioFile(uri, this) },
                             store,
                             retryAllowed = ++attempts < TRANSCRIPTION_MAX_ATTEMPTS,
                         )

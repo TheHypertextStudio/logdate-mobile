@@ -7,6 +7,7 @@ import android.media.AudioRecord
 import androidx.core.content.ContextCompat
 import app.logdate.client.media.audio.download.ModelDownloadController
 import app.logdate.client.media.audio.download.ModelDownloadStatus
+import app.logdate.client.media.audio.transcription.FileTranscriptionProgress
 import app.logdate.client.media.audio.transcription.TranscriptAccumulator
 import app.logdate.client.media.audio.transcription.TranscriptionFailure
 import app.logdate.client.media.audio.transcription.TranscriptionResult
@@ -352,6 +353,11 @@ class SherpaOnnxTranscriptionService(
     }
 
     override suspend fun transcribeAudioFile(audioUri: String): TranscriptionResult = transcriptProcessor.transcribeAudioFile(audioUri)
+
+    override suspend fun transcribeAudioFile(
+        audioUri: String,
+        progress: FileTranscriptionProgress,
+    ): TranscriptionResult = transcriptProcessor.transcribeAudioFile(audioUri, progress)
 
     override suspend fun cancelTranscription() {
         isListening = false

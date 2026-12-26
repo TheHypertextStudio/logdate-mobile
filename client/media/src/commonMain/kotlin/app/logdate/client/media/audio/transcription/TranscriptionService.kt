@@ -135,6 +135,15 @@ interface TranscriptionService {
     suspend fun transcribeAudioFile(audioUri: String): TranscriptionResult
 
     /**
+     * Transcribes a recorded audio file, carrying on from [progress] and reporting to it. A service that can't carry
+     * on transcribes the whole file and reports nothing.
+     */
+    suspend fun transcribeAudioFile(
+        audioUri: String,
+        progress: FileTranscriptionProgress,
+    ): TranscriptionResult = transcribeAudioFile(audioUri)
+
+    /**
      * Cancels any in-progress transcription
      */
     suspend fun cancelTranscription()
