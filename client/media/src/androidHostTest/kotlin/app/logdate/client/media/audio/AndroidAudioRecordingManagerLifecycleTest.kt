@@ -250,6 +250,24 @@ internal class AndroidAudioRecordingManagerLifecycleTest : RecordingManagerTestF
         }
 
     @Test
+    fun `a quiet recording counts down and goes on when asked`() =
+        testScope.runTest {
+            val manager = buildManager()
+            startAndConfirm(manager)
+            assertNull(manager.getQuietStopCountdownFlow().value)
+
+            controller.emit(RecordingServiceState(isRecording = true, quietStopInSeconds = 30))
+            runCurrent()
+            assertEquals(30, manager.getQuietStopCountdownFlow().value)
+
+            assertTrue(manager.keepRecordingInQuiet())
+            runCurrent()
+            assertEquals(1, controller.keepRecordingCalls)
+            assertNull(manager.getQuietStopCountdownFlow().value)
+            assertTrue(manager.isRecording)
+        }
+
+    @Test
     fun `cancelling a start awaiting service confirmation releases the recording session`() =
         testScope.runTest {
             val manager = buildManager()

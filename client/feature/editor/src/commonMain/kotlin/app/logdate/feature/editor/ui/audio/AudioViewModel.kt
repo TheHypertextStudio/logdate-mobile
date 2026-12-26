@@ -324,6 +324,11 @@ class AudioViewModel(
         }
     }
 
+    /** Records on through the quiet instead of saving. */
+    fun keepRecording() {
+        audioRecordingManager.keepRecordingInQuiet()
+    }
+
     /**
      * Toggles recording between recording and paused states.
      */

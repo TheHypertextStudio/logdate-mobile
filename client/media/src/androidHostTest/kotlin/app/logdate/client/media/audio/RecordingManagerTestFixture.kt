@@ -130,6 +130,14 @@ internal class FakeRecordingServiceController : RecordingServiceController {
 
     override fun resume(): Boolean = true
 
+    var keepRecordingCalls = 0
+
+    override fun keepRecordingInQuiet(): Boolean {
+        keepRecordingCalls++
+        state.value = state.value?.copy(quietStopInSeconds = null)
+        return true
+    }
+
     val inputRequests = mutableListOf<String?>()
     var inputUpdateThrows: Exception? = null
 

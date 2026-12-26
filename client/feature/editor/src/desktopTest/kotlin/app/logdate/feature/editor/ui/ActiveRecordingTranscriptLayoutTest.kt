@@ -168,4 +168,52 @@ class ActiveRecordingTranscriptLayoutTest {
             onNodeWithText("The newest sentence.").assertIsDisplayed()
             onNodeWithTag("jump_to_live_button").assertDoesNotExist()
         }
+
+    @Test
+    fun `the quiet notice slides in, records on with one tap, and slides out`() =
+        runSkikoComposeUiTest(size = Size(390f, 640f)) {
+            val secondsLeft = mutableStateOf<Int?>(null)
+            var kept = 0
+            mainClock.autoAdvance = false
+            setContent {
+                LogDateTheme(dynamicColor = false) {
+                    ActiveRecordingDisplay(
+                        List(40) { .02f }.asSound(),
+                        42.seconds,
+                        {},
+                        {},
+                        {},
+                        quietStopInSeconds = secondsLeft.value,
+                        onKeepRecording = {
+                            kept++
+                            secondsLeft.value = null
+                        },
+                    )
+                }
+            }
+            mainClock.advanceTimeBy(1_000)
+
+            fun bottom() = onNodeWithTag("recording_waveform").getUnclippedBoundsInRoot().bottom.value
+
+            fun frames() =
+                List(60) {
+                    mainClock.advanceTimeByFrame()
+                    bottom()
+                }
+            val before = bottom()
+            secondsLeft.value = 30
+            val arriving = frames()
+            val travelled = before - arriving.last()
+            assertTrue(travelled > 48, "The notice has its own room above the buttons, not $travelled")
+            val steps = (listOf(before) + arriving).zipWithNext { from, to -> from - to }
+            assertTrue(steps.max() < travelled * .4f, "No single frame brings the notice in: $steps")
+
+            onNodeWithText("Saves in 0:30").assertIsDisplayed()
+            secondsLeft.value = 29
+            frames()
+            onNodeWithText("Saves in 0:29").assertIsDisplayed()
+            onNodeWithText("Keep recording").performClick()
+            assertEquals(before, frames().last())
+            assertEquals(1, kept)
+        }
 }

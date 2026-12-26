@@ -55,6 +55,9 @@ interface RecordingServiceController {
 
     fun resume(): Boolean
 
+    /** Turns quiet stopping off for the recording that is running. */
+    fun keepRecordingInQuiet(): Boolean = false
+
     fun updatePreferredInputDevice(inputDeviceId: String?)
 }
 
@@ -189,6 +192,8 @@ class AndroidRecordingServiceController(
         active.resumeRecording()
         return !active.isRecordingPaused()
     }
+
+    override fun keepRecordingInQuiet(): Boolean = service?.keepRecordingInQuiet() ?: false
 
     override fun updatePreferredInputDevice(inputDeviceId: String?) {
         service?.updatePreferredInputDevice(inputDeviceId)

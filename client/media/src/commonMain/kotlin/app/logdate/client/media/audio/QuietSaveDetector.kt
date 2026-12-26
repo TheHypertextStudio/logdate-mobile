@@ -18,6 +18,18 @@ class QuietSaveDetector {
         noiseFloor = 0.0003f
     }
 
+    /**
+     * Whole seconds of quiet left before the recording stops by itself. It is null until the last
+     * [NOTICE_WINDOW_MS], so a pause to think never brings it up.
+     */
+    fun secondsUntilStop(): Int? {
+        val start = quietSince ?: return null
+        val capturedStart = capturedQuietSince ?: return null
+        val quietMs = minOf((lastSample ?: return null) - start, (lastCapturedAudioMs ?: return null) - capturedStart)
+        val leftMs = QUIET_WINDOW_MS - quietMs
+        return if (leftMs > NOTICE_WINDOW_MS) null else ((leftMs + 999) / 1_000).toInt().coerceAtLeast(0)
+    }
+
     fun observe(
         level: Float?,
         elapsedMs: Long,
@@ -53,6 +65,9 @@ class QuietSaveDetector {
 
     companion object {
         const val QUIET_WINDOW_MS = 120_000L
+
+        /** How long someone has to say that a quiet place is what they are recording. */
+        const val NOTICE_WINDOW_MS = 30_000L
         private const val MAX_SAMPLE_GAP_MS = 1_000L
         private const val MAX_ADAPTATION_LEVEL = 0.008f
         private const val MAX_NOISE_FLOOR = 0.0012f

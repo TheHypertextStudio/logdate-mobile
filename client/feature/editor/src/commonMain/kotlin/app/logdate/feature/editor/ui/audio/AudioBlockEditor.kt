@@ -328,6 +328,8 @@ fun AudioBlockEditor(
                             transcriptionIsRefining = audioUiState.isTranscriptionRefining,
                             transcriptionHasError = audioUiState.hasTranscriptionError,
                             isPaused = audioUiState.isPaused,
+                            quietStopInSeconds = audioUiState.quietStopInSeconds,
+                            onKeepRecording = { audioViewModel.keepRecording() },
                             onRestart = {
                                 audioViewModel.restartRecording { path, fallbackPath ->
                                     onPersistRecordingTarget(block.id, path, fallbackPath)

@@ -56,6 +56,8 @@ data class RecordingServiceState(
     /** Why the last start failed, so a client can handle each reason on its own; null after a start. */
     val startProblem: RecordingStartProblem? = null,
     val quietSaveTriggered: Boolean = false,
+    /** Seconds until the quiet stops this recording, or null while it is not about to. */
+    val quietStopInSeconds: Int? = null,
 )
 
 /** Why the recording service couldn't start recording. */

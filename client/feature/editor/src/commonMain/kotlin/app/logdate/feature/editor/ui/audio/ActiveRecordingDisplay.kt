@@ -76,6 +76,8 @@ fun ActiveRecordingDisplay(
     transcriptionHasError: Boolean = false,
     isPaused: Boolean = false,
     onClauseSettled: (() -> Unit)? = null,
+    quietStopInSeconds: Int? = null,
+    onKeepRecording: () -> Unit = {},
 ) {
     val heardWords = liveTranscriptFrame?.plainText?.takeIf { it.isNotBlank() } ?: transcriptionText
     var failedTranscriptExpanded by remember(transcriptionHasError) { mutableStateOf(false) }
@@ -117,7 +119,12 @@ fun ActiveRecordingDisplay(
     val header: @Composable () -> Unit = {
         RecordingDockHeader(recordingDuration, isPaused, inputSelection, onInputSelected, onRestart)
     }
-    val actions: @Composable () -> Unit = { RecordingActions(isPaused, onPause, onFinish) }
+    val actions: @Composable () -> Unit = {
+        Column(verticalArrangement = PresenceArrangement.spacedBy(8.dp)) {
+            Presence(value = quietStopInSeconds) { seconds -> QuietStopNotice(seconds, onKeepRecording) }
+            RecordingActions(isPaused, onPause, onFinish)
+        }
+    }
 
     BoxWithConstraints(modifier, propagateMinConstraints = true) {
         // The words keep most of the page. A phone on its side has room for only a small waveform.

@@ -435,6 +435,23 @@ class AudioViewModelTest {
         }
 
     @Test
+    fun `a quiet recording offers to go on until someone keeps it`() =
+        runTest(dispatcher) {
+            val manager = FakeAudioRecordingManager("file:///test/audio.m4a", 1.seconds, 0.5f)
+            val model = buildViewModel(manager)
+            model.startRecording(Uuid.random())
+            advanceUntilIdle()
+            assertNull(model.uiState.value.quietStopInSeconds)
+            manager.quietStop.value = 30
+            advanceUntilIdle()
+            assertEquals(30, model.uiState.value.quietStopInSeconds)
+            model.keepRecording()
+            advanceUntilIdle()
+            assertNull(model.uiState.value.quietStopInSeconds)
+            assertTrue(model.uiState.value.isRecording)
+        }
+
+    @Test
     fun `a recreated block absorbs its already completed owner recording`() =
         runTest(dispatcher) {
             val manager = FakeAudioRecordingManager("file:///test/audio.m4a", 12.seconds, 0.5f)
@@ -1322,6 +1339,15 @@ private class FakeAudioRecordingManager(
         get() = pausedFlow.value
 
     override fun getRecordingPausedFlow(): Flow<Boolean> = pausedFlow
+
+    val quietStop = MutableStateFlow<Int?>(null)
+
+    override fun getQuietStopCountdownFlow(): Flow<Int?> = quietStop
+
+    override fun keepRecordingInQuiet(): Boolean {
+        quietStop.value = null
+        return true
+    }
 
     fun emitPaused(paused: Boolean) {
         pausedFlow.value = paused
