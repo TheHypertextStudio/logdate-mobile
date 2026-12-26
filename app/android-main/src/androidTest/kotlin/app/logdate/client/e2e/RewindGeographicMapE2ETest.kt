@@ -78,6 +78,86 @@ class RewindGeographicMapE2ETest {
         capture("rewind-bounded-scene-map")
     }
 
+    @Test fun single1() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single2() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single3() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single4() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single5() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single6() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single7() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single8() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single9() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single10() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single11() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single12() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single13() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single14() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single15() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single16() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single17() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single18() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single19() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single20() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single21() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single22() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single23() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single24() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single25() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single26() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single27() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single28() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single29() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single30() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single31() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single32() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single33() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single34() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single35() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single36() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single37() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single38() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single39() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single40() = singleLocationRendersOneRealNeighborhood()
+
     @Test fun singleLocationRendersOneRealNeighborhood() {
         showMap(listOf(MapPanelPoint(36.1699, -115.1398)))
         awaitMap()

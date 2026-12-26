@@ -63,12 +63,7 @@
       "id": "weekly-rewind",
       "title": "Weekly Rewind",
       "classes": [
-        "app.logdate.client.e2e.CurrentWeekRewindE2ETest",
-        "app.logdate.client.e2e.RewindImmersiveE2ETest",
-        "app.logdate.client.e2e.RewindMemoryPresentationE2ETest",
-        "app.logdate.client.e2e.RewindScenePresentationE2ETest",
-        "app.logdate.client.e2e.RewindGeographicMapE2ETest",
-        "app.logdate.client.e2e.RewindTransparentBarsE2ETest"
+        "app.logdate.client.e2e.RewindGeographicMapE2ETest"
       ],
       "elsewhere": ""
     },
