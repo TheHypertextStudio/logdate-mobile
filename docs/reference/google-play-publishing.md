@@ -142,6 +142,16 @@ name contains the tag's short SHA, and the workflow promotes that release's
 code. When the tagged commit never reached the internal track, the lookup fails
 and nothing is promoted.
 
+### Play's saved text
+
+Play generates the apps people install and can put its own saved text into
+them, from **Grow users > Translations > App strings** in Play Console. After
+each internal upload, the workflow waits up to ten minutes for those apps and
+runs `scripts/compare-play-text.sh` on them. The run fails when any text
+differs from the bundles. The release is already on the internal track then, so
+don't promote it: turn off the translation in Play Console and upload again.
+**Inspect Android Play tracks** repeats the check on the newest bundles.
+
 ### versionName: derived from tags
 
 The version name comes from git history via:

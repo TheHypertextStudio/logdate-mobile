@@ -127,6 +127,7 @@ jobs:
         run: ./scripts/resolve-play-internal-release.sh studio.hypertext.logdate "$SHORT_SHA"
 
       - name: Publish Wear OS bundle to internal testing
+        id: wear
         if: ${{ vars.LOGDATE_PLAY_WEAR_PUBLISH_ENABLED == 'true' && inputs.publish_wear }}
         run: >
           ./gradlew :app:wear:publishReleaseBundle
@@ -160,6 +161,22 @@ jobs:
             app/wear/build/outputs/bundle/release/*.aab
           if-no-files-found: ignore
           retention-days: 7
+
+      # The release is on the internal track by now. A failure here means testers are getting text
+      # that Play changed, so don't promote it.
+      - name: Compare Google Play's text with the bundles
+        if: steps.internal.outputs.version_code != ''
+        shell: bash
+        env:
+          PLAY_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          WEAR_PUBLISHED: ${{ steps.wear.outcome }}
+        run: |
+          set -euo pipefail
+          bundles=(app/android-main/build/outputs/bundle/release/*.aab)
+          if [[ "$WEAR_PUBLISHED" == success ]]; then
+            bundles+=(app/wear/build/outputs/bundle/release/*.aab)
+          fi
+          ./scripts/compare-play-text.sh studio.hypertext.logdate 600 "${bundles[@]}"
 
       - name: Clean up release files
         if: always()
