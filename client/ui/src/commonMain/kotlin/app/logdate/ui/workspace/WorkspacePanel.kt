@@ -5,12 +5,15 @@ package app.logdate.ui.workspace
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
@@ -24,6 +27,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -223,15 +227,23 @@ fun WorkspacePanel(
 
 enum class PanelHeaderRole { Context, Destination }
 
+/**
+ * A panel's title with its [subtitle], and [actions] after them. [navigation] is the button that leaves the
+ * panel for the one before it. It leads the title, and shares a row with the actions above the title when
+ * the panel is too narrow, or the text too large, for them to stand side by side.
+ */
 @Composable
 fun PanelHeader(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     role: PanelHeaderRole = PanelHeaderRole.Context,
+    navigation: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    BoxWithConstraints(modifier.padding(Spacing.lg)) {
+    // A button's touch target reaches past its icon, so it needs less room before it than text does.
+    val start = if (navigation == null) Spacing.lg else Spacing.xs
+    BoxWithConstraints(modifier.padding(start = start, top = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg)) {
         val stacked = maxWidth < 320.dp || LocalDensity.current.fontScale >= 1.5f
         val text: @Composable () -> Unit = {
             Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
@@ -253,7 +265,23 @@ fun PanelHeader(
             }
         }
         @StaticBranch(StaticBranchReason.LayoutStructure)
-        if (stacked) {
+        if (stacked && navigation != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    navigation()
+                    Spacer(Modifier.weight(1f))
+                    actions()
+                }
+                Box(Modifier.padding(start = Spacing.lg - start)) { text() }
+            }
+        } else if (navigation != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                navigation()
+                // The first line of the title lines up with the button's icon.
+                Column(Modifier.weight(1f).heightIn(min = 48.dp), verticalArrangement = Arrangement.Center) { text() }
+                actions()
+            }
+        } else if (stacked) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 text()
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), content = actions)
