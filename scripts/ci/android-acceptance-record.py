@@ -20,8 +20,8 @@ NOT_RUN = "not run"
 ELSEWHERE = "other lanes only"
 
 # Enough of a failure to act on from the job log, without downloading the results.
-REASON_LINES = 15
-REASON_WIDTH = 400
+REASON_LINES = 24
+REASON_WIDTH = 2000
 
 
 def tally(directory):
