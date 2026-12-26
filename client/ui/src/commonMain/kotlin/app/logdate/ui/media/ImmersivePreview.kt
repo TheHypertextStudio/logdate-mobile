@@ -1,6 +1,7 @@
 package app.logdate.ui.media
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.Orientation
@@ -28,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -63,6 +65,8 @@ import kotlin.math.roundToInt
  * Place it so it fills the window. A caller that has to stay clear of a fold lays out [content] and [overlay]
  * for that itself, because some things are meant to lie across it.
  *
+ * @param ground what lies behind the thing. A caller that fades its own ground in passes a transparent one.
+ * @param pulled how far a swipe has pulled [content] down, for a caller that carries on from there once it closes
  * @param onKey handles keys other than Escape and returns whether it used them
  * @param overlay what shows and hides with the close button, such as which slide this is. It has the whole window,
  * so it keeps clear of the system bars itself.
@@ -75,13 +79,14 @@ fun ImmersivePreview(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     swipeDownToLeave: Boolean = true,
+    ground: Color = MaterialTheme.colorScheme.scrim,
+    pulled: Animatable<Float, AnimationVector1D> = remember { Animatable(0f) },
     onKey: (KeyEvent) -> Boolean = { false },
     overlay: @Composable BoxScope.() -> Unit = {},
     content: @Composable BoxScope.(AutoHidingControls) -> Unit,
 ) {
     val controls = rememberAutoHidingControls(isPlaying = true)
     val scope = rememberCoroutineScope()
-    val pulled = remember { Animatable(0f) }
     val settle = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val leaveAfter = with(LocalDensity.current) { LeaveDistance.toPx() }
     val leaveSpeed = with(LocalDensity.current) { LeaveSpeed.toPx() }
@@ -96,7 +101,7 @@ fun ImmersivePreview(
     Box(
         modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.scrim)
+            .background(ground)
             .semantics { paneTitle = title }
             .onKeyEvent { event ->
                 when {

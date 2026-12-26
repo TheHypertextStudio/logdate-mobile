@@ -69,6 +69,8 @@ fun photoRowHeight(
  * card, use [PhotoRows].
  *
  * @param photoHeight About how tall a row of photos is on a phone. Large panels show them slightly bigger.
+ * @param panelHeight How tall the grid is made to look right at, where it is sometimes shorter for a while. Photos keep
+ *   that size, so they don't trade places as it shrinks. By default the grid's own height.
  * @param isReady Whether photos have their shapes, from [PhotoShapes.isReady]. The grid fades in once they do.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -78,6 +80,7 @@ fun PhotoGrid(
     state: LazyGridState = rememberLazyGridState(),
     contentPadding: PaddingValues = PaddingValues(0.dp),
     photoHeight: Dp = PhotoGridDefaults.Photos,
+    panelHeight: Dp? = null,
     isReady: Boolean = true,
     content: PhotoGridScope.() -> Unit,
 ) {
@@ -89,7 +92,7 @@ fun PhotoGrid(
     BoxWithConstraints(modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val direction = LocalLayoutDirection.current
-        val rowHeight = photoRowHeight(photoHeight, maxWidth, maxHeight)
+        val rowHeight = photoRowHeight(photoHeight, maxWidth, panelHeight ?: maxHeight)
         val rows =
             with(density) {
                 PhotoGridRows(
