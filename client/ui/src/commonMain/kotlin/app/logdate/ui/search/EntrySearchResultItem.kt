@@ -33,7 +33,7 @@ fun EntrySearchResultItem(
         },
         supportingContent = {
             Text(
-                text = "${state.dateLabel} · ${state.typeLabel}",
+                text = "${state.dateLabel}\u2003${state.typeLabel}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

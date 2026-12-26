@@ -140,7 +140,7 @@ class CloudPlanContentTest {
             onNodeWithTag(cloudPlanCardTag("cloud")).assertDoesNotExist()
             onNodeWithText("250 GB of storage").assertIsDisplayed()
             onNodeWithText("Extra space: $1 a month per 50 GB").assertIsDisplayed()
-            onNodeWithText("$7.99 a month · Not on sale yet").assertIsDisplayed()
+            onNodeWithText("$7.99 a month\u2003Not on sale yet").assertIsDisplayed()
 
             // Before plans go on sale the server sells nothing, so the screen offers nothing.
             onNodeWithTag(cloudPlanActionTag("cloud")).assertDoesNotExist()

@@ -207,7 +207,7 @@
     <string name="memory_video">Video</string>
     <string name="memory_camera">Camera</string>
     <string name="memory_entry_contents">In this entry</string>
-    <string name="mark_context_label">Marked on your watch · %1$s</string>
+    <string name="mark_context_label">Marked on your watch\u2003%1$s</string>
     <string name="mark_context_save">Saving this entry fills in your marked moment.</string>
     <string
     name="mark_context_unavailable"
@@ -251,7 +251,7 @@
     <string name="journal_selector_header">Journals</string>
     <string name="journal_selector_no_journals">No journals available</string>
     <string name="empty_draft">Empty draft</string>
-    <string name="draft_item_count">• %1$d items</string>
+    <string name="draft_item_count">%1$d items</string>
     <string name="editor_delete_block_dialog_title">Delete Block</string>
     <string
     name="editor_delete_block_dialog_description"

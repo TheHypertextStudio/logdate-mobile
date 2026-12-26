@@ -240,7 +240,7 @@ private fun ExifDisplayData.summary(): String? {
             shutterSpeed,
             iso?.let { "ISO $it" },
             focalLength?.let { "${it}mm" },
-        ).joinToString("  ·  ").ifEmpty { null }
+        ).joinToString("\u2003").ifEmpty { null }
     return listOfNotNull(camera, settings).joinToString("\n").ifEmpty { null }
 }
 

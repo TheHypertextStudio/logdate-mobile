@@ -37,7 +37,7 @@
 
     <!-- One item -->
     <string name="storage_cleanup_size_unknown">Not downloaded</string>
-    <string name="storage_cleanup_detail">%1$s · %2$s</string>
+    <string name="storage_cleanup_detail">%1$s\u2003%2$s</string>
     <string name="storage_cleanup_item_description">%1$s, %2$s</string>
 
     <!-- What is chosen, and deleting it -->

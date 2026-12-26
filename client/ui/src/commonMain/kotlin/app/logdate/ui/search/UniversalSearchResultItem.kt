@@ -87,7 +87,7 @@ fun UniversalSearchResultItem(
     val typeLabel = stringResource(state.typeLabelKey)
     val supportingText =
         if (state.createdReadable != null) {
-            "${state.createdReadable} · $typeLabel"
+            "${state.createdReadable}\u2003$typeLabel"
         } else {
             typeLabel
         }

@@ -13,7 +13,7 @@
     <string name="wear_today_recorder_resume">Resume</string>
     <string name="wear_today_recorder_discard">Discard</string>
     <string name="wear_today_recorder_discard_confirm">Tap again to discard</string>
-    <string name="wear_today_recorder_saved">Saved&#160;· %1$s</string>
+    <string name="wear_today_recorder_saved">Saved\u2003%1$s</string>
     <string name="wear_today_recorder_undo">Undo</string>
     <!-- The feeling chosen after a recording: its emoji, then its name. -->
     <string name="wear_today_recorder_feeling_chosen">%1$s %2$s</string>

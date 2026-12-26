@@ -71,7 +71,7 @@ class AndroidAssistantsContentTest {
             }
 
             onNodeWithText("On this phone").assertIsDisplayed()
-            onNodeWithText("Can see entries · Can start new entries").assertIsDisplayed()
+            onNodeWithText("Can see entries\u2003Can start new entries").assertIsDisplayed()
         }
 
     @Composable

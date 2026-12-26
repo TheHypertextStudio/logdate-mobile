@@ -9,5 +9,5 @@
         <item quantity="other">%1$d current sync issues</item>
     </plurals>
     <string name="backup_overview_now">Back up now</string>
-    <string name="backup_overview_date_time">%1$s · %2$s</string>
+    <string name="backup_overview_date_time">%1$s\u2003%2$s</string>
 </resources>

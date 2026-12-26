@@ -93,7 +93,7 @@
     name="watch_setup_update_phone_versions_description"
   >Your watch is running LogDate %1$s and this phone is running %2$s. Update LogDate on this phone from Google Play to connect.</string>
     <string name="watch_setup_update_phone_action">Update on phone</string>
-    <string name="watch_companion_versions">Watch %1$s · Phone %2$s</string>
+    <string name="watch_companion_versions">Watch %1$s\u2003Phone %2$s</string>
 
     <!-- Watch sync -->
     <string name="watch_sync">Sync</string>
@@ -209,7 +209,7 @@
     name="watch_v2_detail_connection_missing_app"
   >Install or update LogDate on %1$s before checking the connection.</string>
     <string name="watch_v2_detail_app_version_ok_same">Phone and watch are both running LogDate %1$s.</string>
-    <string name="watch_v2_detail_app_version_ok_diff">Watch %1$s · Phone %2$s (compatible).</string>
+    <string name="watch_v2_detail_app_version_ok_diff">Watch %1$s and phone %2$s are compatible.</string>
     <string name="watch_v2_detail_app_version_ok_installed">LogDate is installed on %1$s.</string>
     <string name="watch_v2_detail_app_version_missing">LogDate isn’t installed on %1$s yet.</string>
     <string

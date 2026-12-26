@@ -312,7 +312,7 @@ private fun DraftListItemContent(
                 )
                 Presence(visible = draft.notes.size > 1, axis = PresenceAxis.Horizontal) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(16.dp))
                         Text(
                             text = stringResource(Res.string.draft_item_count, draft.notes.size),
                             style = MaterialTheme.typography.bodySmall,

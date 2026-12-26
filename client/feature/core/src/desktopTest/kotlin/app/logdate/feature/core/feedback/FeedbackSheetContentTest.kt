@@ -43,7 +43,7 @@ class FeedbackSheetContentTest {
                 }
             }
 
-            onNodeWithText("LogDate 0.1.0 (1921533) · Android 16 · Google Pixel 9").assertExists()
+            onNodeWithText("LogDate 0.1.0 (1921533)\u2003Android 16\u2003Google Pixel 9").assertExists()
             onNodeWithText("Attach diagnostic report").assertIsOff().performClick()
             assertEquals(true, toggled)
             onNodeWithText("Preview the report").assertDoesNotExist()

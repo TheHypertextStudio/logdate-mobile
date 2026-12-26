@@ -34,7 +34,7 @@
 
     <!-- Streak Complication -->
     <string name="wear_complication_streak_label">Streak</string>
-    <string name="wear_complication_campfire_embers">Embers · %1$d-day fire</string>
+    <string name="wear_complication_campfire_embers">Embers\u2003%1$d-day fire</string>
     <string name="wear_complication_campfire_out">Fire went out</string>
     <string name="wear_complication_campfire_unlit">Light your fire</string>
 

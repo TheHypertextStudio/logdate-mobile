@@ -47,7 +47,7 @@
     <string name="library_open_sticker_photo">Open the photo</string>
     <string name="library_open_sticker_video">Open the video</string>
     <string name="library_problem_share">Couldn&apos;t share. Try again.</string>
-    <string name="library_place_and_date">%1$s · %2$s</string>
+    <string name="library_place_and_date">%1$s\u2003%2$s</string>
     <string name="cd_view_full_screen">View full screen</string>
     <string name="cd_pause_audio">Pause audio</string>
     <string name="cd_play_audio">Play audio</string>

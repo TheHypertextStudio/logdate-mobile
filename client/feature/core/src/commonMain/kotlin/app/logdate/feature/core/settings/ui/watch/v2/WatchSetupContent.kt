@@ -1741,7 +1741,7 @@ private fun WatchPresencePill(
                     }
                 }
                 Text(
-                    text = "$watchName · $stateText",
+                    text = "$watchName\u2003$stateText",
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -1826,7 +1826,7 @@ private fun WatchChoiceCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 WatchPresenceLine(
-                    text = "$availability · $installTag",
+                    text = "$availability\u2003$installTag",
                     nearby = watch.isNearby,
                     emphasized = selected,
                     textColor = secondaryText,

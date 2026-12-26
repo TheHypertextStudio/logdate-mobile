@@ -864,7 +864,7 @@ private fun priceLine(
         price == null && plan.onSale -> null
         price == null -> notOnSale
         plan.onSale -> price
-        else -> "$price · $notOnSale"
+        else -> "$price\u2003$notOnSale"
     }
 }
 

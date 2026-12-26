@@ -91,5 +91,5 @@ fun androidAssistantsSummary(capabilities: Set<AssistantCapability>): String {
             else -> stringResource(Res.string.android_assistants_sees_three, seen[0], seen[1], seen[2])
         }
     val starts = stringResource(Res.string.android_assistants_starts).takeIf { AssistantCapability.START_CAPTURE in capabilities }
-    return listOfNotNull(sees, starts).joinToString(" · ")
+    return listOfNotNull(sees, starts).joinToString("\u2003")
 }

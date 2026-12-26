@@ -117,8 +117,8 @@
     name="account_recovery_phrase_missing"
   >Not on this device. Enter it to read your synced journal.</string>
     <string name="account_email_title">Email</string>
-    <string name="account_email_verified">%1$s · Verified</string>
-    <string name="account_email_not_verified">%1$s · Not verified</string>
+    <string name="account_email_verified">%1$s\u2003Verified</string>
+    <string name="account_email_not_verified">%1$s\u2003Not verified</string>
     <string name="account_email_verify">Verify an email address</string>
     <string name="account_hosting_description">Your journal syncs to %1$s</string>
     <string name="account_sign_out_row_description">Your journal stays on this device</string>
@@ -235,7 +235,7 @@
     <string name="hosting_status">Status</string>
     <string name="hosting_checking">Checking connection…</string>
     <string name="hosting_connected">Connected</string>
-    <string name="hosting_connected_version">Connected · version %1$s</string>
+    <string name="hosting_connected_version">Connected, version %1$s</string>
     <string name="hosting_unreachable">Can’t reach this server right now</string>
     <string name="hosting_check_again">Check again</string>
 
@@ -365,7 +365,7 @@
     <string name="sign_in_methods_used_today">Last used today</string>
     <string name="sign_in_methods_used_yesterday">Last used yesterday</string>
     <string name="sign_in_methods_used_on">Last used %1$s</string>
-    <string name="sign_in_methods_detail_pair">%1$s · %2$s</string>
+    <string name="sign_in_methods_detail_pair">%1$s\u2003%2$s</string>
     <string name="sign_in_methods_only_method">Your only way to sign in</string>
     <string name="sign_in_methods_remove_passkey_action">Remove passkey for %1$s</string>
     <string name="sign_in_methods_remove_named_title">Remove the passkey for %1$s?</string>

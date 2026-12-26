@@ -52,7 +52,6 @@ import logdate.client.feature.core.generated.resources.server_sign_in_title
 import logdate.client.feature.core.generated.resources.sign_in_help_action
 import logdate.client.feature.core.generated.resources.sign_in_with_passkey
 import logdate.client.feature.core.generated.resources.terms_of_service
-import logdate.client.feature.core.generated.resources.text_4
 import logdate.client.feature.core.generated.resources.username
 import logdate.client.feature.core.generated.resources.your_username_2
 import logdate.client.ui.generated.resources.common_try_again
@@ -211,13 +210,6 @@ private fun LegalLinksRow(
     ) {
         Presence(value = onPrivacyPolicy, axis = PresenceAxis.Horizontal) { openPrivacyPolicy ->
             TextLink(stringResource(Res.string.privacy_policy), onClick = openPrivacyPolicy)
-        }
-        Presence(visible = onPrivacyPolicy != null && onTermsOfService != null, axis = PresenceAxis.Horizontal) {
-            Text(
-                text = stringResource(Res.string.text_4),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
         Presence(value = onTermsOfService, axis = PresenceAxis.Horizontal) { openTermsOfService ->
             TextLink(stringResource(Res.string.terms_of_service), onClick = openTermsOfService)

@@ -244,7 +244,7 @@ class ExportFlowE2ETest {
 
         composeRule.onNodeWithText("Export complete").assertIsDisplayed()
         composeRule.onNodeWithText("logdate_export.zip").assertIsDisplayed()
-        composeRule.onNodeWithText("Journals: 3 · Notes: 42 · Drafts: 5 · Media: 10").assertIsDisplayed()
+        composeRule.onNodeWithText("Journals: 3\u2003Notes: 42\u2003Drafts: 5\u2003Media: 10").assertIsDisplayed()
         composeRule.onNodeWithText("Open").assertDoesNotExist()
         composeRule.onNodeWithText("Done").assertIsDisplayed()
     }

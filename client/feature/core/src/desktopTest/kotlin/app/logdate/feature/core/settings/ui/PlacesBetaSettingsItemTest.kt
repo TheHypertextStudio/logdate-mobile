@@ -31,11 +31,11 @@ class PlacesBetaSettingsItemTest {
                     }
                 }
             }
-            onNodeWithText("Places & location history · Beta").performClick()
+            onNodeWithText("Places & location history (beta)").performClick()
             assertEquals(true, requested)
             runOnIdle { state = PlacesBetaSettingsState.Ready(false, saveFailed = true) }
             onNodeWithText("Couldn’t save your choice. Try again.").assertExists()
             runOnIdle { state = PlacesBetaSettingsState.Ready(false, saving = true) }
-            onNodeWithText("Places & location history · Beta").assertIsNotEnabled()
+            onNodeWithText("Places & location history (beta)").assertIsNotEnabled()
         }
 }
