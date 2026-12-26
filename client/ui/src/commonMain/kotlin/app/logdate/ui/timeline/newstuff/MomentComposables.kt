@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.moments.MarkedMoment
+import app.logdate.client.text.FACT_GAP
 import app.logdate.ui.LocalSharedTransitionScope
 import app.logdate.ui.audio.MomentAudioCard
 import app.logdate.ui.common.transitions.TransitionKeys
@@ -222,7 +223,7 @@ private fun HeroMomentContainer(
                             text =
                                 place.title +
                                     if (media.size > 1) {
-                                        " \u00b7 " + stringResource(Res.string.timeline_moment_photo_count, media.size)
+                                        FACT_GAP + stringResource(Res.string.timeline_moment_photo_count, media.size)
                                     } else {
                                         ""
                                     },

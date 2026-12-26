@@ -14,9 +14,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -34,6 +34,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -69,6 +71,31 @@ internal data class JournalCoverTransition(
 
 internal val LocalJournalCoverTransition = compositionLocalOf<JournalCoverTransition?> { null }
 
+/** The widest a cover gets. */
+internal val JournalCoverMaxWidth = 256.dp
+
+/** How much text a cover has room for. */
+private enum class CoverText {
+    None,
+    Title,
+    TitleAndDate,
+    ;
+
+    companion object {
+        fun of(coverWidth: Dp) =
+            when {
+                coverWidth < 64.dp -> None
+                coverWidth < 128.dp -> Title
+                else -> TitleAndDate
+            }
+    }
+}
+
+private val COMPACT_COVER_PADDING = 12.dp
+
+/** From this text size on, a cover has room for its title alone. */
+private const val LARGE_TEXT_SCALE = 1.5f
+
 /**
  * Shape for individual journal cover items (rounded right edges, flat left like a book spine).
  */
@@ -85,6 +112,8 @@ internal val JournalShape =
  * giving each journal a unique visual identity. Text color adapts
  * based on background luminance.
  *
+ * The cover keeps its shape at any size, and shows less of its text the smaller it is.
+ *
  * @param opensJournal Whether tapping this cover opens its journal, so the cover grows into the page.
  */
 @Composable
@@ -99,14 +128,17 @@ fun JournalCover(
     opensJournal: Boolean = false,
 ) {
     BoxWithConstraints(modifier) {
+        val text = CoverText.of(minOf(maxWidth, maxHeight * AspectRatios.JOURNAL_COVER))
+        val roomForDate = text == CoverText.TitleAndDate && LocalDensity.current.fontScale < LARGE_TEXT_SCALE
         JournalCoverFace(
             journal,
-            Modifier.heightIn(min = maxWidth / AspectRatios.JOURNAL_COVER),
+            Modifier.widthIn(max = JournalCoverMaxWidth).aspectRatio(AspectRatios.JOURNAL_COVER),
             onClick,
             contextMenuItems,
             enabled,
             elevation,
-            showLastUpdated = showLastUpdated,
+            showLastUpdated = showLastUpdated && roomForDate,
+            text = text,
             opensJournal = opensJournal,
         )
     }
@@ -120,7 +152,8 @@ private fun JournalCoverFace(
     contextMenuItems: List<ContextMenuItem>,
     enabled: Boolean,
     elevation: Dp,
-    showLastUpdated: Boolean = true,
+    showLastUpdated: Boolean,
+    text: CoverText,
     opensJournal: Boolean,
 ) {
     val callerTransition = LocalJournalCoverTransition.current
@@ -142,7 +175,7 @@ private fun JournalCoverFace(
                 } else {
                     mod
                 }
-            }.widthIn(max = 256.dp)
+            }
 
     val hasCoverImage = journal.coverImageUri != null
 
@@ -164,14 +197,14 @@ private fun JournalCoverFace(
                                 },
                         ),
                 ) {
-                    JournalCoverContent(journal, textColor, showLastUpdated)
+                    JournalCoverContent(journal, textColor, showLastUpdated, text)
                 }
             }
         } else {
             val pageBounds =
                 if (opensJournal) Modifier.openedPageBounds(TransitionKeys.journalContainerTransition(journal.id)) else Modifier
             Box(modifier = pageBounds.then(baseModifier)) {
-                JournalCoverContent(journal, textColor, showLastUpdated)
+                JournalCoverContent(journal, textColor, showLastUpdated, text)
             }
         }
     }
@@ -182,6 +215,7 @@ private fun BoxScope.JournalCoverContent(
     journal: Journal,
     textColor: Color,
     showLastUpdated: Boolean,
+    text: CoverText,
 ) {
     // Cover image with scrim when available
     Presence(
@@ -222,15 +256,17 @@ private fun BoxScope.JournalCoverContent(
             Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomStart)
-                .padding(Spacing.lg),
+                .padding(if (text == CoverText.TitleAndDate) Spacing.lg else COMPACT_COVER_PADDING),
         verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm, Alignment.Bottom),
         horizontalAlignment = Alignment.Start,
     ) {
         Text(
-            text = journal.title,
-            modifier = Modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.titleMedium,
+            // A thumbnail stands beside its journal's name.
+            text = if (text == CoverText.None) "" else journal.title,
+            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+            style = if (text == CoverText.TitleAndDate) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
             color = textColor,
+            overflow = TextOverflow.Ellipsis,
         )
         Presence(visible = showLastUpdated) {
             Text(

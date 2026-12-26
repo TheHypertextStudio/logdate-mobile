@@ -262,6 +262,9 @@ Panels own surface, placement-aware corners, framing, and measured local bounds.
 content/actions/state and must respond to panel bounds, never global window classes or hinge splits.
 Headers inherit their panel. Focus does not recolor a whole panel. Use 16dp framing/gutters,
 24dp sections, 8dp related elements, and 12dp groups through existing `Spacing` tokens.
+Where the bottom navigation bar shows, panels have no outer gutter: they run to the sides of the screen, beside any
+cutout, and down to the bar, so rounded corners never cut into their content. Gutters stay between panels.
+Journal covers keep `AspectRatios.JOURNAL_COVER` at every size. Shrink a cover or shorten its words to fit; never stretch or squash it.
 Do not wrap a whole Home route/navigation shell in another panel or add a competing destination app bar.
 Extend the shared primitive for new visual behavior; narrowly document reviewed exceptions in
 `config/workspace/home-allowlist.txt`. Register new route/panel roots in `home-roots.txt`.

@@ -204,7 +204,6 @@ fun SettingsOverviewContent(
 
             item {
                 SettingsPersonalSection(
-                    onNavigateToProfile = onNavigateToProfile,
                     onNavigateToMemories = onNavigateToMemories,
                     onNavigateToVoiceNotes = onNavigateToVoiceNotes,
                     onNavigateToTimeline = onNavigateToTimeline,

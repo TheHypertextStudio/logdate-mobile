@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -51,7 +52,7 @@ fun JournalCoverFlowCarousel(
     val listState = rememberLazyListState()
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val cardMinWidth = 132.dp
+        val cardMinWidth = minOf(132.dp, NARROWEST_COVER_WIDTH * LocalDensity.current.fontScale.coerceAtLeast(1f))
         val cardMaxWidth = 208.dp
         val heightScaleFactor =
             if (maxCardHeight != Dp.Unspecified) {

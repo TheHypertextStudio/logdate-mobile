@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CornerBasedShape
@@ -24,9 +25,11 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import app.logdate.ui.common.headingText
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -53,11 +56,64 @@ val LocalWorkspaceBottomInset = compositionLocalOf { 0.dp }
 /** Whether the phone workspace chrome (app bar and bottom navigation) is currently hidden. */
 internal val LocalWorkspaceChromeHidden = compositionLocalOf { false }
 
-/** This composition, run down to the navigation bar when there is one below the panels. */
+/** This composition, run to the sides and down to the navigation bar when there is one below the panels. */
 @Composable
 @ReadOnlyComposable
-internal fun WorkspaceComposition.aboveNavigation(height: Dp): WorkspaceComposition =
-    if (LocalWorkspaceOverBar.current) downToBar(height) else this
+internal fun WorkspaceComposition.aboveNavigation(
+    width: Dp,
+    height: Dp,
+): WorkspaceComposition = if (LocalWorkspaceOverBar.current) toEdgesAboveBar(width, height) else this
+
+/** A panel that reaches the navigation bar is attached to it. Without a bar, or short of it, the panel is [otherwise]. */
+@Composable
+@ReadOnlyComposable
+internal fun PanelBounds.placementAbove(
+    height: Dp,
+    otherwise: PanelPlacement,
+): PanelPlacement =
+    when {
+        !LocalWorkspaceOverBar.current -> otherwise
+        y + this.height >= height -> PanelPlacement.EdgeAttached
+        else -> PanelPlacement.Floating
+    }
+
+/**
+ * The room a cutout or the system's buttons take beside a panel at the side of the screen. The panel's surface covers
+ * it and its content stays clear of it.
+ */
+internal data class PanelSideInsets(
+    val left: Dp = 0.dp,
+    val right: Dp = 0.dp,
+) {
+    /** What is left of these for a panel at [bounds] in a space [width] wide. */
+    fun beside(
+        bounds: PanelBounds,
+        width: Dp,
+    ) = PanelSideInsets(
+        left = if (bounds.x <= 0.dp) left else 0.dp,
+        right = if (bounds.x + bounds.width >= width) right else 0.dp,
+    )
+
+    /** These with the room around a lone panel at [bounds], so its surface fills a space [width] wide. */
+    fun across(
+        bounds: PanelBounds,
+        width: Dp,
+    ) = PanelSideInsets(
+        left = left + bounds.x.coerceAtLeast(0.dp),
+        right = right + (width - bounds.x - bounds.width).coerceAtLeast(0.dp),
+    )
+}
+
+internal val LocalPanelSideInsets = compositionLocalOf { PanelSideInsets() }
+
+/** Draws this wider than its place by [insets]. */
+private fun Modifier.reachInto(insets: PanelSideInsets): Modifier =
+    layout { measurable, constraints ->
+        val left = insets.left.roundToPx()
+        val right = insets.right.roundToPx()
+        val placeable = measurable.measure(constraints.offset(horizontal = left + right))
+        layout((placeable.width - left - right).coerceAtLeast(0), placeable.height) { placeable.place(-left, 0) }
+    }
 
 val LocalPanelLayoutInfo = staticCompositionLocalOf<PanelLayoutInfo?> { null }
 
@@ -134,15 +190,20 @@ fun WorkspacePanel(
         } else {
             panelShape(MaterialTheme.shapes.extraLarge, placement)
         }
+    val sides = LocalPanelSideInsets.current
     Surface(
-        modifier = modifier,
+        modifier = modifier.reachInto(sides),
         shape = shape,
         color = MaterialTheme.colorScheme.workspaceContainer(WorkspaceSurface.Panel),
         contentColor = MaterialTheme.colorScheme.workspaceContent(WorkspaceSurface.Panel),
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.fillMaxSize().absolutePadding(left = sides.left, right = sides.right)) {
             val info = PanelLayoutInfo(role, placement, maxWidth, maxHeight)
-            CompositionLocalProvider(LocalPanelLayoutInfo provides info, LocalPanelFramed provides true) { content(info) }
+            CompositionLocalProvider(
+                LocalPanelLayoutInfo provides info,
+                LocalPanelFramed provides true,
+                LocalPanelSideInsets provides PanelSideInsets(),
+            ) { content(info) }
         }
     }
 }

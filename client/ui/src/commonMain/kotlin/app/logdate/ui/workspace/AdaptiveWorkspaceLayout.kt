@@ -46,8 +46,8 @@ fun AdaptiveWorkspaceLayout(
                 origin,
                 browseOnStart,
                 direction,
-            ).aboveNavigation(maxHeight)
-        val placement =
+            ).aboveNavigation(maxWidth, maxHeight)
+        val alone =
             if (composition.focus.x == DpOffset.Zero.x && composition.browse == null && composition.inspector == null) {
                 PanelPlacement.EdgeAttached
             } else {
@@ -57,11 +57,31 @@ fun AdaptiveWorkspaceLayout(
         // the focus panel. Starting the focus panel afresh, instead of swapping what is inside it, keeps
         // the detail's layout position where it is drawn; reusing the panel on Android left menus and
         // accessibility bounds where the list had been.
-        key(browse != null) { PositionedPanel(composition.focus, PanelRole.Focus, placement, focus) }
+        val sides = LocalPanelSideInsets.current
+        // Above the navigation bar a lone panel fills the screen, even where its content stays narrow enough to read.
+        val fillsScreen =
+            LocalWorkspaceOverBar.current && foldable.hinge?.isSeparating != true &&
+                composition.browse == null && composition.inspector == null
+        val focusSides = if (fillsScreen) sides.across(composition.focus, maxWidth) else sides.beside(composition.focus, maxWidth)
+        key(browse != null) {
+            PositionedPanel(
+                composition.focus,
+                PanelRole.Focus,
+                composition.focus.placementAbove(maxHeight, otherwise = alone),
+                focusSides,
+                focus,
+            )
+        }
         @StaticBranch(StaticBranchReason.LayoutStructure)
-        composition.browse?.let { bounds -> PositionedPanel(bounds, PanelRole.Browse, PanelPlacement.Floating, browse!!) }
+        composition.browse?.let { bounds ->
+            val placement = bounds.placementAbove(maxHeight, otherwise = PanelPlacement.Floating)
+            PositionedPanel(bounds, PanelRole.Browse, placement, sides.beside(bounds, maxWidth), browse!!)
+        }
         @StaticBranch(StaticBranchReason.LayoutStructure)
-        composition.inspector?.let { bounds -> PositionedPanel(bounds, PanelRole.Inspector, PanelPlacement.Floating, inspector!!) }
+        composition.inspector?.let { bounds ->
+            val placement = bounds.placementAbove(maxHeight, otherwise = PanelPlacement.Floating)
+            PositionedPanel(bounds, PanelRole.Inspector, placement, sides.beside(bounds, maxWidth), inspector!!)
+        }
     }
 }
 
@@ -70,10 +90,14 @@ internal fun PositionedPanel(
     bounds: PanelBounds,
     role: PanelRole,
     placement: PanelPlacement,
+    sides: PanelSideInsets,
     content: @Composable () -> Unit,
 ) {
     Box(Modifier.absoluteOffset { IntOffset(bounds.x.roundToPx(), bounds.y.roundToPx()) }.size(bounds.width, bounds.height)) {
-        CompositionLocalProvider(LocalPanelLayoutInfo provides PanelLayoutInfo(role, placement, bounds.width, bounds.height)) {
+        CompositionLocalProvider(
+            LocalPanelLayoutInfo provides PanelLayoutInfo(role, placement, bounds.width, bounds.height),
+            LocalPanelSideInsets provides sides,
+        ) {
             content()
         }
     }

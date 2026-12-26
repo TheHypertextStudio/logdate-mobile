@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.logdate.client.text.FACT_GAP
 import app.logdate.client.text.asString
 import app.logdate.shared.model.location.TravelMode
 import app.logdate.ui.audio.MomentAudioCard
@@ -234,9 +235,11 @@ private fun HistoryConnection(
 ) {
     val title = item.title.asString()
     val supporting = item.supportingText?.asString().orEmpty()
+    val isJourney = item.kind == HistoryItemKind.Journey
+    val heading = if (isJourney) listOf(title, supporting).filter { it.isNotBlank() }.joinToString(FACT_GAP) else title
     Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = PresenceArrangement.spacedBy(4.dp)) {
         Text(
-            if (item.kind == HistoryItemKind.Journey) listOf(title, supporting).filter { it.isNotBlank() }.joinToString(" · ") else title,
+            text = heading,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

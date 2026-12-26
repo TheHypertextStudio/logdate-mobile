@@ -4,7 +4,6 @@ package app.logdate.feature.core.settings.ui
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Devices
@@ -53,8 +52,6 @@ import logdate.client.feature.core.generated.resources.people_overview_descripti
 import logdate.client.feature.core.generated.resources.people_title
 import logdate.client.feature.core.generated.resources.privacy_and_security
 import logdate.client.feature.core.generated.resources.privacy_security_description
-import logdate.client.feature.core.generated.resources.profile
-import logdate.client.feature.core.generated.resources.profile_settings_description
 import logdate.client.feature.core.generated.resources.reset
 import logdate.client.feature.core.generated.resources.reset_description
 import logdate.client.feature.core.generated.resources.rewind_settings_overview_description
@@ -88,7 +85,6 @@ internal fun String?.selectionOf(category: SettingsCategory): Boolean? = this?.l
  */
 @Composable
 internal fun SettingsPersonalSection(
-    onNavigateToProfile: () -> Unit,
     onNavigateToMemories: () -> Unit,
     onNavigateToVoiceNotes: () -> Unit,
     onNavigateToTimeline: () -> Unit,
@@ -105,12 +101,6 @@ internal fun SettingsPersonalSection(
         title = stringResource(Res.string.settings_group_personal),
         modifier = Modifier.padding(horizontal = Spacing.lg),
     ) {
-        SettingsNavigationItem(
-            title = stringResource(Res.string.profile),
-            description = stringResource(Res.string.profile_settings_description),
-            icon = { Icon(Icons.Default.AccountCircle, contentDescription = null) },
-            onClick = onNavigateToProfile,
-        )
         SettingsNavigationItem(
             title = stringResource(Res.string.memories),
             description = stringResource(Res.string.memories_description),

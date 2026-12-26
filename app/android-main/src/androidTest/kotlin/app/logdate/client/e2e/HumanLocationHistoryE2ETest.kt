@@ -150,8 +150,8 @@ class HumanLocationHistoryE2ETest {
     @Test
     fun `tapping a journey opens its details directly`() {
         show(day())
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Walked · 15 min"))
-        composeRule.onNodeWithText("Walked · 15 min").performClick()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Walked\u200315 min"))
+        composeRule.onNodeWithText("Walked\u200315 min").performClick()
         composeRule.runOnIdle { assertEquals("walk", state.value.selectedItemId) }
         composeRule.onNodeWithText("Change activity").assertIsDisplayed()
     }

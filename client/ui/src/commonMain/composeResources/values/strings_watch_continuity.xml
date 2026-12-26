@@ -2,7 +2,7 @@
     <string name="recording_session_active">Recording</string>
     <string name="recording_session_paused">Recording paused</string>
     <string name="recording_source_watch">Watch</string>
-    <string name="recording_session_source_elapsed">%1$s · %2$s</string>
+    <string name="recording_session_source_elapsed">%1$s\u2003%2$s</string>
     <string name="recording_session_stop">Stop recording</string>
     <string name="recording_session_stop_short">Stop</string>
     <string name="recording_session_saving">Saving…</string>

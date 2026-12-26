@@ -48,7 +48,7 @@
     <string name="rewind">Rewind</string>
     <string name="special_section_default_action_text">Take a peek</string>
 
-    <string name="mark_context_label">%1$s · %2$s</string>
+    <string name="mark_context_label">%1$s\u2003%2$s</string>
     <string name="mark_watch_label">Marked on your watch</string>
     <string name="mark_caption_prompt">What was happening?</string>
     <string name="mark_story_prompt">What caught your attention?</string>

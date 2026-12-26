@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,6 +31,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A placeholder journal cover that allows users to create a new journal.
+ * It has the shape of a [JournalCover].
  */
 @Composable
 internal fun CreateJournalPlaceholder(
@@ -40,6 +42,8 @@ internal fun CreateJournalPlaceholder(
     Box(
         modifier =
             modifier
+                .wrapContentSize(Alignment.TopStart)
+                .widthIn(max = JournalCoverMaxWidth)
                 .aspectRatio(AspectRatios.JOURNAL_COVER)
                 .background(
                     color = MaterialTheme.colorScheme.surfaceVariant,
@@ -48,14 +52,13 @@ internal fun CreateJournalPlaceholder(
                     width = 1.dp,
                     color = MaterialTheme.colorScheme.outline,
                     shape = JournalShape,
-                ).clickableButton(enabled) { onClick() }
-                .widthIn(max = 256.dp),
+                ).clickableButton(enabled) { onClick() },
         contentAlignment = Alignment.Center,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
-            modifier = Modifier.padding(Spacing.lg),
+            modifier = Modifier.padding(Spacing.sm),
         ) {
             Icon(
                 painter = PlatformIcons.add(),
