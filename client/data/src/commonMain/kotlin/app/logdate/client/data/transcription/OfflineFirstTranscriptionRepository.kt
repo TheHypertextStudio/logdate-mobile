@@ -315,6 +315,18 @@ class OfflineFirstTranscriptionRepository(
             }
         }
 
+    override suspend fun saveTranscriptionProgress(
+        work: TranscriptionWorkToken,
+        document: TranscriptDocument,
+    ): TranscriptionWorkToken? =
+        mutate {
+            if (!ownsWork(work)) return@mutate null
+            val progress = document.copy(revision = work.transcriptRevision)
+            if (!persist(work.noteId, progress, TranscriptionStatus.IN_PROGRESS, null, markForSync = false)) return@mutate null
+            val saved = checkNotNull(transcriptionDao.getTranscriptionByNoteId(work.noteId))
+            work.copy(transcriptRevision = saved.revision, transcriptionId = saved.id, documentJson = saved.documentJson)
+        }
+
     override suspend fun deferTranscription(work: TranscriptionWorkToken): Boolean =
         safely {
             mutate {

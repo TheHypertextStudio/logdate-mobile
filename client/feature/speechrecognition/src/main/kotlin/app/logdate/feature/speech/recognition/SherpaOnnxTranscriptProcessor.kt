@@ -1,6 +1,6 @@
 package app.logdate.feature.speech.recognition
 
-import app.logdate.client.media.audio.transcription.TimedTranscript
+import app.logdate.client.media.audio.transcription.FileTranscriptionProgress
 import app.logdate.client.media.audio.transcription.TranscriptAccumulator
 import app.logdate.client.media.audio.transcription.TranscriptionFailure
 import app.logdate.client.media.audio.transcription.TranscriptionResult
@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
@@ -89,53 +90,43 @@ internal class SherpaOnnxTranscriptProcessor(
         }
     }
 
-    suspend fun transcribeAudioFile(audioUri: String): TranscriptionResult =
+    suspend fun transcribeAudioFile(
+        audioUri: String,
+        progress: FileTranscriptionProgress? = null,
+    ): TranscriptionResult =
         withContext(Dispatchers.Default) {
             val fileVad = createFileVad()
             try {
                 fileVad.ensureInitialized()
+                // Loaded with the first speech found, so a silent recording never loads it.
+                var recognizer: (suspend (FloatArray) -> String?)? = null
+                val transcriber =
+                    FileSpeechTranscriber(
+                        progress = progress,
+                        nextSegment = { fileVad.nextSegment() },
+                        recognize = { samples -> (recognizer ?: selectFileTranscriber().also { recognizer = it })(samples) },
+                    )
+                val audio = audioDecoder.decodeMono16kHz(audioUri).catch { throw UnreadableAudioException(it) }
                 val hasSamples =
-                    try {
-                        feedFileTranscriptionAudio(audioDecoder.decodeMono16kHz(audioUri), fileVad::acceptWaveform)
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (error: Exception) {
-                        Napier.e("Could not decode recorded audio", error)
-                        return@withContext TranscriptionResult.Error(TranscriptionFailure.AudioError)
+                    feedFileTranscriptionAudio(audio) { samples ->
+                        fileVad.acceptWaveform(samples)
+                        transcriber.recognizeFound()
                     }
-                if (!hasSamples) return@withContext TranscriptionResult.Error(TranscriptionFailure.NoSpeechDetected)
-                currentCoroutineContext().ensureActive()
-                fileVad.flush()
-                val utterances =
-                    buildList {
-                        while (!fileVad.isEmpty()) {
-                            currentCoroutineContext().ensureActive()
-                            val segment = fileVad.front()
-                            add(SpokenSegment(segment.start, segment.samples.copyOf()))
-                            fileVad.pop()
-                        }
-                    }
-                if (utterances.isEmpty()) {
-                    return@withContext TranscriptionResult.Error(TranscriptionFailure.NoSpeechDetected)
+                if (hasSamples) {
+                    fileVad.flush()
+                    transcriber.recognizeFound()
                 }
-
-                val transcribe = selectFileTranscriber()
-                val spoken =
-                    utterances.mapNotNull { segment ->
-                        currentCoroutineContext().ensureActive()
-                        val text = transcribe(segment.samples)
-                        currentCoroutineContext().ensureActive()
-                        text?.let(segment::timed)
-                    }
-
-                if (spoken.isEmpty()) {
+                val transcript = transcriber.transcript
+                if (transcript.utterances.isEmpty()) {
                     TranscriptionResult.Error(TranscriptionFailure.NoSpeechDetected)
                 } else {
-                    val transcript = TimedTranscript(spoken)
                     TranscriptionResult.Success(text = transcript.plainText, timedTranscript = transcript, isFinal = true)
                 }
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: UnreadableAudioException) {
+                Napier.e("Could not decode recorded audio", e)
+                TranscriptionResult.Error(TranscriptionFailure.AudioError)
             } catch (e: Exception) {
                 Napier.e("On-device file transcription failed", e)
                 TranscriptionResult.Error(TranscriptionFailure.Unknown)
@@ -143,6 +134,12 @@ internal class SherpaOnnxTranscriptProcessor(
                 fileVad.release()
             }
         }
+
+    private fun SherpaOnnxVadProvider.nextSegment(): SpokenSegment? {
+        if (isEmpty()) return null
+        val segment = front()
+        return SpokenSegment(segment.start, segment.samples.copyOf()).also { pop() }
+    }
 
     private suspend fun selectFileTranscriber(): suspend (FloatArray) -> String? {
         val offlineReady =
@@ -187,3 +184,8 @@ internal class SherpaOnnxTranscriptProcessor(
         const val REFINEMENT_TIMEOUT_MS = 5 * 60_000L
     }
 }
+
+/** The recording itself could not be read, as opposed to a fault while recognizing it. */
+private class UnreadableAudioException(
+    cause: Throwable,
+) : Exception(cause)

@@ -21,6 +21,7 @@ class AndroidTranscriptionManager(
         AndroidTranscriptionWorkQueue(
             find = { workManager.getWorkInfosForUniqueWork(it).get() },
             enqueueUnique = { name, request -> workManager.enqueueUniqueWork(name, ExistingWorkPolicy.KEEP, request).result.get() },
+            replaceUnique = { name, request -> workManager.enqueueUniqueWork(name, ExistingWorkPolicy.REPLACE, request).result.get() },
             update = { workManager.updateWork(it).get() },
             canExpedite = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
         )

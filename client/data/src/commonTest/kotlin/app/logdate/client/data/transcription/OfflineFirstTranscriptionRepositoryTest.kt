@@ -142,6 +142,29 @@ class OfflineFirstTranscriptionRepositoryTest {
         }
 
     @Test
+    fun `saved progress keeps the work running and in the hands of whoever saved it`() =
+        runTest {
+            var clock = now
+            val id = Uuid.random()
+            val notes = FakeAudioNoteDao().apply { addNote(audioNote(id)) }
+            val rows = FakeTranscriptionDao()
+            val repository = OfflineFirstTranscriptionRepository(rows, notes, FakeTranscriptionManager(true), now = { clock })
+            val work = repository.beginTranscription(id, audioNote(id).contentUri)!!
+            clock += 5.minutes
+            val part = TranscriptDocument.fromPlainText("The first part", TranscriptDocumentStatus.LISTENING)
+            val renewed = repository.saveTranscriptionProgress(work, part)!!
+            val row = rows.getTranscriptionByNoteId(id)!!
+            assertEquals("The first part", row.text)
+            assertEquals(TranscriptionStatus.IN_PROGRESS, row.status)
+            assertEquals(clock, row.lastUpdated)
+
+            assertEquals(null, repository.saveTranscriptionProgress(work, part), "Work that was overtaken saves nothing")
+            val whole = TranscriptDocument.fromPlainText("The first part and the rest")
+            assertTrue(repository.completeTranscription(renewed, whole, WorkStatus.COMPLETED))
+            assertEquals("The first part and the rest", repository.getTranscription(id)?.text)
+        }
+
+    @Test
     fun `stale cancellation cannot requeue a newer completed transcript`() =
         runTest {
             val id = Uuid.random()

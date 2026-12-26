@@ -100,7 +100,7 @@ class AndroidStoredTranscriptionWorkTest {
                         }
                     }
                 val service = mockk<TranscriptionService>()
-                coEvery { service.transcribeAudioFile(any()) } answers {
+                coEvery { service.transcribeAudioFile(any(), any()) } answers {
                     decoded = firstArg()
                     TranscriptionResult.Success("Words on a walk", isFinal = true)
                 }

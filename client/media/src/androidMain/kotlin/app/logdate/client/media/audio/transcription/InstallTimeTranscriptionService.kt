@@ -86,6 +86,13 @@ internal class InstallTimeTranscriptionService(
         delegate?.transcribeAudioFile(audioUri)
             ?: TranscriptionResult.Error(TranscriptionFailure.NotAvailable)
 
+    override suspend fun transcribeAudioFile(
+        audioUri: String,
+        progress: FileTranscriptionProgress,
+    ): TranscriptionResult =
+        delegate?.transcribeAudioFile(audioUri, progress)
+            ?: TranscriptionResult.Error(TranscriptionFailure.NotAvailable)
+
     override suspend fun cancelTranscription() {
         delegate?.cancelTranscription()
     }

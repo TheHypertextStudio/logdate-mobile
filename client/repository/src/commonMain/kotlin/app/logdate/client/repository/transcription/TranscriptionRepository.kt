@@ -44,6 +44,15 @@ interface TranscriptionRepository {
         errorMessage: String? = null,
     ): Boolean = updateTranscriptDocument(work.noteId, document, status, errorMessage)
 
+    /**
+     * Saves the words active work has so far, so an interrupted try can carry on from them. They stay on this device
+     * until the transcript is complete. Returns renewed ownership, or null when another transcript or media won.
+     */
+    suspend fun saveTranscriptionProgress(
+        work: TranscriptionWorkToken,
+        document: TranscriptDocument,
+    ): TranscriptionWorkToken? = work.takeIf { updateTranscriptDocument(work.noteId, document, TranscriptionStatus.IN_PROGRESS) }
+
     /** Relinquishes active work without creating a document, changing text or queueing a sync. */
     suspend fun deferTranscription(work: TranscriptionWorkToken): Boolean =
         updateTranscription(work.noteId, null, TranscriptionStatus.PENDING)

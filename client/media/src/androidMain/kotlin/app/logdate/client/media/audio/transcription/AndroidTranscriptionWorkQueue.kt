@@ -15,6 +15,7 @@ import kotlin.uuid.Uuid
 internal class AndroidTranscriptionWorkQueue(
     private val find: (String) -> List<WorkInfo>,
     private val enqueueUnique: (String, OneTimeWorkRequest) -> Unit,
+    private val replaceUnique: (String, OneTimeWorkRequest) -> Unit,
     private val update: (OneTimeWorkRequest) -> Unit,
     private val canExpedite: Boolean,
 ) {
@@ -32,10 +33,11 @@ internal class AndroidTranscriptionWorkQueue(
         val workName = AndroidTranscriptionManager.WORK_NAME_PREFIX + noteId + "_" + revisionKey
         val existing = find(workName).firstOrNull { !it.state.isFinished }
         if (existing != null) {
-            if (existing.state != WorkInfo.State.RUNNING &&
-                priority == TranscriptionPriority.FOREGROUND &&
-                FOREGROUND_TAG !in existing.tags
-            ) {
+            if (existing.state == WorkInfo.State.RUNNING || priority != TranscriptionPriority.FOREGROUND) return
+            if (existing.runAttemptCount > 0) {
+                // An update keeps the wait before the next try, which grows to most of an hour. New work starts at once.
+                replaceUnique(workName, buildTranscriptionWorkRequest(noteId, audioUri, priority, canExpedite))
+            } else if (FOREGROUND_TAG !in existing.tags) {
                 // updateWork defers changes if this worker starts between the query and update.
                 update(buildTranscriptionWorkRequest(noteId, audioUri, priority, canExpedite, existing))
             }
