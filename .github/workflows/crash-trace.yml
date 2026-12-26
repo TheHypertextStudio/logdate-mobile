@@ -1,0 +1,51 @@
+name: Trace the desktop test crash
+
+on:
+  push:
+    branches: [claude/logdate-crash-trace]
+
+permissions:
+  contents: read
+
+jobs:
+  trace:
+    name: Repeat the data tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/setup-firebase-configs
+        with:
+          android-google-services-json-base64: ${{ secrets.LOGDATE_ANDROID_GOOGLE_SERVICES_JSON_DEBUG_BASE64 }}
+          android-maps-api-key: ${{ secrets.LOGDATE_GOOGLE_MAPS_API_KEY_DEBUG }}
+          google-server-client-id: ${{ vars.LOGDATE_GOOGLE_SERVER_CLIENT_ID_DEBUG }}
+      - uses: actions/setup-java@v6.1.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6.4.0
+        with:
+          cache-read-only: true
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+      - uses: ./.github/actions/fit-gradle-to-runner
+        with:
+          gradle-heap: 6g
+      - name: Repeat until it crashes
+        run: |
+          sudo sysctl -w kernel.core_pattern=/tmp/core.%p kernel.core_uses_pid=0
+          ulimit -c unlimited
+          for round in 1 2 3 4 5 6 7 8 9 10; do
+            echo "== round $round"
+            if ! ./gradlew :client:data:desktopTest --rerun; then break; fi
+          done
+          ls client/data/hs_err_pid*.log || exit 0
+          sed -n '/S U M M A R Y/,/P R O C E S S/p' client/data/hs_err_pid*.log
+          sudo apt-get install -y -q gdb > /dev/null
+          core=$(find /tmp -maxdepth 1 -name 'core.*' | head -1)
+          sudo chmod a+r "$core"
+          java=$(grep -m1 -oE '[^ ]*/lib/server/libjvm.so' client/data/hs_err_pid*.log | sed 's|/lib/server/libjvm.so|/bin|')
+          echo "== native stacks"
+          gdb -batch -ex 'set pagination off' -ex 'thread apply all bt 40' "$java/java" "$core" 2>/dev/null | grep -vE '^\[New LWP|^warning' | head -1500
+          echo "== java stacks"
+          "$java/jhsdb" jstack --exe "$java/java" --core "$core" 2>&1 | head -2500
+          exit 1
