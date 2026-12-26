@@ -27,10 +27,11 @@ internal fun Workspace.SidePanel(
             val height = maxHeight
             Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
                 Presence(value = shown, clips = false) { controls ->
-                    HeldSurface(Held.Controls(controls), Modifier.fillMaxSize())
+                    val change = SurfaceChange(SurfaceEdge.END, isMain = !isMaterialOpen && open != null)
+                    HeldSurface(Held.Controls(controls), Modifier.fillMaxSize(), change)
                 }
                 Presence(visible = isMaterialOpen, modifier = Modifier.weight(1f, fill = isMaterialOpen), clips = false) {
-                    PanelSurface { Material(Modifier.fillMaxSize(), onClose = null, height) }
+                    PanelSurface(SurfaceChange(SurfaceEdge.END, isMain = true)) { Material(Modifier.fillMaxSize(), onClose = null, height) }
                 }
             }
         }
@@ -46,12 +47,13 @@ internal fun Workspace.SidePanel(
 internal fun Workspace.HeldSurface(
     held: Held,
     materialModifier: Modifier,
+    change: SurfaceChange,
     modifier: Modifier = Modifier,
     material: MaterialPlace = MaterialPlace.WITH_TOOLS,
     isVertical: Boolean = false,
 ) {
     val haptics = rememberLogDateHaptics()
-    ControlSurface(held, contentKey = { it.kind }, look = { it.look() }, modifier = modifier) { shown ->
+    ControlSurface(held, contentKey = { it.kind }, look = { it.look() }, change = change, modifier = modifier) { shown ->
         val open = (shown as? Held.Controls)?.open
         when {
             shown is Held.Bar -> {

@@ -16,6 +16,7 @@ import app.logdate.ui.foldable.FoldablePosture
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * Follows everything in the editor frame by frame as tools and screens open and close. Nothing may cover most of its way
@@ -30,6 +31,16 @@ class EditorMotionTest {
     @Test fun tablet() = movesSmoothly(1280, 800, listOf("Background", "Mix a color", "Done"))
 
     @Test fun foldedLikeABook() = movesSmoothly(840, 960, listOf("Text", "Done", "Share", "Back"), FoldablePosture.Book)
+
+    /** The panel comes up out of the toolbar. Fading in where it ends would look like a second thing on top. */
+    @Test
+    fun theToolbarGrowsIntoTheSharePanel() =
+        runDesktopComposeUiTest(width = 400, height = 860) {
+            openEditor(400, 860, null)
+            val caption = film("Share").mapNotNull { frame -> frame.values.find { it.name == "Caption" } }
+            val way = caption.first().whole.top - caption.last().whole.top
+            assertTrue(way > SMALL, "The caption moved $way")
+        }
 
     private fun movesSmoothly(
         width: Int,

@@ -112,8 +112,7 @@ internal fun EditorLayout(
                             .fadesWithControls()
                             .windowInsetsPadding(
                                 insets.only(WindowInsetsSides.End + WindowInsetsSides.Vertical),
-                            ).padding(Spacing.lg)
-                            .staysOverMoving(),
+                            ).padding(Spacing.lg),
                         MaterialPlace.ALWAYS,
                     )
                 },
@@ -198,7 +197,7 @@ private fun EditorParts.underCanvas(hasBack: Boolean = true) =
 private fun EditorParts.SidePanel(
     width: Dp,
     material: MaterialPlace,
-) = panel(Modifier.width(width).fillMaxHeight().staysOverMoving(), material)
+) = panel(Modifier.width(width).fillMaxHeight(), material)
 
 /** The controls in the lower half of a device folded like a laptop. */
 @Composable

@@ -35,12 +35,14 @@ internal fun panelLook(): SurfaceLook =
  *
  * @param contentKey what counts as something else. The rest changes in place.
  * @param look how the surface looks around each thing
+ * @param change what happens to it when another screen takes over
  */
 @Composable
 internal fun <S> ControlSurface(
     state: S,
     contentKey: (S) -> Any?,
     look: @Composable (S) -> SurfaceLook,
+    change: SurfaceChange,
     modifier: Modifier = Modifier,
     content: @Composable (S) -> Unit,
 ) {
@@ -50,25 +52,34 @@ internal fun <S> ControlSurface(
     val contentColor by animateColorAsState(next.contentColor, colors)
     val corner by animateDpAsState(next.corner, MaterialTheme.motionScheme.defaultEffectsSpec())
     Surface(
-        modifier = modifier,
+        modifier = modifier.changesWithScreen(change),
         shape = RoundedCornerShape(corner),
         color = color,
         contentColor = contentColor,
         shadowElevation = PanelElevation,
     ) {
-        ContentSwap(state, contentAlignment = Alignment.TopCenter, contentKey = contentKey) { shown -> content(shown) }
+        ContentSwap(state, Modifier.keepsSizeWhileChanging(change), Alignment.TopCenter, contentKey = contentKey) { shown ->
+            content(shown)
+        }
     }
 }
 
 /** A panel that floats over the canvas and always holds the same thing. */
 @Composable
 internal fun PanelSurface(
+    change: SurfaceChange,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val look = panelLook()
-    Surface(modifier, RoundedCornerShape(look.corner), look.color, look.contentColor, shadowElevation = PanelElevation) {
-        Box(propagateMinConstraints = true) { content() }
+    Surface(
+        modifier = modifier.changesWithScreen(change),
+        shape = RoundedCornerShape(look.corner),
+        color = look.color,
+        contentColor = look.contentColor,
+        shadowElevation = PanelElevation,
+    ) {
+        Box(Modifier.keepsSizeWhileChanging(change), propagateMinConstraints = true) { content() }
     }
 }
 

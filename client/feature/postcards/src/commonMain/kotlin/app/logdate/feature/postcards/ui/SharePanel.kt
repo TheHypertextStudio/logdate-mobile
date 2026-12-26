@@ -112,12 +112,15 @@ internal class ShareParts(
     val actions: @Composable (isStacked: Boolean) -> Unit,
 )
 
+/** The panel is what the toolbar or the open tool turns into, and back. */
+private fun shareChange(edge: SurfaceEdge) = SurfaceChange(edge, isMain = true, isOnTop = false)
+
 /** Beside or under the slides with height to spare: every slide, the caption, and what to do with them at the bottom edge. */
 @Composable
 internal fun TallSharePanel(
     parts: ShareParts,
     modifier: Modifier = Modifier,
-) = PanelSurface(modifier) {
+) = PanelSurface(shareChange(SurfaceEdge.END), modifier) {
     BoxWithConstraints {
         val most = maxHeight * FOOTER_SHARE
         Column(Modifier.fillMaxSize().padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
@@ -162,7 +165,7 @@ private fun GridAndCaption(
 internal fun ShortSharePanel(
     parts: ShareParts,
     modifier: Modifier = Modifier,
-) = PanelSurface(modifier) {
+) = PanelSurface(shareChange(SurfaceEdge.END), modifier) {
     BoxWithConstraints {
         val stripHeight = (maxHeight * STRIP_SHARE).coerceAtLeast(LeastStripHeight)
         Column(
@@ -186,7 +189,7 @@ internal fun ShortSharePanel(
 internal fun WideSharePanel(
     parts: ShareParts,
     modifier: Modifier = Modifier,
-) = PanelSurface(modifier) {
+) = PanelSurface(shareChange(SurfaceEdge.END), modifier) {
     BoxWithConstraints {
         val most = maxHeight * FOOTER_SHARE
         Row(Modifier.fillMaxSize().padding(Spacing.lg), horizontalArrangement = PresenceArrangement.spacedBy(Spacing.lg)) {
@@ -204,7 +207,7 @@ internal fun WideSharePanel(
 internal fun ShareCard(
     parts: ShareParts,
     modifier: Modifier = Modifier,
-) = PanelSurface(modifier.widthIn(max = CardMaxWidth)) {
+) = PanelSurface(shareChange(SurfaceEdge.BOTTOM), modifier.widthIn(max = CardMaxWidth)) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(Spacing.lg), verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
         parts.caption(Modifier, CAPTION_LINES)
         parts.actions(false)
