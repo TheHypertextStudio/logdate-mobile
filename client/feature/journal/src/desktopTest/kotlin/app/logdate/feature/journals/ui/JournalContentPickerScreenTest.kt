@@ -1,8 +1,11 @@
 package app.logdate.feature.journals.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
@@ -16,7 +19,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.journals.ui.detail.JournalDetailScreenContent
 import app.logdate.feature.journals.ui.detail.JournalDetailUiState
@@ -32,6 +38,7 @@ import app.logdate.util.formatDateLocalized
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -111,6 +118,24 @@ class JournalContentPickerScreenTest {
             node("Lake").performClick()
             node("Missing").performClick()
             runOnIdle { assertEquals(listOf(photo.id, photoWithoutFile.id), toggled) }
+        }
+
+    @Test
+    fun `chosen entries keep their titles at the largest text`() =
+        runDesktopComposeUiTest(width = 411, height = 891) {
+            val title = "Coffee with Maya"
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f, 2f)) {
+                    LogDateTheme {
+                        JournalContentPickerScreenContent(
+                            state = JournalContentPickerUiState(selectedItems = listOf(item(JournalContentPickerItemKind.WRITING, title))),
+                        )
+                    }
+                }
+            }
+            val layouts = mutableListOf<TextLayoutResult>()
+            onNodeWithText(title, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            assertFalse(layouts.single().hasVisualOverflow)
         }
 
     @Test
