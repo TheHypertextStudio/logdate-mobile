@@ -96,6 +96,9 @@ import logdate.client.ui.generated.resources.Res as UiRes
 
 private const val LOAD_MORE_THRESHOLD = 12
 
+/** The widest a chosen entry's chip gets at the default text size. */
+private val CHIP_WIDTH = 168.dp
+
 @Composable
 fun JournalContentPickerScreen(
     journalId: Uuid,
@@ -438,15 +441,22 @@ private fun SelectionReview(
                     verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
                 ) {
                     Presence(visible = items.isNotEmpty()) {
+                        // Larger text gets a wider chip and a second line, so a title says about as much at every size.
+                        val fontScale = LocalDensity.current.fontScale
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                             lazyItems(items, key = { it.id }) { item ->
                                 val itemTitle = item.displayTitle
-                                Card(Modifier.widthIn(max = 168.dp)) {
+                                Card(Modifier.widthIn(max = CHIP_WIDTH * fontScale.coerceIn(1f, 1.5f))) {
                                     Row(
                                         modifier = Modifier.padding(start = Spacing.sm),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        Text(itemTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                        Text(
+                                            itemTitle,
+                                            maxLines = if (fontScale > 1.5f) 2 else 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
+                                        )
                                         IconButton(onClick = { onRemoveSelection(item.id) }) {
                                             Icon(
                                                 Icons.Rounded.Close,
