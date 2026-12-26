@@ -385,6 +385,7 @@ class HomeWorkspaceE2ETest {
     private fun capture(name: String) {
         compose.mainClock.advanceTimeBy(500)
         compose.waitForIdle()
+        Thread.sleep(3_000)
         val directory =
             InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
                 ?: error("Use a Gradle Managed Device task for workspace acceptance")
