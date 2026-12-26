@@ -194,7 +194,7 @@ internal fun replayTimeDescription(
     val timeLabel = sample.timestamp.formatLocalTimeLabel(zone).toUiText()
     val modeLabel = sample.mode?.takeIf { sample.isJourney }?.labelText()
     return if (modeLabel != null) {
-        UiText.Joined(listOf(timeLabel, modeLabel), " · ")
+        UiText.Joined(listOf(timeLabel, modeLabel))
     } else {
         timeLabel
     }

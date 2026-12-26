@@ -43,7 +43,7 @@ internal fun PlacesSheetFixture(
             HistoryPlaceUi(
                 "cafe",
                 UiText.Raw("Riverside Café"),
-                UiText.Raw("London · 3 visits"),
+                UiText.Raw("London\u20033 visits"),
                 listOf(
                     HistoryMemoryUi(
                         Uuid.parse("00000000-0000-4000-8000-00000000c0ff"),
@@ -55,7 +55,7 @@ internal fun PlacesSheetFixture(
             HistoryPlaceUi(
                 "river",
                 UiText.Raw("River walk"),
-                UiText.Raw("London · 2 visits"),
+                UiText.Raw("London\u20032 visits"),
                 listOf(
                     HistoryMemoryUi(
                         Uuid.parse("00000000-0000-4000-8000-00000000a1c0"),

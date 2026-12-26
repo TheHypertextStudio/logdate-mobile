@@ -14,12 +14,14 @@ import logdate.client.feature.location.timeline.generated.resources.Res
 import logdate.client.feature.location.timeline.generated.resources.history_around_time
 import logdate.client.feature.location.timeline.generated.resources.history_last_visited_with_count
 import logdate.client.feature.location.timeline.generated.resources.history_latest_memory_date
+import logdate.client.feature.location.timeline.generated.resources.history_location_clues_count
 import logdate.client.feature.location.timeline.generated.resources.history_location_recorded
 import logdate.client.feature.location.timeline.generated.resources.history_place_in_memories
 import logdate.client.feature.location.timeline.generated.resources.history_time_range
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
@@ -74,6 +76,15 @@ class HumanHistoryMapperTest {
         assertEquals("new", remapHistorySelection("old", listOf(before), listOf(unrelated, after)))
         assertEquals(null, remapHistorySelection("old", listOf(before), listOf(unrelated)))
         assertEquals("new", remapHistorySelection("old", emptyList(), listOf(after), "original"))
+    }
+
+    @Test
+    fun `a day summary leaves out counts of zero`() {
+        assertNull(buildDaySummary(emptyList()))
+
+        val clue = PlaceVisit("clue", time, time, listOf("clue"), 36.0, -115.0, false, place)
+        val summary = buildDaySummary(listOf(clue)) as UiText.Joined
+        assertEquals(listOf(Res.plurals.history_location_clues_count), summary.parts.map { (it as UiText.Plural).resource })
     }
 
     @Test

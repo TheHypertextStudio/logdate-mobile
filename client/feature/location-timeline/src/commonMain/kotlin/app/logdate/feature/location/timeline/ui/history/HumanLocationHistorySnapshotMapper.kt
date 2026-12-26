@@ -126,7 +126,8 @@ private fun buildDeviceOptions(
     } + RecordedDeviceOptionUi(id = "all", label = UiText.Resource(Res.string.history_all_devices))
 }
 
-private fun buildDaySummary(items: List<LocationDayItem>): UiText {
+/** The day's visits, distance and memories. A count of zero is left out. */
+internal fun buildDaySummary(items: List<LocationDayItem>): UiText? {
     val visits = items.filterIsInstance<PlaceVisit>()
     val legs = items.filterIsInstance<JourneyLeg>()
     val confirmed = visits.count { it.confirmedStay }
@@ -135,12 +136,12 @@ private fun buildDaySummary(items: List<LocationDayItem>): UiText {
     val totalMemories = visits.sumOf { it.memoryIds.size }
     val parts =
         listOfNotNull(
-            UiText.Plural(Res.plurals.history_visits_count, confirmed, listOf(confirmed)),
+            UiText.Plural(Res.plurals.history_visits_count, confirmed, listOf(confirmed)).takeIf { confirmed > 0 },
             UiText.Plural(Res.plurals.history_location_clues_count, clues, listOf(clues)).takeIf { clues > 0 },
             totalDistance,
             UiText.Plural(Res.plurals.history_memories_count, totalMemories, listOf(totalMemories)).takeIf { totalMemories > 0 },
         )
-    return UiText.Joined(parts, " · ")
+    return parts.takeIf { it.isNotEmpty() }?.let { UiText.Joined(it) }
 }
 
 private fun buildRecoveryActionLabel(

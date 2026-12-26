@@ -144,8 +144,8 @@
         <item quantity="other">%1$d memories</item>
     </plurals>
     <plurals name="history_last_visited_with_count">
-        <item quantity="one">Last visited %1$s · %2$d visit</item>
-        <item quantity="other">Last visited %1$s · %2$d visits</item>
+        <item quantity="one">Last visited %1$s\u2003%2$d visit</item>
+        <item quantity="other">Last visited %1$s\u2003%2$d visits</item>
     </plurals>
     <string name="history_try_again">Try again</string>
     <string name="history_save_failed">That change could not be saved. Try again.</string>
@@ -253,7 +253,7 @@
     <string name="history_boundary_radius_label">Boundary radius: %1$d m</string>
     <string name="history_total_hours">%1$s hr total</string>
     <string name="history_total_minutes">%1$d min total</string>
-    <string name="history_visit_summary_duration">%1$s · %2$s</string>
+    <string name="history_visit_summary_duration">%1$s\u2003%2$s</string>
     <string name="history_date_range_span">%1$s – %2$s</string>
     <string name="history_visits_heading">Visits</string>
     <string name="history_visits_empty_in_range">There are memories here, but no recorded visits in this date range.</string>
@@ -295,7 +295,7 @@
     <string name="history_month_year">%1$s %2$d</string>
     <string name="history_timezone_utc_whole">UTC%1$s%2$d</string>
     <string name="history_timezone_utc_hm">UTC%1$s%2$d:%3$s</string>
-    <string name="history_timezone_badge">%1$s · %2$s</string>
+    <string name="history_timezone_badge">%1$s\u2003%2$s</string>
     <string name="history_map_overview_cd">Map overview of recorded places and paths</string>
     <string name="history_map_no_locations">No locations to show on the map</string>
     <string name="history_map_recorded_place">Recorded place</string>
@@ -310,7 +310,7 @@
     <string name="history_fit_day_on_map">Fit day on map</string>
     <string name="history_standard_map">Standard map</string>
     <string name="history_satellite_map">Satellite map</string>
-    <string name="history_marker_approx_distance">%1$s · ~%2$dm</string>
+    <string name="history_marker_approx_distance">%1$s\u2003~%2$dm</string>
     <string name="history_picker_map_unavailable">The map is unavailable. Choose a saved place, or try again later.</string>
     <string name="history_picker_desktop_unavailable">Choose a saved place below. Map selection is available on Android.</string>
     <string name="history_picker_pin_cd">Pin location</string>
