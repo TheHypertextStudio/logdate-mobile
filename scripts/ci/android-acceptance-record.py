@@ -21,7 +21,7 @@ ELSEWHERE = "other lanes only"
 
 # Enough of a failure to act on from the job log, without downloading the results.
 REASON_LINES = 15
-REASON_WIDTH = 400
+REASON_WIDTH = 9000
 
 
 def tally(directory):
