@@ -84,6 +84,23 @@ jobs:
                     if test.get('name') == 'nativeMapRemainsAvailableWhileBrowsingAndReturningFromFocusedContent']
           assert len(native) == 2, 'Both managed devices must report native map acceptance'
           assert all(not list(test) for test in native), 'Native map acceptance must pass without skips'
+      - name: Print rendered maps
+        if: always()
+        run: |
+          pip install --quiet pillow
+          python3 - <<'PY'
+          import base64, io
+          from pathlib import Path
+          from PIL import Image
+          seen = set()
+          for f in sorted(Path('app/android-main/build').rglob('managed_device_android_test_additional_output/**/*')):
+              if f.name in seen: continue
+              if f.suffix == '.txt':
+                  seen.add(f.name); print('TXT', f.name); print(f.read_text()[:6000])
+              if f.suffix == '.png':
+                  seen.add(f.name); i = Image.open(f).convert('RGB'); i.thumbnail((900, 900)); o = io.BytesIO(); i.save(o, 'JPEG', quality=70)
+                  print('IMG', f.name, base64.b64encode(o.getvalue()).decode())
+          PY
       - name: Upload acceptance results and rendered maps
         if: always()
         uses: actions/upload-artifact@v7.0.2
