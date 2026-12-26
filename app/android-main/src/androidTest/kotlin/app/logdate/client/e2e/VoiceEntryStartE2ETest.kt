@@ -109,19 +109,7 @@ class VoiceEntryStartE2ETest {
             try {
                 compose.waitUntil(15_000) { compose.onNode(hasTestTag("editor_text_input")).isDisplayed() }
             } catch (failure: Throwable) {
-                val shown =
-                    compose
-                        .onAllNodes(
-                            androidx.compose.ui.test
-                                .SemanticsMatcher("any") { true },
-                        ).fetchSemanticsNodes()
-                        .joinToString(" ; ") { node ->
-                            node.config
-                                .filter {
-                                    it.key.name in setOf("Text", "ContentDescription", "TestTag", "Disabled")
-                                }.joinToString(",") { "${it.key.name}=${it.value}" }
-                        }.replace(Regex("( ; )+"), " ; ")
-                throw AssertionError("SCREEN " + shown.take(3000), failure)
+                throw AssertionError("SCREEN ${screen()}", failure)
             }
             val voice = hasContentDescription("Voice") and isEnabled()
             compose.waitUntil(15_000) { compose.onAllNodes(voice).onFirst().isDisplayed() }
@@ -184,6 +172,7 @@ class VoiceEntryStartE2ETest {
 
     /** Back reaches Home, possibly through the editor's own steps and its exit question. */
     private fun assertBackLeavesTheEditor(scenario: String) {
+        val trace = StringBuilder("SCREEN before ${screen()}")
         repeat(4) { press ->
             if (homeShown()) return
             if (compose.onNode(hasTestTag("exit_dialog_discard")).isDisplayed()) {
@@ -199,11 +188,42 @@ class VoiceEntryStartE2ETest {
                     compose.waitUntil(5_000) { homeShown() || compose.onNode(hasTestTag("exit_dialog_discard")).isDisplayed() }
                 }.isSuccess
             capture("$scenario-back-$press")
+            trace.append(" SCREEN press $press reacted=$reacted ${screen()}")
             if (!reacted && press >= 2) {
-                throw AssertionError("Back did not leave the editor after ${press + 1} presses ($scenario)")
+                throw AssertionError("Back did not leave the editor after ${press + 1} presses ($scenario) $trace")
             }
         }
         compose.waitUntil(15_000) { homeShown() }
+    }
+
+    private fun screen(): String {
+        val shown =
+            runCatching {
+                compose
+                    .onAllNodes(
+                        androidx.compose.ui.test
+                            .SemanticsMatcher("any") { true },
+                    ).fetchSemanticsNodes()
+                    .mapNotNull { node ->
+                        node.config
+                            .filter { it.key.name in setOf("Text", "ContentDescription", "TestTag", "Disabled") }
+                            .joinToString(",") { "${it.key.name}=${it.value}" }
+                            .takeIf(String::isNotEmpty)
+                    }.joinToString(";")
+            }.getOrElse { "none: $it" }
+        val ime =
+            device
+                .executeShellCommand("dumpsys input_method")
+                .lineSequence()
+                .firstOrNull { "mInputShown" in it }
+                ?.trim()
+        val focus =
+            device
+                .executeShellCommand("dumpsys window")
+                .lineSequence()
+                .firstOrNull { "mCurrentFocus" in it }
+                ?.trim()
+        return "[$ime | $focus | ${shown.take(1100)}]"
     }
 
     private fun homeShown(): Boolean = compose.onAllNodes(createEntry).onFirst().isDisplayed()

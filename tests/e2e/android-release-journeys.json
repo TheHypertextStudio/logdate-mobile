@@ -28,7 +28,6 @@
       "id": "journal-media",
       "title": "Journal media",
       "classes": [
-        "app.logdate.client.e2e.AudioRecordingE2ETest",
         "app.logdate.client.e2e.VoiceEntryStartE2ETest"
       ],
       "elsewhere": "Missing media (NativeMissingMediaE2ETest needs its host harness to restart the process and switch the network to metered or Data Saver): Native Android restore acceptance, publication scenario."
