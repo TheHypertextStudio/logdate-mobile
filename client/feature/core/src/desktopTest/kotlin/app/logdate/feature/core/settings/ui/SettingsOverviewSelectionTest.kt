@@ -71,11 +71,12 @@ class SettingsOverviewSelectionTest {
         }
 
     @Test
-    fun `a row that is not a settings category is never selected`() =
+    fun `the profile opens from its card alone and is never selected`() =
         runDesktopComposeUiTest(width = PANE_WIDTH, height = 2400) {
             setContent { OverviewList(selectedSection = "account") }
 
-            onNode(hasText("Profile") and hasClickAction())
+            onNodeWithText("Profile").assertDoesNotExist()
+            onNode(hasText("Edit profile") and hasClickAction())
                 .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
         }
 
