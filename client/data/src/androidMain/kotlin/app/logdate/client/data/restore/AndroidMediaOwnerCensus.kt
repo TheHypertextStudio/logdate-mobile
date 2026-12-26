@@ -29,4 +29,23 @@ class AndroidMediaOwnerCensus(
                 ),
             )
         }
+
+    /** Looks in the whole database and in every saved setting, where a profile photo and unsettled sync conflicts live. */
+    override suspend fun mentioned(fileNames: Set<String>): Set<String> {
+        val inDatabase =
+            findMediaNamesInDatabase(fileNames) { sql, arguments ->
+                database.openHelper.readableDatabase.query(sql, arguments.toTypedArray()).use { cursor ->
+                    buildList {
+                        while (cursor.moveToNext()) add(List(cursor.columnCount) { if (cursor.isNull(it)) null else cursor.getString(it) })
+                    }
+                }
+            }
+        val settings =
+            mainPreferences.data
+                .first()
+                .asMap()
+                .values
+                .flatMap { value -> if (value is Set<*>) value.map(Any?::toString) else listOf(value.toString()) }
+        return inDatabase + fileNames.filter { name -> settings.any { name in it } }
+    }
 }

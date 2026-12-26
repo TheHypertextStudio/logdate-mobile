@@ -34,6 +34,7 @@ class AndroidCanonicalMediaStore(
 ) {
     private val objectsDirectory = File(filesDir, "media/objects/sha256")
     private val stagingDirectory = File(filesDir, "media/staging")
+    private val recordingsDirectory = File(filesDir, "audio_notes")
 
     suspend fun store(
         input: InputStream,
@@ -161,29 +162,35 @@ class AndroidCanonicalMediaStore(
      * Low-level unlink for a caller that already holds exclusive proof that no claim can be added.
      * Path containment alone does not establish that proof: publication can finish before its
      * Room or DataStore claim is committed. Normal Android media cleanup must not call this until
-     * every producer and the collector share a cross-process claim fence. Refuse paths outside
-     * this store and symlinks even when that higher-level proof exists.
+     * every producer and the collector share a cross-process claim fence. Refuse symlinks and paths
+     * outside this store and the finished recordings even when that higher-level proof exists.
      */
     suspend fun deleteOwned(uri: String): Boolean =
         withContext(Dispatchers.IO) {
-            val target = ownedTarget(uri)?.takeIf { it.isFile } ?: return@withContext false
-
-            val objectsRoot =
-                runCatching { objectsDirectory.canonicalFile.toPath() }.getOrNull()
-                    ?: return@withContext false
-            val resolved =
-                runCatching { target.canonicalFile.toPath() }.getOrNull()
-                    ?: return@withContext false
-
-            if (!resolved.startsWith(objectsRoot)) return@withContext false
-            if (Files.isSymbolicLink(target.toPath())) return@withContext false
-            if (hasSymlinkInOwnedParents(target)) return@withContext false
-
-            target.delete()
+            deletableFile(uri)?.delete() ?: false
         }
 
-    private fun hasSymlinkInOwnedParents(target: File): Boolean {
-        val root = objectsDirectory.toPath().toAbsolutePath().normalize()
+    /** Whether [uri] names a file that is here and that [deleteOwned] accepts. */
+    suspend fun holds(uri: String): Boolean = withContext(Dispatchers.IO) { deletableFile(uri) != null }
+
+    private fun deletableFile(uri: String): File? {
+        val target = ownedTarget(uri)?.takeIf { it.isFile } ?: return null
+        val resolved = runCatching { target.canonicalFile.toPath() }.getOrNull() ?: return null
+        val root =
+            listOf(objectsDirectory, recordingsDirectory).firstOrNull { directory ->
+                val canonicalRoot = runCatching { directory.canonicalFile.toPath() }.getOrNull()
+                canonicalRoot != null && resolved.startsWith(canonicalRoot)
+            } ?: return null
+        // A recording still being written or received sits in a folder of its own.
+        if (root == recordingsDirectory && target.canonicalFile.parentFile != root.canonicalFile) return null
+        return target.takeUnless { Files.isSymbolicLink(it.toPath()) || hasSymlinkInOwnedParents(it, root) }
+    }
+
+    private fun hasSymlinkInOwnedParents(
+        target: File,
+        ownedRoot: File,
+    ): Boolean {
+        val root = ownedRoot.toPath().toAbsolutePath().normalize()
         var parent =
             target
                 .toPath()
@@ -201,7 +208,8 @@ class AndroidCanonicalMediaStore(
     private fun ownedTarget(reference: String): File? {
         val ref = LocalMediaRef.parse(reference)
         if (ref != null) {
-            if (ref.collection != MediaCollection.Library || !ref.path.startsWith("objects/sha256/")) return null
+            if (ref.collection == MediaCollection.Recordings) return File(recordingsDirectory, ref.path)
+            if (!ref.path.startsWith("objects/sha256/")) return null
             return File(File(filesDir, "media"), ref.path)
         }
         return runCatching { File(URI(reference)) }.getOrNull()

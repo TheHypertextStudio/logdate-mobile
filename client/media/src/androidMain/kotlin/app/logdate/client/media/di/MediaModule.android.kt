@@ -45,7 +45,7 @@ actual val mediaModule: Module =
             app.logdate.client.media
                 .AndroidManagedMediaPublicationCustody(get())
         }
-        // Candidate recording remains gated until every media writer and the collector share a claim fence.
+        // Off for drafts, covers and stickers. The phone gives deleted entries a real journal in its data module.
         single<MediaReclamationJournal> { MediaReclamationJournal.None }
         single<MediaManager> {
             AndroidPhotoLibraryMediaManager(

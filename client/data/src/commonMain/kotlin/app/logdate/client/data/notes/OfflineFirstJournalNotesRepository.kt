@@ -349,6 +349,13 @@ class OfflineFirstJournalNotesRepository(
         removeLocalNote(noteId)
     }
 
+    /** Lists a deleted entry's file to be erased later, if nothing else uses it by then. Never a gallery photo. */
+    private suspend fun releaseMedia(mediaRef: String?) {
+        if (mediaReclamation === MediaReclamationJournal.None || mediaRef == null) return
+        if (MediaReference.parse(mediaRef) is MediaReference.External) return
+        mediaReclamation.recordCandidate(mediaRef)
+    }
+
     private suspend fun removeLocalNote(noteId: Uuid) {
         mediaClaimFence.withClaim {
             val journalIds =
@@ -356,13 +363,7 @@ class OfflineFirstJournalNotesRepository(
                     val scope = currentRecoveryScope()
                     val affectedJournals = journalContentDao.getJournalsForContent(noteId).first()
                     val mediaRef = getNoteById(noteId)?.mediaRefOrNull()
-                    if (
-                        mediaReclamation !== MediaReclamationJournal.None &&
-                        mediaRef != null &&
-                        MediaReference.parse(mediaRef) !is MediaReference.External
-                    ) {
-                        mediaReclamation.recordCandidate(mediaRef)
-                    }
+                    releaseMedia(mediaRef)
                     if (scope != null) {
                         recoveryReceipts.recordLocalDeletion(scope, LocalDeletionType.NOTE, noteId.toString())
                     }
@@ -497,6 +498,7 @@ class OfflineFirstJournalNotesRepository(
         mediaClaimFence.withClaim {
             transactionManager.withTransaction {
                 val mediaRef = getNoteById(noteId)?.mediaRefOrNull()
+                releaseMedia(mediaRef)
                 recovery.deleteFromSync(noteId)
                 removeFromLibraryIfUnreferenced(mediaRef)
             }
