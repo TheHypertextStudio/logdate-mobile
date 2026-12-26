@@ -27,8 +27,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -133,7 +134,7 @@ internal fun WorkspaceEntryPull(
     Box(
         modifier
             .fillMaxSize()
-            .clipToBounds()
+            .clipTopAndBottom()
             .then(PullCancellationElement(state))
             .nestedScroll(connection),
     ) {
@@ -169,6 +170,12 @@ internal fun WorkspaceEntryPull(
         Box(Modifier.fillMaxSize().graphicsLayer { translationY = distance.value }) { content() }
     }
 }
+
+/** Cuts what is pulled past the top or bottom. Panels still reach the sides of the screen, beside a cutout. */
+private fun Modifier.clipTopAndBottom(): Modifier =
+    drawWithContent {
+        clipRect(left = -size.width, right = size.width * 2) { this@drawWithContent.drawContent() }
+    }
 
 /** Observe cancellation only: no pointer consumption, forwarding or replacement gesture detector. */
 private data class PullCancellationElement(

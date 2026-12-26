@@ -21,19 +21,41 @@ class WorkspaceCompositionTest {
         assertEquals(16.dp, result.focus.x)
     }
 
-    @Test fun panelsRunDownToTheNavigationBar() {
+    @Test fun panelsRunToTheSidesAndDownToTheNavigationBar() {
         val alone = resolveWorkspaceComposition(891.dp, 280.dp, PanelConstraints.Visual)
         assertEquals(264.dp, alone.focus.height)
-        assertEquals(PanelBounds(16.dp, 0.dp, 859.dp, 280.dp), alone.downToBar(280.dp).focus)
+        assertEquals(PanelBounds(0.dp, 0.dp, 891.dp, 280.dp), alone.toEdgesAboveBar(891.dp, 280.dp).focus)
 
-        val beside = resolveWorkspaceComposition(891.dp, 280.dp, PanelConstraints.Visual, PanelConstraints.Browse).downToBar(280.dp)
+        val beside =
+            resolveWorkspaceComposition(
+                891.dp,
+                280.dp,
+                PanelConstraints.Visual,
+                PanelConstraints.Browse,
+            ).toEdgesAboveBar(891.dp, 280.dp)
         assertEquals(listOf(280.dp, 280.dp), listOf(beside.focus.height, beside.browse?.height))
+        val panels = listOfNotNull(beside.focus, beside.browse).sortedBy { it.x.value }
+        assertEquals(0.dp, panels.first().x)
+        assertEquals(891.dp, panels.last().let { it.x + it.width })
+        assertEquals(16.dp, panels.last().x - panels.first().let { it.x + it.width })
+    }
+
+    @Test fun aBoundedPanelStaysBoundedAboveTheNavigationBar() {
+        val bounded = resolveWorkspaceComposition(891.dp, 280.dp, PanelConstraints.ReadingCollection).toEdgesAboveBar(891.dp, 280.dp)
+        assertEquals(PanelBounds(0.dp, 0.dp, 576.dp, 280.dp), bounded.focus)
+    }
+
+    @Test fun onlyPanelsAtTheSideOfTheScreenCoverTheRoomBesideACutout() {
+        val sides = PanelSideInsets(left = 40.dp, right = 24.dp)
+        assertEquals(sides, sides.beside(PanelBounds(0.dp, 0.dp, 800.dp, 280.dp), 800.dp))
+        assertEquals(PanelSideInsets(left = 40.dp), sides.beside(PanelBounds(0.dp, 0.dp, 300.dp, 280.dp), 800.dp))
+        assertEquals(PanelSideInsets(right = 24.dp), sides.beside(PanelBounds(316.dp, 0.dp, 484.dp, 280.dp), 800.dp))
     }
 
     @Test fun onlyTheLowerHalfReachesTheNavigationBarOnAHalfFoldedDevice() {
         val fold = fold(FoldableHingeOrientation.Horizontal, 0, 350, 700, 350)
         val halves = resolveWorkspaceComposition(700.dp, 700.dp, browse = PanelConstraints.Browse, foldable = fold)
-        val overBar = halves.downToBar(700.dp)
+        val overBar = halves.toEdgesAboveBar(700.dp, 700.dp)
         val panels = listOfNotNull(overBar.focus, overBar.browse).sortedBy { it.y.value }
         assertEquals(334.dp, panels.first().let { it.y + it.height })
         assertEquals(700.dp, panels.last().let { it.y + it.height })

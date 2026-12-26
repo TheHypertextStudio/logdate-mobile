@@ -108,7 +108,7 @@ fun WorkspaceSupportingSheet(
                 foldable = foldable,
                 origin = origin,
                 layoutDirection = direction,
-            ).aboveNavigation(maxHeight)
+            ).aboveNavigation(maxWidth, maxHeight)
         val mapBounds = composition.focus
         val anchors = supportingSheetAnchors(mapBounds.height, 160.dp * density.fontScale.coerceAtMost(2f))
         val side = composition.browse.takeIf { focusAvailable }
@@ -130,13 +130,16 @@ fun WorkspaceSupportingSheet(
         val normalSheetHeight = composition.browse?.height ?: with(density) { (-motion.state.requireOffset()).toDp() }
         val sheetHeight = if (!focusAvailable) maxHeight else normalSheetHeight
         val mapPlacement =
-            if (mapBounds.x > 0.dp ||
-                parentPlacement == PanelPlacement.Floating
-            ) {
-                PanelPlacement.Floating
-            } else {
-                PanelPlacement.EdgeAttached
-            }
+            mapBounds.placementAbove(
+                maxHeight,
+                otherwise =
+                    if (mapBounds.x > 0.dp || parentPlacement == PanelPlacement.Floating) {
+                        PanelPlacement.Floating
+                    } else {
+                        PanelPlacement.EdgeAttached
+                    },
+            )
+        val sides = LocalPanelSideInsets.current
         val overlap =
             if (composition.browse ==
                 null
@@ -151,7 +154,10 @@ fun WorkspaceSupportingSheet(
                 .size(mapBounds.width, mapBounds.height)
                 .then(if (focusAvailable) Modifier else Modifier.unavailableFocus()),
         ) {
-            CompositionLocalProvider(LocalSupportingOverlap provides overlap) {
+            CompositionLocalProvider(
+                LocalSupportingOverlap provides overlap,
+                LocalPanelSideInsets provides sides.beside(mapBounds, maxWidth),
+            ) {
                 WorkspacePanel(
                     Modifier.fillMaxSize(),
                     placement = mapPlacement,
@@ -161,203 +167,213 @@ fun WorkspaceSupportingSheet(
         val sheetX = if (!focusAvailable) 0.dp else side?.x ?: mapBounds.x
         val sheetY = if (!focusAvailable) 0.dp else side?.y ?: (mapBounds.y + mapBounds.height - sheetHeight)
         val sheetWidth = if (!focusAvailable) maxWidth else side?.width ?: mapBounds.width
+        val sheetBounds = PanelBounds(sheetX, sheetY, sheetWidth, sheetHeight)
+        val sheetPlacement =
+            if (side == null && mapPlacement != PanelPlacement.Floating) {
+                PanelPlacement.Lower
+            } else {
+                sheetBounds.placementAbove(maxHeight, otherwise = PanelPlacement.Floating)
+            }
         PlatformBackHandler(enabled = overlay && extent != SupportingExtent.Peek && supportingContextKey == null) {
             extent =
                 SupportingExtent.Peek
         }
-        Box(Modifier.absoluteOffset { IntOffset(sheetX.roundToPx(), sheetY.roundToPx()) }.size(sheetWidth, sheetHeight)) {
-            WorkspacePanel(
-                Modifier.fillMaxSize(),
-                role = PanelRole.Browse,
-                containment = if (side == null) PanelContainment.Working else supportingContainment,
-                placement = if (side == null && mapPlacement != PanelPlacement.Floating) PanelPlacement.Lower else PanelPlacement.Floating,
-            ) {
-                Column(
-                    Modifier.fillMaxSize().then(
-                        if (overlay) {
-                            Modifier.nestedScroll(motion.nestedScroll).anchoredDraggable(
-                                state = motion.state,
-                                orientation = Orientation.Vertical,
-                                flingBehavior = motion.flingBehavior,
-                                startDragImmediately = motion.isSettling || motion.state.isAnimationRunning,
-                            )
-                        } else {
-                            Modifier
-                        },
-                    ),
+        CompositionLocalProvider(LocalPanelSideInsets provides sides.beside(sheetBounds, maxWidth)) {
+            Box(Modifier.absoluteOffset { IntOffset(sheetX.roundToPx(), sheetY.roundToPx()) }.size(sheetWidth, sheetHeight)) {
+                WorkspacePanel(
+                    Modifier.fillMaxSize(),
+                    role = PanelRole.Browse,
+                    containment = if (side == null) PanelContainment.Working else supportingContainment,
+                    placement = sheetPlacement,
                 ) {
-                    Presence(visible = side == null || header != null) {
-                        FlowRow(
-                            Modifier
-                                .fillMaxWidth()
-                                .semantics {
-                                    if (overlay) {
-                                        stateDescription = presentationExtent.name
-                                        if (allowsFocus) {
-                                            expand {
-                                                extent = if (anchors.canOverlay) SupportingExtent.Expanded else SupportingExtent.Focused
+                    Column(
+                        Modifier.fillMaxSize().then(
+                            if (overlay) {
+                                Modifier.nestedScroll(motion.nestedScroll).anchoredDraggable(
+                                    state = motion.state,
+                                    orientation = Orientation.Vertical,
+                                    flingBehavior = motion.flingBehavior,
+                                    startDragImmediately = motion.isSettling || motion.state.isAnimationRunning,
+                                )
+                            } else {
+                                Modifier
+                            },
+                        ),
+                    ) {
+                        Presence(visible = side == null || header != null) {
+                            FlowRow(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .semantics {
+                                        if (overlay) {
+                                            stateDescription = presentationExtent.name
+                                            if (allowsFocus) {
+                                                expand {
+                                                    extent = if (anchors.canOverlay) SupportingExtent.Expanded else SupportingExtent.Focused
+                                                    true
+                                                }
+                                            }
+                                            collapse {
+                                                extent = SupportingExtent.Peek
                                                 true
                                             }
                                         }
-                                        collapse {
-                                            extent = SupportingExtent.Peek
-                                            true
-                                        }
-                                    }
-                                }.padding(start = Spacing.lg, end = Spacing.lg, top = 10.dp),
-                        ) {
-                            @StaticBranch(StaticBranchReason.OptionalSlot)
-                            if (header != null) {
-                                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.weight(1f)) { header() }
-                                    // The sheet controls belong to the overlay sheet, which appears once its map does.
-                                    Presence(visible = overlay, axis = PresenceAxis.Horizontal) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            val expandLabel =
-                                                when (presentationExtent) {
-                                                    SupportingExtent.Peek -> stringResource(Res.string.workspace_sheet_browse)
-                                                    SupportingExtent.Browsing -> stringResource(Res.string.workspace_sheet_expand)
-                                                    else -> stringResource(Res.string.workspace_sheet_collapse)
-                                                }
-                                            IconTooltip(label = expandLabel) {
-                                                IconButton(enabled = allowsFocus || presentationExtent != SupportingExtent.Peek, onClick = {
-                                                    extent =
-                                                        when (presentationExtent) {
-                                                            SupportingExtent.Peek -> {
-                                                                if (anchors.canOverlay) {
-                                                                    SupportingExtent.Browsing
+                                    }.padding(start = Spacing.lg, end = Spacing.lg, top = 10.dp),
+                            ) {
+                                @StaticBranch(StaticBranchReason.OptionalSlot)
+                                if (header != null) {
+                                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Box(Modifier.weight(1f)) { header() }
+                                        // The sheet controls belong to the overlay sheet, which appears once its map does.
+                                        Presence(visible = overlay, axis = PresenceAxis.Horizontal) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                val expandLabel =
+                                                    when (presentationExtent) {
+                                                        SupportingExtent.Peek -> stringResource(Res.string.workspace_sheet_browse)
+                                                        SupportingExtent.Browsing -> stringResource(Res.string.workspace_sheet_expand)
+                                                        else -> stringResource(Res.string.workspace_sheet_collapse)
+                                                    }
+                                                IconTooltip(label = expandLabel) {
+                                                    val canStep = allowsFocus || presentationExtent != SupportingExtent.Peek
+                                                    IconButton(enabled = canStep, onClick = {
+                                                        extent =
+                                                            when (presentationExtent) {
+                                                                SupportingExtent.Peek -> {
+                                                                    if (anchors.canOverlay) {
+                                                                        SupportingExtent.Browsing
+                                                                    } else {
+                                                                        SupportingExtent.Focused
+                                                                    }
+                                                                }
+
+                                                                SupportingExtent.Browsing -> {
+                                                                    SupportingExtent.Expanded
+                                                                }
+
+                                                                else -> {
+                                                                    SupportingExtent.Peek
+                                                                }
+                                                            }
+                                                    }) {
+                                                        Icon(
+                                                            PlatformIcons.expandMore(),
+                                                            expandLabel,
+                                                            Modifier.then(
+                                                                if ((
+                                                                        presentationExtent == SupportingExtent.Peek ||
+                                                                            presentationExtent == SupportingExtent.Browsing
+                                                                    )
+                                                                ) {
+                                                                    Modifier.graphicsLayer {
+                                                                        rotationZ =
+                                                                            180f
+                                                                    }
                                                                 } else {
-                                                                    SupportingExtent.Focused
-                                                                }
-                                                            }
-
-                                                            SupportingExtent.Browsing -> {
-                                                                SupportingExtent.Expanded
-                                                            }
-
-                                                            else -> {
-                                                                SupportingExtent.Peek
-                                                            }
-                                                        }
-                                                }) {
-                                                    Icon(
-                                                        PlatformIcons.expandMore(),
-                                                        expandLabel,
-                                                        Modifier.then(
-                                                            if ((
-                                                                    presentationExtent == SupportingExtent.Peek ||
-                                                                        presentationExtent == SupportingExtent.Browsing
-                                                                )
-                                                            ) {
-                                                                Modifier.graphicsLayer {
-                                                                    rotationZ =
-                                                                        180f
-                                                                }
+                                                                    Modifier
+                                                                },
+                                                            ),
+                                                        )
+                                                    }
+                                                }
+                                                val fullViewLabel =
+                                                    if (focused) {
+                                                        stringResource(Res.string.workspace_sheet_show_map)
+                                                    } else {
+                                                        stringResource(Res.string.workspace_sheet_full_view)
+                                                    }
+                                                IconTooltip(label = fullViewLabel) {
+                                                    IconButton(enabled = allowsFocus, onClick = {
+                                                        extent =
+                                                            if (focused) {
+                                                                if (anchors.canOverlay) SupportingExtent.Browsing else SupportingExtent.Peek
                                                             } else {
-                                                                Modifier
-                                                            },
-                                                        ),
-                                                    )
+                                                                SupportingExtent.Focused
+                                                            }
+                                                    }) { Icon(PlatformIcons.openInNew(), fullViewLabel) }
                                                 }
                                             }
-                                            val fullViewLabel =
+                                        }
+                                        headerActions()
+                                    }
+                                } else {
+                                    // Without a map there is nothing to browse over, so the sheet controls leave with it.
+                                    Presence(visible = focusAvailable, axis = PresenceAxis.Horizontal) {
+                                        TextButton(enabled = allowsFocus || presentationExtent != SupportingExtent.Peek, onClick = {
+                                            extent =
+                                                if (presentationExtent ==
+                                                    SupportingExtent.Peek
+                                                ) {
+                                                    if (anchors.canOverlay) SupportingExtent.Browsing else SupportingExtent.Focused
+                                                } else {
+                                                    SupportingExtent.Peek
+                                                }
+                                        }) {
+                                            Text(
+                                                if (presentationExtent == SupportingExtent.Peek) {
+                                                    stringResource(Res.string.workspace_sheet_browse)
+                                                } else {
+                                                    stringResource(Res.string.workspace_sheet_collapse)
+                                                },
+                                            )
+                                        }
+                                    }
+                                    Presence(
+                                        visible = focusAvailable && presentationExtent == SupportingExtent.Browsing,
+                                        axis = PresenceAxis.Horizontal,
+                                    ) {
+                                        TextButton(onClick = { extent = SupportingExtent.Expanded }) {
+                                            Text(stringResource(Res.string.workspace_sheet_expand))
+                                        }
+                                    }
+                                    Presence(visible = focusAvailable, axis = PresenceAxis.Horizontal) {
+                                        TextButton(enabled = allowsFocus, onClick = {
+                                            extent =
+                                                if (focused) {
+                                                    if (anchors.canOverlay) SupportingExtent.Browsing else SupportingExtent.Peek
+                                                } else {
+                                                    SupportingExtent.Focused
+                                                }
+                                        }) {
+                                            Text(
                                                 if (focused) {
                                                     stringResource(Res.string.workspace_sheet_show_map)
                                                 } else {
                                                     stringResource(Res.string.workspace_sheet_full_view)
-                                                }
-                                            IconTooltip(label = fullViewLabel) {
-                                                IconButton(enabled = allowsFocus, onClick = {
-                                                    extent =
-                                                        if (focused) {
-                                                            if (anchors.canOverlay) SupportingExtent.Browsing else SupportingExtent.Peek
-                                                        } else {
-                                                            SupportingExtent.Focused
-                                                        }
-                                                }) { Icon(PlatformIcons.openInNew(), fullViewLabel) }
-                                            }
+                                                },
+                                            )
                                         }
-                                    }
-                                    headerActions()
-                                }
-                            } else {
-                                // Without a map there is nothing to browse over, so the sheet controls leave with it.
-                                Presence(visible = focusAvailable, axis = PresenceAxis.Horizontal) {
-                                    TextButton(enabled = allowsFocus || presentationExtent != SupportingExtent.Peek, onClick = {
-                                        extent =
-                                            if (presentationExtent ==
-                                                SupportingExtent.Peek
-                                            ) {
-                                                if (anchors.canOverlay) SupportingExtent.Browsing else SupportingExtent.Focused
-                                            } else {
-                                                SupportingExtent.Peek
-                                            }
-                                    }) {
-                                        Text(
-                                            if (presentationExtent == SupportingExtent.Peek) {
-                                                stringResource(Res.string.workspace_sheet_browse)
-                                            } else {
-                                                stringResource(Res.string.workspace_sheet_collapse)
-                                            },
-                                        )
-                                    }
-                                }
-                                Presence(
-                                    visible = focusAvailable && presentationExtent == SupportingExtent.Browsing,
-                                    axis = PresenceAxis.Horizontal,
-                                ) {
-                                    TextButton(onClick = { extent = SupportingExtent.Expanded }) {
-                                        Text(stringResource(Res.string.workspace_sheet_expand))
-                                    }
-                                }
-                                Presence(visible = focusAvailable, axis = PresenceAxis.Horizontal) {
-                                    TextButton(enabled = allowsFocus, onClick = {
-                                        extent =
-                                            if (focused) {
-                                                if (anchors.canOverlay) SupportingExtent.Browsing else SupportingExtent.Peek
-                                            } else {
-                                                SupportingExtent.Focused
-                                            }
-                                    }) {
-                                        Text(
-                                            if (focused) {
-                                                stringResource(Res.string.workspace_sheet_show_map)
-                                            } else {
-                                                stringResource(Res.string.workspace_sheet_full_view)
-                                            },
-                                        )
                                     }
                                 }
                             }
                         }
-                    }
-                    // A sheet dragged down to its peek shows only its summary; the swap fades between them as it
-                    // crosses the peek height instead of cutting on one frame.
-                    ContentSwap(
-                        targetState = overlay && extent == SupportingExtent.Peek && sheetHeight <= anchors.peek,
-                        modifier = Modifier.weight(1f),
-                        label = "SupportingSheetPeek",
-                    ) { peeking ->
-                        if (peeking) {
-                            Box {
-                                @StaticBranch(StaticBranchReason.LayoutStructure)
-                                if (anchors.canOverlay) PanelHeader(summary, subtitle = summaryDetail)
-                            }
-                        } else {
-                            Box {
-                                supporting(
-                                    if (!focusAvailable) {
-                                        SupportingExtent.Focused
-                                    } else if (side != null) {
-                                        SupportingExtent.Expanded
-                                    } else if (extent ==
-                                        SupportingExtent.Peek
-                                    ) {
-                                        SupportingExtent.Browsing
-                                    } else {
-                                        presentationExtent
-                                    },
-                                )
+                        // A sheet dragged down to its peek shows only its summary; the swap fades between them as it
+                        // crosses the peek height instead of cutting on one frame.
+                        ContentSwap(
+                            targetState = overlay && extent == SupportingExtent.Peek && sheetHeight <= anchors.peek,
+                            modifier = Modifier.weight(1f),
+                            label = "SupportingSheetPeek",
+                        ) { peeking ->
+                            if (peeking) {
+                                Box {
+                                    @StaticBranch(StaticBranchReason.LayoutStructure)
+                                    if (anchors.canOverlay) PanelHeader(summary, subtitle = summaryDetail)
+                                }
+                            } else {
+                                Box {
+                                    supporting(
+                                        if (!focusAvailable) {
+                                            SupportingExtent.Focused
+                                        } else if (side != null) {
+                                            SupportingExtent.Expanded
+                                        } else if (extent ==
+                                            SupportingExtent.Peek
+                                        ) {
+                                            SupportingExtent.Browsing
+                                        } else {
+                                            presentationExtent
+                                        },
+                                    )
+                                }
                             }
                         }
                     }

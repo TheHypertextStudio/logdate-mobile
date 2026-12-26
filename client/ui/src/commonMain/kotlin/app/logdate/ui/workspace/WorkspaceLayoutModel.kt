@@ -46,17 +46,29 @@ data class WorkspaceComposition(
     val inspector: PanelBounds? = null,
 ) {
     /**
-     * This composition above a navigation bar. The bar keeps its own distance from its labels, so a panel
-     * that stops one gutter short of [height] runs on to the bar instead of leaving an empty strip.
+     * This composition above a navigation bar. A panel that stops one gutter short of the bar or of either
+     * side runs on to it, so its corners never cut into what it shows.
      */
-    internal fun downToBar(height: Dp): WorkspaceComposition {
-        fun PanelBounds.extended() = if (y + this.height >= height - PANEL_GUTTER) copy(height = height - y) else this
+    internal fun toEdgesAboveBar(
+        width: Dp,
+        height: Dp,
+    ): WorkspaceComposition {
+        fun PanelBounds.extended(): PanelBounds {
+            val left = if (x <= PANEL_GUTTER) 0.dp else x
+            val end = x + this.width
+            val right = if (end >= width - PANEL_GUTTER - ROUNDING) width else end
+            val bottom = y + this.height
+            return PanelBounds(left, y, right - left, if (bottom >= height - PANEL_GUTTER - ROUNDING) height - y else this.height)
+        }
         return WorkspaceComposition(focus.extended(), browse?.extended(), inspector?.extended())
     }
 }
 
 /** The space between panels, and between a panel and the edge of the workspace. */
 private val PANEL_GUTTER = 16.dp
+
+/** Shares of a width add up to slightly less than the whole. */
+private val ROUNDING = 0.5.dp
 
 fun resolveWorkspaceComposition(
     width: Dp,
