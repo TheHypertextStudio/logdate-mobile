@@ -266,6 +266,8 @@ actual fun CameraCaptureContent(
         }
     }
 
+    // The screen that asks for the camera is as dark as the camera itself.
+    ImmersiveSystemBarEffect()
     ContentSwap(targetState = hasPermissions) { granted ->
         if (!granted) {
             CameraPermissionRequest(
@@ -273,7 +275,6 @@ actual fun CameraCaptureContent(
                 modifier = modifier,
             )
         } else {
-            ImmersiveSystemBarEffect()
             InlineCameraCapture(
                 viewModel = viewModel,
                 uiState = uiState,
