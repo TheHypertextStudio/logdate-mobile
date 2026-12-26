@@ -90,28 +90,7 @@ class IosAmplitudeExtractor(
                     return@withContext emptyList()
                 }
 
-                val samples = mutableListOf<Float>()
-                while (reader.status == AVAssetReaderStatusReading) {
-                    val sampleBuffer = output.copyNextSampleBuffer() ?: break
-                    val blockBuffer = CMSampleBufferGetDataBuffer(sampleBuffer)
-                    if (blockBuffer != null) {
-                        val length = CMBlockBufferGetDataLength(blockBuffer).toInt()
-                        if (length > 0) {
-                            val buffer = ByteArray(length)
-                            buffer.usePinned { pinned ->
-                                CMBlockBufferCopyDataBytes(
-                                    blockBuffer,
-                                    0uL,
-                                    length.toULong(),
-                                    pinned.addressOf(0),
-                                )
-                            }
-                            samples.addAll(unpackFloatSamples(buffer))
-                        }
-                    }
-                    CMSampleBufferInvalidate(sampleBuffer)
-                }
-
+                val samples = readSamples(reader, output)
                 if (samples.isEmpty()) {
                     return@withContext emptyList()
                 }
@@ -120,6 +99,34 @@ class IosAmplitudeExtractor(
                 normalizeAmplitudes(downsampled).asSound()
             }
         }
+
+    private fun readSamples(
+        reader: AVAssetReader,
+        output: AVAssetReaderTrackOutput,
+    ): List<Float> {
+        val samples = mutableListOf<Float>()
+        while (reader.status == AVAssetReaderStatusReading) {
+            val sampleBuffer = output.copyNextSampleBuffer() ?: break
+            val blockBuffer = CMSampleBufferGetDataBuffer(sampleBuffer)
+            if (blockBuffer != null) {
+                val length = CMBlockBufferGetDataLength(blockBuffer).toInt()
+                if (length > 0) {
+                    val buffer = ByteArray(length)
+                    buffer.usePinned { pinned ->
+                        CMBlockBufferCopyDataBytes(
+                            blockBuffer,
+                            0uL,
+                            length.toULong(),
+                            pinned.addressOf(0),
+                        )
+                    }
+                    samples.addAll(unpackFloatSamples(buffer))
+                }
+            }
+            CMSampleBufferInvalidate(sampleBuffer)
+        }
+        return samples
+    }
 
     private fun unpackFloatSamples(bytes: ByteArray): List<Float> {
         val count = bytes.size / 4
