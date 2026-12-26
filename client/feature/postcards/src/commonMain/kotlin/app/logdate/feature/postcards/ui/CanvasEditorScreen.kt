@@ -22,7 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.key
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -65,70 +65,127 @@ fun CanvasEditorScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val painter = rememberCanvasPainter()
-    var isSharing by rememberSaveable { mutableStateOf(false) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.saveNow() }
 
-    ContentSwap(isSharing) { sharing ->
-        if (sharing) {
-            CanvasShareScreen(
-                document = state.document,
-                stickerUris = state.stickerUriMap,
-                painter = painter,
-                onBack = { isSharing = false },
-                onCaption = viewModel::setCaption,
-                onPrint = onPrint,
-            )
-        } else {
-            CanvasEditorContent(state, viewModel, painter, onClose = {
-                viewModel.close(onClose)
-            }, onShare = { isSharing = true }, onOpenDay = onOpenDay)
-        }
+    CanvasEditorContent(state, viewModel, painter, onClose = { viewModel.close(onClose) }, onOpenDay = onOpenDay) { around ->
+        CanvasShareScreen(
+            document = state.document,
+            stickerUris = state.stickerUriMap,
+            painter = painter,
+            images = around.images,
+            slide = state.slide,
+            onSlide = viewModel::showSlide,
+            slides = around.slides,
+            onBack = around.onBack,
+            onCaption = viewModel::setCaption,
+            onPrint = onPrint,
+        )
     }
 }
 
+/** What a screen beside the editor takes over from it, so the same slides stay on screen. */
+internal class AroundSlides(
+    val images: CanvasImages,
+    val slides: SlidesPosition,
+    val onBack: () -> Unit,
+)
+
+/**
+ * The editor with its preview, and the screen that shares what was made.
+ *
+ * @param sharing the share screen
+ */
 @Composable
 internal fun CanvasEditorContent(
     state: CanvasEditorState,
     viewModel: CanvasEditorViewModel,
     painter: CanvasPainter,
     onClose: () -> Unit,
+    onOpenDay: ((LocalDate) -> Unit)?,
+    sharing: @Composable (AroundSlides) -> Unit,
+) {
+    var place by rememberSaveable { mutableStateOf(EditorPlace.CANVAS) }
+    // Kept here so every screen has the pictures already loaded, and leaves the open tool as it was.
+    val images = rememberCanvasImages(state.document, state.stickerUriMap)
+    val slides = remember { SlidesPosition() }
+    var panel by rememberSaveable { mutableStateOf<EditorPanel?>(null) }
+
+    ScreensAroundSlides(place, isDark = place == EditorPlace.PREVIEW) { shown ->
+        when (shown) {
+            EditorPlace.CANVAS -> {
+                EditorOnSlides(
+                    state = state,
+                    viewModel = viewModel,
+                    painter = painter,
+                    images = images,
+                    slides = slides,
+                    panel = panel,
+                    onPanel = { panel = it },
+                    onClose = onClose,
+                    onPreview = { place = EditorPlace.PREVIEW },
+                    onShare = { place = EditorPlace.SHARING },
+                    onOpenDay = onOpenDay,
+                )
+            }
+
+            EditorPlace.PREVIEW -> {
+                CanvasPreview(
+                    document = state.document,
+                    slide = state.slide,
+                    painter = painter,
+                    images = images,
+                    onSlide = viewModel::showSlide,
+                    onClose = { place = EditorPlace.CANVAS },
+                    slides = slides,
+                )
+            }
+
+            EditorPlace.SHARING -> {
+                sharing(AroundSlides(images, slides, onBack = { place = EditorPlace.CANVAS }))
+            }
+        }
+    }
+}
+
+/** What the editor shows around its slides. */
+private enum class EditorPlace {
+    CANVAS,
+    PREVIEW,
+    SHARING,
+}
+
+/** The editor itself, with its messages. */
+@Composable
+private fun EditorOnSlides(
+    state: CanvasEditorState,
+    viewModel: CanvasEditorViewModel,
+    painter: CanvasPainter,
+    images: CanvasImages,
+    slides: SlidesPosition,
+    panel: EditorPanel?,
+    onPanel: (EditorPanel?) -> Unit,
+    onClose: () -> Unit,
+    onPreview: () -> Unit,
     onShare: () -> Unit,
     onOpenDay: ((LocalDate) -> Unit)?,
 ) {
     val snackbars = remember { SnackbarHostState() }
     EditorNotices(state.notice, snackbars, onRetrySave = viewModel::saveNow, onShown = viewModel::clearNotice)
-    // Kept here so the preview opens with every picture already loaded, and leaves the open tool as it was.
-    val images = rememberCanvasImages(state.document, state.stickerUriMap)
-    var panel by rememberSaveable { mutableStateOf<EditorPanel?>(null) }
-    var isPreviewing by rememberSaveable { mutableStateOf(false) }
-
-    ContentSwap(isPreviewing, Modifier.fillMaxSize()) { previewing ->
-        if (previewing) {
-            CanvasPreview(
-                document = state.document,
-                slide = state.slide,
-                painter = painter,
-                images = images,
-                onSlide = viewModel::showSlide,
-                onClose = { isPreviewing = false },
-            )
-        } else {
-            EditorScaffold(snackbars, state, onClose) {
-                EditorWorkspace(
-                    state = state,
-                    viewModel = viewModel,
-                    painter = painter,
-                    images = images,
-                    panel = panel,
-                    onPanel = { panel = it },
-                    onClose = onClose,
-                    onPreview = { isPreviewing = true },
-                    onShare = onShare,
-                    onOpenDay = onOpenDay,
-                )
-            }
-        }
+    EditorScaffold(snackbars, state, onClose) {
+        EditorWorkspace(
+            state = state,
+            viewModel = viewModel,
+            painter = painter,
+            images = images,
+            slides = slides,
+            panel = panel,
+            onPanel = onPanel,
+            onClose = onClose,
+            onPreview = onPreview,
+            onShare = onShare,
+            onOpenDay = onOpenDay,
+        )
     }
 }
 
@@ -143,7 +200,9 @@ private fun EditorScaffold(
     val insets = WindowInsets.safeDrawing.union(WindowInsets.ime)
     Scaffold(
         snackbarHost = { SnackbarHost(snackbars, Modifier.windowInsetsPadding(insets).padding(bottom = AboveToolbar)) },
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        // The ground is shared with the preview and the share screen, which this fades into.
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         contentWindowInsets = WindowInsets(0),
     ) { padding ->
         ContentSwap(

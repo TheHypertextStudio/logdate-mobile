@@ -27,7 +27,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -59,6 +58,7 @@ import app.logdate.ui.common.rememberControlledSliderState
 import app.logdate.ui.common.sliderValue
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import kotlinx.coroutines.flow.drop
 import logdate.client.feature.postcards.generated.resources.Res
@@ -87,7 +87,7 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 import logdate.client.ui.generated.resources.Res as UiRes
 
-/** A tool's controls, floating under or beside the canvas, with a name and a way out. They scroll where they don't fit. */
+/** A tool's controls with a name and a way out, for a surface that floats. They scroll where they don't fit. */
 @Composable
 internal fun EditorPanelFrame(
     title: String,
@@ -96,29 +96,22 @@ internal fun EditorPanelFrame(
     isDoneEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    Surface(
-        modifier = modifier.widthIn(max = PanelMaxWidth).fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shadowElevation = PanelElevation,
-    ) {
-        Column(Modifier.padding(horizontal = Spacing.lg)) {
-            Row(Modifier.padding(top = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f).headingText(),
-                )
-                TextButton(onClick = onDone, enabled = isDoneEnabled, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(UiRes.string.common_done))
-                }
+    Column(modifier.widthIn(max = PanelMaxWidth).fillMaxWidth().padding(horizontal = Spacing.lg)) {
+        Row(Modifier.padding(top = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f).headingText(),
+            )
+            TextButton(onClick = onDone, enabled = isDoneEnabled, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(UiRes.string.common_done))
             }
-            Column(
-                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(top = Spacing.sm, bottom = Spacing.lg),
-                verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
-            ) { content() }
         }
+        Column(
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(top = Spacing.sm, bottom = Spacing.lg),
+            verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
+        ) { content() }
     }
 }
 
@@ -140,16 +133,18 @@ internal fun SizePanel(
     EditorPanelFrame(stringResource(Res.string.postcards_size), onDone, modifier) {
         ConnectedChoice(CanvasFormat.entries, frame.format, label = { stringResource(it.label) }, onSelect = onFormat)
         ScrollingRow {
-            val sizes = if (frame.format == CanvasFormat.POSTCARD) listOf(null) + presets else presets
-            sizes.forEach { size ->
-                FilterChip(
-                    selected = !isCustomOpen && frame.size == size,
-                    onClick = {
-                        isCustomOpen = false
-                        onSize(size)
-                    },
-                    label = { Text(size?.let { "${it.width}:${it.height}" } ?: stringResource(Res.string.postcards_size_free)) },
-                )
+            (listOf(null) + presets).forEach { size ->
+                // Only a postcard can grow with what is on it.
+                Presence(visible = size != null || frame.format == CanvasFormat.POSTCARD, axis = PresenceAxis.Horizontal) {
+                    FilterChip(
+                        selected = !isCustomOpen && frame.size == size,
+                        onClick = {
+                            isCustomOpen = false
+                            onSize(size)
+                        },
+                        label = { Text(size?.let { "${it.width}:${it.height}" } ?: stringResource(Res.string.postcards_size_free)) },
+                    )
+                }
             }
             FilterChip(
                 selected = isCustomOpen || (frame.size != null && frame.size !in presets),
@@ -364,6 +359,4 @@ internal fun WordsPanel(
 
 private val PanelMaxWidth = 560.dp
 
-/** How far panels float over the canvas, like the toolbars. */
-internal val PanelElevation = 3.dp
 private val TEXT_SIZES = 16f..72f

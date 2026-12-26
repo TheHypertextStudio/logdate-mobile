@@ -84,13 +84,13 @@ private class ScreenCanvasImages(
  */
 @Composable
 internal fun rememberCanvasImages(
-    document: PostcardDocument,
+    document: PostcardDocument?,
     stickerUris: Map<Uuid, String>,
     maxPx: Int = SCREEN_PICTURE_PX,
 ): CanvasImages {
     val context = LocalPlatformContext.current
     val pictures = remember { mutableStateMapOf<String, ScreenPicture>() }
-    val uris = remember(document.elements, document.background, stickerUris) { document.pictureUris(stickerUris) }
+    val uris = remember(document?.elements, document?.background, stickerUris) { document?.pictureUris(stickerUris).orEmpty() }
     val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
     LaunchedEffect(uris) {
         uris.forEach { uri ->

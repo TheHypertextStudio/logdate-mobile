@@ -60,6 +60,7 @@ import logdate.client.ui.generated.resources.Res as UiRes
 @Composable
 internal fun EditorCanvas(
     state: CanvasEditorState,
+    glide: CanvasGlide,
     viewModel: CanvasEditorViewModel,
     painter: CanvasPainter,
     images: CanvasImages,
@@ -70,19 +71,13 @@ internal fun EditorCanvas(
 ) {
     val draft = remember { DrawingDraft() }
     val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-    // What lies on the background steps back while the background is drawn on, and fades in once it is laid out.
-    val opacity by animateFloatAsState(
-        when {
-            !state.isReady -> 0f
-            state.isDrawingOnBackground -> BEHIND_OPACITY
-            else -> 1f
-        },
-        effects,
-    )
+    // What lies on the background steps back while the background is drawn on.
+    val opacity by animateFloatAsState(if (state.isDrawingOnBackground) BEHIND_OPACITY else 1f, effects)
     val loading = stringResource(UiRes.string.common_loading)
     Box(modifier.fillMaxWidth().cursorIcon(if (state.drawingTool == null) CursorType.DEFAULT else CursorType.CROSSHAIR)) {
         CanvasSurface(
-            document = rememberMakingRoom(state.document),
+            document = state.document,
+            scene = glide.scene,
             slide = state.slide,
             painter = painter,
             images = images,
@@ -133,7 +128,7 @@ internal fun EditorCanvas(
             }
         }
         Presence(visible = state.canAddSlides && !viewport.isZoomed && !isFrameResizable, axis = PresenceAxis.None) {
-            AddSlideButtons(state.document, painter, viewport, onAdd = { viewModel.addSlide(painter::size, it) })
+            AddSlideButtons(glide.scene, viewport, onAdd = { viewModel.addSlide(painter::size, it) })
         }
         Presence(visible = viewport.isZoomed, axis = PresenceAxis.None) {
             Box(Modifier.betweenControls(viewport).padding(Spacing.sm), contentAlignment = Alignment.TopEnd) {

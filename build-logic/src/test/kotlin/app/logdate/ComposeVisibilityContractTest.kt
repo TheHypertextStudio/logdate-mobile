@@ -31,6 +31,8 @@ class ComposeVisibilityContractTest {
         assertTrue(rules("@Composable fun A(shown: Boolean) { Presence(visible = shown) { Banner() } }").isEmpty())
         assertTrue(rules("@Composable fun A(on: Boolean) { ContentSwap(on) { s -> if (s) On() else Off() } }").isEmpty())
         assertTrue(rules("@Composable fun A(on: Boolean) { AnimatedContent(on) { s -> if (s) On() else Off() } }").isEmpty())
+        assertTrue(rules("@Composable fun A(on: Boolean) { ControlSurface(on) { s -> if (s) On() else Off() } }").isEmpty())
+        assertTrue(rules("@Composable fun A(on: Boolean) { ScreensAroundSlides(on) { s -> if (s) On() else Off() } }").isEmpty())
     }
 
     @Test

@@ -1,6 +1,7 @@
 package app.logdate.feature.postcards.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -36,6 +37,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.client.media.MediaToMeasure
 import app.logdate.feature.postcards.memories.DayMaterial
@@ -51,6 +53,7 @@ import app.logdate.ui.media.grid.rememberPhotoShapes
 import app.logdate.ui.media.mediaDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
+import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import app.logdate.util.formatDateLocalized
@@ -65,6 +68,7 @@ import logdate.client.feature.postcards.generated.resources.postcards_shelf_stic
 import logdate.client.feature.postcards.generated.resources.postcards_this_day
 import logdate.client.feature.postcards.generated.resources.postcards_tool_sticker
 import logdate.client.ui.generated.resources.common_close
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import logdate.client.ui.generated.resources.Res as UiRes
 
@@ -77,9 +81,11 @@ internal enum class MaterialSource {
 
 /**
  * What can go on the canvas: the day's photos, words, voice notes and places, then every other photo.
- * Tapping something adds it.
+ * Tapping something adds it. It goes on a surface that floats.
  *
  * @param isReplacing the next photo tapped takes the place of the selected one
+ * @param wholeHeight how tall the panel is while no tool takes some of its height. Its photos keep the size they have
+ * then, so they stay in place as a tool opens.
  * @param onClose shown as a close button, or null where the panel is always open
  */
 @Composable
@@ -94,30 +100,28 @@ internal fun MaterialPanel(
     onSticker: (StickerShelfItem) -> Unit,
     onClose: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    wholeHeight: Dp? = null,
 ) {
     var chosenSource by rememberSaveable { mutableStateOf<MaterialSource?>(null) }
     val sources = MaterialSource.entries.filter { it != MaterialSource.STICKERS || stickers.isNotEmpty() }
     val source =
         chosenSource?.takeIf { it in sources } ?: if (day == null || day.isEmpty) MaterialSource.ALL_PHOTOS else MaterialSource.THIS_DAY
 
-    Surface(
-        modifier,
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shadowElevation = PanelElevation,
-    ) {
+    Box(modifier) {
         Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = Spacing.lg, end = Spacing.sm, top = Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                    sources.forEach { option ->
-                        FilterChip(
-                            selected = option == source,
-                            onClick = { chosenSource = option },
-                            label = { Text(stringResource(option.label), maxLines = 1) },
-                        )
+                Row(Modifier.weight(1f), horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
+                    MaterialSource.entries.forEach { option ->
+                        Presence(visible = option in sources, axis = PresenceAxis.Horizontal) {
+                            FilterChip(
+                                selected = option == source,
+                                onClick = { chosenSource = option },
+                                label = { Text(stringResource(option.label), maxLines = 1) },
+                            )
+                        }
                     }
                 }
                 Presence(value = onClose, axis = PresenceAxis.Horizontal) { close ->
@@ -131,53 +135,88 @@ internal fun MaterialPanel(
                     modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
                 )
             }
-            ContentSwap(source, Modifier.weight(1f)) { shown ->
-                val photos =
-                    when (shown) {
-                        MaterialSource.THIS_DAY -> day?.photos.orEmpty()
-                        MaterialSource.ALL_PHOTOS -> allPhotos
-                        MaterialSource.STICKERS -> emptyList()
-                    }
-                val shapes = rememberPhotoShapes(remember(photos) { photos.map { MediaToMeasure(it.mediaUri, isVideo = false) } })
-                BoxWithConstraints {
-                    val isRoomy = maxHeight >= TallPanel && maxWidth >= WidePanel
-                    PhotoGrid(
-                        contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, top = Spacing.xs, bottom = Spacing.lg),
-                        photoHeight = if (isRoomy) PhotoGridDefaults.Photos else PhotoGridDefaults.SmallPhotos,
-                        isReady = shapes.isReady,
-                    ) {
-                        when (shown) {
-                            MaterialSource.THIS_DAY -> {
-                                dayItems(day, shapes, usedUris, onPhoto, onWords)
-                            }
-
-                            MaterialSource.ALL_PHOTOS -> {
-                                if (allPhotos.isEmpty()) {
-                                    wide(key = "empty") {
-                                        PanelNote(stringResource(Res.string.postcards_photos_empty))
-                                    }
-                                }
-                                photoItems(allPhotos, shapes, usedUris, onPhoto)
-                            }
-
-                            MaterialSource.STICKERS -> {
-                                photos(stickers, key = { it.id.toString() }, shape = { 1f }) { sticker, tileModifier, _ ->
-                                    val name = sticker.label ?: stringResource(Res.string.postcards_tool_sticker)
-                                    AsyncImage(
-                                        model = sticker.imageUri,
-                                        contentDescription = name,
-                                        contentScale = ContentScale.Fit,
-                                        modifier =
-                                            tileModifier
-                                                .clip(MaterialTheme.shapes.medium)
-                                                .clickableButton { onSticker(sticker) }
-                                                .padding(Spacing.sm),
-                                    )
-                                }
-                            }
-                        }
-                    }
+            val shelf =
+                when (source) {
+                    MaterialSource.THIS_DAY -> Shelf.Day(day?.takeUnless { it.isEmpty })
+                    MaterialSource.ALL_PHOTOS -> Shelf.Photos(allPhotos)
+                    MaterialSource.STICKERS -> Shelf.Stickers(stickers)
                 }
+            ContentSwap(shelf, Modifier.weight(1f), contentKey = Shelf::kind) { shown ->
+                val emptyNote = shown.emptyNote
+                if (emptyNote == null) {
+                    ShelfGrid(shown, wholeHeight, usedUris, onPhoto, onWords, onSticker)
+                } else {
+                    Text(
+                        stringResource(emptyNote),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.md),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** What there is to pick from in one place. */
+private sealed interface Shelf {
+    /** What makes this another shelf rather than the same one with more on it. */
+    val kind: Any
+
+    /** What to say when there is nothing on it. */
+    val emptyNote: StringResource?
+
+    data class Day(
+        val day: DayMaterial?,
+    ) : Shelf {
+        override val kind get() = MaterialSource.THIS_DAY to day?.day
+        override val emptyNote get() = Res.string.postcards_day_empty.takeIf { day == null }
+    }
+
+    data class Photos(
+        val photos: List<MemoryPhoto>,
+    ) : Shelf {
+        override val kind get() = MaterialSource.ALL_PHOTOS to photos.isEmpty()
+        override val emptyNote get() = Res.string.postcards_photos_empty.takeIf { photos.isEmpty() }
+    }
+
+    data class Stickers(
+        val stickers: List<StickerShelfItem>,
+    ) : Shelf {
+        override val kind get() = MaterialSource.STICKERS
+        override val emptyNote get() = null
+    }
+}
+
+@Composable
+private fun ShelfGrid(
+    shelf: Shelf,
+    wholeHeight: Dp?,
+    usedUris: Set<String>,
+    onPhoto: (MemoryPhoto) -> Unit,
+    onWords: (String) -> Unit,
+    onSticker: (StickerShelfItem) -> Unit,
+) {
+    val photos =
+        when (shelf) {
+            is Shelf.Day -> shelf.day?.photos.orEmpty()
+            is Shelf.Photos -> shelf.photos
+            is Shelf.Stickers -> emptyList()
+        }
+    val shapes = rememberPhotoShapes(remember(photos) { photos.map { MediaToMeasure(it.mediaUri, isVideo = false) } })
+    BoxWithConstraints {
+        val height = wholeHeight ?: maxHeight
+        val isRoomy = height >= TallPanel && maxWidth >= WidePanel
+        PhotoGrid(
+            contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, top = Spacing.xs, bottom = Spacing.lg),
+            photoHeight = if (isRoomy) PhotoGridDefaults.Photos else PhotoGridDefaults.SmallPhotos,
+            panelHeight = height,
+            isReady = shapes.isReady,
+        ) {
+            when (shelf) {
+                is Shelf.Day -> shelf.day?.let { dayItems(it, shapes, usedUris, onPhoto, onWords) }
+                is Shelf.Photos -> photoItems(shelf.photos, shapes, usedUris, onPhoto)
+                is Shelf.Stickers -> stickerItems(shelf.stickers, onSticker)
             }
         }
     }
@@ -194,16 +233,12 @@ private val MaterialSource.label
 private val DayMaterial.isEmpty: Boolean get() = photos.isEmpty() && words.isEmpty() && places.isEmpty()
 
 private fun PhotoGridScope.dayItems(
-    day: DayMaterial?,
+    day: DayMaterial,
     shapes: PhotoShapes,
     usedUris: Set<String>,
     onPhoto: (MemoryPhoto) -> Unit,
     onWords: (String) -> Unit,
 ) {
-    if (day == null || day.isEmpty) {
-        wide(key = "empty") { PanelNote(stringResource(Res.string.postcards_day_empty)) }
-        return
-    }
     wide(key = "date") {
         Text(
             formatDateLocalized(day.day),
@@ -247,6 +282,22 @@ private fun PhotoGridScope.photoItems(
     )
 }
 
+private fun PhotoGridScope.stickerItems(
+    stickers: List<StickerShelfItem>,
+    onSticker: (StickerShelfItem) -> Unit,
+) = photos(stickers, key = { it.id.toString() }, shape = { 1f }) { sticker, tileModifier, _ ->
+    AsyncImage(
+        model = sticker.imageUri,
+        contentDescription = sticker.label ?: stringResource(Res.string.postcards_tool_sticker),
+        contentScale = ContentScale.Fit,
+        modifier =
+            tileModifier
+                .clip(MaterialTheme.shapes.medium)
+                .clickableButton { onSticker(sticker) }
+                .padding(Spacing.sm),
+    )
+}
+
 /** What a screen reader calls [photo]. */
 @Composable
 internal fun photoName(photo: MemoryPhoto): String = mediaDescription(isVideo = false, photo.altText, photo.caption, photo.takenAt)
@@ -269,16 +320,6 @@ private fun WordsRow(
             Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
     }
-}
-
-@Composable
-private fun PanelNote(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(vertical = Spacing.lg),
-    )
 }
 
 /** A panel this large, such as half of an open foldable, has room for photos at their usual size, two to a row. */

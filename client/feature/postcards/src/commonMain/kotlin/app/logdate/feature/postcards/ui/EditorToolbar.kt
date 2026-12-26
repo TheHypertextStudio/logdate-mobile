@@ -28,11 +28,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.common.IconTooltip
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.motion.StaticBranch
@@ -59,22 +61,40 @@ internal data class EditorAction(
  * Material's floating toolbar, no longer than its actions. Actions that don't fit go in a menu at its end.
  *
  * @param isVertical stands along the side of the canvas instead of lying under it
- * @param isForSelection colored to show that the actions are for the selected item
  */
 @Composable
 internal fun EditorToolbar(
     actions: List<EditorAction>,
     modifier: Modifier = Modifier,
     isVertical: Boolean = false,
+) = Box(modifier, contentAlignment = Alignment.Center) {
+    ControlSurface(Unit, contentKey = { it }, look = { toolbarLook(isForSelection = false) }) { ToolbarActions(actions, isVertical) }
+}
+
+/** The look of a toolbar, colored while its actions are for the selected item. */
+@Composable
+internal fun toolbarLook(isForSelection: Boolean): SurfaceLook =
+    if (isForSelection) {
+        val colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors()
+        SurfaceLook(colors.toolbarContainerColor, colors.toolbarContentColor, ToolbarCorner)
+    } else {
+        SurfaceLook(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.colorScheme.onSurface, ToolbarCorner)
+    }
+
+/** The buttons of a toolbar, for a surface that floats. */
+@Composable
+internal fun ToolbarActions(
+    actions: List<EditorAction>,
+    isVertical: Boolean = false,
     isForSelection: Boolean = false,
 ) {
+    // The surface around it has the color and the shadow, so that it can turn into a panel.
     val colors =
-        if (isForSelection) {
-            FloatingToolbarDefaults.vibrantFloatingToolbarColors()
-        } else {
-            FloatingToolbarDefaults.standardFloatingToolbarColors(toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-        }
-    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        FloatingToolbarDefaults.standardFloatingToolbarColors(
+            toolbarContainerColor = Color.Transparent,
+            toolbarContentColor = LocalContentColor.current,
+        )
+    BoxWithConstraints(contentAlignment = Alignment.Center) {
         val length = if (isVertical) maxHeight else maxWidth
         val capacity = ((length - ToolbarPadding * 2) / ActionSize).toInt()
         val (shown, hidden) = actions.splitAt(if (actions.size <= capacity) actions.size else (capacity - 1).coerceAtLeast(1))
@@ -89,17 +109,15 @@ internal fun EditorToolbar(
                 expanded = true,
                 colors = colors,
                 contentPadding = padding,
-                expandedShadowElevation = PanelElevation,
+                expandedShadowElevation = 0.dp,
             ) { buttons() }
         } else {
             HorizontalFloatingToolbar(
                 expanded = true,
                 colors = colors,
                 contentPadding = padding,
-                expandedShadowElevation = PanelElevation,
-            ) {
-                buttons()
-            }
+                expandedShadowElevation = 0.dp,
+            ) { buttons() }
         }
     }
 }
@@ -141,7 +159,7 @@ private fun ToolbarButton(
                     disabledContainerColor = if (action.isMain) palette.onSurface.copy(alpha = 0.1f) else container,
                 ),
             modifier = Modifier.semantics { selected = action.isSelected },
-        ) { Icon(action.icon, action.label) }
+        ) { ContentSwap(action.icon) { Icon(it, action.label) } }
     }
 }
 
@@ -177,3 +195,6 @@ private fun List<EditorAction>.splitAt(count: Int): Pair<List<EditorAction>, Lis
 
 private val ToolbarPadding = 8.dp
 private val ActionSize = 48.dp
+
+/** Half as high as the toolbar, which makes its ends round. */
+private val ToolbarCorner = 32.dp
