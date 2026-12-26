@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <resources>
-    <!-- Settings > Account > Storage > one kind of stored thing: delete large ones to free space. -->
+    <!-- Settings > Account > Storage > one kind of stored thing, largest first, to delete. -->
     <string name="storage_cleanup_title_photos">Photos</string>
     <string name="storage_cleanup_title_videos">Videos</string>
     <string name="storage_cleanup_title_recordings">Recordings</string>
@@ -64,21 +64,42 @@
         <item quantity="one">Delete 1 entry?</item>
         <item quantity="other">Delete %1$d entries?</item>
     </plurals>
-    <plurals name="storage_cleanup_confirm_body">
-        <item
-      quantity="one"
-    >This frees %1$s. It’s removed from every device and can’t be undone.</item>
-        <item
-      quantity="other"
-    >This frees %1$s. They’re removed from every device and can’t be undone.</item>
+    <!-- Under the question. The size is what the chosen things take up in the person’s storage. -->
+    <plurals name="storage_cleanup_confirm_body_photos">
+        <item quantity="one">This will free %1$s and remove this photo from every device. This can’t be undone.</item>
+        <item quantity="other">This will free %1$s and remove these photos from every device. This can’t be undone.</item>
     </plurals>
-    <plurals name="storage_cleanup_confirm_body_unsized">
-        <item quantity="one">It’s removed from every device and can’t be undone.</item>
-        <item quantity="other">They’re removed from every device and can’t be undone.</item>
+    <plurals name="storage_cleanup_confirm_body_videos">
+        <item quantity="one">This will free %1$s and remove this video from every device. This can’t be undone.</item>
+        <item quantity="other">This will free %1$s and remove these videos from every device. This can’t be undone.</item>
+    </plurals>
+    <plurals name="storage_cleanup_confirm_body_recordings">
+        <item quantity="one">This will free %1$s and remove this recording from every device. This can’t be undone.</item>
+        <item quantity="other">This will free %1$s and remove these recordings from every device. This can’t be undone.</item>
+    </plurals>
+    <plurals name="storage_cleanup_confirm_body_entries">
+        <item quantity="one">This will free %1$s and remove this entry from every device. This can’t be undone.</item>
+        <item quantity="other">This will free %1$s and remove these entries from every device. This can’t be undone.</item>
+    </plurals>
+    <!-- The same, when the size isn’t known because nothing chosen is on this device -->
+    <plurals name="storage_cleanup_confirm_body_unsized_photos">
+        <item quantity="one">This will remove this photo from every device. This can’t be undone.</item>
+        <item quantity="other">This will remove these photos from every device. This can’t be undone.</item>
+    </plurals>
+    <plurals name="storage_cleanup_confirm_body_unsized_videos">
+        <item quantity="one">This will remove this video from every device. This can’t be undone.</item>
+        <item quantity="other">This will remove these videos from every device. This can’t be undone.</item>
+    </plurals>
+    <plurals name="storage_cleanup_confirm_body_unsized_recordings">
+        <item quantity="one">This will remove this recording from every device. This can’t be undone.</item>
+        <item quantity="other">This will remove these recordings from every device. This can’t be undone.</item>
+    </plurals>
+    <plurals name="storage_cleanup_confirm_body_unsized_entries">
+        <item quantity="one">This will remove this entry from every device. This can’t be undone.</item>
+        <item quantity="other">This will remove these entries from every device. This can’t be undone.</item>
     </plurals>
 
     <!-- What a deletion did -->
-    <string name="storage_cleanup_freed">%1$s freed</string>
     <plurals name="storage_cleanup_deleted">
         <item quantity="one">1 deleted</item>
         <item quantity="other">%1$d deleted</item>

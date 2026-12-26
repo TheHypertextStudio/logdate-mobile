@@ -103,10 +103,7 @@ class ObserveStoredItemsUseCase(
 data class StoredItemsDeletion(
     val deleted: List<StoredItem>,
     val failed: List<StoredItem>,
-) {
-    /** The room the deleted items took on this device. Items of unknown size add nothing. */
-    val freedBytes: Long get() = deleted.sumOf { it.sizeBytes ?: 0L }
-}
+)
 
 /**
  * Deletes several stored things. Each goes the way a single note does, so the deletion reaches the

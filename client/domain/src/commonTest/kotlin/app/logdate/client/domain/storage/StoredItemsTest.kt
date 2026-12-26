@@ -128,7 +128,7 @@ class StoredItemsTest {
         }
 
     @Test
-    fun `deleting removes each item and says how much was freed`() =
+    fun `deleting removes each item and says which are gone`() =
         runTest {
             val notes = FakeNotes(emptyList())
             val delete = DeleteStoredItemsUseCase(RemoveNoteUseCase(notes))
@@ -139,7 +139,6 @@ class StoredItemsTest {
             val result = delete(listOf(first, second, unsized))
 
             assertEquals(listOf(first.id, second.id, unsized.id), notes.removed)
-            assertEquals(1_000, result.freedBytes)
             assertEquals(listOf(first, second, unsized), result.deleted)
             assertEquals(emptyList(), result.failed)
         }
@@ -155,7 +154,7 @@ class StoredItemsTest {
             val result = delete(listOf(stuck, fine))
 
             assertEquals(listOf(fine.id), notes.removed)
-            assertEquals(100, result.freedBytes)
+            assertEquals(listOf(fine), result.deleted)
             assertEquals(listOf(stuck), result.failed)
         }
 

@@ -116,7 +116,7 @@ class StorageCleanupViewModelTest {
             assertFalse(state.deleting)
             assertEquals(listOf(small), state.items)
             assertTrue(state.selected.isEmpty())
-            assertEquals(CleanupOutcome(freedBytes = 1_300, deletedCount = 2, failedCount = 0), state.outcome)
+            assertEquals(CleanupOutcome(deletedCount = 2, failedCount = 0), state.outcome)
         }
 
     @Test
@@ -134,7 +134,7 @@ class StorageCleanupViewModelTest {
             val state = ready(viewModel)
             assertEquals(listOf(middle, small), state.items)
             assertEquals(setOf(middle.id), state.selected)
-            assertEquals(CleanupOutcome(freedBytes = 900, deletedCount = 1, failedCount = 1), state.outcome)
+            assertEquals(CleanupOutcome(deletedCount = 1, failedCount = 1), state.outcome)
         }
 
     @Test
