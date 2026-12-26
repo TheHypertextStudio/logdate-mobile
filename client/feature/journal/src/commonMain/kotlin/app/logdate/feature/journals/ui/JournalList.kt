@@ -51,9 +51,10 @@ fun JournalList(
         // The panel grows as the app's bars step aside on scroll. Covers keep the size they have with the bars showing.
         val shortest = remember(window, maxWidth, density) { ShortestHeight() }
         val visibleHeight = shortest.including(maxHeight) - bottomInset - Spacing.lg * 2
+        val compactWidth = journalGridCompactCoverWidth(maxWidth, visibleHeight, density.fontScale)
         LazyVerticalGrid(
             state = gridState,
-            columns = GridCells.Adaptive(minSize = journalGridMinimumCoverWidth(maxWidth, visibleHeight, density.fontScale)),
+            columns = compactWidth?.let { GridCells.FixedSize(it) } ?: GridCells.Adaptive(journalGridMinimumCoverWidth(maxWidth)),
             verticalArrangement = Arrangement.spacedBy(Spacing.lg),
             horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
             contentPadding =
@@ -73,14 +74,13 @@ fun JournalList(
                                 onClick = onOpenJournal,
                                 contextMenuItems = journalContextMenuItems(shownItem.data, onOpenJournal),
                                 opensJournal = true,
-                                visibleHeight = visibleHeight,
+                                compact = compactWidth != null,
                             )
                         }
 
                         is JournalListItemUiState.CreateJournalPlaceholder -> {
                             CreateJournalPlaceholder(
                                 onClick = onCreateJournal,
-                                visibleHeight = visibleHeight,
                             )
                         }
                     }
