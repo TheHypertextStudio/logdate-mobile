@@ -1,8 +1,10 @@
 package app.logdate.feature.postcards.di
 
+import app.logdate.client.media.MediaSizeReader
 import app.logdate.feature.postcards.memories.CanvasCovers
 import app.logdate.feature.postcards.memories.CanvasMemories
 import app.logdate.feature.postcards.memories.FinishedCanvases
+import app.logdate.feature.postcards.memories.PictureShapes
 import app.logdate.feature.postcards.memories.RepositoryCanvasMemories
 import app.logdate.feature.postcards.ui.CanvasEditorViewModel
 import app.logdate.feature.postcards.ui.CanvasExporter
@@ -45,5 +47,10 @@ val postcardsFeatureModule =
         factory { CanvasExporter(get()) }
         factory { FinishedCanvases(get()) }
         factory { CanvasCovers(finished = get(), stickers = get(), flags = get()) }
+        // Reads only the start of each file, not the picture, so a day full of photos opens at once.
+        factory<PictureShapes> {
+            val sizes = get<MediaSizeReader>()
+            PictureShapes { uri -> sizes.readSize(uri, isVideo = false)?.let { it.widthPx.toFloat() / it.heightPx } }
+        }
         factory<CanvasMemories> { RepositoryCanvasMemories(notes = get(), transcriptions = get(), media = get(), shapes = get()) }
     }

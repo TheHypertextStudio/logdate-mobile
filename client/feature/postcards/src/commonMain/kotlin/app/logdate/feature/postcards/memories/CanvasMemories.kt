@@ -5,16 +5,21 @@ import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.client.repository.media.IndexedMedia
 import app.logdate.client.repository.media.IndexedMediaRepository
 import app.logdate.client.repository.transcription.TranscriptionRepository
+import io.github.aakira.napier.Napier
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -22,6 +27,7 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.number
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -66,7 +72,7 @@ interface CanvasMemories {
     /** One photo for each month of [year] that has any, in order, with the month's number. */
     suspend fun photoOfEachMonth(year: Int): List<Pair<Int, MemoryPhoto>>
 
-    /** [photos] with their real shapes read. */
+    /** [photos] with their real shapes read. One that takes too long comes back without its shape, so nothing waits for it. */
     suspend fun withShapes(photos: List<MemoryPhoto>): List<MemoryPhoto>
 }
 
@@ -81,6 +87,8 @@ class RepositoryCanvasMemories(
     private val media: IndexedMediaRepository,
     private val shapes: PictureShapes,
     private val timeZone: () -> TimeZone = TimeZone.Companion::currentSystemDefault,
+    /** Runs the reading of files, which can't be stopped once it has begun and so must not be waited for. */
+    private val reading: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) : CanvasMemories {
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeDay(day: LocalDate): Flow<DayMaterial> {
@@ -155,11 +163,22 @@ class RepositoryCanvasMemories(
             }
     }
 
-    override suspend fun withShapes(photos: List<MemoryPhoto>): List<MemoryPhoto> =
-        coroutineScope {
-            photos
-                .map { photo -> async { photo.aspectRatio?.let { photo } ?: photo.copy(aspectRatio = shapes.aspectRatio(photo.mediaUri)) } }
-                .awaitAll()
+    override suspend fun withShapes(photos: List<MemoryPhoto>): List<MemoryPhoto> {
+        val found = photos.map { photo -> reading.async { photo.aspectRatio ?: shapeOf(photo.mediaUri) } }
+        withTimeoutOrNull(LONGEST_WAIT) { found.joinAll() }
+        return photos.zip(found) { photo, shape ->
+            if (shape.isCompleted) photo.copy(aspectRatio = shape.await()) else photo
+        }
+    }
+
+    private suspend fun shapeOf(uri: String): Float? =
+        try {
+            shapes.aspectRatio(uri)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Napier.w("Could not read a photo's shape", e)
+            null
         }
 
     /** Photos added to entries and photos LogDate found on the device, oldest first, each once. */
@@ -196,3 +215,6 @@ private fun IndexedMedia.Image.toPhoto(): MemoryPhoto {
 }
 
 private fun JournalNote.Image.toPhoto(): MemoryPhoto = MemoryPhoto(mediaRef, uid, creationTimestamp, caption, altText = altText)
+
+/** How long a new canvas waits for the shapes of its photos. Nothing on it can be used before then. */
+private val LONGEST_WAIT = 2.seconds
