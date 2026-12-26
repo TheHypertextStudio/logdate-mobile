@@ -82,6 +82,20 @@ class AndroidMediaReclamationJournal(
             syncDirectory(directory)
         }
 
+    /**
+     * Records what [find] returns, the first time this is called on an install. A failure leaves it
+     * to be done again. What is already listed keeps its place in the wait.
+     */
+    suspend fun recordLeftoversOnce(find: suspend () -> Set<String>) {
+        val marker = File(directory, LEFTOVERS_RECORDED)
+        if (locked { marker.exists() }) return
+        (find() - pendingCandidates().toSet()).forEach { recordCandidate(it) }
+        locked {
+            marker.createNewFile()
+            syncDirectory(directory)
+        }
+    }
+
     private suspend fun <T> locked(block: () -> T): T =
         withContext(Dispatchers.IO) {
             processMutex.withLock {
@@ -127,6 +141,7 @@ class AndroidMediaReclamationJournal(
     private companion object {
         val processMutex = Mutex()
         const val CANDIDATE_SUFFIX = ".candidate"
+        const val LEFTOVERS_RECORDED = "leftovers-recorded"
         const val MAX_REFERENCE_BYTES = 4096
     }
 }

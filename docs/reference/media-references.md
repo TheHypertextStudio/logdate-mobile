@@ -183,7 +183,13 @@ and restore work can acquire a claim concurrently.
 1. **Release.** `OfflineFirstJournalNotesRepository` records the entry's file in `AndroidMediaReclamationJournal`
    before the deletion commits. The journal keeps fsynced, idempotent candidates under `noBackupFilesDir`. A candidate
    is a request to recheck ownership, never permission to delete. Discarded drafts, replaced covers and stickers use
-   `MediaReclamationJournal.None`, so their files stay. So do files left behind before entries were journaled.
+   `MediaReclamationJournal.None`, so their files stay.
+
+   Entries deleted before the journal existed left their photo or video in the Library as well as on disk. Once per
+   install, the collector lists those as candidates too. `IndexedMediaLeftovers` finds them: LogDate's own media enters
+   the Library index only together with its entry, so an indexed file no entry holds means the entry was deleted. It
+   leaves the Library when its wait ends. A file with no such sign, such as a recording, stays, because it could be the
+   only copy of something that was never saved.
 2. **Wait.** A candidate waits a day (`DELETED_MEDIA_WAIT`) from its last release. Any collection that finds the file
    in use starts the wait again. A publication ticket from the last day also protects its file, and one that names no
    file yet holds everything.

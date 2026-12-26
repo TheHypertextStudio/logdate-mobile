@@ -131,6 +131,7 @@ PATH_LANES = [
     ("app/compose-main/src/androidMain/kotlin/app/logdate/client/storage/*", lanes_named("deleted-media")),
     ("client/media/src/androidMain/kotlin/app/logdate/client/media/storage/*", lanes_named("deleted-media")),
     ("client/data/src/*Main/kotlin/app/logdate/client/data/restore/*MediaOwnerCensus*", lanes_named("deleted-media")),
+    ("client/data/src/commonMain/kotlin/app/logdate/client/data/media/IndexedMediaLeftovers.kt", lanes_named("deleted-media")),
     (ANDROID_TESTS + "*/PlatformKeyBackupE2ETest.kt", lanes_named("platform-key-backup")),
     # Losing the journal key loses the journal, so any key or backup code runs its lane.
     ("client/device/src/androidMain/*/crypto/*", lanes_named("platform-key-backup")),
