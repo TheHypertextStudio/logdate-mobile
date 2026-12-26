@@ -334,10 +334,7 @@ class OfflineFirstJournalNotesRepository(
         if (MediaReference.parse(mediaReferences.storedReference(mediaRef)) !is MediaReference.Owned) return
         val spellings = mediaReferences.spellingsOf(mediaRef)
         val stillHeld =
-            queries.mediaNotesObserved
-                .first()
-                .mapNotNull(JournalNote::mediaRefOrNull)
-                .any { held -> mediaReferences.spellingsOf(held).any(spellings::contains) }
+            queries.heldMediaRefs().any { held -> mediaReferences.spellingsOf(held).any(spellings::contains) }
         if (!stillHeld) mediaIndexer.removeFromIndex(spellings)
     }
 
