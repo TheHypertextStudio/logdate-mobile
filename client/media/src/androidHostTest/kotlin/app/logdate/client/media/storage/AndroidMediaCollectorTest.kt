@@ -27,9 +27,20 @@ class AndroidMediaCollectorTest {
     private val mentions = mutableSetOf<String>()
     private var laterBy = Duration.ZERO
 
+    /** What the Library lists though its entry is gone. The census counts it as used, as the real one does. */
+    private val listedWithoutEntry = mutableSetOf<String>()
+    private val leftovers =
+        object : LibraryLeftovers {
+            override suspend fun find(): Set<String> = listedWithoutEntry.toSet()
+
+            override suspend fun remove(references: Set<String>) {
+                listedWithoutEntry -= references
+            }
+        }
+
     private val census =
         object : MediaOwnerCensus {
-            override suspend fun references(): Set<String> = owners.toSet()
+            override suspend fun references(): Set<String> = owners + listedWithoutEntry
 
             override suspend fun mentioned(fileNames: Set<String>): Set<String> = fileNames intersect mentions
         }
@@ -56,11 +67,86 @@ class AndroidMediaCollectorTest {
     @Test
     fun `a photo nobody released is never erased`() =
         runBlocking {
-            val leftover = photo("left by an earlier version")
+            val unexplained = photo("no sign of an entry")
 
             assertEquals(0, collect(after = 400.days))
 
+            assertTrue(file(unexplained).exists())
+        }
+
+    @Test
+    fun `a photo left by an earlier version's deletion leaves the Library and is erased after a day`() =
+        runBlocking {
+            val leftover = photo("left by an earlier version")
+            listedWithoutEntry += leftover
+
+            assertEquals(0, collect(after = Duration.ZERO))
+            assertEquals(setOf(leftover), listedWithoutEntry)
             assertTrue(file(leftover).exists())
+
+            assertEquals(1, collect(after = 25.hours))
+            assertTrue(listedWithoutEntry.isEmpty())
+            assertFalse(file(leftover).exists())
+        }
+
+    @Test
+    fun `a leftover on a carousel leaves the Library and keeps its file`() =
+        runBlocking {
+            val leftover = photo("on a carousel")
+            listedWithoutEntry += leftover
+            mentions += file(leftover).name
+
+            collect(after = Duration.ZERO)
+            assertEquals(0, collect(after = 25.hours))
+
+            assertTrue(listedWithoutEntry.isEmpty())
+            assertTrue(file(leftover).exists())
+        }
+
+    @Test
+    fun `leftovers are looked for once`() =
+        runBlocking {
+            collect(after = Duration.ZERO)
+            val later = photo("listed without an entry later")
+            listedWithoutEntry += later
+
+            collect(after = Duration.ZERO)
+            assertEquals(0, collect(after = 400.days))
+
+            assertEquals(setOf(later), listedWithoutEntry)
+            assertTrue(file(later).exists())
+        }
+
+    @Test
+    fun `a failed look for leftovers erases nothing and is tried again`() =
+        runBlocking {
+            val leftover = photo("left by an earlier version")
+            val released = photo("released")
+            journal.recordCandidate(released)
+            listedWithoutEntry += leftover
+            val unreadable =
+                object : LibraryLeftovers by leftovers {
+                    override suspend fun find(): Set<String> = error("Unreadable")
+                }
+
+            assertFailsWith<IllegalStateException> { collect(after = 25.hours, leftovers = unreadable) }
+            assertTrue(file(released).exists())
+
+            collect(after = Duration.ZERO)
+            assertEquals(setOf(leftover, released), journal.pendingCandidates().toSet())
+        }
+
+    @Test
+    fun `looking for leftovers does not restart the wait of a deleted entry's photo`() =
+        runBlocking {
+            val photo = photo("already released")
+            journal.recordCandidate(photo)
+            releasedTwoDaysAgo()
+            listedWithoutEntry += photo
+
+            assertEquals(1, collect(after = Duration.ZERO))
+
+            assertFalse(file(photo).exists())
         }
 
     @Test
@@ -172,6 +258,7 @@ class AndroidMediaCollectorTest {
         after: Duration,
         census: MediaOwnerCensus = this.census,
         references: StoredMediaReferences = StoredMediaReferences.Unchanged,
+        leftovers: LibraryLeftovers = this.leftovers,
     ): Int {
         laterBy = after
         val clock =
@@ -185,6 +272,7 @@ class AndroidMediaCollectorTest {
             journal,
             tickets,
             store,
+            leftovers,
             clock,
         ).collect()
     }

@@ -7,8 +7,9 @@ import kotlin.time.Duration.Companion.days
 /**
  * Erases the files of deleted entries once nothing uses them.
  *
- * It only looks at files an entry released when it was deleted, which the [journal] lists. Photos
- * in the phone's gallery and files left behind before the journal existed are never on that list.
+ * It only looks at files the [journal] lists: those an entry released when it was deleted, and, once
+ * per install, the [leftovers] of entries deleted before the journal existed. Photos in the phone's
+ * gallery are never on that list, and neither is a file with no sign that its entry was deleted.
  *
  * A file waits [wait] after its release, so an entry that comes back, an editor that is still open,
  * or an import of the same photo has time to claim it again. After that it is erased only when both
@@ -22,13 +23,18 @@ class AndroidMediaCollector(
     private val journal: AndroidMediaReclamationJournal,
     private val tickets: AndroidMediaPublicationTickets,
     private val store: AndroidCanonicalMediaStore,
+    private val leftovers: LibraryLeftovers,
     private val clock: Clock = Clock.System,
     private val wait: Duration = DELETED_MEDIA_WAIT,
 ) {
     /** Returns how many files it erased. */
     suspend fun collect(): Int {
+        journal.recordLeftoversOnce(leftovers::find)
         val releasedBy = clock.now() - wait
         val candidates = journal.candidatesReleasedBy(releasedBy)
+        // While the Library lists a file, the census counts it as used. Database changes take a claim
+        // of their own, so this can't wait until the fence is held.
+        leftovers.remove(candidates.toSet())
         var erased = 0
         // Small batches keep saves from waiting long while the fence is held.
         candidates.chunked(BATCH_SIZE).forEach { batch -> erased += collect(batch) }

@@ -27,6 +27,7 @@ on:
       - 'app/compose-main/src/androidMain/kotlin/app/logdate/client/storage/**'
       - 'client/media/src/androidMain/kotlin/app/logdate/client/media/storage/**'
       - 'client/data/src/*Main/kotlin/app/logdate/client/data/restore/*MediaOwnerCensus*'
+      - 'client/data/src/commonMain/kotlin/app/logdate/client/data/media/IndexedMediaLeftovers.kt'
       - 'app/android-main/src/androidTest/**/PlatformKeyBackupE2ETest.kt'
       - 'app/android-main/src/main/res/xml/backup_rules.xml'
       - 'client/device/src/androidMain/**/crypto/**'

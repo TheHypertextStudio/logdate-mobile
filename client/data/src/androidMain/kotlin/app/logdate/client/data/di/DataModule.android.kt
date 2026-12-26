@@ -16,6 +16,7 @@ import app.logdate.client.data.location.OfflineFirstActivityHistoryRepository
 import app.logdate.client.data.location.OfflineFirstLocationHistoryRepository
 import app.logdate.client.data.location.RoomHistoryRecordStore
 import app.logdate.client.data.maintenance.DataIntegrityService
+import app.logdate.client.data.media.IndexedMediaLeftovers
 import app.logdate.client.data.media.OfflineIndexedMediaRepository
 import app.logdate.client.data.moments.OfflineFirstMarkedMomentRepository
 import app.logdate.client.data.notes.AutomaticTranscriptionStartup
@@ -299,6 +300,7 @@ actual val dataModule: Module =
                 journal = get(),
                 tickets = get(),
                 store = AndroidCanonicalMediaStore(androidContext().filesDir),
+                leftovers = IndexedMediaLeftovers(get(), get(), get(), get(), get(), get()),
             )
         }
 

@@ -90,10 +90,11 @@ class DeletedMediaCleanupE2ETest {
                 gallery += galleryPhoto(Color.RED, "2025:03:01 12:00:00")
                 gallery += galleryPhoto(Color.GREEN, "2025:03:02 12:00:00")
                 gallery += galleryPhoto(Color.BLUE, "2025:03:03 12:00:00")
+                gallery += galleryPhoto(Color.YELLOW, "2025:03:04 12:00:00")
                 added += koin.get<AddMediaUseCase>()(gallery.map(Uri::toString)).added
-                assertEquals(3, added.size)
-                val (unused, onCarousel, leftover) = added
-                assertEquals(3, added.map(::storedFile).toSet().size)
+                assertEquals(4, added.size)
+                val (unused, onCarousel, leftover, unexplained) = added
+                assertEquals(4, added.map(::storedFile).toSet().size)
                 added.forEach { assertPicture(storedFile(it), "The photo was not copied into LogDate") }
 
                 saveCarousel(canvas, LocalDate(2025, 3, 2))
@@ -102,6 +103,9 @@ class DeletedMediaCleanupE2ETest {
                 assertFalse(storedFile(unused).name in saved)
 
                 deleteAsEarlierVersionsDid(leftover)
+                removeEverySign(unexplained)
+                updateFromAnEarlierVersion()
+                assertTrue(inLibrary(leftover))
                 koin.get<RemoveNoteUseCase>()(unused.noteId)
                 koin.get<RemoveNoteUseCase>()(onCarousel.noteId)
 
@@ -112,14 +116,16 @@ class DeletedMediaCleanupE2ETest {
                 runJob()
                 assertFalse(storedFile(unused).exists(), "The deleted photo is still on the phone")
                 assertPicture(storedFile(onCarousel), "A photo on a carousel was erased")
-                assertPicture(storedFile(leftover), "A photo from an earlier deletion was erased")
+                assertFalse(storedFile(leftover).exists(), "The photo from an earlier deletion is still on the phone")
+                assertFalse(inLibrary(leftover), "The photo from an earlier deletion is still in the Library")
+                assertPicture(storedFile(unexplained), "A photo with no sign of a deletion was erased")
                 gallery.forEach(::assertInGallery)
 
                 postcards.deletePostcard(canvas)
                 aDayPasses()
                 runJob()
                 assertFalse(storedFile(onCarousel).exists(), "The photo stayed after its carousel was deleted")
-                assertPicture(storedFile(leftover), "A photo from an earlier deletion was erased")
+                assertPicture(storedFile(unexplained), "A photo with no sign of a deletion was erased")
                 gallery.forEach(::assertInGallery)
             } finally {
                 postcards.deletePostcard(canvas)
@@ -173,12 +179,23 @@ class DeletedMediaCleanupE2ETest {
         withTimeout(30.seconds) { postcards.observePostcard(canvas).first { it != null } }
     }
 
-    /** Before files were erased, a deletion only took the entry out of the database. */
+    /** Earlier versions took the entry out of the database, and left its photo in the Library. */
     private suspend fun deleteAsEarlierVersionsDid(item: AddedMedia) {
-        val database = koin.get<LogDateDatabase>()
-        database.imageNoteDao().removeNote(item.noteId)
-        database.indexedMediaDao().removeImageByUri(item.uri)
+        koin.get<LogDateDatabase>().imageNoteDao().removeNote(item.noteId)
     }
+
+    private suspend fun removeEverySign(item: AddedMedia) {
+        deleteAsEarlierVersionsDid(item)
+        koin.get<LogDateDatabase>().indexedMediaDao().removeImageByUri(item.uri)
+    }
+
+    /** The app looks for leftovers once, and may have done so when this install first opened. */
+    private fun updateFromAnEarlierVersion() {
+        val looked = File(context.noBackupFilesDir, "media-reclamation/leftovers-recorded")
+        assertTrue(!looked.exists() || looked.delete())
+    }
+
+    private suspend fun inLibrary(item: AddedMedia): Boolean = koin.get<LogDateDatabase>().indexedMediaDao().isImageIndexed(item.uri)
 
     /** The app counts the day from the dates of these files. */
     private fun aDayPasses() {
