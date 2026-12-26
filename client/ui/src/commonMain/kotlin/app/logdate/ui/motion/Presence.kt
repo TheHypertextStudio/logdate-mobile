@@ -33,6 +33,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import app.logdate.ui.platform.rememberSystemReduceMotion
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
@@ -52,6 +53,9 @@ import kotlinx.coroutines.flow.filter
  * the critically damped effects springs, never the bouncy spatial springs: a size that overshoots past zero
  * is clamped, which reads as a snap on the last frames of an exit. Entrances scale in on the spatial spring,
  * so they still feel springy. With reduced motion, everything only fades.
+ *
+ * Something that floats, with a shadow or round corners, comes and goes with `clips = false`: it keeps its full
+ * size and shape while the room it takes grows or shrinks, instead of being cut off at a moving edge.
  */
 
 /** How UI arrives and leaves. Read from [presenceTransitions] so every surface shares one motion language. */
@@ -68,7 +72,10 @@ class PresenceTransitions internal constructor(
 enum class PresenceAxis { Vertical, Horizontal, None, Fade }
 
 @Composable
-fun presenceTransitions(axis: PresenceAxis): PresenceTransitions {
+fun presenceTransitions(
+    axis: PresenceAxis,
+    clips: Boolean = true,
+): PresenceTransitions {
     val reduceMotion by rememberSystemReduceMotion()
     val motion = MaterialTheme.motionScheme
     val fadeIn = fadeIn(motion.defaultEffectsSpec())
@@ -82,15 +89,15 @@ fun presenceTransitions(axis: PresenceAxis): PresenceTransitions {
 
         PresenceAxis.Vertical -> {
             PresenceTransitions(
-                enter = fadeIn + expandVertically(size, expandFrom = Alignment.Top),
-                exit = fadeOut + shrinkVertically(size, shrinkTowards = Alignment.Top),
+                enter = fadeIn + expandVertically(size, expandFrom = Alignment.Top, clip = clips),
+                exit = fadeOut + shrinkVertically(size, shrinkTowards = Alignment.Top, clip = clips),
             )
         }
 
         PresenceAxis.Horizontal -> {
             PresenceTransitions(
-                enter = fadeIn + expandHorizontally(size, expandFrom = Alignment.Start),
-                exit = fadeOut + shrinkHorizontally(size, shrinkTowards = Alignment.Start),
+                enter = fadeIn + expandHorizontally(size, expandFrom = Alignment.Start, clip = clips),
+                exit = fadeOut + shrinkHorizontally(size, shrinkTowards = Alignment.Start, clip = clips),
             )
         }
 
@@ -110,16 +117,20 @@ fun presenceTransitions(axis: PresenceAxis): PresenceTransitions {
  *
  * These are plain functions, not `ColumnScope`/`RowScope` extensions: a scoped overload fails to resolve inside
  * a `Box` nested in a `Column`, which is how `AnimatedVisibility`'s own overloads trip people up.
+ *
+ * @param clips whether content is cut off at the edge of the room it has so far while it grows and shrinks. Use false
+ * for something that floats over what is around it.
  */
 @Composable
 fun Presence(
     visible: Boolean,
     modifier: Modifier = Modifier,
     axis: PresenceAxis = PresenceAxis.Vertical,
+    clips: Boolean = true,
     label: String = PRESENCE_LABEL,
     content: @Composable AnimatedVisibilityScope.() -> Unit,
 ) {
-    val transitions = presenceTransitions(axis)
+    val transitions = presenceTransitions(axis, clips)
     val state = remember { MutableTransitionState(visible) }
     state.targetState = visible
     // A spaced column gives a thin child that is still growing only part of its gap, and only its next layout
@@ -127,7 +138,16 @@ fun Presence(
     LaunchedEffect(state) {
         snapshotFlow { state.isIdle }.drop(1).filter { it }.collect { PresenceSettles.settled() }
     }
-    AnimatedVisibility(state, modifier, transitions.enter, transitions.exit, label, content)
+    // What grows with its room is cut off there anyway, so its fade needs no room for a shadow.
+    val isInPlace = axis == PresenceAxis.None || axis == PresenceAxis.Fade
+    val room = if (isInPlace || !clips) ShadowSpace else 0.dp
+    AnimatedVisibility(
+        visibleState = state,
+        modifier = modifier.withoutShadowRoom(room),
+        enter = transitions.enter,
+        exit = transitions.exit,
+        label = label,
+    ) { ShadowRoom(room) { content() } }
 }
 
 /** Shows [content] while [value] is non-null, keeping the last value on screen while it leaves. */
@@ -136,11 +156,12 @@ fun <T : Any> Presence(
     value: T?,
     modifier: Modifier = Modifier,
     axis: PresenceAxis = PresenceAxis.Vertical,
+    clips: Boolean = true,
     label: String = PRESENCE_LABEL,
     content: @Composable AnimatedVisibilityScope.(T) -> Unit,
 ) {
     val held = rememberHeld(value)
-    Presence(visible = value != null, modifier = modifier, axis = axis, label = label) {
+    Presence(visible = value != null, modifier = modifier, axis = axis, clips = clips, label = label) {
         // Only null before the value first arrives, when nothing is visible yet.
         content(held ?: return@Presence)
     }
@@ -174,12 +195,14 @@ fun <S> ContentSwap(
     Box(modifier, contentAlignment = contentAlignment) {
         AnimatedContent(
             targetState = targetState,
+            modifier = Modifier.withoutShadowRoom(ShadowSpace),
             transitionSpec = { transform() },
             contentAlignment = contentAlignment,
             label = label,
             contentKey = contentKey,
-            content = content,
-        )
+        ) { state ->
+            ShadowRoom(ShadowSpace) { content(state) }
+        }
     }
 }
 
@@ -197,6 +220,9 @@ fun <S> contentSwapTransform(): AnimatedContentTransitionScope<S>.() -> ContentT
 
 private const val ENTER_SCALE = 0.92f
 private const val SWAP_SCALE = 0.96f
+
+/** More than the shadow of anything that floats over the app. */
+private val ShadowSpace = 16.dp
 
 /** Animation inspector names; never shown to people. */
 private const val PRESENCE_LABEL = "Presence"
