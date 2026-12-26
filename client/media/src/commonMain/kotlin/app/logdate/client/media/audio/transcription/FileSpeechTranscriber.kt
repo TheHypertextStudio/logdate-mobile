@@ -1,7 +1,5 @@
-package app.logdate.feature.speech.recognition
+package app.logdate.client.media.audio.transcription
 
-import app.logdate.client.media.audio.transcription.FileTranscriptionProgress
-import app.logdate.client.media.audio.transcription.TimedTranscript
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
@@ -9,7 +7,7 @@ import kotlinx.coroutines.ensureActive
  * Recognizes a recording's speech as it is found, so only the run being recognized is in memory however long the
  * recording is. Speech an earlier try already recognized is skipped.
  */
-internal class FileSpeechTranscriber(
+class FileSpeechTranscriber(
     private val progress: FileTranscriptionProgress?,
     private val nextSegment: () -> SpokenSegment?,
     private val recognize: suspend (FloatArray) -> String?,

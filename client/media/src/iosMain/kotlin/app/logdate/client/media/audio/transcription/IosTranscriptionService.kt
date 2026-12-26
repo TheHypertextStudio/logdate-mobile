@@ -19,8 +19,12 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import platform.AVFAudio.AVAudioPCMBuffer
+import platform.Foundation.NSError
+import platform.Speech.SFSpeechAudioBufferRecognitionRequest
 import platform.Speech.SFSpeechRecognizer
-import platform.Speech.SFSpeechURLRecognitionRequest
+import platform.Speech.SFTranscription
+import platform.Speech.SFTranscriptionSegment
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -31,9 +35,9 @@ import kotlin.coroutines.resumeWithException
  *
  * Live transcription requires [AVAudioEngine] buffer tapping, which conflicts
  * with the current [AVAudioRecorder]-based capture setup. File transcription
- * is the primary path: after a recording stops the saved file is sent through
- * [SFSpeechURLRecognitionRequest] with on-device recognition forced so nothing
- * leaves the device.
+ * is the primary path: after a recording stops, the saved file is recognized in
+ * pieces of less than a minute, on the device only. Pieces keep a long recording
+ * out of memory, and let a try that was stopped carry on where it ended.
  *
  * Authorization: iOS shows the permission dialog on the first recognition
  * attempt. We don't pre-request it — if the user denies, the recognition task
@@ -61,53 +65,92 @@ internal class IosTranscriptionService(
 
     override suspend fun stopLiveTranscription(): TranscriptionResult = unsupportedLiveResult
 
-    override suspend fun transcribeAudioFile(audioUri: String): TranscriptionResult {
-        val url = mediaFiles.fileUrl(audioUri) ?: return TranscriptionResult.Error(TranscriptionFailure.AudioError)
-        val request = SFSpeechURLRecognitionRequest(uRL = url)
-        // Force on-device recognition — no audio leaves the device.
-        request.requiresOnDeviceRecognition = true
-        // We only need the final polished transcript, not partials.
-        request.shouldReportPartialResults = false
+    override suspend fun transcribeAudioFile(audioUri: String): TranscriptionResult = transcribe(audioUri, progress = null)
 
+    override suspend fun transcribeAudioFile(
+        audioUri: String,
+        progress: FileTranscriptionProgress,
+    ): TranscriptionResult = transcribe(audioUri, progress)
+
+    private suspend fun transcribe(
+        audioUri: String,
+        progress: FileTranscriptionProgress?,
+    ): TranscriptionResult {
+        val url = mediaFiles.fileUrl(audioUri) ?: return TranscriptionResult.Error(TranscriptionFailure.AudioError)
         return try {
-            withContext(Dispatchers.Main) {
-                val r = recognizer ?: return@withContext TranscriptionResult.Error(TranscriptionFailure.NotAvailable)
-                // isAvailable() is an ObjC getter exposed as a function in Kotlin/Native.
-                if (!r.isAvailable()) {
-                    Napier.w("iOS SFSpeechRecognizer not available — locale may be unsupported")
-                    return@withContext TranscriptionResult.Error(TranscriptionFailure.NotAvailable)
+            val speech =
+                withContext(Dispatchers.Main) { recognizer?.takeIf { it.isAvailable() } }
+                    ?: return TranscriptionResult.Error(TranscriptionFailure.NotAvailable)
+            val transcript =
+                withContext(Dispatchers.Default) {
+                    transcribeInPieces(
+                        progress = progress,
+                        nextPiece = IosRecordingReader(url)::pieceFrom,
+                        recognize = { audio -> withContext(Dispatchers.Main) { recognize(speech, audio) } },
+                    )
                 }
-                TranscriptionResult.Success(text = recognize(r, request), isFinal = true)
+            if (transcript.utterances.isEmpty()) {
+                TranscriptionResult.Error(TranscriptionFailure.NoSpeechDetected)
+            } else {
+                TranscriptionResult.Success(text = transcript.plainText, timedTranscript = transcript, isFinal = true)
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Napier.e("iOS file transcription failed for $audioUri", e)
+            Napier.e("iOS file transcription failed", e)
             TranscriptionResult.Error(TranscriptionFailure.Unknown)
         }
     }
 
     private suspend fun recognize(
         recognizer: SFSpeechRecognizer,
-        request: SFSpeechURLRecognitionRequest,
-    ): String =
+        audio: AVAudioPCMBuffer,
+    ): TimedUtterance? =
         suspendCancellableCoroutine { cont ->
+            val request = SFSpeechAudioBufferRecognitionRequest()
+            // Force on-device recognition, so no audio leaves the device.
+            request.requiresOnDeviceRecognition = true
+            // We only need the final polished transcript, not partials.
+            request.shouldReportPartialResults = false
+            request.appendAudioPCMBuffer(audio)
+            request.endAudio()
             val task =
                 recognizer.recognitionTaskWithRequest(request) { result, error ->
                     if (!cont.isActive) return@recognitionTaskWithRequest
                     when {
-                        error != null -> {
-                            cont.resumeWithException(Exception(error.localizedDescription))
-                        }
+                        // A quiet stretch of a long recording ends this way.
+                        error?.isNoSpeech() == true -> cont.resume(null)
+
+                        error != null -> cont.resumeWithException(Exception(error.localizedDescription))
 
                         // isFinal() is an ObjC getter exposed as a function in Kotlin/Native.
-                        result?.isFinal() == true -> {
-                            cont.resume(result.bestTranscription.formattedString)
-                        }
+                        result?.isFinal() == true -> cont.resume(result.bestTranscription.toUtterance())
                     }
                 }
             cont.invokeOnCancellation { task.cancel() }
         }
+
+    private fun NSError.isNoSpeech(): Boolean = domain == SPEECH_ERROR_DOMAIN && code == NO_SPEECH_ERROR
+
+    private fun SFTranscription.toUtterance(): TimedUtterance? {
+        val text = formattedString.takeIf(String::isNotBlank) ?: return null
+        val words =
+            segments.filterIsInstance<SFTranscriptionSegment>().map { word ->
+                val startMs = (word.timestamp * 1_000).toLong()
+                TimedWord(
+                    text = word.substring,
+                    normalizedText = TimedTranscriptBuilder.normalize(word.substring),
+                    startMs = startMs,
+                    endMs = startMs + (word.duration * 1_000).toLong(),
+                )
+            }
+        return TimedUtterance(
+            text = text,
+            startMs = words.firstOrNull()?.startMs ?: 0,
+            endMs = words.maxOfOrNull { it.endMs } ?: 0,
+            words = words,
+        )
+    }
 
     override suspend fun cancelTranscription() = Unit
 
@@ -129,4 +172,9 @@ internal class IosTranscriptionService(
     }
 
     override fun release() = Unit
+
+    private companion object {
+        const val SPEECH_ERROR_DOMAIN = "kAFAssistantErrorDomain"
+        const val NO_SPEECH_ERROR = 1110L
+    }
 }

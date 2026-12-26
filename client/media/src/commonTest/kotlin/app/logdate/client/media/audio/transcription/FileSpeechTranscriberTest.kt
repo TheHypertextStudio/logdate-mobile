@@ -1,18 +1,15 @@
-package app.logdate.feature.speech.recognition
+package app.logdate.client.media.audio.transcription
 
-import app.logdate.client.media.audio.transcription.FileTranscriptionProgress
-import app.logdate.client.media.audio.transcription.TimedTranscript
-import app.logdate.client.media.audio.transcription.TimedUtterance
-import kotlinx.coroutines.runBlocking
-import org.junit.Test
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class FileSpeechTranscriberTest {
-    private val second = SherpaOnnxVadProvider.SAMPLE_RATE
+    private val second = SPEECH_SAMPLE_RATE
 
     @Test
     fun `each run of speech is recognized and reported as it is found`() =
-        runBlocking {
+        runTest {
             val found = ArrayDeque(listOf(speechAt(0)))
             val progress = Progress(resumeFrom = null)
             val transcriber = FileSpeechTranscriber(progress, found::removeFirstOrNull) { "words" }
@@ -28,7 +25,7 @@ class FileSpeechTranscriberTest {
 
     @Test
     fun `speech an earlier try recognized is not recognized again`() =
-        runBlocking {
+        runTest {
             val found = ArrayDeque(listOf(speechAt(0), speechAt(2), speechAt(4)))
             val earlier = TimedTranscript(listOf(TimedUtterance("One", 0, 1_000), TimedUtterance("Two", 2_000, 3_000)))
             var recognized = 0
