@@ -268,7 +268,7 @@ internal fun EditorWorkspace(
                 EditorTopBar(state.document.frame, topBar, isOverCanvas = viewport.isZoomed && hasBack, hasBack = hasBack)
             },
             backButton = { FloatingBackButton(onClose) },
-            sideBar = { EditorSideBar(topBar, Modifier.fillMaxHeight()) },
+            sideBar = { EditorSideBar(topBar, SurfaceChange(SurfaceEdge.END, isMain = work.open == null), Modifier.fillMaxHeight()) },
             strip = { use -> work.Strip(glide, images, use) },
             toolbar = { modifier, isVertical, place -> work.Tools(place, modifier, isVertical) },
             toolbarOrPanel = { modifier -> work.ToolsOrControls(modifier) },
@@ -345,7 +345,8 @@ private fun Workspace.Tools(
     modifier: Modifier = Modifier,
     isVertical: Boolean = false,
 ) = Box(modifier, contentAlignment = Alignment.Center) {
-    HeldSurface(Held.Bar(state.selectedElement), Modifier, material = material, isVertical = isVertical)
+    val change = SurfaceChange(if (isVertical) SurfaceEdge.START else SurfaceEdge.BOTTOM)
+    HeldSurface(Held.Bar(state.selectedElement), Modifier, change, material = material, isVertical = isVertical)
 }
 
 @Composable
@@ -371,7 +372,7 @@ internal fun Workspace.ToolbarFor(
 @Composable
 private fun Workspace.ToolsOrControls(modifier: Modifier) {
     val held = open?.let(Held::Controls) ?: Held.Bar(state.selectedElement)
-    HeldSurface(held, Modifier.fillMaxHeight(MATERIAL_SHARE), modifier)
+    HeldSurface(held, Modifier.fillMaxHeight(MATERIAL_SHARE), SurfaceChange(SurfaceEdge.BOTTOM, isMain = true), modifier)
 }
 
 /** How much of the height under the canvas the photos and words to add take. */

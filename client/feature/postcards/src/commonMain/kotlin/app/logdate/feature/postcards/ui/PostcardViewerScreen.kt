@@ -358,7 +358,7 @@ private fun ViewerToolbar(
     modifier: Modifier = Modifier,
     isVertical: Boolean = false,
 ) = Presence(visible = bar.actions.isNotEmpty(), axis = PresenceAxis.None) {
-    EditorToolbar(bar.actions, modifier, isVertical)
+    EditorToolbar(bar.actions, SurfaceChange(if (isVertical) SurfaceEdge.END else SurfaceEdge.BOTTOM, isMain = true), modifier, isVertical)
 }
 
 @Composable

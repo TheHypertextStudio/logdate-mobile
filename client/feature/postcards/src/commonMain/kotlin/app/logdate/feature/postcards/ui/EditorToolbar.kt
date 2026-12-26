@@ -60,15 +60,22 @@ internal data class EditorAction(
 /**
  * Material's floating toolbar, no longer than its actions. Actions that don't fit go in a menu at its end.
  *
+ * @param change what happens to it when another screen takes over
  * @param isVertical stands along the side of the canvas instead of lying under it
  */
 @Composable
 internal fun EditorToolbar(
     actions: List<EditorAction>,
+    change: SurfaceChange,
     modifier: Modifier = Modifier,
     isVertical: Boolean = false,
 ) = Box(modifier, contentAlignment = Alignment.Center) {
-    ControlSurface(Unit, contentKey = { it }, look = { toolbarLook(isForSelection = false) }) { ToolbarActions(actions, isVertical) }
+    ControlSurface(
+        Unit,
+        contentKey = { it },
+        look = { toolbarLook(isForSelection = false) },
+        change,
+    ) { ToolbarActions(actions, isVertical) }
 }
 
 /** The look of a toolbar, colored while its actions are for the selected item. */

@@ -44,6 +44,8 @@ internal class ScreenPhase(
     val controls: () -> Float = { 1f },
     /** How much of the whole screen shows, on its way in and on its way out. */
     val screen: () -> Float = { 1f },
+    /** How far the controls that slide are in their place: 0 out of the window, 1 where they belong. */
+    val place: () -> Float = { 1f },
     /** What all the screens fill, to tell where the canvas of each one lies in it. */
     val host: () -> LayoutCoordinates? = { null },
     /** What lies behind the slides now, on its way from one screen's to the next. Null where the screen stands alone. */
@@ -68,18 +70,8 @@ internal fun Modifier.staysAcrossScreens(key: String): Modifier {
     val shared = phase.shared ?: return this
     val visibility = phase.visibility ?: return this
     val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Rect>()
-    return with(shared) { this@staysAcrossScreens.sharedElement(rememberSharedContentState(key), visibility, { _, _ -> spec }) }
-}
-
-/** Keeps this over what [staysAcrossScreens] while that moves, for controls it lies under at rest. */
-@Composable
-internal fun Modifier.staysOverMoving(): Modifier {
-    val phase = LocalScreenPhase.current
-    val shared = phase.shared ?: return this
-    // Drawn over the rest of its screen it no longer fades with it, so it does so itself.
     return with(shared) {
-        renderInSharedTransitionScopeOverlay(zIndexInOverlay = 1f)
-            .graphicsLayer { alpha = if (shared.isTransitionActive) phase.screen() else 1f }
+        this@staysAcrossScreens.sharedElement(rememberSharedContentState(key), visibility, { _, _ -> spec }, zIndexInOverlay = SLIDES)
     }
 }
 
@@ -127,11 +119,25 @@ internal fun <S> ScreensAroundSlides(
                 val whole by transition.animateFloat({ motion.defaultEffectsSpec() }, "Screen") {
                     if (it == EnterExitState.Visible) 1f else 0f
                 }
+                val place by transition.animateFloat({ motion.defaultSpatialSpec() }, "Place") {
+                    if (it == EnterExitState.Visible) 1f else 0f
+                }
                 val isLeaving = transition.targetState == EnterExitState.PostExit
                 val phase =
                     remember(
                         isLeaving,
-                    ) { ScreenPhase(isLeaving, { controls }, { whole }, { host[0] }, { ground }, this@SharedTransitionLayout, this) }
+                    ) {
+                        ScreenPhase(
+                            isLeaving,
+                            { controls },
+                            { whole },
+                            { place },
+                            { host[0] },
+                            { ground },
+                            this@SharedTransitionLayout,
+                            this,
+                        )
+                    }
                 CompositionLocalProvider(LocalScreenPhase provides phase) { content(shown) }
             }
         }

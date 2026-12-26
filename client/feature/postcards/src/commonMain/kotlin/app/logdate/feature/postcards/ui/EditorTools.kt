@@ -182,8 +182,10 @@ internal fun SelectionActions.toolbarActions(element: CanvasElement): List<Edito
 @Composable
 internal fun EditorSideBar(
     actions: TopBarActions,
+    change: SurfaceChange,
     modifier: Modifier = Modifier,
 ) = EditorToolbar(
+    change = change,
     actions =
         listOf(
             EditorAction(
