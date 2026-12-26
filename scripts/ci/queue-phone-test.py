@@ -32,6 +32,7 @@ DEVICE = "flagshipPhoneApi37"
 MANIFEST = "tests/e2e/android-release-journeys.json"
 GIB = 1024**3
 NORMAL_PRESSURE = 1
+MAXIMUM_SWAP_GIB = 10
 RUN_LIMIT_SECONDS = 75 * 60
 
 
@@ -62,9 +63,9 @@ def queued(repository):
     return sorted(shas, key=lambda sha: gh(f"repos/{repository}/compare/main...{sha}")["ahead_by"])
 
 
-def shortage(pressure, free_bytes, minimum_free_gib):
+def shortage(pressure, swap_gib, free_bytes, minimum_free_gib):
     """Why this Mac can't start an emulator now, or None."""
-    if pressure != NORMAL_PRESSURE:
+    if pressure != NORMAL_PRESSURE or swap_gib >= MAXIMUM_SWAP_GIB:
         return "Waiting for memory on the test machine"
     if free_bytes < minimum_free_gib * GIB:
         return "Waiting for disk space on the test machine"
@@ -77,6 +78,12 @@ def journeys(manifest):
 
 def memory_pressure():
     return int(subprocess.run(["sysctl", "-n", "kern.memorystatus_vm_pressure_level"], check=True, capture_output=True, text=True).stdout)
+
+
+def swap_gib():
+    """Swap in use, from "total = 2048.00M  used = 1024.00M  free = 1024.00M"."""
+    usage = subprocess.run(["sysctl", "-n", "vm.swapusage"], check=True, capture_output=True, text=True).stdout
+    return float(usage.split("used = ")[1].split("M")[0]) / 1024
 
 
 def temporary_sdk(sdk, image, folder):
@@ -155,7 +162,7 @@ def test_commit(options, sha):
     for command in (["fetch", "-q", "origin", sha], ["switch", "-q", "--detach", "--discard-changes", sha], ["lfs", "pull"]):
         subprocess.run(["git", *command], cwd=options.checkout, check=True)
     with tempfile.TemporaryDirectory(prefix="logdate-phone-test-", dir=options.scratch) as folder:
-        healthy = lambda: memory_pressure() == NORMAL_PRESSURE and shutil.disk_usage(folder).free > options.stop_free_gib * GIB
+        healthy = lambda: not shortage(memory_pressure(), swap_gib(), shutil.disk_usage(folder).free, options.stop_free_gib)
         return run_journeys(options.checkout, Path(folder), options.sdk, options.image, healthy)
 
 
@@ -176,7 +183,7 @@ def main(argv=None):
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             return 0
-        reason = lambda: shortage(memory_pressure(), shutil.disk_usage(options.scratch).free, options.start_free_gib)
+        reason = lambda: shortage(memory_pressure(), swap_gib(), shutil.disk_usage(options.scratch).free, options.start_free_gib)
         if options.commit:
             if reason():
                 print(reason())

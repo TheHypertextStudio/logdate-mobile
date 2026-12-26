@@ -16,9 +16,10 @@ class QueuePhoneTestTest(unittest.TestCase):
         self.assertEqual(phone.waiting(["a", "b", "c", "d"], statuses), ["b", "c"])
 
     def test_a_short_machine_says_what_it_waits_for(self):
-        self.assertIsNone(phone.shortage(1, 40 * phone.GIB, 30))
-        self.assertIn("memory", phone.shortage(2, 40 * phone.GIB, 30))
-        self.assertIn("disk", phone.shortage(1, 29 * phone.GIB, 30))
+        self.assertIsNone(phone.shortage(1, 0, 40 * phone.GIB, 30))
+        self.assertIn("memory", phone.shortage(2, 0, 40 * phone.GIB, 30))
+        self.assertIn("memory", phone.shortage(1, 11, 40 * phone.GIB, 30))
+        self.assertIn("disk", phone.shortage(1, 0, 29 * phone.GIB, 30))
 
     def test_the_emulator_and_its_image_are_copies_and_the_rest_links(self):
         with tempfile.TemporaryDirectory() as root:
