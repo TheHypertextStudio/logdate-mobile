@@ -43,7 +43,10 @@ class WorkspaceBackdropTest {
             val map = onNodeWithTag("map").getBoundsInRoot()
             assertEquals(0.dp, map.top)
             assertEquals(411.dp, map.width)
-            assertTrue(onNodeWithTag("mapControl").getBoundsInRoot().top >= onNodeWithTag("workspace_search").getBoundsInRoot().bottom)
+            assertTrue(
+                onNodeWithTag("mapControl", useUnmergedTree = true).getBoundsInRoot().top >=
+                    onNodeWithTag("workspace_search").getBoundsInRoot().bottom,
+            )
 
             onNodeWithTag("workspace_search").performClick()
             assertEquals(1, searches, "The app bar stays above the map")
@@ -59,7 +62,7 @@ class WorkspaceBackdropTest {
             val places = onNodeWithTag("places").getBoundsInRoot()
             assertTrue(places.left > map.width / 2)
             assertTrue(places.right < map.right, "The map shows beside the panel")
-            assertTrue(onNodeWithTag("mapControl").getBoundsInRoot().right <= places.left)
+            assertTrue(onNodeWithTag("mapControl", useUnmergedTree = true).getBoundsInRoot().right <= places.left)
 
             // Between the panel and the edge of the screen there is only map.
             onRoot().performTouchInput { click(Offset(886f, 250f)) }
