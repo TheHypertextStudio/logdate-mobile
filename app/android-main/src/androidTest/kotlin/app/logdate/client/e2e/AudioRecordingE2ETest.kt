@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -110,8 +111,9 @@ class AudioRecordingE2ETest {
             composeRule.onAllNodes(hasContentDescription(VOICE) and isEnabled()).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNode(hasContentDescription(VOICE) and isEnabled()).performClick()
+        // The button shows before it takes taps, so wait for it to be enabled too.
         composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithTag("audio_record_start_button").fetchSemanticsNodes().isNotEmpty() ||
+            composeRule.onAllNodes(hasTestTag("audio_record_start_button") and isEnabled()).fetchSemanticsNodes().isNotEmpty() ||
                 composeRule.onAllNodesWithText("Finish").fetchSemanticsNodes().isNotEmpty()
         }
 
