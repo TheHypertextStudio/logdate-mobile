@@ -92,6 +92,18 @@ class DeletedPhotoLibraryTest {
         }
 
     @Test
+    fun `deleting many entries in a row takes out each photo`() =
+        runTest {
+            val photos = List(100) { index -> photo("logdate-media://library/photo-$index.jpg") }
+            photos.forEach { notes.create(it) }
+
+            // Reading two tables at once on the transaction's connection crashed about one run in three.
+            photos.forEach { notes.removeById(it.uid) }
+
+            assertEquals(emptySet(), inLibrary())
+        }
+
+    @Test
     fun `a photo in the phone's gallery keeps its link`() =
         runTest {
             val linked = photo(GALLERY)
