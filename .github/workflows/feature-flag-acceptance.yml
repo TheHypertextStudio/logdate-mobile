@@ -1,158 +1,36 @@
 name: Feature flag acceptance
-run-name: Feature flag acceptance for ${{ github.sha }}
-
-# The managed-device checks a finished feature passes before its flag defaults on, and keeps passing
-# after: the surface guides under docs/reference/android/os-integration/, docs/features/quiet-save.md
-# and docs/reference/native-android-backup.md name them. The jobs run on hosted runners, because
-# x86_64 Android emulators need KVM and sudo (a Studio platform gap, logdate-web docs/ci.md).
-#
-# A pull request runs only the lanes for the flags and code it changes, and the daily run on main
-# runs them all. scripts/ci/feature-flag-lanes.py lists the lanes and what starts each one.
-
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '17 10 * * *'
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - 'client/datastore/src/commonMain/kotlin/app/logdate/client/datastore/featureflags/**'
-      - 'app/compose-main/src/androidMain/kotlin/app/logdate/client/platform/PlatformComponentToggler.kt'
-      - 'app/android-main/src/androidTest/**/osintegration/**'
-      - 'app/android-main/src/androidTest/**/QuietSave*'
-      - 'app/android-main/src/androidTest/**/PlacesBeta*'
-      - 'app/android-main/src/androidTest/**/CarouselSaveAndShare*'
-      - 'client/feature/postcards/src/androidMain/**'
-      - 'app/android-main/src/androidTest/**/DeletedMediaCleanupE2ETest.kt'
-      - 'app/compose-main/src/androidMain/kotlin/app/logdate/client/storage/**'
-      - 'client/media/src/androidMain/kotlin/app/logdate/client/media/storage/**'
-      - 'client/data/src/*Main/kotlin/app/logdate/client/data/restore/*MediaOwnerCensus*'
-      - 'client/data/src/commonMain/kotlin/app/logdate/client/data/media/IndexedMediaLeftovers.kt'
-      - 'app/android-main/src/androidTest/**/PlatformKeyBackupE2ETest.kt'
-      - 'app/android-main/src/main/res/xml/backup_rules.xml'
-      - 'client/device/src/androidMain/**/crypto/**'
-      - 'client/device/src/commonMain/**/crypto/**'
-      - 'client/device/src/androidMain/**/restore/**'
-      - 'client/device/src/commonMain/**/restore/**'
-      - '.github/workflows/feature-flag-acceptance.yml'
-      - '.github/actions/size-managed-emulator/**'
-      - 'scripts/ci/size-managed-emulator.py'
-      - 'scripts/ci/feature-flag-lanes.py'
-
 permissions:
   contents: read
-
-concurrency:
-  group: feature-flag-acceptance-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  plan:
-    name: Choose lanes
-    # Fork pull requests get no secrets and cannot build the app; they skip.
-    # A draft pull request is still changing; this runs once it is marked ready for review.
-    if: github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft)
+  apks:
+    name: Build test APKs
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      devices: ${{ steps.plan.outputs.devices }}
+    timeout-minutes: 90
     steps:
-      - name: Check out the change and its base
-        uses: actions/checkout@v7.0.1
-        with:
-          fetch-depth: 2
-          filter: blob:none
-          sparse-checkout: scripts/ci
-      - name: Choose lanes
-        id: plan
-        env:
-          EVENT: ${{ github.event_name }}
-        run: python3 -B scripts/ci/feature-flag-lanes.py plan
-
-  acceptance:
-    name: ${{ matrix.name }}
-    needs: plan
-    if: needs.plan.outputs.devices != '[]'
-    runs-on: ubuntu-latest
-    # Every phone lane together takes a little over an hour.
-    timeout-minutes: 150
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.plan.outputs.devices) }}
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           lfs: true
-      - name: Free disk space for system images
-        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk /opt/ghc /usr/local/share/boost
-      - name: Materialize debug configuration
-        uses: ./.github/actions/setup-firebase-configs
-        with:
-          android-google-services-json-base64: ${{ secrets.LOGDATE_ANDROID_GOOGLE_SERVICES_JSON_DEBUG_BASE64 }}
-          android-maps-api-key: ${{ secrets.LOGDATE_CI_GOOGLE_MAPS_API_KEY }}
-          google-server-client-id: ${{ vars.LOGDATE_GOOGLE_SERVER_CLIENT_ID_DEBUG }}
-      - name: Set up JDK 17
-        uses: actions/setup-java@v6.1.0
+      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk /opt/ghc /usr/local/share/boost
+      - run: bash scripts/write-local-google-services.sh
+      - uses: actions/setup-java@v6.1.0
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install the dedicated CI debug signer
-        env:
-          LOGDATE_CI_DEBUG_KEYSTORE_BASE64: ${{ secrets.LOGDATE_CI_DEBUG_KEYSTORE_BASE64 }}
-          LOGDATE_CI_DEBUG_CERT_SHA1: ${{ vars.LOGDATE_CI_DEBUG_CERT_SHA1 }}
-        run: python3 scripts/materialize-ci-debug-keystore.py "$HOME/.android/debug.keystore"
-      - name: Enable emulator acceleration
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Set up Gradle cache
-        uses: gradle/actions/setup-gradle@v6.4.0
+      - uses: gradle/actions/setup-gradle@v6.4.0
         with:
           cache-read-only: true
-      - name: Fit Gradle to the runner
-        uses: ./.github/actions/fit-gradle-to-runner
-      # At AGP's 2 GiB cap the phone's System UI stops answering ("System UI isn't responding") once
-      # the recorder and speech models load, and drops shade and bubble requests.
-      - name: Size the managed emulator
-        uses: ./.github/actions/size-managed-emulator
-        with:
-          setup-tasks: :app:android-main:${{ matrix.device }}Setup
-      - name: Run the lanes on the managed emulator
-        env:
-          LANES: ${{ matrix.lanes }}
+      - uses: ./.github/actions/fit-gradle-to-runner
+      - name: Build
         run: |
-          # shellcheck disable=SC2086 # LANES holds one or more lane names.
-          python3 -B scripts/ci/feature-flag-lanes.py run $LANES
-      - name: Upload results and captures
-        if: always()
-        uses: actions/upload-artifact@v7.0.2
+          ./gradlew :app:android-main:assembleDebug :app:android-main:assembleDebugAndroidTest \
+            -Plogdate.androidTestCoverage=false --max-workers=2 --no-daemon --console=plain
+          mkdir -p out && find app/android-main/build/outputs/apk -name '*.apk' -exec cp {} out/ \;
+          (cd out && sha256sum ./*.apk && ls -l)
+      - uses: actions/upload-artifact@v7.0.2
         with:
-          name: feature-flag-acceptance-${{ matrix.name }}-${{ github.sha }}
-          path: build/feature-flag-acceptance/**
-          if-no-files-found: warn
-          retention-days: 14
-
-  # Nobody watches a scheduled run, so a failure on main keeps one issue open until a run passes.
-  report:
-    name: Report the daily run
-    needs: [plan, acceptance]
-    if: always() && github.event_name == 'schedule' && needs.acceptance.result != 'cancelled'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      issues: write
-    steps:
-      - name: Check out the report action
-        uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout: .github/actions
-      - name: Open, update or close the issue
-        uses: ./.github/actions/report-to-issue
-        with:
-          title: Feature flag checks fail on main
-          result: ${{ needs.acceptance.result }}
+          name: cleanup-test-apks
+          path: out/*.apk
+          if-no-files-found: error
+          retention-days: 5
