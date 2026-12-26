@@ -40,9 +40,11 @@ class WorkspaceCompositionTest {
         assertEquals(16.dp, panels.last().x - panels.first().let { it.x + it.width })
     }
 
-    @Test fun aBoundedPanelStaysBoundedAboveTheNavigationBar() {
+    @Test fun aLoneNarrowPanelFillsTheScreenAboveTheNavigationBar() {
         val bounded = resolveWorkspaceComposition(891.dp, 280.dp, PanelConstraints.ReadingCollection).toEdgesAboveBar(891.dp, 280.dp)
         assertEquals(PanelBounds(0.dp, 0.dp, 576.dp, 280.dp), bounded.focus)
+        val sides = PanelSideInsets(left = 40.dp, right = 24.dp).across(bounded.focus, 891.dp)
+        assertEquals(PanelSideInsets(left = 40.dp, right = 339.dp), sides)
     }
 
     @Test fun onlyPanelsAtTheSideOfTheScreenCoverTheRoomBesideACutout() {

@@ -58,12 +58,17 @@ fun AdaptiveWorkspaceLayout(
         // the detail's layout position where it is drawn; reusing the panel on Android left menus and
         // accessibility bounds where the list had been.
         val sides = LocalPanelSideInsets.current
+        // Above the navigation bar a lone panel fills the screen, even where its content stays narrow enough to read.
+        val fillsScreen =
+            LocalWorkspaceOverBar.current && foldable.hinge?.isSeparating != true &&
+                composition.browse == null && composition.inspector == null
+        val focusSides = if (fillsScreen) sides.across(composition.focus, maxWidth) else sides.beside(composition.focus, maxWidth)
         key(browse != null) {
             PositionedPanel(
                 composition.focus,
                 PanelRole.Focus,
                 composition.focus.placementAbove(maxHeight, otherwise = alone),
-                sides.beside(composition.focus, maxWidth),
+                focusSides,
                 focus,
             )
         }
