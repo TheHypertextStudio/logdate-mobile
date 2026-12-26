@@ -6,6 +6,7 @@ import app.logdate.feature.postcards.ui.CanvasEditorScreen
 import app.logdate.feature.postcards.ui.CanvasStart
 import app.logdate.feature.postcards.ui.PostcardEditorTarget
 import app.logdate.feature.postcards.ui.PostcardViewerScreen
+import app.logdate.ui.navigation.ViewModelsPerVisit
 import app.logdate.ui.navigation.taggedEntry
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
@@ -32,13 +33,13 @@ data class PostcardViewerRoute(
     constructor(postcardId: Uuid) : this(postcardId.toString())
 }
 
-/** Registers the canvas editor entry. */
+/** Registers the canvas editor entry. Each visit reads the saved canvas, so it has what changed since the last one. */
 fun EntryProviderScope<NavKey>.postcardEditorEntry(
     onClose: () -> Unit,
     onOpenDay: (LocalDate) -> Unit,
     onPrint: ((String) -> Unit)? = null,
 ) {
-    taggedEntry<PostcardEditorRoute> { route ->
+    taggedEntry<PostcardEditorRoute>(metadata = ViewModelsPerVisit) { route ->
         CanvasEditorScreen(
             target = PostcardEditorTarget(postcardId = Uuid.parse(route.postcardId), start = route.start),
             onClose = onClose,
@@ -55,7 +56,7 @@ fun EntryProviderScope<NavKey>.postcardViewerEntry(
     onOpenDay: (LocalDate) -> Unit,
     onPrint: ((String) -> Unit)? = null,
 ) {
-    taggedEntry<PostcardViewerRoute> { route ->
+    taggedEntry<PostcardViewerRoute>(metadata = ViewModelsPerVisit) { route ->
         PostcardViewerScreen(
             postcardId = Uuid.parse(route.postcardId),
             onNavigateBack = onNavigateBack,
