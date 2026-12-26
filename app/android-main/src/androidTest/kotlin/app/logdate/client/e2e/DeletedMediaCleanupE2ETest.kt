@@ -30,9 +30,12 @@ import app.logdate.client.database.LogDateDatabase
 import app.logdate.client.domain.media.AddMediaUseCase
 import app.logdate.client.domain.media.AddedMedia
 import app.logdate.client.domain.notes.RemoveNoteUseCase
+import app.logdate.client.repository.journals.EntryDraftRepository
+import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.client.repository.postcards.PostcardRepository
 import app.logdate.feature.core.GlobalAppUiLoadedState
 import app.logdate.feature.core.main.HomeRoute
+import app.logdate.feature.postcards.model.CanvasFormat
 import app.logdate.feature.postcards.navigation.PostcardEditorRoute
 import app.logdate.feature.postcards.ui.CanvasStart
 import app.logdate.navigation.LogDateNavDisplay
@@ -56,8 +59,9 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
 /**
- * Adds photos from the gallery, puts one on a carousel, deletes their entries, and runs the app's own
- * job that erases files. An erased file can't be recovered, so this checks the files themselves.
+ * Adds photos from the gallery, puts them on a carousel, on a postcard and in an unfinished entry, deletes
+ * their entries, and runs the app's own job that erases files. An erased file can't be recovered, so this
+ * checks the files themselves.
  */
 @RunWith(AndroidJUnit4::class)
 class DeletedMediaCleanupE2ETest {
@@ -76,14 +80,17 @@ class DeletedMediaCleanupE2ETest {
     private val work get() = WorkManager.getInstance(context)
     private val koin get() = GlobalContext.get()
     private val postcards get() = koin.get<PostcardRepository>()
+    private val drafts get() = koin.get<EntryDraftRepository>()
 
     @Test
     fun onlyThePhotoNothingUsesIsErased(): Unit =
         runBlocking {
-            require(Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish")
+            requireDisposableDevice()
             // The app schedules its jobs a moment after its first screen.
             withTimeout(30.seconds) { work.getWorkInfosForUniqueWorkFlow(JOB).first { jobs -> jobs.any { !it.state.isFinished } } }
             val canvas = Uuid.random()
+            val postcard = Uuid.random()
+            var draft: Uuid? = null
             val gallery = mutableListOf<Uri>()
             val added = mutableListOf<AddedMedia>()
             try {
@@ -91,18 +98,29 @@ class DeletedMediaCleanupE2ETest {
                 gallery += galleryPhoto(Color.GREEN, "2025:03:02 12:00:00")
                 gallery += galleryPhoto(Color.BLUE, "2025:03:03 12:00:00")
                 gallery += galleryPhoto(Color.YELLOW, "2025:03:04 12:00:00")
+                gallery += galleryPhoto(Color.CYAN, "2025:03:05 12:00:00")
+                gallery += galleryPhoto(Color.MAGENTA, "2025:03:06 12:00:00")
+                gallery += galleryPhoto(Color.GRAY, "2025:03:07 12:00:00")
                 added += koin.get<AddMediaUseCase>()(gallery.map(Uri::toString)).added
-                assertEquals(4, added.size)
+                assertEquals(gallery.size, added.size)
                 val (unused, onCarousel, leftover, unexplained) = added
-                assertEquals(4, added.map(::storedFile).toSet().size)
+                val (onPostcard, inDraft, inEntry) = added.drop(4)
+                assertEquals(gallery.size, added.map(::storedFile).toSet().size)
                 added.forEach { assertPicture(storedFile(it), "The photo was not copied into LogDate") }
 
-                saveCarousel(canvas, LocalDate(2025, 3, 2))
+                showApp()
+                saveCanvas(canvas, CanvasStart.Day(LocalDate(2025, 3, 2)))
                 val saved = assertNotNull(postcards.getPostcard(canvas)).documentJson
                 assertTrue(storedFile(onCarousel).name in saved, "The carousel does not hold the photo")
                 assertFalse(storedFile(unused).name in saved)
 
+                saveCanvas(postcard, CanvasStart.Day(LocalDate(2025, 3, 5), CanvasFormat.POSTCARD))
+                assertTrue(storedFile(onPostcard).name in assertNotNull(postcards.getPostcard(postcard)).documentJson)
+                draft = drafts.createDraft(listOf(assertNotNull(koin.get<JournalNotesRepository>().getNoteById(inDraft.noteId))))
+
                 deleteAsEarlierVersionsDid(leftover)
+                deleteAsEarlierVersionsDid(onPostcard)
+                deleteAsEarlierVersionsDid(inDraft)
                 removeEverySign(unexplained)
                 updateFromAnEarlierVersion()
                 assertTrue(inLibrary(leftover))
@@ -116,6 +134,10 @@ class DeletedMediaCleanupE2ETest {
                 runJob()
                 assertFalse(storedFile(unused).exists(), "The deleted photo is still on the phone")
                 assertPicture(storedFile(onCarousel), "A photo on a carousel was erased")
+                assertPicture(storedFile(onPostcard), "A photo on a postcard was erased")
+                assertPicture(storedFile(inDraft), "A photo in an unfinished entry was erased")
+                assertPicture(storedFile(inEntry), "A photo in a saved entry was erased")
+                assertTrue(inLibrary(inEntry), "A saved entry's photo left the Library")
                 assertFalse(storedFile(leftover).exists(), "The photo from an earlier deletion is still on the phone")
                 assertFalse(inLibrary(leftover), "The photo from an earlier deletion is still in the Library")
                 assertPicture(storedFile(unexplained), "A photo with no sign of a deletion was erased")
@@ -129,10 +151,27 @@ class DeletedMediaCleanupE2ETest {
                 gallery.forEach(::assertInGallery)
             } finally {
                 postcards.deletePostcard(canvas)
+                postcards.deletePostcard(postcard)
+                draft?.let { drafts.deleteDraft(it) }
+                added.forEach { koin.get<RemoveNoteUseCase>()(it.noteId) }
                 added.forEach { storedFile(it).delete() }
                 gallery.forEach { context.contentResolver.delete(it, null, null) }
             }
         }
+
+    /**
+     * This erases files, so it runs on an emulator, or on a phone kept for tests when the run says
+     * `-e disposablePhone true`. The app shows over the lock screen, so nobody has to unlock that phone.
+     */
+    private fun requireDisposableDevice() {
+        val emulator = Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish"
+        val testPhone = InstrumentationRegistry.getArguments().getString("disposablePhone") == "true"
+        require(emulator || testPhone) { "Run this only on an emulator or a phone kept for tests" }
+        compose.runOnUiThread {
+            compose.activity.setShowWhenLocked(true)
+            compose.activity.setTurnScreenOn(true)
+        }
+    }
 
     /** A photo in the phone's gallery, with the date its camera wrote. */
     private fun galleryPhoto(
@@ -164,14 +203,13 @@ class DeletedMediaCleanupE2ETest {
         }
     }
 
-    /** Makes a carousel from the photos of [day] in the editor, and leaves the editor, which saves it. */
-    private suspend fun saveCarousel(
+    /** Makes a carousel or a postcard from [start] in the editor, and leaves the editor, which saves it. */
+    private suspend fun saveCanvas(
         canvas: Uuid,
-        day: LocalDate,
+        start: CanvasStart,
     ) {
-        showApp()
         compose.waitUntil(WAIT) { current == HomeRoute }
-        compose.runOnIdle { pending = PostcardEditorRoute(canvas.toString(), CanvasStart.Day(day)) }
+        compose.runOnIdle { pending = PostcardEditorRoute(canvas.toString(), start) }
         val share = (hasText("Share") or hasContentDescription("Share")) and hasClickAction() and isEnabled()
         compose.waitUntil(WAIT) { compose.onAllNodes(share).fetchSemanticsNodes().isNotEmpty() }
         device.pressBack()
