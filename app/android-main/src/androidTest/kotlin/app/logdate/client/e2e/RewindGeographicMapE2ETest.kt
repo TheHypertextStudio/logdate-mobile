@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -37,6 +38,7 @@ import app.logdate.ui.maps.LocalGoogleMapsAvailabilityOverride
 import app.logdate.ui.platform.LocalReduceMotionOverride
 import app.logdate.ui.theme.LogDateTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -168,17 +170,23 @@ class RewindGeographicMapE2ETest {
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
-        compose.onNodeWithTag("rewind-native-map").assertIsDisplayed()
-        assertEquals(
-            "Geography must fill its card behind its overlay text",
-            compose.onNodeWithTag("rewind-map-surface").fetchSemanticsNode().boundsInRoot,
-            compose.onNodeWithTag("rewind-native-map").fetchSemanticsNode().boundsInRoot,
-        )
+        val (card, map) = boundsOf("rewind-map-surface", "rewind-native-map")
+        assertFalse("The map must be on screen", map.isEmpty)
+        assertEquals("Geography must fill its card behind its overlay text", card, map)
+    }
+
+    /**
+     * Where the elements with these [tags] are, all read between two frames. Read from the test's own thread,
+     * a position can come from a layout that is still being placed, because the native map lays out after
+     * Compose is idle.
+     */
+    private fun boundsOf(vararg tags: String): List<Rect> {
+        val nodes = tags.map { compose.onNodeWithTag(it).fetchSemanticsNode() }
+        return compose.runOnUiThread { nodes.map { it.boundsInRoot } }
     }
 
     private fun assertCardStandsInsideTheStage() {
-        val stage = compose.onNodeWithTag("rewind-story-focus").fetchSemanticsNode().boundsInRoot
-        val card = compose.onNodeWithTag("rewind-map-surface").fetchSemanticsNode().boundsInRoot
+        val (stage, card) = boundsOf("rewind-story-focus", "rewind-map-surface")
         assertTrue(
             "The map card $card must leave the stage $stage visible on every side",
             card.left > stage.left && card.top > stage.top && card.right < stage.right && card.bottom < stage.bottom,
