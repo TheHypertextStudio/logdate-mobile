@@ -63,6 +63,9 @@ import app.logdate.client.device.identity.CanonicalOwnerProvider
 import app.logdate.client.di.datastoreModule
 import app.logdate.client.domain.places.PlaceResolutionCacheStore
 import app.logdate.client.media.MediaManager
+import app.logdate.client.media.storage.AndroidCanonicalMediaStore
+import app.logdate.client.media.storage.AndroidMediaCollector
+import app.logdate.client.media.storage.AndroidMediaReclamationJournal
 import app.logdate.client.media.storage.MediaClaimFence
 import app.logdate.client.media.storage.MediaOwnerCensus
 import app.logdate.client.media.storage.MediaReclamationJournal
@@ -199,7 +202,7 @@ actual val dataModule: Module =
                 syncMetadataService = get(),
                 transcriptionRepository = get(),
                 mediaReferences = get(),
-                mediaReclamation = get<MediaReclamationJournal>(),
+                mediaReclamation = get<AndroidMediaReclamationJournal>(),
                 mediaClaimFence = get<MediaClaimFence>(),
                 draftSnapshots = { get<EntryDraftRecoveryRepository>().getDraftSnapshotsForRecovery() },
                 journalCoverUris = { get<app.logdate.client.database.dao.JournalDao>().getAll().map { it.coverImageUri } },
@@ -283,6 +286,19 @@ actual val dataModule: Module =
                         .named("mainDataStore"),
                 ),
                 AndroidLocalEntryDraftStore(get<Context>(), get<MediaClaimFence>()),
+            )
+        }
+
+        // Only deleted entries list their files here. Discarded drafts, replaced covers and stickers keep theirs.
+        single { AndroidMediaReclamationJournal(androidContext().noBackupFilesDir) }
+        factory {
+            AndroidMediaCollector(
+                fence = get(),
+                census = get(),
+                references = get(),
+                journal = get(),
+                tickets = get(),
+                store = AndroidCanonicalMediaStore(androidContext().filesDir),
             )
         }
 

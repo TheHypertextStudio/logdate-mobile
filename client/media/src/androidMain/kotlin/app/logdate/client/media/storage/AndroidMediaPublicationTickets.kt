@@ -23,6 +23,7 @@ import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /** Durable handoff for one publication attempt, independent of a deduplicated media URI. */
@@ -81,11 +82,14 @@ class AndroidMediaPublicationTickets(
             syncDirectory(directory)
         }
 
-    suspend fun pending(): List<AndroidMediaPublicationTicket> = locked(::readPending)
+    suspend fun pending(): List<AndroidMediaPublicationTicket> = pendingSince(Instant.DISTANT_PAST)
 
-    private fun readPending(): List<AndroidMediaPublicationTicket> =
+    /** Tickets reserved or published after [time]. Older ones are not read, since they are never removed in bulk. */
+    suspend fun pendingSince(time: Instant): List<AndroidMediaPublicationTicket> = locked { readPending(time) }
+
+    private fun readPending(since: Instant): List<AndroidMediaPublicationTicket> =
         checkNotNull(directory.listFiles()) { "Could not read media publication tickets" }
-            .filter { it.name.endsWith(TICKET_SUFFIX) }
+            .filter { it.name.endsWith(TICKET_SUFFIX) && it.lastModified() > since.toEpochMilliseconds() }
             .map(::read)
             .sortedBy { it.id }
 

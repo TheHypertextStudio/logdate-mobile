@@ -26,6 +26,7 @@ import app.logdate.client.repository.transcription.TranscriptionRepository
 import app.logdate.client.rewind.RewindGenerationScheduler
 import app.logdate.client.shortcuts.DynamicShortcutRefreshObserver
 import app.logdate.client.shortcuts.DynamicShortcutScheduler
+import app.logdate.client.storage.DeletedMediaCleanupWorker
 import app.logdate.client.sync.metadata.SyncMetadataService
 import app.logdate.client.sync.v2.PhoneStatePublisher
 import app.logdate.client.sync.v2.link.PhoneLinkInitiator
@@ -82,6 +83,7 @@ internal class AndroidApplicationRuntime(
             rewindScheduler.disableAnnualGeneration()
             rewindScheduler.enqueueImmediateCheck()
         }
+        isolated("Failed to schedule erasing the files of deleted entries") { DeletedMediaCleanupWorker.schedule(application) }
         isolated("Failed to follow Events for background scheduling") { followEventsScheduling() }
         isolated("Failed to initialize dynamic shortcut scheduling") {
             val shortcutScheduler = resolve<DynamicShortcutScheduler>()

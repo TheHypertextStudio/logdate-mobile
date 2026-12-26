@@ -6,6 +6,7 @@ import app.logdate.client.events.EventInferenceWorker
 import app.logdate.client.restore.NativeMediaQuarantineWorker
 import app.logdate.client.rewind.RewindGenerationWorker
 import app.logdate.client.shortcuts.DynamicShortcutRefreshWorker
+import app.logdate.client.storage.DeletedMediaCleanupWorker
 import app.logdate.feature.core.export.CloudBackupWorker
 import org.koin.androidx.workmanager.dsl.workerOf
 import org.koin.core.module.Module
@@ -20,4 +21,5 @@ internal val androidWorkersModule: Module =
         workerOf(::CloudBackupWorker)
         workerOf(::NativeMediaQuarantineWorker)
         workerOf(::DynamicShortcutRefreshWorker)
+        workerOf(::DeletedMediaCleanupWorker)
     }

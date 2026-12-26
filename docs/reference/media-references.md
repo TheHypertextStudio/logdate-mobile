@@ -174,26 +174,29 @@ requires that:
 
 ### Reclaiming local originals
 
-On Android, deleting a note or draft does not currently unlink its managed original.
-`AndroidMediaManager.deleteOwnedMedia` and `AndroidMediaCleaner` remain disabled because a reference check after
-one deletion is not exclusive ownership: Room notes and covers, DataStore drafts, recording checkpoints, and
-restore work can acquire a claim concurrently. The pinned native transfer snapshot selects files named by live
-journal and draft records. Retained source archives also transfer and may contain originals from earlier journal
-states, so a file orphaned from live records can still appear inside one of those archives.
+On Android, deleting an entry erases its photo, video or recording about a day later, if nothing else uses it.
+`AndroidMediaCollector` does this from a background job that runs every six hours. Nothing else unlinks a managed
+original: `AndroidMediaManager.deleteOwnedMedia` and `AndroidMediaCleaner` stay disabled, because a reference check
+right after one deletion is not exclusive ownership. Room notes and covers, DataStore drafts, recording checkpoints,
+and restore work can acquire a claim concurrently.
 
-The canonical store's publication lock ends when an object is durable, before its caller commits a Room or DataStore
-reference. A collector that checks for zero references in that interval could unlink the object immediately before
-the new reference is saved. Every producer must therefore hold one cross-process claim fence from the
-start of publication through durable claim commit, and a collector must hold it through its final check and unlink.
-That final check must read the durable Room and DataStore claims rather than a process-local flow snapshot.
+1. **Release.** `OfflineFirstJournalNotesRepository` records the entry's file in `AndroidMediaReclamationJournal`
+   before the deletion commits. The journal keeps fsynced, idempotent candidates under `noBackupFilesDir`. A candidate
+   is a request to recheck ownership, never permission to delete. Discarded drafts, replaced covers and stickers use
+   `MediaReclamationJournal.None`, so their files stay. So do files left behind before entries were journaled.
+2. **Wait.** A candidate waits a day (`DELETED_MEDIA_WAIT`) from its last release. Any collection that finds the file
+   in use starts the wait again. A publication ticket from the last day also protects its file, and one that names no
+   file yet holds everything.
+3. **Check.** The collector takes the claim fence exclusively, so no writer can add a claim. `MediaOwnerCensus` then
+   reads the durable owners, and searches every text column of every table and every saved setting for the file's
+   name. The search is what finds photos inside postcards and carousels, and it covers new tables on its own. A table
+   that mentions files without using them belongs in `TABLES_WITHOUT_MEDIA_OWNERS`.
+4. **Erase.** Only a finished recording or an object in the canonical store is unlinked, never a path outside them or
+   one reached through a symlink. If a check or an unlink fails, every remaining file and candidate stays.
 
-`MediaReclamationJournal` can durably record a possible orphan before a repository releases a claim. Its Android
-implementation stores fsynced, idempotent candidates under `noBackupFilesDir`; a candidate is only a request to
-recheck ownership, never permission to delete. Production injection stays on `MediaReclamationJournal.None` until
-every claim writer shares a cross-store fence and a resumable collector has verified all live references under that
-fence. When adding a new media-bearing record, include its claims in that protocol before enabling collection. A
-collector must resolve legacy path spellings, refuse files outside managed storage or reached through symlinks,
-recheck claims immediately before unlink, and keep a candidate pending if verification or unlink is interrupted.
+The job does nothing while a restore is unfinished or an earlier journal is retained beside this one. The canonical
+store's publication lock ends when an object is durable, before its caller commits a reference, so every producer must
+hold the claim fence from the start of publication through the durable claim commit.
 
 ## Rules for code that reads references
 

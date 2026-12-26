@@ -83,13 +83,11 @@ A URI returned by a managed import is not an exclusive deletion right: an identi
 already be used by another entry, editor draft, or journal cover. If an import aborts, discard its
 unique staging file but retain the canonical object. Explicit note deletion checks the remaining
 notes, drafts (including pending recordings), and covers. Draft removal deletes its record before
-considering cleanup. On Android, neither note deletion nor draft cleanup physically unlinks
-persisted photos, videos, or recordings: another writer can claim the same file during a reference
-check. Nothing reclaims unreferenced objects, and any code that does must hold the claim fence from the start of
-publication through the durable claim commit, then re-check the durable Room and DataStore claims, not a process-local
-snapshot, before unlinking. The user's original photo-library items are never deletion candidates.
+considering cleanup. On Android, draft cleanup never unlinks persisted photos, videos, or recordings. A deleted
+entry's file is erased about a day later, once nothing uses it; see
+[Reclaiming local originals](media-references.md#reclaiming-local-originals). The user's original photo-library items are never deletion candidates.
 
-Objects from aborted imports and deleted notes therefore stay on the device. The
+Objects from aborted imports and discarded drafts therefore stay on the device. The
 backup rules keep the live media roots out of cloud backup and out of the default device-transfer traversal; during a
 direct device transfer the native backup agent sends only the originals that live records and drafts name, so an orphaned original
 is not copied to another phone (see [Native Android backup](./native-android-backup.md)). Cloud backup excludes original

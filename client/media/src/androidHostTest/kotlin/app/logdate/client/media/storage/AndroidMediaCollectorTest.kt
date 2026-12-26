@@ -4,78 +4,204 @@ import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.net.URI
 import java.nio.file.Files
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 
+/** Erasing a file can't be undone, so most of these are about the files that must stay. */
 class AndroidMediaCollectorTest {
+    private val root = Files.createTempDirectory("media-collector-").toFile()
+    private val filesDir = File(root, "files")
+    private val privateDir = File(root, "no-backup")
+    private val journal = AndroidMediaReclamationJournal(privateDir)
+    private val store = AndroidCanonicalMediaStore(filesDir)
+    private val tickets = AndroidMediaPublicationTickets(privateDir)
+    private val owners = mutableSetOf<String>()
+    private val mentions = mutableSetOf<String>()
+    private var laterBy = Duration.ZERO
+
+    private val census =
+        object : MediaOwnerCensus {
+            override suspend fun references(): Set<String> = owners.toSet()
+
+            override suspend fun mentioned(fileNames: Set<String>): Set<String> = fileNames intersect mentions
+        }
+
+    @AfterTest
+    fun tearDown() {
+        root.deleteRecursively()
+    }
+
     @Test
-    fun `candidate is retained while live and collected after its final owner releases it`() =
+    fun `a deleted entry's photo is erased after a day and not before`() =
         runBlocking {
-            val root = Files.createTempDirectory("media-collector-live-owner-").toFile()
-            try {
-                val store = AndroidCanonicalMediaStore(File(root, "files"))
-                val uri = store.store("owned bytes".byteInputStream(), "image/jpeg", 11)
-                val mediaRoot = File(root, "files/media")
-                val reference = "logdate-media://library/${File(URI(uri)).relativeTo(mediaRoot).invariantSeparatorsPath}"
-                val owners = mutableSetOf(reference)
-                val journal = AndroidMediaReclamationJournal(File(root, "no-backup"))
-                journal.recordCandidate(reference)
-                val collector =
-                    AndroidMediaCollector(
-                        AndroidMediaClaimFence(File(root, "no-backup")),
-                        MediaOwnerCensus { owners.toSet() },
-                        StoredMediaReferences.Unchanged,
-                        journal,
-                        AndroidMediaPublicationTickets(File(root, "no-backup")),
-                        store,
-                    )
+            val photo = photo("beach")
+            journal.recordCandidate(photo)
 
-                assertEquals(0, collector.collect())
-                assertEquals(listOf(reference), journal.pendingCandidates())
-                assertTrue(File(URI(uri)).exists())
+            assertEquals(0, collect(after = 23.hours))
+            assertTrue(file(photo).exists())
 
-                owners.clear()
-
-                assertEquals(1, collector.collect())
-                assertFalse(File(URI(uri)).exists())
-                assertTrue(journal.pendingCandidates().isEmpty())
-            } finally {
-                root.deleteRecursively()
-            }
+            assertEquals(1, collect(after = 25.hours))
+            assertFalse(file(photo).exists())
+            assertTrue(journal.pendingCandidates().isEmpty())
         }
 
     @Test
-    fun `collector keeps live references and deletes only unclaimed owned candidates`() =
+    fun `a photo nobody released is never erased`() =
         runBlocking {
-            val root = Files.createTempDirectory("media-collector-").toFile()
-            try {
-                val store = AndroidCanonicalMediaStore(File(root, "files"))
-                val live = store.store("live bytes".byteInputStream(), "image/jpeg", 10)
-                val orphan = store.store("orphan bytes".byteInputStream(), "image/png", 12)
-                val mediaRoot = File(root, "files/media")
-                val liveReference = "logdate-media://library/${File(java.net.URI(live)).relativeTo(mediaRoot).invariantSeparatorsPath}"
-                val orphanReference = "logdate-media://library/${File(java.net.URI(orphan)).relativeTo(mediaRoot).invariantSeparatorsPath}"
-                val journal = AndroidMediaReclamationJournal(File(root, "no-backup"))
-                journal.recordCandidate(liveReference)
-                journal.recordCandidate(orphanReference)
-                val collector =
-                    AndroidMediaCollector(
-                        AndroidMediaClaimFence(File(root, "no-backup")),
-                        MediaOwnerCensus { setOf(liveReference) },
-                        StoredMediaReferences.Unchanged,
-                        journal,
-                        AndroidMediaPublicationTickets(File(root, "no-backup")),
-                        store,
-                    )
+            val leftover = photo("left by an earlier version")
 
-                assertEquals(1, collector.collect())
-                assertTrue(File(URI(live)).exists())
-                assertFalse(File(URI(orphan)).exists())
-                assertEquals(listOf(liveReference), journal.pendingCandidates())
-            } finally {
-                root.deleteRecursively()
-            }
+            assertEquals(0, collect(after = 400.days))
+
+            assertTrue(file(leftover).exists())
         }
+
+    @Test
+    fun `a photo another record owns stays, then waits a day after its last use`() =
+        runBlocking {
+            val photo = photo("shared")
+            journal.recordCandidate(photo)
+            owners += photo
+
+            assertEquals(0, collect(after = 25.hours))
+            assertEquals(listOf(photo), journal.pendingCandidates())
+
+            owners.clear()
+            assertEquals(1, collect(after = 25.hours))
+            assertFalse(file(photo).exists())
+        }
+
+    @Test
+    fun `a photo mentioned anywhere else stays`() =
+        runBlocking {
+            val photo = photo("in a carousel")
+            journal.recordCandidate(photo)
+            mentions += file(photo).name
+
+            assertEquals(0, collect(after = 25.hours))
+
+            assertTrue(file(photo).exists())
+        }
+
+    @Test
+    fun `a photo saved again in the last day stays`() =
+        runBlocking {
+            val photo = photo("added again")
+            journal.recordCandidate(photo)
+            releasedTwoDaysAgo()
+            tickets.reserve("canonical-media", "/staging/again", file(photo).toURI().toString())
+
+            assertEquals(0, collect(after = Duration.ZERO, references = resolver()))
+
+            assertTrue(file(photo).exists())
+        }
+
+    @Test
+    fun `an import in progress holds everything`() =
+        runBlocking {
+            val photo = photo("maybe this one")
+            journal.recordCandidate(photo)
+            releasedTwoDaysAgo()
+            tickets.reserve("camera-capture", "/camera-captures/new.jpg")
+
+            assertEquals(0, collect(after = Duration.ZERO))
+
+            assertTrue(file(photo).exists())
+        }
+
+    @Test
+    fun `nothing is erased when the records can't be read`() =
+        runBlocking {
+            val photo = photo("kept")
+            journal.recordCandidate(photo)
+
+            assertFailsWith<IllegalStateException> { collect(after = 25.hours, census = { error("Unreadable") }) }
+
+            assertTrue(file(photo).exists())
+            assertEquals(listOf(photo), journal.pendingCandidates())
+        }
+
+    @Test
+    fun `a deleted recording is erased and one being received is not`() =
+        runBlocking {
+            val folder = File(filesDir, "audio_notes")
+            val finished = File(folder, "recording_1.m4a").apply { parentFile!!.mkdirs() }.apply { writeText("voice") }
+            val receiving = File(folder, "staging/recording_2.m4a").apply { parentFile!!.mkdirs() }.apply { writeText("voice") }
+            journal.recordCandidate("logdate-media://recordings/recording_1.m4a")
+            journal.recordCandidate("logdate-media://recordings/staging/recording_2.m4a")
+
+            assertEquals(1, collect(after = 25.hours))
+
+            assertFalse(finished.exists())
+            assertTrue(receiving.exists())
+        }
+
+    @Test
+    fun `files outside LogDate's own folders are never erased`() =
+        runBlocking {
+            val gallery = File(root, "DCIM/IMG_1.jpg").apply { parentFile!!.mkdirs() }.apply { writeText("gallery") }
+            journal.recordCandidate("content://media/external/images/media/1")
+            journal.recordCandidate(gallery.toURI().toString())
+
+            assertEquals(0, collect(after = 25.hours))
+
+            assertTrue(gallery.exists())
+            assertTrue(journal.pendingCandidates().isEmpty())
+        }
+
+    @Test
+    fun `clearing out many entries at once erases every file`() =
+        runBlocking {
+            val photos = List(120) { photo("photo $it") }
+            photos.forEach { journal.recordCandidate(it) }
+            owners += photos[7]
+
+            assertEquals(119, collect(after = 25.hours))
+
+            assertEquals(listOf(photos[7]), photos.filter { file(it).exists() })
+        }
+
+    private suspend fun collect(
+        after: Duration,
+        census: MediaOwnerCensus = this.census,
+        references: StoredMediaReferences = StoredMediaReferences.Unchanged,
+    ): Int {
+        laterBy = after
+        val clock =
+            object : Clock {
+                override fun now() = Clock.System.now() + laterBy
+            }
+        return AndroidMediaCollector(
+            AndroidMediaClaimFence(privateDir),
+            census,
+            references,
+            journal,
+            tickets,
+            store,
+            clock,
+        ).collect()
+    }
+
+    private fun resolver() = MediaFileResolver(AndroidMediaDirectories(filesDir))
+
+    /** Backdates every release, for tests that need a newer import beside an old release. */
+    private fun releasedTwoDaysAgo() {
+        File(privateDir, "media-reclamation").listFiles().orEmpty().filter { it.name.endsWith(".candidate") }.forEach {
+            it.setLastModified((Clock.System.now() - 2.days).toEpochMilliseconds())
+        }
+    }
+
+    private suspend fun photo(content: String): String {
+        val saved = store.store(content.byteInputStream(), "image/jpeg", content.length.toLong())
+        return "logdate-media://library/${File(URI(saved)).relativeTo(File(filesDir, "media")).invariantSeparatorsPath}"
+    }
+
+    private fun file(reference: String) = File(filesDir, "media/${reference.removePrefix("logdate-media://library/")}")
 }

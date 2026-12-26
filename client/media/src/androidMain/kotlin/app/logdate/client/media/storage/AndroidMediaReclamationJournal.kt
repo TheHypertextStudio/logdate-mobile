@@ -14,6 +14,7 @@ import java.nio.file.LinkOption
 import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 import java.security.MessageDigest
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /** App-private write-ahead list of media that may become unclaimed after a repository mutation. */
@@ -29,6 +30,8 @@ class AndroidMediaReclamationJournal(
             val target = candidateFile(reference)
             if (Files.exists(target.toPath(), LinkOption.NOFOLLOW_LINKS)) {
                 check(readCandidate(target) == reference) { "Media reclamation candidate changed" }
+                // Released again, so its wait starts again.
+                target.setLastModified(System.currentTimeMillis())
                 syncDirectory(directory)
                 return@locked
             }
@@ -52,12 +55,22 @@ class AndroidMediaReclamationJournal(
             }
         }
 
-    suspend fun pendingCandidates(): List<String> =
+    suspend fun pendingCandidates(): List<String> = candidatesReleasedBy(Instant.DISTANT_FUTURE)
+
+    /** Candidates nothing has released again, and no collection has seen in use, since [time]. */
+    suspend fun candidatesReleasedBy(time: Instant): List<String> =
         locked {
             checkNotNull(directory.listFiles()) { "Could not read media reclamation candidates" }
-                .filter { it.name.endsWith(CANDIDATE_SUFFIX) }
+                .filter { it.name.endsWith(CANDIDATE_SUFFIX) && it.lastModified() <= time.toEpochMilliseconds() }
                 .map(::readCandidate)
                 .sorted()
+        }
+
+    /** Starts the wait of a [reference] over, because something still uses it. */
+    suspend fun postponeCandidate(reference: String) =
+        locked {
+            candidateFile(reference).takeIf(File::exists)?.setLastModified(System.currentTimeMillis())
+            Unit
         }
 
     suspend fun acknowledgeCandidate(reference: String) =
