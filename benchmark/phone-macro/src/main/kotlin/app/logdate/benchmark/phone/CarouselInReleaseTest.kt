@@ -13,6 +13,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -102,7 +103,7 @@ class CarouselInReleaseTest {
         step("Background takes a color") {
             tap(By.desc("Background"))
             tap(By.desc("Color 4"))
-            find(By.desc("Color 4").checked(true))
+            find(By.checked(true).hasDescendant(By.desc("Color 4")))
             tap(By.text("Done"))
         }
     }
@@ -213,7 +214,7 @@ class CarouselInReleaseTest {
         runCatching(attempt)
             .onSuccess { capture(name) }
             .onFailure {
-                broken += "$what: ${it.message}"
+                broken += "$what: ${it.message ?: it}"
                 capture("broken-$name")
             }
     }
@@ -223,8 +224,14 @@ class CarouselInReleaseTest {
         find(By.desc("Background"))
     }
 
+    /** A button that is still sliding into place can be replaced between finding and tapping it, so this finds it again. */
     private fun tap(button: BySelector) {
-        find(button).click()
+        try {
+            find(button).click()
+        } catch (_: StaleObjectException) {
+            device.waitForIdle()
+            find(button).click()
+        }
         device.waitForIdle()
     }
 
