@@ -99,6 +99,10 @@ import app.logdate.feature.onboarding.navigation.SignIn
 import app.logdate.feature.onboarding.navigation.WelcomeBack
 import app.logdate.feature.postcards.navigation.PostcardEditorRoute
 import app.logdate.feature.postcards.navigation.PostcardViewerRoute
+import app.logdate.feature.print.navigation.BookRoute
+import app.logdate.feature.print.navigation.PostcardMailRoute
+import app.logdate.feature.print.navigation.PrintOrdersRoute
+import app.logdate.feature.print.navigation.StickerSheetRoute
 import app.logdate.feature.rewind.navigation.RewindDetailRoute
 import app.logdate.feature.stickers.navigation.StickerMakerRoute
 import app.logdate.navigation.OnboardingFirstEntryRoute
@@ -126,6 +130,7 @@ internal object RouteSmokeCases {
             BirthdayIntro,
             BirthdaySettingsRoute,
             BlueskySignInRoute(),
+            BookRoute(),
             CalendarSyncActivityRoute,
             CalendarSyncCalendarsRoute,
             CalendarSyncSettingsRoute,
@@ -181,7 +186,9 @@ internal object RouteSmokeCases {
             PersonDetailRoute(personId = MISSING_ID),
             PersonalIntro,
             PostcardEditorRoute(),
+            PostcardMailRoute(photoUri = "file:///missing/photo.jpg"),
             PostcardViewerRoute(postcardId = MISSING_ID),
+            PrintOrdersRoute,
             PrivacySettingsRoute,
             ProfileRoute,
             RecommendationSettingsRoute,
@@ -199,6 +206,7 @@ internal object RouteSmokeCases {
             SignInMethodsRoute,
             SoundRecognitionSettingsRoute,
             StickerMakerRoute(),
+            StickerSheetRoute(),
             StorageCleanupRoute(kind = StoredKind.Photos),
             StreakSettingsRoute,
             SyncIssuesRoute,
