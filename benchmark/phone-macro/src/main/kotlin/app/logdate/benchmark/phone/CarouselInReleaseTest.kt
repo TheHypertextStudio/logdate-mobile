@@ -57,8 +57,15 @@ class CarouselInReleaseTest {
 
     @Test
     fun everyButtonAnswersInTheBuildPeopleInstall() {
-        turnTheEditorOn()
-        addPhotosToTheLibrary()
+        runCatching(::turnTheEditorOn).onFailure { capture("broken-labs") }.getOrThrow()
+        step("The Library takes photos") { addPhotosToTheLibrary() }
+        backTo(By.text("New postcard"))
+        fillThePostcard()
+        turnItIntoACarouselAndShareIt()
+        assertTrue(broken.joinToString("\n", prefix = "Broken in the release build:\n"), broken.isEmpty())
+    }
+
+    private fun fillThePostcard() {
         step("New postcard opens the editor") {
             tap(By.text("New postcard"))
             find(By.desc("Preview").enabled(true))
@@ -98,6 +105,9 @@ class CarouselInReleaseTest {
             find(By.desc("Color 4").checked(true))
             tap(By.text("Done"))
         }
+    }
+
+    private fun turnItIntoACarouselAndShareIt() {
         step("Format and size makes it a carousel") {
             tap(By.desc("Change format and size"))
             tap(By.text("Carousel"))
@@ -127,7 +137,6 @@ class CarouselInReleaseTest {
             tap(By.desc("Edit"))
             find(By.desc("Hello there"))
         }
-        assertTrue(broken.joinToString("\n", prefix = "Broken in the release build:\n"), broken.isEmpty())
     }
 
     // --- Getting to the editor ---
@@ -146,17 +155,21 @@ class CarouselInReleaseTest {
         scrollTo(By.text("Postcards and carousels")).click()
         find(By.checked(true))
         capture("labs")
-        repeat(BACK_TO_HOME) {
-            if (device.wait(Until.hasObject(By.text("Library")), SHORT)) return
+        backTo(By.text("Library"))
+        tap(By.text("Library"))
+    }
+
+    private fun backTo(place: BySelector) {
+        repeat(MOST_SCREENS_BACK) {
+            if (device.wait(Until.hasObject(place), SHORT)) return
             device.pressBack()
         }
-        find(By.text("Library"))
+        find(place)
     }
 
     private fun addPhotosToTheLibrary() {
-        tap(By.text("Library"))
         tap(By.text("Add photos"))
-        val inPicker = By.desc(Pattern.compile("Photo taken.*|Media.*selected.*|.*[Pp]hoto.*")).clickable(true)
+        val inPicker = By.desc(Pattern.compile("(Photo|Media|Image).*(taken|item|selected).*"))
         find(By.pkg(Pattern.compile(".*(photopicker|providers.media).*")), SLOW)
         find(inPicker, SLOW)
         device.findObjects(inPicker).take(pictures.size).forEach { it.click() }
@@ -219,7 +232,9 @@ class CarouselInReleaseTest {
 
     private fun gone(what: BySelector) = check(device.wait(Until.gone(what), WAIT)) { "$what still shows" }
 
+    /** A list that fits on the screen doesn't scroll, so this looks before it scrolls. */
     private fun scrollTo(what: BySelector): UiObject2 {
+        device.wait(Until.findObject(what), WAIT)?.let { return it }
         val list = find(By.scrollable(true))
         return checkNotNull(list.scrollUntil(Direction.DOWN, Until.findObject(what))) { "$what isn't in the list" }
     }
@@ -232,7 +247,7 @@ class CarouselInReleaseTest {
         const val WAIT = 15_000L
         const val SLOW = 60_000L
         const val SWIPE_STEPS = 25
-        const val BACK_TO_HOME = 5
+        const val MOST_SCREENS_BACK = 5
         const val PICTURE_WIDTH = 1200
         const val PICTURE_HEIGHT = 900
         const val JPEG_QUALITY = 90
