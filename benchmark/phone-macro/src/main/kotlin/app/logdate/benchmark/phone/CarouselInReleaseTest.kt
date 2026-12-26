@@ -151,6 +151,9 @@ class CarouselInReleaseTest {
         find(By.text("Search your memories"), SLOW)
         launch(Intent(Intent.ACTION_VIEW, Uri.parse("logdate://settings")).setPackage(APP))
         scrollTo(By.text("About LogDate")).click()
+        // Labs keeps most switches for people who turned developer mode on this way.
+        repeat(TAPS_FOR_DEVELOPER_MODE) { tap(By.textStartsWith("App version:")) }
+        find(By.text("Hide developer mode"))
         tap(By.text("Labs"))
         scrollTo(By.text("Postcards and carousels")).click()
         find(By.checked(true))
@@ -247,6 +250,7 @@ class CarouselInReleaseTest {
         const val WAIT = 15_000L
         const val SLOW = 60_000L
         const val SWIPE_STEPS = 25
+        const val TAPS_FOR_DEVELOPER_MODE = 7
         const val MOST_SCREENS_BACK = 5
         const val PICTURE_WIDTH = 1200
         const val PICTURE_HEIGHT = 900
