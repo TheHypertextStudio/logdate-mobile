@@ -11,8 +11,12 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import app.logdate.shared.model.Journal
 import app.logdate.ui.common.ContextMenuItem
 import app.logdate.ui.common.LocalEditorWindows
@@ -40,10 +44,16 @@ fun JournalList(
     modifier: Modifier = Modifier,
     gridState: LazyGridState = rememberLazyGridState(),
 ) {
+    val density = LocalDensity.current
+    val window = LocalWindowInfo.current.containerSize
     BoxWithConstraints(modifier) {
+        val bottomInset = LocalWorkspaceBottomInset.current
+        // The panel grows as the app's bars step aside on scroll. Covers keep the size they have with the bars showing.
+        val shortest = remember(window, maxWidth, density) { ShortestHeight() }
+        val visibleHeight = shortest.including(maxHeight) - bottomInset - Spacing.lg * 2
         LazyVerticalGrid(
             state = gridState,
-            columns = GridCells.Adaptive(minSize = journalGridMinimumCoverWidth(maxWidth)),
+            columns = GridCells.Adaptive(minSize = journalGridMinimumCoverWidth(maxWidth, visibleHeight, density.fontScale)),
             verticalArrangement = Arrangement.spacedBy(Spacing.lg),
             horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
             contentPadding =
@@ -51,7 +61,7 @@ fun JournalList(
                     start = Spacing.lg,
                     top = Spacing.lg,
                     end = Spacing.lg,
-                    bottom = Spacing.lg + LocalWorkspaceBottomInset.current,
+                    bottom = Spacing.lg + bottomInset,
                 ),
         ) {
             items(journals) { item ->
@@ -63,12 +73,14 @@ fun JournalList(
                                 onClick = onOpenJournal,
                                 contextMenuItems = journalContextMenuItems(shownItem.data, onOpenJournal),
                                 opensJournal = true,
+                                visibleHeight = visibleHeight,
                             )
                         }
 
                         is JournalListItemUiState.CreateJournalPlaceholder -> {
                             CreateJournalPlaceholder(
                                 onClick = onCreateJournal,
+                                visibleHeight = visibleHeight,
                             )
                         }
                     }
@@ -76,6 +88,13 @@ fun JournalList(
             }
         }
     }
+}
+
+/** Remembers the least height a panel has had. */
+private class ShortestHeight {
+    private var least = Dp.Infinity
+
+    fun including(height: Dp): Dp = minOf(least, height).also { least = it }
 }
 
 @Preview

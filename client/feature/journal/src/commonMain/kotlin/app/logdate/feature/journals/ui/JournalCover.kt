@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.shared.model.Journal
 import app.logdate.ui.LocalSharedTransitionScope
-import app.logdate.ui.common.AspectRatios
 import app.logdate.ui.common.ContextMenuArea
 import app.logdate.ui.common.ContextMenuItem
 import app.logdate.ui.common.clickableButton
@@ -86,6 +85,7 @@ internal val JournalShape =
  * based on background luminance.
  *
  * @param opensJournal Whether tapping this cover opens its journal, so the cover grows into the page.
+ * @param visibleHeight The height free for the cover. A shorter space gives a shorter cover.
  */
 @Composable
 fun JournalCover(
@@ -97,11 +97,12 @@ fun JournalCover(
     elevation: Dp = 0.dp,
     showLastUpdated: Boolean = true,
     opensJournal: Boolean = false,
+    visibleHeight: Dp = Dp.Infinity,
 ) {
     BoxWithConstraints(modifier) {
         JournalCoverFace(
             journal,
-            Modifier.heightIn(min = maxWidth / AspectRatios.JOURNAL_COVER),
+            Modifier.heightIn(min = journalCoverHeight(maxWidth, visibleHeight)),
             onClick,
             contextMenuItems,
             enabled,
