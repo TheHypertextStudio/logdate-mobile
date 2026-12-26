@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,7 +23,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -34,6 +32,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,14 +60,14 @@ import logdate.client.feature.core.generated.resources.storage_cleanup_clear_sel
 import logdate.client.feature.core.generated.resources.storage_cleanup_delete
 import logdate.client.feature.core.generated.resources.storage_cleanup_deleted
 import logdate.client.feature.core.generated.resources.storage_cleanup_failed
-import logdate.client.feature.core.generated.resources.storage_cleanup_freed
 import logdate.client.feature.core.generated.resources.storage_cleanup_selected
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The one tinted surface on the page. While things are chosen it says how many and how much room
- * they take, and deletes them; right after a deletion it says what was freed, then leaves.
+ * What sits at the bottom of the page. While things are chosen it is a bar that says how many and how
+ * much room they take, and deletes them. Right after a deletion it is a snackbar that says how many are
+ * gone, then leaves; it never shares the bar's round shape, which would make plain words look tappable.
  */
 @Composable
 internal fun CleanupBar(
@@ -82,7 +81,7 @@ internal fun CleanupBar(
     val content: BarContent? =
         when {
             state.selected.isNotEmpty() -> BarContent.Choosing(state.selected.size, state.selectedBytes, outcome?.failedCount ?: 0)
-            outcome != null && outcome.deletedCount > 0 -> BarContent.Freed(outcome.freedBytes, outcome.deletedCount)
+            outcome != null && outcome.deletedCount > 0 -> BarContent.Deleted(outcome.deletedCount)
             else -> null
         }
     // The bar keeps its last words while it slides away.
@@ -91,7 +90,7 @@ internal fun CleanupBar(
     val shown = last
 
     LaunchedEffect(content) {
-        if (content is BarContent.Freed) {
+        if (content is BarContent.Deleted) {
             haptics.saveSucceeded()
             delay(RESULT_SHOWN_MILLIS)
             actions.onResultShown()
@@ -114,19 +113,32 @@ internal fun CleanupBar(
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                     .padding(horizontal = Spacing.lg, vertical = Spacing.md),
         ) {
-            Surface(
-                shape = CircleShape,
-                color = colors.secondaryContainer,
-                contentColor = colors.onSecondaryContainer,
-                shadowElevation = BAR_ELEVATION,
-                modifier = Modifier.widthIn(max = BAR_MAX_WIDTH).fillMaxWidth().testTag(STORAGE_CLEANUP_BAR_TAG),
-            ) {
-                // Each line keeps its own words while it fades, so the choosing line never empties as the result arrives.
-                ContentSwap(targetState = shown, contentKey = { it is BarContent.Freed }, label = "storage_cleanup_bar") { line ->
-                    when (line) {
-                        is BarContent.Freed -> FreedLine(line)
-                        is BarContent.Choosing -> ChoosingLine(line, state.deleting, onDelete, actions.onClearSelection)
-                        null -> Box(Modifier.heightIn(min = BAR_MIN_HEIGHT))
+            // Each keeps its own words while it fades, so the bar never empties as the result arrives.
+            ContentSwap(
+                targetState = shown,
+                contentKey = { it is BarContent.Deleted },
+                contentAlignment = Alignment.BottomCenter,
+                label = "storage_cleanup_bar",
+            ) { line ->
+                when (line) {
+                    is BarContent.Deleted -> {
+                        DeletedMessage(line)
+                    }
+
+                    is BarContent.Choosing -> {
+                        Surface(
+                            shape = CircleShape,
+                            color = colors.secondaryContainer,
+                            contentColor = colors.onSecondaryContainer,
+                            shadowElevation = BAR_ELEVATION,
+                            modifier = Modifier.widthIn(max = BAR_MAX_WIDTH).fillMaxWidth().testTag(STORAGE_CLEANUP_BAR_TAG),
+                        ) {
+                            ChoosingLine(line, state.deleting, onDelete, actions.onClearSelection)
+                        }
+                    }
+
+                    null -> {
+                        Box(Modifier.heightIn(min = BAR_MIN_HEIGHT))
                     }
                 }
             }
@@ -134,7 +146,7 @@ internal fun CleanupBar(
     }
 }
 
-/** What the bar says. */
+/** What the bottom of the page says. */
 private sealed interface BarContent {
     data class Choosing(
         val count: Int,
@@ -142,8 +154,7 @@ private sealed interface BarContent {
         val failed: Int,
     ) : BarContent
 
-    data class Freed(
-        val bytes: Long,
+    data class Deleted(
         val count: Int,
     ) : BarContent
 }
@@ -213,29 +224,16 @@ private fun ChoosingLine(
 }
 
 @Composable
-private fun FreedLine(content: BarContent.Freed) {
-    Row(
+private fun DeletedMessage(content: BarContent.Deleted) {
+    Snackbar(
         modifier =
             Modifier
+                .widthIn(max = BAR_MAX_WIDTH)
                 .fillMaxWidth()
-                .heightIn(min = BAR_MIN_HEIGHT)
-                .padding(horizontal = Spacing.xl, vertical = Spacing.sm)
-                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+                .semantics { liveRegion = LiveRegionMode.Polite }
                 .testTag(STORAGE_CLEANUP_RESULT_TAG),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.md, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(RESULT_ICON))
-        Text(
-            text =
-                if (content.bytes > 0) {
-                    stringResource(Res.string.storage_cleanup_freed, formatByteSize(content.bytes))
-                } else {
-                    pluralStringResource(Res.plurals.storage_cleanup_deleted, content.count, content.count)
-                },
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 1,
-        )
+        Text(pluralStringResource(Res.plurals.storage_cleanup_deleted, content.count, content.count))
     }
 }
 
@@ -244,5 +242,4 @@ private val BAR_MAX_WIDTH = 480.dp
 private val BAR_MIN_HEIGHT = 64.dp
 private val BAR_ELEVATION = 3.dp
 private val PROGRESS_SIZE = 18.dp
-private val RESULT_ICON = 24.dp
 private const val RESULT_SHOWN_MILLIS = 4_000L

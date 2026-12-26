@@ -17,7 +17,6 @@ import kotlin.uuid.Uuid
 
 /** What the last deletion did. */
 data class CleanupOutcome(
-    val freedBytes: Long,
     val deletedCount: Int,
     val failedCount: Int,
 )
@@ -40,7 +39,7 @@ sealed interface StorageCleanupUiState {
 
         val selectedItems: List<StoredItem> get() = items.filter { it.id in selected }
 
-        /** The room deleting the chosen items frees. */
+        /** The room the chosen items take on this device. */
         val selectedBytes: Long get() = selectedItems.sumOf { it.sizeBytes ?: 0L }
     }
 }
@@ -101,7 +100,7 @@ class StorageCleanupViewModel(
                 state.copy(
                     deleting = false,
                     selected = result.failed.mapTo(mutableSetOf()) { it.id } intersect state.items.mapTo(mutableSetOf()) { it.id },
-                    outcome = CleanupOutcome(result.freedBytes, result.deleted.size, result.failed.size),
+                    outcome = CleanupOutcome(result.deleted.size, result.failed.size),
                 )
             }
         }

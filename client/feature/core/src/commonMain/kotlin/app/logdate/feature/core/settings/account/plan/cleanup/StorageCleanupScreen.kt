@@ -56,8 +56,6 @@ import app.logdate.ui.platform.LocalLogDateHaptics
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
 import logdate.client.feature.core.generated.resources.storage_cleanup_cancel
-import logdate.client.feature.core.generated.resources.storage_cleanup_confirm_body
-import logdate.client.feature.core.generated.resources.storage_cleanup_confirm_body_unsized
 import logdate.client.feature.core.generated.resources.storage_cleanup_delete
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -285,9 +283,9 @@ private fun ConfirmDelete(
         text = {
             Text(
                 if (bytes > 0) {
-                    pluralStringResource(Res.plurals.storage_cleanup_confirm_body, count, formatByteSize(bytes))
+                    pluralStringResource(kind.confirmBody(), count, formatByteSize(bytes))
                 } else {
-                    pluralStringResource(Res.plurals.storage_cleanup_confirm_body_unsized, count)
+                    pluralStringResource(kind.confirmBodyUnsized(), count)
                 },
             )
         },

@@ -78,7 +78,7 @@ class StorageCleanupContentTest {
                         ready.copy(
                             items = ready.items - gone.toSet(),
                             selected = emptySet(),
-                            outcome = CleanupOutcome(gone.sumOf { it.sizeBytes ?: 0L }, gone.size, failedCount = 0),
+                            outcome = CleanupOutcome(gone.size, failedCount = 0),
                         )
                     }
                 },
@@ -196,14 +196,14 @@ class StorageCleanupContentTest {
     }
 
     @Test
-    fun deletingAsksOnceSayingWhatIsFreedAndThatItCannotBeUndone() {
+    fun deletingAsksOnceAndSaysItCannotBeUndone() {
         val photos = StorageCleanupFixtures.photos
         cleanupPage(StoredKind.Photos, ready(photos, selected = setOf(photos[0].id, photos[2].id))) { page ->
             onNodeWithTag(STORAGE_CLEANUP_DELETE_TAG).performClick()
             waitForIdle()
 
             onNodeWithText("Delete 2 photos?").assertIsDisplayed()
-            onNodeWithText("This frees 25 MB. They’re removed from every device and can’t be undone.").assertIsDisplayed()
+            onNodeWithText("This will free 25 MB and remove these photos from every device. This can’t be undone.").assertIsDisplayed()
             // The whole window, since the dialog is a root of its own.
             saveScreenshot("cleanup-confirm", captureToImage())
 
@@ -232,17 +232,30 @@ class StorageCleanupContentTest {
             waitForIdle()
 
             onNodeWithText("Delete 1 recording?").assertIsDisplayed()
-            onNodeWithText("This frees 36 MB. It’s removed from every device and can’t be undone.").assertIsDisplayed()
+            onNodeWithText("This will free 36 MB and remove this recording from every device. This can’t be undone.").assertIsDisplayed()
         }
     }
 
     @Test
-    fun afterDeletingTheBarSaysWhatWasFreed() {
+    fun deletingSomethingOfUnknownSizeLeavesTheSizeOut() {
+        val recordings = StorageCleanupFixtures.recordings
+        val notDownloaded = recordings.first { it.sizeBytes == null }
+        cleanupPage(StoredKind.Recordings, ready(recordings, selected = setOf(notDownloaded.id))) {
+            onNodeWithTag(STORAGE_CLEANUP_DELETE_TAG).performClick()
+            waitForIdle()
+
+            onNodeWithText("This will remove this recording from every device. This can’t be undone.").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun afterDeletingAMessageSaysHowManyAreGone() {
         val photos = StorageCleanupFixtures.photos
-        cleanupPage(StoredKind.Photos, ready(photos.drop(2), outcome = CleanupOutcome(26_214_400, deletedCount = 2, failedCount = 0))) {
+        cleanupPage(StoredKind.Photos, ready(photos.drop(2), outcome = CleanupOutcome(deletedCount = 2, failedCount = 0))) {
             onNodeWithTag(STORAGE_CLEANUP_RESULT_TAG).assertIsDisplayed()
-            onNodeWithText("25 MB freed").assertIsDisplayed()
-            saveScreenshot("cleanup-freed", onRoot().captureToImage())
+            onNodeWithTag(STORAGE_CLEANUP_BAR_TAG).assertDoesNotExist()
+            onNodeWithText("2 deleted").assertIsDisplayed()
+            saveScreenshot("cleanup-deleted", onRoot().captureToImage())
         }
     }
 
@@ -251,7 +264,7 @@ class StorageCleanupContentTest {
         val photos = StorageCleanupFixtures.photos
         cleanupPage(
             StoredKind.Photos,
-            ready(photos, selected = setOf(photos[1].id), outcome = CleanupOutcome(0, deletedCount = 0, failedCount = 1)),
+            ready(photos, selected = setOf(photos[1].id), outcome = CleanupOutcome(deletedCount = 0, failedCount = 1)),
         ) {
             item(photos[1]).assertIsOn()
             onNodeWithText("1 selected").assertIsDisplayed()

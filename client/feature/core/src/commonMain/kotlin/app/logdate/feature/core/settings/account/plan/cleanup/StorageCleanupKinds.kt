@@ -15,6 +15,14 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.logdate.client.domain.storage.StoredKind
 import logdate.client.feature.core.generated.resources.Res
+import logdate.client.feature.core.generated.resources.storage_cleanup_confirm_body_entries
+import logdate.client.feature.core.generated.resources.storage_cleanup_confirm_body_photos
+import logdate.client.feature.core.generated.resources.storage_cleanup_confirm_body_recordings
+import logdate.client.feature.core.generated.resources.storage_cleanup_confirm_body_unsized_entries
+import logdate.client.feature.core.generated.resources.storage_cleanup_confirm_body_unsized_photos
+import logdate.client.feature.core.generated.resources.storage_cleanup_confirm_body_unsized_recordings
+import logdate.client.feature.core.generated.resources.storage_cleanup_confirm_body_unsized_videos
+import logdate.client.feature.core.generated.resources.storage_cleanup_confirm_body_videos
 import logdate.client.feature.core.generated.resources.storage_cleanup_confirm_entries
 import logdate.client.feature.core.generated.resources.storage_cleanup_confirm_photos
 import logdate.client.feature.core.generated.resources.storage_cleanup_confirm_recordings
@@ -66,6 +74,24 @@ internal fun StoredKind.confirmTitle() =
         StoredKind.Videos -> Res.plurals.storage_cleanup_confirm_videos
         StoredKind.Recordings -> Res.plurals.storage_cleanup_confirm_recordings
         StoredKind.WrittenEntries -> Res.plurals.storage_cleanup_confirm_entries
+    }
+
+/** What deleting frees and removes, given how much room the chosen things take. */
+internal fun StoredKind.confirmBody() =
+    when (this) {
+        StoredKind.Photos -> Res.plurals.storage_cleanup_confirm_body_photos
+        StoredKind.Videos -> Res.plurals.storage_cleanup_confirm_body_videos
+        StoredKind.Recordings -> Res.plurals.storage_cleanup_confirm_body_recordings
+        StoredKind.WrittenEntries -> Res.plurals.storage_cleanup_confirm_body_entries
+    }
+
+/** The same, for things whose size is not known on this device. */
+internal fun StoredKind.confirmBodyUnsized() =
+    when (this) {
+        StoredKind.Photos -> Res.plurals.storage_cleanup_confirm_body_unsized_photos
+        StoredKind.Videos -> Res.plurals.storage_cleanup_confirm_body_unsized_videos
+        StoredKind.Recordings -> Res.plurals.storage_cleanup_confirm_body_unsized_recordings
+        StoredKind.WrittenEntries -> Res.plurals.storage_cleanup_confirm_body_unsized_entries
     }
 
 internal fun StoredKind.icon(): ImageVector =

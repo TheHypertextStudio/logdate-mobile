@@ -214,7 +214,7 @@ class StorageCleanupE2ETest {
             // They are gone from the page and the library, and their deletion is queued for the server.
             until { runBlocking { chosen.all { notes.getNoteById(it.uid) == null } } }
             waitForTag(STORAGE_CLEANUP_RESULT_TAG)
-            capture("cleanup-freed")
+            capture("cleanup-deleted")
             chosen.forEach { compose.onNodeWithTag(storageCleanupItemTag(it.uid)).assertDoesNotExist() }
             compose.onNodeWithText("${photos.size - 2} photos, largest first").assertIsDisplayed()
             val queued = koin.get<SyncMetadataService>().getPendingUploads(EntityType.NOTE)
