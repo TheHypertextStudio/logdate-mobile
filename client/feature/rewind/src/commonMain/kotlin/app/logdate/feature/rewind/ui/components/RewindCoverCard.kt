@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -122,23 +121,11 @@ private fun RewindCoverStory(
         verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
         modifier = modifier,
     ) {
-        Row(
-            horizontalArrangement = PresenceArrangement.spacedBy(Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = rewind.label,
-                style = MaterialTheme.typography.labelLarge,
-                color = if (rewind.rewindAvailable) onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Presence(visible = !rewind.rewindAvailable, axis = PresenceAxis.Horizontal) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.size(6.dp),
-                ) {}
-            }
-        }
+        Text(
+            text = rewind.label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (rewind.rewindAvailable) onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
         Text(
             text = rewind.title,
