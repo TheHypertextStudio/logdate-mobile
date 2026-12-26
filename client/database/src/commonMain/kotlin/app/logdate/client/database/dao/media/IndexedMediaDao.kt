@@ -161,6 +161,14 @@ interface IndexedMediaDao {
     @Query("DELETE FROM indexed_media_videos WHERE uid = :uid")
     suspend fun removeVideo(uid: Uuid): Int
 
+    /** Removes the indexed image at [uri], if there is one. */
+    @Query("DELETE FROM indexed_media_images WHERE uri = :uri")
+    suspend fun removeImageByUri(uri: String)
+
+    /** Removes the indexed video at [uri], if there is one. */
+    @Query("DELETE FROM indexed_media_videos WHERE uri = :uri")
+    suspend fun removeVideoByUri(uri: String)
+
     /** Records the size of the image [uid], and returns how many rows changed: none for a video. */
     @Query("UPDATE indexed_media_images SET dimensions_width = :width, dimensions_height = :height WHERE uid = :uid")
     suspend fun setImageSize(

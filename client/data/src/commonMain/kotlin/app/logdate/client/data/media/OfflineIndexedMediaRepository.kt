@@ -189,6 +189,12 @@ class OfflineIndexedMediaRepository(
             false
         }
 
+    override suspend fun removeByUri(uri: String) =
+        mediaClaimFence.withClaim {
+            indexedMediaDao.removeImageByUri(uri)
+            indexedMediaDao.removeVideoByUri(uri)
+        }
+
     override suspend fun updateCaption(
         uid: Uuid,
         caption: String?,

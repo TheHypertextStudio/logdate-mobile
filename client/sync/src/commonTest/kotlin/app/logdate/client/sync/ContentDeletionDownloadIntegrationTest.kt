@@ -103,6 +103,7 @@ class ContentDeletionDownloadIntegrationTest {
             val remainingNotes = mockNotesRepository.allNotesObserved.first()
 
             assertTrue(remainingNotes.none { it.uid == localNote.uid }, "The original deleted identity must stay deleted")
+            assertEquals(listOf(localNote.uid), mockNotesRepository.deletionsFromSync)
             assertEquals(
                 localNote,
                 syncManager.deletionRecovery

@@ -1,6 +1,12 @@
 package app.logdate.client.media.storage
 
-/** Collects journaled candidates only while publication and owner mutations are fenced out. */
+/**
+ * Collects journaled candidates only while publication and owner mutations are fenced out.
+ *
+ * Nothing runs this yet. Before anything does, the census must list the photos and backgrounds in
+ * saved postcards and carousels. They live inside each document's JSON, so the census can't see
+ * them, and a photo used only there would be deleted.
+ */
 class AndroidMediaCollector(
     private val fence: MediaClaimFence,
     private val census: MediaOwnerCensus,

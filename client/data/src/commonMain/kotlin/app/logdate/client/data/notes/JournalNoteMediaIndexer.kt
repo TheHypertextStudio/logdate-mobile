@@ -7,7 +7,8 @@ import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.media.IndexedMediaRepository
 
 /**
- * Validates and indexes image and video media attached to newly persisted notes.
+ * Validates and indexes image and video media attached to newly persisted notes, and takes it out
+ * of the index again once the last note holding it is deleted.
  */
 internal class JournalNoteMediaIndexer(
     private val mediaManager: MediaManager?,
@@ -72,6 +73,12 @@ internal class JournalNoteMediaIndexer(
                 )
             }
         }
+    }
+
+    /** Takes the media at any of [references] out of the index. The files stay where they are. */
+    suspend fun removeFromIndex(references: Set<String>) {
+        val repository = indexedMediaRepository ?: return
+        references.forEach { repository.removeByUri(it) }
     }
 }
 

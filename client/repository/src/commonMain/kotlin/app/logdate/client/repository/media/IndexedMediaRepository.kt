@@ -1,6 +1,7 @@
 package app.logdate.client.repository.media
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -97,6 +98,14 @@ interface IndexedMediaRepository {
      * @return True if the media was successfully removed, false otherwise
      */
     suspend fun remove(uid: Uuid): Boolean
+
+    /**
+     * Removes the media at [uri] from the app's collection, if it is there. Like [remove], this
+     * leaves the file alone.
+     */
+    suspend fun removeByUri(uri: String) {
+        observeAllMedia().first().filter { it.uri == uri }.forEach { remove(it.uid) }
+    }
 
     /**
      * Updates the caption for an indexed media item.

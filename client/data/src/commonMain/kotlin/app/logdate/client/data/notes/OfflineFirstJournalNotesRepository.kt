@@ -68,7 +68,7 @@ enum class AutomaticTranscriptionStartup {
  * @property journalRepository Repository used to resolve journal destinations and read cover URIs.
  * @property mediaCaptionDao DAO for note media captions.
  * @property notePlaceResolver Resolves semantic places attached to notes.
- * @property indexedMediaRepository Optional repository for indexing saved image and video media.
+ * @property indexedMediaRepository Optional index of saved image and video media, which the Library shows.
  * @property mediaManager Optional manager for verifying and deleting owned media files.
  * @property transactionManager Runs multi-table writes and post-commit callbacks atomically.
  * @property syncManagerProvider Supplies the active [SyncManager] for debounced sync triggers.
@@ -325,6 +325,22 @@ class OfflineFirstJournalNotesRepository(
         }
     }
 
+    /**
+     * Takes LogDate's own copy of a photo or video out of the Library once no note holds it. This
+     * never touches the file. Links to the phone's gallery stay: they did not come with the note.
+     */
+    private suspend fun removeFromLibraryIfUnreferenced(mediaRef: String?) {
+        if (indexedMediaRepository == null || mediaRef == null) return
+        if (MediaReference.parse(mediaReferences.storedReference(mediaRef)) !is MediaReference.Owned) return
+        val spellings = mediaReferences.spellingsOf(mediaRef)
+        val stillHeld =
+            queries.mediaNotesObserved
+                .first()
+                .mapNotNull(JournalNote::mediaRefOrNull)
+                .any { held -> mediaReferences.spellingsOf(held).any(spellings::contains) }
+        if (!stillHeld) mediaIndexer.removeFromIndex(spellings)
+    }
+
     override suspend fun remove(note: JournalNote) {
         removeLocalNote(note.uid)
     }
@@ -363,6 +379,7 @@ class OfflineFirstJournalNotesRepository(
                     }
                     journalContentDao.removeContentFromAllJournals(noteId)
                     syncMetadataService.enqueuePending(noteId.toString(), EntityType.NOTE, PendingOperation.DELETE)
+                    removeFromLibraryIfUnreferenced(mediaRef)
                     transactionManager.afterCommit { deleteMediaIfUnreferenced(mediaRef) }
                     check(currentRecoveryScope() == scope) { "Note deletion account changed" }
                     affectedJournals
@@ -475,6 +492,15 @@ class OfflineFirstJournalNotesRepository(
     override suspend fun createFromSync(note: JournalNote) = recovery.createFromSync(note)
 
     override suspend fun deleteFromSync(noteId: Uuid) = recovery.deleteFromSync(noteId)
+
+    override suspend fun applyDeletionFromSync(noteId: Uuid) =
+        mediaClaimFence.withClaim {
+            transactionManager.withTransaction {
+                val mediaRef = getNoteById(noteId)?.mediaRefOrNull()
+                recovery.deleteFromSync(noteId)
+                removeFromLibraryIfUnreferenced(mediaRef)
+            }
+        }
 
     override suspend fun updateSyncMetadata(
         note: JournalNote,
