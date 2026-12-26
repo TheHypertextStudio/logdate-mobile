@@ -103,6 +103,46 @@ class AudioRecordingE2ETest {
     @get:Rule
     val ruleChain: RuleChain = RuleChain.outerRule(koinRule).around(composeRule).around(ComposeFailureEvidenceRule(composeRule))
 
+    @Test fun audio1() = `record audio shows duration in block`()
+
+    @Test fun audio2() = `record audio shows duration in block`()
+
+    @Test fun audio3() = `record audio shows duration in block`()
+
+    @Test fun audio4() = `record audio shows duration in block`()
+
+    @Test fun audio5() = `record audio shows duration in block`()
+
+    @Test fun audio6() = `record audio shows duration in block`()
+
+    @Test fun audio7() = `record audio shows duration in block`()
+
+    @Test fun audio8() = `record audio shows duration in block`()
+
+    @Test fun audio9() = `record audio shows duration in block`()
+
+    @Test fun audio10() = `record audio shows duration in block`()
+
+    @Test fun audio11() = `record audio shows duration in block`()
+
+    @Test fun audio12() = `record audio shows duration in block`()
+
+    @Test fun audio13() = `record audio shows duration in block`()
+
+    @Test fun audio14() = `record audio shows duration in block`()
+
+    @Test fun audio15() = `record audio shows duration in block`()
+
+    @Test fun audio16() = `record audio shows duration in block`()
+
+    @Test fun audio17() = `record audio shows duration in block`()
+
+    @Test fun audio18() = `record audio shows duration in block`()
+
+    @Test fun audio19() = `record audio shows duration in block`()
+
+    @Test fun audio20() = `record audio shows duration in block`()
+
     @Test
     fun `record audio shows duration in block`() {
         // The row of ways to add something comes in once the entry has loaded.

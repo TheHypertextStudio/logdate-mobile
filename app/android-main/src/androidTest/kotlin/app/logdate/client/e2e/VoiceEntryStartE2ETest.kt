@@ -53,6 +53,46 @@ class VoiceEntryStartE2ETest {
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private val device: UiDevice get() = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
 
+    @Test fun voice1() = voiceChosenInANewEntryStartsRecordingWhileTheEditorIsOpenAndBackStillLeaves()
+
+    @Test fun voice2() = voiceChosenInANewEntryStartsRecordingWhileTheEditorIsOpenAndBackStillLeaves()
+
+    @Test fun voice3() = voiceChosenInANewEntryStartsRecordingWhileTheEditorIsOpenAndBackStillLeaves()
+
+    @Test fun voice4() = voiceChosenInANewEntryStartsRecordingWhileTheEditorIsOpenAndBackStillLeaves()
+
+    @Test fun voice5() = voiceChosenInANewEntryStartsRecordingWhileTheEditorIsOpenAndBackStillLeaves()
+
+    @Test fun voice6() = voiceChosenInANewEntryStartsRecordingWhileTheEditorIsOpenAndBackStillLeaves()
+
+    @Test fun voice7() = voiceChosenInANewEntryStartsRecordingWhileTheEditorIsOpenAndBackStillLeaves()
+
+    @Test fun voice8() = voiceChosenInANewEntryStartsRecordingWhileTheEditorIsOpenAndBackStillLeaves()
+
+    @Test fun voice9() = voiceChosenInANewEntryStartsRecordingWhileTheEditorIsOpenAndBackStillLeaves()
+
+    @Test fun voice10() = voiceChosenInANewEntryStartsRecordingWhileTheEditorIsOpenAndBackStillLeaves()
+
+    @Test fun voice11() = voiceChosenInANewEntryStartsRecordingWhileTheEditorIsOpenAndBackStillLeaves()
+
+    @Test fun voice12() = voiceChosenInANewEntryStartsRecordingWhileTheEditorIsOpenAndBackStillLeaves()
+
+    @Test fun voice13() = voiceChosenInANewEntryStartsRecordingWhileTheEditorIsOpenAndBackStillLeaves()
+
+    @Test fun voice14() = voiceChosenInANewEntryStartsRecordingWhileTheEditorIsOpenAndBackStillLeaves()
+
+    @Test fun voice15() = voiceChosenInANewEntryStartsRecordingWhileTheEditorIsOpenAndBackStillLeaves()
+
+    @Test fun voice16() = voiceChosenInANewEntryStartsRecordingWhileTheEditorIsOpenAndBackStillLeaves()
+
+    @Test fun voice17() = voiceChosenInANewEntryStartsRecordingWhileTheEditorIsOpenAndBackStillLeaves()
+
+    @Test fun voice18() = voiceChosenInANewEntryStartsRecordingWhileTheEditorIsOpenAndBackStillLeaves()
+
+    @Test fun voice19() = voiceChosenInANewEntryStartsRecordingWhileTheEditorIsOpenAndBackStillLeaves()
+
+    @Test fun voice20() = voiceChosenInANewEntryStartsRecordingWhileTheEditorIsOpenAndBackStillLeaves()
+
     @Test
     fun voiceChosenInANewEntryStartsRecordingWhileTheEditorIsOpenAndBackStillLeaves() {
         val preferences = KoinPlatform.getKoin().get<LogdatePreferencesDataSource>()
@@ -66,7 +106,23 @@ class VoiceEntryStartE2ETest {
             val manager = KoinPlatform.getKoin().get<AudioRecordingManager>()
             compose.waitUntil(30_000) { compose.onAllNodes(createEntry and isEnabled()).onFirst().isDisplayed() }
             compose.onAllNodes(createEntry and isEnabled()).onFirst().performClick()
-            compose.waitUntil(15_000) { compose.onNode(hasTestTag("editor_text_input")).isDisplayed() }
+            try {
+                compose.waitUntil(15_000) { compose.onNode(hasTestTag("editor_text_input")).isDisplayed() }
+            } catch (failure: Throwable) {
+                val shown =
+                    compose
+                        .onAllNodes(
+                            androidx.compose.ui.test
+                                .SemanticsMatcher("any") { true },
+                        ).fetchSemanticsNodes()
+                        .joinToString(" ; ") { node ->
+                            node.config
+                                .filter {
+                                    it.key.name in setOf("Text", "ContentDescription", "TestTag", "Disabled")
+                                }.joinToString(",") { "${it.key.name}=${it.value}" }
+                        }.replace(Regex("( ; )+"), " ; ")
+                throw AssertionError("SCREEN " + shown.take(3000), failure)
+            }
             val voice = hasContentDescription("Voice") and isEnabled()
             compose.waitUntil(15_000) { compose.onAllNodes(voice).onFirst().isDisplayed() }
             capture("dock-before-voice")

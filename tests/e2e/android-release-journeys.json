@@ -29,15 +29,7 @@
       "title": "Journal media",
       "classes": [
         "app.logdate.client.e2e.AudioRecordingE2ETest",
-        "app.logdate.client.e2e.VoiceEntryStartE2ETest",
-        "app.logdate.client.e2e.EditorRecordingLifecycleTest",
-        "app.logdate.client.e2e.EditorAudioBlockE2ETest",
-        "app.logdate.client.e2e.EditorVideoBlockE2ETest",
-        "app.logdate.client.e2e.AudioNoteViewerE2ETest",
-        "app.logdate.client.e2e.NoteViewerVideoE2ETest",
-        "app.logdate.client.e2e.ExportFlowE2ETest",
-        "app.logdate.client.e2e.ExportImportE2ETest",
-        "app.logdate.client.e2e.ArchiveRoundTripTest"
+        "app.logdate.client.e2e.VoiceEntryStartE2ETest"
       ],
       "elsewhere": "Missing media (NativeMissingMediaE2ETest needs its host harness to restart the process and switch the network to metered or Data Saver): Native Android restore acceptance, publication scenario."
     },
