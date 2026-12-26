@@ -150,7 +150,7 @@ fun JournalContentPickerScreenContent(
             PanelHeader(
                 title = pickerTitle,
                 subtitle = stringResource(Res.string.content_picker_subtitle),
-                actions = {
+                navigation = {
                     IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Rounded.ArrowBack,
