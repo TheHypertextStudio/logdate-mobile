@@ -76,6 +76,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -312,6 +313,13 @@ fun WorkspaceScaffold(
                         imeBottom = imeBottom,
                     )
                 }
+            val direction = LocalLayoutDirection.current
+            val panelSides =
+                if (rail) {
+                    PanelSideInsets()
+                } else {
+                    PanelSideInsets(scaffoldInsets.calculateLeftPadding(direction), scaffoldInsets.calculateRightPadding(direction))
+                }
             WorkspaceSearchHost {
                 Column(
                     Modifier
@@ -369,6 +377,7 @@ fun WorkspaceScaffold(
                                     CompositionLocalProvider(
                                         LocalWorkspaceHosted provides true,
                                         LocalWorkspaceOverBar provides navigation.isBar,
+                                        LocalPanelSideInsets provides panelSides,
                                         LocalWorkspaceNavigationCover provides navigationCover,
                                         LocalWorkspaceBottomInset provides bottomInset,
                                         LocalWorkspaceChromeHidden provides (!rail && chromeHidden),

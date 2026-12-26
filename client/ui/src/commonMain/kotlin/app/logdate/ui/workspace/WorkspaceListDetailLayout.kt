@@ -67,25 +67,33 @@ fun WorkspaceListDetailLayout(
     val (origin, originModifier) = rememberWindowOrigin()
     val direction = LocalLayoutDirection.current
     BoxWithConstraints(modifier.fillMaxSize().then(originModifier), contentAlignment = AbsoluteAlignment.TopLeft) {
-        val open = resolveListDetailComposition(maxWidth, maxHeight, foldable, origin, direction).aboveNavigation(maxHeight)
+        val open = resolveListDetailComposition(maxWidth, maxHeight, foldable, origin, direction).aboveNavigation(maxWidth, maxHeight)
         val alone =
             resolveWorkspaceComposition(maxWidth, maxHeight, listConstraints, null, null, foldable, origin, true, direction)
-                .aboveNavigation(maxHeight)
+                .aboveNavigation(maxWidth, maxHeight)
         // Half folded, the list stays on its own half, so opening an item never moves it over the fold.
         val listBounds = open.browse?.takeIf { detail != null || foldable.hinge?.isSeparating == true } ?: alone.focus
-        val placement = if (listBounds.x == 0.dp) PanelPlacement.EdgeAttached else PanelPlacement.Floating
+        val sides = LocalPanelSideInsets.current
+        val placement =
+            listBounds.placementAbove(
+                maxHeight,
+                otherwise = if (listBounds.x == 0.dp) PanelPlacement.EdgeAttached else PanelPlacement.Floating,
+            )
         @StaticBranch(StaticBranchReason.LayoutStructure)
         if (detail == null || open.browse != null) {
-            PositionedPanel(listBounds, if (detail == null) PanelRole.Focus else PanelRole.Browse, placement) {
+            val role = if (detail == null) PanelRole.Focus else PanelRole.Browse
+            PositionedPanel(listBounds, role, placement, sides.beside(listBounds, maxWidth)) {
                 CompositionLocalProvider(
                     LocalWorkspacePane provides if (detail == null) WorkspacePane.Alone else WorkspacePane.List,
                     content = list,
                 )
             }
         }
+        val detailPlacement = open.focus.placementAbove(maxHeight, otherwise = PanelPlacement.Floating)
+        val detailSides = sides.beside(open.focus, maxWidth)
         Presence(value = detail, modifier = Modifier.fillMaxSize(), axis = PresenceAxis.Fade) { shown ->
             Box(Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
-                PositionedPanel(open.focus, PanelRole.Focus, PanelPlacement.Floating) {
+                PositionedPanel(open.focus, PanelRole.Focus, detailPlacement, detailSides) {
                     CompositionLocalProvider(LocalWorkspacePane provides WorkspacePane.Detail, content = shown)
                 }
             }
