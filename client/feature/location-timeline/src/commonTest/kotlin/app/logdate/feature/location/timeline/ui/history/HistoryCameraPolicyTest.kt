@@ -18,6 +18,13 @@ class HistoryCameraPolicyTest {
         assertFalse(shouldFitHistoryDay(fitted = false, hasCoordinates = false))
     }
 
+    @Test fun aRaisedSheetFitsTheDayAgainOnlyWhileTheMapStillShowsAllOfIt() {
+        assertTrue(shouldRefitHistoryDay(loaded = true, showsWholeDay = true, hasCoordinates = true))
+        assertFalse(shouldRefitHistoryDay(loaded = true, showsWholeDay = false, hasCoordinates = true))
+        assertFalse(shouldRefitHistoryDay(loaded = false, showsWholeDay = true, hasCoordinates = true))
+        assertFalse(shouldRefitHistoryDay(loaded = true, showsWholeDay = true, hasCoordinates = false))
+    }
+
     @Test fun initialSelectionAndRepeatedSelectionDoNotMoveTheCamera() {
         assertFalse(shouldMoveHistoryCamera(false, null, "cafe"))
         assertFalse(shouldMoveHistoryCamera(true, "cafe", "cafe"))
