@@ -11,15 +11,25 @@ spec.loader.exec_module(phone)
 
 
 class QueuePhoneTestTest(unittest.TestCase):
-    def test_a_commit_waits_until_it_has_a_result(self):
-        statuses = {"a": {"state": "success"}, "b": {"state": "pending"}, "c": None, "d": {"state": "failure"}}
-        self.assertEqual(phone.waiting(["a", "b", "c", "d"], statuses), ["b", "c"])
+    def test_a_short_machine_says_what_is_missing(self):
+        limits = (30, 40)
+        self.assertIsNone(phone.shortage(1, 0, 31, 41, limits, [pathlib.Path("/no/such/path")]))
+        self.assertIn("tight", phone.shortage(2, 0, 31, 41, limits))
+        self.assertIn("swapped", phone.shortage(1, 0.5, 31, 41, limits))
+        self.assertIn("temporary", phone.shortage(1, 0, 29, 41, limits))
+        self.assertIn("build", phone.shortage(1, 0, 31, 39, limits))
+        self.assertIn("in use", phone.shortage(1, 0, 31, 41, limits, [ROOT]))
 
-    def test_a_short_machine_says_what_it_waits_for(self):
-        self.assertIsNone(phone.shortage(1, 0, 40 * phone.GIB, 30))
-        self.assertIn("memory", phone.shortage(2, 0, 40 * phone.GIB, 30))
-        self.assertIn("memory", phone.shortage(1, 11, 40 * phone.GIB, 30))
-        self.assertIn("disk", phone.shortage(1, 0, 29 * phone.GIB, 30))
+    def test_memory_figures_come_from_macos(self):
+        self.assertEqual(phone.swap_used_mib("total = 2048.00M  used = 12.50M  free = 2035.50M  (encrypted)"), 12.5)
+        stats = """Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                               65536.
+Pages active:                            500000.
+Pages inactive:                          131072.
+Pages speculative:                        65536.
+"Translation faults":                 123456789.
+"""
+        self.assertEqual(phone.available_gib(stats), 4)
 
     def test_the_emulator_and_its_image_are_copies_and_the_rest_links(self):
         with tempfile.TemporaryDirectory() as root:
