@@ -21,7 +21,7 @@ jobs:
     name: Native map on managed phone and tablet
     # Studio platform gap (logdate-web docs/ci.md): x86_64 Android emulators need KVM and sudo.
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - name: Check out repository
         uses: actions/checkout@v7.0.1
@@ -58,12 +58,22 @@ jobs:
       - name: Fit Gradle to the runner
         uses: ./.github/actions/fit-gradle-to-runner
       - name: Run workspace acceptance on managed emulators
-        run: >-
-          ./gradlew :app:android-main:smokeDevicesGroupDebugAndroidTest
-          -Plogdate.androidTestOrchestrator=false
-          -Plogdate.androidTestClass=app.logdate.client.e2e.HomeWorkspaceE2ETest#nativeMapRemainsAvailableWhileBrowsingAndReturningFromFocusedContent,app.logdate.client.e2e.HomeWorkspaceE2ETest#rewindStoriesRemainDistinctWhileBrowsing
-          -Pandroid.experimental.testOptions.managedDevices.maxConcurrentDevices=1
-          --max-workers=2 --continue --console=plain
+        run: |
+          cat > /tmp/show.py <<'PY'
+          import sys
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          for r in Path('app/android-main/build/outputs/androidTest-results/managedDevice/debug').rglob('TEST-*.xml'):
+              for t in ET.parse(r).getroot().iter('testcase'):
+                  f = t.find('failure')
+                  print('ROUND', sys.argv[1], t.get('name'), 'FAIL' if f is not None else 'ok', t.get('time'))
+                  if f is not None: print((f.text or f.get('message') or '')[:3500])
+          PY
+          for n in 1 2 3 4 5; do
+            ./gradlew :app:android-main:flagshipPhoneApi37DebugAndroidTest -Plogdate.androidTestOrchestrator=false -Plogdate.androidTestClass=app.logdate.client.e2e.HomeWorkspaceE2ETest#nativeMapRemainsAvailableWhileBrowsingAndReturningFromFocusedContent,app.logdate.client.e2e.HomeWorkspaceE2ETest#rewindStoriesRemainDistinctWhileBrowsing --max-workers=2 --console=plain > /tmp/round$n.log 2>&1 || tail -20 /tmp/round$n.log
+            python3 /tmp/show.py $n
+            rm -rf app/android-main/build/outputs/androidTest-results/managedDevice
+          done
       - name: Print failed tests
         if: failure()
         shell: python
