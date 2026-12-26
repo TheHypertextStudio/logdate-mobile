@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -31,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.logdate.ui.common.buttonRole
 import app.logdate.ui.common.handwritingDelegator
 import app.logdate.ui.motion.ContentSwap
@@ -146,7 +148,9 @@ fun WorkspaceSearchBar(
                         stringResource(Res.string.workspace_search_hint),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        // Three words, so the largest text can give each its own line instead of cutting one short.
+                        // Three words, so the largest text can give each its own line. On a narrow phone the
+                        // longest word doesn't fit even then, and the text gets smaller instead of cutting it short.
+                        autoSize = TextAutoSize.StepBased(MIN_HINT_SIZE, MaterialTheme.typography.bodyLarge.fontSize),
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -176,7 +180,7 @@ fun WorkspaceSearchField(
     TextField(
         value = query,
         onValueChange = onQueryChange,
-        placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        placeholder = { Text(hint, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(PlatformIcons.search(), null) },
         singleLine = true,
         modifier = modifier.searchBarMaxWidth().testTag("workspace_search"),
@@ -242,3 +246,5 @@ private fun CompactSearchField(
 
 /** The standard Material search bar height. */
 private val SEARCH_BAR_HEIGHT = 56.dp
+
+private val MIN_HINT_SIZE = 12.sp
