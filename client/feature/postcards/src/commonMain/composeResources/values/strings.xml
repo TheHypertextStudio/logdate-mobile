@@ -66,6 +66,7 @@
     <string name="postcards_shape_line">Line</string>
     <string name="postcards_shape_arrow">Arrow</string>
     <string name="postcards_color_number">Color %1$d</string>
+    <string name="postcards_photo_color_number">Photo color %1$d</string>
     <string name="postcards_text_size">Text size</string>
     <string name="postcards_framed">Framed</string>
     <string name="postcards_edge_to_edge">Edge to edge</string>

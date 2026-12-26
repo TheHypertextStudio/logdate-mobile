@@ -27,6 +27,7 @@ import logdate.client.feature.postcards.generated.resources.dancing_script_regul
 import logdate.client.feature.postcards.generated.resources.patrick_hand_regular
 import logdate.client.feature.postcards.generated.resources.postcards_color_number
 import org.jetbrains.compose.resources.Font
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Colors offered for a canvas. They are saved with it, so they stay the same in light and dark. */
@@ -59,18 +60,19 @@ internal fun FontChoice.fontFamily(): FontFamily =
         ),
     )
 
-/** A row of color swatches with one chosen. */
+/** A row of color swatches with one chosen. [names] tells a screen reader which row a color is in. */
 @Composable
 internal fun ColorChoices(
     colors: List<String>,
     selected: String?,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
+    names: StringResource = Res.string.postcards_color_number,
 ) {
     Row(modifier.horizontalScroll(rememberScrollState()).selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
         colors.forEachIndexed { index, color ->
             val isSelected = color.equals(selected, ignoreCase = true)
-            val name = stringResource(Res.string.postcards_color_number, index + 1)
+            val name = stringResource(names, index + 1)
             Box(
                 Modifier
                     .size(48.dp)

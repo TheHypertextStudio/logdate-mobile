@@ -48,6 +48,7 @@ import logdate.client.feature.postcards.generated.resources.postcards_background
 import logdate.client.feature.postcards.generated.resources.postcards_background_photo
 import logdate.client.feature.postcards.generated.resources.postcards_color_from_photos
 import logdate.client.feature.postcards.generated.resources.postcards_color_mix
+import logdate.client.feature.postcards.generated.resources.postcards_photo_color_number
 import logdate.client.feature.postcards.generated.resources.postcards_photos_empty
 import logdate.client.feature.postcards.generated.resources.postcards_tool_background
 import org.jetbrains.compose.resources.stringResource
@@ -141,7 +142,7 @@ private fun PaperColors(
         Presence(visible = fromPhotos.isNotEmpty()) {
             Column {
                 PanelLabel(stringResource(Res.string.postcards_color_from_photos))
-                ColorChoices(fromPhotos, selected, onColor)
+                ColorChoices(fromPhotos, selected, onColor, names = Res.string.postcards_photo_color_number)
             }
         }
         FilterChip(
