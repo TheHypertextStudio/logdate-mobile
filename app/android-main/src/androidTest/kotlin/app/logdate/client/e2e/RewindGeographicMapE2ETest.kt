@@ -76,6 +76,54 @@ class RewindGeographicMapE2ETest {
         capture("rewind-bounded-scene-map")
     }
 
+    @Test fun single1() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single2() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single3() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single4() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single5() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single6() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single7() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single8() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single9() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single10() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single11() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single12() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single13() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single14() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single15() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single16() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single17() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single18() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single19() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single20() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single21() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single22() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single23() = singleLocationRendersOneRealNeighborhood()
+
+    @Test fun single24() = singleLocationRendersOneRealNeighborhood()
+
     @Test fun singleLocationRendersOneRealNeighborhood() {
         showMap(listOf(MapPanelPoint(36.1699, -115.1398)))
         awaitMap()
@@ -168,7 +216,36 @@ class RewindGeographicMapE2ETest {
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
-        compose.onNodeWithTag("rewind-native-map").assertIsDisplayed()
+        val trace = StringBuilder()
+        try {
+            compose.onNodeWithTag("rewind-native-map").assertIsDisplayed()
+        } catch (missing: AssertionError) {
+            val view = compose.activity.window.decorView
+            repeat(8) {
+                trace.append(
+                    "\nTRACE " + it + " shown=" + view.isShown + " focus=" + view.hasWindowFocus() + " state=" +
+                        compose.activity.lifecycle.currentState + " size=" + view.width + "x" + view.height + " " +
+                        compose
+                            .onAllNodes(
+                                androidx.compose.ui.test
+                                    .hasTestTag("rewind-native-map"),
+                            ).fetchSemanticsNodes()
+                            .joinToString { node -> node.boundsInWindow.toString() + node.positionInWindow + node.size + node.config },
+                )
+                Thread.sleep(300)
+            }
+            trace.append(
+                "\n" +
+                    UiDevice
+                        .getInstance(InstrumentationRegistry.getInstrumentation())
+                        .executeShellCommand(
+                            "dumpsys window displays",
+                        ).lines()
+                        .filter { "mCurrentFocus" in it || "mFocusedApp" in it }
+                        .joinToString("\n"),
+            )
+            throw AssertionError(trace.toString() + "\n" + missing.message)
+        }
         assertEquals(
             "Geography must fill its card behind its overlay text",
             compose.onNodeWithTag("rewind-map-surface").fetchSemanticsNode().boundsInRoot,
