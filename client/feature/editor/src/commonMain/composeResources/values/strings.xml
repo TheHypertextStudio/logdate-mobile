@@ -45,6 +45,10 @@
     <string name="error_saving">Error saving</string>
     <string name="expand">Expand</string>
     <string name="finish">Finish</string>
+    <string name="keep_recording">Keep recording</string>
+    <string name="quiet_stop_title">It's quiet here</string>
+    <!-- %1$s is a countdown such as 0:30. -->
+    <string name="quiet_stop_countdown">Saves in %1$s</string>
     <string name="gallery">Gallery</string>
     <string name="grant_permission">Grant Permission</string>
     <string name="recorder_bubble_recording">Recording</string>

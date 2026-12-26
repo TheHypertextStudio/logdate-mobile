@@ -61,6 +61,7 @@ class AndroidAudioRecordingManager(
     internal val sessionMutex = Mutex()
     internal val recordingStateFlow = MutableStateFlow(false)
     internal val recordingPausedFlow = MutableStateFlow(false)
+    private val quietStopCountdownFlow = MutableStateFlow<Int?>(null)
     internal val audioLevelFlow = MutableStateFlow(0f)
     internal val durationFlow = MutableStateFlow(0L)
     internal val transcriptionFlow = MutableStateFlow<String?>(null)
@@ -140,6 +141,10 @@ class AndroidAudioRecordingManager(
         get() = recordingPausedFlow.value
 
     override fun getRecordingPausedFlow(): StateFlow<Boolean> = recordingPausedFlow.asStateFlow()
+
+    override fun getQuietStopCountdownFlow(): StateFlow<Int?> = quietStopCountdownFlow.asStateFlow()
+
+    override fun keepRecordingInQuiet(): Boolean = serviceController.keepRecordingInQuiet()
 
     override fun getRecordingStateFlow(): StateFlow<Boolean> = recordingStateFlow.asStateFlow()
 
@@ -276,6 +281,7 @@ class AndroidAudioRecordingManager(
         if (state?.isRecording == true && state.routedInputDeviceId != null) updateTranscriptionInput(state.routedInputDeviceId)
         if (state == null) {
             recordingPausedFlow.value = false
+            quietStopCountdownFlow.value = null
             if (recordingStateFlow.value) {
                 Napier.w("Recording service went away mid-session")
                 recordingStateFlow.value = false
@@ -283,6 +289,7 @@ class AndroidAudioRecordingManager(
             return
         }
         recordingPausedFlow.value = state.isRecording && state.isPaused
+        quietStopCountdownFlow.value = state.quietStopInSeconds.takeIf { state.isRecording && !state.isPaused }
         audioLevelFlow.value = state.audioLevel
         durationFlow.value = state.durationSeconds.toLong() * MILLIS_PER_SECOND_LONG
         maybeCheckpoint(state)

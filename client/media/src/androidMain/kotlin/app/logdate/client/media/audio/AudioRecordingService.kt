@@ -40,6 +40,7 @@ class AudioRecordingService : Service() {
         const val SERVICE_ACTION_STOP = "app.logdate.action.STOP_RECORDING"
         const val SERVICE_ACTION_PAUSE = AndroidAudioNotificationHandler.ACTION_PAUSE
         const val SERVICE_ACTION_RESUME = AndroidAudioNotificationHandler.ACTION_RESUME
+        const val SERVICE_ACTION_KEEP_RECORDING = AndroidAudioNotificationHandler.ACTION_KEEP_RECORDING
         const val EXTRA_OUTPUT_PATH = "app.logdate.extra.OUTPUT_PATH"
         const val EXTRA_INPUT_DEVICE_ID = "app.logdate.extra.INPUT_DEVICE_ID"
         const val EXTRA_MAX_DURATION_MS = "app.logdate.extra.MAX_DURATION_MS"
@@ -85,6 +86,9 @@ class AudioRecordingService : Service() {
     internal var options = RecordingSessionOptions()
     internal val quietSaveDetector = QuietSaveDetector()
 
+    /** Someone chose to record on through the quiet, for this session only. Guarded by [recorderLock]. */
+    internal var keepsRecordingInQuiet = false
+
     internal val audioFocusListener =
         AudioManager.OnAudioFocusChangeListener { change ->
             if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
@@ -121,6 +125,7 @@ class AudioRecordingService : Service() {
                         excludeIncompleteFromBackup = intent.getBooleanExtra(EXTRA_EXCLUDE_INCOMPLETE_FROM_BACKUP, false),
                         quietSave = intent.getBooleanExtra(EXTRA_QUIET_SAVE, false),
                     )
+                synchronized(recorderLock) { keepsRecordingInQuiet = false }
                 sessionGeneration++
                 startForegroundRecording(outputPath, inputDeviceId)
             }
@@ -148,6 +153,10 @@ class AudioRecordingService : Service() {
             SERVICE_ACTION_RESUME -> {
                 Napier.d("Resuming audio recording")
                 resumeRecording()
+            }
+
+            SERVICE_ACTION_KEEP_RECORDING -> {
+                keepRecordingInQuiet()
             }
         }
         return START_NOT_STICKY
@@ -192,6 +201,7 @@ class AudioRecordingService : Service() {
                 failureMessage = null,
                 startProblem = null,
                 quietSaveTriggered = false,
+                quietStopInSeconds = null,
             )
         }
         try {
@@ -224,7 +234,7 @@ class AudioRecordingService : Service() {
                 isPaused = true
                 synchronized(recorderLock) { quietSaveDetector.reset() }
                 releaseWakeLock()
-                mutableRecordingState.update { it.copy(isPaused = true, pausedByInterruption = byInterruption) }
+                mutableRecordingState.update { it.copy(isPaused = true, pausedByInterruption = byInterruption, quietStopInSeconds = null) }
             } else {
                 Napier.w("Pause recording not supported below Android N")
                 return
@@ -354,7 +364,13 @@ class AudioRecordingService : Service() {
             recorder?.release()
             val path = finalizeOutputFile()
             mutableRecordingState.update {
-                it.copy(isRecording = false, isPaused = false, pausedByInterruption = false, recordedFilePath = path)
+                it.copy(
+                    isRecording = false,
+                    isPaused = false,
+                    pausedByInterruption = false,
+                    recordedFilePath = path,
+                    quietStopInSeconds = null,
+                )
             }
             path
         } catch (e: Exception) {
@@ -366,6 +382,7 @@ class AudioRecordingService : Service() {
                     isPaused = false,
                     pausedByInterruption = false,
                     recordedFilePath = null,
+                    quietStopInSeconds = null,
                     failureMessage = "Error stopping recording: ${e.message}",
                 )
             }

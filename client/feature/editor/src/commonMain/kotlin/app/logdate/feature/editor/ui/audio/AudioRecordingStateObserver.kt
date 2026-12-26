@@ -27,6 +27,7 @@ internal class AudioRecordingStateObserver(
     private var recordingStateJob: Job? = null
     private var recordingStartingJob: Job? = null
     private var recordingPausedJob: Job? = null
+    private var quietStopJob: Job? = null
     private var transcriptionJob: Job? = null
 
     fun start() {
@@ -35,6 +36,10 @@ internal class AudioRecordingStateObserver(
         recordingStartingJob = scope.launch { observeRecordingStart() }
         recordingPausedJob =
             scope.launch { manager.getRecordingPausedFlow().collect { paused -> state.update { it.copy(isPaused = paused) } } }
+        quietStopJob =
+            scope.launch {
+                manager.getQuietStopCountdownFlow().collect { seconds -> state.update { it.copy(quietStopInSeconds = seconds) } }
+            }
         audioLevelJob = scope.launch { observeAudioLevels() }
         durationJob =
             scope.launch { manager.getRecordingDurationFlow().collect { duration -> state.update { it.copy(duration = duration) } } }
@@ -47,12 +52,14 @@ internal class AudioRecordingStateObserver(
         recordingStateJob?.cancel()
         recordingStartingJob?.cancel()
         recordingPausedJob?.cancel()
+        quietStopJob?.cancel()
         transcriptionJob?.cancel()
         audioLevelJob = null
         durationJob = null
         recordingStateJob = null
         recordingStartingJob = null
         recordingPausedJob = null
+        quietStopJob = null
         transcriptionJob = null
     }
 

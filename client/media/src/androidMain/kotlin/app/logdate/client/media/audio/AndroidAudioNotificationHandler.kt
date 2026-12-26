@@ -42,6 +42,7 @@ class AndroidAudioNotificationHandler(
         const val ACTION_PAUSE = "app.logdate.action.PAUSE_RECORDING"
         const val ACTION_RESUME = "app.logdate.action.RESUME_RECORDING"
         const val ACTION_STOP = "app.logdate.action.STOP_RECORDING"
+        const val ACTION_KEEP_RECORDING = "app.logdate.action.KEEP_RECORDING"
     }
 
     private val notificationManager by lazy {
@@ -91,19 +92,20 @@ class AndroidAudioNotificationHandler(
         isRecording: Boolean = true,
         startTimeMillis: Long = Clock.System.now().toEpochMilliseconds(),
         recordedMillis: Long = 0L,
+        quietStopInSeconds: Int? = null,
     ): Notification {
         ensureRecordingChannelRegistered()
         val titleRes =
-            if (isRecording) {
-                R.string.audio_recording_notification_title
-            } else {
-                R.string.audio_recording_notification_title_paused
+            when {
+                !isRecording -> R.string.audio_recording_notification_title_paused
+                quietStopInSeconds != null -> R.string.audio_recording_notification_title_quiet
+                else -> R.string.audio_recording_notification_title
             }
         val textRes =
-            if (isRecording) {
-                R.string.audio_recording_notification_text
-            } else {
-                R.string.audio_recording_notification_text_paused
+            when {
+                !isRecording -> R.string.audio_recording_notification_text_paused
+                quietStopInSeconds != null -> R.string.audio_recording_notification_text_quiet
+                else -> R.string.audio_recording_notification_text
             }
 
         val builder =
@@ -123,8 +125,14 @@ class AndroidAudioNotificationHandler(
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
                 .setSilent(true)
 
+        if (quietStopInSeconds != null) {
+            builder
+                .setChronometerCountDown(true)
+                .setWhen(Clock.System.now().toEpochMilliseconds() + quietStopInSeconds * 1_000L)
+        }
+
         applyLiveUpdate(builder, isRecording)
-        addRecordingActions(builder, isRecording)
+        addRecordingActions(builder, isRecording, isAboutToStop = quietStopInSeconds != null)
         decorate(builder, RecordingNotificationState(isRecording, startTimeMillis, recordedMillis))
         return builder.build()
     }
@@ -146,12 +154,22 @@ class AndroidAudioNotificationHandler(
         }
     }
 
-    /** Pause or Resume for the current state, Float while the bubble flag is on, and Stop. */
+    /**
+     * Pause or Resume for the current state, Float while the bubble flag is on, and Stop. Keep recording
+     * takes the first place while the quiet is about to stop the recording, because only three actions show.
+     */
     private fun addRecordingActions(
         builder: NotificationCompat.Builder,
         isRecording: Boolean,
+        isAboutToStop: Boolean,
     ) {
-        if (isRecording) {
+        if (isAboutToStop) {
+            builder.addAction(
+                R.drawable.ic_notification_recording,
+                context.getString(R.string.audio_recording_action_keep),
+                createActionIntent(ACTION_KEEP_RECORDING),
+            )
+        } else if (isRecording) {
             builder.addAction(
                 android.R.drawable.ic_media_pause,
                 context.getString(R.string.audio_recording_action_pause),
@@ -204,9 +222,10 @@ class AndroidAudioNotificationHandler(
         isRecording: Boolean,
         startTimeMillis: Long,
         recordedMillis: Long = 0L,
+        quietStopInSeconds: Int? = null,
     ) {
         try {
-            val notification = createRecordingNotification(isRecording, startTimeMillis, recordedMillis)
+            val notification = createRecordingNotification(isRecording, startTimeMillis, recordedMillis, quietStopInSeconds)
             notificationManager.notify(NOTIFICATION_ID, notification)
         } catch (e: Exception) {
             Napier.e("Failed to update recording notification", e)

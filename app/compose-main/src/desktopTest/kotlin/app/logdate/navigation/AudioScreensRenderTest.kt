@@ -212,6 +212,23 @@ class AudioScreensRenderTest {
         }
     }
 
+    /** A quiet place is worth recording too, so the last seconds before it saves offer to go on. */
+    @Test
+    fun `a quiet recording offers to keep going at every size`() {
+        val hush = live.map { it.copy(level = it.level * .06f) }
+        val recordingScreen: @Composable () -> Unit = {
+            ActiveRecordingDisplay(hush, 118.seconds, {}, {}, {}, Modifier.padding(16.dp), quietStopInSeconds = 24)
+        }
+        shoot("quiet-recording", content = recordingScreen)
+        shoot("quiet-recording-dark", dark = true, content = recordingScreen)
+        shoot("quiet-recording-landscape", width = 891, height = 411, content = recordingScreen)
+        shoot("quiet-recording-tablet", width = 1280, height = 800, content = recordingScreen)
+        val tabletop = halfFolded(FoldablePosture.Tabletop, 0, 450, 840, 450)
+        shoot("quiet-recording-tabletop", width = 840, height = 900, fold = tabletop, content = recordingScreen)
+        shoot("quiet-recording-large-text", fontScale = 2f, content = recordingScreen)
+        shoot("quiet-recording-rtl", direction = LayoutDirection.Rtl, content = recordingScreen)
+    }
+
     @Test
     fun renders() {
         for (dark in listOf(false, true)) {

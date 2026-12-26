@@ -22,7 +22,9 @@ data class AudioUiState(
      * queue a second session.
      */
     val isStartingRecording: Boolean = false,
-    val isPaused: Boolean = false, // New state for pause/resume functionality
+    val isPaused: Boolean = false,
+    /** Seconds until a quiet recording saves itself, or null while it is not about to. */
+    val quietStopInSeconds: Int? = null,
     val recordedAudioUri: String? = null,
     /**
      * Block id of a recording that ended without producing a file. The block editor uses it to

@@ -5,6 +5,12 @@ the complete entry as a draft. It works while the screen is locked or LogDate is
 the background. Sound resets the timer; pausing the recording or changing the
 microphone starts a fresh quiet window.
 
+For the last 30 seconds, the recording screen and the recording notification say that
+it is quiet and count down. Choose **Keep recording** to record on through the quiet,
+for as long as it lasts. That choice covers only the recording in progress: the next one
+stops in the quiet again. Pausing, changing the microphone, or any sound takes the
+countdown away.
+
 The silent **Quiet Save** notification confirms that the draft was saved. Choose
 **Open draft** to return to the recording. Going back from it keeps the draft as it
 is and returns to Home. Notification permission is optional: saving still works

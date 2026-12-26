@@ -133,6 +133,20 @@ interface AudioRecordingManager {
      */
     suspend fun resumeRecording(): Boolean = false
 
+    /**
+     * Seconds until the recording stops by itself because it is quiet, or null while it is not about to.
+     * Platforms that never stop a quiet recording never emit.
+     */
+    fun getQuietStopCountdownFlow(): Flow<Int?> = emptyFlow()
+
+    /**
+     * Records on through the quiet, however long it lasts, until someone stops this recording.
+     * The next recording stops in the quiet again.
+     *
+     * @return True if the recording goes on.
+     */
+    fun keepRecordingInQuiet(): Boolean = false
+
     /** Whether this active session can safely continue after its editor is disposed. */
     val continuesWithoutEditor: Boolean
         get() = false
