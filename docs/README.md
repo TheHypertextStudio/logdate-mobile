@@ -1,8 +1,8 @@
 # LogDate Documentation
 
 This index lists where each kind of documentation lives. Module-specific documentation lives in each
-module's `README.md`; start with [`app/README.md`](../app/README.md) and the module READMEs under
-`client/`.
+module's `README.md`; start with the [repository layout](repository-layout.md) and
+[`app/README.md`](../app/README.md).
 
 ## Where to look
 

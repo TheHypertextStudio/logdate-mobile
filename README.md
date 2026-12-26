@@ -2,49 +2,29 @@
 
 A home for your memories.
 
-LogDate lets a person keep memories as entries made of text, photos, video, audio recordings, and
-places. They look back through them on a timeline, in a media library, in search, and in a weekly
-Rewind that summarizes the week. They choose what to share. Everything is stored on the device
-first, so the app works without an account or a network connection. An optional LogDate Cloud
-account adds sync between devices and an encrypted backup.
+<img src="docs/images/rewind.png" width="280" alt="A weekly Rewind in LogDate on a phone">
 
-The [product purpose and positioning](docs/product-info/product-positioning.md) sets the direction
-for product, design, documentation, and marketing work.
+LogDate keeps your memories as text, photos, videos, audio recordings and places. You can look back
+through them on a timeline, in a media library, in search, and in Rewind, a summary of each week.
+You choose what to share.
 
-This repository holds the apps and the server. It is a Kotlin Multiplatform project: the apps share
-their code through Compose Multiplatform, and the server is a Ktor application.
+Everything is saved on your device first, so LogDate works without an account or an internet
+connection. An optional LogDate Cloud account syncs your devices and keeps an encrypted backup.
 
-## Platforms
+## Get it
 
-| Platform                        | Module                        | State                                              | What it does                                                                                                                                                                                                                            |
-| ------------------------------- | ----------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Android phone, tablet, foldable | `:app:android-main`           | Google Play internal testing track                 | Everything the shared app does, plus home screen widgets, launcher shortcuts, and speech transcription.                                                                                                                                 |
-| Wear OS                         | `:app:wear`                   | Play internal testing track, with a gated redesign | Captures voice recordings, moods, and marked moments on the watch. The phone app is the editor and manages setup and reminders.                                                                                                         |
-| iOS                             | `iosApp`, `:app:compose-main` | TestFlight builds from `main`                      | The shared app: entries, timeline, library, search, and Rewind. It records audio, captures photos and video, tracks location, and signs in to LogDate Cloud with a passkey.                                                             |
-| Desktop (macOS, Linux, Windows) | `:app:compose-main`           | Local packages only, not published                 | The shared app. It records audio, imports photos and video from files, drag and drop, and paste, and plays video. It has no camera capture, no operating system location (a default location can be set), and no LogDate Cloud sign-in. |
-| Server                          | `:server`                     | Runs self-hosted in Docker                         | Sync, encrypted backup, accounts, and hosted AT Protocol identities and repositories. See [`server/README.md`](server/README.md).                                                                                                       |
+LogDate isn't public yet. [Join the waitlist](https://logdate.app).
 
-[Release and recovery](docs/RELEASE.md) describes how each platform ships.
+| Platform                   | Status                                                          |
+| -------------------------- | --------------------------------------------------------------- |
+| Android phones and tablets | Private testing on Google Play                                  |
+| Wear OS                    | Private testing on Google Play                                  |
+| iPhone                     | Private testing on TestFlight                                   |
+| Desktop                    | Build it yourself. No camera, location or LogDate Cloud sign-in |
+| Server                     | Run it yourself with [Docker](infra/selfhost/README.md)         |
 
-## Repository layout
-
-| Directory                                                | Contents                                                                                                                                                                                                               |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/`                                                   | Application entry points. [`app/README.md`](app/README.md) introduces the three modules, and [`app/compose-main`](app/compose-main/README.md) and [`app/wear`](app/wear/README.md) have their own READMEs.             |
-| `client/`                                                | Client code shared by the apps: UI, theme, domain, repositories, Room database, networking, sync, location, media, and one module per feature under `client/feature/`. Each module with a `README.md` explains itself. |
-| `shared/`                                                | Code used by both the apps and the server: models, configuration, sealed personal space records, and the `atproto-*` AT Protocol libraries.                                                                            |
-| `server/`                                                | The Ktor server and its API documents.                                                                                                                                                                                 |
-| `iosApp/`                                                | The Xcode project that hosts the shared Compose UI on iOS.                                                                                                                                                             |
-| `integration/`                                           | `server-client-e2e`, which exercises the real client against the real server.                                                                                                                                          |
-| `benchmark/`                                             | Macrobenchmarks, microbenchmarks, and baseline profile generators for the phone and watch.                                                                                                                             |
-| `lexicons/`, `conformance/`                              | The record schemas LogDate stores, and the test cases every LogDate client runs to read and write the same data.                                                                                                       |
-| `tools/`                                                 | Developer tooling that is not shipped, such as the lexicon checker and the native restore driver.                                                                                                                      |
-| `tests/`, `test-fixtures/`                               | End-to-end acceptance scripts, load tests, and shared fixtures.                                                                                                                                                        |
-| `build-logic/`, `gradle/`, `config/`, `kotlin-js-store/` | Gradle convention plugins, the version catalog, lint and screenshot configuration, and the Kotlin/Wasm dependency lockfile.                                                                                            |
-| `libs/`, `artwork/`                                      | Prebuilt speech recognition libraries used by the Android and desktop builds, and the app icon sources.                                                                                                                |
-| `infra/`, `scripts/`                                     | Terraform for the Google Cloud deployment, signing evidence, and the scripts behind `./run`.                                                                                                                           |
-| `docs/`                                                  | Documentation, indexed in [`docs/README.md`](docs/README.md).                                                                                                                                                          |
-| `samples/`                                               | A sample consumer of the published AT Protocol libraries.                                                                                                                                                              |
+This repository holds the apps and the server. They are written in Kotlin and share most of their
+code. [Repository layout](docs/repository-layout.md) shows where everything is.
 
 ## Build and run
 
@@ -88,23 +68,17 @@ the connection settings from `docs/environment/.env.example`.
 Devices for Android tests, and the full command list. [`docs/reference/project-setup.md`](docs/reference/project-setup.md)
 explains each setup step.
 
-## Documentation
+## Contributing
 
-[`docs/README.md`](docs/README.md) indexes the documentation by kind: explanations of how systems
-work, references, feature design, testing guides, and operational runbooks. Each module's
-`README.md` describes that module.
+Bug reports and pull requests are welcome. Start with the
+[contributing guide](https://github.com/TheHypertextStudio/.github/blob/main/CONTRIBUTING.md),
+then read [how branches and pull requests work here](docs/reference/standards/git-guidelines.md).
+[The documentation index](docs/README.md) lists the design and testing guides.
 
-## How changes land
-
-Every change reaches `main` through a pull request merged with Rebase and merge, so history stays
-linear. [`docs/reference/standards/git-guidelines.md`](docs/reference/standards/git-guidelines.md)
-describes the branch and pull request workflow, and
-[`docs/reference/standards/commit-messages.md`](docs/reference/standards/commit-messages.md) the
-commit message format. Tests and quality checks must pass before a commit; the checks are listed in
-[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
+Report security problems
+[privately on GitHub](https://github.com/TheHypertextStudio/logdate-mobile/security/advisories/new).
 
 ## License
 
-LogDate is released under the MIT License; see [`LICENSE`](LICENSE). The standalone AT Protocol
-libraries in `shared/atproto-*` are licensed under the Apache License 2.0; see
-[`shared/atproto-licensing`](shared/atproto-licensing/).
+[MIT](LICENSE). The AT Protocol libraries in `shared/atproto-*` use the
+[Apache License 2.0](shared/atproto-licensing/).
