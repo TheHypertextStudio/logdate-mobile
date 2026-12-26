@@ -350,6 +350,20 @@ internal class JournalNoteQueries(
         }
     }
 
+    /**
+     * The file reference of every photo, video and recording, read one table after another.
+     *
+     * Use this inside a transaction, never [mediaNotesObserved]. Everything in a transaction shares
+     * one connection, and that flow reads several tables at once. SQLite's bundled driver (iOS and
+     * desktop) does not lock the connection, so reads at the same time crash the app.
+     */
+    suspend fun heldMediaRefs(): List<String> =
+        buildList {
+            imageNoteDao.getAll().mapTo(this) { it.contentUri }
+            videoNoteDao.getAll().mapTo(this) { it.contentUri }
+            audioNoteDao.getAll().mapTo(this) { it.contentUri }
+        }
+
     suspend fun getNoteById(noteId: Uuid): JournalNote? {
         // Try each note type DAO until we find the note
         run {
