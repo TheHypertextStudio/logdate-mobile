@@ -74,6 +74,8 @@ LANES = {
     "places-tablet": (TABLET, PLACES, []),
     # A carousel made from a day, saved to the photo library, and handed to the share sheet.
     "carousel-phone": (PHONE, [f"{E2E}.CarouselSaveAndShareE2ETest"], []),
+    # Deleted entries' photos leave the phone a day later, unless a carousel or another entry uses them.
+    "deleted-media-phone": (PHONE, [f"{E2E}.DeletedMediaCleanupE2ETest"], []),
     # Live Updates, quick reply on capture nudges, and the lock screen Capture widget.
     "os-surfaces-phone": (PHONE, OS_SURFACES, NO_PASSKEY_PROVIDER),
     "os-surfaces-tablet": (TABLET, OS_SURFACES, NO_PASSKEY_PROVIDER),
@@ -124,6 +126,11 @@ PATH_LANES = [
     (ANDROID_TESTS + "*/PlacesBeta*", lanes_named("places")),
     (ANDROID_TESTS + "*/CarouselSaveAndShare*", lanes_named("carousel")),
     ("client/feature/postcards/src/androidMain/*", lanes_named("carousel")),
+    # An erased file can't be recovered, so any code that decides what is erased runs its lane.
+    (ANDROID_TESTS + "*/DeletedMediaCleanupE2ETest.kt", lanes_named("deleted-media")),
+    ("app/compose-main/src/androidMain/kotlin/app/logdate/client/storage/*", lanes_named("deleted-media")),
+    ("client/media/src/androidMain/kotlin/app/logdate/client/media/storage/*", lanes_named("deleted-media")),
+    ("client/data/src/*Main/kotlin/app/logdate/client/data/restore/*MediaOwnerCensus*", lanes_named("deleted-media")),
     (ANDROID_TESTS + "*/PlatformKeyBackupE2ETest.kt", lanes_named("platform-key-backup")),
     # Losing the journal key loses the journal, so any key or backup code runs its lane.
     ("client/device/src/androidMain/*/crypto/*", lanes_named("platform-key-backup")),
