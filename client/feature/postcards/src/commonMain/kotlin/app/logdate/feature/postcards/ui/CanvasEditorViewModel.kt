@@ -42,8 +42,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import logdate.client.feature.postcards.generated.resources.Res
 import logdate.client.feature.postcards.generated.resources.postcards_untitled
 import org.jetbrains.compose.resources.getString
@@ -70,7 +68,6 @@ class CanvasEditorViewModel(
     val state: StateFlow<CanvasEditorState> = _state.asStateFlow()
 
     private val history = CanvasHistory()
-    private val saving = Mutex()
     private var isEditingContinuously = false
 
     /** Moves, resizes and turns one element, by dragging or one step at a time. */
@@ -445,14 +442,11 @@ class CanvasEditorViewModel(
     fun setCaption(caption: String) = change { copy(caption = caption) }
 
     /** Returns false only when the work could not be stored. A canvas nobody put anything on is not kept. */
-    private suspend fun save(): Boolean =
-        saving.withLock {
-            when (saver.save(_state.value)) {
-                CanvasSaver.Result.NOTHING_TO_SAVE -> true
-                CanvasSaver.Result.SAVED -> true.also { _state.update { it.copy(isSaved = true) } }
-                CanvasSaver.Result.FAILED -> false.also { _state.update { it.copy(notice = EditorNotice.SaveFailed) } }
-            }
-        }
+    private suspend fun save(): Boolean {
+        val result = saver.save(_state::value) { _state.update { it.copy(isSaved = true) } }
+        if (result == CanvasSaver.Result.FAILED) _state.update { it.copy(notice = EditorNotice.SaveFailed) }
+        return result != CanvasSaver.Result.FAILED
+    }
 
     // --- Helpers ---
 

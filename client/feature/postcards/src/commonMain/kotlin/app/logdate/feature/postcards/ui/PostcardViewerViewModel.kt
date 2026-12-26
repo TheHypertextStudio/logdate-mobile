@@ -11,6 +11,7 @@ import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.shared.model.stickers.Sticker
 import io.github.aakira.napier.Napier
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.runningReduce
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.uuid.Uuid
 
@@ -79,11 +81,13 @@ class PostcardViewerViewModel(
         }
     }
 
-    /** Keeps [caption] with the canvas for the next time it is shared. */
+    /** Keeps [caption] with the canvas for the next time it is shared, also when the screen closes meanwhile. */
     fun setCaption(caption: String) {
         viewModelScope.launch {
             try {
-                postcardRepository.getPostcard(postcardId)?.withCaption(caption)?.let { postcardRepository.updatePostcard(it) }
+                withContext(NonCancellable) {
+                    postcardRepository.getPostcard(postcardId)?.withCaption(caption)?.let { postcardRepository.updatePostcard(it) }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
