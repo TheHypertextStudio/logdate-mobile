@@ -119,7 +119,7 @@ fun MomentAudioCard(
         }
     }
 
-    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopStart) {
+    Box(modifier.playsInView(audio.noteId).fillMaxWidth(), contentAlignment = Alignment.TopStart) {
         val cardModifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().testTag("moment-audio-card")
         AudioNoteCard(
             amplitudes = audioContext?.amplitudes.orEmpty(),

@@ -45,6 +45,7 @@ import app.logdate.client.text.asString
 import app.logdate.feature.editor.ui.video.VideoPlayerContent
 import app.logdate.feature.journals.ui.AddToJournalPicker
 import app.logdate.feature.journals.ui.deriveCoverColor
+import app.logdate.ui.audio.playsInView
 import app.logdate.ui.common.MarkdownText
 import app.logdate.ui.common.StatusMessage
 import app.logdate.ui.common.formatting.dateAndClockTime
@@ -377,7 +378,7 @@ private fun AudioNoteViewerEntry(
         onSeek = viewModel::seekTo,
         onSkipBack = { viewModel.skipByMillis(-10_000L) },
         onSkipForward = { viewModel.skipByMillis(10_000L) },
-        modifier = modifier,
+        modifier = modifier.playsInView(noteId),
     )
 }
 

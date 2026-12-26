@@ -47,6 +47,7 @@ data class AudioPlaybackState(
     val displayInfo: AudioPlaybackDisplayInfo = AudioPlaybackDisplayInfo(),
     val outputSelection: MediaDeviceSelectionUiState =
         systemControlledSelection(MediaDeviceKind.AUDIO_OUTPUT),
+    val inView: PlaybackInView = PlaybackInView(),
     val play: (id: Uuid, uri: String, displayInfo: AudioPlaybackDisplayInfo?) -> Unit = { _, _, _ -> },
     val pause: () -> Unit = {},
     val stop: () -> Unit = {},
@@ -83,6 +84,7 @@ fun AudioPlaybackProvider(
     var isPlaying by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
     var duration by remember { mutableStateOf(Duration.ZERO) }
+    val inView = remember { PlaybackInView() }
     var displayInfo by remember { mutableStateOf(AudioPlaybackDisplayInfo()) }
     val playbackStatus =
         statusProvider?.playbackStatus?.collectAsState(
@@ -191,6 +193,7 @@ fun AudioPlaybackProvider(
             duration = duration,
             displayInfo = displayInfo,
             outputSelection = outputSelection,
+            inView = inView,
             play = play,
             pause = pause,
             stop = stop,

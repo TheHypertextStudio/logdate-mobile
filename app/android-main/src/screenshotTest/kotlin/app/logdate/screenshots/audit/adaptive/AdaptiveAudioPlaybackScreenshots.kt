@@ -1,7 +1,12 @@
 package app.logdate.screenshots.audit.adaptive
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import app.logdate.client.media.device.MediaDeviceCategory
 import app.logdate.client.media.device.MediaDeviceKind
 import app.logdate.client.media.device.MediaDeviceSelectionUiState
@@ -20,6 +25,7 @@ import app.logdate.ui.audio.AudioPlaybackDisplayInfo
 import app.logdate.ui.audio.AudioPlaybackState
 import app.logdate.ui.audio.LocalAudioPlaybackState
 import app.logdate.ui.audio.MiniAudioPlayer
+import app.logdate.ui.theme.Spacing
 import app.logdate.ui.timeline.AudioNoteUiState
 import com.android.tools.screenshot.PreviewTest
 import kotlin.time.Duration.Companion.minutes
@@ -104,13 +110,18 @@ private val inlinePlaybackState =
             ),
     )
 
+private val miniPlaybackState =
+    playbackState.copy(displayInfo = AudioPlaybackDisplayInfo(title = "We walked down to the lake after dinner"))
+
 @PreviewTest
 @ScreenshotPreviewMatrix
 @Composable
-fun A12_MiniAudioPlayerWithRouteSelector() {
+fun A12_MiniAudioPlayer() {
     ScreenshotTheme {
-        CompositionLocalProvider(LocalAudioPlaybackState provides playbackState) {
-            MiniAudioPlayer(onOpenFullPlayer = {})
+        CompositionLocalProvider(LocalAudioPlaybackState provides miniPlaybackState) {
+            Box(Modifier.fillMaxSize().padding(horizontal = Spacing.lg), contentAlignment = Alignment.BottomCenter) {
+                MiniAudioPlayer(onOpenFullPlayer = {})
+            }
         }
     }
 }

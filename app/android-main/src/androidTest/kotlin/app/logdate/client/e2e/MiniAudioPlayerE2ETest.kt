@@ -5,25 +5,16 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.UiDevice
-import app.logdate.client.media.device.MediaDeviceCategory
-import app.logdate.client.media.device.MediaDeviceKind
-import app.logdate.client.media.device.MediaDeviceSelectionUiState
-import app.logdate.client.media.device.MediaDeviceUiState
-import app.logdate.client.text.toUiText
 import app.logdate.ui.audio.AudioPlaybackDisplayInfo
 import app.logdate.ui.audio.AudioPlaybackState
 import app.logdate.ui.audio.LocalAudioPlaybackState
 import app.logdate.ui.audio.MiniAudioPlayer
-import app.logdate.ui.media.MediaDeviceSelectorTags
 import app.logdate.ui.theme.LogDateTheme
-import org.junit.Assume.assumeTrue
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,95 +29,33 @@ class MiniAudioPlayerE2ETest {
     private val noteId = Uuid.parse("00000000-0000-0000-0000-000000009281")
 
     @Test
-    fun `compact mini player exposes output route controls`() {
-        assumeTrue(screenWidthDp() < 600)
-        setMiniPlayerContent()
-
-        composeRule.waitForIdle()
-        assertOutputRouteControlsAreUsable()
-    }
-
-    @Test
-    fun `expanded mini player exposes output route controls`() {
-        assumeTrue(screenWidthDp() >= 600)
-        setMiniPlayerContent()
-
-        composeRule.waitForIdle()
-        assertOutputRouteControlsAreUsable()
-    }
-
-    private fun assertOutputRouteControlsAreUsable() {
-        composeRule.onNodeWithText("Audio note from journal").assertIsDisplayed()
-        composeRule
-            .onAllNodesWithTag(MediaDeviceSelectorTags.chip("Audio output"))[0]
-            .assertIsDisplayed()
-            .assertHasClickAction()
-            .performClick()
-
-        composeRule.onNodeWithText("Use Android's output switcher to route playback.").assertIsDisplayed()
-        composeRule.onNodeWithText("Open output switcher").assertIsDisplayed()
-        composeRule
-            .onNodeWithTag(MediaDeviceSelectorTags.systemSettingsButton("Audio output"))
-            .assertIsDisplayed()
-            .assertHasClickAction()
-
-        UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack()
-    }
-
-    private fun setMiniPlayerContent() {
+    fun `mini player pauses and stops and opens the recording`() {
+        val used = mutableListOf<String>()
         composeRule.setContent {
             LogDateTheme(dynamicColor = false) {
-                CompositionLocalProvider(LocalAudioPlaybackState provides playbackState()) {
-                    MiniAudioPlayer(onOpenFullPlayer = {})
+                CompositionLocalProvider(LocalAudioPlaybackState provides playbackState(used)) {
+                    MiniAudioPlayer(onOpenFullPlayer = { used += "open $it" })
                 }
             }
         }
+
+        composeRule.onNodeWithText("Waves and birds").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("0:50").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Pause").assertHasClickAction().performClick()
+        composeRule.onNodeWithContentDescription("Stop playback").assertHasClickAction().performClick()
+
+        composeRule.runOnIdle { assertEquals(listOf("open $noteId", "pause", "stop"), used) }
     }
 
-    private fun playbackState(): AudioPlaybackState =
+    private fun playbackState(used: MutableList<String>): AudioPlaybackState =
         AudioPlaybackState(
             currentlyPlayingId = noteId,
             currentUri = "content://logdate/audio/mini-player.m4a",
             isPlaying = true,
             progress = 0.42f,
             duration = 2.minutes,
-            displayInfo =
-                AudioPlaybackDisplayInfo(
-                    title = "Audio note from journal",
-                    subtitle = "1:48",
-                ),
-            outputSelection = systemControlledOutputSelection(),
+            displayInfo = AudioPlaybackDisplayInfo(title = "Waves and birds", subtitle = "2:00"),
+            pause = { used += "pause" },
+            stop = { used += "stop" },
         )
-
-    private fun systemControlledOutputSelection(): MediaDeviceSelectionUiState =
-        MediaDeviceSelectionUiState(
-            kind = MediaDeviceKind.AUDIO_OUTPUT,
-            devices =
-                listOf(
-                    MediaDeviceUiState(
-                        id = "speaker",
-                        label = "Phone speaker".toUiText(),
-                        kind = MediaDeviceKind.AUDIO_OUTPUT,
-                        category = MediaDeviceCategory.BUILT_IN,
-                    ),
-                    MediaDeviceUiState(
-                        id = "bluetooth",
-                        label = "Bluetooth headphones".toUiText(),
-                        kind = MediaDeviceKind.AUDIO_OUTPUT,
-                        category = MediaDeviceCategory.BLUETOOTH,
-                        isExternal = true,
-                    ),
-                ),
-            selectedDeviceId = "speaker",
-            isSelectionControllable = false,
-            routeControlMessage = "Use Android's output switcher to route playback.".toUiText(),
-        )
-
-    private fun screenWidthDp(): Int =
-        InstrumentationRegistry
-            .getInstrumentation()
-            .targetContext
-            .resources
-            .configuration
-            .screenWidthDp
 }

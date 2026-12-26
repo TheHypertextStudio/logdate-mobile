@@ -51,6 +51,7 @@ fun HomeWorkspaceComposition(
     createOnPull: Boolean = false,
     destinationAction: WorkspaceDestinationAction? = null,
     createDrop: WorkspaceCreateDrop? = null,
+    dock: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     WorkspaceScaffold(
@@ -69,6 +70,7 @@ fun HomeWorkspaceComposition(
         createOnPull = createOnPull,
         destinationAction = destinationAction,
         createDrop = createDrop,
+        dock = dock,
     ) {
         // Each destination keeps rendering in its own panel while it leaves; [LocalHomeDestinationKey] tells the
         // content which destination that panel shows.
