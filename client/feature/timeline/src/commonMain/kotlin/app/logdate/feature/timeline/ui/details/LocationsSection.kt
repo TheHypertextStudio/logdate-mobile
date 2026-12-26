@@ -42,8 +42,8 @@ internal fun LocationsSection(
         when {
             locations.isEmpty() -> ""
             locations.size == 1 -> locations.first().name
-            locations.size == 2 -> locations.joinToString(" • ") { it.name }
-            else -> "${locations[0].name} • ${locations[1].name} +${locations.size - 2}"
+            locations.size == 2 -> locations.joinToString(", ") { it.name }
+            else -> "${locations[0].name}, ${locations[1].name} +${locations.size - 2}"
         }
 
     Column(
