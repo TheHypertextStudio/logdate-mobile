@@ -64,6 +64,16 @@ jobs:
           -Plogdate.androidTestClass=app.logdate.client.e2e.HomeWorkspaceE2ETest#nativeMapRemainsAvailableWhileBrowsingAndReturningFromFocusedContent,app.logdate.client.e2e.HomeWorkspaceE2ETest#rewindStoriesRemainDistinctWhileBrowsing
           -Pandroid.experimental.testOptions.managedDevices.maxConcurrentDevices=1
           --max-workers=2 --continue --console=plain
+      - name: Print failed tests
+        if: failure()
+        shell: python
+        run: |
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          for report in Path('app/android-main/build/outputs/androidTest-results/managedDevice/debug').rglob('TEST-*.xml'):
+              for test in ET.parse(report).getroot().iter('testcase'):
+                  for failure in test.findall('failure'):
+                      print(report.parent.name, test.get('name'), (failure.text or failure.get('message') or '')[:3000], sep='\n')
       - name: Reject skipped native map acceptance
         shell: python
         run: |
