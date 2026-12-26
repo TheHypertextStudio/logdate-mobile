@@ -301,7 +301,7 @@ private fun captionColors(): TextFieldColors {
  * What can be done with the finished images.
  *
  * @param isStacked one button under the other instead of side by side
- * @param isCropped whether Instagram cuts the images, which is worth knowing before sharing them there
+ * @param isCropped whether Instagram cuts the slides, which is worth knowing before posting them
  */
 @Composable
 internal fun ShareActions(

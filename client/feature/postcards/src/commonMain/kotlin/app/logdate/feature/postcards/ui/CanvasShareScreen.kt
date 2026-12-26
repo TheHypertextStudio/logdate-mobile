@@ -168,7 +168,7 @@ internal fun CanvasShareContent(
                     state = state,
                     count = areas.size,
                     isStacked = isStacked,
-                    isCropped = !document.frame.fitsInstagram(painter.contentArea(document)),
+                    isCropped = areas.size > 1 && !document.frame.fitsInstagram(painter.contentArea(document)),
                     onShare = { onShare(caption.text.toString()) },
                     onSave = onSave,
                     onRetry = onRetry,
