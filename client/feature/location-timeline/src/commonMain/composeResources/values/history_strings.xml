@@ -11,7 +11,7 @@
     <string name="history_pause">Pause</string>
     <string name="history_details">See details</string>
     <string name="history_close">Close</string>
-    <string name="history_search">Search your places</string>
+    <string name="history_search">Search places</string>
     <string name="history_map">Map</string>
     <string name="history_list">List</string>
     <string name="history_filter">All time</string>

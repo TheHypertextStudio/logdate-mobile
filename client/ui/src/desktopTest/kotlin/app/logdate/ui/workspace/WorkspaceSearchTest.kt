@@ -80,7 +80,7 @@ class WorkspaceSearchTest {
 
     @Test fun compactLargeTextShowsEveryWordOfTheSearchHint() = verifyWholeHint(places = false, hint = "Search your memories")
 
-    @Test fun compactLargeTextShowsEveryWordOfThePlaceSearchHint() = verifyWholeHint(places = true, hint = "Search your places")
+    @Test fun compactLargeTextShowsEveryWordOfThePlaceSearchHint() = verifyWholeHint(places = true, hint = "Search places")
 
     @Test fun largeTextShowsTheWholeSectionName() =
         runDesktopComposeUiTest(width = 160, height = 400) {
