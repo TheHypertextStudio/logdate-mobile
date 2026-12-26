@@ -46,17 +46,7 @@ internal class TranscriptionWorkRunner(
             work = saved.work
             when (result) {
                 is TranscriptionResult.Success -> {
-                    val final = result.isFinal && !result.isRefining
-                    val document =
-                        result.timedTranscript?.toTranscriptDocument(
-                            if (final) TranscriptDocumentStatus.FINAL else TranscriptDocumentStatus.LISTENING,
-                            TranscriptSource.LOCAL_REFINEMENT,
-                        ) ?: TranscriptDocument.fromPlainText(
-                            result.text,
-                            if (final) TranscriptDocumentStatus.FINAL else TranscriptDocumentStatus.LISTENING,
-                            TranscriptSource.LOCAL_REFINEMENT,
-                        )
-                    if (final) finish(noteId, work, document, TranscriptionStatus.COMPLETED) else retry(noteId, work, document)
+                    accept(noteId, work, result)
                 }
 
                 is TranscriptionResult.Error -> {
@@ -74,44 +64,55 @@ internal class TranscriptionWorkRunner(
             if (progress?.advanced == true) {
                 return relinquish(noteId, work, TranscriptionFailure.AudioError, mayRetry = true)
             }
-            runCatching {
-                finish(
-                    noteId,
-                    work,
-                    retainedDocument(noteId, TranscriptDocumentStatus.FAILED),
-                    TranscriptionStatus.FAILED,
-                    TranscriptionFailure.AudioError,
-                )
-            }.getOrDefault(retryOutcome())
+            fail(noteId, work, TranscriptionFailure.AudioError)
         } catch (e: CancellationException) {
             // WorkManager can stop a worker when constraints change. Its durable row must
             // relinquish active status, while the same token still rejects obsolete work.
             withContext(NonCancellable) {
                 progress?.save()
-                val current = progress?.work ?: work
-                runCatching {
-                    // Tries that got further don't count as failures, however often the system stops them.
-                    if (progress?.advanced == true) {
-                        relinquish(noteId, current, TranscriptionFailure.AudioError, mayRetry = true)
-                    } else {
-                        retry(noteId, current)
-                    }
-                }
+                runCatching { stop(noteId, progress?.work ?: work, advanced = progress?.advanced == true) }
             }
             throw e
         } catch (_: Exception) {
             if (repository != null && work == null) return retryOutcome()
             progress?.save()
             work = progress?.work ?: work
-            runCatching {
-                finish(
-                    noteId,
-                    work,
-                    retainedDocument(noteId, TranscriptDocumentStatus.FAILED),
-                    TranscriptionStatus.FAILED,
-                    TranscriptionFailure.Unknown,
-                )
-            }.getOrDefault(retryOutcome())
+            fail(noteId, work, TranscriptionFailure.Unknown)
+        }
+    }
+
+    private suspend fun accept(
+        noteId: Uuid,
+        work: TranscriptionWorkToken?,
+        result: TranscriptionResult.Success,
+    ): TranscriptionWorkOutcome {
+        val final = result.isFinal && !result.isRefining
+        val status = if (final) TranscriptDocumentStatus.FINAL else TranscriptDocumentStatus.LISTENING
+        val document =
+            result.timedTranscript?.toTranscriptDocument(status, TranscriptSource.LOCAL_REFINEMENT)
+                ?: TranscriptDocument.fromPlainText(result.text, status, TranscriptSource.LOCAL_REFINEMENT)
+        return if (final) finish(noteId, work, document, TranscriptionStatus.COMPLETED) else retry(noteId, work, document)
+    }
+
+    private suspend fun fail(
+        noteId: Uuid,
+        work: TranscriptionWorkToken?,
+        reason: TranscriptionFailure,
+    ): TranscriptionWorkOutcome =
+        runCatching {
+            finish(noteId, work, retainedDocument(noteId, TranscriptDocumentStatus.FAILED), TranscriptionStatus.FAILED, reason)
+        }.getOrDefault(retryOutcome())
+
+    /** Hands back a try the system stopped. One that got further doesn't count as a failure, however often it happens. */
+    private suspend fun stop(
+        noteId: Uuid,
+        work: TranscriptionWorkToken?,
+        advanced: Boolean,
+    ) {
+        if (advanced) {
+            relinquish(noteId, work, TranscriptionFailure.AudioError, mayRetry = true)
+        } else {
+            retry(noteId, work)
         }
     }
 
