@@ -337,8 +337,8 @@ See [Server-Client E2E README](../../integration/server-client-e2e/README.md) fo
 
 - **A pull request** runs every check. The slowest one decides how long a merge takes, so the unit
   tests are split into three jobs: server, Android, and desktop and JVM.
-- **The merge queue** only builds the change, tests included, on top of what merged since. It doesn't
-  run the tests again.
+- **The merge queue** builds the change, tests included, on top of what merged since, and opens every
+  screen on an emulated phone. It doesn't run the unit tests again.
 - **`main`** runs every check after each merge, with the shrunk release build, and keeps the issue
   "CI fails on main" open while one fails. Two changes that pass alone and break a test together are
   caught here, after they land.

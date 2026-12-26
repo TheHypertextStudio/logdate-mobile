@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import pathlib
 import re
 import subprocess
@@ -33,7 +34,7 @@ class DecideTest(unittest.TestCase):
     def test_a_product_pull_request_runs_every_check_but_the_release_build(self):
         self.assertEqual(
             changes.decide("pull_request", [PRODUCT_FILE]),
-            {"code": True, "tests": True, "release": False, "harness": False},
+            {"code": True, "tests": True, "release": False, "device": False, "harness": False},
         )
 
     def test_a_pull_request_that_can_break_only_a_release_runs_the_release_build(self):
@@ -68,19 +69,42 @@ class DecideTest(unittest.TestCase):
             with self.subTest(event=event):
                 self.assertTrue(changes.decide(event, [PRODUCT_FILE], tested=True)["tests"])
 
+    def test_the_merge_queue_opens_the_app_even_when_the_same_files_already_passed(self):
+        for tested in (False, True):
+            with self.subTest(tested=tested):
+                self.assertTrue(changes.decide("merge_group", [PRODUCT_FILE], tested)["device"])
+        self.assertTrue(changes.decide("merge_group", None)["device"])
+
+    def test_the_phone_test_is_skipped_only_when_no_file_can_affect_the_app(self):
+        outside = ["docs/ci.md", "client/ui/README.md", "server/src/main/kotlin/Server.kt", "app/wear/build.gradle.kts"]
+        self.assertFalse(changes.decide("merge_group", outside)["device"])
+        self.assertTrue(changes.decide("merge_group", [*outside, "gradle/libs.versions.toml"])["device"])
+
+    def test_the_phone_test_runs_only_in_the_merge_queue(self):
+        for event in ("pull_request", "push"):
+            with self.subTest(event=event):
+                self.assertFalse(changes.decide(event, [PRODUCT_FILE])["device"])
+
+    def test_the_merge_queue_has_journeys_to_run(self):
+        manifest = json.loads((ROOT / "tests/e2e/android-release-journeys.json").read_text())
+        queued = [journey for journey in manifest["journeys"] if journey.get("queue")]
+        self.assertTrue(queued and all(journey["classes"] for journey in queued))
+
     def test_main_runs_every_check(self):
         for files in ([PRODUCT_FILE], ["docs/ci.md"], None):
             with self.subTest(files=files):
                 decision = changes.decide("push", files)
                 self.assertTrue(decision["code"] and decision["tests"] and decision["release"])
 
-    def test_a_pull_request_whose_files_are_unknown_runs_everything(self):
-        self.assertTrue(all(changes.decide("pull_request", None).values()))
+    def test_a_pull_request_whose_files_are_unknown_runs_everything_but_the_phone_test(self):
+        decision = changes.decide("pull_request", None)
+        self.assertFalse(decision.pop("device"))
+        self.assertTrue(all(decision.values()))
 
     def test_a_docs_only_pull_request_skips_everything(self):
         self.assertEqual(
             changes.decide("pull_request", ["docs/ci.md", "README.md"]),
-            {"code": False, "tests": False, "release": False, "harness": False},
+            {"code": False, "tests": False, "release": False, "device": False, "harness": False},
         )
 
     def test_every_release_path_matches_a_file(self):

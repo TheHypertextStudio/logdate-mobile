@@ -16,6 +16,7 @@
     },
     {
       "id": "every-screen",
+      "queue": true,
       "title": "Every screen",
       "classes": [
         "app.logdate.client.e2e.RouteSmokeCoverageTest",
