@@ -3,8 +3,27 @@ run-name: Android release acceptance for ${{ github.sha }}${{ inputs.version_cod
 
 # Runs the Android acceptance journeys in docs/RELEASE.md on Gradle Managed Devices and writes
 # the acceptance record. Dispatch it from the commit published to the Play internal track, with
-# that release's version code, before promoting it.
+# that release's version code, before promoting it. The merge queue calls it from ci.yml with
+# queue_only for the journeys marked queue in the manifest, and a change that breaks one can't merge.
 on:
+  workflow_call:
+    inputs:
+      queue_only:
+        description: Run only the journeys marked queue in tests/e2e/android-release-journeys.json
+        required: false
+        type: boolean
+        default: false
+      version_code:
+        required: false
+        type: string
+      journey:
+        required: false
+        type: string
+        default: ''
+      device:
+        required: false
+        type: string
+        default: flagshipPhoneApi37
   workflow_dispatch:
     inputs:
       version_code:
@@ -60,9 +79,10 @@ jobs:
         id: read
         env:
           ONLY: ${{ inputs.journey }}
+          QUEUE_ONLY: ${{ inputs.queue_only || false }}
         run: |
           set -euo pipefail
-          journeys="$(jq -c --arg only "${ONLY:-}" '[.journeys[] | select(.classes | length > 0) | select($only == "" or .id == $only) | {id, title, classes: (.classes | join(","))}]' tests/e2e/android-release-journeys.json)"
+          journeys="$(jq -c --arg only "${ONLY:-}" --argjson queue "${QUEUE_ONLY:-false}" '[.journeys[] | select(.classes | length > 0) | select($only == "" or .id == $only) | select(($queue | not) or .queue == true) | {id, title, classes: (.classes | join(","))}]' tests/e2e/android-release-journeys.json)"
           [[ "$journeys" != "[]" ]] || { echo "No journey with classes matches '${ONLY}'." >&2; exit 1; }
           echo "journeys=$journeys" >> "$GITHUB_OUTPUT"
 
@@ -74,6 +94,8 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      # The organization gets 20 hosted jobs at once for every product, so this takes only a few.
+      max-parallel: 3
       matrix:
         journey: ${{ fromJSON(needs.plan.outputs.journeys) }}
     env:
@@ -245,7 +267,8 @@ jobs:
   record:
     name: Acceptance record
     needs: [plan, journey, play-artifact]
-    if: ${{ always() && needs.plan.result == 'success' }}
+    # The queue runs a few journeys, and the record is about all of them.
+    if: ${{ always() && needs.plan.result == 'success' && !inputs.queue_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

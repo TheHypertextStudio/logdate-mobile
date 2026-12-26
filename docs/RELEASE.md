@@ -116,6 +116,9 @@ harness or a server stay in the lanes the manifest names, such as Native Android
 The record covers the debug build of the same commit, so the installed-artifact and physical-device
 checks below still need their own evidence.
 
+The merge queue runs the journeys marked `"queue": true` in the manifest, and a change that breaks one
+can't merge. Mark another journey once it passes reliably; each one adds an emulator job to every merge.
+
 - **First use.** A fresh offline install opens the production editor, and a saved entry appears on
   Home after a restart. An interrupted edit resumes a durable draft. No account is needed.
 - **Every screen.** Each registered destination, opened cold, shows content or its loading,

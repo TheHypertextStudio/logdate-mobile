@@ -7,7 +7,9 @@ since then, the pull request already passed on exactly these files, so the queue
 runs every check again, with the shrunk release build. A pull request that changes what only a release
 build can break runs that build too.
 
-Writes code, tests, release and harness (each "true" or "false") to $GITHUB_OUTPUT. harness says
+The merge queue also opens the app on an emulated phone, unless no changed file can affect the app.
+
+Writes code, tests, release, device and harness (each "true" or "false") to $GITHUB_OUTPUT. harness says
 whether the change edits the restore acceptance harness, for the restore workflow.
 """
 
@@ -115,6 +117,17 @@ RELEASE_ONLY = [
     "gradle/libs.versions.toml",
 ]
 
+# What the phone app isn't built from. Any other path runs the phone test.
+OUTSIDE_THE_APP = [
+    "**/*.md",
+    "docs/**",
+    "server/**",
+    "infra/**",
+    "iosApp/**",
+    "app/wear/**",
+    "tests/load/**",
+]
+
 CI_WORKFLOW = ".github/workflows/ci.yml"
 DOCS_ONLY = re.compile(r"\.md$|^docs/")
 # The compare API lists at most 300 files; a longer list may be missing a path that matters.
@@ -143,6 +156,7 @@ def glob_regex(pattern):
 
 HARNESS = [glob_regex(p) for p in RESTORE_HARNESS]
 RELEASE = [glob_regex(p) for p in RELEASE_ONLY]
+OUTSIDE = [glob_regex(p) for p in OUTSIDE_THE_APP]
 
 
 def matches(files, patterns):
@@ -159,10 +173,13 @@ def decide(event, files, tested=False):
     code = not (docs_only or (event == "merge_group" and tested))
     release = event == "push" or (event == "pull_request" and (files is None or matches(files, RELEASE)))
     harness = files is None or matches(files, HARNESS)
+    # Asked even when the files already passed: a pull request doesn't run the phone test.
+    outside = bool(files) and all(matches([f], OUTSIDE) for f in files)
     return {
         "code": code,
         "tests": code and event != "merge_group",
         "release": code and release,
+        "device": event == "merge_group" and not outside,
         "harness": code and harness,
     }
 
