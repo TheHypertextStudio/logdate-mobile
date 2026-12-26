@@ -11,7 +11,7 @@ on:
         description: Benchmark class or method in benchmark/phone-macro (empty runs every benchmark)
         required: false
         type: string
-        default: app.logdate.benchmark.phone.HomeAfterEditorBenchmark,app.logdate.benchmark.phone.JournalOpenBenchmark
+        default: app.logdate.benchmark.phone.HomeAfterEditorBenchmark,app.logdate.benchmark.phone.JournalOpenBenchmark,app.logdate.benchmark.phone.CarouselInReleaseTest
       profiling:
         description: >-
           Profiling for the benchmark lane. MethodTracing records method traces but slows the app,
@@ -70,7 +70,7 @@ jobs:
       BENCHMARK_BUILD: benchmark/${{ matrix.lane.module }}/build
       TEST_CLASS: >-
         ${{ inputs.test_class
-        || 'app.logdate.benchmark.phone.HomeAfterEditorBenchmark,app.logdate.benchmark.phone.JournalOpenBenchmark' }}
+        || 'app.logdate.benchmark.phone.HomeAfterEditorBenchmark,app.logdate.benchmark.phone.JournalOpenBenchmark,app.logdate.benchmark.phone.CarouselInReleaseTest' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v7.0.1
