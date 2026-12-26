@@ -30,6 +30,7 @@ jobs:
           (cd out && sha256sum ./*.apk && ls -l)
           for apk in out/*.apk; do "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/aapt2" dump badging "$apk" | head -3; done
           "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/aapt2" dump xmltree out/*androidTest*.apk --file AndroidManifest.xml | grep -A8 instrumentation
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/aapt2" dump xmltree out/android-main-debug.apk --file AndroidManifest.xml | grep -A6 '"androidx.activity.ComponentActivity"'
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: cleanup-test-apks
