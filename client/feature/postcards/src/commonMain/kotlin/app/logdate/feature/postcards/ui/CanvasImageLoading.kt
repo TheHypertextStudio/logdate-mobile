@@ -161,16 +161,6 @@ private suspend fun loadAll(
         LoadedCanvasImages(pictures, stickerUris)
     }
 
-/** Width divided by height of the picture at [uri] as it is shown, or null when it can't be read. */
-internal suspend fun pictureAspectRatio(
-    context: PlatformContext,
-    uri: String,
-): Float? =
-    loadPicture(context, uri, PROBE_PICTURE_PX, forBitmap = false)
-        ?.intrinsicSize
-        ?.takeIf { it.width > 0 && it.height > 0 }
-        ?.let { it.width / it.height }
-
 internal suspend fun loadPicture(
     context: PlatformContext,
     uri: String,
@@ -221,4 +211,3 @@ private const val EXPORT_PICTURE_PX = 2160
 
 /** Small enough to read almost at once. */
 private const val QUICK_PICTURE_PX = 256
-private const val PROBE_PICTURE_PX = 128

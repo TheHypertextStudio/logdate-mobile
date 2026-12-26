@@ -10,15 +10,21 @@ import app.logdate.feature.postcards.fakes.FakeIndexedMediaRepository
 import app.logdate.feature.postcards.fakes.FakeJournalNotesRepository
 import app.logdate.feature.postcards.fakes.FakeTranscriptionRepository
 import app.logdate.feature.postcards.memories.RepositoryCanvasMemories
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class RepositoryCanvasMemoriesTest {
     private val day = LocalDate(2026, 6, 14)
 
@@ -120,7 +126,28 @@ class RepositoryCanvasMemoriesTest {
             assertEquals(listOf("file:///unknown.jpg"), read)
         }
 
-    private fun memories(
+    @Test
+    fun `a photo whose file never answers does not hold up the others`() =
+        runTest {
+            val stuck = IndexedMedia.Image(Uuid.random(), "content://cloud/stuck", at("2026-06-14T09:00:00Z"))
+            val broken = IndexedMedia.Image(Uuid.random(), "content://cloud/broken", at("2026-06-14T10:00:00Z"))
+            val fine = IndexedMedia.Image(Uuid.random(), "file:///fine.jpg", at("2026-06-14T11:00:00Z"))
+            val memories =
+                memories(media = listOf(stuck, broken, fine)) { uri ->
+                    when (uri) {
+                        stuck.uri -> awaitCancellation()
+                        broken.uri -> error("no such file")
+                        else -> 0.75f
+                    }
+                }
+
+            val shaped = memories.withShapes(memories.observeDay(day).first().photos)
+
+            assertEquals(listOf(null, null, 0.75f), shaped.map { it.aspectRatio })
+            assertTrue(currentTime <= 2_000, "The canvas opened after $currentTime ms")
+        }
+
+    private fun TestScope.memories(
         notes: List<JournalNote> = emptyList(),
         media: List<IndexedMedia> = emptyList(),
         transcriptions: List<TranscriptionData> = emptyList(),
@@ -131,6 +158,7 @@ class RepositoryCanvasMemoriesTest {
         media = FakeIndexedMediaRepository(media),
         shapes = { shape(it) },
         timeZone = { TimeZone.UTC },
+        reading = backgroundScope,
     )
 
     private fun at(time: String) = Instant.parse(time)
