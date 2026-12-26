@@ -106,13 +106,19 @@ internal data class PanelSideInsets(
 
 internal val LocalPanelSideInsets = compositionLocalOf { PanelSideInsets() }
 
-/** Draws this wider than its place by [insets]. */
-private fun Modifier.reachInto(insets: PanelSideInsets): Modifier =
+/** Draws this wider than its place by [insets], and up to the top of the screen when it is behind the app bar. */
+private fun Modifier.reachInto(
+    insets: PanelSideInsets,
+    backdrop: WorkspaceBackdrop?,
+): Modifier =
     layout { measurable, constraints ->
         val left = insets.left.roundToPx()
         val right = insets.right.roundToPx()
-        val placeable = measurable.measure(constraints.offset(horizontal = left + right))
-        layout((placeable.width - left - right).coerceAtLeast(0), placeable.height) { placeable.place(-left, 0) }
+        val top = backdrop?.run { reach(systemTop.roundToPx()) } ?: 0
+        val placeable = measurable.measure(constraints.offset(horizontal = left + right, vertical = top))
+        layout((placeable.width - left - right).coerceAtLeast(0), (placeable.height - top).coerceAtLeast(0)) {
+            placeable.place(-left, -top)
+        }
     }
 
 val LocalPanelLayoutInfo = staticCompositionLocalOf<PanelLayoutInfo?> { null }
@@ -151,6 +157,10 @@ fun panelShape(
 
         PanelPlacement.Upper -> {
             base.copy(topStart = CornerSize(0.dp), topEnd = CornerSize(0.dp))
+        }
+
+        PanelPlacement.Backdrop -> {
+            base.copy(all = CornerSize(0.dp))
         }
     }
 
@@ -191,13 +201,16 @@ fun WorkspacePanel(
             panelShape(MaterialTheme.shapes.extraLarge, placement)
         }
     val sides = LocalPanelSideInsets.current
+    val behind = placement == PanelPlacement.Backdrop
+    // A backdrop's content fills the screen too. It keeps its own controls clear with [LocalSupportingOverlap].
+    val contentSides = if (behind) PanelSideInsets() else sides
     Surface(
-        modifier = modifier.reachInto(sides),
+        modifier = modifier.reachInto(sides, LocalWorkspaceBackdrop.current.takeIf { behind }),
         shape = shape,
         color = MaterialTheme.colorScheme.workspaceContainer(WorkspaceSurface.Panel),
         contentColor = MaterialTheme.colorScheme.workspaceContent(WorkspaceSurface.Panel),
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize().absolutePadding(left = sides.left, right = sides.right)) {
+        BoxWithConstraints(Modifier.fillMaxSize().absolutePadding(left = contentSides.left, right = contentSides.right)) {
             val info = PanelLayoutInfo(role, placement, maxWidth, maxHeight)
             CompositionLocalProvider(
                 LocalPanelLayoutInfo provides info,

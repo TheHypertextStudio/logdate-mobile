@@ -2,6 +2,7 @@
 
 package app.logdate.feature.location.timeline.ui.history
 
+import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -16,11 +17,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowInsetsControllerCompat
 import app.logdate.client.text.asString
 import app.logdate.shared.model.location.TravelMode
 import app.logdate.ui.theme.Spacing
@@ -215,3 +219,17 @@ internal suspend fun fitClusterBounds(
 }
 
 internal fun HistoryCoordinate.toLatLng() = LatLng(latitude, longitude)
+
+/** Draws the status bar's icons light while satellite pictures are behind them, then puts them back. */
+@Composable
+internal fun LightStatusBarIcons(active: Boolean) {
+    val view = LocalView.current
+    DisposableEffect(view, active) {
+        val window = (view.context as? Activity)?.window
+        if (!active || window == null) return@DisposableEffect onDispose {}
+        val controller = WindowInsetsControllerCompat(window, view)
+        val darkIcons = controller.isAppearanceLightStatusBars
+        controller.isAppearanceLightStatusBars = false
+        onDispose { controller.isAppearanceLightStatusBars = darkIcons }
+    }
+}

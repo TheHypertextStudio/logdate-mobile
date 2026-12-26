@@ -134,7 +134,7 @@ internal fun WorkspaceEntryPull(
     Box(
         modifier
             .fillMaxSize()
-            .clipTopAndBottom()
+            .clipTopAndBottom(enabled)
             .then(PullCancellationElement(state))
             .nestedScroll(connection),
     ) {
@@ -171,10 +171,13 @@ internal fun WorkspaceEntryPull(
     }
 }
 
-/** Cuts what is pulled past the top or bottom. Panels still reach the sides of the screen, beside a cutout. */
-private fun Modifier.clipTopAndBottom(): Modifier =
+/**
+ * Cuts what is pulled past the top or bottom. Panels still reach the sides of the screen, beside a cutout, and a
+ * destination that can't be pulled can draw behind the app bar.
+ */
+private fun Modifier.clipTopAndBottom(enabled: Boolean): Modifier =
     drawWithContent {
-        clipRect(left = -size.width, right = size.width * 2) { this@drawWithContent.drawContent() }
+        clipRect(top = if (enabled) 0f else -size.height, left = -size.width, right = size.width * 2) { this@drawWithContent.drawContent() }
     }
 
 /** Observe cancellation only: no pointer consumption, forwarding or replacement gesture detector. */

@@ -10,7 +10,8 @@ import app.logdate.ui.foldable.relativeTo
 
 enum class PanelRole { Browse, Focus, Inspector }
 
-enum class PanelPlacement { Floating, EdgeAttached, Upper, Lower }
+/** Where a panel sits. A [Backdrop] fills a phone's screen behind the app bar and everything else on it. */
+enum class PanelPlacement { Floating, EdgeAttached, Upper, Lower, Backdrop }
 
 data class PanelConstraints(
     val minimumWidth: Dp,
@@ -45,6 +46,16 @@ data class WorkspaceComposition(
     val browse: PanelBounds? = null,
     val inspector: PanelBounds? = null,
 ) {
+    /** This composition with the focus filling the whole space and the panel beside it over it, down to the bottom. */
+    internal fun overBackdrop(
+        width: Dp,
+        height: Dp,
+    ): WorkspaceComposition =
+        WorkspaceComposition(
+            focus = PanelBounds(0.dp, 0.dp, width, height),
+            browse = browse?.run { copy(height = height - y) },
+        )
+
     /**
      * This composition above a navigation bar. A panel that stops one gutter short of the bar or of either
      * side runs on to it, so its corners never cut into what it shows.
