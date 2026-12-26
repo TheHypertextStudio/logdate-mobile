@@ -134,7 +134,10 @@ fun WorkspaceSearchBar(
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
                 Row(
-                    Modifier.heightIn(min = height).padding(horizontal = Spacing.lg),
+                    Modifier
+                        .heightIn(min = height)
+                        // Keeps words that wrap at the largest text off the rounded edges. The caption bar has no height to spare.
+                        .padding(horizontal = Spacing.lg, vertical = if (height < SEARCH_BAR_HEIGHT) 0.dp else Spacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                 ) {
