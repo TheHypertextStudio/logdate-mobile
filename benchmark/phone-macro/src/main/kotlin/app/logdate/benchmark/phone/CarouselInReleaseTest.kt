@@ -73,7 +73,7 @@ class CarouselInReleaseTest {
         step("Add photos puts a photo on the canvas") {
             tap(By.text("Add photos"))
             tap(By.text("All photos"))
-            tap(By.desc(Pattern.compile("Photo.*")).clickable(true))
+            tap(By.desc(Pattern.compile("Photo, .*")))
             find(By.desc("Undo").enabled(true))
             tap(By.desc("Close"))
         }
@@ -231,13 +231,26 @@ class CarouselInReleaseTest {
     private fun find(
         what: BySelector,
         timeout: Long = WAIT,
-    ): UiObject2 = checkNotNull(device.wait(Until.findObject(what), timeout)) { "$what doesn't show" }
+    ): UiObject2 = checkNotNull(look(what, timeout)) { "$what doesn't show" }
+
+    /** Answers the emulator's own "isn't responding" dialogs while it waits, because they cover LogDate. */
+    private fun look(
+        what: BySelector,
+        timeout: Long,
+    ): UiObject2? {
+        val end = System.currentTimeMillis() + timeout
+        while (System.currentTimeMillis() < end) {
+            device.wait(Until.findObject(what), SHORT)?.let { return it }
+            PhoneBenchmarkConfig.dismissEmulatorSystemDialog(device)
+        }
+        return null
+    }
 
     private fun gone(what: BySelector) = check(device.wait(Until.gone(what), WAIT)) { "$what still shows" }
 
     /** A list that fits on the screen doesn't scroll, so this looks before it scrolls. */
     private fun scrollTo(what: BySelector): UiObject2 {
-        device.wait(Until.findObject(what), WAIT)?.let { return it }
+        look(what, WAIT)?.let { return it }
         val list = find(By.scrollable(true))
         return checkNotNull(list.scrollUntil(Direction.DOWN, Until.findObject(what))) { "$what isn't in the list" }
     }
