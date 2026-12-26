@@ -8,26 +8,19 @@ import app.logdate.ui.common.AspectRatios
 internal fun journalGridMinimumCoverWidth(panelWidth: Dp): Dp = (panelWidth * .23f).coerceIn(132.dp, 260.dp)
 
 /**
- * The narrowest a cover may be when only [visibleHeight] is free for it. A panel too short for a full cover, as on a
- * phone held sideways, gets narrower covers so each one's name shows without scrolling. Larger text keeps them wider.
+ * The width of a cover that shows whole in [visibleHeight], or null where a full-size cover already does. A phone held
+ * sideways is too short for one, so its covers get smaller in the same shape. Larger text keeps them wider.
  */
-internal fun journalGridMinimumCoverWidth(
+internal fun journalGridCompactCoverWidth(
     panelWidth: Dp,
     visibleHeight: Dp,
     fontScale: Float,
-): Dp {
-    val byWidth = journalGridMinimumCoverWidth(panelWidth)
-    val fullCoverHeight = byWidth / AspectRatios.JOURNAL_COVER
-    return if (fullCoverHeight <= visibleHeight) byWidth else minOf(byWidth, SHORT_PANEL_COVER_WIDTH * fontScale.coerceAtLeast(1f))
+): Dp? {
+    val fullWidth = journalGridMinimumCoverWidth(panelWidth)
+    if (fullWidth / AspectRatios.JOURNAL_COVER <= visibleHeight) return null
+    val readable = NARROWEST_COVER_WIDTH * fontScale.coerceAtLeast(1f)
+    return (visibleHeight * AspectRatios.JOURNAL_COVER).coerceAtLeast(readable).coerceAtMost(fullWidth)
 }
 
-/** How tall a cover [coverWidth] wide is with [visibleHeight] free for it. It is never wider than it is tall. */
-internal fun journalCoverHeight(
-    coverWidth: Dp,
-    visibleHeight: Dp,
-): Dp = minOf(coverWidth / AspectRatios.JOURNAL_COVER, maxOf(visibleHeight, coverWidth * SHORTEST_COVER_RATIO))
-
-private val SHORT_PANEL_COVER_WIDTH = 132.dp
-
-/** The least height of a cover against its width, so it still reads as a book. */
-private const val SHORTEST_COVER_RATIO = 1.15f
+/** A long word in a title still fits on one line at this width. */
+private val NARROWEST_COVER_WIDTH = 96.dp
