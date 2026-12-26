@@ -9,11 +9,18 @@ permissions:
 
 jobs:
   trace:
-    name: Repeat the data tests
+    name: Repeat the data tests (${{ matrix.code }})
+    strategy:
+      fail-fast: false
+      matrix:
+        code: [fixed, before]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7.0.1
+      - name: Put the old check back
+        if: ${{ matrix.code == 'before' }}
+        run: sed -i 's/queries.heldMediaRefs().any/queries.mediaNotesObserved.first().mapNotNull(JournalNote::mediaRefOrNull).any/' client/data/src/commonMain/kotlin/app/logdate/client/data/notes/OfflineFirstJournalNotesRepository.kt && ! git diff --quiet
       - uses: ./.github/actions/setup-firebase-configs
         with:
           android-google-services-json-base64: ${{ secrets.LOGDATE_ANDROID_GOOGLE_SERVICES_JSON_DEBUG_BASE64 }}
@@ -40,12 +47,4 @@ jobs:
           done
           ls client/data/hs_err_pid*.log || exit 0
           sed -n '/S U M M A R Y/,/P R O C E S S/p' client/data/hs_err_pid*.log
-          sudo apt-get install -y -q gdb > /dev/null
-          core=$(find /tmp -maxdepth 1 -name 'core.*' | head -1)
-          sudo chmod a+r "$core"
-          java=$(grep -m1 -oE '[^ ]*/lib/server/libjvm.so' client/data/hs_err_pid*.log | sed 's|/lib/server/libjvm.so|/bin|')
-          echo "== native stacks"
-          gdb -batch -ex 'set pagination off' -ex 'thread apply all bt 40' "$java/java" "$core" 2>/dev/null | grep -vE '^\[New LWP|^warning' | head -1500
-          echo "== java stacks"
-          "$java/jhsdb" jstack --exe "$java/java" --core "$core" 2>&1 | head -2500
           exit 1
