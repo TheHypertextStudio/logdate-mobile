@@ -499,6 +499,7 @@ jobs:
             scripts/lib
             scripts/setup
             client/datastore/src/commonMain/kotlin/app/logdate/client/datastore/featureflags
+            tests/e2e
 
       # A pinned release, checked against its published SHA-256, for each runner the selector can pick.
       - name: Install actionlint
