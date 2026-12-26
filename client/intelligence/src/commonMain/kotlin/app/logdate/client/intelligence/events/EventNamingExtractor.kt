@@ -115,7 +115,7 @@ data class EventCluster(
     val timeOfDay: String,
     /** Number of photos / videos captured during the window. */
     val mediaCount: Int,
-    /** Number of text or voice notes captured during the window. */
+    /** Number of text or audio notes captured during the window. */
     val noteCount: Int,
     /**
      * A short snippet from the first note in the window, used to give the model

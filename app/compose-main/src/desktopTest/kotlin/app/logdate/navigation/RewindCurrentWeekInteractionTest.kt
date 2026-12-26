@@ -554,7 +554,7 @@ class RewindCurrentWeekInteractionTest {
         check(ImageIO.write(output, "png", file))
     }
 
-    /** Seven older weeks: photos, words and a voice memory. */
+    /** Seven older weeks: photos, words and an audio notery. */
     private fun history(): List<RewindHistoryUiState> {
         val photo = samplePhoto("workspace_sample_photo.jpg")
         return listOf(

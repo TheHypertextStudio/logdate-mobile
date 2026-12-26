@@ -28,11 +28,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.journals.JournalNote
-import app.logdate.ui.audio.AudioWaveformComponent
-import app.logdate.ui.audio.formatAudioDuration
 import app.logdate.ui.audio.rememberWaveform
+import app.logdate.ui.audio.waveform.SoundWaveform
+import app.logdate.ui.audio.waveform.SoundWaveformDefaults
 import app.logdate.ui.common.parseMarkdownDocument
 import app.logdate.ui.handwriting.HandwritingPreview
+import app.logdate.ui.media.formatPlaybackTime
 import app.logdate.ui.media.spokenMediaWords
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -88,7 +89,7 @@ fun JournalNote.mediaDescription(): String =
  * A small square of a note's real content, for list rows and pickers.
  *
  * Distinct block types stay distinct: a photo shows the photo, a video its frame, handwriting its
- * ink, a voice note its waveform and length, and a text note its opening words. Media loading
+ * ink, an audio note its waveform and length, and a text note its opening words. Media loading
  * and failure states come from [NoteMediaImage].
  */
 @Composable
@@ -152,8 +153,8 @@ fun NoteThumbnail(
 }
 
 /**
- * A voice note at thumbnail size: its waveform and its length. The waveform fills in once the
- * recording's amplitudes are read; until then the length alone is shown, never a generic label.
+ * An audio note at thumbnail size: its waveform and its length. The waveform is a row of dots until the
+ * recording's amplitudes are read, then grows from them.
  */
 @Composable
 fun NoteAudioThumbnail(
@@ -163,7 +164,7 @@ fun NoteAudioThumbnail(
     contentDescription: String? = null,
 ) {
     val waveform = rememberWaveform(mediaRef, durationMs)
-    val length = remember(durationMs) { formatAudioDuration(durationMs) }
+    val length = remember(durationMs) { formatPlaybackTime(durationMs) }
     val description = contentDescription ?: stringResource(Res.string.note_block_voice_note_length, length)
     Column(
         modifier
@@ -174,32 +175,16 @@ fun NoteAudioThumbnail(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-            val amplitudes = remember(waveform) { waveform.peaks(THUMBNAIL_BARS) }
-            // The waveform fades in over the length once the recording's amplitudes are read.
-            Presence(value = amplitudes.takeIf { it.isNotEmpty() }, axis = PresenceAxis.None) { levels ->
-                AudioWaveformComponent(
-                    audioLevels = levels,
-                    modifier = Modifier.fillMaxSize(),
-                    waveformColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    strokeWidth = 2.dp,
-                    maxBars = THUMBNAIL_BARS,
-                    minHeight = 4.dp,
-                )
-            }
+            SoundWaveform(
+                amplitudes = waveform,
+                progress = 1f,
+                modifier = Modifier.fillMaxSize(),
+                beadWidth = ThumbnailBeadWidth,
+                colors = SoundWaveformDefaults.colors(played = MaterialTheme.colorScheme.onSecondaryContainer),
+            )
         }
         Text(length, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer, maxLines = 1)
     }
 }
 
-private const val THUMBNAIL_BARS = 12
-
-/** The loudest sample in each of [count] equal runs, so a whole recording fits a few bars. */
-internal fun List<Float>.peaks(count: Int): List<Float> {
-    if (isEmpty() || count <= 0) return emptyList()
-    if (size <= count) return this
-    return List(count) { bucket ->
-        val start = bucket * size / count
-        val end = ((bucket + 1) * size / count).coerceAtLeast(start + 1)
-        subList(start, end).max()
-    }
-}
+private val ThumbnailBeadWidth = 4.dp

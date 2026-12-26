@@ -170,10 +170,7 @@ data class ImageRewindPanelUiState(
  * UI state for a panel displaying an audio journal entry.
  *
  * [transcript] is [Transcript.Pending] when the recording had not been transcribed yet by
- * the time this rewind was generated — the panel must render fine either way. [cachedAmplitudes]
- * is null when no waveform data was ever cached for this recording (older entries
- * predate [app.logdate.ui.audio.WaveformStorage] or transcription is still pending);
- * the renderer reads the waveform from the recording in that case.
+ * the time this rewind was generated — the panel must render fine either way.
  *
  * @property sourceId Unique identifier of the original audio note
  * @property timestamp When the recording was made
@@ -181,7 +178,6 @@ data class ImageRewindPanelUiState(
  * @property durationMs Recording length in milliseconds
  * @property transcript Available transcript text or [Transcript.Pending]
  * @property dateFormatted Formatted date string showing when the recording was made
- * @property cachedAmplitudes Cached waveform amplitudes (0.0–1.0), or null if uncached
  */
 data class AudioNoteRewindPanelUiState(
     override val sourceId: Uuid,
@@ -190,7 +186,6 @@ data class AudioNoteRewindPanelUiState(
     val durationMs: Long,
     val transcript: Transcript = Transcript.Pending,
     val dateFormatted: UiText,
-    val cachedAmplitudes: List<Float>? = null,
 ) : InspectableRewindPanel {
     override val chapterTitle: String
         get() = transcript.textOrEmpty

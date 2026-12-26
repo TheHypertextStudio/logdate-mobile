@@ -355,7 +355,7 @@ private fun NoteFace(
     }
 }
 
-/** A voice note: a play button, the sound, its length, and under them what was said where that is known. */
+/** An audio note: a play button, the sound, its length, and under them what was said where that is known. */
 @Composable
 private fun VoiceFace(
     content: VoiceContent,
@@ -370,7 +370,7 @@ private fun VoiceFace(
     val pauseShown by animateFloatAsState(
         if (isPlaying) 1f else 0f,
         MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "Voice note playing",
+        label = "Audio note playing",
     )
     Column(
         Modifier.fillMaxSize().padding(start = 9.dp, end = 16.dp),
@@ -502,8 +502,8 @@ private fun playArrow(
     close()
 }
 
-// How loud the sound is along a voice note, from 0 to 1.
+// How loud the sound is along an audio note, from 0 to 1.
 private val SOUND = listOf(0.3f, 0.55f, 0.85f, 0.45f, 1f, 0.7f, 0.4f, 0.82f, 0.6f, 0.92f, 0.5f, 0.3f, 0.45f, 0.25f)
 
-// A note or a voice note no taller than this is a pill with one line across it.
+// A note or an audio note no taller than this is a pill with one line across it.
 private const val PILL_TALLEST = 56f

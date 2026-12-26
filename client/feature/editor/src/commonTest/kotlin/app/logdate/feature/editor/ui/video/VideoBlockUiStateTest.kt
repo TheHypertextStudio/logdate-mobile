@@ -81,25 +81,25 @@ class VideoBlockUiStateTest {
     @Test
     fun `formattedDuration returns correct format for seconds only`() {
         val state = VideoBlockUiState(durationMs = 45000L)
-        assertEquals("00:45", state.formattedDuration)
+        assertEquals("0:45", state.formattedDuration)
     }
 
     @Test
     fun `formattedDuration returns correct format for minutes and seconds`() {
         val state = VideoBlockUiState(durationMs = 125000L)
-        assertEquals("02:05", state.formattedDuration)
+        assertEquals("2:05", state.formattedDuration)
     }
 
     @Test
     fun `formattedDuration returns correct format for zero duration`() {
         val state = VideoBlockUiState(durationMs = 0L)
-        assertEquals("00:00", state.formattedDuration)
+        assertEquals("0:00", state.formattedDuration)
     }
 
     @Test
     fun `formattedDuration returns correct format for long videos`() {
         val state = VideoBlockUiState(durationMs = 3661000L) // 1 hour, 1 minute, 1 second
-        assertEquals("61:01", state.formattedDuration)
+        assertEquals("1:01:01", state.formattedDuration)
     }
 
     @Test

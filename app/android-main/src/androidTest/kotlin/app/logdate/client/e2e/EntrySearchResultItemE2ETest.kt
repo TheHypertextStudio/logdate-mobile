@@ -40,7 +40,7 @@ class EntrySearchResultItemE2ETest {
             id = "result-2",
             contentText = AnnotatedString("Quick memo about tomorrow's schedule."),
             dateLabel = "Mar 16, 2026",
-            typeLabel = "Voice note",
+            typeLabel = "Audio note",
             typeIcon = Icons.Default.Mic,
         )
 
@@ -71,7 +71,7 @@ class EntrySearchResultItemE2ETest {
     }
 
     @Test
-    fun `voice note displays content`() {
+    fun `audio note displays content`() {
         composeRule.setContent {
             EntrySearchResultItem(
                 state = voiceNoteState,
@@ -83,7 +83,7 @@ class EntrySearchResultItemE2ETest {
     }
 
     @Test
-    fun `voice note displays date and type label`() {
+    fun `audio note displays date and type label`() {
         composeRule.setContent {
             EntrySearchResultItem(
                 state = voiceNoteState,
@@ -91,7 +91,7 @@ class EntrySearchResultItemE2ETest {
             )
         }
 
-        composeRule.onNodeWithText("Mar 16, 2026\u2003Voice note").assertIsDisplayed()
+        composeRule.onNodeWithText("Mar 16, 2026\u2003Audio note").assertIsDisplayed()
     }
 
     // endregion

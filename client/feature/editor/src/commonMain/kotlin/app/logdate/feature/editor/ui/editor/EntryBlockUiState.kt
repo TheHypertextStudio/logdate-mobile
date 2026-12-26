@@ -4,9 +4,9 @@ import app.logdate.client.repository.journals.NoteLocation
 import app.logdate.client.repository.journals.SystemCaptureTimeZone
 import app.logdate.feature.editor.ui.camera.CaptureMode
 import app.logdate.feature.editor.ui.camera.CapturedMediaType
-import app.logdate.feature.editor.ui.formatMediaDuration
 import app.logdate.shared.model.Location
 import app.logdate.shared.model.PhotoPresentation
+import app.logdate.ui.media.formatPlaybackTime
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -120,7 +120,7 @@ data class CameraBlockUiState(
      */
     val formattedDuration: String
         get() {
-            return formatMediaDuration(durationMs, true)
+            return formatPlaybackTime(durationMs)
         }
 }
 
@@ -154,7 +154,7 @@ data class VideoBlockUiState(
      */
     val formattedDuration: String
         get() {
-            return formatMediaDuration(durationMs, true)
+            return formatPlaybackTime(durationMs)
         }
 }
 

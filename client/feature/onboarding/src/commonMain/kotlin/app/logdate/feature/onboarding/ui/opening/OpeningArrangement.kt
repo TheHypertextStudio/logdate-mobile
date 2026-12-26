@@ -226,7 +226,7 @@ private enum class Hang { None, Top, Bottom, Start, End }
 /**
  * What a place is best given. A large place at an edge wants something that still reads when part
  * of it is off the screen, which is a photo or a square note. A small place between larger ones
- * wants one of the small things: a voice note, a line of words, a drawing.
+ * wants one of the small things: an audio note, a line of words, a drawing.
  */
 private enum class Takes { Photos, Showy, Small }
 

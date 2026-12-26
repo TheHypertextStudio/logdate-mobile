@@ -11,7 +11,7 @@ Provides a comprehensive onboarding experience for new users, guiding them throu
 A new person sees these, in this order.
 
 1. **The opening** (`OnboardingOpeningScreen.kt`). A few days of someone's life lie across the
-   whole screen: photos, notes, a voice note, a drawing, and today's date on today's pile. They
+   whole screen: photos, notes, an audio note, a drawing, and today's date on today's pile. They
    come in from every side, the date lands last, and from then on each piece can be picked up,
    moved and thrown. When the person asks how LogDate works, today's pile lines up on one page,
    laid out the way LogDate shows a day. Both states are one screen and one set of pieces. See
@@ -46,14 +46,14 @@ that the pile stops being what the eye lands on: a phone shows seven and a table
 `StepScaffold` also says how far down the system draws its status bar over the scene. A photo
 still hangs off the top under the clock, and anything with words on it starts below the bar.
 
-The pieces are an example, listed in `OpeningPieces.kt`: today's photo, words and voice note
+The pieces are an example, listed in `OpeningPieces.kt`: today's photo, words and audio note
 with today's date on them, and other days' memories around the edges. There is one date on the
 screen and it is the real one, read from `LocalToday`. Times on the pieces are written by the
 same formatter as the rest of the app.
 
 When the table is tidied, `fileToday` (`ui/opening/OpeningDay.kt`) lines today's pile up on one
 page. The page reads like a day in the app: "Today" and the date at its head, then the photo,
-the words and the voice note. There is one page on a screen of any size; it changes shape to
+the words and the audio note. There is one page on a screen of any size; it changes shape to
 show the photo as large as the room allows. A piece lying where the page will be gets out of its
 way, and the rest of the table stays as it is.
 

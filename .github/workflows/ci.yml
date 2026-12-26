@@ -340,6 +340,9 @@ jobs:
       - name: Check that screen readers can explain every control
         run: python3 -B scripts/check_accessibility_contract.py
 
+      - name: Check that audio screens use the shared waveform and theme colors
+        run: python3 -B scripts/check_audio_ui_contract.py
+
       - name: Check that app text uses LogDate's own words
         run: python3 -B scripts/check_app_wording.py
 

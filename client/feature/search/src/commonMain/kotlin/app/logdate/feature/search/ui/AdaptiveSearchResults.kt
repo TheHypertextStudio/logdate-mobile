@@ -52,6 +52,7 @@ import app.logdate.ui.common.ClassicListItem
 import app.logdate.ui.common.clickableButton
 import app.logdate.ui.common.focusableWithRing
 import app.logdate.ui.common.headingText
+import app.logdate.ui.media.formatPlaybackTime
 import app.logdate.ui.media.grid.MediaTile
 import app.logdate.ui.media.grid.PhotoRows
 import app.logdate.ui.media.grid.morePhotosDescription
@@ -514,7 +515,7 @@ private fun DayLine(
         leadingContent = { Icon(imageVector = state.typeIcon, contentDescription = stringResource(state.typeLabelKey)) },
         trailingContent =
             durationMs?.takeIf { it > 0 }?.let { ms ->
-                { Text(formatDuration(ms), style = MaterialTheme.typography.labelMedium) }
+                { Text(formatPlaybackTime(ms), style = MaterialTheme.typography.labelMedium) }
             },
         colors = ListItemDefaults.colors(containerColor = selectedContainer(selected)),
         modifier =
@@ -529,9 +530,3 @@ private fun DayLine(
 
 private fun SearchResultDetail?.hasArt(): Boolean =
     this is SearchResultDetail.Image || this is SearchResultDetail.Video || this is SearchResultDetail.Sticker
-
-/** Formats a length in milliseconds as minutes and seconds, such as `0:48`. */
-internal fun formatDuration(durationMs: Long): String {
-    val totalSeconds = durationMs / 1_000
-    return "${totalSeconds / 60}:${(totalSeconds % 60).toString().padStart(2, '0')}"
-}

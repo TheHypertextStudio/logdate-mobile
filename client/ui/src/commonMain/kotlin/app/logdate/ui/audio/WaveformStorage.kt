@@ -1,18 +1,18 @@
 package app.logdate.ui.audio
 
 /**
- * Interface for persisting waveform amplitude data.
+ * Keeps the numbers a waveform is drawn from, so a recording is read only once.
  *
  * Waveform data is stored as binary packed floats in the cache directory,
  * not in the database, to avoid bloating the database with large BLOB data.
- * Typical size: ~1.2KB per recording (300 floats * 4 bytes).
+ * Typical size: ~2.4KB per recording (300 levels and 300 lifts * 4 bytes).
  */
 interface WaveformStorage {
     /**
      * Saves waveform amplitudes for an audio file.
      *
      * @param audioUri The URI of the audio file (used as key)
-     * @param amplitudes Normalized amplitude values (0.0 to 1.0)
+     * @param amplitudes The packed values, which this never looks inside
      */
     suspend fun save(
         audioUri: String,

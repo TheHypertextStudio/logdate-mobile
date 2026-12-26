@@ -202,7 +202,7 @@ internal object CloudServiceDocs {
             ApiTags.TRANSCRIPTION,
             "Start a transcription session",
             """
-            Reserves a short-lived cloud speech-to-text session for one voice note and returns what the client
+            Reserves a short-lived cloud speech-to-text session for one audio note and returns what the client
             needs to stream audio: a session ID, the audio format to send, and, for realtime sessions, a
             provider socket URL with a short-lived `clientSecret`. Audio goes straight from the device to the
             provider; the server never sees it and never exposes its own provider credentials.

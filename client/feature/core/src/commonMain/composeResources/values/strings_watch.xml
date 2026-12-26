@@ -7,7 +7,7 @@
     <string name="watch_no_paired">No watch connected</string>
     <string
     name="watch_no_paired_description"
-  >Pair a Wear OS watch with your phone to capture voice notes, mood check-ins, and more from your wrist.</string>
+  >Pair a Wear OS watch with your phone to capture audio notes, mood check-ins, and more from your wrist.</string>
     <string name="watch_needs_association">Pair LogDate with your watch</string>
     <string
     name="watch_needs_association_description"
@@ -25,7 +25,7 @@
     <string name="watch_setup_pair_title">LogDate on your wrist</string>
     <string
     name="watch_setup_pair_description"
-  >Record voice notes, mark moments, and replay memories on a Wear OS watch. Your moments appear in the timeline on this phone.</string>
+  >Record audio notes, mark moments, and replay memories on a Wear OS watch. Your moments appear in the timeline on this phone.</string>
     <string name="watch_setup_start_action">Set up watch</string>
     <string name="watch_setup_associate_title">Connect %1$s</string>
     <string name="watch_setup_associate_description">Your phone asks you to allow the connection.</string>
@@ -111,7 +111,7 @@
     <string name="watch_notification_show">Show notifications for new entries</string>
     <string
     name="watch_notification_show_description"
-  >Get notified when a voice note or entry arrives from your watch</string>
+  >Get notified when an audio note or entry arrives from your watch</string>
 
     <!-- Watch troubleshooting -->
     <string name="watch_help">Help</string>
@@ -287,7 +287,7 @@
   >Your watch can record moments. Open Watch settings to choose what it keeps.</string>
     <string name="watch_v2_dismiss">Dismiss</string>
     <string name="watch_v2_record">Record</string>
-    <string name="watch_v2_voice">Voice note</string>
+    <string name="watch_v2_voice">Audio note</string>
     <string name="watch_v2_photo">Photo</string>
     <string name="watch_v2_video">Video</string>
     <string name="watch_v2_campfire">Campfire</string>
@@ -351,7 +351,7 @@
   >Your recording rhythm, with the current Campfire state. Tap to open LogDate.</string>
     <string
     name="watch_v2_record_provider"
-  >A microphone shortcut. Tap to start a voice recording.</string>
+  >A microphone shortcut. Tap to start recording.</string>
     <string name="watch_v2_mark_provider">Save the current moment without opening LogDate.</string>
     <string
     name="watch_v2_memory_provider"
@@ -423,7 +423,7 @@
     <string name="watch_setup_complete_title">%1$s is ready</string>
     <string
     name="watch_setup_complete_description"
-  >Voice notes and moments you capture on your wrist now sync automatically.</string>
+  >Audio notes and moments you capture on your wrist now sync automatically.</string>
     <string name="watch_setup_complete_action">Done</string>
     <string name="watch_v2_experience_section">On your watch</string>
     <string name="watch_v2_library">Timeline &amp; audio</string>

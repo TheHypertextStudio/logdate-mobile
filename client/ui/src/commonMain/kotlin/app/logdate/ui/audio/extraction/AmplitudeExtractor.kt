@@ -1,31 +1,29 @@
 package app.logdate.ui.audio.extraction
 
+import app.logdate.client.media.audio.SoundSample
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
 /**
- * Interface for extracting amplitude data from audio files.
- *
- * Implementations decode audio and compute RMS amplitude values
- * for visualization in the waveform component.
+ * Reads how loud and how high a recording is, moment by moment, for its waveform.
  */
 interface AmplitudeExtractor {
     /**
-     * Extracts normalized amplitude values from an audio file.
+     * Extracts the loudness and pitch of an audio file.
      *
      * @param uri The URI of the audio file to process
      * @param targetSampleCount The desired number of amplitude samples (default: 300)
-     * @return List of normalized amplitude values (0.0 to 1.0), or empty list on failure
+     * @return One sample for each part of the recording, or an empty list on failure
      */
     suspend fun extractAmplitudes(
         uri: String,
         targetSampleCount: Int = 300,
-    ): List<Float>
+    ): List<SoundSample>
 
     /**
      * Extracts amplitudes progressively, emitting intermediate snapshots while the
      * audio is still decoding. Lets the waveform fill in from the start to the end
-     * instead of appearing all at once, which matters for long voice notes where
+     * instead of appearing all at once, which matters for long audio notes where
      * decode time is noticeable.
      *
      * The default implementation delegates to [extractAmplitudes] and emits the
@@ -40,7 +38,7 @@ interface AmplitudeExtractor {
     fun extractAmplitudesProgressively(
         uri: String,
         targetSampleCount: Int = 300,
-    ): Flow<List<Float>> =
+    ): Flow<List<SoundSample>> =
         flow {
             emit(extractAmplitudes(uri, targetSampleCount))
         }

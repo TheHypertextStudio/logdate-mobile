@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import app.logdate.client.media.audio.SoundSample
 import app.logdate.ui.audio.AndroidWaveformStorage
 import app.logdate.ui.audio.AudioContextProcessor
 import app.logdate.ui.audio.LocalAudioContextProcessor
@@ -60,7 +61,7 @@ class AudioWaveformStabilityTest {
         val audio = File(context.cacheDir, "waveform-stability-${SystemClock.elapsedRealtime()}.wav")
         writeWave(audio)
         val uri = audio.toURI().toString()
-        val snapshots = CopyOnWriteArrayList<List<Float>>()
+        val snapshots = CopyOnWriteArrayList<List<SoundSample>>()
         val actualExtractor = AndroidAmplitudeExtractor(context)
         val extractor =
             object : AmplitudeExtractor by actualExtractor {
@@ -85,7 +86,7 @@ class AudioWaveformStabilityTest {
                 CompositionLocalProvider(LocalAudioContextProcessor provides processor) {
                     Column(Modifier.padding(16.dp)) {
                         Text("Update ${heartbeat.value}")
-                        if (visible.value) MomentAudioCard(MomentAudioUiState(uri, FIXTURE_DURATION_MS), null)
+                        if (visible.value) MomentAudioCard(MomentAudioUiState(uri, FIXTURE_DURATION_MS))
                     }
                 }
             }
@@ -122,8 +123,8 @@ class AudioWaveformStabilityTest {
                     recording.assertStillRecording()
                 }
             }
-            val audibleSnapshots = snapshots.filter { levels -> levels.any { it > 0f } }
-            val publishedBuckets = audibleSnapshots.map { levels -> levels.count { it > 0f } }
+            val audibleSnapshots = snapshots.filter { levels -> levels.any { it.level > 0f } }
+            val publishedBuckets = audibleSnapshots.map { levels -> levels.count { it.level > 0f } }
             File(output, "samples.txt").writeText(
                 "Emissions: ${snapshots.size}\nPublished buckets: $publishedBuckets\n" +
                     audibleSnapshots.joinToString("\n") { it.joinToString(",") },
@@ -132,7 +133,7 @@ class AudioWaveformStabilityTest {
             assertTrue(publishedBuckets.first() < publishedBuckets.last(), "The waveform never gained buckets")
             audibleSnapshots.zipWithNext().forEach { (earlier, later) ->
                 earlier.forEachIndexed { index, level ->
-                    if (level > 0f) assertEquals(level, later[index], "Published bucket $index changed")
+                    if (level.level > 0f) assertEquals(level.level, later[index].level, "Published bucket $index changed")
                 }
             }
         } finally {

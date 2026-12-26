@@ -10,13 +10,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -31,16 +31,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import app.logdate.client.media.audio.SoundSample
 import app.logdate.client.media.device.MediaDeviceSelectionUiState
 import app.logdate.feature.editor.ui.editor.RecordingState
 import app.logdate.ui.adaptive.FoldableTabletopLayout
-import app.logdate.ui.audio.AudioWaveformComponent
 import app.logdate.ui.audio.RecordingStopButton
+import app.logdate.ui.audio.waveform.LiveSoundWaveform
 import app.logdate.ui.common.clickableButton
 import app.logdate.ui.media.MediaDeviceSelector
+import app.logdate.ui.media.formatPlaybackTime
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -79,7 +81,7 @@ import kotlin.time.Duration
 @Composable
 fun AudioRecordingControls(
     recordingState: RecordingState,
-    audioLevels: List<Float>,
+    audioLevels: List<SoundSample>,
     recordingDuration: Duration,
     onStartRecording: () -> Unit,
     onStopRecording: () -> Unit,
@@ -118,7 +120,7 @@ fun AudioRecordingControls(
                     recordingDuration = recordingDuration,
                     isStarting = isStarting,
                 )
-                RecordingWaveformBox(
+                RecordingStage(
                     recordingState = recordingState,
                     audioLevels = audioLevels,
                     onStartRecording = handleStart,
@@ -175,7 +177,7 @@ fun AudioRecordingControls(
 @Composable
 private fun AudioRecordingControlsColumn(
     recordingState: RecordingState,
-    audioLevels: List<Float>,
+    audioLevels: List<SoundSample>,
     recordingDuration: Duration,
     inputSelection: MediaDeviceSelectionUiState?,
     onInputSelected: (String) -> Unit,
@@ -203,7 +205,7 @@ private fun AudioRecordingControlsColumn(
             enabled = recordingState != RecordingState.RECORDING && recordingState != RecordingState.PROCESSING,
         )
 
-        RecordingWaveformBox(
+        RecordingStage(
             recordingState = recordingState,
             audioLevels = audioLevels,
             onStartRecording = onStartRecording,
@@ -264,9 +266,7 @@ private fun RecordingStateRow(
                 },
             style = MaterialTheme.typography.titleMedium,
             color =
-                if (recordingState == RecordingState.RECORDING) {
-                    MaterialTheme.colorScheme.error
-                } else if (recordingState == RecordingState.PROCESSING) {
+                if (recordingState == RecordingState.PROCESSING) {
                     MaterialTheme.colorScheme.primary
                 } else {
                     MaterialTheme.colorScheme.onSurface
@@ -283,9 +283,9 @@ private fun RecordingStateRow(
                             .background(MaterialTheme.colorScheme.error),
                 )
                 Text(
-                    text = recordingDuration.toString(),
+                    text = formatPlaybackTime(recordingDuration.inWholeMilliseconds),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.error,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 8.dp),
                 )
             }
@@ -312,20 +312,14 @@ private fun RecordingInputSelector(
 }
 
 @Composable
-private fun RecordingWaveformBox(
+private fun RecordingStage(
     recordingState: RecordingState,
-    audioLevels: List<Float>,
+    audioLevels: List<SoundSample>,
     onStartRecording: () -> Unit = {},
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val canStart = recordingState == RecordingState.INACTIVE && enabled
-    val boxBackground =
-        if (recordingState == RecordingState.RECORDING) {
-            MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        }
     val tapModifier =
         if (canStart) {
             Modifier.clickableButton(
@@ -341,7 +335,7 @@ private fun RecordingWaveformBox(
             modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.extraLarge)
-                .background(boxBackground)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .then(tapModifier),
         contentAlignment = Alignment.Center,
     ) {
@@ -369,16 +363,15 @@ private fun RecordingWaveformBox(
                     )
                 }
             } else {
-                AudioWaveformComponent(
-                    audioLevels = audioLevels,
-                    waveformColor =
-                        if (recordingState == RecordingState.RECORDING) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            MaterialTheme.colorScheme.primary
-                        },
-                    strokeWidth = 3.dp,
-                    modifier = Modifier.fillMaxSize(),
+                LiveSoundWaveform(
+                    levels = audioLevels,
+                    isRecording = recordingState == RecordingState.RECORDING,
+                    modifier =
+                        Modifier
+                            .clipToBounds()
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                            .height(120.dp),
                 )
             }
         }

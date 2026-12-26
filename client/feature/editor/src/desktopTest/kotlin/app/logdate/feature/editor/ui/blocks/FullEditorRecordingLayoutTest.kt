@@ -29,6 +29,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.logdate.client.media.audio.asSound
 import app.logdate.client.media.device.DefaultMediaDevices
 import app.logdate.client.media.device.MediaDeviceCategory
 import app.logdate.client.media.device.MediaDeviceKind
@@ -237,7 +238,7 @@ class FullEditorRecordingLayoutTest {
                                                             .03f,
                                                             .04f,
                                                             .02f,
-                                                        ),
+                                                        ).asSound(),
                                                     recordingDuration = 42.seconds,
                                                     onRestart = {},
                                                     onPause = {},

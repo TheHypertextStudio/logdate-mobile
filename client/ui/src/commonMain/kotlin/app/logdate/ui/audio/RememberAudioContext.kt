@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
+import app.logdate.client.media.audio.SoundSample
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlin.time.Instant
@@ -46,7 +47,7 @@ fun rememberWaveform(
     audioUri: String,
     durationMs: Long,
     processor: AudioContextProcessor? = LocalAudioContextProcessor.current,
-): List<Float> {
+): List<SoundSample> {
     if (processor == null) return emptyList()
     return key(processor, audioUri, durationMs) {
         val samples by produceState(processor.cachedAmplitudes(audioUri, durationMs).orEmpty(), processor, audioUri, durationMs) {

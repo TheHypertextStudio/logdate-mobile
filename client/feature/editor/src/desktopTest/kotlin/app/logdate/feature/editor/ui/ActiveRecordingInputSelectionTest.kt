@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
+import app.logdate.client.media.audio.asSound
 import app.logdate.client.media.device.DefaultMediaDevices
 import app.logdate.client.media.device.MediaDeviceCategory
 import app.logdate.client.media.device.MediaDeviceKind
@@ -49,7 +50,7 @@ class ActiveRecordingInputSelectionTest {
             setContent {
                 LogDateTheme(dynamicColor = false) {
                     ActiveRecordingDisplay(
-                        listOf(.2f, .4f),
+                        listOf(.2f, .4f).asSound(),
                         42.seconds,
                         {},
                         {},
@@ -87,7 +88,7 @@ class ActiveRecordingInputSelectionTest {
             onNodeWithTag(switcher).assertDoesNotExist()
             onNodeWithTag(MediaDeviceSelectorTags.sheet("Microphone")).assertDoesNotExist()
             onNodeWithText("A memory worth keeping.").assertIsDisplayed()
-            onNodeWithText("00:42").assertIsDisplayed()
+            onNodeWithText("0:42").assertIsDisplayed()
             onNodeWithContentDescription("Pause").assertIsDisplayed()
             onNodeWithText("Finish").assertIsDisplayed()
             assertEquals(0, changes)
@@ -111,7 +112,7 @@ class ActiveRecordingInputSelectionTest {
             setContent {
                 LogDateTheme(dynamicColor = false) {
                     ActiveRecordingDisplay(
-                        listOf(.2f, .4f),
+                        listOf(.2f, .4f).asSound(),
                         42.seconds,
                         { restarts++ },
                         {},
@@ -124,7 +125,7 @@ class ActiveRecordingInputSelectionTest {
                 }
             }
             onNodeWithText("Live on-device").assertDoesNotExist()
-            onNodeWithText("00:42").assertIsDisplayed()
+            onNodeWithText("0:42").assertIsDisplayed()
             if (!paused) onNodeWithText("Recording").assertIsDisplayed()
             val pause = onNodeWithContentDescription(if (paused) "Resume" else "Pause").getUnclippedBoundsInRoot()
             val finish = onNodeWithText("Finish").getUnclippedBoundsInRoot()

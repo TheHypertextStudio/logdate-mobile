@@ -49,7 +49,7 @@ enum class FeatureFlag(
      *
      * Off in shared code, because only Android phones record with Quiet Save. The Android phone app
      * turns it on by default through its build default, which a build can set to false to withdraw it.
-     * The person's own Quiet Save setting in Voice notes stays separate from this rollout switch.
+     * The person's own Quiet Save setting in Audio notes stays separate from this rollout switch.
      */
     QUIET_SAVE(key = "quiet_save_available", defaultEnabled = false),
 

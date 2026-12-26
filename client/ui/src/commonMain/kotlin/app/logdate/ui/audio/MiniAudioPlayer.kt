@@ -20,12 +20,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,7 +34,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,8 +45,6 @@ import app.logdate.ui.motion.StaticBranchReason
 import app.logdate.ui.theme.Spacing
 import logdate.client.ui.generated.resources.Res
 import logdate.client.ui.generated.resources.media_device_audio_output
-import logdate.client.ui.generated.resources.playback_pause
-import logdate.client.ui.generated.resources.playback_play
 import logdate.client.ui.generated.resources.stop_playback
 import org.jetbrains.compose.resources.stringResource
 import kotlin.uuid.Uuid
@@ -88,10 +84,6 @@ private fun MiniAudioPlayerContent(
     onClick: () -> Unit,
 ) {
     val displayInfo = playbackState.displayInfo
-    val accentColor =
-        displayInfo.accentColor?.let { Color(it) }
-            ?: MaterialTheme.colorScheme.primary
-
     val animatedProgress by animateFloatAsState(
         targetValue = playbackState.progress,
         animationSpec = tween(durationMillis = 100),
@@ -130,34 +122,20 @@ private fun MiniAudioPlayerContent(
                         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        IconButton(
+                        PlayPauseButton(
+                            isPlaying = playbackState.isPlaying,
                             onClick = {
                                 if (playbackState.isPlaying) {
                                     playbackState.pause()
                                 } else {
-                                    val id = playbackState.currentlyPlayingId ?: return@IconButton
-                                    val uri = playbackState.currentUri ?: return@IconButton
+                                    val id = playbackState.currentlyPlayingId ?: return@PlayPauseButton
+                                    val uri = playbackState.currentUri ?: return@PlayPauseButton
                                     playbackState.play(id, uri, displayInfo)
                                 }
                             },
-                            modifier = Modifier.minimumInteractiveComponentSize(),
-                        ) {
-                            Icon(
-                                imageVector =
-                                    if (playbackState.isPlaying) {
-                                        Icons.Rounded.Pause
-                                    } else {
-                                        Icons.Rounded.PlayArrow
-                                    },
-                                contentDescription =
-                                    if (playbackState.isPlaying) {
-                                        stringResource(Res.string.playback_pause)
-                                    } else {
-                                        stringResource(Res.string.playback_play)
-                                    },
-                                tint = accentColor,
-                            )
-                        }
+                            size = PlayPauseButtonSize.Small,
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(),
+                        )
 
                         Column(
                             modifier = Modifier.weight(1f),
@@ -229,7 +207,7 @@ private fun MiniAudioPlayerContent(
                             .fillMaxWidth()
                             .height(3.dp)
                             .clip(RoundedCornerShape(1.5.dp)),
-                    color = accentColor,
+                    color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     strokeCap = StrokeCap.Round,
                 )

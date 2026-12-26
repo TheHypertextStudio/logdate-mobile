@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.logdate.client.media.audio.AudioPlaybackMetadata
+import app.logdate.client.media.audio.SoundSample
 import app.logdate.client.media.audio.transcription.TimedTranscript
 import app.logdate.client.media.device.MediaDeviceSelectionUiState
 import app.logdate.client.sharing.NoOpSharingLauncher
@@ -79,7 +80,7 @@ fun AudioBlockContent(
     onOutputDeviceSelected: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     showDeleteAction: Boolean = true,
-    waveformAmplitudes: List<Float> = emptyList(),
+    waveformAmplitudes: List<SoundSample> = emptyList(),
     availableHeight: Dp = Dp.Infinity,
     cornerRadius: Dp = 32.dp,
     trailingActionInset: Dp = 0.dp,
@@ -159,7 +160,7 @@ private fun CollapsedAudioContent(
     isPlaying: Boolean,
     timedTranscript: TimedTranscript?,
     onPlayPauseClicked: () -> Unit,
-    waveformAmplitudes: List<Float>,
+    waveformAmplitudes: List<SoundSample>,
     playbackModifier: Modifier,
     waveformModifier: Modifier,
     trailingActionInset: Dp,
@@ -217,7 +218,7 @@ private fun ExpandedAudioContent(
     onSeekTimestampClicked: (Long) -> Unit,
     outputSelection: MediaDeviceSelectionUiState?,
     onOutputDeviceSelected: (String) -> Unit,
-    waveformAmplitudes: List<Float>,
+    waveformAmplitudes: List<SoundSample>,
     showDeleteAction: Boolean,
     playbackModifier: Modifier,
     waveformModifier: Modifier,

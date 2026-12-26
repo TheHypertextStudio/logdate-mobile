@@ -6,43 +6,22 @@ import app.logdate.client.awareness.daylight.DaylightPeriod
 import app.logdate.client.media.audio.transcription.TranscriptionFailure
 import app.logdate.feature.editor.ui.audio.ActiveRecordingDisplay
 import app.logdate.feature.editor.ui.audio.AudioRecordingControls
-import app.logdate.feature.editor.ui.audio.AudioRecordingDisplay
 import app.logdate.feature.editor.ui.audio.AudioTranscriptionUi
 import app.logdate.feature.editor.ui.audio.AudioUiState
-import app.logdate.feature.editor.ui.audio.EmptyAudioBlockContent
 import app.logdate.feature.editor.ui.audio.expansion.ImmersiveAudioScreen
 import app.logdate.feature.editor.ui.editor.RecordingState
 import app.logdate.screenshots.common.ScreenshotTestData
 import app.logdate.screenshots.common.ScreenshotTestData.PHONE
 import app.logdate.screenshots.common.ScreenshotTheme
-import app.logdate.ui.audio.expansion.SpatialExpandedAudioBlock
-import app.logdate.ui.audio.model.AudioPalette
+import app.logdate.ui.audio.expansion.AudioNoteCard
 import com.android.tools.screenshot.PreviewTest
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-private val mockPalette =
-    AudioPalette(
-        waveformGradientStart = 0xFFE8A044,
-        waveformGradientEnd = 0xFFD4603A,
-        playedFillColor = 0xFFE8A044,
-        accentColor = 0xFFE8A044,
-        immersiveBackground = 0xFF1A0F05,
-    )
-
 private val mockCreatedAt = Instant.fromEpochMilliseconds(1_740_000_000_000L)
 
 // ─── Audio Block States ─────────────────────────────────────────────────────────
-
-@PreviewTest
-@Preview(showBackground = true, device = PHONE)
-@Composable
-fun Editor_AudioBlock_EmptyState() {
-    ScreenshotTheme {
-        EmptyAudioBlockContent()
-    }
-}
 
 @PreviewTest
 @Preview(showBackground = true, device = PHONE)
@@ -70,19 +49,6 @@ fun Editor_AudioRecordingControls_Recording() {
             recordingDuration = 1.minutes + 23.seconds,
             onStartRecording = {},
             onStopRecording = {},
-        )
-    }
-}
-
-@PreviewTest
-@Preview(showBackground = true, device = PHONE)
-@Composable
-fun Editor_AudioRecordingDisplay_Active() {
-    ScreenshotTheme {
-        AudioRecordingDisplay(
-            audioLevels = ScreenshotTestData.mockAudioLevels,
-            recordingDuration = 2.minutes + 15.seconds,
-            isRecording = true,
         )
     }
 }
@@ -192,15 +158,14 @@ fun Editor_Transcription_Error() {
 @PreviewTest
 @Preview(showBackground = true, device = PHONE)
 @Composable
-fun SpatialExpandedAudioBlock_Paused() {
+fun AudioNoteCard_Paused() {
     ScreenshotTheme {
-        SpatialExpandedAudioBlock(
+        AudioNoteCard(
             amplitudes = ScreenshotTestData.mockAmplitudes,
             progress = 0.35f,
             isPlaying = false,
-            palette = mockPalette,
             durationMs = 127_000L,
-            createdAt = mockCreatedAt,
+            expanded = true,
         )
     }
 }
@@ -208,15 +173,14 @@ fun SpatialExpandedAudioBlock_Paused() {
 @PreviewTest
 @Preview(showBackground = true, device = PHONE)
 @Composable
-fun SpatialExpandedAudioBlock_Playing() {
+fun AudioNoteCard_Playing() {
     ScreenshotTheme {
-        SpatialExpandedAudioBlock(
+        AudioNoteCard(
             amplitudes = ScreenshotTestData.mockAmplitudes,
             progress = 0.6f,
             isPlaying = true,
-            palette = mockPalette,
             durationMs = 127_000L,
-            createdAt = mockCreatedAt,
+            expanded = true,
         )
     }
 }
@@ -230,7 +194,6 @@ fun ImmersiveAudio() {
             amplitudes = ScreenshotTestData.mockAmplitudes,
             progress = 0.4f,
             isPlaying = true,
-            palette = mockPalette,
             daylightPeriod = DaylightPeriod.GOLDEN_HOUR,
             durationMs = 185_000L,
             createdAt = mockCreatedAt,

@@ -113,7 +113,7 @@ class JournalInlineAudioE2ETest {
             duration = 2.minutes,
             displayInfo =
                 AudioPlaybackDisplayInfo(
-                    title = "Journal voice note",
+                    title = "Journal audio note",
                     subtitle = "1:48",
                 ),
             outputSelection = systemControlledOutputSelection(),

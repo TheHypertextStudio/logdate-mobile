@@ -33,15 +33,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -52,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.logdate.ui.common.fadingEdges
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -274,8 +266,8 @@ private val HeroCollapseHeight = 520.dp
 // StackedStep places the action area (112dp min) and its vertical padding (12dp + 16dp) below
 // StepHeaderPane, so subtract that chrome before comparing the pane height to HeroCollapseHeight.
 private val StackedActionChromeHeight = 140.dp
-private const val HeroShrinkFontScale = 1.5f
-private const val HeroCollapseFontScale = 1.8f
+private const val HERO_SHRINK_FONT_SCALE = 1.5f
+private const val HERO_COLLAPSE_FONT_SCALE = 1.8f
 
 @Composable
 private fun StepHeader(
@@ -286,9 +278,9 @@ private fun StepHeader(
     val textAlign = if (slots.headerAlignment == Alignment.CenterHorizontally) TextAlign.Center else TextAlign.Start
     val fontScale = LocalDensity.current.fontScale
     val collapseHeight = if (includeContent) HeroCollapseHeight - StackedActionChromeHeight else HeroCollapseHeight
-    val showHero = availableHeight >= collapseHeight && fontScale < HeroCollapseFontScale
+    val showHero = availableHeight >= collapseHeight && fontScale < HERO_COLLAPSE_FONT_SCALE
     val heroSlotHeight =
-        if (fontScale >= HeroShrinkFontScale) HeroCompactSlotHeight else StepScaffoldDefaults.HeroSlotHeight
+        if (fontScale >= HERO_SHRINK_FONT_SCALE) HeroCompactSlotHeight else StepScaffoldDefaults.HeroSlotHeight
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = slots.headerAlignment,
@@ -418,32 +410,3 @@ private fun TopScrollColumn(
         }
     }
 }
-
-private val FadingEdgeLength = 32.dp
-
-/**
- * Fades content out toward whichever edge it can still scroll past. Drawn over the viewport, before
- * [verticalScroll] in the chain, so the fade stays put while the content moves under it.
- */
-private fun Modifier.fadingEdges(scrollState: ScrollState): Modifier =
-    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-        .drawWithContent {
-            drawContent()
-            val length = FadingEdgeLength.toPx().coerceAtMost(size.height / 2)
-            if (scrollState.canScrollBackward) {
-                drawRect(
-                    brush = Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = length),
-                    size = Size(size.width, length),
-                    blendMode = BlendMode.DstIn,
-                )
-            }
-            if (scrollState.canScrollForward) {
-                val top = size.height - length
-                drawRect(
-                    brush = Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = top, endY = size.height),
-                    topLeft = Offset(0f, top),
-                    size = Size(size.width, length),
-                    blendMode = BlendMode.DstIn,
-                )
-            }
-        }

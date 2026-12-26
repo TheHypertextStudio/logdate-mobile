@@ -158,7 +158,7 @@ class AnnualRewindSequencer {
         return buildList {
             if (entries > 0) add("$entries entries")
             if (photos > 0) add("$photos photos")
-            if (voice > 0) add("$voice voice memos")
+            if (voice > 0) add("$voice audio notes")
         }
     }
 

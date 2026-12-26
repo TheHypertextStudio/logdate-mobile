@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.first
 /**
  * What a move would carry: counts shown before anything happens.
  *
- * @property remoteOnlyMedia photos, videos and voice notes whose file never downloaded to this
+ * @property remoteOnlyMedia photos, videos and audio notes whose file never downloaded to this
  *   device, so it exists only on the current server
  */
 data class MoveSurvey(

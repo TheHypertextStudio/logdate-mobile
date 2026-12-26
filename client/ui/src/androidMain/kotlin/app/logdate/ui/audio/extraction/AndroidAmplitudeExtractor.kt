@@ -5,6 +5,8 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
+import app.logdate.client.media.audio.PitchTracker
+import app.logdate.client.media.audio.SoundSample
 import app.logdate.client.media.storage.MediaFileResolver
 import app.logdate.client.media.storage.androidMediaFileResolver
 import io.github.aakira.napier.Napier
@@ -18,12 +20,15 @@ import kotlinx.coroutines.flow.flowOn
 import java.nio.ByteOrder
 
 private const val PROGRESS_EMIT_INTERVAL = 32
+private const val PITCHES_PER_BUCKET = 6
+private const val FULL_SCALE = 32_768.0
 
 /**
  * Android implementation of AmplitudeExtractor using MediaExtractor and MediaCodec.
  *
  * Decodes audio files and computes RMS amplitude for each chunk, then
- * downsamples to the target sample count for waveform visualization.
+ * downsamples to the target sample count for waveform visualization. The voice's pitch is read in the
+ * same pass.
  */
 class AndroidAmplitudeExtractor(
     private val context: Context,
@@ -32,12 +37,12 @@ class AndroidAmplitudeExtractor(
     override suspend fun extractAmplitudes(
         uri: String,
         targetSampleCount: Int,
-    ): List<Float> = runDecode(uri, targetSampleCount, onProgress = null) ?: emptyList()
+    ): List<SoundSample> = runDecode(uri, targetSampleCount, onProgress = null) ?: emptyList()
 
     override fun extractAmplitudesProgressively(
         uri: String,
         targetSampleCount: Int,
-    ): Flow<List<Float>> =
+    ): Flow<List<SoundSample>> =
         flow {
             val finalResult =
                 runDecode(uri, targetSampleCount) { snapshot ->
@@ -55,8 +60,8 @@ class AndroidAmplitudeExtractor(
     private suspend fun runDecode(
         uri: String,
         targetSampleCount: Int,
-        onProgress: (suspend (List<Float>) -> Unit)?,
-    ): List<Float>? {
+        onProgress: (suspend (List<SoundSample>) -> Unit)?,
+    ): List<SoundSample>? {
         if (targetSampleCount <= 0) return emptyList()
         val extractor = MediaExtractor()
         var decoder: MediaCodec? = null
@@ -143,8 +148,8 @@ class AndroidAmplitudeExtractor(
         decoder: MediaCodec,
         durationUs: Long,
         targetSampleCount: Int,
-        onProgress: (suspend (List<Float>) -> Unit)?,
-    ): List<Float> {
+        onProgress: (suspend (List<SoundSample>) -> Unit)?,
+    ): List<SoundSample> {
         val bufferInfo = MediaCodec.BufferInfo()
         var sawInputEOS = false
         var sawOutputEOS = false
@@ -152,6 +157,9 @@ class AndroidAmplitudeExtractor(
         // Accumulate RMS per bucket — fixed size, no per-sample boxing
         val buckets = WaveformAmplitudeBuckets(targetSampleCount)
         var framesProcessed = 0L
+        var currentBucket: Int
+        var pitch: PitchTracker? = null
+        var channels = 1
         var buffersSinceEmit = 0
 
         while (!sawOutputEOS) {
@@ -199,6 +207,18 @@ class AndroidAmplitudeExtractor(
                             (framesProcessed % targetSampleCount).toInt()
                         }
 
+                    currentBucket = bucketIndex
+                    val pitchTracker =
+                        pitch ?: decoder.outputFormat.let { output ->
+                            channels = output.getInteger(MediaFormat.KEY_CHANNEL_COUNT).coerceAtLeast(1)
+                            // Six pitches for each bucket are plenty, so a long recording takes no longer to read.
+                            val everyMs = (durationUs / 1_000 / targetSampleCount / PITCHES_PER_BUCKET).toInt()
+                            PitchTracker(
+                                sampleRate = output.getInteger(MediaFormat.KEY_SAMPLE_RATE),
+                                everyMs = maxOf(everyMs, PitchTracker.SHORTEST_STEP_MS),
+                            ) { heard -> heard?.let { buckets.addPitch(currentBucket, it) } }.also { pitch = it }
+                        }
+
                     outputBuffer.order(ByteOrder.nativeOrder())
                     outputBuffer.position(bufferInfo.offset)
                     outputBuffer.limit(bufferInfo.offset + bufferInfo.size)
@@ -208,6 +228,8 @@ class AndroidAmplitudeExtractor(
                     for (i in 0 until frameCount) {
                         val sample = shortBuffer.get().toDouble()
                         bufferSumSquares += sample * sample
+                        // One channel is enough to hear the pitch.
+                        if (i % channels == 0) pitchTracker.add((sample / FULL_SCALE).toFloat())
                     }
                     buckets.add(bucketIndex, bufferSumSquares, frameCount)
                     framesProcessed++

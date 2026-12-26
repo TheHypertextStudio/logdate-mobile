@@ -86,7 +86,7 @@ Media Module
 
 ### Audio Recording
 
-- **Voice Notes**: High-quality audio recording
+- **Audio notes**: High-quality recordings of speech, music or anything else
 - **Recording States**: Managed recording lifecycle
 - **Audio Levels**: Real-time audio level monitoring
 - **Duration Tracking**: Recording time tracking

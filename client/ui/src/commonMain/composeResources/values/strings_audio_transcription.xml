@@ -5,5 +5,6 @@
   >Transcription failed. Audio kept.</string>
     <string name="audio_transcription_retry">Retry transcription</string>
     <string name="audio_transcription_now">Transcribe now</string>
-    <string name="audio_transcription_no_speech">No speech detected</string>
+    <!-- The name of a recording with no words, from two sounds heard in it, such as "Rain and birds". -->
+    <string name="audio_sounds_two">%1$s and %2$s</string>
 </resources>

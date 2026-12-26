@@ -7,11 +7,8 @@ import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import app.logdate.ui.common.rememberControlledSliderState
 import logdate.client.ui.generated.resources.Res
@@ -24,10 +21,9 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The slider that shows and changes where a recording or video is.
+ * The slider that shows and changes where a video is. For a recording use `SoundScrubber`.
  *
- * Every player uses this one, so a screen reader always says a time, such as "38 seconds of 2
- * minutes", and never a fraction.
+ * Both say a time, so a screen reader hears "38 seconds of 2 minutes" and never a fraction.
  *
  * @param progress How far playback is, from 0 to 1.
  * @param onSeek Receives the new position, from 0 to 1.
@@ -65,25 +61,6 @@ fun Modifier.playbackPosition(
         stateDescription = value
     }
 }
-
-/**
- * Lets a screen reader or switch move a waveform that people drag, which has no slider of its own.
- *
- * Leave it off when a [PlaybackSlider] for the same recording is on the screen too.
- */
-@Composable
-fun Modifier.seekable(
-    progress: Float,
-    durationMs: Long,
-    onSeek: (Float) -> Unit,
-): Modifier =
-    playbackPosition(progress, durationMs).semantics {
-        progressBarRangeInfo = ProgressBarRangeInfo(progress.coerceIn(0f, 1f), 0f..1f)
-        setProgress { target ->
-            onSeek(target.coerceIn(0f, 1f))
-            true
-        }
-    }
 
 /** A length of time in words, such as "1 minute 9 seconds". A screen reader can't make sense of "1:09". */
 @Composable

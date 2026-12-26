@@ -56,7 +56,7 @@ internal class PeopleInferenceReviewTest : PeopleInferenceJournal() {
         }
 
     @Test
-    fun `the transcript of a deleted voice note is not read`() =
+    fun `the transcript of a deleted audio note is not read`() =
         runTest {
             addNote("Dinner with Dana")
             addVoiceNote("I told Dana about the move", deletedAt = firstDay + 1.days)

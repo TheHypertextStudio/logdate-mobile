@@ -19,7 +19,7 @@ enum class SuggestionKind {
     /** Add a moment from a walk, ride or trip that just ended. */
     AFTER_ACTIVITY,
 
-    /** Start the day with a voice note after waking. */
+    /** Start the day with an audio note after waking. */
     MORNING_START,
 }
 

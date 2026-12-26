@@ -8,6 +8,7 @@ import app.logdate.client.media.audio.AudioPlaybackManager
 import app.logdate.client.media.audio.AudioPlaybackMetadata
 import app.logdate.client.media.audio.AudioPlaybackStatusProvider
 import app.logdate.client.repository.audio.AudioTagRepository
+import app.logdate.client.repository.audio.soundNames
 import app.logdate.client.repository.journals.JournalNote
 import app.logdate.client.repository.journals.JournalNotesRepository
 import app.logdate.client.text.UiText
@@ -77,13 +78,8 @@ class AudioNoteViewerViewModel(
     private fun observeDetectedSounds() {
         viewModelScope.launch {
             audioTagRepository.observeTagsForNote(noteId).collect { tags ->
-                // Tags arrive ordered by confidence desc from the DAO. Cap at the
-                // top six so the chip row stays a quick glance, not a label dump.
-                cachedDetectedSounds =
-                    tags
-                        .filter { it.confidence >= MIN_CHIP_CONFIDENCE }
-                        .take(MAX_CHIPS)
-                        .map { it.soundName }
+                // Six at most, so the chip row stays a quick glance, not a label dump.
+                cachedDetectedSounds = tags.soundNames(limit = MAX_CHIPS)
                 _uiState.update { state ->
                     val ready = state as? AudioNoteViewerUiState.Ready ?: return@update state
                     ready.copy(detectedSounds = cachedDetectedSounds)
@@ -328,17 +324,12 @@ class AudioNoteViewerViewModel(
                 longitude = cachedLongitude,
             )
         val title = formatAudioLabel(labelResult)
-        val palette = content.context.palette
         val metadata =
             AudioPlaybackMetadata(
                 title = title,
                 subtitle = subtitle,
                 noteId = noteId,
                 journalNames = cachedJournalNames,
-                accentColor = palette.accentColor,
-                immersiveBackground = palette.immersiveBackground,
-                gradientStart = palette.waveformGradientStart,
-                gradientEnd = palette.waveformGradientEnd,
             )
         audioPlaybackManager.startPlayback(
             uri = content.mediaRef,
@@ -391,7 +382,6 @@ class AudioNoteViewerViewModel(
     }
 
     private companion object {
-        const val MIN_CHIP_CONFIDENCE = 0.4f
         const val MAX_CHIPS = 6
     }
 }

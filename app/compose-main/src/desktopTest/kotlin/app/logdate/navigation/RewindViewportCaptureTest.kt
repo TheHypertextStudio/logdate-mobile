@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
@@ -252,6 +253,7 @@ class RewindViewportCaptureTest {
         portraitVideo: Boolean = false,
     ) = runDesktopComposeUiTest(width = width, height = height) {
         val id = Uuid.parse("00000000-0000-0000-0000-000000000038")
+        var voiceCard = Color.Unspecified
         setContent {
             val image =
                 remember {
@@ -276,6 +278,7 @@ class RewindViewportCaptureTest {
                 LocalAsyncImagePreviewHandler provides handler,
             ) {
                 LogDateTheme(dynamicColor = false) {
+                    voiceCard = MaterialTheme.colorScheme.primaryContainer
                     RewindStoryView(
                         panels =
                             listOf(
@@ -287,7 +290,6 @@ class RewindViewportCaptureTest {
                                         42000,
                                         Transcript.Available("A quiet walk. Room to remember the afternoon."),
                                         "Tuesday".toUiText(),
-                                        listOf(0.2f, 0.8f),
                                     )
                                 } else if (reading) {
                                     TextNoteRewindPanelUiState(
@@ -343,7 +345,7 @@ class RewindViewportCaptureTest {
         assertEquals(height.toFloat(), scene.height)
         if (audio) {
             val transcript = onNodeWithText("A quiet walk", substring = true).fetchSemanticsNode().boundsInRoot
-            val toggle = onNodeWithText("Preview Transcript").fetchSemanticsNode().boundsInRoot
+            val toggle = onNodeWithText("Show transcript").fetchSemanticsNode().boundsInRoot
             assertTrue(toggle.top >= transcript.bottom, "Transcript actions must not overlap its text")
         }
         val readable = onAllNodes(hasScrollAction()).fetchSemanticsNodes().maxBy { it.boundsInRoot.width }.boundsInRoot
@@ -382,7 +384,8 @@ class RewindViewportCaptureTest {
                 pixels[memoryShape.left.toInt() + 1, memoryShape.top.toInt() + 1].luminance() < 0.05f,
                 "Reading/audio memory clips its 24dp corner cleanly against the dark stage",
             )
-            assertEquals(Color(0xFF1A1A1A).toArgb(), framePixel(24, 24), "Reading/audio memory keeps its dark card surface")
+            val card = if (audio) voiceCard else Color(0xFF1A1A1A)
+            assertEquals(card.toArgb(), framePixel(12, 24), "Audio notes use the theme and reading memories keep their dark card")
         } else {
             assertEquals(
                 Color(0xFFF9F1E5).toArgb(),

@@ -13,7 +13,7 @@ import kotlin.uuid.Uuid
 
 /**
  * Reads the texts a refresh looks for names in: text entries that are not deleted, completed
- * transcripts of voice notes that are not deleted, and the titles and descriptions of events when
+ * transcripts of audio notes that are not deleted, and the titles and descriptions of events when
  * [eventDao] is given.
  */
 internal suspend fun loadPeopleInferenceArtifacts(

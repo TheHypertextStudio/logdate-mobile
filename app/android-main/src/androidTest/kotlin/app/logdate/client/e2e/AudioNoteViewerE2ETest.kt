@@ -13,6 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import app.logdate.client.awareness.daylight.DaylightPeriod
+import app.logdate.client.media.audio.SoundSample
 import app.logdate.client.media.device.MediaDeviceCategory
 import app.logdate.client.media.device.MediaDeviceKind
 import app.logdate.client.media.device.MediaDeviceSelectionUiState
@@ -25,9 +26,6 @@ import app.logdate.ui.audio.AudioContext
 import app.logdate.ui.audio.AudioPlaybackDisplayInfo
 import app.logdate.ui.audio.AudioPlaybackState
 import app.logdate.ui.audio.LocalAudioPlaybackState
-import app.logdate.ui.audio.model.AudioPalette
-import app.logdate.ui.audio.model.AudioSegment
-import app.logdate.ui.audio.model.SegmentType
 import app.logdate.ui.media.MediaDeviceSelectorTags
 import app.logdate.ui.theme.LogDateTheme
 import org.junit.Assume.assumeTrue
@@ -107,21 +105,8 @@ class AudioNoteViewerE2ETest {
 
     private fun audioContext(): AudioContext =
         AudioContext(
-            amplitudes = List(48) { index -> ((index % 9) + 1) / 10f },
-            segments =
-                listOf(
-                    AudioSegment(timestampMs = 8_000L, type = SegmentType.SPEECH_ONSET),
-                    AudioSegment(timestampMs = 34_000L, type = SegmentType.VOLUME_PEAK),
-                ),
+            amplitudes = List(48) { index -> SoundSample(((index % 9) + 1) / 10f) },
             daylightPeriod = DaylightPeriod.GOLDEN_HOUR,
-            palette =
-                AudioPalette(
-                    waveformGradientStart = 0xFFE8A044,
-                    waveformGradientEnd = 0xFFD4603A,
-                    playedFillColor = 0xFFE8A044,
-                    accentColor = 0xFFE8A044,
-                    immersiveBackground = 0xFF1A0F05,
-                ),
         )
 
     private fun playbackState(): AudioPlaybackState =
@@ -135,7 +120,6 @@ class AudioNoteViewerE2ETest {
                 AudioPlaybackDisplayInfo(
                     title = "Audio note",
                     subtitle = "3:02",
-                    accentColor = 0xFFE8A044,
                 ),
             outputSelection = systemControlledOutputSelection(),
         )

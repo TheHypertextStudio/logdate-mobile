@@ -422,7 +422,7 @@ class EditorRecordingLifecycleTest {
                 val row = hasAnyAncestor(hasTestTag("earlier_note_${note.uid}"))
                 compose.waitUntil(15_000) { compose.onNode(hasTestTag("audio_preview_retry") and row).isDisplayed() }
                 compose.onNode(hasText("Recording unavailable") and row).assertIsDisplayed()
-                compose.onNode(hasText("00:12") and row).assertIsDisplayed()
+                compose.onNode(hasText("0:12") and row).assertIsDisplayed()
                 compose.onNode(hasContentDescription("Play") and row).assertDoesNotExist()
                 compose.onNode(hasTestTag("audio_preview_retry") and row).performClick()
                 compose.waitUntil(15_000) { compose.onNode(hasTestTag("audio_preview_retry") and row).isDisplayed() }

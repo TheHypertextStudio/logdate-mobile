@@ -35,7 +35,7 @@ class PeopleSettingsContentTest {
 
             onAllNodes(isToggleable()).assertCountEquals(0)
             onNodeWithText("Enable People").assertDoesNotExist()
-            onNodeWithText("built on this device from names in your entries and voice note transcripts", substring = true)
+            onNodeWithText("built on this device from names in your entries and audio note transcripts", substring = true)
                 .assertIsDisplayed()
             onNodeWithText("isn't synced or included in exports", substring = true).assertIsDisplayed()
             onNodeWithText("12 people in your list").assertIsDisplayed()

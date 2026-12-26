@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import app.logdate.client.media.audio.asSound
 import app.logdate.client.media.audio.transcription.LiveTranscriptClause
 import app.logdate.client.media.audio.transcription.LiveTranscriptFrame
 import app.logdate.client.media.audio.transcription.LiveTranscriptToken
@@ -38,7 +39,7 @@ class LiveTranscriptCanvasTest {
                 LogDateTheme(darkTheme = false, dynamicColor = false) {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).padding(16.dp)) {
                         ActiveRecordingDisplay(
-                            audioLevels = List(48) { index -> if (index > 36) 0.72f else 0.25f },
+                            audioLevels = List(48) { index -> if (index > 36) 0.72f else 0.25f }.asSound(),
                             recordingDuration = 18.seconds,
                             onRestart = {},
                             onPause = {},
@@ -63,7 +64,7 @@ class LiveTranscriptCanvasTest {
                 LogDateTheme(darkTheme = true, dynamicColor = false) {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).padding(16.dp)) {
                         ActiveRecordingDisplay(
-                            audioLevels = List(48) { index -> if (index > 38) 0.85f else 0.30f },
+                            audioLevels = List(48) { index -> if (index > 38) 0.85f else 0.30f }.asSound(),
                             recordingDuration = 24.seconds,
                             onRestart = {},
                             onPause = {},
@@ -93,7 +94,6 @@ class LiveTranscriptCanvasTest {
                             text = streamingFrame.plainText,
                             liveFrame = streamingFrame,
                             isRefining = false,
-                            audioLevels = listOf(0.4f, 0.8f),
                             isRecording = true,
                             reduceMotionOverride = false,
                             clockMsOverride = 1_080L,
@@ -112,7 +112,6 @@ class LiveTranscriptCanvasTest {
                             text = enhancingFrame.plainText,
                             liveFrame = enhancingFrame,
                             isRefining = true,
-                            audioLevels = listOf(0.4f, 0.8f),
                             isRecording = true,
                             reduceMotionOverride = false,
                             clockMsOverride = 1_450L,
@@ -132,7 +131,6 @@ class LiveTranscriptCanvasTest {
                             text = settledFrame.plainText,
                             liveFrame = settledFrame,
                             isRefining = false,
-                            audioLevels = listOf(0.4f, 0.8f),
                             isRecording = true,
                             reduceMotionOverride = false,
                             clockMsOverride = 1_160L,
@@ -179,7 +177,6 @@ class LiveTranscriptCanvasTest {
                                 text = rtlText,
                                 liveFrame = frame,
                                 isRefining = true,
-                                audioLevels = listOf(0.6f),
                                 isRecording = true,
                                 reduceMotionOverride = true,
                                 clockMsOverride = 150L,

@@ -20,7 +20,7 @@ If you leave Home before then, it shows again the next time you come back.
 
 ## Recording preferences
 
-On Android, **Settings → Voice notes → Quiet Save** controls automatic stopping.
+On Android, **Settings → Audio notes → Quiet Save** controls automatic stopping.
 Turn it off for an intentional ambient recording. The choice applies to the next
 recording; it does not change one already running. The timeout is fixed at two
 minutes, and Quiet Save keeps the whole recording, including its quiet ending.
@@ -110,7 +110,7 @@ Quiet Save is available by default in every Android phone build, after
 `QuietSaveRuntimeE2ETest` passed on Android 17 managed phone and tablet emulators,
 and on the phone with the opt-out and with notifications denied, in the Feature flag
 acceptance workflow. A person
-turns it off in Settings → Voice notes. The phone app's build default,
+turns it off in Settings → Audio notes. The phone app's build default,
 `logdate.quietSaveDefault`, is true unless a build passes
 `-Plogdate.quietSaveDefault=false`; it sets the default for an unset rollout flag
 without changing the saved recording preference, and the rollout flag stays in code as

@@ -3,7 +3,7 @@
     <!-- Entry actions -->
     <string name="add_new_entry">Add new entry</string>
     <string name="are_you_sure_you_want_to_delete_this_entry">Are you sure you want to delete this entry?</string>
-    <string name="convert_to_text">Convert to Text</string>
+    <string name="convert_to_text">Convert to text</string>
     <string name="converting_to_text">Converting to text...</string>
     <string name="make_carousel">Make a carousel</string>
     <string name="delete_entry">Delete entry?</string>
@@ -27,7 +27,6 @@
     <string name="places_visited_count">%1$d places visited</string>
 
     <!-- Audio recording labels -->
-    <string name="audio_recording">Audio Recording</string>
     <string name="audio_recording_today">%1$s recording</string>
     <string name="audio_recording_from_yesterday">%1$s recording from yesterday</string>
     <string name="audio_recording_from_day">%1$s recording from %2$s</string>
@@ -37,7 +36,6 @@
 
     <!-- Transcript & summary -->
     <string name="tl_dr">TL;DR</string>
-    <string name="transcript">Transcript:</string>
     <string name="transcription_failed">Transcription failed</string>
 
     <!-- Timeline list -->

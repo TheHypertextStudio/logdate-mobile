@@ -4,7 +4,7 @@
     <string name="daylight_period_morning">Morning</string>
     <string name="daylight_period_midday">Midday</string>
     <string name="daylight_period_afternoon">Afternoon</string>
-    <string name="daylight_period_golden_hour">Golden Hour</string>
+    <string name="daylight_period_golden_hour">Golden hour</string>
     <string name="daylight_period_evening">Evening</string>
     <string name="daylight_period_night">Night</string>
 </resources>

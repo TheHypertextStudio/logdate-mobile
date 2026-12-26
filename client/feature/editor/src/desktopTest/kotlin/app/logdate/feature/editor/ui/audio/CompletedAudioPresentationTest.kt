@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.dp
+import app.logdate.client.media.audio.SoundSample
 import app.logdate.client.media.audio.transcription.TimedTranscript
 import app.logdate.client.media.audio.transcription.TimedUtterance
 import app.logdate.client.media.device.DefaultMediaDevices
@@ -258,4 +259,4 @@ private fun CompletedAudioFixture(content: @Composable () -> Unit) {
     }
 }
 
-private val reviewWaveform = List(60) { index -> .18f + (index % 9) * .08f }
+private val reviewWaveform = List(60) { index -> SoundSample(.18f + (index % 9) * .08f) }

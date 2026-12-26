@@ -29,7 +29,6 @@ import app.logdate.ui.platform.rememberSystemReduceMotion
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.recorder_bubble_paused
 import logdate.client.feature.editor.generated.resources.recorder_bubble_recording
-import logdate.client.feature.editor.generated.resources.transcript_status_listening
 import logdate.client.feature.editor.generated.resources.transcription_improving
 import logdate.client.feature.editor.generated.resources.transcription_ready
 import org.jetbrains.compose.resources.stringResource
@@ -63,21 +62,20 @@ internal fun RecordingTranscriptStatus(
     isPaused: Boolean,
     isFinal: Boolean,
     isRefining: Boolean,
-    hasTranscript: Boolean,
     audioLevel: Float,
+    modifier: Modifier = Modifier,
 ) {
     val label =
         when {
             isPaused -> stringResource(Res.string.recorder_bubble_paused)
             isRefining -> stringResource(Res.string.transcription_improving)
             isFinal -> stringResource(Res.string.transcription_ready)
-            hasTranscript -> stringResource(Res.string.recorder_bubble_recording)
-            else -> stringResource(Res.string.transcript_status_listening)
+            else -> stringResource(Res.string.recorder_bubble_recording)
         }
     val labelColor = if (isRefining && !isPaused) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         ExpressiveTranscriptStatusMark(
             isPaused = isPaused,

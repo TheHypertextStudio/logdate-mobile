@@ -54,7 +54,6 @@ internal fun LiveTranscriptCanvas(
     text: String,
     liveFrame: LiveTranscriptFrame?,
     isRefining: Boolean,
-    audioLevels: List<Float>,
     isRecording: Boolean,
     modifier: Modifier = Modifier,
     reduceMotionOverride: Boolean? = null,
@@ -94,7 +93,7 @@ internal fun LiveTranscriptCanvas(
                 shimmerPhase = shimmerPhase,
                 reduceMotion = reduceMotion,
                 nowMs = clockMsOverride ?: animationClockMs,
-                isRecording = isRecording && audioLevels.isNotEmpty(),
+                isRecording = isRecording,
             )
         }
     }

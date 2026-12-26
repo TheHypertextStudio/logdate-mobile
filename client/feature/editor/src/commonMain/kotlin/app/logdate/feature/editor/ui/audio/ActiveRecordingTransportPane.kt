@@ -8,7 +8,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,8 +44,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.client.media.device.MediaDeviceCategory
@@ -57,6 +54,7 @@ import app.logdate.feature.editor.ui.layout.LocalEditorCorners
 import app.logdate.ui.common.buttonRole
 import app.logdate.ui.media.MediaDeviceSelectorSheet
 import app.logdate.ui.media.MediaDeviceSelectorTags
+import app.logdate.ui.media.formatPlaybackTime
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -73,11 +71,7 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 
 private object TransportPaneTokens {
-    val OuterPadding = 16.dp
     val SectionSpacing = 8.dp
-    val FocusedDurationSpacing = 16.dp
-    val CompactWaveformHeight = 56.dp
-    val FocusedWaveformHeight = 160.dp
     val ActionButtonHeight = 56.dp
     val PauseButtonWidth = 56.dp
     val ActionHorizontalPadding = 12.dp
@@ -96,96 +90,42 @@ private object TransportPaneTokens {
     const val ACTION_PRESS_STIFFNESS = 500f
 }
 
+/** Pause or resume, and finish. */
 @Composable
-internal fun ActiveRecordingTransportPane(
-    audioLevels: List<Float>,
-    recordingDuration: Duration,
-    onRestart: () -> Unit,
+internal fun RecordingActions(
+    isPaused: Boolean,
     onPause: () -> Unit,
     onFinish: () -> Unit,
-    isPaused: Boolean,
-    inputSelection: MediaDeviceSelectionUiState?,
-    onInputSelected: (String) -> Unit,
-    waveformFocused: Boolean,
-    modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier,
-        color = Color.Transparent,
-        shape = RoundedCornerShape(topStart = LocalEditorCorners.current.cardRadius, topEnd = LocalEditorCorners.current.cardRadius),
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(TransportPaneTokens.SectionSpacing),
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(TransportPaneTokens.OuterPadding),
-            verticalArrangement = Arrangement.spacedBy(TransportPaneTokens.SectionSpacing),
-        ) {
-            RecordingDockHeader(recordingDuration, isPaused, inputSelection, onInputSelected, onRestart, !waveformFocused)
-            Surface(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .then(if (waveformFocused) Modifier.weight(1f) else Modifier.height(TransportPaneTokens.CompactWaveformHeight))
-                        .testTag("recording_waveform"),
-                shape = RoundedCornerShape(LocalEditorCorners.current.cardRadius),
-                color = Color.Transparent,
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = PresenceArrangement.spacedBy(TransportPaneTokens.FocusedDurationSpacing),
-                    ) {
-                        val waveformHeight =
-                            if (waveformFocused) TransportPaneTokens.FocusedWaveformHeight else TransportPaneTokens.CompactWaveformHeight
-                        RecordingWaveform(
-                            levels = audioLevels,
-                            isRecording = !isPaused,
-                            focused = waveformFocused,
-                            modifier = Modifier.fillMaxWidth().weight(1f, fill = false).height(waveformHeight),
-                        )
-                        Presence(visible = waveformFocused) {
-                            Text(
-                                text = formatDuration(recordingDuration),
-                                style =
-                                    MaterialTheme.typography.bodyMedium.copy(
-                                        fontFamily = FontFamily.Monospace,
-                                        fontWeight = FontWeight.Normal,
-                                    ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(TransportPaneTokens.SectionSpacing),
-            ) {
-                RecordingActionSurface(
-                    label = stringResource(if (isPaused) Res.string.recorder_bubble_resume else Res.string.recorder_bubble_pause),
-                    icon = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                    onClick = onPause,
-                    primary = false,
-                    modifier = Modifier.width(TransportPaneTokens.PauseButtonWidth),
-                )
-                RecordingActionSurface(
-                    label = stringResource(Res.string.finish),
-                    icon = Icons.Default.Check,
-                    onClick = onFinish,
-                    primary = true,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
+        RecordingActionSurface(
+            label = stringResource(if (isPaused) Res.string.recorder_bubble_resume else Res.string.recorder_bubble_pause),
+            icon = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+            onClick = onPause,
+            primary = false,
+            modifier = Modifier.width(TransportPaneTokens.PauseButtonWidth),
+        )
+        RecordingActionSurface(
+            label = stringResource(Res.string.finish),
+            icon = Icons.Default.Check,
+            onClick = onFinish,
+            primary = true,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
+/** The microphone, how long the recording is, and Restart while it is paused. */
 @Composable
-private fun RecordingDockHeader(
+internal fun RecordingDockHeader(
     recordingDuration: Duration,
     isPaused: Boolean,
     inputSelection: MediaDeviceSelectionUiState?,
     onInputSelected: (String) -> Unit,
     onRestart: () -> Unit,
-    showDuration: Boolean,
 ) {
     val selectableInputs =
         remember(inputSelection?.devices) {
@@ -197,56 +137,45 @@ private fun RecordingDockHeader(
                 }.distinctBy { it.groupKey }
         }
     val canSwitch = inputSelection != null && inputSelection.isSelectionControllable && selectableInputs.size > 1
-    Presence(visible = showDuration || canSwitch || isPaused) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = PresenceArrangement.spacedBy(TransportPaneTokens.SectionSpacing),
-        ) {
-            ContentSwap(
-                targetState = inputSelection?.takeIf { canSwitch },
-                modifier = Modifier.weight(1f),
-                contentKey = { it != null },
-            ) { selection ->
-                if (selection != null) {
-                    Box(Modifier.fillMaxWidth()) {
-                        RecordingInputControl(selection, onInputSelected)
-                    }
-                } else {
-                    Spacer(Modifier.fillMaxWidth())
+    Row(
+        // As tall as Restart, so pausing does not move the page.
+        modifier = Modifier.fillMaxWidth().heightIn(min = TransportPaneTokens.RestartButtonSize),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = PresenceArrangement.spacedBy(TransportPaneTokens.SectionSpacing),
+    ) {
+        ContentSwap(
+            targetState = inputSelection?.takeIf { canSwitch },
+            modifier = Modifier.weight(1f),
+            contentKey = { it != null },
+        ) { selection ->
+            if (selection != null) {
+                Box(Modifier.fillMaxWidth()) {
+                    RecordingInputControl(selection, onInputSelected)
                 }
+            } else {
+                Spacer(Modifier.fillMaxWidth())
             }
-            Presence(visible = showDuration, axis = PresenceAxis.Horizontal) {
-                Text(
-                    text = formatDuration(recordingDuration),
-                    style =
-                        MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Normal,
-                        ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Presence(visible = isPaused, axis = PresenceAxis.Horizontal) {
-                val restartDescription = stringResource(Res.string.restart_recording)
-                Surface(
-                    onClick = onRestart,
-                    modifier =
-                        Modifier.size(TransportPaneTokens.RestartButtonSize).semantics {
-                            role = Role.Button
-                            contentDescription = restartDescription
-                        },
-                    shape = RoundedCornerShape(TransportPaneTokens.RestartButtonRadius),
-                    color = Color.Transparent,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Default.Replay,
-                            contentDescription = null,
-                            modifier = Modifier.size(TransportPaneTokens.RestartIconSize),
-                        )
-                    }
+        }
+        Text(
+            text = formatPlaybackTime(recordingDuration.inWholeMilliseconds),
+            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Presence(visible = isPaused, axis = PresenceAxis.Horizontal) {
+            val restartDescription = stringResource(Res.string.restart_recording)
+            Surface(
+                onClick = onRestart,
+                modifier =
+                    Modifier.size(TransportPaneTokens.RestartButtonSize).semantics {
+                        role = Role.Button
+                        contentDescription = restartDescription
+                    },
+                shape = RoundedCornerShape(TransportPaneTokens.RestartButtonRadius),
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.Replay, contentDescription = null, modifier = Modifier.size(TransportPaneTokens.RestartIconSize))
                 }
             }
         }

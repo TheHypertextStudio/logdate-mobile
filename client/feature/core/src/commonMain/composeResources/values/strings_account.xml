@@ -278,8 +278,8 @@
         <item quantity="other">%1$d journals</item>
     </plurals>
     <plurals name="move_review_media">
-        <item quantity="one">%1$d photo, video, or voice note</item>
-        <item quantity="other">%1$d photos, videos, and voice notes</item>
+        <item quantity="one">%1$d photo, video, or audio note</item>
+        <item quantity="other">%1$d photos, videos, and audio notes</item>
     </plurals>
     <plurals name="move_review_drafts">
         <item quantity="one">%1$d draft</item>

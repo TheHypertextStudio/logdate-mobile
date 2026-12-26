@@ -75,22 +75,6 @@ class AudioPlaybackE2ETest {
         assert(metadata.journalNames.size == 2)
         assert(metadata.journalNames.joinToString(", ") == "Travel, Daily")
     }
-
-    @Test
-    fun `audio playback metadata preserves palette colors`() {
-        val metadata =
-            AudioPlaybackMetadata(
-                title = "Evening Recording",
-                accentColor = 0xFF6C3483,
-                immersiveBackground = 0xFF0D0D1A,
-                gradientStart = 0xFF1A1A2E,
-                gradientEnd = 0xFF9B59B6,
-            )
-        assert(metadata.accentColor == 0xFF6C3483L)
-        assert(metadata.immersiveBackground == 0xFF0D0D1AL)
-        assert(metadata.gradientStart == 0xFF1A1A2EL)
-        assert(metadata.gradientEnd == 0xFF9B59B6L)
-    }
 }
 
 private class AudioPlaybackKoinRule(

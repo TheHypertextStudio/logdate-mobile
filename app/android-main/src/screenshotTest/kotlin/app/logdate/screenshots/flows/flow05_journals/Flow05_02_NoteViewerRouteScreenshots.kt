@@ -35,9 +35,6 @@ import app.logdate.ui.audio.AudioContext
 import app.logdate.ui.audio.AudioPlaybackDisplayInfo
 import app.logdate.ui.audio.AudioPlaybackState
 import app.logdate.ui.audio.LocalAudioPlaybackState
-import app.logdate.ui.audio.model.AudioPalette
-import app.logdate.ui.audio.model.AudioSegment
-import app.logdate.ui.audio.model.SegmentType
 import com.android.tools.screenshot.PreviewTest
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
@@ -65,20 +62,7 @@ private val sharedNote =
 private val audioContext =
     AudioContext(
         amplitudes = ScreenshotTestData.mockAmplitudes,
-        segments =
-            listOf(
-                AudioSegment(timestampMs = 8_000L, type = SegmentType.SPEECH_ONSET),
-                AudioSegment(timestampMs = 34_000L, type = SegmentType.VOLUME_PEAK),
-            ),
         daylightPeriod = DaylightPeriod.GOLDEN_HOUR,
-        palette =
-            AudioPalette(
-                waveformGradientStart = 0xFFE8A044,
-                waveformGradientEnd = 0xFFD4603A,
-                playedFillColor = 0xFFE8A044,
-                accentColor = 0xFFE8A044,
-                immersiveBackground = 0xFF1A0F05,
-            ),
     )
 
 private val controllableOutputSelection =
@@ -201,7 +185,6 @@ fun S06_NoteViewerAudio() {
                         AudioPlaybackDisplayInfo(
                             title = "Audio note",
                             subtitle = "3:02",
-                            accentColor = 0xFFE8A044,
                         ),
                     outputSelection = controllableOutputSelection,
                 ),

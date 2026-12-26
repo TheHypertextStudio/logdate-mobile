@@ -131,7 +131,7 @@
   >Save a memory this week, then come back to see your Rewind.</string>
     <string name="rewind_create_selected_week">Create Rewind</string>
     <string name="rewind_add_memory">Add a memory</string>
-    <string name="rewind_recording_memory">Voice memory</string>
+    <string name="rewind_recording_memory">Audio note</string>
     <string name="rewind_show_grid">Show all weeks</string>
     <string name="rewind_show_covers">Show large covers</string>
     <string name="rewind_options">Rewind options</string>
@@ -206,8 +206,6 @@
 
     <!-- Icon labels -->
     <string name="text">↓</string>
-    <string name="rewind_play_audio">Play recording</string>
-    <string name="rewind_pause_audio">Pause recording</string>
     <string name="rewind_more_actions">More rewind actions</string>
     <string name="rewind_chapters">Chapters</string>
     <string name="rewind_previous_memory">Previous memory</string>
@@ -229,10 +227,10 @@
     <string name="rewind_top_people_heading">The people who showed up</string>
     <string name="rewind_top_places_heading">Places you returned to</string>
     <string name="rewind_top_quotes_heading">Lines worth keeping</string>
-    <string name="rewind_inspect_voice_memo">Voice memo</string>
+    <string name="rewind_inspect_voice_memo">Audio note</string>
     <plurals name="rewind_breakdown_voice_memos">
-        <item quantity="one">%1$d voice memo</item>
-        <item quantity="other">%1$d voice memos</item>
+        <item quantity="one">%1$d audio note</item>
+        <item quantity="other">%1$d audio notes</item>
     </plurals>
     <string name="rewind_zoom_value">%1$d%%</string>
 </resources>

@@ -110,7 +110,7 @@ class TimelineAudioSnippetE2ETest {
             duration = 2.minutes,
             displayInfo =
                 AudioPlaybackDisplayInfo(
-                    title = "Timeline voice note",
+                    title = "Timeline audio note",
                     subtitle = "1:48",
                 ),
             outputSelection = systemControlledOutputSelection(),

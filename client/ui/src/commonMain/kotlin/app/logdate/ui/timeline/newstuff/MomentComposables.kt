@@ -259,7 +259,6 @@ private fun HeroMomentContainer(
         Presence(value = moment.audio) { audio ->
             MomentAudioCard(
                 audio = audio,
-                timeOfDay = moment.timeOfDay,
                 modifier =
                     Modifier
                         .noteViewerBounds(audio.noteId)
@@ -351,7 +350,6 @@ private fun SupportingMomentContainer(
                     Presence(value = shown.audio) { audio ->
                         MomentAudioCard(
                             audio = audio,
-                            timeOfDay = shown.timeOfDay,
                             modifier =
                                 Modifier
                                     .noteViewerBounds(audio.noteId)
@@ -408,7 +406,6 @@ private fun StackedMomentCard(
             Presence(value = moment.audio) { audio ->
                 MomentAudioCard(
                     audio = audio,
-                    timeOfDay = moment.timeOfDay,
                     modifier =
                         Modifier
                             .noteViewerBounds(audio.noteId)
