@@ -43,7 +43,8 @@ fun WorkspaceSectionSwitch(
                     stateDescription = selected
                 },
         ) {
-            Text(selected, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Large text beside a map or list needs the second line to show the whole name.
+            Text(selected, Modifier.weight(1f, fill = false), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Icon(PlatformIcons.expandMore(), null)
         }
         DropdownMenu(expanded, { expanded = false }) {

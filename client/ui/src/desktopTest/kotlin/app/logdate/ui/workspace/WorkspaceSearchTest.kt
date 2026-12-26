@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -21,13 +23,16 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.logdate.ui.theme.LogDateTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
@@ -72,6 +77,46 @@ class WorkspaceSearchTest {
     @Test fun compactPhoneKeepsCreateActionAboveTimelineContent() = verifyHeaderCreateAction(320, 568, 1f)
 
     @Test fun standardPhoneKeepsCreateActionAboveTimelineContent() = verifyHeaderCreateAction(411, 891, 1f)
+
+    @Test fun compactLargeTextShowsEveryWordOfTheSearchHint() = verifyWholeHint(places = false, hint = "Search your memories")
+
+    @Test fun compactLargeTextShowsEveryWordOfThePlaceSearchHint() = verifyWholeHint(places = true, hint = "Search your places")
+
+    @Test fun largeTextShowsTheWholeSectionName() =
+        runDesktopComposeUiTest(width = 160, height = 400) {
+            setContent {
+                CompositionLocalProvider(LocalDensity provides Density(1f, 2f)) {
+                    LogDateTheme { WorkspaceSectionSwitch(listOf("Your day", "Your places"), selectedIndex = 1, onSelect = {}) }
+                }
+            }
+            assertWhole("Your places")
+        }
+
+    private fun verifyWholeHint(
+        places: Boolean,
+        hint: String,
+    ) = runDesktopComposeUiTest(width = 320, height = 568) {
+        setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, 2f)) {
+                LogDateTheme {
+                    WorkspaceSearchHost {
+                        if (places) WorkspaceSearchScope("", hint, {})
+                        WorkspaceAppBar("Timeline", {}, actions = { Box(Modifier.size(48.dp)) })
+                    }
+                }
+            }
+        }
+        assertWhole(hint)
+    }
+
+    private fun ComposeUiTest.assertWhole(text: String) {
+        val layouts = mutableListOf<TextLayoutResult>()
+        onNodeWithText(text, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        val lines = (0 until layout.lineCount).map { text.substring(layout.getLineStart(it), layout.getLineEnd(it)).trim() }
+        assertFalse(layout.hasVisualOverflow || layout.isLineEllipsized(layout.lineCount - 1), "Cut off: $lines")
+        assertEquals(text.split(" "), lines.flatMap { it.split(" ") }, "Every word must stay whole")
+    }
 
     private fun verifyHeaderCreateAction(
         width: Int,
