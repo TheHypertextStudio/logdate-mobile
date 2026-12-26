@@ -301,7 +301,7 @@ Tests run automatically on pull requests and main branch:
 | Stage            | Tests               | Command                                         |
 | ---------------- | ------------------- | ----------------------------------------------- |
 | **Pull Request** | Unit + Integration  | `./gradlew test`                                |
-| **Merge queue**  | Build only          | `./gradlew testClasses`                         |
+| **Merge queue**  | Build + phone test  | `./gradlew testClasses`, journeys marked `queue` |
 | **Main Branch**  | Full suite          | All tests + release build                       |
 | **Daily**        | Phone screenshots   | `:app:android-main:validateDebugScreenshotTest` |
 | **Daily**        | Wear OS screenshots | `:app:wear:validateDebugScreenshotTest`         |

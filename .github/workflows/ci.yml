@@ -29,8 +29,8 @@ concurrency:
 
 jobs:
   # Decides what this run needs (scripts/ci/ci-changes.py). A pull request runs every check. The merge
-  # queue only builds: it checks that a change still compiles, tests included, on top of what merged
-  # since the pull request ran. When nothing merged since then, the queue skips the build too. Main then
+  # queue builds the change, tests included, on top of what merged since the pull request ran, and opens
+  # the app on an emulated phone. When nothing merged since then, the queue skips the build. Main then
   # runs every check again and keeps an issue open while it fails. A pull request that changes nothing
   # but Markdown and docs/ skips the checks. `required` accepts those jobs as skipped.
   changes:
@@ -45,6 +45,7 @@ jobs:
       code: ${{ steps.changes.outputs.code }}
       tests: ${{ steps.changes.outputs.tests }}
       release: ${{ steps.changes.outputs.release }}
+      device: ${{ steps.changes.outputs.device }}
     steps:
       - name: Check out the tier rules
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -462,6 +463,23 @@ jobs:
           path: app/android-main/build/outputs/mapping/release/mapping.txt
           retention-days: 7
 
+  # Opens the app on an emulated phone before a change can merge. The journeys marked queue in
+  # tests/e2e/android-release-journeys.json catch what compiling and unit tests can't: a screen that
+  # stays blank, crashes or can't be left.
+  device:
+    name: Phone test
+    needs: [changes]
+    if: ${{ needs.changes.outputs.device == 'true' }}
+    uses: ./.github/workflows/android-release-acceptance.yml
+    with:
+      queue_only: true
+    # The called workflow's Play check asks for id-token and never runs here, but GitHub refuses the
+    # whole run at startup when a called job asks for more than this grants.
+    permissions:
+      contents: read
+      id-token: write
+    secrets: inherit
+
   # Lints every workflow with actionlint and shellcheck and tests the shared CI scripts
   # (logdate-web docs/ci.md, "Warnings fail CI").
   workflow-lint:
@@ -561,7 +579,17 @@ jobs:
     name: required
     if: ${{ always() }}
     needs:
-      [changes, test, multiplatform-tests, e2e-tests, lint, scripts, android-release, workflow-lint]
+      [
+        changes,
+        test,
+        multiplatform-tests,
+        e2e-tests,
+        lint,
+        scripts,
+        android-release,
+        device,
+        workflow-lint,
+      ]
     runs-on: ${{ fromJSON((github.event.repository.private != false) && '{"group":"studio-linux","labels":["self-hosted","Linux","ARM64","studio-linux"]}' || '"ubuntu-24.04-arm"') }}
     timeout-minutes: 5
     permissions:
@@ -575,17 +603,20 @@ jobs:
           CODE: ${{ needs.changes.outputs.code }}
           TESTS: ${{ needs.changes.outputs.tests }}
           RELEASE: ${{ needs.changes.outputs.release }}
+          DEVICE: ${{ needs.changes.outputs.device }}
         run: |
           # A job may be skipped only when the changes job decided this run doesn't need it: every check
           # for a docs-only pull request or a queued change whose exact files already passed, the e2e
-          # tests in the merge queue, and the release build unless this is main or the change can break it.
-          failed="$(jq -r --arg code "$CODE" --arg tests "$TESTS" --arg release "$RELEASE" 'to_entries[]
+          # tests in the merge queue, the release build unless this is main or the change can break it, and
+          # the phone test outside the merge queue or when no changed file can affect the app.
+          failed="$(jq -r --arg code "$CODE" --arg tests "$TESTS" --arg release "$RELEASE" --arg device "$DEVICE" 'to_entries[]
             | select(.value.result != "success")
             | select(.value.result != "skipped"
                 or .key == "changes"
                 or (.key == "android-release" and $release != "false")
                 or (.key == "e2e-tests" and $tests != "false")
-                or (.key != "android-release" and .key != "e2e-tests" and $code != "false"))
+                or (.key == "device" and $device != "false")
+                or (.key != "android-release" and .key != "e2e-tests" and .key != "device" and $code != "false"))
             | .key' <<<"$RESULTS")"
           if [[ -n "$failed" ]]; then
             echo "::error::These jobs did not succeed: $(tr '\n' ' ' <<<"$failed")"
