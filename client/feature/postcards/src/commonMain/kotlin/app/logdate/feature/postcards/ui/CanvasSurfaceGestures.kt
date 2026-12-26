@@ -40,13 +40,17 @@ internal class SurfaceGestures(
     val painter: CanvasPainter,
     val viewport: CanvasViewportState,
     val subject: ViewportSubject,
-    val margin: Float,
+    private val arrangement: () -> SlideArrangement,
     val editing: CanvasEditing?,
     val onSlideChange: (Int) -> Unit,
     val onTouch: (Boolean) -> Unit,
     val snapLines: SnapLines,
     val haptics: LogDateHaptics,
+    val squeeze: SlideSqueeze? = null,
 ) {
+    /** Where the slides rest while nobody has zoomed. */
+    val rest: ViewportPosition get() = fitPosition(subject, viewport.size, arrangement(), viewport.covered.goal)
+
     val selected: CanvasElement? get() = document.elements.find { it.id == editing?.selectedElementId }
 
     val isSnapping: Boolean get() = CanvasGuide.SNAP in editing?.guides.orEmpty()
@@ -55,7 +59,7 @@ internal class SurfaceGestures(
         if (editing?.selectedElementId != null) {
             editing.onSelect(null)
         } else {
-            document.frame.slideAt(viewport.toCanvas(position).x)?.let(onSlideChange)
+            viewport.slideAt(position, subject)?.let(onSlideChange)
         }
     }
 
@@ -84,9 +88,7 @@ internal class SurfaceGestures(
     /** Brings the slide a swipe was heading for into view. */
     fun settle(velocityX: Float) {
         if (viewport.isZoomed || subject.slideCount == 1) return
-        val slideWidth = subject.slideWidth * viewport.scale
-        val rest = fitPosition(subject, viewport.size, margin, viewport.padding).offset.x
-        val travelled = (rest - viewport.offset.x) / slideWidth
+        val travelled = (rest.offset.x - viewport.offset.x) / viewport.pitch(subject)
         val target =
             when {
                 abs(velocityX) > SWIPE_VELOCITY -> {
@@ -133,7 +135,7 @@ internal suspend fun PointerInputScope.detectSurfaceGestures(gestures: () -> Sur
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         val start = gestures()
-        val fit = fitPosition(start.subject, start.viewport.size, start.margin, start.viewport.padding).scale
+        val fit = start.rest.scale
         val drag =
             SurfaceDrag(
                 intent = start.intentAt(down.position, HandleReach.toPx()),
@@ -155,7 +157,11 @@ internal suspend fun PointerInputScope.detectSurfaceGestures(gestures: () -> Sur
             }
         } while (event.changes.any { it.pressed })
 
-        if (isBrowsing) gestures().settle(velocity.calculateVelocity().x)
+        val end = gestures()
+        end.squeeze?.release()
+        // Pinched back to its usual size, the canvas follows the slides again.
+        if (end.viewport.isZoomed && end.viewport.scale <= fit) end.viewport.isZoomed = false
+        if (isBrowsing) end.settle(velocity.calculateVelocity().x)
         gestures().snapLines.clear()
         gestures().onTouch(false)
     }
@@ -188,7 +194,9 @@ private class SurfaceDrag(
         pan += event.calculatePan()
         zoom *= event.calculateZoom()
         turn += event.calculateRotation()
-        hasStarted = pan.getDistance() > touchSlop || (isPinch && (abs(1 - zoom) > ZOOM_SLOP || abs(turn) > TURN_SLOP))
+        // Slides only move sideways. A drag down is left to whatever is around them, such as a preview it closes.
+        val isDownward = intent == DragIntent.Browse && !isPinch && !now.viewport.isZoomed && abs(pan.y) > abs(pan.x)
+        hasStarted = (pan.getDistance() > touchSlop && !isDownward) || (isPinch && (abs(1 - zoom) > ZOOM_SLOP || abs(turn) > TURN_SLOP))
         if (hasStarted) {
             now.onTouch(true)
             if (intent != DragIntent.Browse || (isPinch && now.selected != null)) now.editing?.actions?.begin()
@@ -211,6 +219,10 @@ private class SurfaceDrag(
                 now.snapLines.clear()
                 actions.dragTransform(selected.id, event.calculateZoom(), drag.turn(event.calculateRotation(), now.isSnapping))
                 actions.dragMove(selected.id, drag.moveFreely(change / viewport.scale))
+            }
+
+            event.pointersDown >= 2 && now.squeeze != null -> {
+                now.squeezeSlides(now.squeeze, event.calculateZoom())
             }
 
             event.pointersDown >= 2 -> {

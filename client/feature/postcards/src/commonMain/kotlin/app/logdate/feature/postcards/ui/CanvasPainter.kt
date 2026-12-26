@@ -8,7 +8,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.painter.Painter
@@ -25,11 +24,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 import app.logdate.feature.postcards.model.CanvasArea
-import app.logdate.feature.postcards.model.CanvasBackground
 import app.logdate.feature.postcards.model.CanvasElement
 import app.logdate.feature.postcards.model.ElementSize
 import app.logdate.feature.postcards.model.PhotoPaper
-import app.logdate.feature.postcards.model.PhotoSpread
 import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.feature.postcards.model.paper
 import app.logdate.shared.model.PhotoPresentation
@@ -87,67 +84,19 @@ class CanvasPainter(
         // A free postcard has no edges of its own, so its background fills whatever it is drawn into.
         val slides = if (document.frame.isFree) listOf(area) else document.slideAreas(content = null)
         document.background.paper?.let { drawRect(parseColor(it)) }
-        val scale = this.size.width / area.width
-        clipRect {
-            withTransform({
-                scale(scale, scale, Offset.Zero)
-                translate(-area.left, -area.top)
-            }) {
-                drawBackdrop(document, slides, images)
-                document.elements.sortedBy { it.zIndex }.forEach { element ->
-                    drawPlaced(element, images)
-                }
-            }
-        }
-    }
-
-    /**
-     * Draws the background of [slides] and what is drawn on it, in canvas units.
-     *
-     * @param unfinished a stroke or shape still being drawn on the background
-     */
-    fun DrawScope.drawBackdrop(
-        document: PostcardDocument,
-        slides: List<CanvasArea>,
-        images: CanvasImages,
-        unfinished: CanvasElement? = null,
-    ) {
-        val whole = slides.reduce(CanvasArea::union).toRect()
-        when (val background = document.background) {
-            is CanvasBackground.SolidColor -> {
-                drawRect(parseColor(background.value), whole.topLeft, whole.size)
-            }
-
-            is CanvasBackground.Gradient -> {
-                val stops = background.stops.map { it.position to parseColor(it.color) }.toTypedArray()
-                if (stops.size >= 2) {
-                    drawRect(Brush.verticalGradient(*stops, startY = whole.top, endY = whole.bottom), whole.topLeft, whole.size)
-                } else {
-                    drawRect(stops.firstOrNull()?.second ?: Color.White, whole.topLeft, whole.size)
-                }
-            }
-
-            is CanvasBackground.Photo -> {
-                val paper = parseColor(background.paper)
-                drawRect(paper, whole.topLeft, whole.size)
-                val picture = images.photo(background.mediaUri)
-                val visibility = images.visibility(background.mediaUri)
-                val areas = if (background.spread == PhotoSpread.ACROSS) listOf(whole) else slides.map { it.toRect() }
-                areas.forEach { drawPicture(picture, it, crop = true, visibility = visibility, box = null) }
-                drawRect(paper, whole.topLeft, whole.size, alpha = background.fade)
-            }
-        }
-        if (document.backgroundDrawing.isEmpty() && unfinished == null) return
-        clipRect(whole.left, whole.top, whole.right, whole.bottom) {
-            document.backgroundDrawing.forEach { drawPlaced(it, images) }
-            unfinished?.let { drawPlaced(it, images) }
-        }
+        drawScene(this@CanvasPainter, CanvasScene.of(document, this@CanvasPainter, slides), area, images)
     }
 
     /** Draws [element] where it sits on the canvas, turned and scaled. */
     fun DrawScope.drawPlaced(
         element: CanvasElement,
         images: CanvasImages,
+    ) = atPlace(element) { drawElement(element, images) }
+
+    /** Draws [content] with the origin and scale [element] has where it sits on the canvas. */
+    internal fun DrawScope.atPlace(
+        element: CanvasElement,
+        content: DrawScope.() -> Unit,
     ) {
         val elementSize = size(element)
         val transform = element.transform
@@ -156,9 +105,7 @@ class CanvasPainter(
             translate(transform.x, transform.y)
             rotate(transform.rotation, pivot)
             scale(transform.scaleX, transform.scaleY, pivot)
-        }) {
-            drawElement(element, images)
-        }
+        }) { content() }
     }
 
     /** Draws [element] at the origin, without its transform. */
@@ -333,8 +280,6 @@ internal fun CanvasElement.area(size: ElementSize): CanvasArea {
     val centerY = transform.y + size.height / 2
     return CanvasArea(centerX - halfWidth, centerY - halfHeight, centerX + halfWidth, centerY + halfHeight)
 }
-
-private fun CanvasArea.toRect(): Rect = Rect(left, top, right, bottom)
 
 internal const val STICKER_SIZE = 80f
 private const val MIN_INK_BOUNDS = 20f

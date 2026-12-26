@@ -1,50 +1,33 @@
 package app.logdate.feature.postcards.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PageSize
-import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.logdate.feature.postcards.model.CanvasArea
 import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.ui.adaptive.HingeAwareOverlay
-import app.logdate.ui.common.touchShortcut
 import app.logdate.ui.media.ImmersivePreview
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceAxis
@@ -52,8 +35,6 @@ import app.logdate.ui.platform.rememberLogDateHaptics
 import app.logdate.ui.theme.Spacing
 import app.logdate.ui.theme.mediaScrim
 import app.logdate.ui.theme.onMediaScrim
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.launch
 import logdate.client.feature.postcards.generated.resources.Res
 import logdate.client.feature.postcards.generated.resources.postcards_slide_number
 import org.jetbrains.compose.resources.stringResource
@@ -66,8 +47,10 @@ import kotlin.math.absoluteValue
  * room beside a slide, the ones next to it show dimmed, and tapping one goes to it. On a folded device
  * everything stays in one half.
  *
- * @param slide the slide to open on
- * @param onSlide called with the slide in view each time it changes
+ * The slides grow from where [slides] says they are, and go back there from wherever they are when it closes.
+ *
+ * @param slide the slide in view
+ * @param onSlide called to show another one
  */
 @Composable
 internal fun CanvasPreview(
@@ -78,88 +61,65 @@ internal fun CanvasPreview(
     onSlide: (Int) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    slides: SlidesPosition = remember { SlidesPosition() },
 ) {
-    val areas = document.slideAreas(painter.contentArea(document))
-    val pager = rememberPagerState(slide) { areas.size }
-    val scope = rememberCoroutineScope()
+    val scene = remember(document, painter) { CanvasScene.of(document, painter) }
+    val count = scene.slides.size
+    val viewport = rememberCanvasViewportState(slides)
     val haptics = rememberLogDateHaptics()
-    val report by rememberUpdatedState(onSlide)
-    LaunchedEffect(pager) {
-        snapshotFlow { pager.currentPage }.drop(1).collect { page ->
-            haptics.detentTick()
-            report(page)
-        }
+    val pulled = remember { Animatable(0f) }
+    val roomToDim = with(LocalDensity.current) { RoomForNeighbor.toPx() }
+    val arrangement =
+        SlideArrangement(margin = 0f, surroundings = 0f, isCentered = true, dim = 1f - NEIGHBOR_ALPHA, roomToDim = roomToDim)
+
+    fun goTo(next: Int) {
+        if (next !in scene.slides.indices || next == slide) return
+        haptics.detentTick()
+        onSlide(next)
     }
 
-    fun goTo(page: Int) {
-        if (page in areas.indices) scope.launch { pager.animateScrollToPage(page) }
-    }
-
-    // Slides run left to right in every language, as they do in the saved images.
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        ImmersivePreview(
-            onClose = onClose,
-            modifier = modifier,
-            onKey = { event ->
-                when (event.key) {
-                    Key.DirectionLeft -> goTo(pager.targetPage - 1)
-                    Key.DirectionRight -> goTo(pager.targetPage + 1)
-                    else -> return@ImmersivePreview false
-                }
-                true
-            },
-            overlay = {
-                HingeAwareOverlay {
-                    Presence(
-                        visible = areas.size > 1,
-                        modifier =
-                            Modifier
-                                .align(Alignment.BottomCenter)
-                                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                                .padding(Spacing.lg),
-                        axis = PresenceAxis.None,
-                    ) { SlideDots(pager) }
-                }
-            },
-        ) {
-            HingeAwareOverlay { PreviewSlides(document, areas, pager, painter, images, ::goTo) }
-        }
-    }
-}
-
-@Composable
-private fun PreviewSlides(
-    document: PostcardDocument,
-    areas: List<CanvasArea>,
-    pager: PagerState,
-    painter: CanvasPainter,
-    images: CanvasImages,
-    onSlide: (Int) -> Unit,
-) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val ratio = areas.first().let { it.width / it.height }
-        // Whole pixels, so there is never a thin line between two slides.
-        val width = with(LocalDensity.current) { minOf(maxWidth, maxHeight * ratio).roundToPx().toDp() }
-        val beside = (maxWidth - width) / 2
-        val dimmed = if (beside >= RoomForNeighbor) NEIGHBOR_ALPHA else 1f
-        HorizontalPager(
-            state = pager,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = beside.coerceAtLeast(0.dp)),
-            pageSize = PageSize.Fixed(width),
-            beyondViewportPageCount = 1,
-        ) { page ->
-            val name = document.slideDescription(page, areas, painter)
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(width / ratio)
-                    .graphicsLayer {
-                        val away = pager.getOffsetDistanceInPages(page).absoluteValue.coerceAtMost(1f)
-                        alpha = 1f - (1f - dimmed) * away
-                    }.then(if (page == pager.currentPage) Modifier else Modifier.touchShortcut(page) { onSlide(page) })
-                    .semantics { contentDescription = name }
-                    .drawBehind { with(painter) { drawDocument(document, areas[page], images) } },
+    ImmersivePreview(
+        onClose = {
+            // The next screen has the slides where the swipe down left them.
+            slides.moveBy(Offset(0f, pulled.value))
+            onClose()
+        },
+        modifier = modifier,
+        ground = Color.Transparent,
+        pulled = pulled,
+        onKey = { event ->
+            when (event.key) {
+                Key.DirectionLeft -> goTo(slide - 1)
+                Key.DirectionRight -> goTo(slide + 1)
+                else -> return@ImmersivePreview false
+            }
+            true
+        },
+        overlay = {
+            HingeAwareOverlay(Modifier.fadesWithControls()) {
+                Presence(
+                    visible = count > 1,
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                            .padding(Spacing.lg),
+                    axis = PresenceAxis.None,
+                ) { SlideDots(count) { viewport.slideProgress(scene.subject(slide)) } }
+            }
+        },
+    ) {
+        HingeAwareOverlay {
+            SlidesSurface(
+                document = document,
+                scene = scene,
+                slide = slide,
+                painter = painter,
+                images = images,
+                viewport = viewport,
+                arrangement = { arrangement },
+                slideName = { document.slideDescription(it, scene.slides, painter) },
+                onSlide = onSlide,
             )
         }
     }
@@ -180,19 +140,22 @@ private fun PostcardDocument.slideDescription(
 
 /** Where the slide in view sits among the others. The slide itself says so to a screen reader. */
 @Composable
-private fun SlideDots(pager: PagerState) {
+private fun SlideDots(
+    count: Int,
+    progress: () -> Float,
+) {
     val color = MaterialTheme.colorScheme.onMediaScrim
     Row(
         Modifier.background(MaterialTheme.colorScheme.mediaScrim, CircleShape).padding(Spacing.sm),
         horizontalArrangement = Arrangement.spacedBy(DotSize),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        repeat(pager.pageCount) { page ->
+        repeat(count) { index ->
             Box(
                 Modifier
                     .size(DotSize)
                     .graphicsLayer {
-                        val away = pager.getOffsetDistanceInPages(page).absoluteValue.coerceAtMost(1f)
+                        val away = (progress() - index).absoluteValue.coerceAtMost(1f)
                         alpha = 1f - (1f - OTHER_DOT_ALPHA) * away
                     }.background(color, CircleShape),
             )

@@ -33,6 +33,7 @@ internal data class SystemBars(
     val bottom: Dp = 0.dp,
     val left: Dp = 0.dp,
     val right: Dp = 0.dp,
+    val keyboard: Dp = 0.dp,
 ) {
     companion object {
         /** The bars of the device a window of this size is on. */
@@ -105,6 +106,7 @@ private fun SystemBars.toInsets(density: Density): PlatformWindowInsets =
             override val statusBars = PlatformInsets(0, top.roundToPx(), 0, 0)
             override val navigationBars = PlatformInsets(0, 0, 0, bottom.roundToPx())
             override val systemBars = PlatformInsets(0, top.roundToPx(), 0, bottom.roundToPx())
+            override val ime = PlatformInsets(0, 0, 0, keyboard.roundToPx())
             override val displayCutout = PlatformInsets(left.roundToPx(), 0, right.roundToPx(), 0)
         }
     }

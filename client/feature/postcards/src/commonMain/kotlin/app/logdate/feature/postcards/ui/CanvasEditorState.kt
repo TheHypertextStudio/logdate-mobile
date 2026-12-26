@@ -130,6 +130,8 @@ sealed interface EditorNotice {
 
 data class CanvasEditorState(
     val document: PostcardDocument,
+    /** How many times [document] changed in one step, such as by Undo. The canvas glides to those changes. */
+    val steps: Int = 0,
     val load: CanvasLoad = CanvasLoad.Ready,
     val selectedElementId: Uuid? = null,
     val activeTool: CanvasTool = CanvasTool.SELECT,

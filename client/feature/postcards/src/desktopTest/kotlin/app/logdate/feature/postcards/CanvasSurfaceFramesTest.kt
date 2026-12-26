@@ -42,19 +42,19 @@ class CanvasSurfaceFramesTest {
                         onSlideChange = {},
                         modifier =
                             Modifier.drawWithContent {
-                                drawn += ViewportPosition(viewport.scale, viewport.offset)
+                                drawn += viewport.slides.current
                                 drawContent()
                             },
                     )
                 }
             }
             waitForIdle()
-            val opened = ViewportPosition(viewport.scale, viewport.offset)
+            val opened = viewport.slides.current
             assertEquals(listOf(opened), drawn.distinct())
 
             width = 800.dp
             waitForIdle()
-            assertEquals(listOf(opened, ViewportPosition(viewport.scale, viewport.offset)), drawn.distinct())
+            assertEquals(listOf(opened, viewport.slides.current), drawn.distinct())
         }
 
     private val postcard =

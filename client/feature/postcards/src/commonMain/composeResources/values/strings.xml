@@ -101,6 +101,7 @@
     <string name="postcards_making_image">Making image %1$d of %2$d</string>
     <string name="postcards_instagram_crops">Instagram crops this shape. 4:5 and 3:4 fit whole.</string>
     <string name="postcards_share_caption_help">Copied when you share</string>
+    <string name="postcards_slides_together">Slides together</string>
     <string name="postcards_mail">Mail a postcard</string>
     <string name="postcards_save_images">Save to photos</string>
     <string name="postcards_saved_images">Saved</string>

@@ -1,7 +1,5 @@
 package app.logdate.feature.postcards
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -43,13 +41,13 @@ import app.logdate.feature.postcards.memories.DayMaterial
 import app.logdate.feature.postcards.memories.MemoryWords
 import app.logdate.feature.postcards.model.CanvasFormat
 import app.logdate.feature.postcards.model.CanvasGuide
-import app.logdate.feature.postcards.ui.CanvasEditorContent
 import app.logdate.feature.postcards.ui.CanvasEditorViewModel
 import app.logdate.feature.postcards.ui.CanvasShareContent
 import app.logdate.feature.postcards.ui.CanvasShareState
 import app.logdate.feature.postcards.ui.CanvasStart
 import app.logdate.feature.postcards.ui.PostcardEditorTarget
 import app.logdate.feature.postcards.ui.PostcardViewerContent
+import app.logdate.feature.postcards.ui.ScreensAroundSlides
 import app.logdate.feature.postcards.ui.ViewerBar
 import app.logdate.feature.postcards.ui.rememberCanvasImages
 import app.logdate.feature.postcards.ui.rememberCanvasPainter
@@ -319,7 +317,7 @@ class EditorScenesTest {
         guides: Set<CanvasGuide> = CanvasGuide.default,
         bars: SystemBars = SystemBars.on(width, height),
         act: ComposeUiTest.() -> Unit = {},
-    ) = runDesktopComposeUiTest(width = width * SCALE, height = height * SCALE) {
+    ) = runDesktopComposeUiTest(width = width * SCALE, height = height * SCALE, effectContext = withoutMotion) {
         val editor =
             CanvasEditorViewModel(
                 target = PostcardEditorTarget(postcardId = Uuid.random(), start = start),
@@ -378,7 +376,7 @@ class EditorScenesTest {
 
     private enum class Shown { EDITOR, SHARE, FINISHED }
 
-    private companion object {
+    internal companion object {
         const val SCALE = 2
         val day = LocalDate(2026, 6, 14)
         val noon = Instant.parse("2026-06-14T12:00:00Z")
@@ -451,18 +449,32 @@ class EditorScenesTest {
                 val painter = rememberCanvasPainter()
                 when (screen) {
                     Shown.EDITOR -> {
-                        CanvasEditorContent(state, editor, painter, onClose = {}, onShare = {}, onOpenDay = {})
+                        WholeEditor(editor)
                     }
 
                     Shown.SHARE -> {
                         val images = rememberCanvasImages(state.document, emptyMap())
-                        CanvasShareContent(state.document, CanvasShareState(emptyList()), painter, images, {}, {}, {}, {}, {}, onPrint = {})
+                        ScreensAroundSlides(screen, isDark = false) {
+                            CanvasShareContent(
+                                state.document,
+                                CanvasShareState(emptyList()),
+                                painter,
+                                images,
+                                {},
+                                {},
+                                {},
+                                {},
+                                {},
+                                onPrint = {},
+                            )
+                        }
                     }
 
                     Shown.FINISHED -> {
                         val bar = ViewerBar("Mirror Lake", {}, viewerActions(state.document, {}, {}, {}, {}))
-                        Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-                            PostcardViewerContent(state.document, emptyMap(), slide = 0, onSlide = {}, bar = bar)
+                        val images = rememberCanvasImages(state.document, emptyMap())
+                        ScreensAroundSlides(screen, isDark = false) {
+                            PostcardViewerContent(state.document, images, painter, slide = 0, onSlide = {}, bar = bar)
                         }
                     }
                 }

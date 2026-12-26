@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
-import app.logdate.feature.postcards.ui.CanvasPadding
+import app.logdate.feature.postcards.ui.CoveredCanvas
 import app.logdate.feature.postcards.ui.FloatingControls
 import app.logdate.feature.postcards.ui.FloatingLayout
 import app.logdate.feature.postcards.ui.LocalCoveredSides
@@ -31,7 +31,8 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class FloatingLayoutTest {
-    private var padding = CanvasPadding()
+    private val covered = CoveredCanvas()
+    private val padding get() = covered.goal
 
     @Test
     fun `the canvas fills the window under its controls`() =
@@ -125,7 +126,7 @@ class FloatingLayoutTest {
                     },
                     bottom = { if (!hasSide) Box(Modifier.fillMaxWidth().height(72.dp).testTag("tools")) },
                 ),
-            onPadding = { padding = it },
+            covered = covered,
             modifier = Modifier.size(400.dp, height),
         )
     }

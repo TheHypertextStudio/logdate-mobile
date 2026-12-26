@@ -1,5 +1,7 @@
 package app.logdate.feature.postcards.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -13,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -81,15 +84,19 @@ internal fun ColorChoices(
                     .semantics { contentDescription = name },
                 contentAlignment = Alignment.Center,
             ) {
-                val ring = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                val motion = MaterialTheme.motionScheme
+                val palette = MaterialTheme.colorScheme
+                val ring by animateColorAsState(if (isSelected) palette.primary else palette.outlineVariant, motion.fastEffectsSpec())
+                val ringWidth by animateDpAsState(if (isSelected) 3.dp else 1.dp, motion.fastEffectsSpec())
+                val gap by animateDpAsState(if (isSelected) 5.dp else 0.dp, motion.fastEffectsSpec())
                 Surface(
                     color = parseColor(color),
                     shape = CircleShape,
                     modifier =
                         Modifier
                             .size(36.dp)
-                            .border(if (isSelected) 3.dp else 1.dp, ring, CircleShape)
-                            .padding(if (isSelected) 5.dp else 0.dp),
+                            .border(ringWidth, ring, CircleShape)
+                            .padding(gap),
                 ) {}
             }
         }

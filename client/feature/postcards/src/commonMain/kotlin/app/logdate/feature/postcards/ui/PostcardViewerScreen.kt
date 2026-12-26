@@ -20,7 +20,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -31,6 +30,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -100,80 +100,98 @@ fun PostcardViewerScreen(
         )
     }
 
-    ContentSwap(loaded?.let { it to mode }, contentKey = { it?.second ?: ViewerMode.VIEW }) { opened ->
-        if (opened?.second == ViewerMode.SHARE) {
-            val (document, stickerUriMap) = opened.first
-            CanvasShareScreen(
-                document = document,
-                stickerUris = stickerUriMap,
-                painter = rememberCanvasPainter(),
-                onBack = { mode = ViewerMode.VIEW },
-                onCaption = viewModel::setCaption,
-                onPrint = onPrint,
-            )
-        } else if (opened?.second == ViewerMode.PREVIEW) {
-            val (document, stickerUriMap) = opened.first
-            CanvasPreview(
-                document = document,
-                slide = slide,
-                painter = rememberCanvasPainter(),
-                images = rememberCanvasImages(document, stickerUriMap),
-                onSlide = { slide = it },
-                onClose = { mode = ViewerMode.VIEW },
-            )
-        } else {
-            val bar =
-                ViewerBar(
-                    title = loaded?.document?.title.orEmpty(),
-                    onBack = onNavigateBack,
-                    actions =
-                        viewerActions(
-                            document = loaded?.document,
-                            onPreview = { mode = ViewerMode.PREVIEW },
-                            onEdit = { onEditPostcard(postcardId) },
-                            onShare = { mode = ViewerMode.SHARE },
-                            onDelete = { isConfirmingDelete = true },
-                        ),
+    val held = rememberLastLoaded(loaded)
+    val painter = rememberCanvasPainter()
+    val images = rememberCanvasImages(held?.document, held?.stickerUriMap.orEmpty())
+    val slides = remember { SlidesPosition() }
+    val screen = ViewerScreen(held, if (held == null) ViewerMode.VIEW else mode)
+
+    ScreensAroundSlides(screen, isDark = screen.mode == ViewerMode.PREVIEW, contentKey = { it.mode }) { (canvas, shown) ->
+        when {
+            canvas != null && shown == ViewerMode.SHARE -> {
+                CanvasShareScreen(
+                    document = canvas.document,
+                    stickerUris = canvas.stickerUriMap,
+                    painter = painter,
+                    images = images,
+                    slide = slide,
+                    onSlide = { slide = it },
+                    slides = slides,
+                    onBack = { mode = ViewerMode.VIEW },
+                    onCaption = viewModel::setCaption,
+                    onPrint = onPrint,
                 )
-            Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-                ContentSwap(uiState, Modifier.fillMaxSize(), contentKey = { it::class }) { state ->
-                    when (state) {
-                        is PostcardViewerUiState.Loading -> {
-                            SlidePlaceholder(bar)
-                        }
+            }
 
-                        is PostcardViewerUiState.Loaded -> {
-                            PostcardViewerContent(
-                                document = state.document,
-                                slide = slide,
-                                onSlide = { slide = it },
-                                stickerUriMap = state.stickerUriMap,
-                                onPhotoTap = onOpenDay?.let { open -> { photo -> photo.takenAt?.let { open(it.dayTaken()) } } },
-                                bar = bar,
-                            )
-                        }
+            canvas != null && shown == ViewerMode.PREVIEW -> {
+                CanvasPreview(
+                    document = canvas.document,
+                    slide = slide,
+                    painter = painter,
+                    images = images,
+                    onSlide = { slide = it },
+                    onClose = { mode = ViewerMode.VIEW },
+                    slides = slides,
+                )
+            }
 
-                        is PostcardViewerUiState.Unavailable -> {
-                            ViewerFrame(
-                                ViewerBar(onBack = onNavigateBack),
-                                rememberCanvasViewportState(),
-                                canvasHeight = { it },
-                            ) { viewport ->
-                                Box(Modifier.betweenControls(viewport), contentAlignment = Alignment.Center) {
-                                    CanvasMessage(
-                                        stringResource(Res.string.postcards_viewer_load_error),
-                                        stringResource(UiRes.string.common_back),
-                                        onNavigateBack,
-                                    )
-                                }
-                            }
-                        }
+            else -> {
+                val bar =
+                    ViewerBar(
+                        title = loaded?.document?.title.orEmpty(),
+                        onBack = onNavigateBack,
+                        actions =
+                            viewerActions(
+                                document = loaded?.document,
+                                onPreview = { mode = ViewerMode.PREVIEW },
+                                onEdit = { onEditPostcard(postcardId) },
+                                onShare = { mode = ViewerMode.SHARE },
+                                onDelete = { isConfirmingDelete = true },
+                            ),
+                    )
+                ContentSwap(uiState is PostcardViewerUiState.Unavailable, Modifier.fillMaxSize()) { isUnavailable ->
+                    if (isUnavailable) {
+                        UnavailableCanvas(onNavigateBack)
+                    } else {
+                        PostcardViewerContent(
+                            document = loaded?.document,
+                            images = images,
+                            painter = painter,
+                            slide = slide,
+                            onSlide = { slide = it },
+                            onPhotoTap = onOpenDay?.let { open -> { photo -> photo.takenAt?.let { open(it.dayTaken()) } } },
+                            bar = bar,
+                            slides = slides,
+                        )
                     }
                 }
             }
         }
     }
 }
+
+/** What the viewer shows, and of which canvas. */
+private data class ViewerScreen(
+    val canvas: PostcardViewerUiState.Loaded?,
+    val mode: ViewerMode,
+)
+
+/** What was loaded, kept for a screen that is still leaving after it was deleted. */
+@Composable
+private fun rememberLastLoaded(loaded: PostcardViewerUiState.Loaded?): PostcardViewerUiState.Loaded? {
+    val last = remember { mutableStateOf(loaded) }
+    if (loaded != null) last.value = loaded
+    return last.value
+}
+
+/** Says that a canvas can't be shown, with a way back. */
+@Composable
+private fun UnavailableCanvas(onBack: () -> Unit) =
+    ViewerFrame(ViewerBar(onBack = onBack), rememberCanvasViewportState(), canvasHeight = { it }) { viewport ->
+        Box(Modifier.betweenControls(viewport), contentAlignment = Alignment.Center) {
+            CanvasMessage(stringResource(Res.string.postcards_viewer_load_error), stringResource(UiRes.string.common_back), onBack)
+        }
+    }
 
 @Composable
 internal fun viewerActions(
@@ -220,33 +238,34 @@ class ViewerBar internal constructor(
     internal val actions: List<EditorAction> = emptyList(),
 )
 
-/** The canvas to look at: slides to swipe through, and pinching to look closer. */
+/** The canvas to look at: slides to swipe through, and pinching to look closer. While it loads, a blank slide stands in for it. */
 @Composable
-fun PostcardViewerContent(
-    document: PostcardDocument,
-    stickerUriMap: Map<Uuid, String>,
+internal fun PostcardViewerContent(
+    document: PostcardDocument?,
+    images: CanvasImages,
+    painter: CanvasPainter,
     slide: Int,
     onSlide: (Int) -> Unit,
     onPhotoTap: ((CanvasElement.Photo) -> Unit)? = null,
     bar: ViewerBar = ViewerBar(),
+    slides: SlidesPosition = remember { SlidesPosition() },
 ) {
-    val painter = rememberCanvasPainter()
-    val images = rememberCanvasImages(document, stickerUriMap)
-    val content = painter.contentArea(document)
-    val state = rememberCanvasViewportState()
+    val content = remember(document, painter) { document?.let(painter::contentArea) }
+    val scene = remember(document, painter) { document?.let { CanvasScene.of(it, painter) } }
     ViewerFrame(
         bar = bar,
-        viewport = state,
-        canvasHeight = { document.heightAcross(it, content) },
-        strip = {
-            Presence(visible = document.frame.format == CanvasFormat.CAROUSEL) {
+        viewport = rememberCanvasViewportState(slides),
+        canvasHeight = { document?.heightAcross(it, content) ?: (it / PLACEHOLDER_SHAPE) },
+        strip = { viewport ->
+            Presence(value = scene?.takeIf { document?.frame?.format == CanvasFormat.CAROUSEL }, axis = PresenceAxis.None) { shown ->
                 SlideStrip(
-                    document = document,
+                    scene = shown,
+                    count = shown.slides.size,
                     slide = slide,
                     painter = painter,
                     images = images,
                     onSlide = {
-                        state.isZoomed = false
+                        viewport.isZoomed = false
                         onSlide(it)
                     },
                     onAddSlide = null,
@@ -254,32 +273,36 @@ fun PostcardViewerContent(
             }
         },
     ) { viewport ->
-        CanvasSurface(
-            document = document,
-            slide = slide,
-            painter = painter,
-            images = images,
-            viewport = viewport,
-            onSlideChange = onSlide,
-            onElementTap = onPhotoTap?.let { open -> { element -> if (element is CanvasElement.Photo) open(element) } },
-        )
+        ContentSwap(document, Modifier.fillMaxSize(), contentKey = { it == null }) { shown ->
+            if (shown == null || scene == null) {
+                SlidePlaceholder(viewport)
+            } else {
+                CanvasSurface(
+                    document = shown,
+                    slide = slide,
+                    painter = painter,
+                    images = images,
+                    viewport = viewport,
+                    onSlideChange = onSlide,
+                    scene = scene,
+                    onElementTap = onPhotoTap?.let { open -> { element -> if (element is CanvasElement.Photo) open(element) } },
+                )
+            }
+        }
     }
 }
 
 /** A blank slide where the canvas will be. */
 @Composable
-private fun SlidePlaceholder(bar: ViewerBar) {
-    ViewerFrame(bar, rememberCanvasViewportState(), canvasHeight = { it / PLACEHOLDER_SHAPE }) { viewport ->
-        Box(Modifier.betweenControls(viewport).padding(Spacing.lg), contentAlignment = Alignment.Center) {
-            Box(
-                Modifier
-                    .aspectRatio(PLACEHOLDER_SHAPE)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .loadingDescription(),
-            )
-        }
+private fun SlidePlaceholder(viewport: CanvasViewportState) =
+    Box(Modifier.betweenControls(viewport).padding(Spacing.lg), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .aspectRatio(PLACEHOLDER_SHAPE)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .loadingDescription(),
+        )
     }
-}
 
 /**
  * A finished canvas under its [bar]. A short window has no height for a bar across it, so the way back and the
@@ -290,19 +313,21 @@ private fun ViewerFrame(
     bar: ViewerBar,
     viewport: CanvasViewportState,
     canvasHeight: (Dp) -> Dp,
-    strip: @Composable () -> Unit = {},
+    strip: @Composable (CanvasViewportState) -> Unit = {},
     canvas: @Composable (CanvasViewportState) -> Unit,
 ) {
+    val slidesUnder: @Composable () -> Unit = { strip(viewport) }
+
     @Composable
     fun Stage(
         controls: FloatingControls,
         insets: WindowInsets,
-    ) = FloatingLayout(canvasHeight, { canvas(viewport) }, controls, { viewport.padding = it }, Modifier.fillMaxSize(), insets)
+    ) = FloatingLayout(canvasHeight, { canvas(viewport) }, controls, viewport.covered, Modifier.fillMaxSize(), insets)
 
     FoldedHalves(
-        canvas = { insets ->
+        canvas = { isWiderThanTall, insets ->
             val controls =
-                if (maxWidth > maxHeight) {
+                if (isWiderThanTall) {
                     FloatingControls(start = { FloatingBackButton(bar.onBack) })
                 } else {
                     FloatingControls(top = { ViewerTopBar(bar, emptyList()) })
@@ -310,8 +335,8 @@ private fun ViewerFrame(
             Stage(controls, insets)
         },
         controls = {
-            val controls = FloatingControls(strip = strip, bottom = { ViewerToolbar(bar) })
-            FloatingLayout(null, {}, controls, {}, Modifier.fillMaxSize(), it)
+            val controls = FloatingControls(strip = slidesUnder, bottom = { ViewerToolbar(bar) })
+            FloatingLayout(null, {}, controls, remember { CoveredCanvas() }, Modifier.fillMaxSize(), it)
         },
     ) { insets ->
         val controls =
@@ -321,7 +346,7 @@ private fun ViewerFrame(
                     end = { ViewerToolbar(bar, Modifier.fillMaxHeight(), isVertical = true) },
                 )
             } else {
-                FloatingControls(top = { ViewerTopBar(bar, bar.actions) }, strip = strip)
+                FloatingControls(top = { ViewerTopBar(bar, bar.actions) }, strip = slidesUnder)
             }
         Stage(controls, insets)
     }
@@ -343,13 +368,15 @@ private fun ViewerTopBar(
 ) {
     TopAppBar(
         title = {
-            Text(
-                bar.title,
-                modifier = Modifier.headingText(),
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            ContentSwap(bar.title) {
+                Text(
+                    it,
+                    modifier = Modifier.headingText(),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         },
         navigationIcon = {
             IconButton(onClick = bar.onBack) {

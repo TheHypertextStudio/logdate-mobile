@@ -43,7 +43,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -69,11 +68,12 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import app.logdate.feature.postcards.model.CanvasArea
 import app.logdate.feature.postcards.model.PostcardDocument
 import app.logdate.ui.common.headingText
+import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
+import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -98,6 +98,7 @@ import logdate.client.ui.generated.resources.Res as UiRes
  *
  * @param count how many images there are, in words
  * @param isCarousel whether there is more than one image, and so [grid] or [strip] to choose from
+ * @param squeeze brings the slides together edge to edge
  * @param caption the words that go with the images
  * @param actions what can be done with the images, as a stack of buttons or side by side
  */
@@ -106,6 +107,7 @@ internal class ShareParts(
     val isCarousel: Boolean,
     val grid: @Composable (Modifier) -> Unit,
     val strip: @Composable () -> Unit,
+    val squeeze: @Composable () -> Unit,
     val caption: @Composable (modifier: Modifier, maxLines: Int) -> Unit,
     val actions: @Composable (isStacked: Boolean) -> Unit,
 )
@@ -167,12 +169,11 @@ internal fun ShortSharePanel(
             Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(vertical = Spacing.lg),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(
-                parts.count,
-                modifier = Modifier.padding(horizontal = Spacing.lg).headingText(),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Presence(visible = parts.isCarousel) {
+            Row(Modifier.fillMaxWidth().padding(start = Spacing.lg, end = Spacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                Text(parts.count, Modifier.weight(1f).headingText(), style = MaterialTheme.typography.titleMedium)
+                parts.squeeze()
+            }
+            Presence(visible = parts.isCarousel, axis = PresenceAxis.None) {
                 Box(Modifier.padding(vertical = Spacing.sm).height(stripHeight)) { parts.strip() }
             }
             Box(Modifier.padding(horizontal = Spacing.lg)) { parts.actions(true) }
@@ -210,23 +211,10 @@ internal fun ShareCard(
     }
 }
 
-@Composable
-private fun PanelSurface(
-    modifier: Modifier,
-    content: @Composable () -> Unit,
-) = Surface(
-    modifier,
-    shape = MaterialTheme.shapes.extraLarge,
-    color = MaterialTheme.colorScheme.surfaceContainerLow,
-    shadowElevation = PanelElevation,
-    content = content,
-)
-
 /** Every slide at once, in the order they are swiped through. Tapping one shows it. */
 @Composable
 internal fun SlideGrid(
-    document: PostcardDocument,
-    areas: List<CanvasArea>,
+    scene: CanvasScene,
     slide: Int,
     painter: CanvasPainter,
     images: CanvasImages,
@@ -236,15 +224,15 @@ internal fun SlideGrid(
     val grid = rememberLazyGridState()
     LaunchedEffect(slide) { grid.animateScrollToItem(slide) }
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(if (areas.size <= FEW_SLIDES) LargeSlide else SmallSlide),
+        columns = GridCells.Adaptive(if (scene.slides.size <= FEW_SLIDES) LargeSlide else SmallSlide),
         modifier = modifier,
         state = grid,
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        items(areas.size) { index ->
-            SlideThumbnail(document, areas, index, index == slide, painter, images, { onSlide(index) }) {
-                fillMaxWidth().aspectRatio(areas.thumbnailShape)
+        items(scene.slides.size) { index ->
+            SlideThumbnail(scene, index, scene.slides.size, index == slide, painter, images, { onSlide(index) }) {
+                fillMaxWidth().aspectRatio(scene.thumbnailShape)
             }
         }
     }
@@ -371,10 +359,14 @@ internal fun ShareActions(
                 shapes = ButtonDefaults.shapes(),
                 contentPadding = ButtonPadding,
             ) {
-                ButtonLabel(
-                    if (state.isSaved) Icons.Outlined.Check else Icons.Outlined.SaveAlt,
-                    stringResource(if (state.isSaved) Res.string.postcards_saved_images else Res.string.postcards_save_images),
-                )
+                ContentSwap(state.isSaved, contentAlignment = Alignment.Center) { isSaved ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ButtonLabel(
+                            if (isSaved) Icons.Outlined.Check else Icons.Outlined.SaveAlt,
+                            stringResource(if (isSaved) Res.string.postcards_saved_images else Res.string.postcards_save_images),
+                        )
+                    }
+                }
             }
             Presence(value = onPrint, modifier = Modifier.weight(1f)) { print ->
                 FilledTonalButton(

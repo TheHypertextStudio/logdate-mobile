@@ -92,6 +92,7 @@ class CanvasEditorViewModel(
         _state.update {
             it.copy(
                 document = opened.document ?: it.document,
+                steps = it.steps + 1,
                 load = if (opened.document == null) CanvasLoad.Unreadable else CanvasLoad.Ready,
                 isSaved = opened.isSaved,
                 notice = opened.notice,
@@ -174,8 +175,8 @@ class CanvasEditorViewModel(
     /** Adds a finished stroke or shape, over everything else or on the background. */
     fun addDrawing(element: CanvasElement) =
         when (_state.value.drawingLayer) {
-            DrawingLayer.FRONT -> add(select = false) { zIndex -> element.withZIndex(zIndex) }
-            DrawingLayer.BACKGROUND -> edit { copy(backgroundDrawing = backgroundDrawing + element) }
+            DrawingLayer.FRONT -> edit(isStep = false) { copy(elements = elements + element.withZIndex(nextZIndex)) }
+            DrawingLayer.BACKGROUND -> edit(isStep = false) { copy(backgroundDrawing = backgroundDrawing + element) }
         }
 
     /** Removes the strokes and shapes [isTouched] picks out of the layer being drawn on. One drag is one undo. */
@@ -401,8 +402,7 @@ class CanvasEditorViewModel(
     fun redo() = show(history.redo(_state.value.document))
 
     private fun show(document: PostcardDocument?) {
-        if (document == null) return
-        _state.update { it.withDocument(document) }
+        _state.update { it.withDocument(document ?: return).copy(steps = it.steps + 1) }
         publishHistory()
     }
 
@@ -450,11 +450,17 @@ class CanvasEditorViewModel(
 
     // --- Helpers ---
 
-    /** Makes one undoable change. A change that leaves the document as it was is not recorded. */
-    private fun edit(transform: PostcardDocument.() -> PostcardDocument) {
+    /**
+     * Makes one undoable change. A change that leaves the document as it was is not recorded. [isStep] is false when
+     * what is added already shows, such as a stroke that was just drawn.
+     */
+    private fun edit(
+        isStep: Boolean = true,
+        transform: PostcardDocument.() -> PostcardDocument,
+    ) {
         if (_state.value.load != CanvasLoad.Ready || _state.value.document.transform() == _state.value.document) return
         pushUndo()
-        change(transform)
+        change(isStep, transform)
     }
 
     /** Makes one of many small changes that undo together, until [endContinuousEdit]. */
@@ -462,7 +468,7 @@ class CanvasEditorViewModel(
         if (!_state.value.isReady || _state.value.document.transform() == _state.value.document) return
         if (!isEditingContinuously) pushUndo()
         isEditingContinuously = true
-        change(transform)
+        change(transform = transform)
     }
 
     /** Ends a row of small changes, such as one drag of a slider. */
@@ -470,17 +476,17 @@ class CanvasEditorViewModel(
         isEditingContinuously = false
     }
 
-    private fun change(transform: PostcardDocument.() -> PostcardDocument) {
-        _state.update { it.withDocument(it.document.transform()) }
+    private fun change(
+        isStep: Boolean = false,
+        transform: PostcardDocument.() -> PostcardDocument,
+    ) {
+        _state.update { it.withDocument(it.document.transform()).copy(steps = if (isStep) it.steps + 1 else it.steps) }
     }
 
-    private fun add(
-        select: Boolean = true,
-        create: (zIndex: Int) -> CanvasElement,
-    ) {
+    private fun add(create: (zIndex: Int) -> CanvasElement) {
         val element = create(_state.value.document.nextZIndex)
         edit { copy(elements = elements + element) }
-        if (select) selectElement(element.id)
+        selectElement(element.id)
     }
 
     private fun changeTransform(
