@@ -229,7 +229,10 @@ abstract class CanvasOnAndroid {
     }
 
     private fun showApp() {
-        compose.runOnUiThread { compose.activity.enableEdgeToEdge() }
+        compose.runOnUiThread {
+            compose.activity.enableEdgeToEdge()
+            compose.activity.window.matchMainActivitySoftInputMode()
+        }
         compose.setContent {
             LogDateTheme(dynamicColor = false) {
                 LogDateNavDisplay(
