@@ -61,6 +61,7 @@ class CarouselEditorE2ETest : CanvasOnAndroid() {
                 waitGone(hasText("All photos"))
             }
             step("Done lets go of what is selected") { letGo() }
+            step("A small slide goes to that slide") { goToSlide(2) }
             step("Framed takes the frame off") {
                 pick("Orange hills")
                 val before = canvas.photo("Orange hills").presentation
@@ -161,10 +162,7 @@ class CarouselEditorE2ETest : CanvasOnAndroid() {
                 tap(hasContentDescription("Add slide"))
                 canvas.becomes { it.frame.slideCount == before + 1 }
             }
-            step("A small slide goes to that slide") {
-                tap(hasContentDescription("Slide 1 of", substring = true))
-                waitFor(hasContentDescription("Slide 1 of", substring = true) and isSelected())
-            }
+            step("A small slide goes to that slide") { goToSlide(3) }
             step("Slides moves a slide right and left") {
                 val before = canvas.settled().places()
                 tool("Slides")
@@ -192,6 +190,11 @@ class CarouselEditorE2ETest : CanvasOnAndroid() {
                 val before = canvas.settled().background
                 tool("Background")
                 tap(hasContentDescription("Color 4") and isNotSelected())
+                canvas.becomes { it.background != before && it.background is CanvasBackground.SolidColor }
+            }
+            step("Background takes a color from the photos") {
+                val before = canvas.settled().background
+                tap(hasContentDescription("Photo color 2"))
                 canvas.becomes { it.background != before && it.background is CanvasBackground.SolidColor }
             }
             step("Mix a color opens the sliders") {
@@ -433,6 +436,13 @@ class CarouselEditorE2ETest : CanvasOnAndroid() {
     private fun pick(name: String) {
         tap(photo(name))
         waitFor(photo(name) and isSelected())
+    }
+
+    /** Only a slide whose picture shows in the strip can be tapped. */
+    private fun goToSlide(number: Int) {
+        val slide = hasContentDescription("Slide $number of", substring = true)
+        tap(slide)
+        waitFor(slide and isSelected())
     }
 
     private fun letGo() {
