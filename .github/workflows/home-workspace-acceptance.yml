@@ -21,7 +21,9 @@ jobs:
     name: Native map on managed phone and tablet
     # Studio platform gap (logdate-web docs/ci.md): x86_64 Android emulators need KVM and sudo.
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+    env:
+      WORKSPACE_TESTS: app.logdate.client.e2e.HomeWorkspaceE2ETest#nativeMapRemainsAvailableWhileBrowsingAndReturningFromFocusedContent,app.logdate.client.e2e.HomeWorkspaceE2ETest#rewindStoriesRemainDistinctWhileBrowsing
     steps:
       - name: Check out repository
         uses: actions/checkout@v7.0.1
@@ -57,11 +59,30 @@ jobs:
           cache-read-only: true
       - name: Fit Gradle to the runner
         uses: ./.github/actions/fit-gradle-to-runner
+      # Left to the test task, Gradle sets up the tablet's emulator while it still compiles and tests on
+      # the phone's. Two emulators and a compiler don't fit a 16 GB runner: the phone's tests failed, or
+      # the runner died without logs. So the build ends first, and the emulators are set up one at a time.
+      - name: Build the test APKs before any emulator starts
+        run: |
+          ./gradlew :app:android-main:assembleDebug :app:android-main:assembleDebugAndroidTest \
+            -Plogdate.androidTestOrchestrator=false \
+            "-Plogdate.androidTestClass=$WORKSPACE_TESTS" \
+            --max-workers=2 --no-daemon --console=plain
+          ./gradlew --stop || true
+          pkill -f 'KotlinCompileDaemon|GradleWorkerMain|GradleDaemon' || true
+      - name: Size the phone's emulator
+        uses: ./.github/actions/size-managed-emulator
+        with:
+          setup-tasks: :app:android-main:flagshipPhoneApi37Setup
+      - name: Size the tablet's emulator
+        uses: ./.github/actions/size-managed-emulator
+        with:
+          setup-tasks: :app:android-main:largeScreenTabletApi37Setup
       - name: Run workspace acceptance on managed emulators
         run: >-
           ./gradlew :app:android-main:smokeDevicesGroupDebugAndroidTest
           -Plogdate.androidTestOrchestrator=false
-          -Plogdate.androidTestClass=app.logdate.client.e2e.HomeWorkspaceE2ETest#nativeMapRemainsAvailableWhileBrowsingAndReturningFromFocusedContent,app.logdate.client.e2e.HomeWorkspaceE2ETest#rewindStoriesRemainDistinctWhileBrowsing
+          "-Plogdate.androidTestClass=$WORKSPACE_TESTS"
           -Pandroid.experimental.testOptions.managedDevices.maxConcurrentDevices=1
           --max-workers=2 --continue --console=plain
       - name: Print failed tests
