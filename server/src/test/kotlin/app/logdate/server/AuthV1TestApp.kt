@@ -57,10 +57,12 @@ import app.logdate.server.passkeys.InMemoryRestoreCredentialRepository
 import app.logdate.server.passkeys.RestoreCredentialService
 import app.logdate.server.passkeys.WebAuthnPasskeyService
 import app.logdate.server.passkeys.WebAuthnPasskeyStepUp
+import app.logdate.server.routes.ComAtprotoSpaceOAuth
 import app.logdate.server.routes.LogDateAccountAuth
 import app.logdate.server.routes.MAX_SPACE_BLOB_BYTES
 import app.logdate.server.routes.SpaceRateLimits
 import app.logdate.server.routes.authV1Routes
+import app.logdate.server.routes.comAtprotoSpaceRoutes
 import app.logdate.server.routes.identityApiRoutes
 import app.logdate.server.routes.identityRoutes
 import app.logdate.server.routes.oauthRoutes
@@ -286,6 +288,26 @@ fun TestApplicationBuilder.configureAuthV1TestApp(
                 store = spaceStore,
                 blobStorage = blobStorage,
                 auth = LogDateAccountAuth(verifier, accountRepository, atprotoIdentityService),
+                entitlementEnforcer = spaceEntitlementEnforcer,
+                rateLimits = spaceRateLimits,
+                transfers = TransferSlots(spaceTransferLimits),
+                maxBlobBytes = spaceMaxBlobBytes,
+                migrationHolds = spaceMigrationHolds,
+            )
+            comAtprotoSpaceRoutes(
+                enabled = personalSpaceEnabled,
+                store = spaceStore,
+                blobStorage = blobStorage,
+                auth = LogDateAccountAuth(verifier, accountRepository, atprotoIdentityService),
+                oauth =
+                    ComAtprotoSpaceOAuth(
+                        accountRepository = accountRepository,
+                        identityService = atprotoIdentityService,
+                        accessTokenService = oauthAccessTokenService,
+                        dpopVerifier = oauthDpopVerifier,
+                        nonceService = oauthNonceService,
+                        publicOrigin = oauthConfig.normalizedResource,
+                    ),
                 entitlementEnforcer = spaceEntitlementEnforcer,
                 rateLimits = spaceRateLimits,
                 transfers = TransferSlots(spaceTransferLimits),
