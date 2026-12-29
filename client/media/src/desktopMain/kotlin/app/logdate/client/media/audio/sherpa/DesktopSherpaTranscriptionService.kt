@@ -48,15 +48,13 @@ internal class DesktopSherpaTranscriptionService(
     private val fileTranscriptionMutex = Mutex()
     private val accumulatorLock = Any()
     private val accumulator = TranscriptAccumulator()
+    private val preRollBuffer = DesktopPreRollBuffer()
 
     private val _transcriptionFlow = MutableSharedFlow<TranscriptionResult>(replay = 1)
     private val terminalizer = TranscriptionSessionTerminalizer(_transcriptionFlow::emit)
 
     private var liveStream: OnlineStream? = null
     private var liveActive = false
-    private val preRollRing = FloatArray(PRE_ROLL_SAMPLES)
-    private var preRollWritePos = 0
-    private var preRollCount = 0
     private var wasSpeechDetected = false
     private var totalSamples = 0L
     private var streamAcceptedSamples = 0L
@@ -65,7 +63,7 @@ internal class DesktopSherpaTranscriptionService(
     private val pendingClauseIds = ArrayDeque<Long>()
     private var livePcmChannel: Channel<FloatArray>? = null
     private var liveDecoderJob: Job? = null
-    private var refinementChannel: Channel<PendingSegment>? = null
+    private var refinementChannel: Channel<PendingDesktopSegment>? = null
     private var refinementWorker: Job? = null
     private val inFlightRefinements = AtomicInteger(0)
 
@@ -78,6 +76,8 @@ internal class DesktopSherpaTranscriptionService(
         )
 
     override val offlineModelDownloadStatus: StateFlow<ModelDownloadStatus> = modelDownload.status
+    override val supportsLiveTranscription: Boolean = true
+    override val supportsFileTranscription: Boolean = true
 
     override fun getTranscriptionFlow(): SharedFlow<TranscriptionResult> = _transcriptionFlow.asSharedFlow()
 
@@ -92,21 +92,10 @@ internal class DesktopSherpaTranscriptionService(
 
     override fun startOfflineModelDownload() = modelDownload.startDownload()
 
-    override val supportsLiveTranscription: Boolean = true
-
-    override val supportsFileTranscription: Boolean = true
-
     override suspend fun startLiveTranscription(): TranscriptionStartResult {
         if (liveActive) return TranscriptionStartResult.AlreadyRunning
         modelManager.cleanupRetiredModels()
-        val vadReady = vadProvider.ensureInitialized()
-        if (!vadReady) {
-            return TranscriptionStartResult.Failed(TranscriptionFailure.NotAvailable).also {
-                _transcriptionFlow.emit(TranscriptionResult.Error(TranscriptionFailure.NotAvailable))
-            }
-        }
-        val streamingReady = onlineRecognizer.ensureInitialized()
-        if (!streamingReady) {
+        if (!vadProvider.ensureInitialized() || !onlineRecognizer.ensureInitialized()) {
             return TranscriptionStartResult.Failed(TranscriptionFailure.NotAvailable).also {
                 _transcriptionFlow.emit(TranscriptionResult.Error(TranscriptionFailure.NotAvailable))
             }
@@ -121,23 +110,13 @@ internal class DesktopSherpaTranscriptionService(
         liveStream = onlineRecognizer.createStream()
         liveActive = true
 
-        val refineChan = Channel<PendingSegment>(capacity = 64)
+        val refineChan = Channel<PendingDesktopSegment>(capacity = DESKTOP_REFINEMENT_CHANNEL_CAPACITY)
         refinementChannel = refineChan
-        refinementWorker =
-            scope.launch(Dispatchers.Default) {
-                for (item in refineChan) {
-                    processRefinement(item)
-                }
-            }
+        refinementWorker = scope.launch(Dispatchers.Default) { for (item in refineChan) processRefinement(item) }
 
-        val pcmChan = Channel<FloatArray>(capacity = 128)
+        val pcmChan = Channel<FloatArray>(capacity = DESKTOP_PCM_CHANNEL_CAPACITY)
         livePcmChannel = pcmChan
-        liveDecoderJob =
-            scope.launch(Dispatchers.Default) {
-                for (chunk in pcmChan) {
-                    processLiveChunk(chunk)
-                }
-            }
+        liveDecoderJob = scope.launch(Dispatchers.Default) { for (chunk in pcmChan) processLiveChunk(chunk) }
         return TranscriptionStartResult.Started
     }
 
@@ -148,57 +127,22 @@ internal class DesktopSherpaTranscriptionService(
     }
 
     override suspend fun stopLiveTranscription(): TranscriptionResult {
-        if (!liveActive) {
-            return _transcriptionFlow.replayCache.lastOrNull() ?: TranscriptionResult.Cancelled
-        }
+        if (!liveActive) return _transcriptionFlow.replayCache.lastOrNull() ?: TranscriptionResult.Cancelled
         liveActive = false
         livePcmChannel?.close()
         liveDecoderJob?.join()
         livePcmChannel = null
         liveDecoderJob = null
-
-        val stream = liveStream
-        if (stream != null) {
-            vadProvider.flush()
-            drainVadSegments()
-            stream.inputFinished()
-            while (onlineRecognizer.isReady(stream)) {
-                onlineRecognizer.decode(stream)
-            }
-            val finalDraft = onlineRecognizer.getResult(stream)
-            if (finalDraft.text.isNotBlank()) {
-                commitDraft(finalDraft.text, finalDraft.tokens.toList(), finalDraft.timestamps.toList())
-            }
-            stream.release()
-            liveStream = null
-        }
-
+        flushActiveLiveStream()
         refinementChannel?.close()
-        val drained = withTimeoutOrNull(5_000L) { refinementWorker?.join() } != null
-        if (!drained) {
-            refinementWorker?.cancel()
-        }
+        val drained = withTimeoutOrNull(DESKTOP_REFINEMENT_DRAIN_TIMEOUT_MS) { refinementWorker?.join() } != null
+        if (!drained) refinementWorker?.cancel()
         refinementChannel = null
         refinementWorker = null
         inFlightRefinements.set(0)
         vadProvider.reset()
 
-        val result =
-            synchronized(accumulatorLock) {
-                accumulator.settleAllPending()
-                val text = accumulator.build()
-                if (text.isBlank()) {
-                    TranscriptionResult.Error(TranscriptionFailure.NoSpeechDetected)
-                } else {
-                    TranscriptionResult.Success(
-                        text = text,
-                        timedTranscript = accumulator.buildTimedTranscript(),
-                        isFinal = true,
-                        isRefining = false,
-                        liveFrame = accumulator.buildLiveFrame(),
-                    )
-                }
-            }
+        val result = buildFinalLiveResult()
         when (result) {
             is TranscriptionResult.Success -> terminalizer.complete(result)
             is TranscriptionResult.Error -> terminalizer.fail(result.reason)
@@ -207,82 +151,108 @@ internal class DesktopSherpaTranscriptionService(
         return result
     }
 
+    private fun flushActiveLiveStream() {
+        val stream = liveStream ?: return
+        vadProvider.flush()
+        drainVadSegments()
+        stream.inputFinished()
+        while (onlineRecognizer.isReady(stream)) onlineRecognizer.decode(stream)
+        val finalDraft = onlineRecognizer.getResult(stream)
+        if (finalDraft.text.isNotBlank()) {
+            commitDraft(finalDraft.text, finalDraft.tokens.toList(), finalDraft.timestamps.toList())
+        }
+        stream.release()
+        liveStream = null
+    }
+
+    private fun buildFinalLiveResult(): TranscriptionResult =
+        synchronized(accumulatorLock) {
+            accumulator.settleAllPending()
+            val text = accumulator.build()
+            if (text.isBlank()) {
+                TranscriptionResult.Error(TranscriptionFailure.NoSpeechDetected)
+            } else {
+                TranscriptionResult.Success(
+                    text = text,
+                    timedTranscript = accumulator.buildTimedTranscript(),
+                    isFinal = true,
+                    isRefining = false,
+                    liveFrame = accumulator.buildLiveFrame(),
+                )
+            }
+        }
+
     private suspend fun processLiveChunk(samples: FloatArray) {
         val stream = liveStream ?: return
         val frameStart = totalSamples
         totalSamples += samples.size.toLong()
         vadProvider.acceptWaveform(samples)
         val speechDetected = vadProvider.isSpeechDetected()
-
         if (speechDetected) {
-            if (!wasSpeechDetected) {
-                val preRoll = drainPreRoll()
-                activeClauseStartSample = (frameStart - preRoll.size).coerceAtLeast(0L)
-                if (activeClauseId == null) {
-                    activeClauseId = synchronized(accumulatorLock) { accumulator.nextClauseId() }
-                }
-                if (preRoll.isNotEmpty()) {
-                    stream.acceptWaveform(preRoll, SAMPLE_RATE)
-                    streamAcceptedSamples += preRoll.size
-                }
-            }
-            stream.acceptWaveform(samples, SAMPLE_RATE)
-            streamAcceptedSamples += samples.size
-            while (onlineRecognizer.isReady(stream)) {
-                onlineRecognizer.decode(stream)
-            }
-            val result = onlineRecognizer.getResult(stream)
-            if (onlineRecognizer.isEndpoint(stream)) {
-                if (result.text.isNotBlank()) {
-                    val emission = commitDraft(result.text, result.tokens.toList(), result.timestamps.toList())
-                    terminalizer.progress(emission)
-                }
-                onlineRecognizer.reset(stream)
-                streamAcceptedSamples = 0L
-            } else if (result.text.isNotBlank()) {
-                val clauseId =
-                    activeClauseId ?: synchronized(accumulatorLock) { accumulator.nextClauseId() }.also {
-                        activeClauseId = it
-                    }
-                val startMs = samplesToMs(activeClauseStartSample)
-                val emission =
-                    synchronized(accumulatorLock) {
-                        accumulator.updateStreamingTail(clauseId, result.text, startMs, System.currentTimeMillis())
-                        buildProgress(inFlightRefinements.get() > 0)
-                    }
-                terminalizer.progress(emission)
-            }
+            handleSpeechChunk(stream, samples, frameStart)
         } else {
-            if (wasSpeechDetected) {
-                injectSilenceTailAndEndpoint(stream)
-            }
-            appendPreRoll(samples)
+            if (wasSpeechDetected) injectSilenceTailAndEndpoint(stream)
+            preRollBuffer.append(samples)
         }
         wasSpeechDetected = speechDetected
         drainVadSegments()
     }
 
-    private suspend fun injectSilenceTailAndEndpoint(stream: OnlineStream) {
-        var remaining = SILENCE_TAIL_SAMPLES
-        while (remaining > 0) {
-            val len = remaining.coerceAtMost(SILENCE_CHUNK.size)
-            val chunk = if (len == SILENCE_CHUNK.size) SILENCE_CHUNK else FloatArray(len)
-            stream.acceptWaveform(chunk, SAMPLE_RATE)
-            streamAcceptedSamples += len
-            while (onlineRecognizer.isReady(stream)) {
-                onlineRecognizer.decode(stream)
+    private suspend fun handleSpeechChunk(
+        stream: OnlineStream,
+        samples: FloatArray,
+        frameStart: Long,
+    ) {
+        if (!wasSpeechDetected) {
+            val preRoll = preRollBuffer.drain()
+            activeClauseStartSample = (frameStart - preRoll.size).coerceAtLeast(0L)
+            if (activeClauseId == null) activeClauseId = synchronized(accumulatorLock) { accumulator.nextClauseId() }
+            if (preRoll.isNotEmpty()) {
+                stream.acceptWaveform(preRoll, SAMPLE_RATE)
+                streamAcceptedSamples += preRoll.size
             }
-            if (onlineRecognizer.isEndpoint(stream)) {
-                val result = onlineRecognizer.getResult(stream)
-                if (result.text.isNotBlank()) {
-                    terminalizer.progress(commitDraft(result.text, result.tokens.toList(), result.timestamps.toList()))
+        }
+        stream.acceptWaveform(samples, SAMPLE_RATE)
+        streamAcceptedSamples += samples.size
+        while (onlineRecognizer.isReady(stream)) onlineRecognizer.decode(stream)
+        val result = onlineRecognizer.getResult(stream)
+        if (onlineRecognizer.isEndpoint(stream)) {
+            if (result.text.isNotBlank()) {
+                terminalizer.progress(commitDraft(result.text, result.tokens.toList(), result.timestamps.toList()))
+            }
+            onlineRecognizer.reset(stream)
+            streamAcceptedSamples = 0L
+        } else if (result.text.isNotBlank()) {
+            val clauseId =
+                activeClauseId ?: synchronized(accumulatorLock) { accumulator.nextClauseId() }.also { activeClauseId = it }
+            val startMs = desktopSamplesToMs(activeClauseStartSample)
+            val emission =
+                synchronized(accumulatorLock) {
+                    accumulator.updateStreamingTail(clauseId, result.text, startMs, System.currentTimeMillis())
+                    buildProgress(inFlightRefinements.get() > 0)
                 }
-                onlineRecognizer.reset(stream)
-                streamAcceptedSamples = 0L
+            terminalizer.progress(emission)
+        }
+    }
+
+    private suspend fun injectSilenceTailAndEndpoint(stream: OnlineStream) {
+        var remaining = DESKTOP_SILENCE_TAIL_SAMPLES
+        while (remaining > 0) {
+            val length = remaining.coerceAtMost(DESKTOP_SILENCE_CHUNK.size)
+            val chunk = if (length == DESKTOP_SILENCE_CHUNK.size) DESKTOP_SILENCE_CHUNK else FloatArray(length)
+            stream.acceptWaveform(chunk, SAMPLE_RATE)
+            streamAcceptedSamples += length
+            while (onlineRecognizer.isReady(stream)) onlineRecognizer.decode(stream)
+            if (onlineRecognizer.isEndpoint(stream)) {
+                finishEndpointedStream(stream)
                 return
             }
-            remaining -= len
+            remaining -= length
         }
+        finishEndpointedStream(stream)
+    }
+
+    private suspend fun finishEndpointedStream(stream: OnlineStream) {
         val result = onlineRecognizer.getResult(stream)
         if (result.text.isNotBlank()) {
             terminalizer.progress(commitDraft(result.text, result.tokens.toList(), result.timestamps.toList()))
@@ -297,10 +267,14 @@ internal class DesktopSherpaTranscriptionService(
         timestamps: List<Float>,
     ): TranscriptionResult.Success {
         val clauseId = activeClauseId ?: synchronized(accumulatorLock) { accumulator.nextClauseId() }
-        val startMs = samplesToMs(activeClauseStartSample)
-        val consumedMs = samplesToMs(streamAcceptedSamples)
         val utterance =
-            TimedTranscriptBuilder.buildUtterance(text, startMs, consumedMs, tokens, timestamps)
+            TimedTranscriptBuilder.buildUtterance(
+                text,
+                desktopSamplesToMs(activeClauseStartSample),
+                desktopSamplesToMs(streamAcceptedSamples),
+                tokens,
+                timestamps,
+            )
         val willRefine = offlineRecognizer.isAvailable && refinementChannel != null
         pendingClauseIds.addLast(clauseId)
         activeClauseId = null
@@ -324,22 +298,19 @@ internal class DesktopSherpaTranscriptionService(
                     ?: activeClauseId
                     ?: synchronized(accumulatorLock) { accumulator.nextClauseId() }
             val item =
-                PendingSegment(
+                PendingDesktopSegment(
                     clauseId = clauseId,
-                    startMs = samplesToMs(segment.start.toLong()),
-                    durationMs = samplesToMs(samples.size.toLong()),
+                    startMs = desktopSamplesToMs(segment.start.toLong()),
+                    durationMs = desktopSamplesToMs(samples.size.toLong()),
                     samples = samples,
                 )
-            if (channel.trySend(item).isSuccess) {
-                inFlightRefinements.incrementAndGet()
-            }
+            if (channel.trySend(item).isSuccess) inFlightRefinements.incrementAndGet()
         }
     }
 
-    private suspend fun processRefinement(item: PendingSegment) {
+    private suspend fun processRefinement(item: PendingDesktopSegment) {
         try {
-            val ready = offlineRecognizer.ensureInitialized()
-            val result = if (ready) offlineRecognizer.transcribe(item.samples) else null
+            val result = if (offlineRecognizer.ensureInitialized()) offlineRecognizer.transcribe(item.samples) else null
             val remaining = inFlightRefinements.decrementAndGet().coerceAtLeast(0)
             val emission =
                 synchronized(accumulatorLock) {
@@ -370,69 +341,8 @@ internal class DesktopSherpaTranscriptionService(
 
     override suspend fun transcribeAudioFile(audioUri: String): TranscriptionResult =
         fileTranscriptionMutex.withLock {
-            try {
-                if (!offlineRecognizer.ensureInitialized()) {
-                    return@withLock TranscriptionResult.Error(TranscriptionFailure.NotAvailable)
-                }
-                if (!vadProvider.ensureInitialized()) {
-                    return@withLock TranscriptionResult.Error(TranscriptionFailure.NotAvailable)
-                }
-
-                val samples = wavDecoder.decodeToMono16kHz(audioUri)
-                if (samples == null || samples.isEmpty()) {
-                    return@withLock TranscriptionResult.Error(TranscriptionFailure.AudioError)
-                }
-
-                val fileAccumulator = TranscriptAccumulator()
-                try {
-                    vadProvider.acceptWaveform(samples)
-                    vadProvider.flush()
-
-                    while (!vadProvider.isEmpty()) {
-                        val segment = vadProvider.front()
-                        vadProvider.pop()
-
-                        val result = offlineRecognizer.transcribe(segment.samples) ?: continue
-                        if (result.text.isBlank()) continue
-
-                        val utterance =
-                            TimedTranscriptBuilder.buildUtterance(
-                                text = result.text,
-                                utteranceStartMs = samplesToMs(segment.start.toLong()),
-                                utteranceConsumedMs = samplesToMs(segment.samples.size.toLong()),
-                                tokens = result.tokens.toList(),
-                                timestampsSeconds = result.timestamps.toList(),
-                            )
-                        fileAccumulator.addSegment(result.text, utterance)
-                        _transcriptionFlow.emit(
-                            TranscriptionResult.Success(
-                                text = fileAccumulator.build(),
-                                timedTranscript = fileAccumulator.buildTimedTranscript(),
-                                isFinal = false,
-                                isRefining = true,
-                                liveFrame = fileAccumulator.buildLiveFrame(),
-                            ),
-                        )
-                    }
-                } finally {
-                    vadProvider.reset()
-                }
-
-                val finalResult =
-                    TranscriptionResult.Success(
-                        text = fileAccumulator.build(),
-                        timedTranscript = fileAccumulator.buildTimedTranscript(),
-                        isFinal = true,
-                        isRefining = false,
-                        liveFrame = fileAccumulator.buildLiveFrame(),
-                    )
-                _transcriptionFlow.emit(finalResult)
-                finalResult
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Napier.e("Desktop file transcription failed", e)
-                TranscriptionResult.Error(TranscriptionFailure.Unknown)
+            transcribeDesktopAudioFile(audioUri, offlineRecognizer, vadProvider, wavDecoder) { result ->
+                _transcriptionFlow.emit(result)
             }
         }
 
@@ -482,8 +392,7 @@ internal class DesktopSherpaTranscriptionService(
 
     private fun resetLiveState() {
         synchronized(accumulatorLock) { accumulator.reset() }
-        preRollWritePos = 0
-        preRollCount = 0
+        preRollBuffer.clear()
         wasSpeechDetected = false
         totalSamples = 0L
         streamAcceptedSamples = 0L
@@ -502,39 +411,7 @@ internal class DesktopSherpaTranscriptionService(
             liveFrame = accumulator.buildLiveFrame(),
         )
 
-    private fun appendPreRoll(samples: FloatArray) {
-        for (sample in samples) {
-            preRollRing[preRollWritePos] = sample
-            preRollWritePos = (preRollWritePos + 1) % PRE_ROLL_SAMPLES
-            if (preRollCount < PRE_ROLL_SAMPLES) preRollCount++
-        }
-    }
-
-    private fun drainPreRoll(): FloatArray {
-        if (preRollCount == 0) return floatArrayOf()
-        val out = FloatArray(preRollCount)
-        val start = if (preRollCount < PRE_ROLL_SAMPLES) 0 else preRollWritePos
-        for (i in 0 until preRollCount) {
-            out[i] = preRollRing[(start + i) % PRE_ROLL_SAMPLES]
-        }
-        preRollWritePos = 0
-        preRollCount = 0
-        return out
-    }
-
-    private fun samplesToMs(sampleCount: Long): Long = ((sampleCount * 1000L) / SAMPLE_RATE).coerceAtLeast(0L)
-
-    private data class PendingSegment(
-        val clauseId: Long,
-        val startMs: Long,
-        val durationMs: Long,
-        val samples: FloatArray,
-    )
-
     companion object {
-        const val SAMPLE_RATE = 16_000
-        private const val PRE_ROLL_SAMPLES = 4_000
-        private const val SILENCE_TAIL_SAMPLES = 9_600
-        private val SILENCE_CHUNK = FloatArray(512)
+        const val SAMPLE_RATE = DESKTOP_SAMPLE_RATE
     }
 }

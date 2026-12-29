@@ -1,7 +1,6 @@
 package app.logdate.client.media.audio
 
 import android.app.Service
-import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioFocusRequest
@@ -12,7 +11,6 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import app.logdate.client.media.device.AndroidAudioRouteDevices
-import app.logdate.client.text.UiText
 import app.logdate.client.text.toUiText
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CoroutineScope
@@ -28,48 +26,7 @@ import logdate.client.media.generated.resources.media_device_microphone_switch_f
 import java.io.File
 
 /**
- * Extension function to start the recording service
- */
-fun Context.startAudioRecordingService(
-    outputFilePath: String? = null,
-    inputDeviceId: String? = null,
-    options: RecordingSessionOptions = RecordingSessionOptions(),
-) {
-    val intent =
-        Intent(this, AudioRecordingService::class.java).apply {
-            action = AudioRecordingService.SERVICE_ACTION_START
-            if (outputFilePath != null) {
-                putExtra(AudioRecordingService.EXTRA_OUTPUT_PATH, outputFilePath)
-            }
-            if (inputDeviceId != null) {
-                putExtra(AudioRecordingService.EXTRA_INPUT_DEVICE_ID, inputDeviceId)
-            }
-            putExtra(AudioRecordingService.EXTRA_MAX_DURATION_MS, options.maxDurationMs)
-            putExtra(AudioRecordingService.EXTRA_PAUSE_ON_INTERRUPTION, options.pauseOnInterruption)
-            putExtra(AudioRecordingService.EXTRA_HOLD_WAKE_LOCK, options.holdWakeLock)
-            putExtra(AudioRecordingService.EXTRA_CRASH_SAFE, options.crashSafe)
-            putExtra(AudioRecordingService.EXTRA_EXCLUDE_INCOMPLETE_FROM_BACKUP, options.excludeIncompleteFromBackup)
-            putExtra(AudioRecordingService.EXTRA_QUIET_SAVE, options.quietSave)
-        }
-    startForegroundService(intent)
-}
-
-/**
- * Extension function to stop the recording service
- */
-fun Context.stopAudioRecordingService() {
-    val intent =
-        Intent(this, AudioRecordingService::class.java).apply {
-            action = AudioRecordingService.SERVICE_ACTION_STOP
-        }
-    stopService(intent)
-}
-
-/**
  * Android foreground service for audio recording.
- *
- * Handles recording in the background with a persistent notification.
- * Provides binding for clients to interact with the recording.
  *
  * The recorder is prepared and started off the main thread; [recordingState] reports the
  * outcome so a bound client can wait for a confirmed start (or an error) instead of
@@ -99,20 +56,14 @@ class AudioRecordingService : Service() {
         internal const val MAX_AMPLITUDE = 32768f
     }
 
-    // Service binder for clients
     inner class AudioServiceBinder : Binder() {
         fun getService(): AudioRecordingService = this@AudioRecordingService
     }
 
     internal val binder = AudioServiceBinder()
-
-    // Coroutine scope for service operations
     internal val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
-    // Notification handler
     internal lateinit var notificationHandler: AndroidAudioNotificationHandler
 
-    // Recording state, guarded by recorderLock
     internal val recorderLock = Any()
     internal var mediaRecorder: MediaRecorder? = null
     internal var outputFile: File? = null
@@ -142,7 +93,6 @@ class AudioRecordingService : Service() {
             }
         }
 
-    // State flow for UI updates
     internal val mutableRecordingState = MutableStateFlow(RecordingServiceState())
     val recordingState = mutableRecordingState.asStateFlow()
 
@@ -200,7 +150,6 @@ class AudioRecordingService : Service() {
                 resumeRecording()
             }
         }
-
         return START_NOT_STICKY
     }
 
@@ -221,7 +170,7 @@ class AudioRecordingService : Service() {
             releaseSessionResources()
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
-        serviceScope.cancel() // Cancel all coroutines
+        serviceScope.cancel()
         super.onDestroy()
     }
 
@@ -247,14 +196,8 @@ class AudioRecordingService : Service() {
         }
         try {
             val notification = notificationHandler.createRecordingNotification(true, System.currentTimeMillis())
-
-            // Start as a foreground service with the microphone type
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                startForeground(
-                    NOTIFICATION_ID,
-                    notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE,
-                )
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
             } else {
                 startForeground(NOTIFICATION_ID, notification)
             }
@@ -270,18 +213,11 @@ class AudioRecordingService : Service() {
             stopSelf()
             return
         }
-
         serviceScope.launch { startRecording(outputPath, inputDeviceId) }
     }
 
-    /**
-     * Pauses the current recording
-     */
     internal fun pauseRecording(byInterruption: Boolean = false) {
-        if (!mutableRecordingState.value.isRecording || isPaused) {
-            return
-        }
-
+        if (!mutableRecordingState.value.isRecording || isPaused) return
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 synchronized(recorderLock) { mediaRecorder?.pause() }
@@ -293,28 +229,19 @@ class AudioRecordingService : Service() {
                 Napier.w("Pause recording not supported below Android N")
                 return
             }
-
-            // Update notification to show paused state
             notificationHandler.updateRecordingNotification(
                 isRecording = false,
                 startTimeMillis = recordingStartTime,
                 recordedMillis = recordedMillis(),
             )
-
             Napier.d("Recording paused")
         } catch (e: Exception) {
             Napier.e("Error pausing recording", e)
         }
     }
 
-    /**
-     * Resumes a paused recording
-     */
     internal fun resumeRecording() {
-        if (!mutableRecordingState.value.isRecording || !isPaused) {
-            return
-        }
-
+        if (!mutableRecordingState.value.isRecording || !isPaused) return
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 synchronized(recorderLock) { mediaRecorder?.resume() }
@@ -326,14 +253,11 @@ class AudioRecordingService : Service() {
                 Napier.w("Resume recording not supported below Android N")
                 return
             }
-
-            // Update notification to show recording state
             notificationHandler.updateRecordingNotification(
                 isRecording = true,
                 startTimeMillis = recordingStartTime,
                 recordedMillis = recordedMillis(),
             )
-
             Napier.d("Recording resumed")
         } catch (e: Exception) {
             Napier.e("Error resuming recording", e)
@@ -408,17 +332,10 @@ class AudioRecordingService : Service() {
         }
     }
 
-    /**
-     * Stops the current recording and finalizes its file.
-     * @return The path to the recorded file, or null if nothing was recording or the file
-     *   could not be finalized
-     */
     fun stopRecording(): String? = synchronized(recorderLock) { stopRecordingLocked() }
 
     internal fun stopRecordingLocked(): String? {
-        if (!mutableRecordingState.value.isRecording) {
-            return null
-        }
+        if (!mutableRecordingState.value.isRecording) return null
         val recorder = mediaRecorder
         mediaRecorder = null
         return try {
@@ -456,25 +373,12 @@ class AudioRecordingService : Service() {
         }
     }
 
-    /**
-     * Gets the recorded file path
-     */
     fun getRecordedFilePath(): String? = outputFile?.absolutePath
 
-    /**
-     * Checks if recording is currently paused
-     */
     fun isRecordingPaused(): Boolean = isPaused && mutableRecordingState.value.isRecording
 
-    /** How much has been recorded so far, without pauses, to the second the duration ticker counts. */
-    internal fun recordedMillis(): Long = mutableRecordingState.value.durationSeconds * 1_000L
+    internal fun recordedMillis(): Long = mutableRecordingState.value.durationSeconds * DURATION_TICK_MS
 
-    /**
-     * Re-applies the preferred microphone route while recording is active.
-     *
-     * This gives the service a chance to follow route changes or device hot-plugs
-     * after the recording session has already started.
-     */
     fun updatePreferredInputDevice(inputDeviceId: String?) {
         if (!mutableRecordingState.value.isRecording) return
         synchronized(recorderLock) { quietSaveDetector.reset() }
@@ -496,45 +400,3 @@ class AudioRecordingService : Service() {
         }
     }
 }
-
-/**
- * Represents the current state of the recording service
- */
-data class RecordingServiceState(
-    val isRecording: Boolean = false,
-    val isPaused: Boolean = false,
-    /** True when the pause came from losing audio focus (a call, another app) rather than the user. */
-    val pausedByInterruption: Boolean = false,
-    val startTime: Long = 0,
-    val durationSeconds: Int = 0,
-    val audioLevel: Float = 0f,
-    val routedInputDeviceId: String? = null,
-    /** Why the recorder could not use the requested microphone, shown beside the microphone picker. */
-    val inputRoutingError: UiText? = null,
-    val recordedFilePath: String? = null,
-    /** What went wrong when the recorder failed, for logs. The person sees the editor's own message. */
-    val failureMessage: String? = null,
-    /** Why the last start failed, so a client can handle each reason on its own; null after a start. */
-    val startProblem: RecordingStartProblem? = null,
-    val quietSaveTriggered: Boolean = false,
-)
-
-/** Why the recording service couldn't start recording. */
-enum class RecordingStartProblem {
-    /** The platform refused the foreground service, which happens only while the app isn't in front. */
-    NOT_ALLOWED,
-
-    /** The recorder couldn't create or open its file. */
-    CANT_WRITE,
-
-    /** The platform refused the microphone to a configured recorder, as during a call. */
-    MICROPHONE_BUSY,
-}
-
-/** A file error means the output couldn't be written; any other failure of a configured recorder is the microphone. */
-internal fun recordingStartProblemOf(error: Throwable): RecordingStartProblem =
-    if (generateSequence(error) { it.cause }.take(8).any { it is java.io.IOException }) {
-        RecordingStartProblem.CANT_WRITE
-    } else {
-        RecordingStartProblem.MICROPHONE_BUSY
-    }
