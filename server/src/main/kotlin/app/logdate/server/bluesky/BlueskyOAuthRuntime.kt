@@ -138,7 +138,7 @@ private fun createBlueskyServices(
             requireAuthorizationAfterPdsChange = true,
         )
     try {
-        val authorization = AtprotoBlueskySignInProvider(client)
+        val authorization = AtprotoBlueskySignInProvider(client, externalPdsEnabled = externalPdsEnabled)
         val attempts = PostgreSQLBlueskySignInAttemptStore(source, cipher)
         val signIn =
             BlueskySignInService(
