@@ -288,9 +288,12 @@ internal val apiTagGroups: List<ApiTagGroup> =
                     `com.atproto.repo.getRecord`. LogDate Cloud implements the subset a personal data server needs for
                     identity, sessions, repository reads and writes, and blobs.
 
-                    It is deliberately not a complete PDS. There is no firehose, no `applyWrites`, and no invite codes,
-                    and every method except handle resolution and the two describe calls answers `501 Unsupported` on a
-                    deployment that has AT Protocol switched off.
+                    It is deliberately not a complete PDS. There is no `applyWrites` and no invite codes. The
+                    repository event stream (`com.atproto.sync.subscribeRepos` and `com.atproto.sync.listRepos`) is
+                    off by default unless `ATPROTO_FIREHOSE_ENABLED` is enabled, and every method except handle
+                    resolution and the two describe calls answers `501 Unsupported` on a deployment that has AT
+                    Protocol switched off. Service forwarding via `atproto-proxy` is available for `app.bsky.*`,
+                    `chat.bsky.*`, and `com.atproto.moderation.createReport` outside rehearsal mode.
                     """.trimIndent(),
                 ),
             ),

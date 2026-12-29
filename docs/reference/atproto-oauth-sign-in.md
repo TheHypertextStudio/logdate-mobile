@@ -238,8 +238,10 @@ signature, issuer, audience and expiry, then the proof, and then that the proof'
 `cnf.jkt` and that the account is still active. OAuth tokens are not accepted by the LogDate
 `/api/v1` routes, which take the LogDate apps' own bearer tokens.
 
-`com.atproto.server.getSession` accepts only AT Protocol session tokens sent as `Bearer`, so a
-DPoP-bound OAuth token cannot use it.
+`com.atproto.server.getSession` accepts both AT Protocol session tokens sent as `Authorization: Bearer`
+and DPoP-bound OAuth access tokens sent as `Authorization: DPoP` together with a `DPoP` proof header.
+For DPoP-bound OAuth tokens, the response omits `email` and `emailConfirmed` and returns `handle`,
+`did`, `didDoc`, and `active`.
 
 Cross-origin access is configured only for the origins in `ALLOWED_ORIGINS`. It does not allow the
 `DPoP` request header or expose `DPoP-Nonce`, so a browser app on another origin cannot send a proof
@@ -574,14 +576,17 @@ Both refusals name the values involved.
 
 ## Passwords and app passwords
 
-Sign-in is passkey-only. `com.atproto.server.createSession` and `com.atproto.server.createAccount`,
-the AT Protocol methods that take a password, are refused with `400 InvalidRequest` before their
-body is read, so no request reaches the account or password services through them.
+Sign-in is passkey-only by default. `com.atproto.server.createAccount` always returns
+`400 InvalidRequest` before reading its body. `com.atproto.server.createSession` also returns
+`400 InvalidRequest` unless the server runs with `LOGDATE_PLC_PUBLICATION_REHEARSAL=true`, which
+mounts [`AtprotoAppPasswordRoutes`](../../server/src/main/kotlin/app/logdate/server/routes/AtprotoAppPasswordRoutes.kt)
+at `/api/v1/identity/app-passwords` and enables rate-limited app-password login (`12` requests per
+`60` seconds per IP) against a disposable local database, strict passkeys, a loopback directory, and
+no relays.
 
-An app password is a separate secret that a person creates in a signed-in app and pastes into a
-client that only knows how to sign in with a password. LogDate does not offer them, because they
-are long-lived secrets that can be copied. A passkey-only account therefore cannot use clients that
-only support password sign-in.
+In rehearsal mode, creating an app password requires an active published identity and a fresh passkey
+assertion; app passwords are never enabled on general production accounts. Outside rehearsal mode,
+clients that only support password sign-in cannot authenticate against a LogDate-hosted identity.
 
 ## Where the state lives
 
