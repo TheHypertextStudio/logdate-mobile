@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Article
@@ -27,7 +26,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,7 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.account.BlueskyMigrationMode
-import app.logdate.ui.common.headingText
+import app.logdate.ui.common.MaterialCard
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
@@ -165,23 +163,23 @@ internal fun CompleteStep(
     ) {
         Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.md)) {
             Presence(visible = !deactivated) {
-                Surface(
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                    modifier = Modifier.fillMaxWidth(),
+                MaterialCard(
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    contentPadding = Spacing.lg,
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(Spacing.md),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Schedule,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                            modifier = Modifier.padding(top = 2.dp).size(20.dp),
+                            modifier = Modifier.size(24.dp),
                         )
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs)) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
                             Text(
                                 text = pendingMessage,
                                 style = MaterialTheme.typography.bodyMedium,
@@ -190,7 +188,7 @@ internal fun CompleteStep(
                             Presence(value = state.statusCheckNote?.takeIf(String::isNotBlank)) {
                                 Text(
                                     text = stringResource(Res.string.bluesky_migration_status_still_pending),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onTertiaryContainer,
                                 )
                             }
@@ -199,13 +197,14 @@ internal fun CompleteStep(
                 }
             }
 
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth(),
+            MaterialCard(
+                title = if (isIdentityOnly) null else stringResource(Res.string.bluesky_migration_what_moved_title),
+                titleStyle = MaterialTheme.typography.titleMedium,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                contentPadding = Spacing.lg,
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(Spacing.md),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = PresenceArrangement.spacedBy(Spacing.md),
                 ) {
                     Presence(visible = isIdentityOnly) {
@@ -232,12 +231,6 @@ internal fun CompleteStep(
 
                     Presence(visible = !isIdentityOnly) {
                         Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-                            Text(
-                                text = stringResource(Res.string.bluesky_migration_what_moved_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.headingText(),
-                            )
                             categories.forEach { category -> MovedCategoryRow(category) }
                         }
                     }
@@ -341,25 +334,25 @@ private fun OutcomeCategoryRow(
             imageVector = icon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(top = 2.dp).size(22.dp),
+            modifier = Modifier.size(24.dp),
         )
-        Column(modifier = Modifier.weight(1f), verticalArrangement = PresenceArrangement.spacedBy(2.dp)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs)) {
             Presence(value = label) { text ->
                 Text(
                     text = text,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Text(
                 text = headline,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Presence(value = detail) { text ->
                 Text(
                     text = text,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

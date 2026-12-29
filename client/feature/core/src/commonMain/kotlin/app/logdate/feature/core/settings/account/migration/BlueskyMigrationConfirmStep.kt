@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -30,7 +29,6 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -48,7 +46,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.logdate.ui.common.FilledTextField
-import app.logdate.ui.common.headingText
+import app.logdate.ui.common.MaterialCard
 import app.logdate.ui.common.loadingDescription
 import app.logdate.ui.motion.ContentSwap
 import app.logdate.ui.motion.Presence
@@ -109,27 +107,27 @@ internal fun ConfirmDirectoryStep(
             }
 
             Presence(visible = destination.isNotBlank()) {
-                Surface(
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = routeDescription },
+                MaterialCard(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    contentPadding = Spacing.lg,
+                    modifier = Modifier.semantics { contentDescription = routeDescription },
                 ) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.md, vertical = Spacing.sm),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
                     ) {
                         // Handles and DNS hosts are left-to-right identifiers even inside RTL layouts.
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             Text(
                                 text = "@${state.staged.handle}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
                                 itemVerticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
@@ -139,13 +137,13 @@ internal fun ConfirmDirectoryStep(
                                 )
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
                                 ) {
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(16.dp),
+                                        modifier = Modifier.size(24.dp),
                                     )
                                     Text(
                                         text = destination,
@@ -164,7 +162,6 @@ internal fun ConfirmDirectoryStep(
                 onValueChange = actions.onPlcTokenChange,
                 label = { Text(stringResource(Res.string.bluesky_migration_code_label)) },
                 placeholder = { Text(stringResource(Res.string.bluesky_migration_code_placeholder)) },
-                supportingText = { Text(stringResource(Res.string.bluesky_migration_code_hint)) },
                 textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace, letterSpacing = 1.5.sp),
                 singleLine = true,
                 enabled = !state.isCompleting,
@@ -178,21 +175,22 @@ internal fun ConfirmDirectoryStep(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth(),
+            Text(
+                text = stringResource(Res.string.bluesky_migration_code_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            MaterialCard(
+                title = stringResource(Res.string.bluesky_migration_changes_title),
+                titleStyle = MaterialTheme.typography.titleMedium,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                contentPadding = Spacing.lg,
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(Spacing.md),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md),
                 ) {
-                    Text(
-                        text = stringResource(Res.string.bluesky_migration_changes_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.headingText(),
-                    )
                     ExplanationRow(
                         icon = Icons.Outlined.AlternateEmail,
                         text = stringResource(Res.string.bluesky_migration_change_handle, state.staged.handle),
@@ -240,13 +238,12 @@ internal fun ProgressStep(state: BlueskyMigrationUiState.Progress) {
                 progress = { fraction },
                 modifier = Modifier.fillMaxWidth(),
             )
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth(),
+            MaterialCard(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                contentPadding = Spacing.lg,
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(Spacing.md),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(Spacing.md),
                 ) {
                     PhaseRow(
@@ -290,7 +287,7 @@ private fun ExplanationRow(
             imageVector = icon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(top = 2.dp).size(20.dp),
+            modifier = Modifier.size(24.dp),
         )
         Text(
             text = text,
@@ -325,12 +322,12 @@ private fun PhaseRow(
                         imageVector = Icons.Outlined.CheckCircle,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(24.dp),
                     )
                 }
 
                 PhaseVisualState.ACTIVE -> {
-                    LoadingIndicator(modifier = Modifier.size(20.dp).loadingDescription())
+                    LoadingIndicator(modifier = Modifier.size(24.dp).loadingDescription())
                 }
 
                 PhaseVisualState.PENDING -> {
@@ -338,7 +335,7 @@ private fun PhaseRow(
                         imageVector = Icons.Outlined.RadioButtonUnchecked,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(24.dp),
                     )
                 }
             }

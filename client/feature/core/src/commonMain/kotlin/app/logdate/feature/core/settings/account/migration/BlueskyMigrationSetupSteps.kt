@@ -61,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.logdate.client.repository.account.BlueskyMigrationMode
 import app.logdate.ui.common.FilledTextField
+import app.logdate.ui.common.MaterialCard
 import app.logdate.ui.common.MaterialContainer
 import app.logdate.ui.common.SettingsRow
 import app.logdate.ui.common.headingText
@@ -180,7 +181,6 @@ internal fun SignInStep(
                         )
                     }
                 },
-                supportingText = { Text(stringResource(Res.string.bluesky_migration_password_privacy)) },
                 shape = MaterialTheme.shapes.large,
                 colors =
                     TextFieldDefaults.colors(
@@ -199,6 +199,12 @@ internal fun SignInStep(
                     ),
                 onKeyboardAction = { actions.onInspect() },
                 modifier = Modifier.fillMaxWidth(),
+            )
+
+            Text(
+                text = stringResource(Res.string.bluesky_migration_password_privacy),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
             TextButton(
@@ -289,14 +295,13 @@ internal fun ReviewModeStep(
                 InlineErrorBanner(message = migrationErrorMessage(error))
             }
 
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth(),
+            MaterialCard(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                contentPadding = Spacing.lg,
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(Spacing.md),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.md),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -312,7 +317,7 @@ internal fun ReviewModeStep(
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                             )
                         }
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                             Text(
                                 text = "@${inspection.handle}",
                                 style = MaterialTheme.typography.titleMedium,
@@ -323,7 +328,7 @@ internal fun ReviewModeStep(
                             )
                             Text(
                                 text = state.sourceHost,
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -340,7 +345,7 @@ internal fun ReviewModeStep(
                             } else {
                                 MaterialTheme.colorScheme.surfaceContainerHighest
                             },
-                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+                        modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
                     )
 
                     Row(
@@ -355,7 +360,7 @@ internal fun ReviewModeStep(
                                 } else {
                                     stringResource(Res.string.bluesky_migration_summary_size_unknown_only, quotaLabel)
                                 },
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = if (overQuota) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
@@ -365,7 +370,7 @@ internal fun ReviewModeStep(
                                     inspection.blobCount,
                                     inspection.blobCount,
                                 ),
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -418,7 +423,7 @@ private fun MigrationModeRow(
         enabled = enabled,
         modifier = Modifier.selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick),
         headlineContent = {
-            Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.xs)) {
+            Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.sm)) {
                 Text(title)
                 Presence(value = badge) { label ->
                     Surface(
@@ -427,9 +432,9 @@ private fun MigrationModeRow(
                     ) {
                         Text(
                             text = label,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onTertiaryContainer,
-                            modifier = Modifier.padding(horizontal = Spacing.sm, vertical = 2.dp),
+                            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
                         )
                     }
                 }
