@@ -115,7 +115,7 @@ class SpeechModelPlugin : Plugin<Project> {
     companion object {
         private const val SHERPA_RELEASES = "https://github.com/k2-fsa/sherpa-onnx/releases/download"
 
-        private val DEFAULT_MODELS =
+        internal val DEFAULT_MODELS =
             listOf(
                 SpeechModel(
                     url = "$SHERPA_RELEASES/asr-models/sherpa-onnx-streaming-zipformer-en-kroko-2025-08-06.tar.bz2",

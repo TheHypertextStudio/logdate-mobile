@@ -77,6 +77,14 @@ gradlePlugin {
             id = "app.logdate.speech-model"
             implementationClass = "app.logdate.SpeechModelPlugin"
         }
+        register("speechBundleVerification") {
+            id = "app.logdate.speech-bundle-verification"
+            implementationClass = "app.logdate.SpeechBundleVerificationPlugin"
+        }
+        register("androidMainTasks") {
+            id = "app.logdate.android-main-tasks"
+            implementationClass = "app.logdate.AndroidMainTasksPlugin"
+        }
         register("dynamicFeature") {
             id = "app.logdate.dynamic-feature"
             implementationClass = "app.logdate.DynamicFeaturePlugin"
