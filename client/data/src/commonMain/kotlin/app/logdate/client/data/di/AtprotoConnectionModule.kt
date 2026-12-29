@@ -50,7 +50,14 @@ internal val atprotoConnectionModule =
                     availability.prepare() &&
                         config.getCurrentServerDescriptor()?.hasProtocolFeature(ServerProtocolFeature.ATPROTO_CONNECTION_V1) == true
                 },
-                api = { AtprotoConnectionApiClient(transport, it) },
+                api = { origin ->
+                    AtprotoConnectionApiClient(
+                        transport = transport,
+                        backendOrigin = origin,
+                        expectedRpId = config.getCurrentServerDescriptor()?.passkey?.rpId,
+                    )
+                },
+                expectedRpId = { config.getCurrentServerDescriptor()?.passkey?.rpId },
                 pending = get(),
                 passkey = { options ->
                     val raw =

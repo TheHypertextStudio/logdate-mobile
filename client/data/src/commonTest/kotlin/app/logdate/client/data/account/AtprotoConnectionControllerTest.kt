@@ -244,12 +244,41 @@ class AtprotoConnectionControllerTest {
             assertEquals(0, f.passkeys)
         }
 
-    private class ConnectionWorld {
+    @Test
+    fun `disconnect validates rpId derived from the server descriptor and rejects mismatches`() =
+        runTest {
+            for (rpId in listOf("logdate.app", "staging.logdate.app", "journal.example.org")) {
+                val f = ConnectionWorld(rpId = rpId, expectedRpId = rpId)
+                val controller = f.controller()
+                controller.refresh()
+                controller.requestDisconnect()
+                controller.confirmDisconnect()
+                assertEquals(1, f.passkeys)
+                assertEquals(
+                    AtprotoConnectionState.DISCONNECTED,
+                    controller.state.value.snapshot
+                        ?.state,
+                )
+            }
+
+            val mismatch = ConnectionWorld(rpId = "evil.example", expectedRpId = "journal.example.org")
+            val controller = mismatch.controller()
+            controller.refresh()
+            controller.requestDisconnect()
+            controller.confirmDisconnect()
+            assertEquals(0, mismatch.passkeys)
+            assertEquals(AccountConnectionProblem.PROOF_EXPIRED, controller.state.value.problem)
+        }
+
+    private class ConnectionWorld(
+        rpId: String = "logdate.app",
+        private val expectedRpId: String? = null,
+    ) {
         var binding: AtprotoConnectionBinding? = BINDING
         var enabled = true
         var passkeys = 0
         var renewals = 0
-        val api = ConnectionAPI()
+        val api = ConnectionAPI(rpId)
         val pending = AtprotoConnectionPendingStore(RenewalStorage()) { NOW }
 
         fun controller() =
@@ -267,6 +296,7 @@ class AtprotoConnectionControllerTest {
                 api = { api },
                 pending = pending,
                 nowMillis = { NOW },
+                expectedRpId = { expectedRpId },
                 passkey = {
                     passkeys += 1
                     PasskeyAssertionResponse("AQ", "AQ", PasskeyAssertionAuthenticatorResponse("e30", "AQ", "AQ", ""))
@@ -274,7 +304,9 @@ class AtprotoConnectionControllerTest {
             )
     }
 
-    private class ConnectionAPI : AtprotoConnectionApi {
+    private class ConnectionAPI(
+        private val rpId: String = "logdate.app",
+    ) : AtprotoConnectionApi {
         override val backendOrigin = BINDING.backendOrigin
         var current = snapshot()
         var begins = 0
@@ -310,7 +342,7 @@ class AtprotoConnectionControllerTest {
                 AtprotoDisconnectChallenge(
                     ID,
                     expectedRevision,
-                    PasskeyAuthenticationOptions(ID, "logdate.app", allowCredentials = listOf("AQ")),
+                    PasskeyAuthenticationOptions(ID, rpId, allowCredentials = listOf("AQ")),
                     "2026-10-27T00:04:59Z",
                 ),
             )

@@ -36,6 +36,7 @@ import kotlin.time.Instant
 class AtprotoConnectionApiClient(
     transport: HttpClient,
     backendOrigin: String,
+    private val expectedRpId: String? = null,
 ) : AtprotoConnectionApi {
     override val backendOrigin = checkedOrigin(backendOrigin)
     private val json = Json { ignoreUnknownKeys = true }
@@ -62,7 +63,7 @@ class AtprotoConnectionApiClient(
                 json.encodeToString(AtprotoDisconnectBeginRequest(expectedRevision)),
             ).also {
                 require(it.expectedRevision == expectedRevision && IDENTIFIER.matches(it.decisionId))
-                require(IDENTIFIER.matches(it.authenticationOptions.challenge) && it.authenticationOptions.rpId == "logdate.app")
+                require(IDENTIFIER.matches(it.authenticationOptions.challenge) && matchesRpId(it.authenticationOptions.rpId, expectedRpId))
                 require(it.authenticationOptions.allowCredentials.isNotEmpty())
                 Instant.parse(it.expiresAt)
             }
@@ -220,6 +221,17 @@ class AtprotoConnectionApiClient(
     private companion object {
         val IDENTIFIER = Regex("[A-Za-z0-9_-]{43}")
         val VERIFIER = Regex("[A-Za-z0-9_-]{43,128}")
+        val RP_ID = Regex("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+")
+
+        fun matchesRpId(
+            actual: String,
+            expected: String?,
+        ): Boolean {
+            val normalizedActual = actual.trim().lowercase()
+            if (normalizedActual.isEmpty() || !RP_ID.matches(normalizedActual)) return false
+            val normalizedExpected = expected?.trim()?.lowercase()?.takeIf(String::isNotEmpty) ?: return true
+            return normalizedActual == normalizedExpected
+        }
 
         fun checkedOrigin(value: String): String {
             require(value.length <= 2048 && Regex("https://[^/?#@\\s]+").matches(value))
