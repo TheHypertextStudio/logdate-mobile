@@ -1,5 +1,6 @@
 package app.logdate.server.openapi
 
+import app.logdate.server.openapi.schemadocs.AtProtoMigrationSchemaDocs
 import app.logdate.server.openapi.schemadocs.AtProtoSchemaDocs
 import app.logdate.server.openapi.schemadocs.AuthSchemaDocs
 import app.logdate.server.openapi.schemadocs.CloudSchemaDocs
@@ -37,6 +38,7 @@ internal object SchemaDocumentation {
             SyncSchemaDocs.docs +
             CloudSchemaDocs.docs +
             AtProtoSchemaDocs.docs +
+            AtProtoMigrationSchemaDocs.docs +
             SpaceSchemaDocs.docs +
             SpaceMigrationSchemaDocs.docs
 }
