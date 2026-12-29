@@ -21,6 +21,7 @@ import app.logdate.server.oauth.OAuthNonceService
 import app.logdate.server.oauth.OAuthScopes
 import app.logdate.server.oauth.OAuthUseDpopNonceException
 import app.logdate.server.ratelimit.FixedWindowRateLimiter
+import app.logdate.server.routes.docs.XrpcComAtprotoSpaceDocs
 import app.logdate.server.space.MAX_SPACE_CHANGES_LIMIT
 import app.logdate.server.space.SpaceBlob
 import app.logdate.server.space.SpaceBlobPurgingException
@@ -38,6 +39,8 @@ import app.logdate.server.transfer.TransferSlots
 import app.logdate.space.SpaceRef
 import app.logdate.space.SpaceTypes
 import io.github.aakira.napier.Napier
+import io.github.smiley4.ktoropenapi.get
+import io.github.smiley4.ktoropenapi.post
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -50,8 +53,6 @@ import io.ktor.server.request.receiveChannel
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
-import io.ktor.server.routing.get
-import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import io.ktor.utils.io.readBuffer
 import kotlinx.coroutines.CancellationException
@@ -112,14 +113,14 @@ data class ComAtprotoSpaceOAuth(
 )
 
 @Serializable
-private data class CreateSpaceInput(
+internal data class CreateSpaceInput(
     val type: String? = null,
     val skey: String? = null,
     val space: String? = null,
 )
 
 @Serializable
-private data class SpaceDescriptorOutput(
+internal data class SpaceDescriptorOutput(
     val space: String,
     val uri: String,
     val authority: String,
@@ -129,7 +130,7 @@ private data class SpaceDescriptorOutput(
 )
 
 @Serializable
-private data class SpaceCreateRecordInput(
+internal data class SpaceCreateRecordInput(
     val space: String,
     val collection: String = Sealed.TYPE,
     val rkey: String,
@@ -139,14 +140,14 @@ private data class SpaceCreateRecordInput(
 )
 
 @Serializable
-private data class SpaceCreateRecordOutput(
+internal data class SpaceCreateRecordOutput(
     val uri: String,
     val cid: String,
     val seq: Long,
 )
 
 @Serializable
-private data class SpaceApplyWriteItem(
+internal data class SpaceApplyWriteItem(
     @SerialName("\$type")
     val type: String,
     val collection: String = Sealed.TYPE,
@@ -157,14 +158,14 @@ private data class SpaceApplyWriteItem(
 )
 
 @Serializable
-private data class SpaceApplyWritesInput(
+internal data class SpaceApplyWritesInput(
     val space: String,
     val writes: List<SpaceApplyWriteItem>,
     val validate: Boolean? = null,
 )
 
 @Serializable
-private data class SpaceApplyWriteResultOutput(
+internal data class SpaceApplyWriteResultOutput(
     @SerialName("\$type")
     val type: String,
     val uri: String? = null,
@@ -173,32 +174,32 @@ private data class SpaceApplyWriteResultOutput(
 )
 
 @Serializable
-private data class SpaceApplyWritesOutput(
+internal data class SpaceApplyWritesOutput(
     val results: List<SpaceApplyWriteResultOutput>,
     val seq: Long,
 )
 
 @Serializable
-private data class SpaceClearRecordsInput(
+internal data class SpaceClearRecordsInput(
     val space: String,
     val collection: String? = null,
 )
 
 @Serializable
-private data class SpaceClearRecordsOutput(
+internal data class SpaceClearRecordsOutput(
     val deletedCount: Int,
     val seq: Long,
 )
 
 @Serializable
-private data class AuthorizeSpaceSyncInput(
+internal data class AuthorizeSpaceSyncInput(
     val space: String,
     val audience: String? = null,
     val scope: String? = null,
 )
 
 @Serializable
-private data class AuthorizeSpaceSyncOutput(
+internal data class AuthorizeSpaceSyncOutput(
     val space: String,
     val authority: String,
     val authorized: Boolean,
@@ -209,14 +210,14 @@ private data class AuthorizeSpaceSyncOutput(
 )
 
 @Serializable
-private data class ConfirmRegistrationInput(
+internal data class ConfirmRegistrationInput(
     val space: String,
     val registrationId: String? = null,
     val handle: String? = null,
 )
 
 @Serializable
-private data class ConfirmRegistrationOutput(
+internal data class ConfirmRegistrationOutput(
     val space: String,
     val authority: String,
     val registered: Boolean,
@@ -225,7 +226,7 @@ private data class ConfirmRegistrationOutput(
 )
 
 @Serializable
-private data class SpaceGetRecordOutput(
+internal data class SpaceGetRecordOutput(
     val uri: String,
     val cid: String,
     val seq: Long,
@@ -233,7 +234,7 @@ private data class SpaceGetRecordOutput(
 )
 
 @Serializable
-private data class SpaceListOpOutput(
+internal data class SpaceListOpOutput(
     val rkey: String,
     val seq: Long,
     val deleted: Boolean,
@@ -242,7 +243,7 @@ private data class SpaceListOpOutput(
 )
 
 @Serializable
-private data class SpaceListRecordsOutput(
+internal data class SpaceListRecordsOutput(
     val ops: List<SpaceListOpOutput>,
     val cursor: Long,
     val hasMore: Boolean,
@@ -440,7 +441,7 @@ private fun Route.createSpaceRoute(
     records: SpaceStore?,
     gate: ComSpaceGate,
 ) {
-    post("/com.atproto.space.createSpace") {
+    post("/com.atproto.space.createSpace", XrpcComAtprotoSpaceDocs.createSpace) {
         val (account, store) = gate.admit(call, records, SpaceBudget.RECORD_WRITES) ?: return@post
         if (!gate.writable(call, account)) return@post
         val bytes = call.receiveBytesUpTo(MAX_SPACE_DELETE_REQUEST_BYTES) ?: return@post call.respondPayloadTooLarge()
@@ -483,7 +484,7 @@ private fun Route.getSpaceRoute(
     records: SpaceStore?,
     gate: ComSpaceGate,
 ) {
-    get("/com.atproto.space.getSpace") {
+    get("/com.atproto.space.getSpace", XrpcComAtprotoSpaceDocs.getSpace) {
         val (account, store) = gate.admit(call, records, SpaceBudget.READS) ?: return@get
         val space = call.ownSpace(call.request.queryParameters["space"], account, SPACE_RECORD_NOT_FOUND) ?: return@get
         val seq = latestSeq(store, space)
@@ -506,7 +507,7 @@ private fun Route.createRecordRoute(
     gate: ComSpaceGate,
     quota: EntitlementEnforcer?,
 ) {
-    post("/com.atproto.space.createRecord") {
+    post("/com.atproto.space.createRecord", XrpcComAtprotoSpaceDocs.createRecord) {
         val (account, store) = gate.admit(call, records, SpaceBudget.RECORD_WRITES) ?: return@post
         if (!gate.writable(call, account)) return@post
         val bytes = call.receiveBytesUpTo(MAX_SPACE_RECORD_REQUEST_BYTES) ?: return@post call.respondPayloadTooLarge()
@@ -562,7 +563,7 @@ private fun Route.applyWritesRoute(
     gate: ComSpaceGate,
     quota: EntitlementEnforcer?,
 ) {
-    post("/com.atproto.space.applyWrites") {
+    post("/com.atproto.space.applyWrites", XrpcComAtprotoSpaceDocs.applyWrites) {
         val (account, store) = gate.admit(call, records, SpaceBudget.RECORD_WRITES) ?: return@post
         if (!gate.writable(call, account)) return@post
         val bytes = call.receiveBytesUpTo(MAX_SPACE_RECORD_REQUEST_BYTES) ?: return@post call.respondPayloadTooLarge()
@@ -675,7 +676,7 @@ private fun Route.clearRecordsRoute(
     records: SpaceStore?,
     gate: ComSpaceGate,
 ) {
-    post("/com.atproto.space.clearRecords") {
+    post("/com.atproto.space.clearRecords", XrpcComAtprotoSpaceDocs.clearRecords) {
         val (account, store) = gate.admit(call, records, SpaceBudget.RECORD_WRITES) ?: return@post
         if (!gate.writable(call, account)) return@post
         val bytes = call.receiveBytesUpTo(MAX_SPACE_DELETE_REQUEST_BYTES) ?: return@post call.respondPayloadTooLarge()
@@ -726,7 +727,7 @@ private fun Route.authorizeSpaceSyncRoute(
     records: SpaceStore?,
     gate: ComSpaceGate,
 ) {
-    post("/com.atproto.space.authorizeSpaceSync") {
+    post("/com.atproto.space.authorizeSpaceSync", XrpcComAtprotoSpaceDocs.authorizeSpaceSync) {
         val (account, store) = gate.admit(call, records, SpaceBudget.READS) ?: return@post
         val bytes = call.receiveBytesUpTo(MAX_SPACE_DELETE_REQUEST_BYTES) ?: return@post call.respondPayloadTooLarge()
         val input =
@@ -753,7 +754,7 @@ private fun Route.confirmRegistrationRoute(
     records: SpaceStore?,
     gate: ComSpaceGate,
 ) {
-    post("/com.atproto.space.confirmRegistration") {
+    post("/com.atproto.space.confirmRegistration", XrpcComAtprotoSpaceDocs.confirmRegistration) {
         val (account, store) = gate.admit(call, records, SpaceBudget.READS) ?: return@post
         val bytes = call.receiveBytesUpTo(MAX_SPACE_DELETE_REQUEST_BYTES) ?: return@post call.respondPayloadTooLarge()
         val input =
@@ -777,7 +778,7 @@ private fun Route.getSpaceRecordRoute(
     records: SpaceStore?,
     gate: ComSpaceGate,
 ) {
-    get("/com.atproto.space.getRecord") {
+    get("/com.atproto.space.getRecord", XrpcComAtprotoSpaceDocs.getRecord) {
         val (account, store) = gate.admit(call, records, SpaceBudget.READS) ?: return@get
         val space = call.ownSpace(call.request.queryParameters["space"], account, SPACE_RECORD_NOT_FOUND) ?: return@get
         val collection = call.request.queryParameters["collection"] ?: Sealed.TYPE
@@ -801,7 +802,7 @@ private fun Route.listSpaceRecordsRoute(
     records: SpaceStore?,
     gate: ComSpaceGate,
 ) {
-    get("/com.atproto.space.listRecords") {
+    get("/com.atproto.space.listRecords", XrpcComAtprotoSpaceDocs.listRecords) {
         val (account, store) = gate.admit(call, records, SpaceBudget.READS) ?: return@get
         val space = call.ownSpace(call.request.queryParameters["space"], account, SPACE_RECORD_NOT_FOUND) ?: return@get
         val collection = call.request.queryParameters["collection"] ?: Sealed.TYPE
@@ -840,7 +841,7 @@ private fun Route.uploadSpaceBlobRoute(
     quota: EntitlementEnforcer?,
     maxBlobBytes: Long,
 ) {
-    post("/com.atproto.space.uploadBlob") {
+    post("/com.atproto.space.uploadBlob", XrpcComAtprotoSpaceDocs.uploadBlob) {
         try {
             val (account, objects) = gate.authorize(call, blobs) ?: return@post
             if (!gate.writable(call, account)) return@post
@@ -989,7 +990,7 @@ private fun Route.getSpaceBlobRoute(
     blobs: SpaceObjects?,
     gate: ComSpaceGate,
 ) {
-    get("/com.atproto.space.getBlob") {
+    get("/com.atproto.space.getBlob", XrpcComAtprotoSpaceDocs.getBlob) {
         val (account, objects) = gate.authorize(call, blobs) ?: return@get
         val space = call.ownSpace(call.request.queryParameters["space"], account, BLOB_NOT_FOUND) ?: return@get
         val cid = call.request.queryParameters["cid"]?.takeIf(::isCid) ?: return@get call.respondInvalid("cid must be CID-shaped")
