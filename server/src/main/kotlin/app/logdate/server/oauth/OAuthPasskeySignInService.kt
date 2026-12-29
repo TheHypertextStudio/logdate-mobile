@@ -75,6 +75,12 @@ class OAuthPasskeySignInService(
         if (hint != null && hintedAccount == null) {
             return OAuthPasskeyPage.UnknownAccount(clientLabel = clientLabel, requestedAccount = displayAccount(hint))
         }
+        if (hintedAccount != null && !hintedAccount.hasPublicIdentity()) {
+            return OAuthPasskeyPage.IdentityNotPublic(
+                clientLabel = clientLabel,
+                accountHandle = hintedAccount.handle,
+            )
+        }
         return OAuthPasskeyPage.SignIn(
             requestUri = prompt.requestUri,
             clientLabel = clientLabel,
@@ -149,6 +155,9 @@ class OAuthPasskeySignInService(
                     "$requested. Use the passkey for $requested.",
                 HttpStatusCode.Forbidden,
             )
+        }
+        if (!account.hasPublicIdentity()) {
+            throw OAuthIdentityNotPublicException()
         }
 
         accountRepository.updateLastSignIn(account.id)
@@ -239,6 +248,12 @@ sealed interface OAuthPasskeyPage {
         val clientLabel: String,
         val requestedAccount: String,
     ) : OAuthPasskeyPage
+
+    /** The account has not opted into public `did:plc` publication for third-party Atmosphere apps. */
+    data class IdentityNotPublic(
+        val clientLabel: String,
+        val accountHandle: String?,
+    ) : OAuthPasskeyPage
 }
 
 /** The WebAuthn options the authorization page passes to `navigator.credentials.get`. */
@@ -295,3 +310,5 @@ private fun displayAccount(hint: String): String {
     val trimmed = hint.trim()
     return if (trimmed.startsWith("did:") || trimmed.startsWith("@")) trimmed else "@$trimmed"
 }
+
+private fun Account.hasPublicIdentity(): Boolean = did != null && publicIdentityDid == did

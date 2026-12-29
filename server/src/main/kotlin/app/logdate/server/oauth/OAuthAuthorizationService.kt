@@ -165,6 +165,7 @@ class OAuthAuthorizationService(
                 clientAuthKeyThumbprint = stored.clientAuthKeyThumbprint,
                 expiresAt = clock.now() + AUTHORIZATION_CODE_TTL,
                 grantedAt = clock.now(),
+                clientName = stored.clientName,
             ),
         )
         return appendQuery(
@@ -269,6 +270,7 @@ class OAuthAuthorizationService(
                     clientAuthKeyThumbprint = stored.clientAuthKeyThumbprint,
                     expiresAt = clock.now() + refreshTokenLifetime(stored.clientId),
                     grantedAt = stored.grantedAt,
+                    clientName = stored.clientName,
                 ),
             )
         if (!saved) throw OAuthInvalidGrantException("The account revoked this grant")
@@ -478,6 +480,24 @@ class OAuthAuthorizationService(
     override suspend fun revokeAllForSubject(subjectDid: String): Int {
         val revoked = runtimeStateRepository.revokeRefreshTokensForSubject(subjectDid, clock.now())
         Napier.i("Revoked $revoked OAuth refresh tokens for an account")
+        return revoked
+    }
+
+    /**
+     * Lists active third-party Atmosphere app grants for [subjectDid], grouped by client ID.
+     */
+    suspend fun listActiveGrantsForSubject(subjectDid: String): List<ActiveOAuthGrantSummary> =
+        runtimeStateRepository.listActiveGrantsForSubject(subjectDid, clock.now())
+
+    /**
+     * Revokes every active refresh token and unredeemed code for [clientId] on [subjectDid].
+     */
+    suspend fun revokeClientForSubject(
+        subjectDid: String,
+        clientId: String,
+    ): Int {
+        val revoked = runtimeStateRepository.revokeClientForSubject(subjectDid, clientId, clock.now())
+        Napier.i("Revoked $revoked OAuth refresh tokens for client $clientId")
         return revoked
     }
 

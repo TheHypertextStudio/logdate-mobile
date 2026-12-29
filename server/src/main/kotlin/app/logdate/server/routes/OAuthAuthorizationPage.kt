@@ -40,6 +40,7 @@ internal suspend fun ApplicationCall.respondAuthorizationPage(page: OAuthPasskey
     val status =
         when (page) {
             is OAuthPasskeyPage.SignIn -> HttpStatusCode.OK
+            is OAuthPasskeyPage.IdentityNotPublic -> HttpStatusCode.Forbidden
             OAuthPasskeyPage.ServerError -> HttpStatusCode.ServiceUnavailable
             else -> HttpStatusCode.BadRequest
         }
@@ -92,7 +93,46 @@ internal fun renderAuthorizationPage(
                         "to the app and sign in with your LogDate handle.",
             )
         }
+
+        is OAuthPasskeyPage.IdentityNotPublic -> {
+            identityNotPublicPage(page, nonce)
+        }
     }
+
+private fun identityNotPublicPage(
+    page: OAuthPasskeyPage.IdentityNotPublic,
+    nonce: String,
+): String {
+    val client = page.clientLabel.escapeHtml()
+    val account = page.accountHandle?.let { "@$it".escapeHtml() }
+    val who = account?.let { "<strong>$it</strong> isn't" } ?: "Your LogDate account isn't"
+    val content =
+        buildList {
+            add("<h1>Set up your identity for other apps</h1>")
+            add(
+                "<p class=\"lead\">$who published as a public Atmosphere identity (<code>did:plc</code>) yet, so " +
+                    "<strong>$client</strong> can't sign you in.</p>",
+            )
+            add("<p>To opt in, open <strong>LogDate Account Settings</strong> and publish your identity for other apps.</p>")
+            add("<ul class=\"scopes\">")
+            add(
+                "<li><strong>Becomes public:</strong> your handle, DID, and public signing key, plus any records you later " +
+                    "allow an app to publish.</li>",
+            )
+            add(
+                "<li><strong>Stays private:</strong> your journal entries, media, and drafts remain encrypted in your Personal " +
+                    "Space.</li>",
+            )
+            add("</ul>")
+        }.joinToString("\n")
+    return document(
+        title = "Set up your identity for other apps",
+        nonce = nonce,
+        content = content,
+        footer = "<p class=\"footnote\">Once your identity is published, go back to $client and try signing in again.</p>",
+        scripts = "",
+    )
+}
 
 private fun signInPage(
     page: OAuthPasskeyPage.SignIn,

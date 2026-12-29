@@ -45,6 +45,7 @@ import app.logdate.server.logdate.InMemoryLogDateMediaRepository
 import app.logdate.server.logdate.LogDateBlobStorage
 import app.logdate.server.logdate.RepoBackedLogDateCollectionsRepository
 import app.logdate.server.migration.SpaceMigrationHolds
+import app.logdate.server.oauth.ExternalContentQuota
 import app.logdate.server.oauth.OAuthAccessTokenService
 import app.logdate.server.oauth.OAuthAuthorizationService
 import app.logdate.server.oauth.OAuthClientMetadataResolver
@@ -144,6 +145,7 @@ fun TestApplicationBuilder.configureAuthV1TestApp(
     spaceMigrationHolds: SpaceMigrationHolds = SpaceMigrationHolds.None,
     additionalAccountRoutes: io.ktor.server.routing.Route.() -> Unit = {},
     credentialMutationLock: AccountCredentialMutationLock = InProcessAccountCredentialMutationLock(),
+    externalContentQuota: ExternalContentQuota = ExternalContentQuota(),
 ): AuthV1TestEnvironment {
     val googleVerifier: GoogleIdTokenVerifier = googleIdTokenVerifier ?: FakeGoogleIdTokenVerifier(googleClaimsByToken)
     val verifier = accessTokenVerifier ?: AccessTokenVerifier(tokenService, DeviceSessionGuard.Disabled)
@@ -282,6 +284,7 @@ fun TestApplicationBuilder.configureAuthV1TestApp(
                 serviceAuth = serviceAuth,
                 serviceProxy = serviceProxyHttp?.let { AtprotoServiceProxy(it, serviceAuth) },
                 preferencesStore = InMemoryBlueskyPreferencesStore(),
+                externalContentQuota = externalContentQuota,
             )
             spaceXrpcRoutes(
                 enabled = personalSpaceEnabled,
@@ -349,6 +352,7 @@ fun TestApplicationBuilder.configureAuthV1TestApp(
                     atprotoIdentityService = atprotoIdentityService,
                     signingKeyService = signingKeyService,
                     passkeyStepUp = WebAuthnPasskeyStepUp(webAuthnPasskeyService),
+                    oauthAuthorizationService = oauthAuthorizationService,
                 )
             }
         }

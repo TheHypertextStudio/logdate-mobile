@@ -66,6 +66,7 @@ private suspend fun XrpcRouteContext.handleUploadBlob(call: io.ktor.server.appli
             call.respondBlobTooLarge(maxBlobBytes)
             return
         }
+    val reservedBytes = call.reserveExternalContent(principal, externalContentQuota, body.size.toLong()) ?: return
     val result =
         withAccountWriteOrigin(principal.account.id, principal.account.identityEpoch) {
             pdsBlobService.uploadBlob(
@@ -77,6 +78,7 @@ private suspend fun XrpcRouteContext.handleUploadBlob(call: io.ktor.server.appli
         call.respond(HttpStatusCode.OK, uploaded)
         return
     }
+    releaseExternalContent(principal, externalContentQuota, reservedBytes)
     call.respondForBlobError(result.exceptionOrNull())
 }
 
