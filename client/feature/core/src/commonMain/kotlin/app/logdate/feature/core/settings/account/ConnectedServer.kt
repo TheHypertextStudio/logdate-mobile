@@ -4,6 +4,7 @@ import app.logdate.client.networking.ServerDiscoveryClient
 import app.logdate.client.networking.ServerHealthChecker
 import app.logdate.shared.config.DefaultLogDateConfigRepository
 import app.logdate.shared.config.LogDateConfigRepository
+import app.logdate.shared.model.ServerCapability
 import app.logdate.shared.model.ServerProtocolFeature
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.coroutineScope
@@ -19,6 +20,7 @@ import kotlinx.coroutines.launch
  *   directory, so identity tools that depend on that can be offered
  * @property supportsRecoveryKeys whether people can register their own recovery key on their
  *   identity here and use it to replace the server's key
+ * @property supportsAtprotoIdentity whether the server advertises AT Protocol identity support
  */
 data class ConnectedServerInfo(
     val origin: String,
@@ -26,6 +28,7 @@ data class ConnectedServerInfo(
     val isLogDateCloud: Boolean,
     val publishesIdentityChanges: Boolean,
     val supportsRecoveryKeys: Boolean = false,
+    val supportsAtprotoIdentity: Boolean = false,
 ) {
     /** The origin without its scheme, as a person would type it. */
     val host: String get() = origin.substringAfter("://").trimEnd('/')
@@ -68,6 +71,8 @@ class DefaultConnectedServer(
                     currentDescriptor?.hasProtocolFeature(ServerProtocolFeature.ATPROTO_PLC_PUBLISHING_V1) == true,
                 supportsRecoveryKeys =
                     currentDescriptor?.hasProtocolFeature(ServerProtocolFeature.ATPROTO_RECOVERY_KEYS_V1) == true,
+                supportsAtprotoIdentity =
+                    currentDescriptor?.hasCapability(ServerCapability.ATPROTO_IDENTITY) == true,
             )
         }
 

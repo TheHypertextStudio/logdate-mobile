@@ -49,6 +49,7 @@ import app.logdate.feature.core.settings.account.plan.CloudPlanViewModel
 import app.logdate.feature.core.settings.account.plan.cleanup.StorageCleanupViewModel
 import app.logdate.feature.core.settings.account.recovery.AutomaticAccountRecovery
 import app.logdate.feature.core.settings.account.recovery.IdentityAccountRecovery
+import app.logdate.feature.core.settings.account.recovery.IdentityCustodyController
 import app.logdate.feature.core.settings.account.recovery.RecoveryPhraseViewModel
 import app.logdate.feature.core.settings.account.recovery.accountRecoveryOffered
 import app.logdate.feature.core.settings.account.recovery.passkeysSupported
@@ -138,6 +139,15 @@ val coreFeatureModule: Module =
                 verifyEmail = { get<VerifyEmailUseCase>()() },
                 accountRecovery = get<AutomaticAccountRecovery>().state,
                 linkedWatch = { watchAtSignOut(getOrNull<WatchRemovalAccess>()?.unsentOnLinkedWatches().orEmpty()) },
+                identityCustodyFactory = { scope ->
+                    IdentityCustodyController(
+                        identity = get(),
+                        connectedServer = get(),
+                        loadRecoveryPhrase = { get<IdentityKeyManager>().getStoredRecoveryPhrase()?.words },
+                        scope = scope,
+                        featureEnabled = get<FeatureFlagStore>().observe(FeatureFlag.IDENTITY_RECOVERY_KEY),
+                    )
+                },
             )
         }
         viewModel {
@@ -145,6 +155,15 @@ val coreFeatureModule: Module =
                 gatekeeper = get(),
                 loadPhrase = { get<IdentityKeyManager>().getStoredRecoveryPhrase()?.words },
                 recovery = get(),
+                identityCustodyFactory = { scope ->
+                    IdentityCustodyController(
+                        identity = get(),
+                        connectedServer = get(),
+                        loadRecoveryPhrase = { get<IdentityKeyManager>().getStoredRecoveryPhrase()?.words },
+                        scope = scope,
+                        featureEnabled = get<FeatureFlagStore>().observe(FeatureFlag.IDENTITY_RECOVERY_KEY),
+                    )
+                },
             )
         }
         viewModel { CloudPlanViewModel(billing = get(), storageUse = get<ObserveCloudQuotaUseCase>()()) }

@@ -49,6 +49,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.logdate.client.datastore.featureflags.FeatureFlag
 import app.logdate.client.datastore.featureflags.FeatureFlagStore
 import app.logdate.client.repository.account.LinkedSignInProvider
+import app.logdate.feature.core.settings.account.recovery.IdentityCustodyActions
+import app.logdate.feature.core.settings.account.recovery.IdentityCustodySection
 import app.logdate.feature.core.settings.ui.EmailVerificationBottomSheet
 import app.logdate.ui.adaptive.FoldableBookLayout
 import app.logdate.ui.common.AlertDialog
@@ -156,6 +158,7 @@ fun AccountScreen(
         onConfirmingSignOut = viewModel::checkWatch,
         snackbarHostState = snackbarHostState,
         showPlan = cloudPlans,
+        identityCustodyActions = viewModel.identityCustodyActions,
     )
 
     if (showEmailVerification) {
@@ -182,6 +185,7 @@ fun AccountContent(
     showPlan: Boolean = false,
     /** Called as the sign-out confirmation opens, before the person has agreed to anything. */
     onConfirmingSignOut: () -> Unit = {},
+    identityCustodyActions: IdentityCustodyActions = IdentityCustodyActions(),
 ) {
     var confirmSignOut by remember { mutableStateOf(false) }
     val askToSignOut = {
@@ -215,7 +219,7 @@ fun AccountContent(
                     startPane = {
                         Column(
                             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = Spacing.lg),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                            verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
                         ) {
                             Text(
                                 text = title,
@@ -224,12 +228,17 @@ fun AccountContent(
                             )
                             AccountHeaderCard(shownState.header, onEditProfile = destinations.onProfile)
                             SignInAndRecoverySection(shownState, destinations, onOpenEmailVerification)
+                            IdentityCustodySection(
+                                state = shownState.identityCustody,
+                                actions = identityCustodyActions,
+                                modifier = Modifier.padding(horizontal = Spacing.lg),
+                            )
                         }
                     },
                     endPane = {
                         Column(
                             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = Spacing.lg),
-                            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                            verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg),
                         ) {
                             HostingAndSessionSections(shownState, destinations, showPlan = showPlan, onSignOut = askToSignOut)
                         }
@@ -238,8 +247,13 @@ fun AccountContent(
                         SettingsScaffold(title = title, onBack = destinations.onBack, snackbarHostState = snackbarHostState) {
                             item { AccountHeaderCard(shownState.header, onEditProfile = destinations.onProfile) }
                             item {
-                                Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+                                Column(verticalArrangement = PresenceArrangement.spacedBy(Spacing.lg)) {
                                     SignInAndRecoverySection(shownState, destinations, onOpenEmailVerification)
+                                    IdentityCustodySection(
+                                        state = shownState.identityCustody,
+                                        actions = identityCustodyActions,
+                                        modifier = Modifier.padding(horizontal = Spacing.lg),
+                                    )
                                     HostingAndSessionSections(shownState, destinations, showPlan = showPlan, onSignOut = askToSignOut)
                                 }
                             }

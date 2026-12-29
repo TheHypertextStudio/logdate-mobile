@@ -17,4 +17,55 @@
     <string name="account_recovery_error_unreachable">Couldn’t connect. Check your connection, then try again.</string>
     <string name="account_recovery_error_device">Couldn’t use the recovery phrase on this device. Try again, or restart LogDate if this keeps happening.</string>
     <string name="account_recovery_error_other">Setup couldn’t be finished. Try again in a few minutes.</string>
+
+    <!-- Account key & history controls (shown only when the server supports them) -->
+    <string name="account_custody_section_title">Account key &amp; history</string>
+    <string name="account_custody_export_title">Save key backup</string>
+    <string name="account_custody_export_description">Create a passphrase-protected copy of your account key.</string>
+    <string name="account_custody_export_dialog_title">Save key backup</string>
+    <string name="account_custody_export_dialog_body">Choose a passphrase to lock this backup copy. You’ll need it to restore the key later.</string>
+    <string name="account_custody_export_confirm">Create backup</string>
+    <string name="account_custody_export_busy">Creating backup…</string>
+    <string name="account_custody_rotate_title">Replace server key</string>
+    <string name="account_custody_rotate_description">Switch your server to a new key and save a fresh backup copy.</string>
+    <string name="account_custody_rotate_dialog_title">Replace your server key?</string>
+    <string name="account_custody_rotate_dialog_body">Your server starts using a new key right away. Choose a passphrase to save a backup copy of the new key.</string>
+    <string name="account_custody_rotate_confirm">Replace key</string>
+    <string name="account_custody_rotate_busy">Replacing key…</string>
+    <string name="account_custody_recover_title">Restore with recovery phrase</string>
+    <string name="account_custody_recover_description">Replace your server’s key using the recovery phrase on this device.</string>
+    <string name="account_custody_recover_dialog_title">Restore your server key?</string>
+    <string name="account_custody_recover_dialog_body">This uses the recovery phrase stored on this device to replace the key your server holds. You’ll confirm with your passkey first.</string>
+    <string name="account_custody_recover_confirm">Restore key</string>
+    <string name="account_custody_recover_busy">Restoring key…</string>
+    <string name="account_custody_history_title">Change history</string>
+    <string name="account_custody_history_description">See dated updates made to your account identity.</string>
+    <string name="account_custody_history_loading">Loading change history…</string>
+    <string name="account_custody_history_empty">No account identity changes recorded yet.</string>
+    <string name="account_custody_history_failed">Couldn’t load change history. Try again.</string>
+    <string name="account_custody_history_retry">Try again</string>
+    <string name="account_custody_history_event_created">Account created</string>
+    <string name="account_custody_history_event_updated">Identity updated</string>
+    <string name="account_custody_history_event_deactivated">Identity deactivated</string>
+    <string name="account_custody_history_event_other">Identity change</string>
+    <string name="account_custody_passphrase_label">Backup passphrase</string>
+    <string name="account_custody_passphrase_required">Enter a passphrase to protect your backup copy.</string>
+    <string name="account_custody_backup_ready_title">Backup copy ready</string>
+    <string name="account_custody_backup_ready_body">Store this locked copy somewhere safe. Closing this clears it from memory on this screen.</string>
+    <string name="account_custody_backup_copy">Copy backup</string>
+    <string name="account_custody_backup_copied">Backup copied</string>
+    <string name="account_custody_backup_done">Done</string>
+    <string name="account_custody_feedback_exported">Encrypted key backup is ready to copy.</string>
+    <string name="account_custody_feedback_rotated">Your server key was replaced and a fresh backup copy is ready.</string>
+    <string name="account_custody_feedback_recovered">Your server key was restored using your recovery phrase.</string>
+    <string name="account_custody_feedback_phrase_missing">No recovery phrase is stored on this device. Add it first to restore your server key.</string>
+    <string name="account_custody_feedback_export_failed">Couldn’t create a key backup. Check your connection and try again.</string>
+    <string name="account_custody_feedback_rotate_failed">Couldn’t replace your server key. Nothing changed. Try again.</string>
+    <string name="account_custody_feedback_recover_failed">Couldn’t restore your server key. Try again in a moment.</string>
+    <string name="account_custody_feedback_history_failed">Couldn’t load change history. Check your connection and try again.</string>
+    <string name="account_custody_feedback_dismiss">Dismiss</string>
+
+    <!-- Move server identity preservation summary -->
+    <string name="move_review_identity_preserved">Your account identity moves with you.</string>
+    <string name="move_review_identity_separate">This move creates a separate account identity on the new server.</string>
 </resources>
