@@ -242,8 +242,9 @@ class IdentityAdoptionConverterTest {
             val fields: List<Pair<String, JsonElement>> =
                 listOf(
                     "future" to JsonPrimitive("retained"),
-                    "version" to JsonPrimitive(2),
-                    "version" to JsonPrimitive("1"),
+                    "version" to JsonPrimitive(1),
+                    "version" to JsonPrimitive(3),
+                    "version" to JsonPrimitive("2"),
                 )
             for (field in fields) {
                 val raw = JsonObject(wire(after) + field)
