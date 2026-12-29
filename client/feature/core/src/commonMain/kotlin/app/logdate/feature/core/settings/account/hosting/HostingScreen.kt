@@ -11,9 +11,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -41,6 +42,8 @@ import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.theme.Spacing
 import logdate.client.feature.core.generated.resources.Res
+import logdate.client.feature.core.generated.resources.bluesky_migration_entry_description
+import logdate.client.feature.core.generated.resources.bluesky_migration_entry_title
 import logdate.client.feature.core.generated.resources.hosting_address
 import logdate.client.feature.core.generated.resources.hosting_check_again
 import logdate.client.feature.core.generated.resources.hosting_check_failed
@@ -62,11 +65,18 @@ import org.koin.compose.viewmodel.koinViewModel
 fun HostingScreen(
     onBack: () -> Unit,
     onMoveAccount: () -> Unit,
+    onMoveAtmosphereAccount: () -> Unit = {},
     viewModel: HostingViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    HostingContent(state = state, onBack = onBack, onCheckAgain = viewModel::checkAgain, onMoveAccount = onMoveAccount)
+    HostingContent(
+        state = state,
+        onBack = onBack,
+        onCheckAgain = viewModel::checkAgain,
+        onMoveAccount = onMoveAccount,
+        onMoveAtmosphereAccount = onMoveAtmosphereAccount,
+    )
 }
 
 @Composable
@@ -75,6 +85,7 @@ fun HostingContent(
     onBack: () -> Unit,
     onCheckAgain: () -> Unit,
     onMoveAccount: () -> Unit = {},
+    onMoveAtmosphereAccount: () -> Unit = {},
 ) {
     SettingsScaffold(title = stringResource(Res.string.hosting_title), onBack = onBack) {
         item {
@@ -109,15 +120,26 @@ fun HostingContent(
                 }
             }
         }
-        if (state.canMoveAccount) {
+        if (state.canMoveAccount || state.canMoveAtmosphereAccount) {
             item {
                 MaterialContainer(modifier = Modifier.padding(horizontal = SettingsDefaults.ContentHorizontalPadding)) {
-                    SettingsNavigationItem(
-                        title = stringResource(Res.string.move_title),
-                        description = stringResource(Res.string.move_hosting_row_description),
-                        icon = { Icon(Icons.Rounded.SwapHoriz, contentDescription = null) },
-                        onClick = onMoveAccount,
-                    )
+                    Presence(visible = state.canMoveAccount) {
+                        SettingsNavigationItem(
+                            title = stringResource(Res.string.move_title),
+                            description = stringResource(Res.string.move_hosting_row_description),
+                            icon = { Icon(Icons.Rounded.CloudUpload, contentDescription = null) },
+                            onClick = onMoveAccount,
+                        )
+                    }
+                    // Shown only when the connected server enables migration and this account has beta access.
+                    Presence(visible = state.canMoveAtmosphereAccount) {
+                        SettingsNavigationItem(
+                            title = stringResource(Res.string.bluesky_migration_entry_title),
+                            description = stringResource(Res.string.bluesky_migration_entry_description),
+                            icon = { Icon(Icons.Rounded.CloudDownload, contentDescription = null) },
+                            onClick = onMoveAtmosphereAccount,
+                        )
+                    }
                 }
             }
         }

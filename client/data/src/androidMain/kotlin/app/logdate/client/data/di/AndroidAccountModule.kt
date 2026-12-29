@@ -2,6 +2,7 @@ package app.logdate.client.data.di
 
 import app.logdate.client.data.account.DefaultAccountIdentityRepository
 import app.logdate.client.data.account.DefaultAccountRepository
+import app.logdate.client.data.account.DefaultBlueskyMigrationRepository
 import app.logdate.client.data.account.DefaultPasskeyAccountRepository
 import app.logdate.client.data.account.DefaultServerScopedAccounts
 import app.logdate.client.data.account.HistoryOwnerAdoption
@@ -18,6 +19,7 @@ import app.logdate.client.networking.httpClient
 import app.logdate.client.repository.account.AccountIdentityRepository
 import app.logdate.client.repository.account.AccountRepository
 import app.logdate.client.repository.account.AtprotoConnectionRepository
+import app.logdate.client.repository.account.BlueskyMigrationRepository
 import app.logdate.client.repository.account.PasskeyAccountRepository
 import app.logdate.client.repository.account.PasskeyConfirmations
 import app.logdate.client.repository.journals.JournalNotesRepository
@@ -127,6 +129,14 @@ internal val androidAccountModule =
                         credentialCodec = PasskeyCredentialCodec(Json { ignoreUnknownKeys = true }),
                     ),
                 passkeyConfirmations = get(),
+                json = get(),
+            )
+        }
+        single<BlueskyMigrationRepository> {
+            DefaultBlueskyMigrationRepository(
+                apiClient = get(),
+                sessionStorage = get(),
+                passkeyManager = get(),
                 json = get(),
             )
         }

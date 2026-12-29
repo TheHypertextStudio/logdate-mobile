@@ -19,6 +19,8 @@ import app.logdate.client.domain.storage.ObserveStoredItemsUseCase
 import app.logdate.client.domain.storage.StoredKind
 import app.logdate.client.location.di.locationSettingsModule
 import app.logdate.client.permissions.PasskeyManager
+import app.logdate.client.repository.account.BlueskyMigrationAvailability
+import app.logdate.client.repository.account.BlueskyMigrationRepository
 import app.logdate.client.repository.account.PasskeyAccountRepository
 import app.logdate.client.repository.account.PasskeyConfirmations
 import app.logdate.client.sync.diagnostics.DiagnosticReportingController
@@ -40,6 +42,7 @@ import app.logdate.feature.core.settings.account.ConnectedServer
 import app.logdate.feature.core.settings.account.DefaultConnectedServer
 import app.logdate.feature.core.settings.account.delete.DeleteAccountViewModel
 import app.logdate.feature.core.settings.account.hosting.HostingViewModel
+import app.logdate.feature.core.settings.account.migration.BlueskyMigrationViewModel
 import app.logdate.feature.core.settings.account.move.DefaultServerMover
 import app.logdate.feature.core.settings.account.move.LocalDataSurvey
 import app.logdate.feature.core.settings.account.move.MoveServerViewModel
@@ -150,6 +153,7 @@ val coreFeatureModule: Module =
                 },
             )
         }
+        viewModel { BlueskyMigrationViewModel(repository = get()) }
         viewModel {
             RecoveryPhraseViewModel(
                 gatekeeper = get(),
@@ -178,6 +182,10 @@ val coreFeatureModule: Module =
             HostingViewModel(
                 connectedServer = get(),
                 canMoveAccount = { get<PasskeyManager>().getCapabilities().isSupported },
+                canMoveAtmosphereAccount = {
+                    val repo = getOrNull<BlueskyMigrationRepository>() ?: return@HostingViewModel false
+                    repo.checkAvailability().getOrNull() is BlueskyMigrationAvailability.Available
+                },
             )
         }
         factory { ServerMoveStore(get()) }

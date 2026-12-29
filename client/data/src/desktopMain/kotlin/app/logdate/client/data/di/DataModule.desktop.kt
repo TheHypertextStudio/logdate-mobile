@@ -1,6 +1,7 @@
 package app.logdate.client.data.di
 
 import app.logdate.client.data.account.DefaultAccountIdentityRepository
+import app.logdate.client.data.account.DefaultBlueskyMigrationRepository
 import app.logdate.client.data.account.PasskeyCredentialCodec
 import app.logdate.client.data.account.PasskeyIdentityStepUp
 import app.logdate.client.data.account.ServerScopedAccount
@@ -60,6 +61,8 @@ import app.logdate.client.device.identity.CanonicalOwnerProvider
 import app.logdate.client.di.datastoreModule
 import app.logdate.client.domain.places.PlaceResolutionCacheStore
 import app.logdate.client.media.storage.MediaRescuer
+import app.logdate.client.networking.BlueskyMigrationApiClient
+import app.logdate.client.networking.BlueskyMigrationApiClientContract
 import app.logdate.client.networking.EmailVerificationApiClient
 import app.logdate.client.networking.EmailVerificationApiClientContract
 import app.logdate.client.networking.IdentityApiClient
@@ -72,6 +75,7 @@ import app.logdate.client.networking.httpClient
 import app.logdate.client.permissions.di.permissionsModule
 import app.logdate.client.repository.account.AccountIdentityRepository
 import app.logdate.client.repository.account.AccountRepository
+import app.logdate.client.repository.account.BlueskyMigrationRepository
 import app.logdate.client.repository.account.PasskeyAccountRepository
 import app.logdate.client.repository.account.PasskeyConfirmations
 import app.logdate.client.repository.audio.AudioTagRepository
@@ -359,6 +363,7 @@ actual val dataModule: Module =
         single<PasskeyApiClientContract> { PasskeyApiClient(httpClient, get()) }
         single<EmailVerificationApiClientContract> { EmailVerificationApiClient(httpClient, get()) }
         single<IdentityApiClientContract> { IdentityApiClient(httpClient, get()) }
+        single<BlueskyMigrationApiClientContract> { BlueskyMigrationApiClient(httpClient, get()) }
         single<QuotaApiClientContract> { QuotaApiClient(httpClient, get()) }
 
         // Quota
@@ -379,6 +384,13 @@ actual val dataModule: Module =
                         credentialCodec = PasskeyCredentialCodec(Json { ignoreUnknownKeys = true }),
                     ),
                 passkeyConfirmations = get(),
+            )
+        }
+        single<BlueskyMigrationRepository> {
+            DefaultBlueskyMigrationRepository(
+                apiClient = get(),
+                sessionStorage = get(),
+                passkeyManager = get(),
             )
         }
         single<PasskeyAccountRepository> { UnavailablePasskeyAccountRepository() }

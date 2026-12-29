@@ -26,6 +26,7 @@ data class HostingUiState(
     val server: ConnectedServerInfo? = null,
     val health: ServerHealth? = null,
     val canMoveAccount: Boolean = false,
+    val canMoveAtmosphereAccount: Boolean = false,
     val check: ServerCheckState = ServerCheckState.Idle,
 )
 
@@ -33,6 +34,7 @@ data class HostingUiState(
 class HostingViewModel(
     private val connectedServer: ConnectedServer,
     private val canMoveAccount: suspend () -> Boolean = { false },
+    private val canMoveAtmosphereAccount: suspend () -> Boolean = { false },
 ) : ViewModel() {
     private val _state = MutableStateFlow(HostingUiState(check = ServerCheckState.Checking))
     val state: StateFlow<HostingUiState> = _state.asStateFlow()
@@ -50,6 +52,16 @@ class HostingViewModel(
                 throw cancelled
             } catch (error: Exception) {
                 Napier.w("Could not read server move capability", error)
+            }
+        }
+        viewModelScope.launch {
+            try {
+                val available = canMoveAtmosphereAccount()
+                _state.update { it.copy(canMoveAtmosphereAccount = available) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Napier.w("Could not read Atmosphere migration availability", error)
             }
         }
     }

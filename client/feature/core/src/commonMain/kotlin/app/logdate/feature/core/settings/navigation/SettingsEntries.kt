@@ -19,6 +19,7 @@ import app.logdate.feature.core.settings.account.AccountDestinations
 import app.logdate.feature.core.settings.account.AccountScreen
 import app.logdate.feature.core.settings.account.delete.DeleteAccountScreen
 import app.logdate.feature.core.settings.account.hosting.HostingScreen
+import app.logdate.feature.core.settings.account.migration.BlueskyMigrationScreen
 import app.logdate.feature.core.settings.account.move.MoveServerScreen
 import app.logdate.feature.core.settings.account.plan.CloudPlanScreen
 import app.logdate.feature.core.settings.account.plan.StorageReview
@@ -183,7 +184,11 @@ fun EntryProviderScope<NavKey>.settingsEntries(
         )
     }
     taggedEntry<HostingRoute>(metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit) {
-        HostingScreen(onBack = onBack, onMoveAccount = { onNavigateTo(MoveServerRoute) })
+        HostingScreen(
+            onBack = onBack,
+            onMoveAccount = { onNavigateTo(MoveServerRoute) },
+            onMoveAtmosphereAccount = { onNavigateTo(BlueskyMigrationRoute) },
+        )
     }
     taggedEntry<CloudPlanRoute>(metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit) {
         // The clean-up page replaces the Library and search as where a kind of stored thing opens.
@@ -203,6 +208,9 @@ fun EntryProviderScope<NavKey>.settingsEntries(
     }
     taggedEntry<MoveServerRoute>(metadata = ViewModelsPerVisit) {
         MoveServerScreen(onClose = onBack)
+    }
+    taggedEntry<BlueskyMigrationRoute>(metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit) {
+        BlueskyMigrationScreen(onClose = onBack)
     }
     taggedEntry<DeleteAccountRoute>(metadata = settingsDetailMetadata(SettingsCategory.Account, categories) + ViewModelsPerVisit) {
         DeleteAccountScreen(onBack = onBack, onDeviceErased = onResetApp)
