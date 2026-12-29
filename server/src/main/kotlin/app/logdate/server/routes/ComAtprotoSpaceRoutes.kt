@@ -124,7 +124,7 @@ private data class SpaceDescriptorOutput(
     val authority: String,
     val type: String,
     val skey: String,
-    val seq: Long = 0,
+    val seq: Long,
 )
 
 @Serializable
