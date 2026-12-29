@@ -3,12 +3,14 @@ package app.logdate.server.di
 import app.logdate.server.ServerDescriptorConfig
 import app.logdate.server.accountkeys.AccountKeyEnvelopeRepository
 import app.logdate.server.accountkeys.InMemoryAccountKeyEnvelopeRepository
+import app.logdate.server.atproto.AtprotoMigrationStateStore
 import app.logdate.server.atproto.AtprotoPasswordCredentialRepository
 import app.logdate.server.atproto.AtprotoPasswordService
 import app.logdate.server.atproto.AtprotoPdsSessionService
 import app.logdate.server.atproto.AtprotoSessionRepository
 import app.logdate.server.atproto.AtprotoSessionTokenService
 import app.logdate.server.atproto.BlueskyPreferencesStore
+import app.logdate.server.atproto.InMemoryAtprotoMigrationStateStore
 import app.logdate.server.atproto.InMemoryAtprotoPasswordCredentialRepository
 import app.logdate.server.atproto.InMemoryAtprotoSessionRepository
 import app.logdate.server.atproto.InMemoryBlueskyPreferencesStore
@@ -45,14 +47,19 @@ import app.logdate.server.auth.SecurityEventTokenVerifier
 import app.logdate.server.auth.SessionManager
 import app.logdate.server.auth.TokenService
 import app.logdate.server.auth.createGoogleRiscProfile
+import app.logdate.server.beta.AccountBetaAccessService
+import app.logdate.server.beta.AccountBetaGrantRepository
+import app.logdate.server.beta.InMemoryAccountBetaGrantRepository
 import app.logdate.server.billing.CloudBillingService
 import app.logdate.server.config.AtprotoSessionSecret
 import app.logdate.server.config.AtprotoSigningKeyKek
 import app.logdate.server.config.AtprotoSigningKeyKekDecryptOnly
 import app.logdate.server.config.RuntimeProfile
+import app.logdate.server.database.PostgreSQLAccountBetaGrantRepository
 import app.logdate.server.database.PostgreSQLAccountIdentityRepository
 import app.logdate.server.database.PostgreSQLAccountKeyEnvelopeRepository
 import app.logdate.server.database.PostgreSQLAccountRepository
+import app.logdate.server.database.PostgreSQLAtprotoMigrationStateStore
 import app.logdate.server.database.PostgreSQLAtprotoPasswordCredentialRepository
 import app.logdate.server.database.PostgreSQLAtprotoSessionRepository
 import app.logdate.server.database.PostgreSQLBlueskyPreferencesStore
@@ -172,6 +179,18 @@ fun serverModule(isDatabaseAvailable: Boolean) =
     module {
         single<AccountRepository> {
             if (isDatabaseAvailable) PostgreSQLAccountRepository() else InMemoryAccountRepository()
+        }
+
+        single<AccountBetaGrantRepository> {
+            if (isDatabaseAvailable) PostgreSQLAccountBetaGrantRepository() else InMemoryAccountBetaGrantRepository()
+        }
+
+        single {
+            AccountBetaAccessService(repository = get())
+        }
+
+        single<AtprotoMigrationStateStore> {
+            if (isDatabaseAvailable) PostgreSQLAtprotoMigrationStateStore() else InMemoryAtprotoMigrationStateStore()
         }
 
         single<AtprotoPasswordCredentialRepository> {

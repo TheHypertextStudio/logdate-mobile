@@ -2,6 +2,8 @@ package app.logdate.server.routes
 
 import app.logdate.server.auth.AccountRepository
 import app.logdate.server.auth.TokenService
+import app.logdate.server.beta.AccountBetaAccessService
+import app.logdate.server.beta.AccountBetaFeature
 import app.logdate.server.database.AtprotoAppPasswordStore
 import app.logdate.server.identity.PlcPublicationPasskey
 import app.logdate.shared.model.PasskeyAuthenticationResponse
@@ -26,16 +28,21 @@ internal fun Route.atprotoAppPasswordRoutes(
     tokens: TokenService,
     store: AtprotoAppPasswordStore,
     passkeys: PlcPublicationPasskey,
+    betaAccess: AccountBetaAccessService? = null,
 ) {
+    suspend fun isEligible(accountId: Uuid): Boolean = betaAccess?.hasAccess(accountId, AccountBetaFeature.ATPROTO_PLC_PUBLICATION) ?: true
+
     route("/identity/app-passwords") {
         get("", { hidden = true }) {
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")
             val account = resolveIdentityApiAccount(call, accounts, tokens) ?: return@get
+            if (!isEligible(account.id)) return@get call.appPasswordUnavailable()
             call.respond(AppPasswordList(store.list(account.id).map { AppPasswordSummary(it.id, it.name, it.createdAt) }))
         }
         post("/review", { hidden = true }) {
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")
             val account = resolveIdentityApiAccount(call, accounts, tokens) ?: return@post
+            if (!isEligible(account.id)) return@post call.appPasswordUnavailable()
             val did =
                 account.did?.takeIf { it == account.publicIdentityDid && account.isActive && account.moderation == null }
                     ?: return@post call.appPasswordUnavailable()
@@ -49,6 +56,7 @@ internal fun Route.atprotoAppPasswordRoutes(
         post("", { hidden = true }) {
             call.response.headers.append(HttpHeaders.CacheControl, "no-store")
             val account = resolveIdentityApiAccount(call, accounts, tokens) ?: return@post
+            if (!isEligible(account.id)) return@post call.appPasswordUnavailable()
             val did =
                 account.did?.takeIf { it == account.publicIdentityDid && account.isActive && account.moderation == null }
                     ?: return@post call.appPasswordUnavailable()

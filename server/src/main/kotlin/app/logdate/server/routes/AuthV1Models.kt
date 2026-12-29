@@ -116,6 +116,8 @@ data class AuthAccountView(
     /** Canonical identity generation, including zero before the first adoption. */
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val identityEpoch: Long = 0,
+    /** Account-level beta features granted to this account only. */
+    val betaFeatures: List<String> = emptyList(),
 )
 
 @Serializable

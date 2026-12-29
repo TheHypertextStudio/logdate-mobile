@@ -6,6 +6,7 @@ import app.logdate.server.auth.AccountRepository
 import app.logdate.server.auth.AccountSessionUnavailableException
 import app.logdate.server.auth.TokenService
 import app.logdate.server.auth.ensureLogDateSessionIdentity
+import app.logdate.server.beta.AccountBetaAccessService
 import app.logdate.server.identity.AtprotoIdentityService
 import app.logdate.server.passkeys.WebAuthnPasskeyService
 import app.logdate.shared.model.AccountIdentityKind
@@ -25,6 +26,7 @@ internal suspend fun issueAuthResponse(
     tokenService: TokenService,
     deviceSessionId: String? = null,
     passkeyConfirmed: Boolean = false,
+    betaAccessService: AccountBetaAccessService? = null,
 ): AuthResponse {
     val fresh =
         ensureLogDateSessionIdentity(account.id, accountRepository, atprotoIdentityService)
@@ -32,6 +34,7 @@ internal suspend fun issueAuthResponse(
     val identities = identityRepository.findByAccountId(fresh.id)
     val linkedProviders = identities.map { it.provider.name.lowercase() }.distinct().sorted()
     val passkeyCredentialIds = webAuthnService.getPasskeysForUser(fresh.id).map { it.credentialId }
+    val betaFeatures = betaAccessService?.activeFeaturesFor(fresh.id).orEmpty()
 
     val accountId = fresh.id.toString()
     // A linked device stays on its own session and scope, so this call can never turn it into a full sign-in.
@@ -52,7 +55,7 @@ internal suspend fun issueAuthResponse(
         success = true,
         data =
             AuthResponseData(
-                account = authAccountView(fresh, linkedProviders, passkeyCredentialIds),
+                account = authAccountView(fresh, linkedProviders, passkeyCredentialIds, betaFeatures),
                 tokens = tokens,
                 stepUpGrant =
                     if (passkeyConfirmed &&
@@ -91,6 +94,7 @@ private fun authAccountView(
     account: Account,
     linkedProviders: List<String>,
     passkeyCredentialIds: List<String>,
+    betaFeatures: List<String>,
 ): AuthAccountView =
     AuthAccountView(
         id = account.id.toString(),
@@ -110,4 +114,5 @@ private fun authAccountView(
         storageMode = account.storageMode,
         identityKind = account.identityKind,
         identityEpoch = account.identityEpoch,
+        betaFeatures = betaFeatures,
     )
