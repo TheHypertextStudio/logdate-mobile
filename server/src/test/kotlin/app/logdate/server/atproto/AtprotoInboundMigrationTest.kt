@@ -338,6 +338,29 @@ class AtprotoInboundMigrationTest {
                     now.epochSeconds,
                 )
             assertTrue(verifier.verify(t4, did, serverDid, "com.atproto.server.createAccount").isSuccess)
+
+            val verified =
+                verifier
+                    .verify(
+                        signServiceAuth(
+                            key,
+                            did.toString(),
+                            serverDid,
+                            "com.atproto.server.createAccount",
+                            now.epochSeconds + 30,
+                            "k-fields",
+                            now.epochSeconds,
+                        ),
+                        did,
+                        serverDid,
+                        "com.atproto.server.createAccount",
+                    ).getOrThrow()
+            assertEquals(did, verified.iss)
+            assertEquals(serverDid, verified.aud)
+            assertEquals("com.atproto.server.createAccount", verified.lxm)
+            assertEquals(now.epochSeconds + 30, verified.exp)
+            assertEquals("k-fields", verified.jti)
+            assertEquals(did, verified.didDocument.id)
         }
 
     private fun ApplicationTestBuilder.configure(h: Harness) {

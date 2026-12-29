@@ -31,12 +31,14 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
+import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.ContentTransformationException
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.route
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.SerializationException
 import kotlin.uuid.ExperimentalUuidApi
 
 /**
@@ -116,6 +118,10 @@ private suspend inline fun <reified T : Any> ApplicationCall.receiveMigrationBod
     try {
         receive()
     } catch (_: ContentTransformationException) {
+        throw MigrationValidationException(errorMessage)
+    } catch (_: BadRequestException) {
+        throw MigrationValidationException(errorMessage)
+    } catch (_: SerializationException) {
         throw MigrationValidationException(errorMessage)
     }
 

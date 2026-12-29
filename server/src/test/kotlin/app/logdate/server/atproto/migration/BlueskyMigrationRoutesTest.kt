@@ -331,6 +331,106 @@ class BlueskyMigrationRoutesTest {
             )
             assertFalse(statusResp.bodyAsText().contains(plcEmailToken))
             assertFalse(statusResp.bodyAsText().contains(sourcePassword))
+
+            // Decode every response envelope into its typed DTO and verify all wire fields and redaction.
+            val typedInspect = json.decodeFromString<BlueskyMigrationInspectResponse>(inspectResp.bodyAsText())
+            assertTrue(typedInspect.success)
+            with(typedInspect.data) {
+                assertEquals(migrationId, this.migrationId)
+                assertEquals(h.sourceDid.toString(), did)
+                assertEquals(h.sourceHandle, handle)
+                assertEquals("https://bsky.social", sourcePdsUrl)
+                assertEquals(BlueskyMigrationMode.IDENTITY_ONLY, recommendedMode)
+                assertEquals("identity_only", recommendedMode.wireValue)
+                assertEquals(BlueskyMigrationConfig.DEFAULT_MAX_REPO_BYTES, maxRepoBytes)
+                assertNotNull(estimatedRepoBytes)
+                assertEquals(1, blobCount)
+                assertTrue(repoActive)
+                assertEquals("3m4k2rev", repoRev)
+                assertTrue(currentRotationKeys.isNotEmpty())
+                assertEquals("https://bsky.social", currentPdsEndpoint)
+                assertEquals(BlueskyMigrationPhase.INSPECTED, phase)
+            }
+
+            val typedStage = json.decodeFromString<BlueskyMigrationStageResponse>(stageResp.bodyAsText())
+            assertTrue(typedStage.success)
+            with(typedStage.data) {
+                assertEquals(migrationId, this.migrationId)
+                assertEquals(h.sourceDid.toString(), did)
+                assertEquals(h.sourceHandle, handle)
+                assertEquals(BlueskyMigrationMode.IDENTITY_ONLY, mode)
+                assertEquals(BlueskyMigrationPhase.AWAITING_CONFIRMATION, phase)
+                assertEquals(reservedKey, reservedSigningKey)
+                assertEquals(0, importedRecords)
+                assertEquals(0, importedBlobs)
+                assertTrue(plcTokenRequested)
+                assertEquals(recoveryKey, plannedCredentials.rotationKeys.first())
+                assertEquals(challenge, passkey.challenge)
+            }
+
+            val typedComplete = json.decodeFromString<BlueskyMigrationCompleteResponse>(completeResp.bodyAsText())
+            assertTrue(typedComplete.success)
+            with(typedComplete.data) {
+                assertEquals(migrationId, this.migrationId)
+                assertEquals(h.sourceDid.toString(), did)
+                assertEquals(h.sourceHandle, handle)
+                assertEquals(BlueskyMigrationMode.IDENTITY_ONLY, mode)
+                assertEquals(BlueskyMigrationPhase.COMPLETE, phase)
+                assertTrue(logdatePdsActivated)
+                assertTrue(sourceDeactivated)
+                assertNull(sourceDeactivationNote)
+                assertEquals(recoveryKey, rotationKeys.first())
+                assertEquals(0, importedRecords)
+                assertEquals(0, importedBlobs)
+            }
+
+            val typedStatus = json.decodeFromString<BlueskyMigrationStatusResponse>(statusResp.bodyAsText())
+            assertTrue(typedStatus.success)
+            with(typedStatus.data) {
+                assertEquals(migrationId, this.migrationId)
+                assertEquals(h.sourceDid.toString(), did)
+                assertEquals(h.sourceHandle, handle)
+                assertEquals("https://bsky.social", sourcePdsUrl)
+                assertEquals(BlueskyMigrationMode.IDENTITY_ONLY, mode)
+                assertEquals(BlueskyMigrationPhase.COMPLETE, phase)
+                assertNotNull(estimatedRepoBytes)
+                assertEquals(1, blobCount)
+                assertEquals(0, importedRecords)
+                assertEquals(0, importedBlobs)
+                assertEquals(reservedKey, reservedSigningKey)
+                assertEquals(true, sourceDeactivated)
+                assertNull(sourceDeactivationNote)
+                assertNull(failureReason)
+                assertTrue(updatedAt.isNotBlank())
+            }
+
+            // Cover malformed JSON handling, default status() call, config.maxSessions, and request redaction.
+            val badJson =
+                client.post("/api/v1/identity/migrate-from-bluesky/inspect") {
+                    header(HttpHeaders.Authorization, "Bearer $token")
+                    contentType(ContentType.Application.Json)
+                    setBody("{not-valid-json")
+                }
+            assertEquals(HttpStatusCode.BadRequest, badJson.status)
+            assertEquals("MIGRATION_INVALID_REQUEST", errorCode(badJson.bodyAsText()))
+            assertEquals(migrationId, h.service.status(account)?.migrationId)
+            assertEquals(BlueskyMigrationConfig.DEFAULT_MAX_SESSIONS, h.service.config.maxSessions)
+            assertFalse(
+                BlueskyMigrationInspectRequest("h", null, "id", sourcePassword).toString().contains(sourcePassword),
+            )
+            assertFalse(
+                BlueskyMigrationCompleteRequest(
+                    migrationId,
+                    plcEmailToken,
+                    challenge,
+                    app.logdate.shared.model.PasskeyAuthenticationResponse(
+                        "c",
+                        "c",
+                        app.logdate.shared.model
+                            .AuthenticatorAssertionResponse("a", "b", "c", null),
+                    ),
+                ).toString().contains(plcEmailToken),
+            )
         }
 
     @Test
