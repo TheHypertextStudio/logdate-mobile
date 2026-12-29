@@ -40,6 +40,10 @@ data class StorageCleanupRoute(
 @Serializable
 data object MoveServerRoute : NavKey
 
+/** Guided flow for migrating an existing Bluesky identity onto this LogDate server. */
+@Serializable
+data object BlueskyMigrationRoute : NavKey
+
 @Serializable
 data object DeleteAccountRoute : NavKey
 
