@@ -11,6 +11,7 @@ import app.logdate.server.identity.adoption.IdentityWriteRefusedException
 import app.logdate.server.logdate.LogDateBlobNamespace
 import app.logdate.server.logdate.LogDateBlobStorage
 import app.logdate.server.logdate.LogDateBlobStreamRequest
+import app.logdate.server.logdate.ObjectUpload
 import app.logdate.server.logdate.SpaceObjectUploads
 import app.logdate.server.migration.SpaceMigrationHolds
 import app.logdate.server.migration.SpaceWriteRefusal
@@ -579,47 +580,9 @@ private fun Route.applyWritesRoute(
         var lastSeq = 0L
         try {
             for (item in input.writes) {
-                when (item.type) {
-                    WRITE_CREATE, WRITE_UPDATE -> {
-                        val stored =
-                            store.put(
-                                SpaceRecordWrite(
-                                    accountId = account.id.toJavaUUID(),
-                                    space = space.uri,
-                                    author = space.authority,
-                                    rkey = item.rkey,
-                                    record = requireNotNull(item.value),
-                                    blobs = item.blobs.orEmpty(),
-                                    swapCid = item.swapRecord,
-                                    createOnly = item.type == WRITE_CREATE,
-                                    quota = accountQuota,
-                                    identityEpoch = account.identityEpoch,
-                                ),
-                            )
-                        lastSeq = stored.seq
-                        results +=
-                            SpaceApplyWriteResultOutput(
-                                type = if (item.type == WRITE_CREATE) RESULT_CREATE else RESULT_UPDATE,
-                                uri = "${space.uri}/${Sealed.TYPE}/${item.rkey}",
-                                cid = stored.cid,
-                                seq = stored.seq,
-                            )
-                    }
-
-                    WRITE_DELETE -> {
-                        val seq =
-                            store.delete(
-                                accountId = account.id.toJavaUUID(),
-                                space = space.uri,
-                                author = space.authority,
-                                rkey = item.rkey,
-                                swapCid = item.swapRecord,
-                                identityEpoch = account.identityEpoch,
-                            )
-                        lastSeq = seq
-                        results += SpaceApplyWriteResultOutput(type = RESULT_DELETE, seq = seq)
-                    }
-                }
+                val result = executeApplyWrite(store, account, space, item, accountQuota)
+                lastSeq = result.seq
+                results += result
             }
         } catch (e: IdentityWriteRefusedException) {
             val refused = blobFailureResponse(e)
@@ -636,6 +599,53 @@ private fun Route.applyWritesRoute(
         call.respond(SpaceApplyWritesOutput(results = results, seq = lastSeq))
     }
 }
+
+@OptIn(ExperimentalUuidApi::class)
+private suspend fun executeApplyWrite(
+    store: SpaceStore,
+    account: Account,
+    space: SpaceRef,
+    item: SpaceApplyWriteItem,
+    accountQuota: SpaceQuota?,
+): SpaceApplyWriteResultOutput =
+    when (item.type) {
+        WRITE_CREATE, WRITE_UPDATE -> {
+            val stored =
+                store.put(
+                    SpaceRecordWrite(
+                        accountId = account.id.toJavaUUID(),
+                        space = space.uri,
+                        author = space.authority,
+                        rkey = item.rkey,
+                        record = requireNotNull(item.value),
+                        blobs = item.blobs.orEmpty(),
+                        swapCid = item.swapRecord,
+                        createOnly = item.type == WRITE_CREATE,
+                        quota = accountQuota,
+                        identityEpoch = account.identityEpoch,
+                    ),
+                )
+            SpaceApplyWriteResultOutput(
+                type = if (item.type == WRITE_CREATE) RESULT_CREATE else RESULT_UPDATE,
+                uri = "${space.uri}/${Sealed.TYPE}/${item.rkey}",
+                cid = stored.cid,
+                seq = stored.seq,
+            )
+        }
+
+        else -> {
+            val seq =
+                store.delete(
+                    accountId = account.id.toJavaUUID(),
+                    space = space.uri,
+                    author = space.authority,
+                    rkey = item.rkey,
+                    swapCid = item.swapRecord,
+                    identityEpoch = account.identityEpoch,
+                )
+            SpaceApplyWriteResultOutput(type = RESULT_DELETE, seq = seq)
+        }
+    }
 
 private fun validateApplyWrite(item: SpaceApplyWriteItem): String? {
     if (item.collection != Sealed.TYPE) return "Only ${Sealed.TYPE} records can be stored in a space"
@@ -921,31 +931,7 @@ private suspend fun ApplicationCall.storeComSpaceBlob(
     val path = writer.storagePath
     val blob = SpaceBlob(cid = received.cid, mimeType = SPACE_BLOB_MIME, size = received.size, storagePath = path)
     val stored =
-        try {
-            objects.uploads.register(upload, objects.storage) {
-                if (upload == null) {
-                    objects.store.putBlob(ownerId, space, blob, quota, reservation, identityEpoch)
-                } else {
-                    objects.store.putAdmittedBlob(ownerId, space, blob, upload.id, quota, reservation, upload.origin.identityEpoch)
-                }
-            }
-        } catch (error: Throwable) {
-            if (upload == null) {
-                withContext(NonCancellable + Dispatchers.IO) {
-                    val saved = runCatching { objects.store.getBlob(space, received.cid)?.storagePath == path }.getOrNull()
-                    if (saved ==
-                        false
-                    ) {
-                        runCatching { objects.storage.deleteBlobIfExists(path) }.exceptionOrNull()?.let(error::addSuppressed)
-                    }
-                }
-            }
-            if (error is SpaceQuotaExceededException) return respondSpaceQuotaExceeded(error)
-            if (error is SpaceBlobPurgingException) {
-                return respondServerBusy(objects.transfers.limits, "This upload is temporarily unavailable.")
-            }
-            throw error
-        }
+        registerComSpaceBlob(objects, upload, ownerId, identityEpoch, space, blob, path, quota, reservation) ?: return
     if (upload == null && stored.storagePath != path) withContext(Dispatchers.IO) { objects.storage.deleteBlobIfExists(path) }
     respond(
         UploadBlobOutput(
@@ -953,6 +939,51 @@ private suspend fun ApplicationCall.storeComSpaceBlob(
         ),
     )
 }
+
+private suspend fun ApplicationCall.registerComSpaceBlob(
+    objects: SpaceObjects,
+    upload: ObjectUpload?,
+    ownerId: UUID,
+    identityEpoch: Long,
+    space: String,
+    blob: SpaceBlob,
+    path: String,
+    quota: SpaceQuota?,
+    reservation: SpaceUploadReservation?,
+): SpaceBlob? =
+    try {
+        objects.uploads.register(upload, objects.storage) {
+            if (upload == null) {
+                objects.store.putBlob(ownerId, space, blob, quota, reservation, identityEpoch)
+            } else {
+                objects.store.putAdmittedBlob(ownerId, space, blob, upload.id, quota, reservation, upload.origin.identityEpoch)
+            }
+        }
+    } catch (error: Throwable) {
+        if (upload == null) {
+            withContext(NonCancellable + Dispatchers.IO) {
+                val saved = runCatching { objects.store.getBlob(space, blob.cid)?.storagePath == path }.getOrNull()
+                if (saved == false) {
+                    runCatching { objects.storage.deleteBlobIfExists(path) }.exceptionOrNull()?.let(error::addSuppressed)
+                }
+            }
+        }
+        when (error) {
+            is SpaceQuotaExceededException -> {
+                respondSpaceQuotaExceeded(error)
+                null
+            }
+
+            is SpaceBlobPurgingException -> {
+                respondServerBusy(objects.transfers.limits, "This upload is temporarily unavailable.")
+                null
+            }
+
+            else -> {
+                throw error
+            }
+        }
+    }
 
 private fun Route.getSpaceBlobRoute(
     blobs: SpaceObjects?,

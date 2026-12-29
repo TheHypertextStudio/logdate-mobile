@@ -69,44 +69,49 @@ data class ServerDescriptorConfig(
             passkey = ServerPasskeyConfig(rpId = webAuthnRpId, rpName = webAuthnRpName),
             capabilities = capabilities,
             protocolFeatures =
-                buildList {
-                    add(ServerProtocolFeature.CANONICAL_OWNER_BINDING_V1)
-                    if (blueskySignInEnabled && encryptedAccountKeysEnabled && personalSpaceEnabled) {
-                        add(ServerProtocolFeature.BLUESKY_SIGN_IN_V1)
-                        if (atprotoConnectionEnabled) add(ServerProtocolFeature.ATPROTO_CONNECTION_V1)
-                    }
-                    add(ServerProtocolFeature.RICH_DRAFTS_V1)
-                    add(ServerProtocolFeature.JOURNAL_MERGE_V1)
-                    add(ServerProtocolFeature.DEVICE_LINKING_V1)
-                    add(ServerProtocolFeature.CONDITIONAL_CREATE_V1)
-                    add(ServerProtocolFeature.MOMENTS_V1)
-                    if (diagnosticReportsEnabled) {
-                        add(ServerProtocolFeature.DIAGNOSTIC_REPORTS_V1)
-                    }
-                    if (encryptedAccountKeysEnabled) {
-                        add(ServerProtocolFeature.ENCRYPTED_ACCOUNT_KEYS_V1)
-                        if (identityAdoptionEnabled && personalSpaceEnabled) add(ServerProtocolFeature.IDENTITY_ADOPTION_V1)
-                    }
-                    if (personalSpaceEnabled) {
-                        add(ServerProtocolFeature.PERSONAL_SPACE_V1)
-                        if (atprotoSpacesV2Enabled) {
-                            add(ServerProtocolFeature.ATPROTO_SPACES_V2)
-                        }
-                    }
-                    if (movesJournalsToPersonalSpaces) {
-                        add(ServerProtocolFeature.PERSONAL_SPACE_MIGRATION_V1)
-                    }
-                    if (identityConfig.publishesPlcOperations) {
-                        add(ServerProtocolFeature.ATPROTO_PLC_PUBLISHING_V1)
-                    }
-                    if (identityConfig.supportsRecoveryKeys) {
-                        add(ServerProtocolFeature.ATPROTO_RECOVERY_KEYS_V1)
-                    }
-                },
+                buildProtocolFeatures(
+                    identityConfig = identityConfig,
+                    diagnosticReportsEnabled = diagnosticReportsEnabled,
+                    blueskySignInEnabled = blueskySignInEnabled,
+                    atprotoConnectionEnabled = atprotoConnectionEnabled,
+                    identityAdoptionEnabled = identityAdoptionEnabled,
+                ),
             privacyPolicyUrl = privacyPolicyUrl,
             termsOfServiceUrl = termsOfServiceUrl,
         )
     }
+
+    private fun buildProtocolFeatures(
+        identityConfig: AtprotoIdentityConfig,
+        diagnosticReportsEnabled: Boolean,
+        blueskySignInEnabled: Boolean,
+        atprotoConnectionEnabled: Boolean,
+        identityAdoptionEnabled: Boolean,
+    ): List<String> =
+        buildList {
+            add(ServerProtocolFeature.CANONICAL_OWNER_BINDING_V1)
+            if (blueskySignInEnabled && encryptedAccountKeysEnabled && personalSpaceEnabled) {
+                add(ServerProtocolFeature.BLUESKY_SIGN_IN_V1)
+                if (atprotoConnectionEnabled) add(ServerProtocolFeature.ATPROTO_CONNECTION_V1)
+            }
+            add(ServerProtocolFeature.RICH_DRAFTS_V1)
+            add(ServerProtocolFeature.JOURNAL_MERGE_V1)
+            add(ServerProtocolFeature.DEVICE_LINKING_V1)
+            add(ServerProtocolFeature.CONDITIONAL_CREATE_V1)
+            add(ServerProtocolFeature.MOMENTS_V1)
+            if (diagnosticReportsEnabled) add(ServerProtocolFeature.DIAGNOSTIC_REPORTS_V1)
+            if (encryptedAccountKeysEnabled) {
+                add(ServerProtocolFeature.ENCRYPTED_ACCOUNT_KEYS_V1)
+                if (identityAdoptionEnabled && personalSpaceEnabled) add(ServerProtocolFeature.IDENTITY_ADOPTION_V1)
+            }
+            if (personalSpaceEnabled) {
+                add(ServerProtocolFeature.PERSONAL_SPACE_V1)
+                if (atprotoSpacesV2Enabled) add(ServerProtocolFeature.ATPROTO_SPACES_V2)
+            }
+            if (movesJournalsToPersonalSpaces) add(ServerProtocolFeature.PERSONAL_SPACE_MIGRATION_V1)
+            if (identityConfig.publishesPlcOperations) add(ServerProtocolFeature.ATPROTO_PLC_PUBLISHING_V1)
+            if (identityConfig.supportsRecoveryKeys) add(ServerProtocolFeature.ATPROTO_RECOVERY_KEYS_V1)
+        }
 
     companion object {
         fun fromEnvironment(
