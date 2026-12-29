@@ -118,28 +118,15 @@ class SpeechModelPlugin : Plugin<Project> {
         private val DEFAULT_MODELS =
             listOf(
                 SpeechModel(
-                    url = "$SHERPA_RELEASES/asr-models/sherpa-onnx-streaming-zipformer-en-2023-06-26.tar.bz2",
-                    assetName = "sherpa-onnx-stt-en.zip",
-                    sha256 = "639e25b578e9e997131402199419c13a941f8e4e198e2da1ce57dbf5cf401282",
+                    url = "$SHERPA_RELEASES/asr-models/sherpa-onnx-streaming-zipformer-en-kroko-2025-08-06.tar.bz2",
+                    assetName = "sherpa-onnx-stt-en-kroko.zip",
+                    sha256 = "c8676e5ff9ac2a85296e53ee0fd4d5fb1db6770e7a7647166eeafe349ade6834",
                     excludePatterns =
                         listOf(
-                            // Keep only int8 quantized models; skip fp32 variants to save ~250MB
-                            // Note: decoder has no int8 variant, so keep the fp32 decoder (2MB)
-                            "encoder-epoch-99-avg-1-chunk-16-left-128.onnx",
-                            "joiner-epoch-99-avg-1-chunk-16-left-128.onnx",
                             ".wav",
                             ".sh",
                             "README.md",
-                        ),
-                ),
-                SpeechModel(
-                    url = "$SHERPA_RELEASES/punctuation-models/sherpa-onnx-online-punct-en-2024-08-06.tar.bz2",
-                    assetName = "sherpa-onnx-punct-en.zip",
-                    sha256 = "9f5e5a72c7d2829635bd074fce92b6bbd5b78da8a52e7ad8ed1be933f366b99d",
-                    excludePatterns =
-                        listOf(
-                            "model.int8.onnx",
-                            "README.md",
+                            ".gitattributes",
                         ),
                 ),
                 SpeechModel(

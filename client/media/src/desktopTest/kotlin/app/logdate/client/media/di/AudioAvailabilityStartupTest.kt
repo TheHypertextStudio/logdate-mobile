@@ -23,7 +23,7 @@ class AudioAvailabilityStartupTest {
             val root = File(parent, "models")
             val manager = DesktopSherpaModelManager(root)
             assertFalse(root.exists())
-            assertFalse(manager.checkWhisperModelReady())
+            assertFalse(manager.checkRefinementModelReady())
             assertFalse(manager.checkAudioTaggingModelReady())
             assertFalse(root.exists())
         } finally {
@@ -38,9 +38,10 @@ class AudioAvailabilityStartupTest {
             val manager = DesktopSherpaModelManager(root)
             try {
                 for (path in listOf(
-                    "sherpa-onnx-whisper-small-en/small.en-encoder.int8.onnx",
-                    "sherpa-onnx-whisper-small-en/small.en-decoder.int8.onnx",
-                    "sherpa-onnx-whisper-small-en/small.en-tokens.txt",
+                    "sherpa-onnx-parakeet-tdt-0.6b-v3-int8/encoder.int8.onnx",
+                    "sherpa-onnx-parakeet-tdt-0.6b-v3-int8/decoder.int8.onnx",
+                    "sherpa-onnx-parakeet-tdt-0.6b-v3-int8/joiner.int8.onnx",
+                    "sherpa-onnx-parakeet-tdt-0.6b-v3-int8/tokens.txt",
                     "silero-vad/silero_vad.onnx",
                     "sherpa-onnx-ced-small/model.onnx",
                     "sherpa-onnx-ced-small/class_labels_indices.csv",

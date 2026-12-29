@@ -2,6 +2,7 @@ package app.logdate.client.media.audio.transcription
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * Verifies the behavior of [TranscriptAccumulator] in assembling full transcripts from incremental updates.
@@ -82,5 +83,41 @@ class TranscriptAccumulatorTest {
         accumulator.setPartial("how")
         accumulator.reset()
         assertEquals("", accumulator.build())
+        assertTrue(accumulator.buildLiveFrame().clauses.isEmpty())
+    }
+
+    @Test
+    fun `refining an earlier clause leaves newer streaming clause intact`() {
+        val accumulator = TranscriptAccumulator()
+        val first = accumulator.nextClauseId()
+        accumulator.updateStreamingTail(first, "their going to las vegas", startMs = 0L, nowMs = 100L)
+        accumulator.commitDraftClause(first, "their going to las vegas", willRefine = true, nowMs = 500L)
+
+        val second = accumulator.nextClauseId()
+        accumulator.updateStreamingTail(second, "and then home", startMs = 1_000L, nowMs = 1_100L)
+
+        val refinedUtterance =
+            TimedUtterance(
+                text = "They're going to Las Vegas.",
+                startMs = 0L,
+                endMs = 900L,
+                words =
+                    listOf(
+                        TimedWord("They're", "they're", 0L, 200L),
+                        TimedWord("going", "going", 200L, 350L),
+                        TimedWord("to", "to", 350L, 450L),
+                        TimedWord("Las", "las", 450L, 650L),
+                        TimedWord("Vegas", "vegas", 650L, 900L),
+                    ),
+            )
+        accumulator.replaceWithRefinedClause(first, "They're going to Las Vegas.", refinedUtterance, nowMs = 1_200L)
+
+        assertEquals("They're going to Las Vegas. and then home", accumulator.build())
+        val frame = accumulator.buildLiveFrame()
+        assertEquals(2, frame.clauses.size)
+        assertEquals(TranscriptTokenPhase.SETTLED, frame.clauses[0].phase)
+        assertEquals(TranscriptTokenPhase.STREAMING, frame.clauses[1].phase)
+        assertEquals("their", frame.clauses[0].tokens[0].revisedFromText)
+        assertEquals(listOf(refinedUtterance), accumulator.buildTimedTranscript()?.utterances)
     }
 }

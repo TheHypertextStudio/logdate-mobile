@@ -1,6 +1,7 @@
-package app.logdate.feature.speech.recognition
+package app.logdate.client.media.audio.transcription
 
-internal class MonoPcmResampler(
+/** Linear mono PCM resampler shared by Android file decoding and Desktop live capture. */
+class MonoPcmResampler(
     private val sourceRate: Int,
     private val targetRate: Int = 16_000,
 ) {

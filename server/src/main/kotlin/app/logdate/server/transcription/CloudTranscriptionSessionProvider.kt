@@ -160,15 +160,26 @@ class OpenAiRealtimeTranscriptionSessionProvider(
 
 /**
  * Builds the production provider from environment variables.
+ * Prefers Deepgram Nova-3 for sub-250ms realtime transcription when configured,
+ * falling back to OpenAI Realtime transcription when only `OPENAI_API_KEY` is set.
  */
 fun cloudTranscriptionSessionProviderFromEnvironment(httpClient: HttpClient): CloudTranscriptionSessionProvider {
-    val apiKey = System.getenv("OPENAI_API_KEY").orEmpty()
-    if (apiKey.isBlank()) {
-        return DisabledCloudTranscriptionSessionProvider("OPENAI_API_KEY is not configured")
+    val deepgramApiKey = System.getenv("DEEPGRAM_API_KEY").orEmpty()
+    if (deepgramApiKey.isNotBlank()) {
+        return DeepgramRealtimeTranscriptionSessionProvider(
+            apiKey = deepgramApiKey,
+            httpClient = httpClient,
+            modelId = System.getenv("DEEPGRAM_REALTIME_TRANSCRIPTION_MODEL").orEmpty().ifBlank { "nova-3" },
+        )
+    }
+
+    val openAiApiKey = System.getenv("OPENAI_API_KEY").orEmpty()
+    if (openAiApiKey.isBlank()) {
+        return DisabledCloudTranscriptionSessionProvider("Neither DEEPGRAM_API_KEY nor OPENAI_API_KEY is configured")
     }
 
     return OpenAiRealtimeTranscriptionSessionProvider(
-        apiKey = apiKey,
+        apiKey = openAiApiKey,
         httpClient = httpClient,
         modelId = System.getenv("OPENAI_REALTIME_TRANSCRIPTION_MODEL").orEmpty().ifBlank { "gpt-4o-transcribe" },
     )

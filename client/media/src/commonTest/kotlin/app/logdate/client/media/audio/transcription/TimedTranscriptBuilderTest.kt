@@ -66,4 +66,21 @@ class TimedTranscriptBuilderTest {
         assertEquals(0L, utterance.startMs)
         assertEquals(0L, utterance.words.single().startMs)
     }
+
+    @Test
+    fun `build utterance drops parakeet special control tokens`() {
+        val utterance =
+            assertNotNull(
+                TimedTranscriptBuilder.buildUtterance(
+                    text = "Hello world.",
+                    utteranceStartMs = 100L,
+                    utteranceConsumedMs = 900L,
+                    tokens = listOf("<|startoftranscript|>", "<|pnc|>", "<|itn|>", "▁Hello", "▁world", ".", "<|endoftext|>"),
+                    timestampsSeconds = listOf(0f, 0f, 0f, 0.1f, 0.4f, 0.7f, 0.8f),
+                ),
+            )
+
+        assertEquals(listOf("Hello", "world"), utterance.words.map { it.text })
+        assertEquals(200L, utterance.startMs)
+    }
 }

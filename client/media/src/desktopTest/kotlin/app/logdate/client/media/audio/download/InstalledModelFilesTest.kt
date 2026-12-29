@@ -88,18 +88,14 @@ class InstalledModelFilesTest {
         }
 
     @Test
-    fun desktopTranscriptionNeedsBothWhisperAndSpeechDetectionFiles() =
+    fun desktopTranscriptionNeedsBothParakeetAndSpeechDetectionFiles() =
         withDirectory { root ->
-            val whisper = root.resolve(DesktopSherpaModelManager.WHISPER_MODEL_DIR_NAME).apply { mkdir() }
-            listOf(
-                DesktopSherpaModelManager.WHISPER_ENCODER_NAME,
-                DesktopSherpaModelManager.WHISPER_DECODER_NAME,
-                DesktopSherpaModelManager.WHISPER_TOKENS_NAME,
-            ).forEach { whisper.resolve(it).writeText("model content") }
+            val parakeet = root.resolve(DesktopSherpaModelManager.PARAKEET_V3_MODEL_DIR_NAME).apply { mkdir() }
+            DesktopSherpaModelManager.PARAKEET_REQUIRED_FILES.forEach { parakeet.resolve(it).writeText("model content") }
             val manager = DesktopSherpaModelManager(root)
-            assertFalse(manager.isWhisperModelReady())
+            assertFalse(manager.isRefinementModelReady())
             root.resolve("silero_vad.onnx").writeText("speech detection model")
-            assertTrue(manager.isWhisperModelReady())
+            assertTrue(manager.isRefinementModelReady())
         }
 
     private fun withDirectory(block: (File) -> Unit) {
