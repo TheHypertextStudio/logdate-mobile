@@ -297,6 +297,17 @@ class LinkedDeviceRouteScopeTest {
                 "POST /xrpc/app.logdate.space.uploadBlob",
                 "GET /xrpc/app.logdate.space.getBlob",
                 "GET /xrpc/app.logdate.space.getBlobUploadReceipt",
+                "POST /xrpc/com.atproto.space.createSpace",
+                "GET /xrpc/com.atproto.space.getSpace",
+                "POST /xrpc/com.atproto.space.createRecord",
+                "POST /xrpc/com.atproto.space.applyWrites",
+                "POST /xrpc/com.atproto.space.clearRecords",
+                "POST /xrpc/com.atproto.space.authorizeSpaceSync",
+                "POST /xrpc/com.atproto.space.confirmRegistration",
+                "GET /xrpc/com.atproto.space.getRecord",
+                "GET /xrpc/com.atproto.space.listRecords",
+                "POST /xrpc/com.atproto.space.uploadBlob",
+                "GET /xrpc/com.atproto.space.getBlob",
             )
 
         val LINKED_DEVICE_ROUTES = SYNC_DATA_ROUTES + ACCOUNT_DEVICE_ROUTES + PERSONAL_SPACE_ROUTES
