@@ -6,6 +6,7 @@ import app.logdate.server.migration.done
 import app.logdate.server.migration.sealed
 import app.logdate.server.migration.switchedAccount
 import app.logdate.shared.model.sync.SpaceMigrationSwitchBackRequest
+import app.logdate.space.SpaceRef
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -58,7 +59,7 @@ class SpaceWriteHoldTest {
             assertEquals(HttpStatusCode.OK, client.get("/xrpc/app.logdate.space.listRepoOps?space=$space") { bearer(token) }.status)
 
             fixture.clock.advance(fixture.config.holdGrace)
-            val seq = fixture.spaces.changes(space, did, 0, 100).cursor
+            val seq = fixture.spaces.changes(SpaceRef.personal(did).uri, did, 0, 100).cursor
             fixture.service.switchBack(account, SpaceMigrationSwitchBackRequest("move-1", seq)).done()
 
             val stale = put(token, space, "after-switching-back")
