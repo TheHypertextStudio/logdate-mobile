@@ -4,9 +4,11 @@ import app.logdate.server.atproto.ServiceAuthResponse
 import app.logdate.server.openapi.ApiTags
 import app.logdate.server.routes.ErrorCase
 import app.logdate.server.routes.ErrorEnvelope
+import app.logdate.server.routes.UpdateHandleInput
 import app.logdate.server.routes.bearerOperation
 import app.logdate.server.routes.bearerOrDpopOperation
 import app.logdate.server.routes.bearerUnauthorized
+import app.logdate.server.routes.jsonBody
 import app.logdate.server.routes.ok
 import app.logdate.server.routes.pdsError
 import app.logdate.server.routes.publicOperation
@@ -53,6 +55,49 @@ internal object XrpcDocs {
         }
     }
 
+    val updateHandle: RouteConfig.() -> Unit = {
+        bearerOrDpopOperation(
+            "updateHandle",
+            ApiTags.XRPC,
+            "Update the account handle",
+            """
+            `com.atproto.identity.updateHandle`. Assigns a new AT Protocol handle to the signed-in account.
+            Requires the account's own LogDate session token; apps signed in through OAuth receive `403`.
+            """,
+        )
+        request {
+            jsonBody(
+                UpdateHandleInput(handle = DocExamples.HANDLE),
+                "The new handle to assign to the signed-in account.",
+            )
+        }
+        response {
+            ok("The handle was updated.", EmptyPdsResponse())
+            pdsError(
+                HttpStatusCode.BadRequest,
+                ErrorCase("InvalidRequest", "The handle is invalid or already taken.", "Handle is already taken"),
+            )
+            authRequired()
+            pdsError(
+                HttpStatusCode.Forbidden,
+                ErrorCase(
+                    "Forbidden",
+                    "Apps signed in through OAuth cannot change the account handle.",
+                    "This method is not available to apps signed in through OAuth",
+                ),
+            )
+            pdsError(
+                HttpStatusCode.Conflict,
+                ErrorCase(
+                    "InvalidRequest",
+                    "The account identity changed concurrently; retry the request.",
+                    "Account identity changed concurrently",
+                ),
+            )
+            notConfigured()
+        }
+    }
+
     val describeServer: RouteConfig.() -> Unit = {
         publicOperation(
             "describeAtprotoServer",
@@ -83,11 +128,10 @@ internal object XrpcDocs {
             ApiTags.XRPC,
             "Describe a repository",
             """
-            `com.atproto.repo.describeRepo`. Returns a repository's handle, DID, DID document and the record
-            collections it contains. A *repository* is one person's signed, content-addressed store of records.
-            Anyone can call this, so it only lists collections that are open to other apps, and never the LogDate
-            journal (`studio.hypertext.logdate.*` or `app.logdate.*`). No collection is open to apps yet, so
-            `collections` is empty today.
+            `com.atproto.repo.describeRepo`. Returns a repository's handle, DID, DID document and the public
+            record collections currently present in its MST. A *repository* is one person's signed,
+            content-addressed store of records. Private LogDate journal collections
+            (`studio.hypertext.logdate.*` and private `app.logdate.*`) are never listed here.
             """,
         )
         request { repoParameter() }

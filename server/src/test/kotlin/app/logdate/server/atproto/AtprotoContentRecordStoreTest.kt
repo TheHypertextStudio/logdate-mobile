@@ -47,7 +47,7 @@ class AtprotoContentRecordStoreTest {
     private val signingKeyService = SigningKeyService(InMemorySigningKeyRepository(), "test-kek")
 
     @Test
-    fun `collectionsForDid reflects whether content exists`() =
+    fun `collectionsForDid returns only public collections present in the MST`() =
         kotlinx.coroutines.test.runTest {
             val accountRepository = InMemoryAccountRepository()
             val identityService = identityService(accountRepository)
@@ -83,13 +83,7 @@ class AtprotoContentRecordStoreTest {
                     ),
             )
 
-            assertEquals(
-                listOf(
-                    LogDateRepoStore.contentCollection,
-                    LogDateRepoStore.entryCollection,
-                ),
-                store.collectionsForDid(account.did),
-            )
+            assertTrue(store.collectionsForDid(account.did).isEmpty())
         }
 
     @Test

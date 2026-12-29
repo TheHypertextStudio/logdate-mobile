@@ -1,5 +1,6 @@
 package app.logdate.server.routes
 
+import app.logdate.server.atproto.firehose.PublicRepoPolicy
 import app.logdate.server.oauth.OAuthScopes
 import app.logdate.server.routes.docs.XrpcDocs
 import app.logdate.server.routes.docs.XrpcRepoDocs
@@ -8,18 +9,20 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
-import io.ktor.server.request.contentType
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
 import io.ktor.server.routing.Route
 import studio.hypertext.atproto.identity.AtprotoDid
+import studio.hypertext.atproto.pds.GetBlocksRequest
 import studio.hypertext.atproto.pds.GetLatestCommitRequest
 import studio.hypertext.atproto.pds.GetRecordRequest
 import studio.hypertext.atproto.pds.GetRepoRequest
 import studio.hypertext.atproto.pds.GetRepoStatusRequest
+import studio.hypertext.atproto.pds.ListBlobsRequest
 import studio.hypertext.atproto.pds.ListRecordsRequest
 import studio.hypertext.atproto.pds.ListRecordsResponse
 import studio.hypertext.atproto.pds.PdsErrorResponse
+import studio.hypertext.atproto.repo.Cid
 import studio.hypertext.atproto.syntax.Nsid
 import studio.hypertext.atproto.syntax.Tid
 
@@ -28,6 +31,8 @@ internal fun Route.xrpcRepoReadRoutes(context: XrpcRouteContext) {
     registerXrpcGetRepo(context)
     registerXrpcGetLatestCommit(context)
     registerXrpcGetRepoStatus(context)
+    registerXrpcListBlobs(context)
+    registerXrpcGetBlocks(context)
     registerXrpcGetRecord(context)
     registerXrpcListRecords(context)
 }
@@ -57,10 +62,16 @@ private fun Route.registerXrpcDescribeRepo(context: XrpcRouteContext) {
                 return@get
             }
 
+            val publicPolicy = PublicRepoPolicy(openCollections)
+            val describedAccount = identityService.findByDid(repoDescription.did.toString())
+            val allowThirdParty = describedAccount?.canGrantThirdPartyCollections() == true
             call.respond(
                 HttpStatusCode.OK,
                 repoDescription.copy(
-                    collections = repoDescription.collections.filter { OAuthScopes.isOpenToApps(it.toString(), openCollections) },
+                    collections =
+                        repoDescription.collections.filter { collection ->
+                            publicPolicy.isPublic(collection) || (allowThirdParty && !OAuthScopes.isNeverOpen(collection.value))
+                        },
                 ),
             )
         }
@@ -174,6 +185,91 @@ private fun Route.registerXrpcGetRepoStatus(context: XrpcRouteContext) {
     }
 }
 
+private fun Route.registerXrpcListBlobs(context: XrpcRouteContext) {
+    with(context) {
+        get("/com.atproto.sync.listBlobs", XrpcRepoDocs.listBlobs) {
+            val syncApi =
+                syncService ?: return@get call.respond(
+                    HttpStatusCode.NotImplemented,
+                    PdsErrorResponse("Unsupported", "Sync service is not configured"),
+                )
+            val didValue =
+                call.request.queryParameters["did"]
+                    ?.trim()
+                    .orEmpty()
+            val did = AtprotoDid.parse(didValue).getOrNull()
+            val sinceParam =
+                call.request.queryParameters["since"]
+                    ?.trim()
+                    ?.takeIf(String::isNotEmpty)
+            val since = sinceParam?.let(Tid::parse)?.getOrNull()
+            if (did == null || (sinceParam != null && since == null)) {
+                call.respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", "Invalid did or since"))
+                return@get
+            }
+            val principal = call.requireRepoOwner(didValue) { respondRepoNotFound(didValue) } ?: return@get
+            if (principal.oauth != null) return@get call.respondClosedToOAuthApps()
+            val limit =
+                (call.request.queryParameters["limit"]?.toIntOrNull() ?: ListBlobsRequest.DEFAULT_PAGE_SIZE)
+                    .coerceIn(1, 1_000)
+            val cursor =
+                call.request.queryParameters["cursor"]
+                    ?.trim()
+                    ?.takeIf(String::isNotEmpty)
+            val result = syncApi.listBlobs(ListBlobsRequest(did = did, since = since, limit = limit, cursor = cursor))
+            val page = result.getOrNull()
+            if (page == null) {
+                call.respondForSyncError(result.exceptionOrNull())
+                return@get
+            }
+            call.respond(HttpStatusCode.OK, page)
+        }
+    }
+}
+
+private fun Route.registerXrpcGetBlocks(context: XrpcRouteContext) {
+    with(context) {
+        get("/com.atproto.sync.getBlocks", XrpcRepoDocs.getBlocks) {
+            val syncApi =
+                syncService ?: return@get call.respond(
+                    HttpStatusCode.NotImplemented,
+                    PdsErrorResponse("Unsupported", "Sync service is not configured"),
+                )
+            val didValue =
+                call.request.queryParameters["did"]
+                    ?.trim()
+                    .orEmpty()
+            val did = AtprotoDid.parse(didValue).getOrNull()
+            val rawCids =
+                call.request.queryParameters
+                    .getAll("cids")
+                    .orEmpty()
+            val parsedCids = rawCids.mapNotNull { Cid.parse(it.trim()).getOrNull() }
+            if (did == null || rawCids.isEmpty() || parsedCids.size != rawCids.size) {
+                call.respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", "Valid did and cids are required"))
+                return@get
+            }
+            val principal = call.requireRepoOwner(didValue) { respondRepoNotFound(didValue) } ?: return@get
+            if (principal.oauth != null) return@get call.respondClosedToOAuthApps()
+            val result = syncApi.getBlocks(GetBlocksRequest(did = did, cids = parsedCids))
+            if (result.isFailure) {
+                call.respondForSyncError(result.exceptionOrNull())
+                return@get
+            }
+            val export =
+                result.getOrNull() ?: return@get call.respond(
+                    HttpStatusCode.BadRequest,
+                    PdsErrorResponse("BlockNotFound", "Requested blocks were not found"),
+                )
+            call.respondBytes(
+                bytes = export.bytes,
+                contentType = ContentType.parse(export.contentType),
+                status = HttpStatusCode.OK,
+            )
+        }
+    }
+}
+
 private fun Route.registerXrpcGetRecord(context: XrpcRouteContext) {
     with(context) {
         get("/com.atproto.repo.getRecord", XrpcRepoDocs.getRecord) {
@@ -217,9 +313,8 @@ private fun Route.registerXrpcGetRecord(context: XrpcRouteContext) {
             val recordId =
                 parseRecordId(identityService, repoValue, collectionValue, recordKeyValue)
                     ?: return@get call.respondInvalidRecordId()
-            principal.oauth?.let { grant ->
-                if (!call.allowOAuthRepositoryUse(grant)) return@get
-                if (!OAuthScopes.isOpenToApps(recordId.collection.toString(), openCollections)) return@get call.respondRecordNotFound()
+            if (!call.allowOAuthRead(principal, recordId.collection.toString(), openCollections) { respondRecordNotFound() }) {
+                return@get
             }
 
             val recordResult = repoApi.getRecord(GetRecordRequest(recordId.repo, recordId.collection, recordId.recordKey, recordCid))
@@ -278,11 +373,11 @@ private fun Route.registerXrpcListRecords(context: XrpcRouteContext) {
                 call.respondInvalidRepoOrCollection()
                 return@get
             }
-            principal.oauth?.let { grant ->
-                if (!call.allowOAuthRepositoryUse(grant)) return@get
-                if (!OAuthScopes.isOpenToApps(collection.toString(), openCollections)) {
-                    return@get call.respond(HttpStatusCode.OK, ListRecordsResponse(records = emptyList()))
+            if (!call.allowOAuthRead(principal, collection.toString(), openCollections) {
+                    respond(HttpStatusCode.OK, ListRecordsResponse(records = emptyList()))
                 }
+            ) {
+                return@get
             }
 
             val result = repoApi.listRecords(ListRecordsRequest(repo, collection, pageLimit, pageCursor, pageReverse))

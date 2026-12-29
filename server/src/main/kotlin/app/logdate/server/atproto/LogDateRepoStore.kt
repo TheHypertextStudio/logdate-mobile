@@ -27,6 +27,7 @@ import app.logdate.server.logdate.requireMatchingId
 import app.logdate.server.logdate.requireMatchingType
 import app.logdate.server.logdate.stringValue
 import app.logdate.server.logdate.toEntryRepoJson
+import app.logdate.server.oauth.OAuthScopes
 import app.logdate.shared.model.AccountStorageMode
 import kotlinx.serialization.json.JsonObject
 import studio.hypertext.atproto.identity.AtprotoDid
@@ -35,7 +36,10 @@ import studio.hypertext.atproto.repo.DAG_CBOR_CODEC
 import studio.hypertext.atproto.repo.DagCborCodec
 import studio.hypertext.atproto.repo.DefaultRepoEngine
 import studio.hypertext.atproto.repo.InvalidSwapException
+import studio.hypertext.atproto.repo.RepoApplyWritesResult
 import studio.hypertext.atproto.repo.RepoBlockStore
+import studio.hypertext.atproto.repo.RepoCommitChanges
+import studio.hypertext.atproto.repo.RepoCommitMeta
 import studio.hypertext.atproto.repo.RepoEngine
 import studio.hypertext.atproto.repo.RepoExport
 import studio.hypertext.atproto.repo.RepoHead
@@ -43,12 +47,15 @@ import studio.hypertext.atproto.repo.RepoListPage
 import studio.hypertext.atproto.repo.RepoRecord
 import studio.hypertext.atproto.repo.RepoRecordId
 import studio.hypertext.atproto.repo.RepoValidationStatus
+import studio.hypertext.atproto.repo.RepoWriteOp
+import studio.hypertext.atproto.repo.RepoWriteOpResult
 import studio.hypertext.atproto.repo.RepoWriteResult
 import studio.hypertext.atproto.repo.SignedRepoCommit
 import studio.hypertext.atproto.repo.UnsupportedCollectionException
 import studio.hypertext.atproto.syntax.Nsid
 import studio.hypertext.atproto.syntax.RecordKey
 import studio.hypertext.atproto.syntax.Tid
+import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -64,17 +71,37 @@ class LogDateRepoStore(
     private val identityService: AtprotoIdentityService,
     signingKeyService: SigningKeyService,
     accountRepository: AccountRepository,
-    blockStore: RepoBlockStore,
+    private val blockStore: RepoBlockStore,
     private val publicPolicy: PublicRepoPolicy? = null,
     private val publicRecords: PublicRecordValidator? = null,
+    private val clockId: Int = Random.nextInt(TID_CLOCK_ID_BOUND),
 ) : RepoEngine {
-    private val canonicalEngine = DefaultRepoEngine(blockStore, signer = HostedRepoCommitSigner(accountRepository, signingKeyService))
+    init {
+        require(clockId in 0 until TID_CLOCK_ID_BOUND) {
+            "TID clock identifiers must be in 0..${TID_CLOCK_ID_BOUND - 1}, got $clockId"
+        }
+    }
+
+    private val effectivePublicPolicy: PublicRepoPolicy = publicPolicy ?: PublicRepoPolicy()
+    private val canonicalEngine =
+        DefaultRepoEngine(
+            blockStore = blockStore,
+            signer = HostedRepoCommitSigner(accountRepository, signingKeyService),
+            clockId = clockId,
+        )
 
     suspend fun collectionsForDid(did: String): List<Nsid> {
-        val userId = resolveUserId(AtprotoDid.require(did))
-        return supportedCollections
-            .filter { definition -> definition.hasRecords(userId, collectionsRepository) }
-            .map(LogDateCollectionAdapter::nsid)
+        val parsedDid = AtprotoDid.require(did)
+        val account = requireNotNull(identityService.findByDid(parsedDid.toString())) { "Unknown repo DID: $parsedDid" }
+        val head = canonicalEngine.loadHead(parsedDid).getOrThrow() ?: return emptyList()
+        val mstCollections = RepoCommitChanges.collectionsAt(blockStore, head.root).getOrThrow()
+        val canExposeThirdParty =
+            account.storageMode == AccountStorageMode.PERSONAL_SPACE_V1 && account.publicIdentityDid == parsedDid.toString()
+        return mstCollections
+            .filter { collection ->
+                effectivePublicPolicy.isPublic(collection) ||
+                    (canExposeThirdParty && !OAuthScopes.isNeverOpen(collection.value))
+            }.sortedBy(Nsid::value)
     }
 
     override suspend fun getRecord(recordId: RepoRecordId): Result<RepoRecord?> =
@@ -99,7 +126,7 @@ class LogDateRepoStore(
     ): Result<RepoListPage> =
         runCatching {
             requireKnownRepo(repo)
-            if (!isPublicCollection(collection)) requireSupportedCollection(collection)
+            if (!isDirectMstCollection(repo, collection)) requireSupportedCollection(collection)
             if (collection == entryCollection) {
                 listEntryAliasRecords(
                     repo = repo,
@@ -126,7 +153,7 @@ class LogDateRepoStore(
         recordKey: RecordKey?,
     ): Result<RepoWriteResult> =
         runCatching {
-            if (isPublicCollection(collection)) {
+            if (isDirectMstCollection(repo, collection)) {
                 return@runCatching createPublicRecord(repo, collection, value, recordKey)
             }
             requireJournalWritableInRepo(repo)
@@ -148,7 +175,7 @@ class LogDateRepoStore(
         swapRecord: String?,
     ): Result<RepoWriteResult> =
         runCatching {
-            if (isPublicCollection(recordId.collection)) {
+            if (isDirectMstCollection(recordId.repo, recordId.collection)) {
                 return@runCatching putPublicRecord(recordId, value, swapRecord)
             }
             requireJournalWritableInRepo(recordId.repo)
@@ -180,7 +207,7 @@ class LogDateRepoStore(
         swapRecord: String?,
     ): Result<Boolean> =
         runCatching {
-            if (isPublicCollection(recordId.collection)) {
+            if (isDirectMstCollection(recordId.repo, recordId.collection)) {
                 requirePublicRecordOwner(recordId.repo)
                 return@runCatching canonicalEngine.deleteRecord(recordId, swapRecord).getOrThrow()
             }
@@ -228,10 +255,105 @@ class LogDateRepoStore(
             canonicalEngine.export(repo, since).getOrThrow()
         }
 
+    override suspend fun applyWrites(
+        repo: AtprotoDid,
+        writes: List<RepoWriteOp>,
+        swapCommit: String?,
+    ): Result<RepoApplyWritesResult> =
+        runCatching {
+            requireKnownRepo(repo)
+            if (writes.isEmpty()) {
+                val head = canonicalEngine.loadHead(repo).getOrThrow()
+                if (swapCommit != null && head?.commitCid?.toString() != swapCommit) {
+                    throw InvalidSwapException(expectedCid = head?.commitCid?.toString(), providedCid = swapCommit)
+                }
+                return@runCatching RepoApplyWritesResult(
+                    commit = head?.let { RepoCommitMeta(it.commitCid, Tid.fromLong(it.revision)) },
+                    results = emptyList(),
+                )
+            }
+            val allDirect = writes.all { isDirectMstCollection(repo, it.collection) }
+            if (allDirect) {
+                requirePublicRecordOwner(repo)
+                val normalized =
+                    writes.map { op ->
+                        when (op) {
+                            is RepoWriteOp.Create -> {
+                                requireMatchingType(value = op.value, collection = op.collection)
+                                publicRecords?.validate(op.collection, op.value)
+                                if (op.recordKey != null) {
+                                    requirePublicRecordKey(op.collection, op.recordKey!!)
+                                } else {
+                                    require(op.collection != PublicRepoPolicy.PROFILE) {
+                                        "A profile record's key is $PROFILE_RECORD_KEY"
+                                    }
+                                }
+                                op
+                            }
+
+                            is RepoWriteOp.Update -> {
+                                requireMatchingType(value = op.value, collection = op.collection)
+                                publicRecords?.validate(op.collection, op.value)
+                                requirePublicRecordKey(op.collection, op.recordKey)
+                                op
+                            }
+
+                            is RepoWriteOp.Delete -> {
+                                op
+                            }
+                        }
+                    }
+                return@runCatching canonicalEngine.applyWrites(repo, normalized, swapCommit).getOrThrow()
+            }
+            if (writes.any { isDirectMstCollection(repo, it.collection) }) {
+                throw UnsupportedOperationException("Cannot mix public and journal collections in a single applyWrites batch")
+            }
+            val currentHead = canonicalEngine.loadHead(repo).getOrThrow()
+            if (swapCommit != null && currentHead?.commitCid?.toString() != swapCommit) {
+                throw InvalidSwapException(expectedCid = currentHead?.commitCid?.toString(), providedCid = swapCommit)
+            }
+            requireJournalWritableInRepo(repo)
+            writes.forEach { requireSupportedCollection(it.collection) }
+            val results =
+                writes.map { op ->
+                    when (op) {
+                        is RepoWriteOp.Create -> {
+                            val written = createRecord(repo, op.collection, op.value, op.recordKey).getOrThrow()
+                            RepoWriteOpResult.Created(written.uri, written.cid, op.validationStatus)
+                        }
+
+                        is RepoWriteOp.Update -> {
+                            val written = putRecord(RepoRecordId(repo, op.collection, op.recordKey), op.value).getOrThrow()
+                            RepoWriteOpResult.Updated(written.uri, written.cid, op.validationStatus)
+                        }
+
+                        is RepoWriteOp.Delete -> {
+                            deleteRecord(RepoRecordId(repo, op.collection, op.recordKey)).getOrThrow()
+                            RepoWriteOpResult.Deleted
+                        }
+                    }
+                }
+            val finalHead = canonicalEngine.loadHead(repo).getOrThrow()
+            RepoApplyWritesResult(
+                commit = finalHead?.let { RepoCommitMeta(it.commitCid, Tid.fromLong(it.revision)) },
+                results = results,
+            )
+        }
+
     override suspend fun import(export: RepoExport): Result<RepoHead> =
         Result.failure(UnsupportedOperationException("LogDate repo adapter does not support repo imports yet"))
 
     private fun isPublicCollection(collection: Nsid): Boolean = publicPolicy?.isPublic(collection) == true
+
+    private suspend fun isDirectMstCollection(
+        repo: AtprotoDid,
+        collection: Nsid,
+    ): Boolean {
+        if (isPublicCollection(collection)) return true
+        if (OAuthScopes.isNeverOpen(collection.value)) return false
+        val account = identityService.findByDid(repo.toString()) ?: return false
+        return account.storageMode == AccountStorageMode.PERSONAL_SPACE_V1 && account.publicIdentityDid == repo.toString()
+    }
 
     /**
      * While repositories are public, an account that keeps its journal in its personal space must not
@@ -268,7 +390,7 @@ class LogDateRepoStore(
         requirePublicRecordOwner(repo)
         requireMatchingType(value = value, collection = collection)
         publicRecords?.validate(collection, value)
-        val resolvedKey = recordKey ?: RecordKey.require(Tid.fromInstant(Clock.System.now()).toString())
+        val resolvedKey = recordKey ?: RecordKey.require(Tid.fromInstant(Clock.System.now(), clockId).toString())
         requirePublicRecordKey(collection, resolvedKey)
         return canonicalEngine.putRecordIfAbsent(RepoRecordId(repo, collection, resolvedKey), value).getOrThrow()
     }
@@ -388,6 +510,7 @@ class LogDateRepoStore(
             .toString()
 
     companion object {
+        private const val TID_CLOCK_ID_BOUND = 1 shl 10
         private const val PROFILE_RECORD_KEY = "self"
         val entryCollection: Nsid = ENTRY_LEXICON_NSID
         val contentCollection: Nsid = LogDateCollectionKind.ENTRY.nsid

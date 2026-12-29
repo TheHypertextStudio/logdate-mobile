@@ -5,9 +5,12 @@ public final class studio/hypertext/atproto/pds/runtime/DefaultPdsBlobService : 
 }
 
 public final class studio/hypertext/atproto/pds/runtime/DefaultPdsRepoService : studio/hypertext/atproto/pds/PdsRepoService {
-	public fun <init> (Lstudio/hypertext/atproto/repo/RepoRecordStore;)V
+	public fun <init> (Lstudio/hypertext/atproto/repo/RepoRecordStore;Lkotlin/jvm/functions/Function3;)V
+	public synthetic fun <init> (Lstudio/hypertext/atproto/repo/RepoRecordStore;Lkotlin/jvm/functions/Function3;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun applyWrites-gIAlu-s (Lstudio/hypertext/atproto/pds/ApplyWritesRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun createRecord-gIAlu-s (Lstudio/hypertext/atproto/pds/CreateRecordRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun deleteRecord-gIAlu-s (Lstudio/hypertext/atproto/pds/DeleteRecordRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun deleteRecordWithCommit-gIAlu-s (Lstudio/hypertext/atproto/pds/DeleteRecordRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getRecord-gIAlu-s (Lstudio/hypertext/atproto/pds/GetRecordRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun listRecords-gIAlu-s (Lstudio/hypertext/atproto/pds/ListRecordsRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun putRecord-gIAlu-s (Lstudio/hypertext/atproto/pds/PutRecordRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -16,10 +19,13 @@ public final class studio/hypertext/atproto/pds/runtime/DefaultPdsRepoService : 
 public final class studio/hypertext/atproto/pds/runtime/DefaultPdsSyncService : studio/hypertext/atproto/pds/PdsSyncService {
 	public static final field CAR_CONTENT_TYPE Ljava/lang/String;
 	public static final field Companion Lstudio/hypertext/atproto/pds/runtime/DefaultPdsSyncService$Companion;
-	public fun <init> (Lstudio/hypertext/atproto/repo/RepoEngine;)V
+	public fun <init> (Lstudio/hypertext/atproto/repo/RepoEngine;Lstudio/hypertext/atproto/repo/RepoBlockStore;)V
+	public synthetic fun <init> (Lstudio/hypertext/atproto/repo/RepoEngine;Lstudio/hypertext/atproto/repo/RepoBlockStore;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun getBlocks-gIAlu-s (Lstudio/hypertext/atproto/pds/GetBlocksRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getLatestCommit-gIAlu-s (Lstudio/hypertext/atproto/pds/GetLatestCommitRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getRepo-gIAlu-s (Lstudio/hypertext/atproto/pds/GetRepoRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun getRepoStatus-gIAlu-s (Lstudio/hypertext/atproto/pds/GetRepoStatusRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun listBlobs-gIAlu-s (Lstudio/hypertext/atproto/pds/ListBlobsRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class studio/hypertext/atproto/pds/runtime/DefaultPdsSyncService$Companion {

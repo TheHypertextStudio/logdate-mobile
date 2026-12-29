@@ -80,6 +80,7 @@ class OAuthPasskeySignInService(
             clientLabel = clientLabel,
             clientAddress = clientAddress(prompt.clientId),
             accountHandle = hintedAccount?.handle,
+            scope = prompt.scope,
         )
     }
 
@@ -220,6 +221,8 @@ sealed interface OAuthPasskeyPage {
         val clientAddress: String,
         /** The account the app asked for, when it named one that exists here. */
         val accountHandle: String?,
+        /** The canonical scopes granted if the person approves this request. */
+        val scope: String = OAuthScopes.ATPROTO,
     ) : OAuthPasskeyPage
 
     /** The request is unknown, already used, or expired. */

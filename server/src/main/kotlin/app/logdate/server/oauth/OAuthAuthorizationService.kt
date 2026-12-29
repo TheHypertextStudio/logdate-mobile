@@ -35,6 +35,7 @@ class OAuthAuthorizationService(
     private val secureRandom: SecureRandom = SecureRandom(),
     private val trustedClientIds: Set<String> = emptySet(),
     private val usedCodeChallenges: OAuthReplayStore = InMemoryOAuthReplayStore(clock),
+    private val permissionSetResolver: OAuthPermissionSetResolver = OAuthPermissionSetResolver.bundled(),
 ) : PdsOAuthService,
     OAuthGrantRevoker {
     /**
@@ -98,7 +99,7 @@ class OAuthAuthorizationService(
                 clientId = clientId,
                 clientName = clientMetadata.client_name ?: clientId,
                 redirectUri = redirectUri,
-                scope = OAuthScopes.granted(requestedScopes).joinToString(" "),
+                scope = OAuthScopes.granted(requestedScopes, permissionSetResolver).joinToString(" "),
                 state = state?.trim()?.takeIf(String::isNotEmpty),
                 loginHint = loginHint?.trim()?.takeIf(String::isNotEmpty),
                 codeChallenge = codeChallenge.trim(),
