@@ -44,6 +44,7 @@ class BlueskyMigrationSessionStore(
         val blobCount: Int = 0,
         val importedRecords: Int = 0,
         val importedBlobs: Int = 0,
+        val importedCollectionCounts: Map<String, Int> = emptyMap(),
         val reservedSigningKeyDidKey: String? = null,
         val plannedCredentials: PlannedDidCredentials? = null,
         val passkeyChallenge: String? = null,

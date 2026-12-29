@@ -363,6 +363,7 @@ class BlueskyMigrationRoutesTest {
                 assertEquals(reservedKey, reservedSigningKey)
                 assertEquals(0, importedRecords)
                 assertEquals(0, importedBlobs)
+                assertEquals(emptyMap(), importedCollectionCounts)
                 assertTrue(plcTokenRequested)
                 assertEquals(recoveryKey, plannedCredentials.rotationKeys.first())
                 assertEquals(challenge, passkey.challenge)
@@ -382,6 +383,7 @@ class BlueskyMigrationRoutesTest {
                 assertEquals(recoveryKey, rotationKeys.first())
                 assertEquals(0, importedRecords)
                 assertEquals(0, importedBlobs)
+                assertEquals(emptyMap(), importedCollectionCounts)
             }
 
             val typedStatus = json.decodeFromString<BlueskyMigrationStatusResponse>(statusResp.bodyAsText())
@@ -397,6 +399,7 @@ class BlueskyMigrationRoutesTest {
                 assertEquals(1, blobCount)
                 assertEquals(0, importedRecords)
                 assertEquals(0, importedBlobs)
+                assertEquals(emptyMap(), importedCollectionCounts)
                 assertEquals(reservedKey, reservedSigningKey)
                 assertEquals(true, sourceDeactivated)
                 assertNull(sourceDeactivationNote)
@@ -496,6 +499,8 @@ class BlueskyMigrationRoutesTest {
                     .jsonObject
             assertEquals(1, stageData["importedRecords"]!!.jsonPrimitive.int)
             assertEquals(1, stageData["importedBlobs"]!!.jsonPrimitive.int)
+            val typedStage = json.decodeFromString<BlueskyMigrationStageResponse>(stage.bodyAsText())
+            assertEquals(mapOf("app.bsky.feed.post" to 1), typedStage.data.importedCollectionCounts)
             assertEquals(1, hOk.sourcePds.repoDownloadCalls)
             assertEquals(1, hOk.sourcePds.blobDownloadCalls)
         }
