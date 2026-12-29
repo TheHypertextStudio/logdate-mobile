@@ -2,9 +2,16 @@
 
 package app.logdate.feature.editor.ui.audio
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -46,13 +53,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -83,6 +91,7 @@ import app.logdate.ui.motion.Presence
 import app.logdate.ui.motion.PresenceArrangement
 import app.logdate.ui.motion.PresenceAxis
 import app.logdate.ui.platform.PlatformSheet
+import app.logdate.ui.platform.rememberSystemReduceMotion
 import kotlinx.coroutines.launch
 import logdate.client.feature.editor.generated.resources.Res
 import logdate.client.feature.editor.generated.resources.change_microphone
@@ -101,6 +110,9 @@ import logdate.client.feature.editor.generated.resources.transcript_status_liste
 import logdate.client.feature.editor.generated.resources.transcription_improving
 import logdate.client.feature.editor.generated.resources.transcription_ready
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.time.Duration
 
 /**
@@ -289,6 +301,7 @@ private fun ActiveRecordingTranscriptPane(
                         isFinal = transcriptionIsFinal && !transcriptionHasError,
                         isRefining = transcriptionIsRefining && !transcriptionHasError,
                         hasTranscript = !effectiveText.isNullOrBlank() || transcriptionHasError,
+                        audioLevel = if (isPaused) 0f else (audioLevels.lastOrNull() ?: 0f).coerceIn(0f, 1f),
                     )
                 }
                 Presence(visible = transcriptionHasError && !effectiveText.isNullOrBlank(), axis = PresenceAxis.Horizontal) {
@@ -643,6 +656,7 @@ private fun RecordingTranscriptStatus(
     isFinal: Boolean,
     isRefining: Boolean,
     hasTranscript: Boolean,
+    audioLevel: Float,
 ) {
     val label =
         when {
@@ -652,31 +666,136 @@ private fun RecordingTranscriptStatus(
             hasTranscript -> stringResource(Res.string.recorder_bubble_recording)
             else -> stringResource(Res.string.transcript_status_listening)
         }
-    val indicatorColor =
-        when {
-            isPaused -> MaterialTheme.colorScheme.outline
-            isFinal -> MaterialTheme.colorScheme.primary
-            else -> MaterialTheme.colorScheme.error
-        }
-
+    val labelColor = if (isRefining && !isPaused) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(9.dp)
-                    .clip(CircleShape)
-                    .background(indicatorColor),
+        ExpressiveTranscriptStatusMark(
+            isPaused = isPaused,
+            isFinal = isFinal,
+            isRefining = isRefining,
+            audioLevel = audioLevel,
         )
         Spacer(Modifier.width(8.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = labelColor,
         )
     }
+}
+
+@Suppress("ktlint:standard:function-naming")
+@Composable
+private fun ExpressiveTranscriptStatusMark(
+    isPaused: Boolean,
+    isFinal: Boolean,
+    isRefining: Boolean,
+    audioLevel: Float,
+    modifier: Modifier = Modifier,
+) {
+    val reduceMotion by rememberSystemReduceMotion()
+    val motion = MaterialTheme.motionScheme
+    val isActive = !isPaused && !isFinal
+    val activeFraction by animateFloatAsState(
+        targetValue = if (isActive) 1f else 0f,
+        animationSpec = motion.defaultSpatialSpec(),
+        label = "Status shape active",
+    )
+    val voiceScale by animateFloatAsState(
+        targetValue = if (isActive && !reduceMotion) 1f + 0.16f * audioLevel.coerceIn(0f, 1f) else 1f,
+        animationSpec = motion.fastSpatialSpec(),
+        label = "Status shape voice scale",
+    )
+    val containerColor by animateColorAsState(
+        targetValue =
+            when {
+                isPaused -> MaterialTheme.colorScheme.surfaceContainerHighest
+                isRefining -> MaterialTheme.colorScheme.tertiaryContainer
+                else -> MaterialTheme.colorScheme.primaryContainer
+            },
+        animationSpec = motion.fastEffectsSpec(),
+        label = "Status shape container",
+    )
+    val coreColor by animateColorAsState(
+        targetValue =
+            when {
+                isPaused -> MaterialTheme.colorScheme.outline
+                isRefining -> MaterialTheme.colorScheme.tertiary
+                else -> MaterialTheme.colorScheme.primary
+            },
+        animationSpec = motion.fastEffectsSpec(),
+        label = "Status shape core",
+    )
+    val transition = rememberInfiniteTransition(label = "transcript_status_morph")
+    val morphCycle by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(durationMillis = 3_600, easing = LinearEasing)),
+        label = "Status morph cycle",
+    )
+    val morphT = if (reduceMotion) 0f else morphCycle * 3f
+    val rotationRad = if (reduceMotion) 0f else morphCycle * 2f * PI.toFloat()
+
+    Canvas(modifier = modifier.size(20.dp)) {
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        drawExpressivePolarPolygon(cx, cy, 8.2.dp.toPx() * voiceScale, morphT, activeFraction, rotationRad, containerColor)
+        drawExpressivePolarPolygon(cx, cy, 4.1.dp.toPx() * voiceScale, morphT + 0.65f, activeFraction, -rotationRad, coreColor)
+    }
+}
+
+private fun DrawScope.drawExpressivePolarPolygon(
+    cx: Float,
+    cy: Float,
+    baseRadius: Float,
+    morphT: Float,
+    lobeStrength: Float,
+    rotationRad: Float,
+    color: Color,
+) {
+    val stage = ((morphT % 3f) + 3f) % 3f
+    val lobesA =
+        when {
+            stage < 1f -> 4f
+            stage < 2f -> 9f
+            else -> 6f
+        }
+    val lobesB =
+        when {
+            stage < 1f -> 9f
+            stage < 2f -> 6f
+            else -> 4f
+        }
+    val ampA =
+        when {
+            stage < 1f -> 0.21f
+            stage < 2f -> 0.10f
+            else -> 0.15f
+        }
+    val ampB =
+        when {
+            stage < 1f -> 0.10f
+            stage < 2f -> 0.15f
+            else -> 0.21f
+        }
+    val frac = stage - stage.toInt()
+    val smooth = frac * frac * (3f - 2f * frac)
+    val steps = 56
+    val path = Path()
+    for (i in 0..steps) {
+        val theta = (i.toFloat() / steps) * (2f * PI.toFloat())
+        val waveA = 1f + ampA * lobeStrength * cos(lobesA * theta)
+        val waveB = 1f + ampB * lobeStrength * cos(lobesB * theta)
+        val radius = baseRadius * (waveA * (1f - smooth) + waveB * smooth)
+        val angle = theta + rotationRad
+        val px = cx + cos(angle) * radius
+        val py = cy + sin(angle) * radius
+        if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+    }
+    path.close()
+    drawPath(path = path, color = color)
 }
 
 /** Formats [duration] as MM:SS, the elapsed-time format every recording surface uses. */

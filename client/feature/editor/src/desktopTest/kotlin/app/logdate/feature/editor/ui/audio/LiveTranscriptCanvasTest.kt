@@ -31,9 +31,9 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(ExperimentalTestApi::class)
 class LiveTranscriptCanvasTest {
     @Test
-    fun `renders streaming frontier and diff morph highlight states cleanly`() =
+    fun `renders enhancing clause contour across light and dark recording views`() =
         runSkikoComposeUiTest(size = Size(390f, 780f)) {
-            val frame = sampleLiveFrame(baseMs = 1_000L)
+            val frame = enhancingLiveFrame(baseMs = 1_000L)
             setContent {
                 LogDateTheme(darkTheme = false, dynamicColor = false) {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).padding(16.dp)) {
@@ -56,9 +56,9 @@ class LiveTranscriptCanvasTest {
         }
 
     @Test
-    fun `renders dark mode with settled refinement and active speaking tail`() =
+    fun `renders dark mode enhancing clause contour and streaming tail`() =
         runSkikoComposeUiTest(size = Size(390f, 780f)) {
-            val frame = sampleLiveFrame(baseMs = 1_000L)
+            val frame = enhancingLiveFrame(baseMs = 1_000L)
             setContent {
                 LogDateTheme(darkTheme = true, dynamicColor = false) {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).padding(16.dp)) {
@@ -70,6 +70,7 @@ class LiveTranscriptCanvasTest {
                             onFinish = {},
                             liveTranscriptFrame = frame,
                             transcriptionText = frame.plainText,
+                            transcriptionIsRefining = true,
                         )
                     }
                 }
@@ -80,27 +81,68 @@ class LiveTranscriptCanvasTest {
         }
 
     @Test
-    fun `renders mid-animation stagger and revision wash without layout shift`() =
-        runSkikoComposeUiTest(size = Size(390f, 280f)) {
-            val frame = sampleLiveFrame(baseMs = 1_000L)
+    fun `renders progressive streaming enhancing and settled stages cleanly`() =
+        runSkikoComposeUiTest(size = Size(390f, 240f)) {
+            val streamingFrame = stageStreamingFrame(baseMs = 1_000L)
+            val enhancingFrame = enhancingLiveFrame(baseMs = 1_000L)
+            val settledFrame = stageSettledFrame(baseMs = 1_000L)
             setContent {
                 LogDateTheme(darkTheme = false, dynamicColor = false) {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLow).padding(20.dp)) {
                         LiveTranscriptCanvas(
-                            text = frame.plainText,
-                            liveFrame = frame,
+                            text = streamingFrame.plainText,
+                            liveFrame = streamingFrame,
                             isRefining = false,
                             audioLevels = listOf(0.4f, 0.8f),
                             isRecording = true,
                             reduceMotionOverride = false,
-                            clockMsOverride = 1_120L,
+                            clockMsOverride = 1_080L,
                         )
                     }
                 }
             }
             waitForIdle()
-            onNodeWithText(frame.plainText).assertIsDisplayed()
+            onNodeWithText(streamingFrame.plainText).assertIsDisplayed()
+            maybeSaveScreenshot("mobile-stage-1-streaming.png")
+
+            setContent {
+                LogDateTheme(darkTheme = false, dynamicColor = false) {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLow).padding(20.dp)) {
+                        LiveTranscriptCanvas(
+                            text = enhancingFrame.plainText,
+                            liveFrame = enhancingFrame,
+                            isRefining = true,
+                            audioLevels = listOf(0.4f, 0.8f),
+                            isRecording = true,
+                            reduceMotionOverride = false,
+                            clockMsOverride = 1_450L,
+                        )
+                    }
+                }
+            }
+            waitForIdle()
+            onNodeWithText(enhancingFrame.plainText).assertIsDisplayed()
+            maybeSaveScreenshot("mobile-stage-2-enhancing.png")
             maybeSaveScreenshot("mobile-glyph-morph.png")
+
+            setContent {
+                LogDateTheme(darkTheme = false, dynamicColor = false) {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLow).padding(20.dp)) {
+                        LiveTranscriptCanvas(
+                            text = settledFrame.plainText,
+                            liveFrame = settledFrame,
+                            isRefining = false,
+                            audioLevels = listOf(0.4f, 0.8f),
+                            isRecording = true,
+                            reduceMotionOverride = false,
+                            clockMsOverride = 1_160L,
+                        )
+                    }
+                }
+            }
+            waitForIdle()
+            onNodeWithText(settledFrame.plainText).assertIsDisplayed()
+            maybeSaveScreenshot("mobile-stage-3-settled.png")
         }
 
     @Test
@@ -113,13 +155,14 @@ class LiveTranscriptCanvasTest {
                         listOf(
                             LiveTranscriptClause(
                                 clauseId = 1L,
-                                phase = TranscriptTokenPhase.SETTLED,
+                                phase = TranscriptTokenPhase.REFINING,
+                                phaseChangedEpochMs = 100L,
                                 tokens =
                                     rtlText.split(" ").mapIndexed { idx, word ->
                                         LiveTranscriptToken(
                                             id = "rtl-$idx",
                                             text = word,
-                                            phase = TranscriptTokenPhase.SETTLED,
+                                            phase = TranscriptTokenPhase.REFINING,
                                             firstSeenEpochMs = 100L,
                                         )
                                     },
@@ -135,7 +178,7 @@ class LiveTranscriptCanvasTest {
                             LiveTranscriptCanvas(
                                 text = rtlText,
                                 liveFrame = frame,
-                                isRefining = false,
+                                isRefining = true,
                                 audioLevels = listOf(0.6f),
                                 isRecording = true,
                                 reduceMotionOverride = true,
@@ -150,33 +193,94 @@ class LiveTranscriptCanvasTest {
             maybeSaveScreenshot("mobile-rtl-200.png")
         }
 
-    private fun sampleLiveFrame(baseMs: Long): LiveTranscriptFrame {
-        val settledTokens =
-            listOf(
-                LiveTranscriptToken("c1-0", "We", TranscriptTokenPhase.SETTLED, baseMs - 900L),
-                LiveTranscriptToken("c1-1", "walked", TranscriptTokenPhase.SETTLED, baseMs - 800L),
-                LiveTranscriptToken("c1-2", "through", TranscriptTokenPhase.SETTLED, baseMs - 700L),
-                LiveTranscriptToken("c1-3", "Las", TranscriptTokenPhase.SETTLED, baseMs, revisedFromText = "las"),
-                LiveTranscriptToken("c1-4", "Vegas", TranscriptTokenPhase.SETTLED, baseMs, revisedFromText = "vegas"),
-                LiveTranscriptToken("c1-5", "at", TranscriptTokenPhase.SETTLED, baseMs - 500L),
-                LiveTranscriptToken("c1-6", "dusk.", TranscriptTokenPhase.SETTLED, baseMs, revisedFromText = "dusk"),
-            )
-        val streamingTokens =
-            listOf(
-                LiveTranscriptToken("c2-0", "The", TranscriptTokenPhase.STREAMING, baseMs - 100L),
-                LiveTranscriptToken("c2-1", "neon", TranscriptTokenPhase.STREAMING, baseMs - 40L),
-                LiveTranscriptToken("c2-2", "was", TranscriptTokenPhase.STREAMING, baseMs),
-                LiveTranscriptToken("c2-3", "glowing", TranscriptTokenPhase.STREAMING, baseMs + 20L),
-            )
-        return LiveTranscriptFrame(
+    private fun stageStreamingFrame(baseMs: Long): LiveTranscriptFrame =
+        LiveTranscriptFrame(
             clauses =
                 listOf(
-                    LiveTranscriptClause(clauseId = 1L, tokens = settledTokens, phase = TranscriptTokenPhase.SETTLED),
-                    LiveTranscriptClause(clauseId = 2L, tokens = streamingTokens, phase = TranscriptTokenPhase.STREAMING),
+                    LiveTranscriptClause(
+                        clauseId = 1L,
+                        phase = TranscriptTokenPhase.STREAMING,
+                        tokens =
+                            listOf(
+                                LiveTranscriptToken("s1-0", "we", TranscriptTokenPhase.STREAMING, baseMs - 400L),
+                                LiveTranscriptToken("s1-1", "walked", TranscriptTokenPhase.STREAMING, baseMs - 280L),
+                                LiveTranscriptToken("s1-2", "through", TranscriptTokenPhase.STREAMING, baseMs - 180L),
+                                LiveTranscriptToken("s1-3", "las", TranscriptTokenPhase.STREAMING, baseMs - 40L),
+                                LiveTranscriptToken("s1-4", "vegas", TranscriptTokenPhase.STREAMING, baseMs + 10L),
+                            ),
+                    ),
+                ),
+            revision = 2L,
+        )
+
+    private fun enhancingLiveFrame(baseMs: Long): LiveTranscriptFrame =
+        LiveTranscriptFrame(
+            clauses =
+                listOf(
+                    LiveTranscriptClause(
+                        clauseId = 1L,
+                        phase = TranscriptTokenPhase.SETTLED,
+                        tokens =
+                            listOf(
+                                LiveTranscriptToken("c1-0", "We", TranscriptTokenPhase.SETTLED, baseMs - 900L),
+                                LiveTranscriptToken("c1-1", "walked", TranscriptTokenPhase.SETTLED, baseMs - 800L),
+                                LiveTranscriptToken("c1-2", "through", TranscriptTokenPhase.SETTLED, baseMs - 700L),
+                                LiveTranscriptToken("c1-3", "Las", TranscriptTokenPhase.SETTLED, baseMs - 600L),
+                                LiveTranscriptToken("c1-4", "Vegas", TranscriptTokenPhase.SETTLED, baseMs - 550L),
+                                LiveTranscriptToken("c1-5", "at", TranscriptTokenPhase.SETTLED, baseMs - 500L),
+                                LiveTranscriptToken("c1-6", "dusk.", TranscriptTokenPhase.SETTLED, baseMs - 450L),
+                            ),
+                    ),
+                    LiveTranscriptClause(
+                        clauseId = 2L,
+                        phase = TranscriptTokenPhase.REFINING,
+                        phaseChangedEpochMs = baseMs + 100L,
+                        tokens =
+                            listOf(
+                                LiveTranscriptToken("c2-0", "the", TranscriptTokenPhase.REFINING, baseMs - 200L),
+                                LiveTranscriptToken("c2-1", "neon", TranscriptTokenPhase.REFINING, baseMs - 150L),
+                                LiveTranscriptToken("c2-2", "signs", TranscriptTokenPhase.REFINING, baseMs - 120L),
+                                LiveTranscriptToken("c2-3", "were", TranscriptTokenPhase.REFINING, baseMs - 90L),
+                                LiveTranscriptToken("c2-4", "glowing", TranscriptTokenPhase.REFINING, baseMs - 60L),
+                                LiveTranscriptToken("c2-5", "warm", TranscriptTokenPhase.REFINING, baseMs - 40L),
+                            ),
+                    ),
+                    LiveTranscriptClause(
+                        clauseId = 3L,
+                        phase = TranscriptTokenPhase.STREAMING,
+                        tokens =
+                            listOf(
+                                LiveTranscriptToken("c3-0", "Nobody", TranscriptTokenPhase.STREAMING, baseMs + 280L),
+                                LiveTranscriptToken("c3-1", "wanted", TranscriptTokenPhase.STREAMING, baseMs + 370L),
+                            ),
+                    ),
                 ),
             revision = 4L,
         )
-    }
+
+    private fun stageSettledFrame(baseMs: Long): LiveTranscriptFrame =
+        LiveTranscriptFrame(
+            clauses =
+                listOf(
+                    LiveTranscriptClause(
+                        clauseId = 1L,
+                        phase = TranscriptTokenPhase.SETTLED,
+                        phaseChangedEpochMs = baseMs,
+                        wasRefined = true,
+                        tokens =
+                            listOf(
+                                LiveTranscriptToken("r1-0", "We", TranscriptTokenPhase.SETTLED, baseMs, revisedFromText = "we"),
+                                LiveTranscriptToken("r1-1", "walked", TranscriptTokenPhase.SETTLED, baseMs - 500L),
+                                LiveTranscriptToken("r1-2", "through", TranscriptTokenPhase.SETTLED, baseMs - 400L),
+                                LiveTranscriptToken("r1-3", "Las", TranscriptTokenPhase.SETTLED, baseMs, revisedFromText = "las"),
+                                LiveTranscriptToken("r1-4", "Vegas", TranscriptTokenPhase.SETTLED, baseMs, revisedFromText = "vegas"),
+                                LiveTranscriptToken("r1-5", "at", TranscriptTokenPhase.SETTLED, baseMs - 300L),
+                                LiveTranscriptToken("r1-6", "dusk.", TranscriptTokenPhase.SETTLED, baseMs, revisedFromText = "dusk"),
+                            ),
+                    ),
+                ),
+            revision = 5L,
+        )
 
     private fun androidx.compose.ui.test.ComposeUiTest.maybeSaveScreenshot(filename: String) {
         val dir = System.getenv("LOGDATE_RENDER_OUT_DIR")?.takeIf { it.isNotBlank() } ?: return
