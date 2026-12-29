@@ -42,7 +42,7 @@ object TimedTranscriptBuilder {
     private const val TOKEN_WORD_PREFIX = "\u2581"
     private const val FALLBACK_LAST_WORD_DURATION_MS = 200L
     private val punctuationTokens = setOf(".", ",", "!", "?", ";", ":")
-    private val ignoredTokens = setOf("<blk>", "<s>", "</s>")
+    private val ignoredTokens = setOf("<blk>", "<s>", "</s>", "<unk>", "<pad>")
 
     fun buildUtterance(
         text: String,
@@ -59,7 +59,7 @@ object TimedTranscriptBuilder {
 
         tokens.zip(timestampsSeconds).forEach { (rawToken, timestampSeconds) ->
             val token = rawToken.trim()
-            if (token.isEmpty() || token in ignoredTokens) {
+            if (token.isEmpty() || token in ignoredTokens || (token.startsWith("<|") && token.endsWith("|>"))) {
                 return@forEach
             }
 

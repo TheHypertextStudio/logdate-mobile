@@ -1,5 +1,6 @@
 package app.logdate.feature.speech.recognition
 
+import app.logdate.client.media.audio.transcription.MonoPcmResampler
 import kotlin.math.min
 import kotlin.test.Test
 import kotlin.test.assertEquals

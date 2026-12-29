@@ -83,6 +83,7 @@ sealed class TranscriptionResult {
         val timedTranscript: TimedTranscript? = null,
         val isFinal: Boolean = false,
         val isRefining: Boolean = false,
+        val liveFrame: LiveTranscriptFrame? = null,
     ) : TranscriptionResult()
 
     /**

@@ -1,5 +1,7 @@
 package app.logdate.client.media.audio
 
+import app.logdate.client.media.audio.sherpa.DesktopSherpaTranscriptionService
+import app.logdate.client.media.audio.transcription.MonoPcmResampler
 import app.logdate.client.media.audio.transcription.TranscriptionResult
 import app.logdate.client.media.audio.transcription.TranscriptionService
 import io.github.aakira.napier.Napier
@@ -114,37 +116,10 @@ class DesktopAudioRecordingManager(
             recordingActive = true
             recordingStartTime = System.currentTimeMillis()
 
-            // Start recording thread
-            recordingThread =
-                Thread {
-                    val buffer = ByteArray(4096)
-                    var bytesRead: Int
-
-                    try {
-                        while (recordingActive && line != null) {
-                            bytesRead = line!!.read(buffer, 0, buffer.size)
-                            if (bytesRead > 0) {
-                                audioData?.write(buffer, 0, bytesRead)
-
-                                // Calculate audio levels for visualization
-                                val level = calculateAudioLevel(buffer, bytesRead)
-                                audioLevelFlow.value = level
-                            }
-                        }
-                    } catch (e: Exception) {
-                        Napier.e("Desktop: Error recording audio", e)
-                    }
-                }.apply {
-                    name = "AudioRecordingThread"
-                    start()
-                }
-
-            // Start transcription service
-            transcriptionService?.let { service ->
-                if (service.supportsLiveTranscription) {
-                    service.startLiveTranscription()
-                }
-            }
+            // Start transcription service before reading so live PCM frames flow immediately.
+            val liveService = startLiveTranscriptionIfSupported()
+            val resampler = MonoPcmResampler(audioFormat.sampleRate.toInt(), DesktopSherpaTranscriptionService.SAMPLE_RATE)
+            recordingThread = launchCaptureThread(liveService, resampler)
 
             Napier.d("Desktop: Started recording")
             return true
@@ -157,6 +132,38 @@ class DesktopAudioRecordingManager(
             return false
         }
     }
+
+    private suspend fun startLiveTranscriptionIfSupported(): DesktopSherpaTranscriptionService? {
+        val service = transcriptionService ?: return null
+        if (!service.supportsLiveTranscription) return null
+        val started = service.startLiveTranscription() is app.logdate.client.media.audio.transcription.TranscriptionStartResult.Started
+        return if (started) service as? DesktopSherpaTranscriptionService else null
+    }
+
+    private fun launchCaptureThread(
+        liveService: DesktopSherpaTranscriptionService?,
+        resampler: MonoPcmResampler,
+    ): Thread =
+        Thread {
+            val buffer = ByteArray(4096)
+            try {
+                while (recordingActive && line != null) {
+                    val bytesRead = line!!.read(buffer, 0, buffer.size)
+                    if (bytesRead <= 0) continue
+                    audioData?.write(buffer, 0, bytesRead)
+                    audioLevelFlow.value = calculateAudioLevel(buffer, bytesRead)
+                    if (liveService != null) {
+                        val resampled = resampler.append(decodePcm16Mono(buffer, bytesRead))
+                        if (resampled.isNotEmpty()) liveService.acceptLivePcm(resampled)
+                    }
+                }
+            } catch (e: Exception) {
+                Napier.e("Desktop: Error recording audio", e)
+            }
+        }.apply {
+            name = "AudioRecordingThread"
+            start()
+        }
 
     override suspend fun stopRecording(): String? {
         if (!recordingActive) return null
@@ -173,11 +180,14 @@ class DesktopAudioRecordingManager(
             line?.close()
 
             // Stop transcription service
-            transcriptionService?.let { service ->
-                if (service.supportsLiveTranscription) {
-                    service.stopLiveTranscription()
+            val liveTerminalResult =
+                transcriptionService?.let { service ->
+                    if (service.supportsLiveTranscription) {
+                        service.stopLiveTranscription()
+                    } else {
+                        null
+                    }
                 }
-            }
 
             val outputFile =
                 recordingTarget?.path?.let { File(it) }
@@ -189,16 +199,18 @@ class DesktopAudioRecordingManager(
             // Get URI for the file
             val fileUri = outputFile.absolutePath
 
-            // Use transcription service for file
-            transcriptionService?.let { service ->
-                if (service.supportsFileTranscription) {
-                    try {
-                        val result = service.transcribeAudioFile(fileUri)
-                        if (result is TranscriptionResult.Success) {
-                            transcriptionFlow.value = result.text
+            // Only transcribe the saved file if the live session did not produce a final transcript.
+            if (liveTerminalResult !is TranscriptionResult.Success) {
+                transcriptionService?.let { service ->
+                    if (service.supportsFileTranscription) {
+                        try {
+                            val result = service.transcribeAudioFile(fileUri)
+                            if (result is TranscriptionResult.Success) {
+                                transcriptionFlow.value = result.text
+                            }
+                        } catch (e: Exception) {
+                            Napier.e("Error transcribing audio file", e)
                         }
-                    } catch (e: Exception) {
-                        Napier.e("Error transcribing audio file", e)
                     }
                 }
             }
@@ -340,5 +352,30 @@ class DesktopAudioRecordingManager(
 
         // Apply some smoothing and amplification to make the visualization more responsive
         return (avgAmplitude * 3.0f).coerceIn(0f, 1f)
+    }
+
+    private fun decodePcm16Mono(
+        buffer: ByteArray,
+        bytesRead: Int,
+    ): FloatArray {
+        val channels = audioFormat.channels
+        val frameSize = audioFormat.frameSize
+        val frameCount = bytesRead / frameSize
+        if (frameCount <= 0) return floatArrayOf()
+        val mono = FloatArray(frameCount)
+        for (frame in 0 until frameCount) {
+            val base = frame * frameSize
+            var sum = 0f
+            for (ch in 0 until channels) {
+                val offset = base + ch * 2
+                if (offset + 1 >= bytesRead) break
+                val low = buffer[offset].toInt() and 0xFF
+                val high = buffer[offset + 1].toInt() and 0xFF
+                val sample = if (audioFormat.isBigEndian) (high shl 8) or low else (low shl 8) or high
+                sum += sample.toShort() / 32768f
+            }
+            mono[frame] = sum / channels
+        }
+        return mono
     }
 }

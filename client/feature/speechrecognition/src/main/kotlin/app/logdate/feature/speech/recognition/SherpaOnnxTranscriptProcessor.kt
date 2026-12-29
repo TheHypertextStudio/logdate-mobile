@@ -26,11 +26,8 @@ internal class SherpaOnnxTranscriptProcessor(
     private val terminalizer: TranscriptionSessionTerminalizer,
 ) {
     /**
-     * The refinement pass. Walks the buffered VAD utterances in order, sending
-     * each one through Whisper and replacing the corresponding portion of the
-     * accumulator with the refined text. After every utterance, emits an
-     * updated [TranscriptionResult.Success] so the UI can crossfade the change
-     * in place — the user sees the transcript visibly correcting itself.
+     * Fallback refinement pass used only when rolling per-clause refinement was
+     * unavailable during live capture.
      */
     suspend fun refine(
         utterances: List<FloatArray>,
@@ -38,17 +35,12 @@ internal class SherpaOnnxTranscriptProcessor(
     ) {
         try {
             withTimeout(REFINEMENT_TIMEOUT_MS) {
-                // Make sure Whisper is actually loaded before we touch it
                 if (!offlineRecognizerProvider.ensureInitialized()) {
-                    Napier.w("Whisper not available for refinement; keeping streaming text")
+                    Napier.w("Parakeet TDT not available for refinement; keeping streaming text")
                     terminalizer.complete(streamingFallback)
                     return@withTimeout
                 }
 
-                // Reset the accumulator so we can rebuild it utterance-by-utterance
-                // with refined text. We do this AFTER the streaming Success was
-                // emitted above, so the UI keeps showing the streaming text until
-                // the first refined chunk arrives.
                 val refinedAccumulator = TranscriptAccumulator()
 
                 for (samples in utterances) {
@@ -65,6 +57,7 @@ internal class SherpaOnnxTranscriptProcessor(
                             timedTranscript = refinedAccumulator.buildTimedTranscript(),
                             isFinal = true,
                             isRefining = true,
+                            liveFrame = refinedAccumulator.buildLiveFrame(),
                         ),
                     )
                 }
@@ -78,6 +71,7 @@ internal class SherpaOnnxTranscriptProcessor(
                             timedTranscript = refinedAccumulator.buildTimedTranscript(),
                             isFinal = true,
                             isRefining = false,
+                            liveFrame = refinedAccumulator.buildLiveFrame(),
                         )
                     },
                 )
@@ -101,7 +95,6 @@ internal class SherpaOnnxTranscriptProcessor(
             val fileVad = createFileVad()
             try {
                 fileVad.ensureInitialized()
-                // Loaded with the first speech found, so a silent recording never loads it.
                 var recognizer: (suspend (FloatArray) -> String?)? = null
                 val transcriber =
                     FileSpeechTranscriber(
@@ -151,7 +144,7 @@ internal class SherpaOnnxTranscriptProcessor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Napier.w("Whisper failed to load for file transcription; falling back to streaming recognizer", e)
+                Napier.w("Parakeet TDT failed to load for file transcription; falling back to streaming recognizer", e)
                 false
             }
         return if (offlineReady) {
@@ -173,11 +166,7 @@ internal class SherpaOnnxTranscriptProcessor(
                 recognizerProvider.decode(localStream)
             }
             currentCoroutineContext().ensureActive()
-            recognizerProvider
-                .getResult(localStream)
-                .text
-                .takeIf(String::isNotBlank)
-                ?.let(recognizerProvider::addPunctuation)
+            recognizerProvider.getResult(localStream).text.takeIf(String::isNotBlank)
         } finally {
             localStream.release()
         }
@@ -188,7 +177,6 @@ internal class SherpaOnnxTranscriptProcessor(
     }
 }
 
-/** The recording itself could not be read, as opposed to a fault while recognizing it. */
 private class UnreadableAudioException(
     cause: Throwable,
 ) : Exception(cause)

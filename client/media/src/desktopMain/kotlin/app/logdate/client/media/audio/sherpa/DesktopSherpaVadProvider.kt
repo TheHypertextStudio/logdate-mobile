@@ -48,10 +48,10 @@ internal class DesktopSherpaVadProvider(
                             .builder()
                             .setModel(vadModelFile.absolutePath)
                             .setThreshold(0.5f)
-                            .setMinSilenceDuration(0.5f)
+                            .setMinSilenceDuration(0.45f)
                             .setMinSpeechDuration(0.25f)
                             .setWindowSize(WINDOW_SIZE)
-                            .setMaxSpeechDuration(30.0f)
+                            .setMaxSpeechDuration(20.0f)
                             .build(),
                     ).setSampleRate(SAMPLE_RATE)
                     .setNumThreads(1)
@@ -136,6 +136,8 @@ internal class DesktopSherpaVadProvider(
             v.flush()
         }
     }
+
+    fun isSpeechDetected(): Boolean = lifecycleLock.withLock { requireVad().isSpeechDetected() }
 
     fun isEmpty(): Boolean = lifecycleLock.withLock { requireVad().empty() }
 

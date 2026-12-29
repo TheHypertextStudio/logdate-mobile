@@ -3,7 +3,6 @@ package app.logdate.feature.speech.recognition
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.media.AudioRecord
 import androidx.core.content.ContextCompat
 import app.logdate.client.media.audio.download.ModelDownloadController
 import app.logdate.client.media.audio.download.ModelDownloadStatus
@@ -14,7 +13,6 @@ import app.logdate.client.media.audio.transcription.TranscriptionResult
 import app.logdate.client.media.audio.transcription.TranscriptionService
 import app.logdate.client.media.audio.transcription.TranscriptionSessionTerminalizer
 import app.logdate.client.media.audio.transcription.TranscriptionStartResult
-import com.k2fsa.sherpa.onnx.OnlineStream
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -35,20 +33,13 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 /**
- * On-device transcription service using Sherpa-ONNX speech recognition with
- * online punctuation.
- *
- * Uses [AudioRecord] to capture raw PCM audio without requesting audio focus,
- * so music playback continues uninterrupted. The PCM stream is fed
- * to a Sherpa-ONNX recognizer (via [SherpaOnnxRecognizerProvider]) for streaming
- * speech-to-text.
- *
- * Finalized segments are run through the punctuation model to add
- * capitalization and punctuation before being appended to accumulated text.
+ * On-device dual-pass transcription service using streaming Zipformer Kroko
+ * for sub-200ms partials and rolling Parakeet TDT clause refinement.
  */
 class SherpaOnnxTranscriptionService(
     private val context: Context,
@@ -72,9 +63,16 @@ class SherpaOnnxTranscriptionService(
             createFileVad = { SherpaOnnxVadProvider(modelManager, modelLoadDispatcher) },
             terminalizer = terminalizer,
         )
-    private val liveDecoder = SherpaOnnxLiveDecoder(recognizerProvider, vadProvider, accumulator, terminalizer)
+    private val liveDecoder =
+        SherpaOnnxLiveDecoder(
+            streamBackend = SherpaOnnxStreamBackend(recognizerProvider),
+            vadBackend = SherpaOnnxVadBackend(vadProvider),
+            accumulator = accumulator,
+            terminalizer = terminalizer,
+            refiner = ParakeetRollingRefiner(offlineRecognizerProvider),
+        )
 
-    private var stream: OnlineStream? = null
+    private var stream: SherpaOnnxStreamHandle? = null
     private val streamLock = ReentrantLock()
 
     override fun updatePreferredInputDevice(deviceId: String?): Boolean = audioCapture.updatePreferredInputDevice(deviceId)
@@ -90,9 +88,6 @@ class SherpaOnnxTranscriptionService(
     override suspend fun warmUp() {
         recognizerProvider.ensureInitialized()
         vadProvider.ensureInitialized()
-        // Offline Whisper refinement is pre-warmed asynchronously inside startLiveTranscription()
-        // once recording is active so opening an audio entry never competes with a 4-thread
-        // offline model load.
     }
 
     override fun getTranscriptionFlow(): SharedFlow<TranscriptionResult> = _transcriptionFlow.asSharedFlow()
@@ -108,16 +103,15 @@ class SherpaOnnxTranscriptionService(
             return TranscriptionStartResult.Failed(TranscriptionFailure.PermissionDenied)
         }
 
-        // The user is starting a new session — any in-flight refinement from
-        // the previous one is no longer relevant.
         refinementJob?.cancelAndJoin()
         refinementJob = null
+        liveDecoder.cancelRefinementWorker()
         terminalizer.cancel()
         liveDecoder.clearRefinementBuffer()
+        liveDecoder.resetTiming()
 
         var sessionAccepted = false
         return try {
-            // Start capturing audio immediately so no speech is lost during model init
             val ar = audioCapture.start(BUFFER_SIZE_BYTES)
             val acknowledgement = terminalizer.begin()
             if (acknowledgement != TranscriptionStartResult.Started) {
@@ -126,19 +120,16 @@ class SherpaOnnxTranscriptionService(
             }
             sessionAccepted = true
             isListening = true
+            liveDecoder.startRefinementWorker(scope)
 
-            // Pre-warm Whisper while the user records. Runs on Default (CPU-bound
-            // model load), not IO, so it doesn't serialize behind the audio capture
-            // loop which also lives on Dispatchers.IO.
             scope.launch(Dispatchers.Default) {
                 try {
                     offlineRecognizerProvider.ensureInitialized()
                 } catch (e: Exception) {
-                    Napier.w("Whisper pre-warm failed; refinement will be unavailable", e)
+                    Napier.w("Parakeet TDT pre-warm failed; rolling refinement will be unavailable", e)
                 }
             }
 
-            // Buffer audio samples while models load
             val preBuffer = ArrayDeque<FloatArray>()
             recognitionJob =
                 scope.launch(Dispatchers.IO) {
@@ -168,9 +159,6 @@ class SherpaOnnxTranscriptionService(
                             return count
                         }
 
-                        // Phase 1: buffer audio while models initialize. A
-                        // supervisor keeps initialization failure observable via
-                        // await() instead of cancelling this parent silently.
                         withTimeout(MODEL_INITIALIZATION_TIMEOUT_MS) {
                             supervisorScope {
                                 val initialization =
@@ -191,8 +179,7 @@ class SherpaOnnxTranscriptionService(
 
                         currentCoroutineContext().ensureActive()
 
-                        // Phase 2: models ready — create stream and drain buffer through VAD
-                        val s = recognizerProvider.createStream()
+                        val s = SherpaOnnxStreamHandle(recognizerProvider.createStream())
                         stream = s
 
                         for (samples in preBuffer) {
@@ -200,7 +187,6 @@ class SherpaOnnxTranscriptionService(
                         }
                         preBuffer.clear()
 
-                        // Phase 3: live decode loop
                         while (isActive && isListening) {
                             val shortsRead = readSamples()
                             if (shortsRead <= 0) continue
@@ -211,6 +197,7 @@ class SherpaOnnxTranscriptionService(
                         isListening = false
                         audioCapture.stop()
                         Napier.e("Live transcription model initialization timed out", e)
+                        liveDecoder.cancelRefinementWorker()
                         terminalizer.fail(TranscriptionFailure.NotAvailable)
                         vadProvider.reset()
                         releaseStream()
@@ -227,17 +214,19 @@ class SherpaOnnxTranscriptionService(
                                 TranscriptionFailure.NotAvailable
                             }
                         Napier.e("Live transcription failed after start", e)
+                        liveDecoder.cancelRefinementWorker()
                         terminalizer.fail(reason)
                         vadProvider.reset()
                         releaseStream()
                     }
                 }
 
-            Napier.d("Sherpa-ONNX recognition started (${SherpaOnnxRecognizerProvider.SAMPLE_RATE}Hz, mono, PCM 16-bit)")
+            Napier.d("Sherpa-ONNX dual-pass recognition started (${SherpaOnnxRecognizerProvider.SAMPLE_RATE}Hz, mono)")
             TranscriptionStartResult.Started
         } catch (e: Exception) {
             isListening = false
             audioCapture.stop()
+            liveDecoder.cancelRefinementWorker()
             Napier.e("Failed to start Sherpa-ONNX transcription", e)
             val reason = TranscriptionFailure.AudioError
             if (sessionAccepted) {
@@ -254,98 +243,67 @@ class SherpaOnnxTranscriptionService(
             return _transcriptionFlow.replayCache.lastOrNull() ?: TranscriptionResult.Cancelled
         }
         isListening = false
-
-        // Stop audio first so the recognition loop exits naturally
         audioCapture.stop()
 
-        // Wait for the recognition coroutine to finish before touching the stream
         recognitionJob?.join()
         recognitionJob = null
 
-        // Drain any speech the VAD was still mid-window on when audio capture
-        // stopped — without flush() these trailing samples would be silently
-        // dropped and the user's last few words would never reach the recognizer
-        // (or the refinement buffer).
         try {
             val s = stream
             if (s != null) {
-                vadProvider.flush()
-                while (!vadProvider.isEmpty()) {
-                    val segment = vadProvider.front()
-                    vadProvider.pop()
-                    liveDecoder.bufferUtteranceForRefinement(segment.samples)
-                    liveDecoder.acceptWaveform(s, segment.samples)
-                }
+                liveDecoder.flushOnStop(s)
             }
         } catch (e: Exception) {
-            Napier.e("Error flushing VAD on stop", e)
+            Napier.e("Error flushing dual-pass decoder on stop", e)
+            liveDecoder.cancelRefinementWorker()
             terminalizer.fail(TranscriptionFailure.AudioError)
             vadProvider.reset()
             releaseStream()
             return TranscriptionResult.Error(TranscriptionFailure.AudioError)
         }
 
-        // Now safe to get final result from the stream
-        try {
-            val s = stream
-            if (s != null) {
-                s.inputFinished()
-                while (recognizerProvider.isReady(s)) {
-                    recognizerProvider.decode(s)
-                }
-                val result = recognizerProvider.getResult(s)
-                if (result.text.isNotBlank()) {
-                    val punctuated = recognizerProvider.addPunctuation(result.text)
-                    val utterance = liveDecoder.buildTimedUtterance(result, punctuated)
-                    accumulator.addSegment(punctuated, utterance)
-                }
-            }
-        } catch (e: Exception) {
-            Napier.e("Error getting final transcription result", e)
-            terminalizer.fail(TranscriptionFailure.Unknown)
-            vadProvider.reset()
-            releaseStream()
-            return TranscriptionResult.Error(TranscriptionFailure.Unknown)
+        val drained = withTimeoutOrNull(STOP_REFINEMENT_DRAIN_TIMEOUT_MS) { liveDecoder.drainRefinementWorker() } != null
+        if (!drained) {
+            Napier.w("Timed out draining trailing rolling refinement; settling with streaming text")
+            liveDecoder.cancelRefinementWorker()
         }
+        accumulator.settleAllPending()
 
-        // Decide whether to refine. If Whisper is loaded and the buffer fits,
-        // emit the streaming result with isRefining=true and start the
-        // background rewrite. Otherwise emit a final-only Success.
-        val canRefine = liveDecoder.hasRefinementUtterances && offlineRecognizerProvider.isAvailable
+        val canFallbackRefine = liveDecoder.hasRefinementUtterances && offlineRecognizerProvider.isAvailable
         val streamingText = accumulator.build()
-        val streamingResult =
+        val result =
             TranscriptionResult.Success(
                 text = streamingText,
                 timedTranscript = accumulator.buildTimedTranscript(),
                 isFinal = true,
-                isRefining = canRefine,
+                isRefining = canFallbackRefine,
+                liveFrame = accumulator.buildLiveFrame(),
             )
         val stopResult =
             if (streamingText.isBlank()) {
                 TranscriptionResult.Error(TranscriptionFailure.NoSpeechDetected)
             } else {
-                streamingResult
+                result
             }
         if (streamingText.isBlank()) {
             terminalizer.fail(TranscriptionFailure.NoSpeechDetected)
-        } else if (canRefine) {
-            terminalizer.progress(streamingResult)
+        } else if (canFallbackRefine) {
+            terminalizer.progress(result)
         } else {
-            terminalizer.complete(streamingResult)
+            terminalizer.complete(result)
         }
 
         liveDecoder.advanceStreamTiming()
-
         vadProvider.reset()
         releaseStream()
 
-        if (canRefine && streamingText.isNotBlank()) {
+        if (canFallbackRefine && streamingText.isNotBlank()) {
             val utterances = liveDecoder.takeRefinementUtterances()
             refinementJob =
                 scope.launch(Dispatchers.Default) {
                     transcriptProcessor.refine(
                         utterances = utterances,
-                        streamingFallback = streamingResult.copy(isRefining = false),
+                        streamingFallback = result.copy(isRefining = false),
                     )
                 }
         }
@@ -361,24 +319,27 @@ class SherpaOnnxTranscriptionService(
 
     override suspend fun cancelTranscription() {
         isListening = false
-        // Stop capture first so the recognition loop exits, then wait for it: the loop
-        // touches the native stream and VAD, and releasing them underneath it is a
-        // use-after-free in the JNI layer rather than a Kotlin exception.
         audioCapture.stop()
         recognitionJob?.cancelAndJoin()
         recognitionJob = null
         refinementJob?.cancelAndJoin()
         refinementJob = null
+        liveDecoder.cancelRefinementWorker()
         liveDecoder.clearRefinementBuffer()
         vadProvider.reset()
         releaseStream()
         terminalizer.cancel()
     }
 
-    override fun getSupportedLanguages(): List<String> = listOf("en-US")
+    override fun getSupportedLanguages(): List<String> =
+        if (modelManager.isMultilingualRefinementTier && modelManager.isRefinementModelReady()) {
+            SherpaOnnxModelManager.PARAKEET_V3_SUPPORTED_LANGUAGES
+        } else {
+            listOf("en-US")
+        }
 
     override fun setLanguage(languageCode: String) {
-        Napier.d("Sherpa-ONNX language set request: $languageCode (only en-US supported)")
+        Napier.d("Sherpa-ONNX language set request: $languageCode")
     }
 
     override val supportsLiveTranscription: Boolean = true
@@ -387,10 +348,10 @@ class SherpaOnnxTranscriptionService(
 
     private val modelDownload =
         ModelDownloadController(
-            request = modelManager.whisperDownloadRequest(),
+            request = modelManager.refinementDownloadRequest(),
             scope = scope,
-            isReady = { modelManager.checkWhisperModelReady() },
-            download = { modelManager.downloadWhisperModel() },
+            isReady = { modelManager.checkRefinementModelReady() },
+            download = { modelManager.downloadRefinementModel() },
         )
 
     override val offlineModelDownloadStatus: StateFlow<ModelDownloadStatus> = modelDownload.status
@@ -412,6 +373,7 @@ class SherpaOnnxTranscriptionService(
     override fun release() {
         isListening = false
         cancelJobs()
+        liveDecoder.cancelRefinementWorker()
         liveDecoder.clearRefinementBuffer()
         audioCapture.stop()
         releaseStream()
@@ -450,10 +412,11 @@ class SherpaOnnxTranscriptionService(
     }
 
     companion object {
-        private const val BUFFER_SIZE_SHORTS = 2048
+        private const val BUFFER_SIZE_SHORTS = 512
         private const val BUFFER_SIZE_BYTES = BUFFER_SIZE_SHORTS * 2
         private const val MAX_CONSECUTIVE_EMPTY_READS = 50
         private const val EMPTY_READ_RETRY_DELAY_MS = 10L
         private const val MODEL_INITIALIZATION_TIMEOUT_MS = 30_000L
+        private const val STOP_REFINEMENT_DRAIN_TIMEOUT_MS = 5_000L
     }
 }

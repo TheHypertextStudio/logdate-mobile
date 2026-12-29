@@ -5,7 +5,7 @@ import com.k2fsa.sherpa.onnx.OfflineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizerResult
-import com.k2fsa.sherpa.onnx.OfflineWhisperModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -15,13 +15,9 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 /**
- * Desktop counterpart of `SherpaOnnxOfflineRecognizerProvider`. Wraps the
- * JVM Sherpa-ONNX Whisper small.en recognizer for the post-recording
- * refinement pass on desktop.
- *
- * The JVM API uses the Builder pattern instead of Kotlin data classes for
- * config — that's the only meaningful surface difference from the Android
- * provider.
+ * Desktop counterpart of `SherpaOnnxOfflineRecognizerProvider`. Wraps the JVM
+ * Sherpa-ONNX Parakeet TDT v3 recognizer (`nemo_transducer`) for rolling
+ * per-pause clause refinement and post-recording transcription.
  */
 internal class DesktopSherpaOfflineRecognizerProvider(
     private val modelManager: DesktopSherpaModelManager,
@@ -32,7 +28,7 @@ internal class DesktopSherpaOfflineRecognizerProvider(
     private var lifecycleGeneration = 0L
 
     val isAvailable: Boolean
-        get() = modelManager.isWhisperModelReady()
+        get() = modelManager.isRefinementModelReady()
 
     suspend fun ensureInitialized(): Boolean =
         initMutex.withLock {
@@ -40,27 +36,24 @@ internal class DesktopSherpaOfflineRecognizerProvider(
                 lifecycleLock.withLock {
                     if (recognizer != null) null else lifecycleGeneration
                 } ?: return@withLock true
-            val modelPath = modelManager.getWhisperModelPath() ?: return@withLock false
+            val modelPath = modelManager.getRefinementModelPath() ?: return@withLock false
 
-            Napier.d("Desktop Whisper model path: $modelPath")
+            Napier.d("Desktop Parakeet TDT model path: $modelPath")
 
-            val whisperConfig =
-                OfflineWhisperModelConfig
+            val transducerConfig =
+                OfflineTransducerModelConfig
                     .builder()
-                    .setEncoder("$modelPath/${DesktopSherpaModelManager.WHISPER_ENCODER_NAME}")
-                    .setDecoder("$modelPath/${DesktopSherpaModelManager.WHISPER_DECODER_NAME}")
-                    .setLanguage("en")
-                    .setTask("transcribe")
+                    .setEncoder("$modelPath/${DesktopSherpaModelManager.PARAKEET_ENCODER_NAME}")
+                    .setDecoder("$modelPath/${DesktopSherpaModelManager.PARAKEET_DECODER_NAME}")
+                    .setJoiner("$modelPath/${DesktopSherpaModelManager.PARAKEET_JOINER_NAME}")
                     .build()
 
             val modelConfig =
                 OfflineModelConfig
                     .builder()
-                    .setWhisper(whisperConfig)
-                    .setTokens("$modelPath/${DesktopSherpaModelManager.WHISPER_TOKENS_NAME}")
-                    // Desktop has more cores to spare than mobile; four
-                    // threads keeps a single inference fast without
-                    // saturating the box.
+                    .setTransducer(transducerConfig)
+                    .setTokens("$modelPath/${DesktopSherpaModelManager.PARAKEET_TOKENS_NAME}")
+                    .setModelType("nemo_transducer")
                     .setNumThreads(4)
                     .setProvider("cpu")
                     .build()
@@ -95,19 +88,14 @@ internal class DesktopSherpaOfflineRecognizerProvider(
                 try {
                     created.release()
                 } catch (e: Exception) {
-                    Napier.e("Error releasing discarded desktop Whisper recognizer", e)
+                    Napier.e("Error releasing discarded desktop Parakeet TDT recognizer", e)
                 }
                 return@withLock false
             }
-            Napier.d("Desktop Whisper recognizer loaded")
+            Napier.d("Desktop Parakeet TDT recognizer loaded")
             true
         }
 
-    /**
-     * Transcribes a single audio chunk. The chunk should be at most ~30
-     * seconds long — Whisper's context window. Longer audio is segmented by
-     * the caller through the VAD before reaching this function.
-     */
     suspend fun transcribe(samples: FloatArray): OfflineRecognizerResult? {
         if (samples.isEmpty()) return null
         return withContext(Dispatchers.Default) {
@@ -133,7 +121,7 @@ internal class DesktopSherpaOfflineRecognizerProvider(
             try {
                 old?.release()
             } catch (e: Exception) {
-                Napier.e("Error releasing desktop Whisper recognizer", e)
+                Napier.e("Error releasing desktop Parakeet TDT recognizer", e)
             }
         }
     }
