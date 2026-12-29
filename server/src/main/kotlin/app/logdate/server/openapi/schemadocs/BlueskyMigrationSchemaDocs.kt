@@ -96,6 +96,7 @@ internal object BlueskyMigrationSchemaDocs {
                         "reservedSigningKey" to "LogDate signing key reserved for the migrated identity.",
                         "importedRecords" to "Count of repository records imported during staging.",
                         "importedBlobs" to "Count of referenced blobs imported during staging.",
+                        "importedCollectionCounts" to "Per-collection count of records imported during staging, empty for `identity_only`.",
                         "plcTokenRequested" to "Whether the source PDS email confirmation token was requested.",
                         "plannedCredentials" to "DID credentials prepared for the PLC update.",
                         "passkey" to "WebAuthn passkey step-up options for confirming completion on LogDate.",
@@ -134,6 +135,7 @@ internal object BlueskyMigrationSchemaDocs {
                         "rotationKeys" to "Final rotation keys written in the PLC update.",
                         "importedRecords" to "Total repository records imported.",
                         "importedBlobs" to "Total blobs imported.",
+                        "importedCollectionCounts" to "Per-collection count of records imported, empty for `identity_only`.",
                     ),
                 ),
             "BlueskyMigrationCompleteResponse" to
@@ -158,6 +160,7 @@ internal object BlueskyMigrationSchemaDocs {
                         "blobCount" to "Number of blobs reported during inspection.",
                         "importedRecords" to "Repository records imported so far.",
                         "importedBlobs" to "Blobs imported so far.",
+                        "importedCollectionCounts" to "Per-collection count of records imported so far, empty for `identity_only`.",
                         "reservedSigningKey" to "Reserved LogDate signing key once staged.",
                         "sourceDeactivated" to "Whether the source PDS was deactivated after cutover.",
                         "sourceDeactivationNote" to "Note when source deactivation could not finish automatically.",

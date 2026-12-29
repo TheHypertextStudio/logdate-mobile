@@ -67,6 +67,7 @@ class RepoImportService(
         val repoRev: String? = null,
         val repoBlocks: Int = 0,
         val indexedRecords: Int = 0,
+        val collectionCounts: Map<String, Int> = emptyMap(),
     )
 
     private data class MstWalkResult(
@@ -174,6 +175,7 @@ class RepoImportService(
             repoRev = Tid.fromLong(head.revision).toString(),
             repoBlocks = 1 + walked.nodeCount + distinctRecords,
             indexedRecords = walked.entries.size,
+            collectionCounts = walked.entries.groupingBy { it.first.value }.eachCount(),
         )
     }
 

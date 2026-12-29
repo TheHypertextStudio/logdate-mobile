@@ -102,6 +102,7 @@ data class BlueskyMigrationStageData(
     val reservedSigningKey: String,
     val importedRecords: Int = 0,
     val importedBlobs: Int = 0,
+    val importedCollectionCounts: Map<String, Int> = emptyMap(),
     val plcTokenRequested: Boolean = true,
     val plannedCredentials: PlannedDidCredentials,
     val passkey: PasskeyAuthenticationOptions,
@@ -137,6 +138,7 @@ data class BlueskyMigrationCompleteData(
     val rotationKeys: List<String>,
     val importedRecords: Int = 0,
     val importedBlobs: Int = 0,
+    val importedCollectionCounts: Map<String, Int> = emptyMap(),
 )
 
 @Serializable
@@ -157,6 +159,7 @@ data class BlueskyMigrationStatusData(
     val blobCount: Int = 0,
     val importedRecords: Int = 0,
     val importedBlobs: Int = 0,
+    val importedCollectionCounts: Map<String, Int> = emptyMap(),
     val reservedSigningKey: String? = null,
     val sourceDeactivated: Boolean? = null,
     val sourceDeactivationNote: String? = null,

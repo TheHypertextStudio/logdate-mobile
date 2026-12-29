@@ -198,8 +198,12 @@ class BlueskyMigrationService(
     ): BlueskyMigrationStageData {
         val activeKey = signingKeyService.ensureActiveKey(account.id)
         val reservedDidKey = didKeyFor(activeKey.publicKeyMultibase)
-        val (importedRecords, importedBlobs) =
-            if (mode == BlueskyMigrationMode.FULL_REPO) importFullRepo(current, did, accessJwt) else 0 to 0
+        val imported =
+            if (mode == BlueskyMigrationMode.FULL_REPO) {
+                importFullRepo(current, did, accessJwt)
+            } else {
+                ImportedRepoSummary(0, 0, emptyMap())
+            }
         val latestAccount = accountRepository.findById(account.id) ?: account
         val planned = buildPlannedCredentials(latestAccount, current.handle, reservedDidKey)
         sourcePds.requestPlcOperationSignature(current.sourcePdsUrl, accessJwt)
@@ -210,8 +214,9 @@ class BlueskyMigrationService(
                 reservedSigningKeyDidKey = reservedDidKey,
                 plannedCredentials = planned,
                 passkeyChallenge = passkeyOptions.challenge,
-                importedRecords = importedRecords,
-                importedBlobs = importedBlobs,
+                importedRecords = imported.records,
+                importedBlobs = imported.blobs,
+                importedCollectionCounts = imported.collectionCounts,
             )
         }
         return BlueskyMigrationStageData(
@@ -221,8 +226,9 @@ class BlueskyMigrationService(
             mode = mode,
             phase = BlueskyMigrationPhase.AWAITING_CONFIRMATION,
             reservedSigningKey = reservedDidKey,
-            importedRecords = importedRecords,
-            importedBlobs = importedBlobs,
+            importedRecords = imported.records,
+            importedBlobs = imported.blobs,
+            importedCollectionCounts = imported.collectionCounts,
             plcTokenRequested = true,
             plannedCredentials = planned,
             passkey = passkeyOptions,
@@ -351,6 +357,7 @@ class BlueskyMigrationService(
             rotationKeys = planned.rotationKeys,
             importedRecords = current.importedRecords,
             importedBlobs = current.importedBlobs,
+            importedCollectionCounts = current.importedCollectionCounts,
         )
     }
 
@@ -402,6 +409,7 @@ class BlueskyMigrationService(
             blobCount = record.blobCount,
             importedRecords = record.importedRecords,
             importedBlobs = record.importedBlobs,
+            importedCollectionCounts = record.importedCollectionCounts,
             reservedSigningKey = record.reservedSigningKeyDidKey,
             sourceDeactivated = record.sourceDeactivated,
             sourceDeactivationNote = record.sourceDeactivationNote,
@@ -410,11 +418,17 @@ class BlueskyMigrationService(
         )
     }
 
+    private data class ImportedRepoSummary(
+        val records: Int,
+        val blobs: Int,
+        val collectionCounts: Map<String, Int>,
+    )
+
     private suspend fun importFullRepo(
         session: BlueskyMigrationSessionStore.StoredMigrationSession,
         did: AtprotoDid,
         accessJwt: String,
-    ): Pair<Int, Int> {
+    ): ImportedRepoSummary {
         val importer =
             repoImportService
                 ?: throw MigrationConflictException("Repository import is not configured on this server")
@@ -457,7 +471,7 @@ class BlueskyMigrationService(
                 importedBlobs += 1
             }
         }
-        return counts.indexedRecords to importedBlobs
+        return ImportedRepoSummary(counts.indexedRecords, importedBlobs, counts.collectionCounts)
     }
 
     private suspend fun verifyPlcCutover(
