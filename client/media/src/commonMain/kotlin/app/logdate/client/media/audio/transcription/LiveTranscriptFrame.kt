@@ -30,6 +30,8 @@ data class LiveTranscriptClause(
     val phase: TranscriptTokenPhase,
     val startMs: Long = 0L,
     val endMs: Long = 0L,
+    val phaseChangedEpochMs: Long = 0L,
+    val wasRefined: Boolean = false,
 ) {
     val plainText: String
         get() = tokens.joinToString(" ") { it.text }.trim()

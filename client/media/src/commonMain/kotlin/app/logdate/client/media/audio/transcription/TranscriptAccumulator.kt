@@ -144,6 +144,7 @@ class TranscriptAccumulator {
                         phase = phase,
                         startMs = utterance?.startMs ?: 0L,
                         endMs = utterance?.endMs ?: 0L,
+                        phaseChangedEpochMs = nowMs,
                     ),
             )
         val existingIndex = committedClauses.indexOfFirst { it.clauseId == clauseId }
@@ -196,6 +197,8 @@ class TranscriptAccumulator {
                         phase = TranscriptTokenPhase.SETTLED,
                         startMs = utterance?.startMs ?: priorTokens.firstOrNull()?.startMs ?: 0L,
                         endMs = utterance?.endMs ?: priorTokens.lastOrNull()?.endMs ?: 0L,
+                        phaseChangedEpochMs = nowMs,
+                        wasRefined = priorTokens.isNotEmpty(),
                     ),
             )
         if (existingIndex >= 0) {
