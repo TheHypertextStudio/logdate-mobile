@@ -242,9 +242,7 @@ internal fun Application.accountApiRoutes() {
     val authMetrics by inject<AuthMetricsRegistry>()
     val accountDeletionService by inject<AccountDeletionService>()
     val entitlementService by inject<EntitlementService>()
-    val planCatalogService by inject<PlanCatalogService>()
     val emailVerificationService by inject<EmailVerificationService>()
-    val deviceEnrollmentRepository by inject<DeviceEnrollmentRepository>()
     val accountDevices by inject<AccountDeviceRepository>()
     val accountKeyEnvelopes by inject<AccountKeyEnvelopeRepository>()
     val passkeys by inject<PasskeyRepository>()
@@ -252,18 +250,15 @@ internal fun Application.accountApiRoutes() {
     val deviceLinkService by inject<DeviceLinkService>()
     val oauthGrantRevoker by inject<OAuthAuthorizationService>()
     val accessTokenVerifier by inject<AccessTokenVerifier>()
-    val googleRiscRepository by inject<app.logdate.server.auth.GoogleRiscRepository>()
-    val googleRiscService by inject<app.logdate.server.auth.GoogleRiscService>()
 
     routing {
-        googleRiscRoutes(googleRiscService)
         route("/api/v1") {
             serverInfoRoutes(serverDescriptor())
-            deviceEnrollmentRoutes(tokenService, deviceEnrollmentRepository, accountRepository)
+            deviceEnrollmentRoutes(tokenService, getKoin().get(), accountRepository)
             deviceRoutes(deviceLinkService, accessTokenVerifier)
             accountDeviceRoutes(tokenService, accountDevices)
             accountKeyEnvelopeRoutes(tokenService, passkeys, accountKeyEnvelopes, descriptorConfig.encryptedAccountKeysEnabled)
-            planRoutes(planCatalogService)
+            planRoutes(getKoin().get())
             cloudBillingRoutes(tokenService, getKoin().getOrNull<CloudBillingService>())
             stripeWebhookRoutes(getKoin().getOrNull<StripeWebhookHandler>())
             authV1Routes(
@@ -285,11 +280,19 @@ internal fun Application.accountApiRoutes() {
                 oauthGrantRevoker = oauthGrantRevoker,
                 newAccountStorageMode = descriptorConfig.newAccountStorageMode,
                 credentialMutationLock = getKoin().get(),
-                googleRiscRepository = googleRiscRepository,
+                googleRiscRepository = getKoin().get(),
             )
         }
     }
     identityApiRegistration()
+    googleRiscApiRegistration()
+}
+
+private fun Application.googleRiscApiRegistration() {
+    val googleRiscService by inject<app.logdate.server.auth.GoogleRiscService>()
+    routing {
+        googleRiscRoutes(googleRiscService)
+    }
 }
 
 /** `/api/v1` identity surface: handle, recovery key, and server signing key changes. */
