@@ -313,6 +313,7 @@ class LinkedDeviceRouteScopeTest {
                 "GET /openapi.yaml",
                 "POST /xrpc/com.atproto.server.createAccount",
                 "POST /xrpc/com.atproto.server.createSession",
+                "POST /webhooks/google/risc",
                 "OPTIONS /.well-known/oauth-authorization-server/{...}",
                 "OPTIONS /.well-known/oauth-protected-resource/{...}",
                 "OPTIONS /oauth/jwks/{...}",

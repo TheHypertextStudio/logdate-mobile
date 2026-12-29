@@ -130,6 +130,9 @@ class JwtTokenService(
 
     override fun decodeRefreshToken(token: String): AccessTokenClaims? = decode(token, "refresh")
 
+    override fun decodeTokenIssuedAtEpochSeconds(token: String): Long? =
+        (verifiedPayload(token, "access") ?: verifiedPayload(token, "refresh"))?.iat
+
     override fun validateSessionToken(token: String): String? = verifiedPayload(token, "session")?.sub
 
     private fun payload(
@@ -158,7 +161,7 @@ class JwtTokenService(
         val payload = verifiedPayload(token, expectedType) ?: return null
         val scope = TokenScope.fromClaim(payload.scp) ?: return null
         if ((scope == TokenScope.SYNC) != (payload.sid != null)) return null
-        return AccessTokenClaims(payload.sub, payload.did, payload.sid, scope, payload.iat)
+        return AccessTokenClaims(payload.sub, payload.did, payload.sid, scope)
     }
 
     private fun generateToken(payload: JwtPayload): String {

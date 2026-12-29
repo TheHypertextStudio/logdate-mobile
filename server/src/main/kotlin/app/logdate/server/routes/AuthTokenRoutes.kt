@@ -51,18 +51,17 @@ internal fun Route.registerTokenRefreshRoute(
                     metrics,
                 )
             }
-            val refreshClaims = tokenService.decodeRefreshToken(request.refreshToken)
-            val accountId = refreshClaims?.takeIf { it.scope == app.logdate.server.auth.TokenScope.FULL }?.accountId
+            val accountId = tokenService.validateRefreshToken(request.refreshToken)
             if (accountId == null) {
                 success =
                     call.respondDeviceRefresh(request.refreshToken, tokenService, accountRepository, deviceLinkService, metrics)
                 return@post
             }
             val accountUuid = Uuid.parseOrNull(accountId)
-            val issuedAtSeconds = refreshClaims.issuedAtEpochSeconds
-            if (accountUuid != null && issuedAtSeconds != null && googleRiscRepository != null) {
+            if (accountUuid != null && googleRiscRepository != null) {
+                val issuedAtSeconds = tokenService.decodeTokenIssuedAtEpochSeconds(request.refreshToken)
                 val revokedBefore = googleRiscRepository.getSessionsRevokedBefore(accountUuid)
-                if (revokedBefore != null && Instant.fromEpochSeconds(issuedAtSeconds) < revokedBefore) {
+                if (issuedAtSeconds != null && revokedBefore != null && Instant.fromEpochSeconds(issuedAtSeconds) < revokedBefore) {
                     return@post call.respondApiError(
                         HttpStatusCode.Unauthorized,
                         "REFRESH_TOKEN_REVOKED",
