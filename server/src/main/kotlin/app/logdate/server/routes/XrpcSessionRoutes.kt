@@ -1,5 +1,6 @@
 package app.logdate.server.routes
 
+import app.logdate.server.atproto.AtprotoInboundMigrationService
 import app.logdate.server.logging.IdentityNotices
 import app.logdate.server.ratelimit.RateLimitPolicy
 import app.logdate.server.routes.docs.XrpcDocs
@@ -17,6 +18,7 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import kotlinx.serialization.Serializable
 import studio.hypertext.atproto.identity.AtprotoDid
+import studio.hypertext.atproto.pds.CreateAccountRequest
 import studio.hypertext.atproto.pds.EmptyPdsResponse
 import studio.hypertext.atproto.pds.PdsErrorResponse
 import studio.hypertext.atproto.pds.SessionInfoResponse
@@ -127,12 +129,53 @@ private fun Route.registerXrpcUpdateHandle(context: XrpcRouteContext) {
 
 private fun Route.registerXrpcCreateAccount(context: XrpcRouteContext) {
     with(context) {
-        // Only the app-password exchange may accept a generated credential.
+        // Password-only signup is always rejected; only service-auth inbound migration is accepted when enabled.
         post("/com.atproto.server.createAccount", { hidden = true }) {
-            call.respond(
-                HttpStatusCode.BadRequest,
-                PdsErrorResponse("InvalidRequest", "Accounts cannot be created with a password. Create your account in the LogDate app."),
-            )
+            val migration = inboundMigration?.takeIf { it.isEnabled }
+            val bearerToken =
+                call.request
+                    .header(HttpHeaders.Authorization)
+                    ?.takeIf { it.startsWith("Bearer ") }
+                    ?.removePrefix("Bearer ")
+                    ?.trim()
+                    ?.takeIf(String::isNotEmpty)
+            if (migration == null || bearerToken == null) {
+                call.respond(
+                    HttpStatusCode.BadRequest,
+                    PdsErrorResponse(
+                        "InvalidRequest",
+                        "Accounts cannot be created with a password. Create your account in the LogDate app.",
+                    ),
+                )
+                return@post
+            }
+            val request =
+                try {
+                    call.receive<CreateAccountRequest>()
+                } catch (_: ContentTransformationException) {
+                    call.respond(HttpStatusCode.BadRequest, PdsErrorResponse("InvalidRequest", "Invalid createAccount payload."))
+                    return@post
+                }
+            if (request.did.isNullOrBlank()) {
+                call.respond(
+                    HttpStatusCode.BadRequest,
+                    PdsErrorResponse(
+                        "InvalidRequest",
+                        "Accounts cannot be created with a password. Create your account in the LogDate app.",
+                    ),
+                )
+                return@post
+            }
+            call.response.headers.append(HttpHeaders.CacheControl, "no-store")
+            when (val result = migration.createDeactivatedAccount(request, bearerToken)) {
+                is AtprotoInboundMigrationService.Result.Created -> {
+                    call.respond(HttpStatusCode.OK, result.session)
+                }
+
+                is AtprotoInboundMigrationService.Result.Rejected -> {
+                    call.respond(HttpStatusCode.fromValue(result.statusCode), PdsErrorResponse(result.error, result.message))
+                }
+            }
         }
     }
 }

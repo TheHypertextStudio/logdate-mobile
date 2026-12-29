@@ -19,6 +19,7 @@ import app.logdate.server.atproto.LogDateRepoStore
 import app.logdate.server.atproto.accountBoundPdsRepoService
 import app.logdate.server.atproto.firehose.PublicRecordValidator
 import app.logdate.server.atproto.firehose.PublicRepoPolicy
+import app.logdate.server.atproto.migration.BlueskyMigrationConfig
 import app.logdate.server.auth.AccessTokenVerifier
 import app.logdate.server.auth.AccountBlobCleanup
 import app.logdate.server.auth.AccountDeletionService
@@ -269,6 +270,7 @@ fun serverModule(isDatabaseAvailable: Boolean) =
         }
         single { AtprotoIdentityConfig.fromEnvironment() }
         single { ServerDescriptorConfig.fromEnvironment() }
+        single { BlueskyMigrationConfig.fromEnvironment() }
         single { DiagnosticReportAvailability.fromEnvironment(isDatabaseAvailable) }
         single<DiagnosticReportStore> {
             if (isDatabaseAvailable) PostgreSQLDiagnosticReportStore() else InMemoryDiagnosticReportStore()
