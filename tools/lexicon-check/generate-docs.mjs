@@ -22,6 +22,47 @@ const SHAREABLE_PREFIXES = [
   'app.logdate.space.member',
 ];
 
+function splitTableRow(line) {
+  const cells = [];
+  let current = '';
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === '\\' && line[i + 1] === '|') {
+      current += '\\|';
+      i++;
+    } else if (line[i] === '|') {
+      cells.push(current.trim());
+      current = '';
+    } else {
+      current += line[i];
+    }
+  }
+  cells.push(current.trim());
+  // Drop empty sentinels from the leading and trailing pipe characters.
+  return cells.slice(1, -1);
+}
+
+function alignMarkdownTables(lines) {
+  const result = [];
+  for (let i = 0; i < lines.length;) {
+    if (!lines[i].startsWith('|')) {
+      result.push(lines[i++]);
+      continue;
+    }
+    const block = [];
+    while (i < lines.length && lines[i].startsWith('|')) block.push(lines[i++]);
+    const rows = block.map(splitTableRow);
+    const colCount = rows[0].length;
+    const widths = Array.from({ length: colCount }, (_, col) =>
+      Math.max(3, ...rows.map((row, r) => (r === 1 ? 3 : (row[col] ?? '').length))),
+    );
+    rows.forEach((row, r) => {
+      const padded = widths.map((w, col) => (r === 1 ? '-'.repeat(w) : (row[col] ?? '').padEnd(w)));
+      result.push(`| ${padded.join(' | ')} |`);
+    });
+  }
+  return result;
+}
+
 function cleanText(value) {
   return String(value ?? '')
     .replace(/\s+/g, ' ')
@@ -305,7 +346,7 @@ export async function generateLexiconDocs(root = defaultRoot) {
   );
   out.push('');
 
-  return `${out.join('\n')}`;
+  return `${alignMarkdownTables(out.flatMap((line) => line.split('\n'))).join('\n')}`;
 }
 
 async function main() {
