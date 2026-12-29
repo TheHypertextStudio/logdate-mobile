@@ -1,6 +1,10 @@
+@file:OptIn(kotlin.uuid.ExperimentalUuidApi::class)
+
 package app.logdate.server.auth
 
 import app.logdate.server.devices.DeviceSessionGuard
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 /** The outcome of checking an access token for one route. */
 sealed interface AccessCheck {
@@ -30,6 +34,7 @@ sealed interface AccessCheck {
 class AccessTokenVerifier(
     private val tokenService: TokenService,
     private val guard: DeviceSessionGuard,
+    private val googleRiscRepository: GoogleRiscRepository? = null,
 ) {
     suspend fun verify(
         token: String?,
@@ -37,6 +42,14 @@ class AccessTokenVerifier(
     ): AccessCheck {
         if (token == null) return AccessCheck.Missing
         val claims = tokenService.decodeAccessToken(token) ?: return AccessCheck.Invalid
+        val issuedAtSeconds = claims.issuedAtEpochSeconds
+        if (issuedAtSeconds != null && googleRiscRepository != null) {
+            val accountUuid = Uuid.parseOrNull(claims.accountId)
+            val revokedBefore = accountUuid?.let { googleRiscRepository.getSessionsRevokedBefore(it) }
+            if (revokedBefore != null && Instant.fromEpochSeconds(issuedAtSeconds) < revokedBefore) {
+                return AccessCheck.SessionRevoked
+            }
+        }
         if (claims.scope == TokenScope.FULL) {
             return if (claims.sessionId == null) AccessCheck.Granted(claims) else AccessCheck.Invalid
         }

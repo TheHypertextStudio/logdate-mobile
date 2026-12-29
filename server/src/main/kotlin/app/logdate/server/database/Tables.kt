@@ -2,6 +2,7 @@ package app.logdate.server.database
 
 import app.logdate.shared.model.AccountIdentityKind
 import app.logdate.shared.model.AccountStorageMode
+import org.jetbrains.exposed.v1.core.ReferenceOption
 import org.jetbrains.exposed.v1.core.Table
 import org.jetbrains.exposed.v1.core.java.javaUUID
 import org.jetbrains.exposed.v1.datetime.timestamp
@@ -483,4 +484,35 @@ object LogDateAtprotoBlobsTable : Table("logdate_atproto_blobs") {
         index("idx_logdate_atproto_blobs_user", false, userId)
         index("idx_logdate_atproto_blobs_user_created_at", false, userId, createdAt)
     }
+}
+
+object GoogleRiscEventsTable : Table("google_risc_events") {
+    val jti = varchar("jti", 255)
+    val eventTypes = text("event_types")
+    val receivedAt = timestamp("received_at")
+    val expiresAt = timestamp("expires_at")
+
+    override val primaryKey = PrimaryKey(jti)
+
+    init {
+        index("idx_google_risc_events_expires_at", false, expiresAt)
+    }
+}
+
+object GoogleRiscIdentityStateTable : Table("google_risc_identity_state") {
+    val googleSub = varchar("google_sub", 255)
+    val googleSigninDisabled = bool("google_signin_disabled").default(false)
+    val disabledReason = varchar("disabled_reason", 128).nullable()
+    val disabledAt = timestamp("disabled_at").nullable()
+    val updatedAt = timestamp("updated_at")
+
+    override val primaryKey = PrimaryKey(googleSub)
+}
+
+object AccountSessionRevocationsTable : Table("account_session_revocations") {
+    val accountId = javaUUID("account_id").references(AccountsTable.id, onDelete = ReferenceOption.CASCADE)
+    val revokedBefore = timestamp("revoked_before")
+    val updatedAt = timestamp("updated_at")
+
+    override val primaryKey = PrimaryKey(accountId)
 }

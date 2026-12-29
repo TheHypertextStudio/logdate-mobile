@@ -4,6 +4,7 @@ package app.logdate.server.routes
 
 import app.logdate.server.auth.AccountRepository
 import app.logdate.server.auth.AuthMetricsRegistry
+import app.logdate.server.auth.GoogleRiscRepository
 import app.logdate.server.auth.RefreshTokenRevocationRepository
 import app.logdate.server.auth.TokenService
 import app.logdate.server.auth.hasSupportedSessionIdentity
@@ -16,6 +17,7 @@ import io.ktor.server.application.call
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
+import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 private const val METRIC_AUTH_TOKEN_REFRESH = "auth.token.refresh"
@@ -26,6 +28,7 @@ internal fun Route.registerTokenRefreshRoute(
     refreshTokenRevocationRepository: RefreshTokenRevocationRepository,
     metrics: AuthMetricsRegistry,
     deviceLinkService: DeviceLinkService?,
+    googleRiscRepository: GoogleRiscRepository? = null,
 ) {
     post("/refresh", AuthSessionDocs.refreshAccessToken) {
         val start = System.currentTimeMillis()
@@ -48,13 +51,27 @@ internal fun Route.registerTokenRefreshRoute(
                     metrics,
                 )
             }
-            val accountId = tokenService.validateRefreshToken(request.refreshToken)
+            val refreshClaims = tokenService.decodeRefreshToken(request.refreshToken)
+            val accountId = refreshClaims?.takeIf { it.scope == app.logdate.server.auth.TokenScope.FULL }?.accountId
             if (accountId == null) {
                 success =
                     call.respondDeviceRefresh(request.refreshToken, tokenService, accountRepository, deviceLinkService, metrics)
                 return@post
             }
-            val account = Uuid.parseOrNull(accountId)?.let { accountRepository.findById(it) }
+            val accountUuid = Uuid.parseOrNull(accountId)
+            val issuedAtSeconds = refreshClaims.issuedAtEpochSeconds
+            if (accountUuid != null && issuedAtSeconds != null && googleRiscRepository != null) {
+                val revokedBefore = googleRiscRepository.getSessionsRevokedBefore(accountUuid)
+                if (revokedBefore != null && Instant.fromEpochSeconds(issuedAtSeconds) < revokedBefore) {
+                    return@post call.respondApiError(
+                        HttpStatusCode.Unauthorized,
+                        "REFRESH_TOKEN_REVOKED",
+                        "Refresh token has been revoked",
+                        metrics,
+                    )
+                }
+            }
+            val account = accountUuid?.let { accountRepository.findById(it) }
             if (account == null || !account.hasSupportedSessionIdentity()) {
                 return@post call.respondApiError(
                     HttpStatusCode.Unauthorized,

@@ -25,6 +25,7 @@ data class AccessTokenClaims(
     val did: String?,
     val sessionId: String?,
     val scope: TokenScope,
+    val issuedAtEpochSeconds: Long? = null,
 ) {
     companion object {
         fun full(
