@@ -51,7 +51,7 @@ abstract class SpaceStoreContractTest {
     private val space = "at://did:plc:owner/space/app.logdate.space.personal/self"
     private val author = "did:plc:owner"
 
-    private fun sealed(
+    protected fun sealed(
         fill: Int,
         ciphertextBytes: Int = 528,
     ) = buildJsonObject {
@@ -561,4 +561,31 @@ class PostgreSQLSpaceStoreH2Test : SpaceStoreContractTest() {
         }
         runBlocking { block(PostgreSQLSpaceStore(changesByteBudget, objectDeleteTimeout), account) }
     }
+
+    @Test
+    fun `canonical and legacy space URIs share one stored sequence and blob namespace`() =
+        withStore { store, account ->
+            val legacy = "at://did:plc:owner/space/app.logdate.space.personal/self"
+            val canonical = "at:space/did:plc:owner/app.logdate.space.personal/self"
+            val owner = "did:plc:owner"
+            val first =
+                store.put(
+                    SpaceRecordWrite(account, legacy, owner, "rec1", sealed(1), emptyList(), swapCid = null, createOnly = true),
+                )
+            val second =
+                store.put(
+                    SpaceRecordWrite(account, canonical, owner, "rec2", sealed(2), emptyList(), swapCid = null, createOnly = true),
+                )
+            assertEquals(first.seq + 1L, second.seq)
+            assertEquals(first, store.get(canonical, owner, "rec1"))
+            assertEquals(second, store.get(legacy, owner, "rec2"))
+            assertEquals(listOf("rec1", "rec2"), store.changes(canonical, owner, 0, 10).changes.map { it.rkey })
+            val blob = SpaceBlob("bafylegacy", "application/octet-stream", 12, "owned/legacy", "intent-1")
+            store.putBlob(account, legacy, blob)
+            assertEquals(blob, store.getBlob(canonical, "bafylegacy"))
+            assertEquals(blob, store.getBlobUploadReceipt(canonical, "intent-1"))
+            val deletedSeq = store.delete(account, canonical, owner, "rec1", swapCid = first.cid)
+            assertEquals(second.seq + 1L, deletedSeq)
+            assertNull(store.get(legacy, owner, "rec1"))
+        }
 }

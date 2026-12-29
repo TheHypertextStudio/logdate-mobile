@@ -87,6 +87,12 @@ object ServerProtocolFeature {
     const val PERSONAL_SPACE_V1 = "personalSpaceV1"
 
     /**
+     * The server exposes standard AT Protocol Spaces Beta methods (`com.atproto.space.*`) and
+     * accepts envelope `version: 2` (`at:space/...` AAD). Off by default unless beta/flag enabled.
+     */
+    const val ATPROTO_SPACES_V2 = "atprotoSpacesV2"
+
+    /**
      * The server moves an existing account's journal from legacy storage into its personal space
      * through `/api/v1/space-migration`: it registers media the apps already encrypted as space
      * files, holds legacy writes while a device checks its copy, and switches the account's storage
