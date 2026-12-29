@@ -16,9 +16,11 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import studio.hypertext.atproto.identity.AtprotoDid
+import studio.hypertext.atproto.repo.DefaultRepoEngine
 import studio.hypertext.atproto.repo.InMemoryRepoBlockStore
 import studio.hypertext.atproto.repo.RepoBlockStore
 import studio.hypertext.atproto.repo.RepoRecordId
+import studio.hypertext.atproto.syntax.Nsid
 import studio.hypertext.atproto.syntax.RecordKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -205,6 +207,75 @@ class LogDateRepoStoreTest {
 
             assertTrue(listedAfterDelete.records.isEmpty())
             assertNotNull(store.loadHead(repo).getOrThrow())
+        }
+
+    @Test
+    fun `import accepts public collections and rejects private logdate collections`() =
+        runTest {
+            val accountRepository = InMemoryAccountRepository()
+            val identityService = identityService(accountRepository)
+            val account =
+                identityService.ensureIdentity(
+                    accountRepository.save(
+                        Account(
+                            id = Uuid.random(),
+                            username = "importer",
+                            displayName = "Importer",
+                            createdAt = Clock.System.now(),
+                        ),
+                    ),
+                )
+            val repo = AtprotoDid.require(account.did!!)
+            val targetBlockStore = InMemoryRepoBlockStore()
+            val targetStore =
+                LogDateRepoStore(
+                    collectionsRepository =
+                        RepoBackedLogDateCollectionsRepository(
+                            accountRepository = accountRepository,
+                            identityService = identityService,
+                            signingKeyService = signingKeyService,
+                            blockStore = targetBlockStore,
+                            metadataStore = InMemoryLogDateCollectionsMetadataStore(),
+                        ),
+                    identityService = identityService,
+                    signingKeyService = signingKeyService,
+                    accountRepository = accountRepository,
+                    blockStore = targetBlockStore,
+                )
+
+            val signer = HostedRepoCommitSigner(accountRepository, signingKeyService)
+            val publicSource = DefaultRepoEngine(InMemoryRepoBlockStore(), signer = signer)
+            val publicCollection = Nsid.require("app.bsky.feed.post")
+            publicSource
+                .createRecord(
+                    repo = repo,
+                    collection = publicCollection,
+                    recordKey = RecordKey.require("post-1"),
+                    value =
+                        buildJsonObject {
+                            put("\$type", publicCollection.toString())
+                            put("text", "Hello from export")
+                        },
+                ).getOrThrow()
+            val publicHead = targetStore.import(publicSource.export(repo).getOrThrow()).getOrThrow()
+            assertEquals(publicHead.commitCid, targetStore.loadHead(repo).getOrThrow()?.commitCid)
+
+            val privateSource = DefaultRepoEngine(InMemoryRepoBlockStore(), signer = signer)
+            val privateCollection = Nsid.require("studio.hypertext.logdate.content")
+            privateSource
+                .createRecord(
+                    repo = repo,
+                    collection = privateCollection,
+                    recordKey = RecordKey.require("priv-1"),
+                    value =
+                        buildJsonObject {
+                            put("\$type", privateCollection.toString())
+                            put("text", "Private memory")
+                        },
+                ).getOrThrow()
+            val rejected = targetStore.import(privateSource.export(repo).getOrThrow())
+            assertTrue(rejected.isFailure)
+            assertTrue(rejected.exceptionOrNull() is IllegalArgumentException)
         }
 
     private fun identityService(accountRepository: AccountRepository): AtprotoIdentityService =

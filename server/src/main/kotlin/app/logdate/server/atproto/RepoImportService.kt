@@ -21,6 +21,7 @@ import studio.hypertext.atproto.repo.RAW_CODEC
 import studio.hypertext.atproto.repo.RepoBlock
 import studio.hypertext.atproto.repo.RepoBlockStore
 import studio.hypertext.atproto.repo.RepoCommitSigner
+import studio.hypertext.atproto.repo.RepoExport
 import studio.hypertext.atproto.repo.RepoHead
 import studio.hypertext.atproto.repo.RepoRecordId
 import studio.hypertext.atproto.syntax.Nsid
@@ -95,17 +96,37 @@ class RepoImportService(
             }
 
             val export = CarCodec.read(carBytes)
-            require(export.repo == expectedRepo && export.head.repo == expectedRepo) {
-                "Imported repo belongs to ${export.repo}, not $expectedRepo"
-            }
             require(export.head.commitCid == archive.roots.single()) {
                 "CAR root CID does not match the imported head commit"
+            }
+            importExport(export, expectedRepo, uniqueBlocks).getOrThrow()
+        }
+
+    suspend fun importExport(
+        export: RepoExport,
+        expectedRepo: AtprotoDid = export.repo,
+        preverifiedBlocks: Map<Cid, RepoBlock>? = null,
+    ): Result<RepoHead> =
+        runCatching {
+            require(export.repo == expectedRepo && export.head.repo == expectedRepo) {
+                "Imported repo belongs to ${export.repo}, not $expectedRepo"
             }
             require(export.commits.all { it.commit.repo == expectedRepo }) {
                 "Imported commit history contains commits for another DID"
             }
-
-            val walked = walkMst(export.head.root) { cid -> uniqueBlocks[cid] ?: blockStore.readBlock(cid).getOrThrow() }
+            val blockLookup =
+                preverifiedBlocks ?: buildMap(export.blocks.size) {
+                    for (block in export.blocks) {
+                        require(matchesCid(block.cid, block.bytes)) { "Block ${block.cid} does not hash to its CID" }
+                        val existing = put(block.cid, block)
+                        if (existing != null) {
+                            require(existing.bytes.contentEquals(block.bytes)) {
+                                "Export contains conflicting blocks for CID ${block.cid}"
+                            }
+                        }
+                    }
+                }
+            val walked = walkMst(export.head.root) { cid -> blockLookup[cid] ?: blockStore.readBlock(cid).getOrThrow() }
             // Reject private LogDate journal collections from public repo imports before persisting anything.
             for ((collection, _, _) in walked.entries) {
                 require(isAllowedImportedCollection(collection)) {

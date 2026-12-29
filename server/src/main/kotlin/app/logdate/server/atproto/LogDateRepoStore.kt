@@ -69,8 +69,8 @@ import kotlin.uuid.Uuid
 class LogDateRepoStore(
     private val collectionsRepository: LogDateCollectionsRepository,
     private val identityService: AtprotoIdentityService,
-    signingKeyService: SigningKeyService,
-    accountRepository: AccountRepository,
+    private val signingKeyService: SigningKeyService,
+    private val accountRepository: AccountRepository,
     private val blockStore: RepoBlockStore,
     private val publicPolicy: PublicRepoPolicy? = null,
     private val publicRecords: PublicRecordValidator? = null,
@@ -371,7 +371,15 @@ class LogDateRepoStore(
     }
 
     override suspend fun import(export: RepoExport): Result<RepoHead> =
-        Result.failure(UnsupportedOperationException("LogDate repo adapter does not support repo imports yet"))
+        runCatching {
+            requireKnownRepo(export.repo)
+            RepoImportService(
+                blockStore = blockStore,
+                accountRepository = accountRepository,
+                signingKeyService = signingKeyService,
+                publicPolicy = effectivePublicPolicy,
+            ).importExport(export, export.repo).getOrThrow()
+        }
 
     private fun isPublicCollection(collection: Nsid): Boolean = publicPolicy?.isPublic(collection) == true
 
