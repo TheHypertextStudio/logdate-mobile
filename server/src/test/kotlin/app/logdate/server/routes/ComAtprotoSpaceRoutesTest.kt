@@ -22,13 +22,13 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.OutgoingContent
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
+import io.ktor.utils.io.ByteWriteChannel
+import io.ktor.utils.io.writeFully
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.boolean
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
@@ -37,6 +37,8 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
@@ -58,7 +60,13 @@ class ComAtprotoSpaceRoutesTest {
                     json("""{"type":"app.logdate.space.personal","skey":"self"}""")
                 }
             assertEquals(HttpStatusCode.OK, created.status)
-            assertEquals(space, created.jsonField("uri"))
+            val createdDto = testJson.decodeFromString<SpaceDescriptorOutput>(created.bodyAsText())
+            assertEquals(space, createdDto.space)
+            assertEquals(space, createdDto.uri)
+            assertEquals(did, createdDto.authority)
+            assertEquals("app.logdate.space.personal", createdDto.type)
+            assertEquals("self", createdDto.skey)
+            assertEquals(0L, createdDto.seq)
 
             val fetched =
                 client.get("/xrpc/com.atproto.space.getSpace") {
@@ -66,21 +74,24 @@ class ComAtprotoSpaceRoutesTest {
                     parameter("space", space)
                 }
             assertEquals(HttpStatusCode.OK, fetched.status)
-            assertEquals(0L, fetched.jsonLong("seq"))
+            val fetchedDto = testJson.decodeFromString<SpaceDescriptorOutput>(fetched.bodyAsText())
+            assertEquals(0L, fetchedDto.seq)
 
             val createRes =
                 client.post("/xrpc/com.atproto.space.createRecord") {
                     bearer(token)
                     json(
-                        """{"space":"$space","collection":"app.logdate.crypto.sealed","rkey":"rec1","record":${sealedEnvelope(
+                        """{"space":"$space","collection":"app.logdate.crypto.sealed","rkey":"rec1","validate":true,"record":${sealedEnvelope(
                             fill = 1,
                             version = 2,
                         )}}""",
                     )
                 }
             assertEquals(HttpStatusCode.OK, createRes.status)
-            val cid1 = createRes.jsonField("cid")
-            assertEquals(1L, createRes.jsonLong("seq"))
+            val createDto = testJson.decodeFromString<SpaceCreateRecordOutput>(createRes.bodyAsText())
+            assertTrue(createDto.uri.endsWith("/rec1"))
+            val cid1 = createDto.cid
+            assertEquals(1L, createDto.seq)
 
             // Interoperable read through legacy app.logdate.space.getRecord using legacy URI.
             val legacyRead =
@@ -123,9 +134,12 @@ class ComAtprotoSpaceRoutesTest {
                     )
                 }
             assertEquals(HttpStatusCode.OK, updateRes.status)
-            val results = Json.parseToJsonElement(updateRes.bodyAsText()).jsonObject["results"]!!.jsonArray
-            assertEquals(2, results.size)
-            val cid1Updated = results[0].jsonObject["cid"]!!.jsonPrimitive.content
+            val updateDto = testJson.decodeFromString<SpaceApplyWritesOutput>(updateRes.bodyAsText())
+            assertEquals(2, updateDto.results.size)
+            assertEquals("com.atproto.space.applyWrites#updateResult", updateDto.results[0].type)
+            assertNotNull(updateDto.results[0].uri)
+            val cid1Updated = assertNotNull(updateDto.results[0].cid)
+            assertTrue(updateDto.seq >= 2L)
 
             // Duplicate createRecord fails with 409 InvalidSwap.
             val duplicate =
@@ -162,6 +176,20 @@ class ComAtprotoSpaceRoutesTest {
             assertEquals("RecordNotFound", missing.jsonError())
 
             // listRecords returns both the tombstone (rec1) and live record (rec2).
+            val liveRead =
+                client.get("/xrpc/com.atproto.space.getRecord") {
+                    bearer(token)
+                    parameter("space", space)
+                    parameter("collection", "app.logdate.crypto.sealed")
+                    parameter("rkey", "rec2")
+                }
+            assertEquals(HttpStatusCode.OK, liveRead.status)
+            val liveDto = testJson.decodeFromString<SpaceGetRecordOutput>(liveRead.bodyAsText())
+            assertTrue(liveDto.uri.endsWith("/rec2"))
+            assertTrue(liveDto.cid.isNotBlank())
+            assertTrue(liveDto.seq > 0L)
+            assertEquals(1L, liveDto.value.version)
+
             val listRes =
                 client.get("/xrpc/com.atproto.space.listRecords") {
                     bearer(token)
@@ -171,39 +199,48 @@ class ComAtprotoSpaceRoutesTest {
                     parameter("limit", "10")
                 }
             assertEquals(HttpStatusCode.OK, listRes.status)
-            val ops = Json.parseToJsonElement(listRes.bodyAsText()).jsonObject["ops"]!!.jsonArray
-            assertEquals(2, ops.size)
-            assertFalse(ops[0].jsonObject["deleted"]!!.jsonPrimitive.boolean)
-            assertEquals("rec2", ops[0].jsonObject["rkey"]!!.jsonPrimitive.content)
-            assertTrue(ops[1].jsonObject["deleted"]!!.jsonPrimitive.boolean)
-            assertEquals("rec1", ops[1].jsonObject["rkey"]!!.jsonPrimitive.content)
+            val listDto = testJson.decodeFromString<SpaceListRecordsOutput>(listRes.bodyAsText())
+            assertEquals(2, listDto.ops.size)
+            assertTrue(listDto.cursor > 0L)
+            assertFalse(listDto.hasMore)
+            assertFalse(listDto.ops[0].deleted)
+            assertEquals("rec2", listDto.ops[0].rkey)
+            assertTrue(listDto.ops[0].seq > 0L)
+            assertNotNull(listDto.ops[0].cid)
+            assertNotNull(listDto.ops[0].value)
+            assertTrue(listDto.ops[1].deleted)
+            assertEquals("rec1", listDto.ops[1].rkey)
+            assertNull(listDto.ops[1].cid)
+            assertNull(listDto.ops[1].value)
 
             // authorizeSpaceSync & confirmRegistration.
             val syncAuth =
                 client.post("/xrpc/com.atproto.space.authorizeSpaceSync") {
                     bearer(token)
-                    json("""{"space":"$space"}""")
+                    json("""{"space":"$space","audience":"did:plc:sync","scope":"space"}""")
                 }
             assertEquals(HttpStatusCode.OK, syncAuth.status)
-            assertTrue(
-                Json
-                    .parseToJsonElement(syncAuth.bodyAsText())
-                    .jsonObject["authorized"]!!
-                    .jsonPrimitive.boolean,
-            )
+            val syncDto = testJson.decodeFromString<AuthorizeSpaceSyncOutput>(syncAuth.bodyAsText())
+            assertEquals(space, syncDto.space)
+            assertEquals(did, syncDto.authority)
+            assertTrue(syncDto.authorized)
+            assertTrue(syncDto.authorizationId.isNotBlank())
+            assertTrue(syncDto.cursor > 0L)
+            assertTrue(syncDto.expiresAt.isNotBlank())
+            assertTrue(syncDto.maxChangesLimit > 0)
 
             val confirm =
                 client.post("/xrpc/com.atproto.space.confirmRegistration") {
                     bearer(token)
-                    json("""{"space":"$space"}""")
+                    json("""{"space":"$space","registrationId":"reg-1","handle":"alice.test"}""")
                 }
             assertEquals(HttpStatusCode.OK, confirm.status)
-            assertTrue(
-                Json
-                    .parseToJsonElement(confirm.bodyAsText())
-                    .jsonObject["registered"]!!
-                    .jsonPrimitive.boolean,
-            )
+            val confirmDto = testJson.decodeFromString<ConfirmRegistrationOutput>(confirm.bodyAsText())
+            assertEquals(space, confirmDto.space)
+            assertEquals(did, confirmDto.authority)
+            assertTrue(confirmDto.registered)
+            assertTrue(confirmDto.confirmedAt.isNotBlank())
+            assertTrue(confirmDto.cursor > 0L)
 
             // clearRecords deletes remaining live record(s).
             val cleared =
@@ -212,13 +249,9 @@ class ComAtprotoSpaceRoutesTest {
                     json("""{"space":"$space"}""")
                 }
             assertEquals(HttpStatusCode.OK, cleared.status)
-            assertEquals(
-                1,
-                Json
-                    .parseToJsonElement(cleared.bodyAsText())
-                    .jsonObject["deletedCount"]!!
-                    .jsonPrimitive.int,
-            )
+            val clearedDto = testJson.decodeFromString<SpaceClearRecordsOutput>(cleared.bodyAsText())
+            assertEquals(1, clearedDto.deletedCount)
+            assertTrue(clearedDto.seq > 0L)
         }
 
     @Test
@@ -420,7 +453,92 @@ class ComAtprotoSpaceRoutesTest {
             assertEquals(HttpStatusCode.NotImplemented, res.status)
             assertEquals("MethodNotImplemented", res.jsonError())
         }
+
+    @Test
+    fun `error paths return InvalidRecord, RecordTooLarge, LengthRequired, BlobTooLarge, and DPoP AuthRequired`() =
+        testApplication {
+            val env = configureAuthV1TestApp(personalSpaceEnabled = true, spaceMaxBlobBytes = 1024)
+            val (did, token) = env.owner("spaces-errors")
+            val space = SpaceRef.personal(did).uri
+
+            val badRecord =
+                client.post("/xrpc/com.atproto.space.createRecord") {
+                    bearer(token)
+                    json("""{"space":"$space","collection":"app.logdate.crypto.sealed","rkey":"bad","record":{"bad":true}}""")
+                }
+            assertEquals(HttpStatusCode.BadRequest, badRecord.status)
+            assertEquals("InvalidRecord", badRecord.jsonError())
+
+            val oversized =
+                client.post("/xrpc/com.atproto.space.createSpace") {
+                    bearer(token)
+                    json("""{"space":"${"x".repeat(20_000)}"}""")
+                }
+            assertEquals(HttpStatusCode.PayloadTooLarge, oversized.status)
+            assertEquals("RecordTooLarge", oversized.jsonError())
+
+            val missingLength =
+                client.post("/xrpc/com.atproto.space.uploadBlob") {
+                    bearer(token)
+                    parameter("space", space)
+                    setBody(
+                        object : OutgoingContent.WriteChannelContent() {
+                            override val contentType: ContentType = ContentType.Application.OctetStream
+                            override val contentLength: Long? = null
+
+                            override suspend fun writeTo(channel: ByteWriteChannel) {
+                                channel.writeFully(ByteArray(64))
+                            }
+                        },
+                    )
+                }
+            assertEquals(HttpStatusCode.LengthRequired, missingLength.status)
+
+            val oversizedBlob =
+                client.post("/xrpc/com.atproto.space.uploadBlob") {
+                    bearer(token)
+                    parameter("space", space)
+                    contentType(ContentType.Application.OctetStream)
+                    setBody(ByteArray(1025))
+                }
+            assertEquals(HttpStatusCode.PayloadTooLarge, oversizedBlob.status)
+            assertEquals("BlobTooLarge", oversizedBlob.jsonError())
+
+            val badDpop =
+                client.get("/xrpc/com.atproto.space.getSpace") {
+                    parameter("space", space)
+                    header(HttpHeaders.Authorization, "DPoP invalid-token")
+                }
+            assertEquals(HttpStatusCode.Unauthorized, badDpop.status)
+            assertTrue(badDpop.headers[HttpHeaders.WWWAuthenticate]?.startsWith("DPoP") == true)
+
+            val badDpopWithProof =
+                client.get("/xrpc/com.atproto.space.getSpace") {
+                    parameter("space", space)
+                    header(HttpHeaders.Authorization, "DPoP invalid-token")
+                    header("DPoP", "not-a-jwt")
+                }
+            assertEquals(HttpStatusCode.Unauthorized, badDpopWithProof.status)
+
+            // Exercise optional request/response DTO accessors and default constructors.
+            val createInput = CreateSpaceInput()
+            assertNull(createInput.type)
+            val recInput = SpaceCreateRecordInput(space = space, rkey = "r", record = testJson.parseToJsonElement("{}").jsonObject)
+            assertNull(recInput.validate)
+            val batchInput = SpaceApplyWritesInput(space = space, writes = emptyList(), validate = false)
+            assertEquals(false, batchInput.validate)
+            val authInput = AuthorizeSpaceSyncInput(space = space, audience = "did:plc:aud", scope = "space")
+            assertEquals("did:plc:aud", authInput.audience)
+            assertEquals("space", authInput.scope)
+            val regInput = ConfirmRegistrationInput(space = space, registrationId = "r1", handle = "h.test")
+            assertEquals("r1", regInput.registrationId)
+            assertEquals("h.test", regInput.handle)
+            val op = SpaceListOpOutput(rkey = "r", seq = 1L, deleted = true)
+            assertNull(op.cid)
+        }
 }
+
+private val testJson = Json { ignoreUnknownKeys = true }
 
 private fun AuthV1TestEnvironment.owner(username: String): Pair<String, String> =
     runBlocking {
