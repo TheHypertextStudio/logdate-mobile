@@ -30,7 +30,7 @@
           "signature": {
             "type": "bytes",
             "maxLength": 512,
-            "description": "Signature by the account's identity key over the account DID, the public key and createdAt, so the server can't substitute its own key. The exact construction is decided by the threat-model spike."
+            "description": "Low-S ECDSA-SHA256 signature (64-byte compact raw r||s preferred; DER accepted) produced by the account's identity signing key (secp256k1 or P-256) listed in its DID document over the SHA-256 digest of the UTF-8 domain-separated, length-prefixed byte sequence: \"app.logdate.crypto.keyDeclaration|1|\" || uint32be(len(did)) || did || uint32be(len(algorithm)) || algorithm || uint32be(len(publicKey)) || publicKey || uint32be(len(createdAt)) || createdAt || uint32be(len(expiresAt)) || expiresAt (encoding an absent expiresAt with length 0). Length-prefixing prevents concatenation ambiguity and binds the key to the exact DID, algorithm, creation time, and optional expiry so the PDS cannot substitute, relabel, or strip expiry from a device key."
           },
           "createdAt": {
             "type": "string",
