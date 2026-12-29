@@ -43,6 +43,7 @@ import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.uuid.ExperimentalUuidApi
@@ -74,10 +75,12 @@ class ConnectedAppsRoutesTest {
             assertEquals(2, listed.data.size)
             val appAEntry = assertNotNull(listed.data.find { it.clientId == APP_A })
             assertEquals("Alpha Reader", appAEntry.clientName)
+            assertEquals(APP_A_LOGO, appAEntry.clientLogoUri)
             assertEquals(2, appAEntry.sessionCount)
             assertEquals("atproto transition:generic", appAEntry.scope)
             val appBEntry = assertNotNull(listed.data.find { it.clientId == APP_B })
             assertEquals("Beta Writer", appBEntry.clientName)
+            assertNull(appBEntry.clientLogoUri)
             assertEquals(1, appBEntry.sessionCount)
 
             val revokeA =
@@ -208,7 +211,31 @@ class ConnectedAppsRoutesTest {
             assertEquals(HttpStatusCode.NotImplemented, list.status)
         }
 
-    private fun io.ktor.server.testing.TestApplicationBuilder.configureWithClients(): AuthV1TestEnvironment {
+    @Test
+    fun `invalid logo_uri degrades to null on connected apps response`() =
+        testApplication {
+            val env = configureWithClients(logos = mapOf(APP_A to "javascript:alert(1)", APP_B to "http://beta.example.com/logo.png"))
+            val (account, bearerToken) = createOwner(env, "dana")
+            val did = requireNotNull(account.did)
+            val handle = requireNotNull(account.handle)
+
+            issueGrant(env, APP_A, did, handle, "atproto")
+            issueGrant(env, APP_B, did, handle, "atproto")
+
+            val listResponse =
+                client.get("/api/v1/identity/apps") {
+                    header(HttpHeaders.Authorization, "Bearer $bearerToken")
+                }
+            assertEquals(HttpStatusCode.OK, listResponse.status)
+            val listed = json.decodeFromString<ConnectedAppsResponse>(listResponse.bodyAsText())
+            assertEquals(2, listed.data.size)
+            assertNull(assertNotNull(listed.data.find { it.clientId == APP_A }).clientLogoUri)
+            assertNull(assertNotNull(listed.data.find { it.clientId == APP_B }).clientLogoUri)
+        }
+
+    private fun io.ktor.server.testing.TestApplicationBuilder.configureWithClients(
+        logos: Map<String, String> = mapOf(APP_A to APP_A_LOGO),
+    ): AuthV1TestEnvironment {
         val names = mapOf(APP_A to "Alpha Reader", APP_B to "Beta Writer")
         val resolver =
             OAuthClientMetadataResolver(
@@ -222,6 +249,7 @@ class ConnectedAppsRoutesTest {
                                     clientId = id,
                                     redirectUri = "${id.substringBeforeLast('/')}/callback",
                                     scope = "atproto transition:generic",
+                                    logoUri = logos[id],
                                 ).replace("\"Journal Viewer\"", json.encodeToJsonElement(name).toString())
                             respond(
                                 content = body,
@@ -319,6 +347,7 @@ class ConnectedAppsRoutesTest {
 
     private companion object {
         const val APP_A = "https://alpha.example.com/client.json"
+        const val APP_A_LOGO = "https://alpha.example.com/logo.png"
         const val APP_B = "https://beta.example.com/client.json"
     }
 }

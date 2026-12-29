@@ -23,6 +23,7 @@ data class ConnectedAppData(
     val grantedAt: String,
     val expiresAt: String,
     val sessionCount: Int,
+    val clientLogoUri: String? = null,
 )
 
 @Serializable
@@ -106,6 +107,7 @@ private suspend fun handleListConnectedApps(
                     grantedAt = grant.grantedAt.toString(),
                     expiresAt = grant.expiresAt.toString(),
                     sessionCount = grant.sessionCount,
+                    clientLogoUri = grant.clientLogoUri,
                 )
             }
     call.respond(HttpStatusCode.OK, ConnectedAppsResponse(success = true, data = apps))

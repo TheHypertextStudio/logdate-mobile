@@ -1,5 +1,6 @@
 package app.logdate.server.oauth
 
+import kotlinx.serialization.json.JsonPrimitive
 import studio.hypertext.atproto.crypto.EcCurve
 import studio.hypertext.atproto.crypto.EcKeySupport
 import java.math.BigInteger
@@ -76,6 +77,7 @@ internal fun clientMetadataJson(
     scope: String = "atproto",
     jwksJson: String? = null,
     jwksUri: String? = null,
+    logoUri: String? = null,
 ): String =
     buildString {
         val redirectUris =
@@ -92,6 +94,7 @@ internal fun clientMetadataJson(
         appendLine("  \"dpop_bound_access_tokens\": $dpopBoundAccessTokens,")
         jwksJson?.let { appendLine("  \"jwks\": $it,") }
         jwksUri?.let { appendLine("  \"jwks_uri\": \"$it\",") }
+        logoUri?.let { appendLine("  \"logo_uri\": ${JsonPrimitive(it)},") }
         appendLine("  \"client_name\": \"Journal Viewer\"")
         append('}')
     }

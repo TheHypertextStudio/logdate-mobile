@@ -16,6 +16,8 @@ internal object ConnectedAppsSchemaDocs {
                         "grantedAt" to "ISO-8601 timestamp when the earliest active session was approved.",
                         "expiresAt" to "ISO-8601 timestamp when the latest active session expires.",
                         "sessionCount" to "Number of active refresh token sessions for this app.",
+                        "clientLogoUri" to
+                            "Validated HTTPS `logo_uri` recorded at authorization time, or `null` when absent or invalid.",
                     ),
                 ),
             "ConnectedAppsResponse" to

@@ -49,6 +49,7 @@ class PostgreSQLOAuthRuntimeStateRepositoryTest {
                         clientAuthKeyId = "kid-1",
                         clientAuthKeyThumbprint = "auth-thumbprint-1",
                         expiresAt = now + 5.minutes,
+                        clientLogoUri = "https://client.example/logo.png",
                     )
                 val code =
                     StoredAuthorizationCode(
@@ -64,6 +65,7 @@ class PostgreSQLOAuthRuntimeStateRepositoryTest {
                         clientAuthKeyThumbprint = request.clientAuthKeyThumbprint,
                         expiresAt = now + 1.minutes,
                         grantedAt = now,
+                        clientLogoUri = "https://client.example/logo.png",
                     )
                 val refresh =
                     StoredRefreshToken(
@@ -76,6 +78,7 @@ class PostgreSQLOAuthRuntimeStateRepositoryTest {
                         clientAuthKeyThumbprint = request.clientAuthKeyThumbprint,
                         expiresAt = now + 5.minutes,
                         grantedAt = now,
+                        clientLogoUri = "https://client.example/logo.png",
                     )
 
                 kotlinx.coroutines.runBlocking {
@@ -88,16 +91,19 @@ class PostgreSQLOAuthRuntimeStateRepositoryTest {
                     assertEquals(request.requestUri, storedRequest.requestUri)
                     assertEquals(request.clientId, storedRequest.clientId)
                     assertEquals(request.clientName, storedRequest.clientName)
+                    assertEquals(request.clientLogoUri, storedRequest.clientLogoUri)
 
                     val storedCode = repository.takeAuthorizationCode(code.code)
                     assertNotNull(storedCode)
                     assertEquals(code.code, storedCode.code)
                     assertEquals(code.subjectDid, storedCode.subjectDid)
+                    assertEquals(code.clientLogoUri, storedCode.clientLogoUri)
                     assertNull(repository.takeAuthorizationCode(code.code))
 
                     val storedRefresh = repository.findRefreshToken(refresh.token)
                     assertNotNull(storedRefresh)
                     assertEquals(refresh.subjectDid, storedRefresh.subjectDid)
+                    assertEquals(refresh.clientLogoUri, storedRefresh.clientLogoUri)
 
                     repository.revokeRefreshToken(refresh.token, now)
 
@@ -219,6 +225,7 @@ class PostgreSQLOAuthRuntimeStateRepositoryTest {
                     grantedAt: kotlin.time.Instant,
                     expiresAt: kotlin.time.Instant,
                     revokedAt: kotlin.time.Instant? = null,
+                    clientLogoUri: String? = null,
                 ) = StoredRefreshToken(
                     token = id,
                     clientId = clientId,
@@ -231,12 +238,21 @@ class PostgreSQLOAuthRuntimeStateRepositoryTest {
                     grantedAt = grantedAt,
                     revokedAt = revokedAt,
                     clientName = clientName,
+                    clientLogoUri = clientLogoUri,
                 )
 
                 kotlinx.coroutines.runBlocking {
                     repository.saveRefreshToken(token("a1", appA, null, "atproto", now - 20.minutes, now + 10.minutes))
                     repository.saveRefreshToken(
-                        token("a2", appA, "App Alpha", "atproto repo:app.bsky.feed.post?action=create", now - 10.minutes, now + 30.minutes),
+                        token(
+                            "a2",
+                            appA,
+                            "App Alpha",
+                            "atproto repo:app.bsky.feed.post?action=create",
+                            now - 10.minutes,
+                            now + 30.minutes,
+                            clientLogoUri = "https://app-a.example/logo.png",
+                        ),
                     )
                     repository.saveRefreshToken(
                         token("a-revoked", appA, "Old Alpha", "atproto", now - 30.minutes, now + 30.minutes, revokedAt = now - 5.minutes),
@@ -284,10 +300,12 @@ class PostgreSQLOAuthRuntimeStateRepositoryTest {
                     // Most recently granted first (appB at -5m before appA min at -20m).
                     assertEquals(appB, grants[0].clientId)
                     assertEquals(appB, grants[0].clientName)
+                    assertNull(grants[0].clientLogoUri)
                     assertEquals(1, grants[0].sessionCount)
 
                     assertEquals(appA, grants[1].clientId)
                     assertEquals("App Alpha", grants[1].clientName)
+                    assertEquals("https://app-a.example/logo.png", grants[1].clientLogoUri)
                     assertEquals("atproto repo:app.bsky.feed.post?action=create", grants[1].scope)
                     assertEquals(2, grants[1].sessionCount)
 

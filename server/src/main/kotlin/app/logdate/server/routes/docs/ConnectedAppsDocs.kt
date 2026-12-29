@@ -22,6 +22,7 @@ import io.ktor.http.HttpStatusCode
 internal object ConnectedAppsDocs {
     private const val EXAMPLE_CLIENT_ID = "https://viewer.example.com/client.json"
     private const val EXAMPLE_CLIENT_NAME = "Journal Viewer"
+    private const val EXAMPLE_CLIENT_LOGO_URI = "https://viewer.example.com/logo.png"
 
     private val unavailable =
         ErrorCase(
@@ -57,6 +58,7 @@ internal object ConnectedAppsDocs {
                                 grantedAt = DocExamples.ISO_NOW,
                                 expiresAt = "2027-01-12T00:00:00Z",
                                 sessionCount = 2,
+                                clientLogoUri = EXAMPLE_CLIENT_LOGO_URI,
                             ),
                         ),
                 ),

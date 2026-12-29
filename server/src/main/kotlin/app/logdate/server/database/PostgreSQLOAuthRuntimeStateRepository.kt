@@ -41,6 +41,7 @@ internal class PostgreSQLOAuthRuntimeStateRepository : OAuthRuntimeStateReposito
                     it[requestUri] = request.requestUri
                     it[clientId] = request.clientId
                     it[clientName] = request.clientName
+                    it[clientLogoUri] = request.clientLogoUri
                     it[redirectUri] = request.redirectUri
                     it[scope] = request.scope
                     it[state] = request.state
@@ -55,6 +56,7 @@ internal class PostgreSQLOAuthRuntimeStateRepository : OAuthRuntimeStateReposito
                 OAuthAuthorizationRequestsTable.update({ OAuthAuthorizationRequestsTable.requestUri eq request.requestUri }) {
                     it[clientId] = request.clientId
                     it[clientName] = request.clientName
+                    it[clientLogoUri] = request.clientLogoUri
                     it[redirectUri] = request.redirectUri
                     it[scope] = request.scope
                     it[state] = request.state
@@ -96,6 +98,7 @@ internal class PostgreSQLOAuthRuntimeStateRepository : OAuthRuntimeStateReposito
                     it[OAuthAuthorizationCodesTable.code] = code.code
                     it[clientId] = code.clientId
                     it[clientName] = code.clientName
+                    it[clientLogoUri] = code.clientLogoUri
                     it[redirectUri] = code.redirectUri
                     it[subjectDid] = code.subjectDid
                     it[subjectHandle] = code.subjectHandle
@@ -112,6 +115,7 @@ internal class PostgreSQLOAuthRuntimeStateRepository : OAuthRuntimeStateReposito
                 OAuthAuthorizationCodesTable.update({ OAuthAuthorizationCodesTable.code eq code.code }) {
                     it[clientId] = code.clientId
                     it[clientName] = code.clientName
+                    it[clientLogoUri] = code.clientLogoUri
                     it[redirectUri] = code.redirectUri
                     it[subjectDid] = code.subjectDid
                     it[subjectHandle] = code.subjectHandle
@@ -156,6 +160,7 @@ internal class PostgreSQLOAuthRuntimeStateRepository : OAuthRuntimeStateReposito
                     it[OAuthRefreshTokensTable.token] = token.token
                     it[clientId] = token.clientId
                     it[clientName] = token.clientName
+                    it[clientLogoUri] = token.clientLogoUri
                     it[subjectDid] = token.subjectDid
                     it[scope] = token.scope
                     it[dpopKeyThumbprint] = token.dpopKeyThumbprint
@@ -169,6 +174,7 @@ internal class PostgreSQLOAuthRuntimeStateRepository : OAuthRuntimeStateReposito
                 OAuthRefreshTokensTable.update({ OAuthRefreshTokensTable.token eq token.token }) {
                     it[clientId] = token.clientId
                     it[clientName] = token.clientName
+                    it[clientLogoUri] = token.clientLogoUri
                     it[subjectDid] = token.subjectDid
                     it[scope] = token.scope
                     it[dpopKeyThumbprint] = token.dpopKeyThumbprint
@@ -325,6 +331,7 @@ internal class PostgreSQLOAuthRuntimeStateRepository : OAuthRuntimeStateReposito
             it[OAuthRefreshTokensTable.token] = token.token
             it[clientId] = token.clientId
             it[clientName] = token.clientName
+            it[clientLogoUri] = token.clientLogoUri
             it[subjectDid] = token.subjectDid
             it[scope] = token.scope
             it[dpopKeyThumbprint] = token.dpopKeyThumbprint
@@ -351,6 +358,7 @@ private fun ResultRow.toAuthorizationRequestState(): StoredAuthorizationRequest 
         clientAuthKeyId = this[OAuthAuthorizationRequestsTable.clientAuthKeyId],
         clientAuthKeyThumbprint = this[OAuthAuthorizationRequestsTable.clientAuthKeyThumbprint],
         expiresAt = this[OAuthAuthorizationRequestsTable.expiresAt],
+        clientLogoUri = this[OAuthAuthorizationRequestsTable.clientLogoUri],
     )
 
 private fun ResultRow.toAuthorizationCodeState(): StoredAuthorizationCode =
@@ -368,6 +376,7 @@ private fun ResultRow.toAuthorizationCodeState(): StoredAuthorizationCode =
         expiresAt = this[OAuthAuthorizationCodesTable.expiresAt],
         grantedAt = this[OAuthAuthorizationCodesTable.grantedAt],
         clientName = this[OAuthAuthorizationCodesTable.clientName],
+        clientLogoUri = this[OAuthAuthorizationCodesTable.clientLogoUri],
     )
 
 private fun ResultRow.toRefreshTokenState(): StoredRefreshToken =
@@ -383,4 +392,5 @@ private fun ResultRow.toRefreshTokenState(): StoredRefreshToken =
         revokedAt = this[OAuthRefreshTokensTable.revokedAt],
         grantedAt = this[OAuthRefreshTokensTable.grantedAt],
         clientName = this[OAuthRefreshTokensTable.clientName],
+        clientLogoUri = this[OAuthRefreshTokensTable.clientLogoUri],
     )
