@@ -59,10 +59,10 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-private const val GRAPHEME_STAGGER_MS = 18L
-private const val STREAM_ENTER_WINDOW_MS = 520f
-private const val STREAM_FADE_MS = 170f
-private const val DIFF_TEXT_SPRING_MS = 420f
+private const val GRAPHEME_STAGGER_MS = 12L
+private const val STREAM_ENTER_WINDOW_MS = 300f
+private const val STREAM_FADE_MS = 160f
+private const val DIFF_TEXT_SPRING_MS = 280f
 private const val ENHANCE_ENTER_FADE_MS = 220f
 private const val ENHANCE_SETTLE_MS = 550f
 private const val ENHANCE_POP_MS = 240f
@@ -71,6 +71,8 @@ private const val REDUCED_MOTION_FADE_MS = 120f
 private const val MAX_ANIMATION_WINDOW_MS = 580L
 private const val SPRING_ZETA = 0.58f
 private const val SPRING_OMEGA = 19.0f
+private const val GLYPH_SPRING_ZETA = 0.88f
+private const val GLYPH_SPRING_OMEGA = 22.0f
 
 private data class PositionedToken(
     val token: LiveTranscriptToken,
@@ -229,7 +231,7 @@ private fun LiveTranscriptParagraph(
     val density = LocalDensity.current
     val baseColor = if (paragraph.hasActiveStreaming) palette.onSurfaceVariant else palette.onSurface
     val horizontalInsetPx = with(density) { 8.dp.toPx() }
-    val riseMaxPx = with(density) { 10.dp.toPx() }
+    val riseMaxPx = with(density) { 1.5.dp.toPx() }
     val pillPadXPx = with(density) { 5.5.dp.toPx() }
     val pillInsetYPx = with(density) { 2.dp.toPx() }
     val pillCenterYOffsetPx = with(density) { 1.dp.toPx() }
@@ -573,17 +575,17 @@ private fun DrawScope.drawSpringGraphemeToken(
     val start = positioned.startChar.coerceIn(0, layoutResult.layoutInput.text.length)
     val end = positioned.endChar.coerceIn(start, layoutResult.layoutInput.text.length)
     for (index in start until end) {
-        val localAge = (ageMs - (index - start).coerceAtMost(7) * GRAPHEME_STAGGER_MS).coerceAtLeast(0f)
-        val springVal = expressiveSpatialSpring(localAge, 0.78f)
+        val localAge = (ageMs - (index - start).coerceAtMost(5) * GRAPHEME_STAGGER_MS).coerceAtLeast(0f)
+        val springVal = glyphSettleSpring(localAge)
         val fade = easeOutCubic((localAge / STREAM_FADE_MS).coerceIn(0f, 1f))
         val offsetY = (1f - springVal) * riseMaxPx
-        val glyphScale = 0.85f + 0.15f * springVal
+        val glyphScale = 0.95f + 0.05f * springVal
         val line = layoutResult.getLineForOffset(index)
         val lineTop = layoutResult.getLineTop(line)
         val lineBottom = layoutResult.getLineBottom(line)
         val box = layoutResult.getBoundingBox(index)
-        val tint = if (localAge < 210f) lerp(enteringAccent, settledColor, (localAge / 210f).coerceIn(0f, 1f)) else settledColor
-        val alpha = 0.16f + 0.84f * fade
+        val tint = if (localAge < 180f) lerp(enteringAccent, settledColor, (localAge / 180f).coerceIn(0f, 1f)) else settledColor
+        val alpha = 0.18f + 0.82f * fade
 
         // Apply clipRect inside scale/translate in source layout coordinates so adjacent
         // wrapped lines and neighboring glyphs can never bleed during spring overshoot.
@@ -608,8 +610,8 @@ private fun DrawScope.drawSettledRevisedToken(
     color: Color,
     ageMs: Float,
 ) {
-    val springVal = expressiveSpatialSpring(ageMs, 0.72f)
-    val scaleFactor = 0.92f + 0.08f * springVal
+    val springVal = glyphSettleSpring(ageMs)
+    val scaleFactor = 0.96f + 0.04f * springVal
     val alpha = 0.35f + 0.65f * easeOutCubic((ageMs / 190f).coerceIn(0f, 1f))
     tokenLineRects(layoutResult, positioned.startChar, positioned.endChar).forEach { rect ->
         scale(scaleX = scaleFactor, scaleY = scaleFactor, pivot = rect.center) {
@@ -754,13 +756,23 @@ private fun hasTransientAnimation(paragraphs: List<TranscriptParagraphModel>): B
 private fun expressiveSpatialSpring(
     ageMs: Float,
     timeScale: Float,
+): Float = dampedSpring(ageMs = ageMs, timeScale = timeScale, zeta = SPRING_ZETA, omega = SPRING_OMEGA)
+
+private fun glyphSettleSpring(ageMs: Float): Float =
+    dampedSpring(ageMs = ageMs, timeScale = 0.72f, zeta = GLYPH_SPRING_ZETA, omega = GLYPH_SPRING_OMEGA)
+
+private fun dampedSpring(
+    ageMs: Float,
+    timeScale: Float,
+    zeta: Float,
+    omega: Float,
 ): Float {
     if (ageMs <= 0f) return 0f
     if (ageMs >= 680f * timeScale) return 1f
     val s = ageMs / (1_000f * timeScale)
-    val dampedFreq = SPRING_OMEGA * sqrt(1f - SPRING_ZETA * SPRING_ZETA)
-    val decay = exp(-SPRING_ZETA * SPRING_OMEGA * s)
-    return 1f - decay * (cos(dampedFreq * s) + (SPRING_ZETA * SPRING_OMEGA / dampedFreq) * sin(dampedFreq * s))
+    val dampedFreq = omega * sqrt(1f - zeta * zeta)
+    val decay = exp(-zeta * omega * s)
+    return 1f - decay * (cos(dampedFreq * s) + (zeta * omega / dampedFreq) * sin(dampedFreq * s))
 }
 
 private fun easeOutCubic(t: Float): Float = 1f - (1f - t).pow(3)
