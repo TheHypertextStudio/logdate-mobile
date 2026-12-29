@@ -26,23 +26,25 @@ import app.logdate.server.auth.AccountStatusEvents
 import app.logdate.server.auth.AuthMetricsRegistry
 import app.logdate.server.auth.DigitalCredentialVerifier
 import app.logdate.server.auth.EmailVerificationService
+import app.logdate.server.auth.GOOGLE_RISC_PROVIDER_ID
 import app.logdate.server.auth.GoogleIdTokenVerifier
-import app.logdate.server.auth.GoogleRiscRepository
-import app.logdate.server.auth.GoogleRiscService
-import app.logdate.server.auth.GoogleRiscTokenVerifier
 import app.logdate.server.auth.GoogleVcJwksCache
 import app.logdate.server.auth.HttpGoogleIdTokenVerifier
 import app.logdate.server.auth.InMemoryAccountIdentityRepository
 import app.logdate.server.auth.InMemoryAccountRepository
-import app.logdate.server.auth.InMemoryGoogleRiscRepository
 import app.logdate.server.auth.InMemoryPendingEmailVerificationRepository
 import app.logdate.server.auth.InMemoryRefreshTokenRevocationRepository
+import app.logdate.server.auth.InMemorySecurityEventRepository
 import app.logdate.server.auth.InMemorySessionManager
 import app.logdate.server.auth.JwtTokenService
 import app.logdate.server.auth.PendingEmailVerificationRepository
 import app.logdate.server.auth.RefreshTokenRevocationRepository
+import app.logdate.server.auth.SecurityEventRepository
+import app.logdate.server.auth.SecurityEventService
+import app.logdate.server.auth.SecurityEventTokenVerifier
 import app.logdate.server.auth.SessionManager
 import app.logdate.server.auth.TokenService
+import app.logdate.server.auth.createGoogleRiscProfile
 import app.logdate.server.billing.CloudBillingService
 import app.logdate.server.config.AtprotoSessionSecret
 import app.logdate.server.config.AtprotoSigningKeyKek
@@ -57,7 +59,6 @@ import app.logdate.server.database.PostgreSQLBlueskyPreferencesStore
 import app.logdate.server.database.PostgreSQLDeviceEnrollmentRepository
 import app.logdate.server.database.PostgreSQLDeviceSessionRepository
 import app.logdate.server.database.PostgreSQLDiagnosticReportStore
-import app.logdate.server.database.PostgreSQLGoogleRiscRepository
 import app.logdate.server.database.PostgreSQLHostedPlcOperationRepository
 import app.logdate.server.database.PostgreSQLJournalMergeStore
 import app.logdate.server.database.PostgreSQLLogDateAtprotoBlobRepository
@@ -71,6 +72,7 @@ import app.logdate.server.database.PostgreSQLObjectUploads
 import app.logdate.server.database.PostgreSQLPendingEmailVerificationRepository
 import app.logdate.server.database.PostgreSQLRefreshTokenRevocationRepository
 import app.logdate.server.database.PostgreSQLResourceRouteRepository
+import app.logdate.server.database.PostgreSQLSecurityEventRepository
 import app.logdate.server.database.PostgreSQLSessionManager
 import app.logdate.server.database.PostgreSQLSigningKeyRepository
 import app.logdate.server.database.PostgreSQLSpaceStore
@@ -426,7 +428,7 @@ fun serverModule(isDatabaseAvailable: Boolean) =
             )
         }
 
-        single { AccessTokenVerifier(tokenService = get(), guard = get(), googleRiscRepository = get()) }
+        single { AccessTokenVerifier(tokenService = get(), guard = get(), securityEventRepository = get()) }
         single { DeviceLinkService(repository = get(), tokenService = get(), accountRepository = get(), guard = get()) }
 
         single {
@@ -465,24 +467,28 @@ fun serverModule(isDatabaseAvailable: Boolean) =
             HttpGoogleIdTokenVerifier(allowedClientIds = allowedClientIds)
         }
 
-        single<GoogleRiscRepository> {
-            if (isDatabaseAvailable) PostgreSQLGoogleRiscRepository() else InMemoryGoogleRiscRepository()
+        single<SecurityEventRepository> {
+            if (isDatabaseAvailable) PostgreSQLSecurityEventRepository() else InMemorySecurityEventRepository()
         }
 
         single {
-            val configured =
+            val googleClientIds =
                 (System.getenv("GOOGLE_RISC_CLIENT_IDS") ?: System.getenv("GOOGLE_OIDC_CLIENT_IDS") ?: "")
                     .split(Regex("[\\s,]+"))
                     .map { it.trim() }
                     .filter { it.isNotBlank() }
                     .toSet()
-            GoogleRiscTokenVerifier(allowedClientIds = configured)
-        }
-
-        single {
-            GoogleRiscService(
-                tokenVerifier = get(),
-                riscRepository = get(),
+            val verifiers =
+                mapOf(
+                    GOOGLE_RISC_PROVIDER_ID to
+                        SecurityEventTokenVerifier(
+                            profile = createGoogleRiscProfile(),
+                            allowedClientIds = googleClientIds,
+                        ),
+                )
+            SecurityEventService(
+                verifiersByProvider = verifiers,
+                securityEventRepository = get(),
                 accountIdentityRepository = get(),
                 accountRepository = get(),
                 deviceSessionRepository = get(),

@@ -4,8 +4,8 @@ package app.logdate.server.routes
 
 import app.logdate.server.auth.AccountRepository
 import app.logdate.server.auth.AuthMetricsRegistry
-import app.logdate.server.auth.GoogleRiscRepository
 import app.logdate.server.auth.RefreshTokenRevocationRepository
+import app.logdate.server.auth.SecurityEventRepository
 import app.logdate.server.auth.TokenService
 import app.logdate.server.auth.hasSupportedSessionIdentity
 import app.logdate.server.devices.DeviceLinkService
@@ -28,7 +28,7 @@ internal fun Route.registerTokenRefreshRoute(
     refreshTokenRevocationRepository: RefreshTokenRevocationRepository,
     metrics: AuthMetricsRegistry,
     deviceLinkService: DeviceLinkService?,
-    googleRiscRepository: GoogleRiscRepository? = null,
+    securityEventRepository: SecurityEventRepository? = null,
 ) {
     post("/refresh", AuthSessionDocs.refreshAccessToken) {
         val start = System.currentTimeMillis()
@@ -58,7 +58,7 @@ internal fun Route.registerTokenRefreshRoute(
                 return@post
             }
             val accountUuid = Uuid.parseOrNull(accountId)
-            if (isRefreshTokenRevokedByRisc(accountUuid, request.refreshToken, tokenService, googleRiscRepository)) {
+            if (isRefreshTokenRevokedBySecurityEvent(accountUuid, request.refreshToken, tokenService, securityEventRepository)) {
                 return@post call.respondApiError(
                     HttpStatusCode.Unauthorized,
                     "REFRESH_TOKEN_REVOKED",
@@ -87,15 +87,15 @@ internal fun Route.registerTokenRefreshRoute(
     }
 }
 
-private suspend fun isRefreshTokenRevokedByRisc(
+private suspend fun isRefreshTokenRevokedBySecurityEvent(
     accountUuid: Uuid?,
     refreshToken: String,
     tokenService: TokenService,
-    googleRiscRepository: GoogleRiscRepository?,
+    securityEventRepository: SecurityEventRepository?,
 ): Boolean {
-    if (accountUuid == null || googleRiscRepository == null) return false
+    if (accountUuid == null || securityEventRepository == null) return false
     val issuedAtSeconds = tokenService.decodeTokenIssuedAtEpochSeconds(refreshToken) ?: return false
-    val revokedBefore = googleRiscRepository.getSessionsRevokedBefore(accountUuid) ?: return false
+    val revokedBefore = securityEventRepository.getSessionsRevokedBefore(accountUuid) ?: return false
     return Instant.fromEpochSeconds(issuedAtSeconds) < revokedBefore
 }
 

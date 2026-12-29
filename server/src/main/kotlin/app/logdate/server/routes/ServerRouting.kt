@@ -280,18 +280,18 @@ internal fun Application.accountApiRoutes() {
                 oauthGrantRevoker = oauthGrantRevoker,
                 newAccountStorageMode = descriptorConfig.newAccountStorageMode,
                 credentialMutationLock = getKoin().get(),
-                googleRiscRepository = getKoin().get(),
+                securityEventRepository = getKoin().get(),
             )
         }
     }
     identityApiRegistration()
-    googleRiscApiRegistration()
+    securityEventsApiRegistration()
 }
 
-private fun Application.googleRiscApiRegistration() {
-    val googleRiscService by inject<app.logdate.server.auth.GoogleRiscService>()
+private fun Application.securityEventsApiRegistration() {
+    val securityEventService by inject<app.logdate.server.auth.SecurityEventService>()
     routing {
-        googleRiscRoutes(googleRiscService)
+        securityEventRoutes(securityEventService)
     }
 }
 

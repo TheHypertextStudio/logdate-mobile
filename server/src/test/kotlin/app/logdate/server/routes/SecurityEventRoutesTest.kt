@@ -6,17 +6,19 @@ import app.logdate.server.auth.AccessCheck
 import app.logdate.server.auth.AccessTokenVerifier
 import app.logdate.server.auth.Account
 import app.logdate.server.auth.AccountIdentity
-import app.logdate.server.auth.GOOGLE_RISC_WEBHOOK_PATH
-import app.logdate.server.auth.GoogleRiscDiscoveryConfig
+import app.logdate.server.auth.GOOGLE_RISC_PROVIDER_ID
 import app.logdate.server.auth.GoogleRiscEventTypes
-import app.logdate.server.auth.GoogleRiscKeyProvider
-import app.logdate.server.auth.GoogleRiscService
-import app.logdate.server.auth.GoogleRiscTokenVerifier
 import app.logdate.server.auth.IdentityProvider
 import app.logdate.server.auth.InMemoryAccountIdentityRepository
 import app.logdate.server.auth.InMemoryAccountRepository
-import app.logdate.server.auth.InMemoryGoogleRiscRepository
+import app.logdate.server.auth.InMemorySecurityEventRepository
 import app.logdate.server.auth.JwtTokenService
+import app.logdate.server.auth.SECURITY_EVENTS_WEBHOOK_BASE_PATH
+import app.logdate.server.auth.SecurityEventDiscoveryConfig
+import app.logdate.server.auth.SecurityEventKeyProvider
+import app.logdate.server.auth.SecurityEventService
+import app.logdate.server.auth.SecurityEventTokenVerifier
+import app.logdate.server.auth.createGoogleRiscProfile
 import app.logdate.server.devices.DeviceLinkCode
 import app.logdate.server.devices.DeviceSessionGuard
 import app.logdate.server.devices.DeviceSessionLimits
@@ -51,7 +53,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 import kotlin.uuid.toJavaUuid
 
-class GoogleRiscRoutesTest {
+class SecurityEventRoutesTest {
     private val clientId = "123456-logdate.apps.googleusercontent.com"
 
     private fun generateKey(kid: String) =
@@ -65,20 +67,14 @@ class GoogleRiscRoutesTest {
         claims: Map<String, Any>,
     ): String {
         val builder = JWTClaimsSet.Builder()
-        for ((k, v) in claims) {
-            builder.claim(k, v)
-        }
-        val jwt =
-            SignedJWT(
-                JWSHeader.Builder(JWSAlgorithm.RS256).keyID(rsaKey.keyID).build(),
-                builder.build(),
-            )
+        for ((k, v) in claims) builder.claim(k, v)
+        val jwt = SignedJWT(JWSHeader.Builder(JWSAlgorithm.RS256).keyID(rsaKey.keyID).build(), builder.build())
         jwt.sign(RSASSASigner(rsaKey.toPrivateKey()))
         return jwt.serialize()
     }
 
     @Test
-    fun `sessions-revoked revokes device sessions, oauth grants, and existing JWTs, and deduplicates jti`() =
+    fun `sessions-revoked revokes sessions and deduplicates by provider and jti while unknown provider returns 404`() =
         testApplication {
             val key = generateKey("kid-1")
             val accountId = Uuid.random()
@@ -87,15 +83,7 @@ class GoogleRiscRoutesTest {
             val nowMs = now.toEpochMilliseconds()
 
             val accountRepo = InMemoryAccountRepository()
-            accountRepo.save(
-                Account(
-                    id = accountId,
-                    username = "alice",
-                    displayName = "Alice",
-                    did = did,
-                    createdAt = now,
-                ),
-            )
+            accountRepo.save(Account(id = accountId, username = "alice", displayName = "Alice", did = did, createdAt = now))
             val identityRepo = InMemoryAccountIdentityRepository()
             identityRepo.save(
                 AccountIdentity(
@@ -110,16 +98,11 @@ class GoogleRiscRoutesTest {
             )
 
             val deviceRepo = InMemoryDeviceSessionRepository()
-            val codeHash = "hash-1"
             val limits = DeviceSessionLimits(maxActiveSessions = 5, maxCodesPerHour = 5)
-            deviceRepo.createLinkCode(
-                DeviceLinkCode(codeHash, accountId.toJavaUuid(), nowMs, nowMs + 60_000),
-                limits,
-            )
-            val sessionUuid = java.util.UUID.randomUUID()
+            deviceRepo.createLinkCode(DeviceLinkCode("hash-1", accountId.toJavaUuid(), nowMs, nowMs + 60_000), limits)
             deviceRepo.redeemLinkCode(
-                codeHash,
-                NewDeviceSession(sessionUuid, "Phone", "android", nowMs, nowMs + 600_000),
+                "hash-1",
+                NewDeviceSession(java.util.UUID.randomUUID(), "Phone", "android", nowMs, nowMs + 600_000),
                 limits,
             )
 
@@ -130,23 +113,26 @@ class GoogleRiscRoutesTest {
                     1
                 }
 
-            val riscRepo = InMemoryGoogleRiscRepository()
-            val tokenService = JwtTokenService("test-secret-for-google-risc-logdate-12345")
+            val secRepo = InMemorySecurityEventRepository()
+            val tokenService = JwtTokenService("test-secret-for-security-events-logdate-12345")
             val oldAccessToken = tokenService.generateAccessToken(accountId.toString(), did)
 
+            val profile = createGoogleRiscProfile()
             val verifier =
-                GoogleRiscTokenVerifier(
+                SecurityEventTokenVerifier(
+                    profile = profile,
                     allowedClientIds = setOf(clientId),
                     keyProvider =
-                        GoogleRiscKeyProvider(
-                            discoveryLoader = { GoogleRiscDiscoveryConfig() },
+                        SecurityEventKeyProvider(
+                            defaultDiscovery = SecurityEventDiscoveryConfig(profile.defaultIssuer, profile.defaultJwksUrl),
+                            discoveryLoader = { SecurityEventDiscoveryConfig(profile.defaultIssuer, profile.defaultJwksUrl) },
                             jwksLoader = { JWKSet(key.toPublicJWK()) },
                         ),
                 )
             val service =
-                GoogleRiscService(
-                    tokenVerifier = verifier,
-                    riscRepository = riscRepo,
+                SecurityEventService(
+                    verifiersByProvider = mapOf(GOOGLE_RISC_PROVIDER_ID to verifier),
+                    securityEventRepository = secRepo,
                     accountIdentityRepository = identityRepo,
                     accountRepository = accountRepo,
                     deviceSessionRepository = deviceRepo,
@@ -156,8 +142,17 @@ class GoogleRiscRoutesTest {
 
             application {
                 install(ContentNegotiation) { json() }
-                routing { googleRiscRoutes(service) }
+                routing { securityEventRoutes(service) }
             }
+
+            assertEquals(
+                HttpStatusCode.NotFound,
+                client
+                    .post("$SECURITY_EVENTS_WEBHOOK_BASE_PATH/unknown") {
+                        header(HttpHeaders.ContentType, "application/secevent+jwt")
+                        setBody("ignored")
+                    }.status,
+            )
 
             val setJwt =
                 signSet(
@@ -166,7 +161,7 @@ class GoogleRiscRoutesTest {
                         "iss" to "https://accounts.google.com/",
                         "aud" to clientId,
                         "iat" to 1_500_000_000L,
-                        "exp" to 1_500_000_001L, // historical exp must still be accepted per RISC spec
+                        "exp" to 1_500_000_001L,
                         "jti" to "jti-sessions-1",
                         "events" to
                             mapOf(
@@ -184,7 +179,7 @@ class GoogleRiscRoutesTest {
                 )
 
             val res1 =
-                client.post(GOOGLE_RISC_WEBHOOK_PATH) {
+                client.post("$SECURITY_EVENTS_WEBHOOK_BASE_PATH/google") {
                     header(HttpHeaders.ContentType, "application/secevent+jwt")
                     setBody(setJwt)
                 }
@@ -192,12 +187,11 @@ class GoogleRiscRoutesTest {
             assertEquals(1, oauthRevocations)
             assertTrue(deviceRepo.listActive(accountId.toJavaUuid(), nowMs + 5_000).isEmpty())
 
-            val accessVerifier = AccessTokenVerifier(tokenService, DeviceSessionGuard.Disabled, riscRepo)
+            val accessVerifier = AccessTokenVerifier(tokenService, DeviceSessionGuard.Disabled, secRepo)
             assertIs<AccessCheck.SessionRevoked>(accessVerifier.verify(oldAccessToken, allowSyncScope = false))
 
-            // Duplicate delivery must return 202 without re-running side effects
             val res2 =
-                client.post(GOOGLE_RISC_WEBHOOK_PATH) {
+                client.post("$SECURITY_EVENTS_WEBHOOK_BASE_PATH/google") {
                     header(HttpHeaders.ContentType, "application/secevent+jwt")
                     setBody(setJwt)
                 }
@@ -206,23 +200,26 @@ class GoogleRiscRoutesTest {
         }
 
     @Test
-    fun `account-disabled disables google sign-in and account-enabled restores it and bad aud returns 400`() =
+    fun `account-disabled toggles provider-scoped hold and bad aud returns 400`() =
         testApplication {
             val key = generateKey("kid-2")
-            val riscRepo = InMemoryGoogleRiscRepository()
+            val secRepo = InMemorySecurityEventRepository()
+            val profile = createGoogleRiscProfile()
             val verifier =
-                GoogleRiscTokenVerifier(
+                SecurityEventTokenVerifier(
+                    profile = profile,
                     allowedClientIds = setOf(clientId),
                     keyProvider =
-                        GoogleRiscKeyProvider(
-                            discoveryLoader = { GoogleRiscDiscoveryConfig() },
+                        SecurityEventKeyProvider(
+                            defaultDiscovery = SecurityEventDiscoveryConfig(profile.defaultIssuer, profile.defaultJwksUrl),
+                            discoveryLoader = { SecurityEventDiscoveryConfig(profile.defaultIssuer, profile.defaultJwksUrl) },
                             jwksLoader = { JWKSet(key.toPublicJWK()) },
                         ),
                 )
             val service =
-                GoogleRiscService(
-                    tokenVerifier = verifier,
-                    riscRepository = riscRepo,
+                SecurityEventService(
+                    verifiersByProvider = mapOf(GOOGLE_RISC_PROVIDER_ID to verifier),
+                    securityEventRepository = secRepo,
                     accountIdentityRepository = InMemoryAccountIdentityRepository(),
                     accountRepository = InMemoryAccountRepository(),
                     deviceSessionRepository = InMemoryDeviceSessionRepository(),
@@ -230,7 +227,7 @@ class GoogleRiscRoutesTest {
 
             application {
                 install(ContentNegotiation) { json() }
-                routing { googleRiscRoutes(service) }
+                routing { securityEventRoutes(service) }
             }
 
             val disableJwt =
@@ -256,16 +253,16 @@ class GoogleRiscRoutesTest {
                             ),
                     ),
                 )
-
             assertEquals(
                 HttpStatusCode.Accepted,
                 client
-                    .post(GOOGLE_RISC_WEBHOOK_PATH) {
+                    .post("$SECURITY_EVENTS_WEBHOOK_BASE_PATH/google") {
                         header(HttpHeaders.ContentType, "application/secevent+jwt")
                         setBody(disableJwt)
                     }.status,
             )
-            assertTrue(riscRepo.isGoogleSignInDisabled("google-sub-bob"))
+            assertTrue(secRepo.isProviderIdentityDisabled("google", "google-sub-bob"))
+            assertFalse(secRepo.isProviderIdentityDisabled("apple", "google-sub-bob"))
 
             val enableJwt =
                 signSet(
@@ -292,14 +289,13 @@ class GoogleRiscRoutesTest {
             assertEquals(
                 HttpStatusCode.Accepted,
                 client
-                    .post(GOOGLE_RISC_WEBHOOK_PATH) {
+                    .post("$SECURITY_EVENTS_WEBHOOK_BASE_PATH/google") {
                         header(HttpHeaders.ContentType, "application/secevent+jwt")
                         setBody(enableJwt)
                     }.status,
             )
-            assertFalse(riscRepo.isGoogleSignInDisabled("google-sub-bob"))
+            assertFalse(secRepo.isProviderIdentityDisabled("google", "google-sub-bob"))
 
-            // Wrong audience returns 400
             val wrongAudJwt =
                 signSet(
                     key,
@@ -314,7 +310,7 @@ class GoogleRiscRoutesTest {
             assertEquals(
                 HttpStatusCode.BadRequest,
                 client
-                    .post(GOOGLE_RISC_WEBHOOK_PATH) {
+                    .post("$SECURITY_EVENTS_WEBHOOK_BASE_PATH/google") {
                         header(HttpHeaders.ContentType, ContentType.parse("application/secevent+jwt").toString())
                         setBody(wrongAudJwt)
                     }.status,

@@ -8,24 +8,26 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /**
- * Persistence for Google Cross-Account Protection (RISC) deduplication,
- * disabled Google identity gating, and account-wide session revocation cutoffs.
+ * Provider-agnostic persistence for RFC 8417 Security Event Token deduplication,
+ * external identity sign-in holds, and account-wide session revocation cutoffs.
  */
-interface GoogleRiscRepository {
-    /**
-     * Atomically records [jti] if unseen. Returns true on first delivery, false on duplicate.
-     */
+interface SecurityEventRepository {
     suspend fun claimEvent(
+        providerId: String,
         jti: String,
         eventTypes: List<String>,
         receivedAt: Instant,
         expiresAt: Instant,
     ): Boolean
 
-    suspend fun isGoogleSignInDisabled(googleSub: String): Boolean
+    suspend fun isProviderIdentityDisabled(
+        providerId: String,
+        providerSubject: String,
+    ): Boolean
 
-    suspend fun setGoogleSignInDisabled(
-        googleSub: String,
+    suspend fun setProviderIdentityDisabled(
+        providerId: String,
+        providerSubject: String,
         disabled: Boolean,
         reason: String?,
         now: Instant,
@@ -39,20 +41,21 @@ interface GoogleRiscRepository {
     suspend fun getSessionsRevokedBefore(accountId: Uuid): Instant?
 }
 
-class InMemoryGoogleRiscRepository(
+class InMemorySecurityEventRepository(
     private val clock: () -> Instant = { Clock.System.now() },
-) : GoogleRiscRepository {
+) : SecurityEventRepository {
     private data class IdentityState(
         val disabled: Boolean,
         val reason: String?,
         val updatedAt: Instant,
     )
 
-    private val events = ConcurrentHashMap<String, Instant>()
-    private val identityStates = ConcurrentHashMap<String, IdentityState>()
+    private val events = ConcurrentHashMap<Pair<String, String>, Instant>()
+    private val identityStates = ConcurrentHashMap<Pair<String, String>, IdentityState>()
     private val sessionRevocations = ConcurrentHashMap<Uuid, Instant>()
 
     override suspend fun claimEvent(
+        providerId: String,
         jti: String,
         eventTypes: List<String>,
         receivedAt: Instant,
@@ -60,18 +63,22 @@ class InMemoryGoogleRiscRepository(
     ): Boolean {
         val now = clock()
         events.entries.removeIf { it.value < now }
-        return events.putIfAbsent(jti, expiresAt) == null
+        return events.putIfAbsent(providerId to jti, expiresAt) == null
     }
 
-    override suspend fun isGoogleSignInDisabled(googleSub: String): Boolean = identityStates[googleSub]?.disabled == true
+    override suspend fun isProviderIdentityDisabled(
+        providerId: String,
+        providerSubject: String,
+    ): Boolean = identityStates[providerId to providerSubject]?.disabled == true
 
-    override suspend fun setGoogleSignInDisabled(
-        googleSub: String,
+    override suspend fun setProviderIdentityDisabled(
+        providerId: String,
+        providerSubject: String,
         disabled: Boolean,
         reason: String?,
         now: Instant,
     ) {
-        identityStates[googleSub] =
+        identityStates[providerId to providerSubject] =
             IdentityState(
                 disabled = disabled,
                 reason = if (disabled) reason else null,

@@ -2,7 +2,8 @@
 
 package app.logdate.server.database
 
-import app.logdate.server.auth.GoogleRiscRepository
+import app.logdate.server.auth.SecurityEventRepository
+import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.core.less
 import org.jetbrains.exposed.v1.jdbc.deleteWhere
@@ -12,47 +13,59 @@ import org.jetbrains.exposed.v1.jdbc.upsert
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
-class PostgreSQLGoogleRiscRepository : GoogleRiscRepository {
+class PostgreSQLSecurityEventRepository : SecurityEventRepository {
     override suspend fun claimEvent(
+        providerId: String,
         jti: String,
         eventTypes: List<String>,
         receivedAt: Instant,
         expiresAt: Instant,
     ): Boolean =
         dbQuery {
-            GoogleRiscEventsTable.deleteWhere { GoogleRiscEventsTable.expiresAt less receivedAt }
+            SecurityEventDedupTable.deleteWhere { SecurityEventDedupTable.expiresAt less receivedAt }
             val inserted =
-                GoogleRiscEventsTable.insertIgnore {
-                    it[GoogleRiscEventsTable.jti] = jti
-                    it[GoogleRiscEventsTable.eventTypes] = eventTypes.joinToString(",")
-                    it[GoogleRiscEventsTable.receivedAt] = receivedAt
-                    it[GoogleRiscEventsTable.expiresAt] = expiresAt
+                SecurityEventDedupTable.insertIgnore {
+                    it[SecurityEventDedupTable.providerId] = providerId
+                    it[SecurityEventDedupTable.jti] = jti
+                    it[SecurityEventDedupTable.eventTypes] = eventTypes.joinToString(",")
+                    it[SecurityEventDedupTable.receivedAt] = receivedAt
+                    it[SecurityEventDedupTable.expiresAt] = expiresAt
                 }
             inserted.insertedCount > 0
         }
 
-    override suspend fun isGoogleSignInDisabled(googleSub: String): Boolean =
+    override suspend fun isProviderIdentityDisabled(
+        providerId: String,
+        providerSubject: String,
+    ): Boolean =
         dbQuery {
-            GoogleRiscIdentityStateTable
+            IdentityProviderSecurityStateTable
                 .selectAll()
-                .where { GoogleRiscIdentityStateTable.googleSub eq googleSub }
-                .singleOrNull()
-                ?.get(GoogleRiscIdentityStateTable.googleSigninDisabled) == true
+                .where {
+                    (IdentityProviderSecurityStateTable.providerId eq providerId) and
+                        (IdentityProviderSecurityStateTable.providerSubject eq providerSubject)
+                }.singleOrNull()
+                ?.get(IdentityProviderSecurityStateTable.signinDisabled) == true
         }
 
-    override suspend fun setGoogleSignInDisabled(
-        googleSub: String,
+    override suspend fun setProviderIdentityDisabled(
+        providerId: String,
+        providerSubject: String,
         disabled: Boolean,
         reason: String?,
         now: Instant,
     ) {
         dbQuery {
-            GoogleRiscIdentityStateTable.upsert(GoogleRiscIdentityStateTable.googleSub) {
-                it[GoogleRiscIdentityStateTable.googleSub] = googleSub
-                it[GoogleRiscIdentityStateTable.googleSigninDisabled] = disabled
-                it[GoogleRiscIdentityStateTable.disabledReason] = if (disabled) reason else null
-                it[GoogleRiscIdentityStateTable.disabledAt] = if (disabled) now else null
-                it[GoogleRiscIdentityStateTable.updatedAt] = now
+            IdentityProviderSecurityStateTable.upsert(
+                IdentityProviderSecurityStateTable.providerId,
+                IdentityProviderSecurityStateTable.providerSubject,
+            ) {
+                it[IdentityProviderSecurityStateTable.providerId] = providerId
+                it[IdentityProviderSecurityStateTable.providerSubject] = providerSubject
+                it[IdentityProviderSecurityStateTable.signinDisabled] = disabled
+                it[IdentityProviderSecurityStateTable.disabledReason] = if (disabled) reason else null
+                it[IdentityProviderSecurityStateTable.disabledAt] = if (disabled) now else null
+                it[IdentityProviderSecurityStateTable.updatedAt] = now
             }
         }
     }
