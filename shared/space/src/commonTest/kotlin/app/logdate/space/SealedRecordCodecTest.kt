@@ -36,8 +36,25 @@ class SealedRecordCodecTest {
             val keys = keys()
             val write = SealedRecordCodec.seal(keys, space, owner, entry)
             assertEquals(entry, SealedRecordCodec.open(keys, space, owner, write.rkey, write.record))
-            assertEquals(1L, write.record.version)
+            assertEquals(SealedRecordCodec.CURRENT_VERSION, write.record.version)
             assertEquals(keys.keyId, write.record.keyId)
+        }
+
+    @Test
+    fun `legacy version 1 envelopes open transparently and bind the legacy space URI`() =
+        runTest {
+            val keys = keys()
+            val legacy = SealedRecordCodec.seal(keys, space, owner, entry, version = SealedRecordCodec.LEGACY_VERSION)
+            assertEquals(1L, legacy.record.version)
+            assertEquals(entry, SealedRecordCodec.open(keys, space, owner, legacy.rkey, legacy.record))
+            assertEquals(
+                "app.logdate.crypto.sealed|1|${space.legacyUri}|$owner|${legacy.rkey}",
+                SealedRecordCodec.aad(space, owner, legacy.rkey, SealedRecordCodec.LEGACY_VERSION).decodeToString(),
+            )
+            assertEquals(
+                "app.logdate.crypto.sealed|2|${space.uri}|$owner|${legacy.rkey}",
+                SealedRecordCodec.aad(space, owner, legacy.rkey, SealedRecordCodec.CURRENT_VERSION).decodeToString(),
+            )
         }
 
     @Test
@@ -101,7 +118,13 @@ class SealedRecordCodecTest {
             val keys = keys()
             val write = SealedRecordCodec.seal(keys, space, owner, entry)
             assertFailsWith<SealedRecordException> {
-                SealedRecordCodec.open(keys, space, owner, write.rkey, write.record.copy(version = 2))
+                SealedRecordCodec.open(keys, space, owner, write.rkey, write.record.copy(version = 1))
+            }
+            assertFailsWith<SealedRecordException> {
+                SealedRecordCodec.open(keys, space, owner, write.rkey, write.record.copy(version = 0))
+            }
+            assertFailsWith<SealedRecordException> {
+                SealedRecordCodec.open(keys, space, owner, write.rkey, write.record.copy(version = 3))
             }
             assertFailsWith<SealedRecordException> {
                 SealedRecordCodec.open(keys, space, owner, write.rkey, write.record.copy(keyId = "aaaaaaaaaaaaa"))

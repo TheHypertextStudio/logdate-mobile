@@ -38,6 +38,10 @@ class LosslessSealedRecordCodecTest {
                 val keys = SealingKeys.personal(entry.string("identityKey").hexToBytes())
                 val space = requireNotNull(SpaceRef.parse(entry.string("space")))
                 val payload = expanded(entry.obj("payload"), entry.list("expand"))
+                val version =
+                    entry["version"]?.let { entry.int("version").toLong() }
+                        ?: entry["envelope"]?.let { it.int("version").toLong() }
+                        ?: SealedRecordCodec.LEGACY_VERSION
                 val record =
                     entry["envelope"]?.let { LexiconData.json.decodeFromJsonElement(Sealed.serializer(), it) }
                         ?: SealedRecordCodec
@@ -47,6 +51,7 @@ class LosslessSealedRecordCodecTest {
                                 entry.string("author"),
                                 LexiconData.json.decodeFromJsonElement(SealedPayload.serializer(), payload),
                                 entry.string("nonce").hexToBytes(),
+                                version,
                             ).record
                 val opened =
                     LosslessSealedRecordCodec.open(

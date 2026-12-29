@@ -39,13 +39,25 @@ class SealedEnvelopeConformanceTest {
         runTest {
             ConformanceFixtures.envelopes.forEach { entry ->
                 val name = entry.string("name")
-                val write = seal(entry)
+                val expectedVersion = envelopeVersion(entry)
+                val write = seal(entry, expectedVersion)
                 assertEquals(entry.string("sealedRkey"), write.rkey, "$name: sealed key")
-                assertEquals(1L, write.record.version, "$name: version")
+                assertEquals(expectedVersion, write.record.version, "$name: version")
                 assertEquals(entry.string("keyId"), write.record.keyId, "$name: key id")
                 val nonce = write.record.nonce.toByteArray()
                 assertEquals(entry.string("nonce"), nonce.toHex(), "$name: nonce")
                 assertDigest(entry.obj("ciphertext"), write.record.ciphertext.toByteArray(), "$name: ciphertext")
+                assertEquals(
+                    entry.string("additionalData"),
+                    SealedRecordCodec
+                        .aad(
+                            space(entry),
+                            entry.string("author"),
+                            entry.string("sealedRkey"),
+                            expectedVersion,
+                        ).decodeToString(),
+                    "$name: additional data",
+                )
 
                 val known = entry["envelope"]?.let(::sealed) ?: write.record
                 assertEquals(known, write.record, "$name: stored envelope")
@@ -76,13 +88,22 @@ class SealedEnvelopeConformanceTest {
             }
         }
 
-    private suspend fun seal(entry: JsonObject): SealedWrite =
+    private fun envelopeVersion(entry: JsonObject): Long =
+        entry["version"]?.let { entry.int("version").toLong() }
+            ?: entry["envelope"]?.let { it.int("version").toLong() }
+            ?: SealedRecordCodec.LEGACY_VERSION
+
+    private suspend fun seal(
+        entry: JsonObject,
+        version: Long,
+    ): SealedWrite =
         SealedRecordCodec.sealWithNonce(
             keys(entry),
             space(entry),
             entry.string("author"),
             payload(entry),
             entry.string("nonce").hexToBytes(),
+            version,
         )
 
     private suspend fun keys(entry: JsonObject): SealingKeys = SealingKeys.personal(entry.string("identityKey").hexToBytes())

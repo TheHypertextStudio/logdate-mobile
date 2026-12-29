@@ -19,6 +19,7 @@ import base64
 import hashlib
 import hmac
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -31,8 +32,23 @@ SEALED = Path(__file__).resolve().parent.parent
 CONFORMANCE = SEALED.parent
 REPOSITORY = CONFORMANCE.parent
 SUPPORTED_VERSION = 1
+SUPPORTED_ENVELOPE_VERSIONS = (1, 2)
+SPACE_V2_RE = re.compile(r"^at:space/(did:[a-z]+:[A-Za-z0-9._:%-]+)/([a-zA-Z][a-zA-Z0-9-]*(?:\.[a-zA-Z0-9-]+){2,})/([A-Za-z0-9._:~-]{1,512})$")
+SPACE_LEGACY_RE = re.compile(r"^at://(did:[a-z]+:[A-Za-z0-9._:%-]+)/space/([a-zA-Z][a-zA-Z0-9-]*(?:\.[a-zA-Z0-9-]+){2,})/([A-Za-z0-9._:~-]{1,512})$")
 SALT = b"app.logdate.space.personal"
 problems = []
+
+
+def space_uri_for_version(space, version):
+    match = SPACE_V2_RE.match(space) or SPACE_LEGACY_RE.match(space)
+    if not match:
+        raise ValueError(f"invalid space URI: {space}")
+    authority, space_type, skey = match.groups()
+    if version == 1:
+        return f"at://{authority}/space/{space_type}/{skey}"
+    if version == 2:
+        return f"at:space/{authority}/{space_type}/{skey}"
+    raise ValueError("unsupported envelope version")
 
 
 def check(label, actual, expected):
@@ -143,7 +159,8 @@ def is_padded_size(size):
 def open_envelope(identity, space, author, rkey, envelope):
     """Opens a stored envelope and returns its DAG-CBOR payload. Raises when it must be refused."""
     content, _, key_id = keys_for(identity)
-    if envelope["version"] != 1:
+    version = envelope["version"]
+    if version not in SUPPORTED_ENVELOPE_VERSIONS:
         raise ValueError("unsupported envelope version")
     if envelope["keyId"] != key_id:
         raise ValueError("sealed with another key")
@@ -153,7 +170,8 @@ def open_envelope(identity, space, author, rkey, envelope):
         raise ValueError("nonce is not 12 bytes")
     if not is_padded_size(len(ciphertext) - 16):
         raise ValueError("ciphertext is not a sealed size")
-    aad = f"app.logdate.crypto.sealed|1|{space}|{author}|{rkey}".encode()
+    space_uri = space_uri_for_version(space, version)
+    aad = f"app.logdate.crypto.sealed|{version}|{space_uri}|{author}|{rkey}".encode()
     plaintext = AESGCM(content).decrypt(nonce, ciphertext, aad)  # raises InvalidTag when anything differs
     length = int.from_bytes(plaintext[:4], "big")
     if length > len(plaintext) - 4 or padded_size(length) != len(plaintext):
@@ -220,13 +238,17 @@ def verify_envelopes():
         check(f"{label} padded length", size, entry["paddedLength"])
         padded = len(encoded).to_bytes(4, "big") + encoded + bytes(size - 4 - len(encoded))
 
-        aad = f"app.logdate.crypto.sealed|1|{entry['space']}|{entry['author']}|{rkey}"
+        version = entry.get("version", entry.get("envelope", {}).get("version", 1))
+        space_uri = space_uri_for_version(entry["space"], version)
+        check(f"{label} space URI matches version {version}", entry["space"], space_uri)
+        aad = f"app.logdate.crypto.sealed|{version}|{space_uri}|{entry['author']}|{rkey}"
         check(f"{label} additional data", aad, entry["additionalData"])
         ciphertext = AESGCM(content).encrypt(bytes.fromhex(entry["nonce"]), padded, aad.encode())
         check_bytes(f"{label} ciphertext", entry["ciphertext"], ciphertext)
 
         if "envelope" in entry:
             envelope = entry["envelope"]
+            check(f"{label} envelope version", envelope["version"], version)
             check(f"{label} envelope ciphertext", base64.b64decode(envelope["ciphertext"]["$bytes"]), ciphertext)
             check(f"{label} envelope nonce", base64.b64decode(envelope["nonce"]["$bytes"]), bytes.fromhex(entry["nonce"]))
             check(f"{label} envelope key id", envelope["keyId"], key_id)

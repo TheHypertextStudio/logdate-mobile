@@ -17,21 +17,25 @@ public data class SpaceRef(
     val type: String,
     val skey: String,
 ) {
-    /** `at://{authority}/space/{type}/{skey}`. */
-    val uri: String get() = "at://$authority/space/$type/$skey"
+    /** Standard AT Protocol Spaces URI: `at:space/{authority}/{type}/{skey}`. */
+    val uri: String get() = "at:space/$authority/$type/$skey"
+
+    /** Legacy LogDate space URI: `at://{authority}/space/{type}/{skey}`. */
+    val legacyUri: String get() = "at://$authority/space/$type/$skey"
 
     public companion object {
         private const val DID = "did:[a-z]+:[A-Za-z0-9._:%-]+"
         private const val NSID = "[a-zA-Z][a-zA-Z0-9-]*(?:\\.[a-zA-Z0-9-]+){2,}"
         private const val SKEY = "[A-Za-z0-9._:~-]{1,512}"
-        private val URI = Regex("^at://($DID)/space/($NSID)/($SKEY)$")
+        private val V2_URI = Regex("^at:space/($DID)/($NSID)/($SKEY)$")
+        private val LEGACY_URI = Regex("^at://($DID)/space/($NSID)/($SKEY)$")
 
         /** The owner's personal space. */
         public fun personal(did: String): SpaceRef = SpaceRef(did, SpaceTypes.PERSONAL, "self")
 
-        /** Reads a space URI, or returns null if it isn't one. */
+        /** Reads either a standard `at:space/...` URI or a legacy `at://.../space/...` URI, or returns null. */
         public fun parse(uri: String): SpaceRef? {
-            val match = URI.matchEntire(uri) ?: return null
+            val match = V2_URI.matchEntire(uri) ?: LEGACY_URI.matchEntire(uri) ?: return null
             val (authority, type, skey) = match.destructured
             return SpaceRef(authority, type, skey)
         }
