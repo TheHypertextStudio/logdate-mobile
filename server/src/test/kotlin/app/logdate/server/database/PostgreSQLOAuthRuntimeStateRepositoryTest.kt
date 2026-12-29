@@ -196,4 +196,112 @@ class PostgreSQLOAuthRuntimeStateRepositoryTest {
                 }
             }
         }
+
+    @Test
+    fun `lists active grants grouped by client and revokes a single client without touching others`() =
+        runTest {
+            withH2Database(
+                OAuthAuthorizationRequestsTable,
+                OAuthAuthorizationCodesTable,
+                OAuthRefreshTokensTable,
+            ) {
+                val repository = PostgreSQLOAuthRuntimeStateRepository()
+                val now = Clock.System.now()
+                val did = "did:plc:alice123"
+                val appA = "https://app-a.example/client.json"
+                val appB = "https://app-b.example/client.json"
+
+                fun token(
+                    id: String,
+                    clientId: String,
+                    clientName: String?,
+                    scope: String,
+                    grantedAt: kotlin.time.Instant,
+                    expiresAt: kotlin.time.Instant,
+                    revokedAt: kotlin.time.Instant? = null,
+                ) = StoredRefreshToken(
+                    token = id,
+                    clientId = clientId,
+                    subjectDid = did,
+                    scope = scope,
+                    dpopKeyThumbprint = "tp-$id",
+                    clientAuthKeyId = null,
+                    clientAuthKeyThumbprint = null,
+                    expiresAt = expiresAt,
+                    grantedAt = grantedAt,
+                    revokedAt = revokedAt,
+                    clientName = clientName,
+                )
+
+                kotlinx.coroutines.runBlocking {
+                    repository.saveRefreshToken(token("a1", appA, null, "atproto", now - 20.minutes, now + 10.minutes))
+                    repository.saveRefreshToken(
+                        token("a2", appA, "App Alpha", "atproto repo:app.bsky.feed.post?action=create", now - 10.minutes, now + 30.minutes),
+                    )
+                    repository.saveRefreshToken(
+                        token("a-revoked", appA, "Old Alpha", "atproto", now - 30.minutes, now + 30.minutes, revokedAt = now - 5.minutes),
+                    )
+                    repository.saveRefreshToken(token("a-expired", appA, "Expired", "atproto", now - 30.minutes, now - 1.minutes))
+                    // Legacy row with null clientName falls back to clientId.
+                    repository.saveRefreshToken(token("b1", appB, null, "atproto", now - 5.minutes, now + 20.minutes))
+                    repository.saveAuthorizationCode(
+                        StoredAuthorizationCode(
+                            code = "code-a",
+                            clientId = appA,
+                            redirectUri = "https://app-a.example/cb",
+                            subjectDid = did,
+                            subjectHandle = "alice.logdate.app",
+                            scope = "atproto",
+                            codeChallenge = "chal",
+                            dpopKeyThumbprint = "tp",
+                            clientAuthKeyId = null,
+                            clientAuthKeyThumbprint = null,
+                            expiresAt = now + 5.minutes,
+                            grantedAt = now,
+                            clientName = "App Alpha",
+                        ),
+                    )
+                    repository.saveAuthorizationCode(
+                        StoredAuthorizationCode(
+                            code = "code-b",
+                            clientId = appB,
+                            redirectUri = "https://app-b.example/cb",
+                            subjectDid = did,
+                            subjectHandle = "alice.logdate.app",
+                            scope = "atproto",
+                            codeChallenge = "chal-b",
+                            dpopKeyThumbprint = "tp-b",
+                            clientAuthKeyId = null,
+                            clientAuthKeyThumbprint = null,
+                            expiresAt = now + 5.minutes,
+                            grantedAt = now,
+                            clientName = "App Beta",
+                        ),
+                    )
+
+                    val grants = repository.listActiveGrantsForSubject(did, now)
+                    assertEquals(2, grants.size)
+                    // Most recently granted first (appB at -5m before appA min at -20m).
+                    assertEquals(appB, grants[0].clientId)
+                    assertEquals(appB, grants[0].clientName)
+                    assertEquals(1, grants[0].sessionCount)
+
+                    assertEquals(appA, grants[1].clientId)
+                    assertEquals("App Alpha", grants[1].clientName)
+                    assertEquals("atproto repo:app.bsky.feed.post?action=create", grants[1].scope)
+                    assertEquals(2, grants[1].sessionCount)
+
+                    // Revokes unrevoked tokens for appA (a1, a2, and expired-but-unrevoked a-expired).
+                    assertEquals(3, repository.revokeClientForSubject(did, appA, now))
+                    assertNull(repository.takeAuthorizationCode("code-a"))
+                    assertNotNull(repository.takeAuthorizationCode("code-b"))
+                    assertNotNull(repository.findRefreshToken("a1")?.revokedAt)
+                    assertNotNull(repository.findRefreshToken("a2")?.revokedAt)
+                    assertNull(repository.findRefreshToken("b1")?.revokedAt)
+
+                    val remaining = repository.listActiveGrantsForSubject(did, now)
+                    assertEquals(listOf(appB), remaining.map { it.clientId })
+                }
+            }
+        }
 }

@@ -56,6 +56,18 @@ class OAuthAccessDeniedException(
 ) : OAuthException(status, "access_denied", message)
 
 /**
+ * Raised when a person tries to authorize a third-party Atmosphere app before opting into a
+ * public `did:plc` identity in LogDate Account Settings.
+ */
+class OAuthIdentityNotPublicException(
+    message: String =
+        "Your LogDate identity isn't published for other apps yet. Open LogDate Account Settings to opt in to a public " +
+            "Atmosphere identity (did:plc). Your handle, DID, and public signing key become publicly visible; your journal " +
+            "entries, media, and drafts stay encrypted in your Personal Space.",
+    status: HttpStatusCode = HttpStatusCode.Forbidden,
+) : OAuthException(status, "identity_not_public", message)
+
+/**
  * Raised when the server requires the client to retry with the current DPoP nonce.
  */
 class OAuthUseDpopNonceException(

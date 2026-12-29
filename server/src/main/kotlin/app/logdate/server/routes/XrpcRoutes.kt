@@ -9,6 +9,7 @@ import app.logdate.server.auth.AccountRepository
 import app.logdate.server.auth.TokenService
 import app.logdate.server.identity.AtprotoIdentityService
 import app.logdate.server.installAtprotoBrowserCors
+import app.logdate.server.oauth.ExternalContentQuota
 import app.logdate.server.oauth.OAuthAccessTokenService
 import app.logdate.server.oauth.OAuthDpopVerifier
 import app.logdate.server.oauth.OAuthNonceService
@@ -42,6 +43,7 @@ fun Route.xrpcRoutes(
     serviceProxy: AtprotoServiceProxy? = null,
     preferencesStore: BlueskyPreferencesStore? = null,
     appPasswordLogin: (suspend (String, String) -> SessionResponse?)? = null,
+    externalContentQuota: ExternalContentQuota = ExternalContentQuota(),
 ) {
     val context =
         XrpcRouteContext(
@@ -64,6 +66,7 @@ fun Route.xrpcRoutes(
             serviceProxy = serviceProxy,
             preferencesStore = preferencesStore,
             appPasswordLogin = appPasswordLogin,
+            externalContentQuota = externalContentQuota,
         )
     route("/xrpc") {
         installAtprotoBrowserCors()

@@ -18,7 +18,6 @@ import app.logdate.server.migration.SpaceWriteRefusal
 import app.logdate.server.oauth.OAuthAccessTokenService
 import app.logdate.server.oauth.OAuthDpopVerifier
 import app.logdate.server.oauth.OAuthNonceService
-import app.logdate.server.oauth.OAuthScopes
 import app.logdate.server.oauth.OAuthUseDpopNonceException
 import app.logdate.server.ratelimit.FixedWindowRateLimiter
 import app.logdate.server.routes.docs.XrpcComAtprotoSpaceDocs
@@ -85,9 +84,6 @@ private const val DEFAULT_LIST_LIMIT = 200
 private const val MAX_APPLY_WRITES = 200
 private const val MAX_WRITTEN_BLOBS = 64
 private const val SPACE_BLOB_MIME = "application/octet-stream"
-private const val AUTH_FULL_INCLUDE_SCOPE = "include:app.logdate.authFull"
-private const val SPACE_SCOPE = "space"
-private const val SPACE_SCOPE_PREFIX = "space:"
 private const val WRITE_CREATE = "com.atproto.space.applyWrites#create"
 private const val WRITE_UPDATE = "com.atproto.space.applyWrites#update"
 private const val WRITE_DELETE = "com.atproto.space.applyWrites#delete"
@@ -252,9 +248,10 @@ internal data class SpaceListRecordsOutput(
 /**
  * Standard ATProto Spaces Public Beta (`com.atproto.space.*`) XRPC routes backed by [SpaceStore].
  *
- * Accepts both LogDate `Authorization: Bearer` tokens (via [auth]) and DPoP OAuth tokens (via
- * [oauth]) carrying `include:app.logdate.authFull` or `space` permissions. Legacy
- * `app.logdate.space.*` routes remain intact in [spaceXrpcRoutes].
+ * Accepts only first-party LogDate `Authorization: Bearer` tokens (via [auth]). Third-party OAuth
+ * DPoP tokens are explicitly rejected with `403 Forbidden` on every route so LogDate does not host
+ * or expose Personal Spaces to other platforms. Legacy `app.logdate.space.*` routes remain intact
+ * in [spaceXrpcRoutes].
  */
 fun Route.comAtprotoSpaceRoutes(
     enabled: Boolean,
@@ -416,26 +413,17 @@ private suspend fun requireSpaceOAuthAccount(
     if (verified.keyThumbprint != accessClaims.keyThumbprint) {
         return call.respondDpopAuthRequired("DPoP proof does not match the access token", "invalid_token")
     }
-    val scopes = OAuthScopes.parse(accessClaims.scope)
-    if (!hasSpacePermission(scopes)) {
-        call.respond(
-            HttpStatusCode.Forbidden,
-            PdsErrorResponse(
-                "InsufficientScope",
-                "This OAuth grant does not include include:app.logdate.authFull or space permission",
-            ),
-        )
-        return null
-    }
-    return services.accountRepository
-        .findByDid(accessClaims.subjectDid)
-        ?.takeIf(Account::isActive)
-        ?.let { services.identityService.ensureIdentity(it) }
-        ?: call.respondDpopAuthRequired("Account not found for DPoP access token", "invalid_token")
+    // Hosting boundary: third-party OAuth apps may never read or write Spaces on LogDate's servers,
+    // regardless of scope (including `include:app.logdate.authFull`, `space`, or `space:*`).
+    call.respond(
+        HttpStatusCode.Forbidden,
+        PdsErrorResponse(
+            "Forbidden",
+            "Apps signed in through OAuth cannot access personal spaces on this server",
+        ),
+    )
+    return null
 }
-
-internal fun hasSpacePermission(scopes: Set<String>): Boolean =
-    scopes.any { scope -> scope == AUTH_FULL_INCLUDE_SCOPE || scope == SPACE_SCOPE || scope.startsWith(SPACE_SCOPE_PREFIX) }
 
 private fun Route.createSpaceRoute(
     records: SpaceStore?,

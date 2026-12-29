@@ -56,6 +56,7 @@ import app.logdate.server.logdate.SpaceObjectUploads
 import app.logdate.server.migration.LegacyMediaCopier
 import app.logdate.server.migration.SpaceMigrationHolds
 import app.logdate.server.migration.SpaceMigrationService
+import app.logdate.server.oauth.ExternalContentQuota
 import app.logdate.server.oauth.OAuthAccessTokenService
 import app.logdate.server.oauth.OAuthAuthorizationService
 import app.logdate.server.oauth.OAuthConfig
@@ -121,6 +122,7 @@ internal fun Application.atprotoRoutes(appPasswords: AtprotoAppPasswordStore? = 
     val oauthPasskeySignIn = oauthPasskeySignInIfEnabled()
     val serviceAuth = AtprotoServiceAuth(accountRepository, signingKeyService)
     val preferencesStore by inject<BlueskyPreferencesStore>()
+    val externalContentQuota by inject<ExternalContentQuota>()
 
     routing {
         identityRoutes(atprotoIdentityService)
@@ -145,6 +147,7 @@ internal fun Application.atprotoRoutes(appPasswords: AtprotoAppPasswordStore? = 
             serviceProxy = if (appPasswords == null) atprotoServiceProxy(serviceAuth) else null,
             preferencesStore = preferencesStore,
             appPasswordLogin = passwordLogin,
+            externalContentQuota = externalContentQuota,
         )
         route("/xrpc") { mountAtprotoMigrationRoutes(this@atprotoRoutes, oauthConfig.normalizedResource) }
     }
@@ -376,6 +379,7 @@ private fun Application.identityApiRegistration() {
     val atprotoIdentityService by inject<AtprotoIdentityService>()
     val signingKeyService by inject<SigningKeyService>()
     val webAuthnService by inject<WebAuthnPasskeyService>()
+    val oauthAuthorizationService by inject<OAuthAuthorizationService>()
 
     routing {
         route("/api/v1") {
@@ -385,6 +389,7 @@ private fun Application.identityApiRegistration() {
                 atprotoIdentityService = atprotoIdentityService,
                 signingKeyService = signingKeyService,
                 passkeyStepUp = WebAuthnPasskeyStepUp(webAuthnService),
+                oauthAuthorizationService = oauthAuthorizationService,
             )
         }
     }

@@ -125,6 +125,9 @@ import app.logdate.server.logdate.RepoBackedLogDateCollectionsRepository
 import app.logdate.server.logdate.RepoBackedLogDateMomentsRepository
 import app.logdate.server.logdate.ResourceRouteRepository
 import app.logdate.server.logdate.SpaceObjectUploads
+import app.logdate.server.oauth.ExternalContentQuota
+import app.logdate.server.oauth.ExternalContentUsageStore
+import app.logdate.server.oauth.InMemoryExternalContentUsageStore
 import app.logdate.server.oauth.InMemoryOAuthReplayStore
 import app.logdate.server.oauth.InMemoryOAuthRuntimeStateRepository
 import app.logdate.server.oauth.InMemoryOAuthSigningKeyRepository
@@ -136,9 +139,12 @@ import app.logdate.server.oauth.OAuthDpopVerifier
 import app.logdate.server.oauth.OAuthKeyRotationPolicy
 import app.logdate.server.oauth.OAuthKeyService
 import app.logdate.server.oauth.OAuthNonceService
+import app.logdate.server.oauth.OAuthPermissionSetResolver
 import app.logdate.server.oauth.OAuthReplayStore
 import app.logdate.server.oauth.OAuthRuntimeStateRepository
 import app.logdate.server.oauth.OAuthSigningKeyRepository
+import app.logdate.server.oauth.PostgreSQLExternalContentUsageStore
+import app.logdate.server.oauth.RemoteOAuthPermissionSetResolver
 import app.logdate.server.space.InMemorySpaceStore
 import app.logdate.server.space.SpaceStore
 import app.logdate.server.sync.DbLocationHistoryRepository
@@ -308,6 +314,20 @@ fun serverModule(isDatabaseAvailable: Boolean) =
                 InMemoryOAuthRuntimeStateRepository()
             }
         }
+        single<ExternalContentUsageStore> {
+            if (isDatabaseAvailable) {
+                PostgreSQLExternalContentUsageStore()
+            } else {
+                InMemoryExternalContentUsageStore()
+            }
+        }
+        single { ExternalContentQuota.fromEnvironment(usageStore = get()) }
+        single<OAuthPermissionSetResolver> {
+            val production = RuntimeProfile.fromEnvironment().isProduction
+            RemoteOAuthPermissionSetResolver(
+                httpClient = if (production) JvmOAuthHttp.publicInternetClient() else get(),
+            )
+        }
         single {
             val production = RuntimeProfile.fromEnvironment().isProduction
             OAuthClientMetadataResolver(
@@ -328,6 +348,7 @@ fun serverModule(isDatabaseAvailable: Boolean) =
                 runtimeStateRepository = get(),
                 trustedClientIds = config.trustedClientIds,
                 usedCodeChallenges = get(),
+                permissionSetResolver = get(),
             )
         }
         single {

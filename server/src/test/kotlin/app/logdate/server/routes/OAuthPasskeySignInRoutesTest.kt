@@ -463,6 +463,56 @@ class OAuthPasskeySignInRoutesTest {
         }
 
     @Test
+    fun `the page blocks an unpublished hinted account and explains opt-in`() =
+        testApplication {
+            val env = configureApp()
+            createAccount(env, "alice", publishIdentity = false)
+            val requestUri = pushAuthorizationRequest(loginHint = "alice.logdate.app").requestUri
+
+            val page = client.get("/oauth/authorize?client_id=$CLIENT_ID&request_uri=$requestUri") { acceptHtml() }
+
+            assertEquals(HttpStatusCode.Forbidden, page.status)
+            assertEquals(ContentType.Text.Html, page.contentType()?.withoutParameters())
+            val body = page.bodyAsText()
+            assertTrue("LogDate Account Settings" in body, body)
+            assertTrue("did:plc" in body, body)
+            assertTrue("Becomes public" in body, body)
+            assertTrue("Personal Space" in body, body)
+            assertFalse("Continue with passkey" in body, body)
+        }
+
+    @Test
+    fun `approving with an unpublished account is refused without issuing a code`() =
+        testApplication {
+            val env = configureApp()
+            val alice = createAccount(env, "alice", publishIdentity = false)
+            val authenticator = PasskeyTestAuthenticator().also { it.registerWith(env.webAuthn, alice.id, "alice") }
+            val pushed = pushAuthorizationRequest(loginHint = null)
+
+            // Discovery-safe page renders normally when login_hint is absent.
+            val page = client.get("/oauth/authorize?client_id=$CLIENT_ID&request_uri=${pushed.requestUri}") { acceptHtml() }
+            assertEquals(HttpStatusCode.OK, page.status)
+
+            val challenge = passkeyOptions(pushed.requestUri).getValue("challenge").jsonPrimitive.content
+            val approval = approveWithPasskey(pushed.requestUri, challenge, authenticator.assert(challenge))
+
+            assertEquals(HttpStatusCode.Forbidden, approval.status, approval.bodyAsText())
+            val error = json.parseToJsonElement(approval.bodyAsText()).jsonObject
+            assertEquals("identity_not_public", error["error"]?.jsonPrimitive?.content)
+            val description = error.getValue("error_description").jsonPrimitive.content
+            assertTrue("LogDate Account Settings" in description, description)
+            assertTrue("Personal Space" in description, description)
+            assertEquals(
+                null,
+                runBlocking {
+                    env.base.accountRepository
+                        .findById(alice.id)
+                        ?.lastSignInAt
+                },
+            )
+        }
+
+    @Test
     fun `a passkey for a different account leaves the request usable`() =
         testApplication {
             val env = configureApp()
@@ -682,13 +732,21 @@ class OAuthPasskeySignInRoutesTest {
     private fun createAccount(
         env: PasskeyEnv,
         username: String,
+        publishIdentity: Boolean = true,
     ): Account =
         runBlocking {
             val saved =
                 env.base.accountRepository.save(
                     Account(id = Uuid.random(), username = username, displayName = username, createdAt = Clock.System.now()),
                 )
-            env.base.atprotoIdentityService.ensureIdentity(saved)
+            val ensured = env.base.atprotoIdentityService.ensureIdentity(saved)
+            if (publishIdentity) {
+                val did = requireNotNull(ensured.did)
+                env.base.accountRepository.recordPublicIdentity(ensured.id, did)
+                env.base.accountRepository.findById(ensured.id) ?: ensured
+            } else {
+                ensured
+            }
         }
 
     private suspend fun PasskeyTestAuthenticator.registerWithoutOriginCheck(

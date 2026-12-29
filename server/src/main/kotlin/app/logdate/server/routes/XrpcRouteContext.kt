@@ -8,6 +8,7 @@ import app.logdate.server.atproto.firehose.PublicRepoAccess
 import app.logdate.server.auth.AccountRepository
 import app.logdate.server.auth.TokenService
 import app.logdate.server.identity.AtprotoIdentityService
+import app.logdate.server.oauth.ExternalContentQuota
 import app.logdate.server.oauth.OAuthAccessTokenService
 import app.logdate.server.oauth.OAuthDpopVerifier
 import app.logdate.server.oauth.OAuthNonceService
@@ -42,6 +43,7 @@ internal class XrpcRouteContext(
     val preferencesStore: BlueskyPreferencesStore? = null,
     val appPasswordLogin: (suspend (String, String) -> SessionResponse?)? = null,
     val maxBlobBytes: Long = MAX_SPACE_BLOB_BYTES,
+    val externalContentQuota: ExternalContentQuota = ExternalContentQuota(),
 ) {
     val passwordRateLimiter = FixedWindowRateLimiter()
     val openCollections = OAuthScopes.requireOpenable(collectionsOpenToApps)

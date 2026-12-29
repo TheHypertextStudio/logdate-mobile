@@ -49,14 +49,14 @@ internal object XrpcComAtprotoSpaceDocs {
     private val sealedJson = Json.encodeToJsonElement(Sealed.serializer(), sealed).jsonObject
 
     private const val OWNER_AUTH =
-        "Send either a first-party LogDate access token as `Authorization: Bearer` or an AT Protocol OAuth DPoP " +
-            "token carrying the `space`, `space:app.logdate.space.personal`, or `include:app.logdate.authFull` scope. " +
-            "Only the owner's personal `self` space is accepted; any other space answers identically to a missing record."
+        "Send a first-party LogDate access token as `Authorization: Bearer`. Third-party AT Protocol OAuth " +
+            "DPoP tokens are rejected with `403 Forbidden` regardless of scope. Only the owner's personal `self` " +
+            "space is accepted; any other space answers identically to a missing record."
 
     private val authRequired =
         ErrorCase(
             "AuthRequired",
-            "No valid LogDate bearer token or AT Protocol OAuth DPoP token with space permission was presented.",
+            "No valid first-party LogDate bearer token was presented.",
             "Authentication required",
         )
     private val invalidSpace =

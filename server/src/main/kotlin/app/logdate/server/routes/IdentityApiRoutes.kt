@@ -8,6 +8,7 @@ import app.logdate.server.identity.IdentityLifecycleConflictException
 import app.logdate.server.identity.IdentityLifecycleValidationException
 import app.logdate.server.identity.SigningKeyService
 import app.logdate.server.identity.didKeyFor
+import app.logdate.server.oauth.OAuthAuthorizationService
 import app.logdate.server.passkeys.PasskeyStepUp
 import app.logdate.server.routes.docs.IdentityDocs
 import app.logdate.shared.model.ApiError
@@ -155,6 +156,7 @@ fun Route.identityApiRoutes(
     signingKeyService: SigningKeyService,
     /** Confirms recovery-key changes with a fresh passkey; without it those changes are refused. */
     passkeyStepUp: PasskeyStepUp? = null,
+    oauthAuthorizationService: OAuthAuthorizationService? = null,
 ) {
     val plcJson =
         Json {
@@ -493,6 +495,12 @@ fun Route.identityApiRoutes(
             tokenService = tokenService,
             atprotoIdentityService = atprotoIdentityService,
             passkeyStepUp = passkeyStepUp,
+        )
+
+        connectedAppsRoutes(
+            accountRepository = accountRepository,
+            tokenService = tokenService,
+            oauthAuthorizationService = oauthAuthorizationService,
         )
 
         get("/plc/operations", IdentityDocs.listPlcOperations) {

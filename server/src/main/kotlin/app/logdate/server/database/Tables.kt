@@ -132,6 +132,7 @@ object OAuthAuthorizationRequestsTable : Table("oauth_authorization_requests") {
 object OAuthAuthorizationCodesTable : Table("oauth_authorization_codes") {
     val code = varchar("code", 255)
     val clientId = text("client_id")
+    val clientName = varchar("client_name", 255).nullable()
     val redirectUri = text("redirect_uri")
     val subjectDid = varchar("subject_did", 255)
     val subjectHandle = varchar("subject_handle", 255)
@@ -180,6 +181,7 @@ object OAuthSubjectRevocationsTable : Table("oauth_subject_revocations") {
 object OAuthRefreshTokensTable : Table("oauth_refresh_tokens") {
     val token = varchar("token", 255)
     val clientId = text("client_id")
+    val clientName = varchar("client_name", 255).nullable()
     val subjectDid = varchar("subject_did", 255)
     val scope = text("scope")
     val dpopKeyThumbprint = varchar("dpop_key_thumbprint", 255)
@@ -194,6 +196,15 @@ object OAuthRefreshTokensTable : Table("oauth_refresh_tokens") {
     init {
         index("idx_oauth_refresh_tokens_subject", false, subjectDid)
     }
+}
+
+/** Per-account bytes written by third-party OAuth apps for external-content cap enforcement. */
+object OAuthExternalContentUsageTable : Table("oauth_external_content_usage") {
+    val subjectDid = varchar("subject_did", 255)
+    val bytesUsed = long("bytes_used").default(0L)
+    val updatedAt = timestamp("updated_at")
+
+    override val primaryKey = PrimaryKey(subjectDid)
 }
 
 @OptIn(ExperimentalUuidApi::class)

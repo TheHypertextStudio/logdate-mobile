@@ -294,7 +294,7 @@ class ComAtprotoSpaceRoutesTest {
         }
 
     @Test
-    fun `accepts DPoP OAuth tokens with include authFull or space scopes and rejects others`() =
+    fun `rejects third-party OAuth DPoP tokens on every com atproto space route regardless of scope`() =
         testApplication {
             val env = configureAuthV1TestApp(personalSpaceEnabled = true)
             val (did, _) = env.owner("spaces-dpop")
@@ -317,7 +317,7 @@ class ComAtprotoSpaceRoutesTest {
             assertEquals(HttpStatusCode.BadRequest, cross.status)
             assertEquals("RecordNotFound", cross.jsonError())
 
-            // Check own space works for otherDid too (sanity)
+            // Check own space works for otherDid with first-party Bearer token (sanity)
             val otherOwn =
                 client.get("/xrpc/com.atproto.space.getSpace") {
                     bearer(otherToken)
@@ -329,10 +329,11 @@ class ComAtprotoSpaceRoutesTest {
             val thumbprint = env.oauthDpopVerifier.jwkThumbprint(publicJwk(clientKey))
             var seq = 0
 
-            suspend fun callWithScope(
-                scope: String,
+            suspend fun dpopHeaders(
+                method: String,
                 path: String,
-            ): HttpResponse {
+                scope: String,
+            ): Pair<String, String> {
                 val access =
                     env.oauthAccessTokenService
                         .issueAccessToken(
@@ -344,40 +345,90 @@ class ComAtprotoSpaceRoutesTest {
                 val proof =
                     createDpopProof(
                         keyPair = clientKey,
-                        method = "GET",
+                        method = method,
                         htu = "${env.oauthConfig.normalizedResource.trimEnd('/')}$path",
                         nonce = env.oauthNonceService.currentNonce(),
                         ath = env.oauthDpopVerifier.accessTokenHash(access),
                         jti = "com-space-proof-${seq++}",
                     )
-                return client.get(path) {
-                    parameter("space", space)
-                    header(HttpHeaders.Authorization, "DPoP $access")
-                    header("DPoP", proof)
-                }
+                return access to proof
             }
 
-            assertEquals(
-                HttpStatusCode.OK,
-                callWithScope("atproto include:app.logdate.authFull", "/xrpc/com.atproto.space.getSpace").status,
-            )
-            assertEquals(HttpStatusCode.OK, callWithScope("atproto space", "/xrpc/com.atproto.space.getSpace").status)
-            assertEquals(
-                HttpStatusCode.OK,
-                callWithScope("atproto space:app.logdate.space.personal", "/xrpc/com.atproto.space.getSpace").status,
-            )
+            suspend fun assertGetRejected(
+                path: String,
+                scope: String,
+                extraParams: Map<String, String> = emptyMap(),
+            ) {
+                val (access, proof) = dpopHeaders("GET", path, scope)
+                val res =
+                    client.get(path) {
+                        parameter("space", space)
+                        extraParams.forEach { (k, v) -> parameter(k, v) }
+                        header(HttpHeaders.Authorization, "DPoP $access")
+                        header("DPoP", proof)
+                    }
+                assertEquals(HttpStatusCode.Forbidden, res.status, "$path ($scope) returned ${res.status}")
+                assertEquals("Forbidden", res.jsonError(), "$path ($scope)")
+            }
 
-            val insufficientAtproto = callWithScope("atproto", "/xrpc/com.atproto.space.getSpace")
-            assertEquals(HttpStatusCode.Forbidden, insufficientAtproto.status)
-            assertEquals("InsufficientScope", insufficientAtproto.jsonError())
+            suspend fun assertPostRejected(
+                path: String,
+                scope: String,
+                body: String,
+                extraParams: Map<String, String> = emptyMap(),
+            ) {
+                val (access, proof) = dpopHeaders("POST", path, scope)
+                val res =
+                    client.post(path) {
+                        extraParams.forEach { (k, v) -> parameter(k, v) }
+                        header(HttpHeaders.Authorization, "DPoP $access")
+                        header("DPoP", proof)
+                        json(body)
+                    }
+                assertEquals(HttpStatusCode.Forbidden, res.status, "$path ($scope) returned ${res.status}")
+                assertEquals("Forbidden", res.jsonError(), "$path ($scope)")
+            }
 
-            val insufficientGeneric = callWithScope("atproto transition:generic", "/xrpc/com.atproto.space.getSpace")
-            assertEquals(HttpStatusCode.Forbidden, insufficientGeneric.status)
-            assertEquals("InsufficientScope", insufficientGeneric.jsonError())
+            val scopes =
+                listOf(
+                    "atproto",
+                    "atproto transition:generic",
+                    "atproto include:app.logdate.authFull",
+                    "atproto space",
+                    "atproto space:app.logdate.space.personal",
+                )
+            for (scope in scopes) {
+                assertGetRejected("/xrpc/com.atproto.space.getSpace", scope)
+            }
+
+            val privilegedScope = "atproto include:app.logdate.authFull space space:app.logdate.space.personal"
+            assertGetRejected("/xrpc/com.atproto.space.getRecord", privilegedScope, mapOf("rkey" to "rec1"))
+            assertGetRejected("/xrpc/com.atproto.space.listRecords", privilegedScope)
+            assertGetRejected(
+                "/xrpc/com.atproto.space.getBlob",
+                privilegedScope,
+                mapOf("cid" to "bafkreiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"),
+            )
+            assertPostRejected("/xrpc/com.atproto.space.createSpace", privilegedScope, """{"space":"$space"}""")
+            assertPostRejected(
+                "/xrpc/com.atproto.space.createRecord",
+                privilegedScope,
+                """{"space":"$space","collection":"app.logdate.crypto.sealed","rkey":"rec1","record":${sealedEnvelope(1, 2)}}""",
+            )
+            assertPostRejected("/xrpc/com.atproto.space.applyWrites", privilegedScope, """{"space":"$space","writes":[]}""")
+            assertPostRejected("/xrpc/com.atproto.space.clearRecords", privilegedScope, """{"space":"$space"}""")
+            assertPostRejected("/xrpc/com.atproto.space.authorizeSpaceSync", privilegedScope, """{"space":"$space"}""")
+            assertPostRejected("/xrpc/com.atproto.space.confirmRegistration", privilegedScope, """{"space":"$space"}""")
+            assertPostRejected(
+                "/xrpc/com.atproto.space.uploadBlob",
+                privilegedScope,
+                "abc",
+                mapOf("space" to space),
+            )
         }
 
     @Test
-    fun `blob upload and download round-trip over com atproto space endpoints with Bearer and DPoP`() =
+    fun `blob upload and download round-trip over com atproto space endpoints with Bearer`() =
         testApplication {
             val env = configureAuthV1TestApp(personalSpaceEnabled = true)
             val (did, token) = env.owner("spaces-blobs")
@@ -409,35 +460,6 @@ class ComAtprotoSpaceRoutesTest {
             assertEquals(HttpStatusCode.OK, downloaded.status)
             assertEquals("private, no-store", downloaded.headers[HttpHeaders.CacheControl])
             assertContentEquals(payload, downloaded.bodyAsBytes())
-
-            // Download with DPoP OAuth token carrying space permission.
-            val clientKey = generateP256KeyPair()
-            val access =
-                env.oauthAccessTokenService
-                    .issueAccessToken(
-                        subjectDid = did,
-                        clientId = "https://spaces.example/client.json",
-                        scope = "atproto space",
-                        keyThumbprint = env.oauthDpopVerifier.jwkThumbprint(publicJwk(clientKey)),
-                    ).token
-            val proof =
-                createDpopProof(
-                    keyPair = clientKey,
-                    method = "GET",
-                    htu = "${env.oauthConfig.normalizedResource.trimEnd('/')}/xrpc/com.atproto.space.getBlob",
-                    nonce = env.oauthNonceService.currentNonce(),
-                    ath = env.oauthDpopVerifier.accessTokenHash(access),
-                    jti = "blob-download-proof",
-                )
-            val dpopDownload =
-                client.get("/xrpc/com.atproto.space.getBlob") {
-                    parameter("space", space)
-                    parameter("cid", cid)
-                    header(HttpHeaders.Authorization, "DPoP $access")
-                    header("DPoP", proof)
-                }
-            assertEquals(HttpStatusCode.OK, dpopDownload.status)
-            assertContentEquals(payload, dpopDownload.bodyAsBytes())
         }
 
     @Test
