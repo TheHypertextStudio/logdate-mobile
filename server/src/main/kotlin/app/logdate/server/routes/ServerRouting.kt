@@ -79,6 +79,8 @@ import app.logdate.server.transcription.cloudTranscriptionSessionProviderFromEnv
 import app.logdate.server.transfer.TransferSlots
 import io.ktor.client.HttpClient
 import io.ktor.server.application.Application
+import io.ktor.server.routing.Route
+import io.ktor.server.routing.application
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import io.ktor.server.websocket.WebSockets
@@ -127,14 +129,14 @@ internal fun Application.atprotoRoutes(appPasswords: AtprotoAppPasswordStore? = 
         identityRoutes(atprotoIdentityService)
         assetLinksRoutes(assetLinksConfig)
         oauthRoutes(
-            config = oauthConfig,
-            keyService = oauthKeyService,
-            discoveryService = pdsDiscoveryService,
-            authorizationService = oauthAuthorizationService,
-            accountRepository = accountRepository,
-            tokenService = tokenService,
-            identityService = atprotoIdentityService,
-            passkeySignIn = oauthPasskeySignIn,
+            oauthConfig,
+            oauthKeyService,
+            pdsDiscoveryService,
+            oauthAuthorizationService,
+            accountRepository,
+            tokenService,
+            atprotoIdentityService,
+            oauthPasskeySignIn,
         )
         xrpcRoutes(
             identityService = atprotoIdentityService,
@@ -156,28 +158,29 @@ internal fun Application.atprotoRoutes(appPasswords: AtprotoAppPasswordStore? = 
             preferencesStore = preferencesStore,
             appPasswordLogin = passwordLogin,
         )
-        route("/xrpc") { mountAtprotoMigrationRoutes() }
+        route("/xrpc") { mountAtprotoMigrationRoutes(this@atprotoRoutes, oauthConfig.normalizedResource) }
     }
     publicRepos?.let { firehoseRoutes(it) }
     personalSpaceRoutes()
 }
 
-private fun Route.mountAtprotoMigrationRoutes() {
-    val application = application
-    val accountRepository by application.inject<AccountRepository>()
-    val tokenService by application.inject<TokenService>()
-    val atprotoIdentityService by application.inject<AtprotoIdentityService>()
-    val pdsBlobService by application.inject<PdsBlobService>()
-    val atprotoSessionTokenService by application.inject<AtprotoSessionTokenService>()
-    val signingKeyService by application.inject<SigningKeyService>()
-    val oauthConfig by application.inject<OAuthConfig>()
-    val oauthAccessTokenService by application.inject<OAuthAccessTokenService>()
-    val oauthDpopVerifier by application.inject<OAuthDpopVerifier>()
-    val oauthNonceService by application.inject<OAuthNonceService>()
-    val blockStore by application.inject<RepoBlockStore>()
-    val hostedPlcOperations by application.inject<HostedPlcOperationRepository>()
-    val migrationStateStore by application.inject<AtprotoMigrationStateStore>()
-    val webAuthnService by application.inject<WebAuthnPasskeyService>()
+private fun Route.mountAtprotoMigrationRoutes(
+    app: Application,
+    publicOrigin: String,
+) {
+    val accountRepository by app.inject<AccountRepository>()
+    val tokenService by app.inject<TokenService>()
+    val atprotoIdentityService by app.inject<AtprotoIdentityService>()
+    val pdsBlobService by app.inject<PdsBlobService>()
+    val atprotoSessionTokenService by app.inject<AtprotoSessionTokenService>()
+    val signingKeyService by app.inject<SigningKeyService>()
+    val oauthAccessTokenService by app.inject<OAuthAccessTokenService>()
+    val oauthDpopVerifier by app.inject<OAuthDpopVerifier>()
+    val oauthNonceService by app.inject<OAuthNonceService>()
+    val blockStore by app.inject<RepoBlockStore>()
+    val hostedPlcOperations by app.inject<HostedPlcOperationRepository>()
+    val migrationStateStore by app.inject<AtprotoMigrationStateStore>()
+    val webAuthnService by app.inject<WebAuthnPasskeyService>()
     xrpcMigrationRoutes(
         identityService = atprotoIdentityService,
         accountRepository = accountRepository,
@@ -186,7 +189,7 @@ private fun Route.mountAtprotoMigrationRoutes() {
         oauthAccessTokenService = oauthAccessTokenService,
         oauthDpopVerifier = oauthDpopVerifier,
         oauthNonceService = oauthNonceService,
-        publicOrigin = oauthConfig.normalizedResource,
+        publicOrigin = publicOrigin,
         repoImportService = RepoImportService(blockStore, accountRepository, signingKeyService),
         blobService = pdsBlobService,
         signingKeyService = signingKeyService,

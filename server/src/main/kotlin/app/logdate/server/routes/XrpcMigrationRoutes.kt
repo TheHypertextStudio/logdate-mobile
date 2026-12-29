@@ -103,8 +103,10 @@ internal fun Route.xrpcMigrationRoutes(
                     ignoreUnknownKeys = true
                 },
         )
-    registerRepoMigrationRoutes(deps)
-    registerAccountMigrationRoutes(deps)
+    registerImportRepoRoute(deps)
+    registerListMissingBlobsRoute(deps)
+    registerAccountActivationRoutes(deps)
+    registerAccountStatusRoutes(deps)
     registerIdentityCredentialRoutes(deps)
     registerSignPlcOperationRoute(deps)
     registerSubmitPlcOperationRoute(deps)
@@ -181,7 +183,7 @@ private class MigrationRouteDeps(
     }
 }
 
-private fun Route.registerRepoMigrationRoutes(deps: MigrationRouteDeps) {
+private fun Route.registerImportRepoRoute(deps: MigrationRouteDeps) {
     post("/com.atproto.repo.importRepo") {
         val account = deps.requireOwner(call) ?: return@post
         val service =
@@ -213,7 +215,9 @@ private fun Route.registerRepoMigrationRoutes(deps: MigrationRouteDeps) {
         }
         call.respond(HttpStatusCode.OK, EmptyPdsResponse())
     }
+}
 
+private fun Route.registerListMissingBlobsRoute(deps: MigrationRouteDeps) {
     get("/com.atproto.repo.listMissingBlobs") {
         val account = deps.requireOwner(call) ?: return@get
         val did =
@@ -247,7 +251,7 @@ private fun Route.registerRepoMigrationRoutes(deps: MigrationRouteDeps) {
     }
 }
 
-private fun Route.registerAccountMigrationRoutes(deps: MigrationRouteDeps) {
+private fun Route.registerAccountActivationRoutes(deps: MigrationRouteDeps) {
     post("/com.atproto.server.activateAccount") {
         val account = deps.requireOwner(call) ?: return@post
         deps.migrationStateStore.activate(account.id)
@@ -268,7 +272,9 @@ private fun Route.registerAccountMigrationRoutes(deps: MigrationRouteDeps) {
         deps.migrationStateStore.deactivate(account.id, deleteAfter = deleteAfter)
         call.respond(HttpStatusCode.OK, EmptyPdsResponse())
     }
+}
 
+private fun Route.registerAccountStatusRoutes(deps: MigrationRouteDeps) {
     get("/com.atproto.server.checkAccountStatus") {
         val account = deps.requireOwner(call) ?: return@get
         val state = deps.migrationStateStore.get(account.id)
@@ -412,7 +418,14 @@ private suspend fun signPlcOperation(
     validatePlcFields(rotationKeys, alsoKnownAs, verificationMethods, services)?.let {
         return call.respondError(HttpStatusCode.BadRequest, "InvalidRequest", it)
     }
-    val unsigned = PlcUnsignedOperation(head.first, services, alsoKnownAs, rotationKeys, verificationMethods)
+    val unsigned =
+        PlcUnsignedOperation(
+            prev = head.first,
+            services = services,
+            alsoKnownAs = alsoKnownAs,
+            rotationKeys = rotationKeys,
+            verificationMethods = verificationMethods,
+        )
     val curve =
         EcCurve.fromSigningKeyAlgorithm(activeKey.algorithm)
             ?: return call.respondError(HttpStatusCode.InternalServerError, "InternalServerError", "Unsupported signing key algorithm")
