@@ -80,6 +80,9 @@ internal object AuthSchemaDocs {
                             "data) or `personalSpaceV1` (sealed records in the account's personal space). Every device of the " +
                             "account syncs the way this says. A server that predates storage modes leaves it out, which " +
                             "means `legacy`; an app that does not recognize the value must not sync the account.",
+                        "betaFeatures" to
+                            "Optional list of centralized account-level beta feature keys currently granted to this account " +
+                            "(for example opt-in PLC publication or external PDS sign-in). Empty when no beta grants apply.",
                     ),
                 ),
             "LogDateAccount" to

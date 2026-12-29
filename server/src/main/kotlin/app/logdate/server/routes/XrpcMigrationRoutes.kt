@@ -19,8 +19,12 @@ import app.logdate.server.oauth.OAuthDpopVerifier
 import app.logdate.server.oauth.OAuthNonceService
 import app.logdate.server.passkeys.PasskeyStepUp
 import app.logdate.server.passkeys.PasskeyStepUpProof
+import app.logdate.server.routes.docs.XrpcMigrationDocs
+import app.logdate.server.routes.docs.XrpcMigrationIdentityDocs
 import app.logdate.shared.model.PasskeyAuthenticationResponse
 import io.github.aakira.napier.Napier
+import io.github.smiley4.ktoropenapi.get
+import io.github.smiley4.ktoropenapi.post
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -29,8 +33,6 @@ import io.ktor.server.application.call
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
-import io.ktor.server.routing.get
-import io.ktor.server.routing.post
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import studio.hypertext.atproto.crypto.EcCurve
@@ -184,7 +186,7 @@ private class MigrationRouteDeps(
 }
 
 private fun Route.registerImportRepoRoute(deps: MigrationRouteDeps) {
-    post("/com.atproto.repo.importRepo") {
+    post("/com.atproto.repo.importRepo", XrpcMigrationDocs.importRepo) {
         val account = deps.requireOwner(call) ?: return@post
         val service =
             deps.repoImportService ?: return@post call.respond(
@@ -218,7 +220,7 @@ private fun Route.registerImportRepoRoute(deps: MigrationRouteDeps) {
 }
 
 private fun Route.registerListMissingBlobsRoute(deps: MigrationRouteDeps) {
-    get("/com.atproto.repo.listMissingBlobs") {
+    get("/com.atproto.repo.listMissingBlobs", XrpcMigrationDocs.listMissingBlobs) {
         val account = deps.requireOwner(call) ?: return@get
         val did =
             account.did?.let(AtprotoDid::parse)?.getOrNull()
@@ -252,13 +254,13 @@ private fun Route.registerListMissingBlobsRoute(deps: MigrationRouteDeps) {
 }
 
 private fun Route.registerAccountActivationRoutes(deps: MigrationRouteDeps) {
-    post("/com.atproto.server.activateAccount") {
+    post("/com.atproto.server.activateAccount", XrpcMigrationDocs.activateAccount) {
         val account = deps.requireOwner(call) ?: return@post
         deps.migrationStateStore.activate(account.id)
         call.respond(HttpStatusCode.OK, EmptyPdsResponse())
     }
 
-    post("/com.atproto.server.deactivateAccount") {
+    post("/com.atproto.server.deactivateAccount", XrpcMigrationDocs.deactivateAccount) {
         val account = deps.requireOwner(call) ?: return@post
         val body = runCatching { call.receive<DeactivateAccountRequest>() }.getOrElse { DeactivateAccountRequest() }
         val deleteAfter =
@@ -275,7 +277,7 @@ private fun Route.registerAccountActivationRoutes(deps: MigrationRouteDeps) {
 }
 
 private fun Route.registerAccountStatusRoutes(deps: MigrationRouteDeps) {
-    get("/com.atproto.server.checkAccountStatus") {
+    get("/com.atproto.server.checkAccountStatus", XrpcMigrationDocs.checkAccountStatus) {
         val account = deps.requireOwner(call) ?: return@get
         val state = deps.migrationStateStore.get(account.id)
         val did = account.did?.let(AtprotoDid::parse)?.getOrNull()
@@ -298,7 +300,7 @@ private fun Route.registerAccountStatusRoutes(deps: MigrationRouteDeps) {
         )
     }
 
-    post("/com.atproto.server.reserveSigningKey") {
+    post("/com.atproto.server.reserveSigningKey", XrpcMigrationDocs.reserveSigningKey) {
         val account = deps.requireOwner(call) ?: return@post
         val keys =
             deps.signingKeyService ?: return@post call.respond(
@@ -319,7 +321,7 @@ private fun Route.registerAccountStatusRoutes(deps: MigrationRouteDeps) {
 }
 
 private fun Route.registerIdentityCredentialRoutes(deps: MigrationRouteDeps) {
-    get("/com.atproto.identity.getRecommendedDidCredentials") {
+    get("/com.atproto.identity.getRecommendedDidCredentials", XrpcMigrationIdentityDocs.getRecommendedDidCredentials) {
         val account = deps.requireOwner(call) ?: return@get
         val signingKeyDid =
             deps.signingKeyService
@@ -339,7 +341,7 @@ private fun Route.registerIdentityCredentialRoutes(deps: MigrationRouteDeps) {
         )
     }
 
-    post("/com.atproto.identity.requestPlcOperationSignature") {
+    post("/com.atproto.identity.requestPlcOperationSignature", XrpcMigrationIdentityDocs.requestPlcOperationSignature) {
         val account = deps.requireOwner(call) ?: return@post
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         val did =
@@ -354,7 +356,7 @@ private fun Route.registerIdentityCredentialRoutes(deps: MigrationRouteDeps) {
 }
 
 private fun Route.registerSignPlcOperationRoute(deps: MigrationRouteDeps) {
-    post("/com.atproto.identity.signPlcOperation") {
+    post("/com.atproto.identity.signPlcOperation", XrpcMigrationIdentityDocs.signPlcOperation) {
         val account = deps.requireOwner(call) ?: return@post
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         val keys =
@@ -434,7 +436,7 @@ private suspend fun signPlcOperation(
 }
 
 private fun Route.registerSubmitPlcOperationRoute(deps: MigrationRouteDeps) {
-    post("/com.atproto.identity.submitPlcOperation") {
+    post("/com.atproto.identity.submitPlcOperation", XrpcMigrationIdentityDocs.submitPlcOperation) {
         val account = deps.requireOwner(call) ?: return@post
         call.response.headers.append(HttpHeaders.CacheControl, "no-store")
         val directory =
