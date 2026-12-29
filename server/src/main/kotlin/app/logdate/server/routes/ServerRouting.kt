@@ -2,15 +2,20 @@ package app.logdate.server.routes
 
 import app.logdate.server.ServerDescriptorConfig
 import app.logdate.server.accountkeys.AccountKeyEnvelopeRepository
+import app.logdate.server.atproto.AtprotoInboundMigrationService
 import app.logdate.server.atproto.AtprotoMigrationStateStore
 import app.logdate.server.atproto.AtprotoPdsSessionService
 import app.logdate.server.atproto.AtprotoServiceAuth
+import app.logdate.server.atproto.AtprotoServiceAuthVerifier
 import app.logdate.server.atproto.AtprotoSessionTokenService
 import app.logdate.server.atproto.BlueskyPreferencesStore
 import app.logdate.server.atproto.RepoImportService
 import app.logdate.server.atproto.firehose.AtprotoFirehoseConfig
 import app.logdate.server.atproto.firehose.PublicRepoAccess
 import app.logdate.server.atproto.firehose.RepoEventStream
+import app.logdate.server.atproto.migration.BlueskyMigrationConfig
+import app.logdate.server.atproto.migration.BlueskyMigrationService
+import app.logdate.server.atproto.migration.KtorBlueskySourcePdsClient
 import app.logdate.server.auth.AccessTokenVerifier
 import app.logdate.server.auth.AccountDeletionService
 import app.logdate.server.auth.AccountIdentityRepository
@@ -28,8 +33,10 @@ import app.logdate.server.billing.StripeWebhookHandler
 import app.logdate.server.billing.cloudBillingRoutes
 import app.logdate.server.billing.stripeWebhookRoutes
 import app.logdate.server.bluesky.BlueskyAccountContinuationService
+import app.logdate.server.bluesky.BlueskyIdentityResolver
 import app.logdate.server.bluesky.BlueskyOAuthRuntime
 import app.logdate.server.bluesky.BlueskyPasskeyAccountService
+import app.logdate.server.bluesky.JndiBlueskyTxtLookup
 import app.logdate.server.bluesky.connection.AtprotoConnectionService
 import app.logdate.server.bluesky.connection.AtprotoReconnectService
 import app.logdate.server.database.AtprotoAppPasswordStore
@@ -88,12 +95,14 @@ import io.ktor.server.websocket.pingPeriod
 import io.ktor.server.websocket.timeout
 import org.koin.ktor.ext.getKoin
 import org.koin.ktor.ext.inject
+import studio.hypertext.atproto.oauth.client.JvmOAuthHttp
 import studio.hypertext.atproto.pds.PdsBlobService
 import studio.hypertext.atproto.pds.PdsDiscoveryService
 import studio.hypertext.atproto.pds.PdsRepoService
 import studio.hypertext.atproto.pds.PdsSessionService
 import studio.hypertext.atproto.pds.PdsSyncService
 import studio.hypertext.atproto.pds.SessionResponse
+import studio.hypertext.atproto.plc.KtorPlcDirectoryClient
 import studio.hypertext.atproto.repo.RepoBlockStore
 
 // The composition root: each function resolves what its routes need from Koin and hands it over
@@ -123,6 +132,7 @@ internal fun Application.atprotoRoutes(appPasswords: AtprotoAppPasswordStore? = 
     val serviceAuth = AtprotoServiceAuth(accountRepository, signingKeyService)
     val preferencesStore by inject<BlueskyPreferencesStore>()
     val externalContentQuota by inject<ExternalContentQuota>()
+    val inboundMigration = buildInboundMigrationIfEnabled()
 
     routing {
         identityRoutes(atprotoIdentityService)
@@ -148,6 +158,7 @@ internal fun Application.atprotoRoutes(appPasswords: AtprotoAppPasswordStore? = 
             preferencesStore = preferencesStore,
             appPasswordLogin = passwordLogin,
             externalContentQuota = externalContentQuota,
+            inboundMigration = inboundMigration,
         )
         route("/xrpc") { mountAtprotoMigrationRoutes(this@atprotoRoutes, oauthConfig.normalizedResource) }
     }
@@ -380,6 +391,8 @@ private fun Application.identityApiRegistration() {
     val signingKeyService by inject<SigningKeyService>()
     val webAuthnService by inject<WebAuthnPasskeyService>()
     val oauthAuthorizationService by inject<OAuthAuthorizationService>()
+    val betaAccess = getKoin().getOrNull<AccountBetaAccessService>()
+    val blueskyMigration = buildBlueskyMigrationIfEnabled()
 
     routing {
         route("/api/v1") {
@@ -391,8 +404,52 @@ private fun Application.identityApiRegistration() {
                 passkeyStepUp = WebAuthnPasskeyStepUp(webAuthnService),
                 oauthAuthorizationService = oauthAuthorizationService,
             )
+            blueskyMigrationRoutes(
+                accounts = accountRepository,
+                tokens = tokenService,
+                migrationService = blueskyMigration,
+                betaAccess = betaAccess,
+            )
         }
     }
+}
+
+private fun Application.buildInboundMigrationIfEnabled(): AtprotoInboundMigrationService? {
+    val config = getKoin().getOrNull<BlueskyMigrationConfig>() ?: return null
+    if (!config.enabled) return null
+    val httpClient = if (config.allowLoopbackSourcePds) getKoin().get<HttpClient>() else JvmOAuthHttp.publicInternetClient()
+    return AtprotoInboundMigrationService(
+        enabled = true,
+        serviceAuthVerifier = AtprotoServiceAuthVerifier(BlueskyIdentityResolver(httpClient, JndiBlueskyTxtLookup())),
+        accountRepository = getKoin().get(),
+        identityService = getKoin().get(),
+        signingKeyService = getKoin().get(),
+        migrationStateStore = getKoin().get(),
+        sessionTokenService = getKoin().get(),
+        newAccountStorageMode = getKoin().get<ServerDescriptorConfig>().newAccountStorageMode,
+    )
+}
+
+private fun Application.buildBlueskyMigrationIfEnabled(): BlueskyMigrationService? {
+    val config = getKoin().getOrNull<BlueskyMigrationConfig>() ?: return null
+    if (!config.enabled) return null
+    val accountRepository = getKoin().get<AccountRepository>()
+    val signingKeyService = getKoin().get<SigningKeyService>()
+    val identityConfig = getKoin().get<AtprotoIdentityConfig>()
+    val httpClient = if (config.allowLoopbackSourcePds) getKoin().get<HttpClient>() else JvmOAuthHttp.publicInternetClient()
+    return BlueskyMigrationService(
+        config = config,
+        identityResolver = BlueskyIdentityResolver(httpClient, JndiBlueskyTxtLookup()),
+        sourcePds = KtorBlueskySourcePdsClient(httpClient, allowLoopback = config.allowLoopbackSourcePds),
+        accountRepository = accountRepository,
+        identityService = getKoin().get(),
+        signingKeyService = signingKeyService,
+        migrationStateStore = getKoin().get(),
+        plcDirectoryClient = KtorPlcDirectoryClient(httpClient, baseUrl = identityConfig.normalizedPlcDirectoryUrl),
+        repoImportService = RepoImportService(getKoin().get<RepoBlockStore>(), accountRepository, signingKeyService),
+        blobService = getKoin().get<PdsBlobService>(),
+        passkeyStepUp = WebAuthnPasskeyStepUp(getKoin().get<WebAuthnPasskeyService>()),
+    )
 }
 
 /** `/api/v1` content surface: sync, quota, resources, and transcription. */

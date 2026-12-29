@@ -74,6 +74,14 @@ class RepoImportService(
         val nodeCount: Int,
     )
 
+    fun withSigner(overrideSigner: RepoCommitSigner): RepoImportService =
+        RepoImportService(
+            blockStore = blockStore,
+            signer = overrideSigner,
+            publicPolicy = publicPolicy,
+            maxCarBytes = maxCarBytes,
+        )
+
     suspend fun importCar(
         expectedRepo: AtprotoDid,
         carBytes: ByteArray,

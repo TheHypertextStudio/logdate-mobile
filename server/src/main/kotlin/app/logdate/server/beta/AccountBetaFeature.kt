@@ -8,12 +8,14 @@ object AccountBetaFeature {
     const val ATPROTO_PLC_PUBLICATION = "atproto_plc_publication"
     const val ATPROTO_EXTERNAL_PDS = "atproto_external_pds"
     const val ATPROTO_SPACES_V2 = "atproto_spaces_v2"
+    const val ATPROTO_BLUESKY_MIGRATION = "atproto_bluesky_migration"
 
     val WELL_KNOWN: Set<String> =
         setOf(
             ATPROTO_PLC_PUBLICATION,
             ATPROTO_EXTERNAL_PDS,
             ATPROTO_SPACES_V2,
+            ATPROTO_BLUESKY_MIGRATION,
         )
 
     private val KEY_PATTERN = Regex("^[a-z][a-z0-9_]{0,63}$")

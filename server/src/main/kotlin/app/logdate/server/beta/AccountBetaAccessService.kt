@@ -69,4 +69,9 @@ class AccountBetaAccessService(
         accountId: Uuid,
         serverEnabled: Boolean,
     ): Boolean = serverEnabled && hasAccess(accountId, AccountBetaFeature.ATPROTO_SPACES_V2)
+
+    suspend fun isBlueskyMigrationAllowed(
+        accountId: Uuid,
+        serverEnabled: Boolean,
+    ): Boolean = serverEnabled && hasAccess(accountId, AccountBetaFeature.ATPROTO_BLUESKY_MIGRATION)
 }

@@ -1,5 +1,6 @@
 package app.logdate.server.routes
 
+import app.logdate.server.atproto.AtprotoInboundMigrationService
 import app.logdate.server.atproto.AtprotoServiceAuth
 import app.logdate.server.atproto.AtprotoServiceProxy
 import app.logdate.server.atproto.AtprotoSessionTokenService
@@ -44,6 +45,7 @@ fun Route.xrpcRoutes(
     preferencesStore: BlueskyPreferencesStore? = null,
     appPasswordLogin: (suspend (String, String) -> SessionResponse?)? = null,
     externalContentQuota: ExternalContentQuota = ExternalContentQuota(),
+    inboundMigration: AtprotoInboundMigrationService? = null,
 ) {
     val context =
         XrpcRouteContext(
@@ -67,6 +69,7 @@ fun Route.xrpcRoutes(
             preferencesStore = preferencesStore,
             appPasswordLogin = appPasswordLogin,
             externalContentQuota = externalContentQuota,
+            inboundMigration = inboundMigration,
         )
     route("/xrpc") {
         installAtprotoBrowserCors()

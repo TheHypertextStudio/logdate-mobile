@@ -1,5 +1,6 @@
 package app.logdate.server.routes
 
+import app.logdate.server.atproto.AtprotoInboundMigrationService
 import app.logdate.server.atproto.AtprotoServiceAuth
 import app.logdate.server.atproto.AtprotoServiceProxy
 import app.logdate.server.atproto.AtprotoSessionTokenService
@@ -42,6 +43,7 @@ internal class XrpcRouteContext(
     val serviceProxy: AtprotoServiceProxy? = null,
     val preferencesStore: BlueskyPreferencesStore? = null,
     val appPasswordLogin: (suspend (String, String) -> SessionResponse?)? = null,
+    val inboundMigration: AtprotoInboundMigrationService? = null,
     val maxBlobBytes: Long = MAX_SPACE_BLOB_BYTES,
     val externalContentQuota: ExternalContentQuota = ExternalContentQuota(),
 ) {
