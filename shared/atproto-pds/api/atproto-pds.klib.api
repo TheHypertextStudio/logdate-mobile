@@ -21,6 +21,7 @@ abstract interface studio.hypertext.atproto.pds/PdsIdentityService { // studio.h
     abstract suspend fun describeRepo(kotlin/String): kotlin/Result<studio.hypertext.atproto.pds/DescribeRepoResponse?> // studio.hypertext.atproto.pds/PdsIdentityService.describeRepo|describeRepo(kotlin.String){}[0]
     abstract suspend fun didDocument(studio.hypertext.atproto.identity/AtprotoDid): kotlin/Result<studio.hypertext.atproto.identity/DidDocument?> // studio.hypertext.atproto.pds/PdsIdentityService.didDocument|didDocument(studio.hypertext.atproto.identity.AtprotoDid){}[0]
     abstract suspend fun resolveHandle(kotlin/String): kotlin/Result<studio.hypertext.atproto.pds/ResolveHandleResponse?> // studio.hypertext.atproto.pds/PdsIdentityService.resolveHandle|resolveHandle(kotlin.String){}[0]
+    open suspend fun updateHandle(studio.hypertext.atproto.identity/AtprotoDid, studio.hypertext.atproto.pds/UpdateHandleRequest): kotlin/Result<kotlin/Unit> // studio.hypertext.atproto.pds/PdsIdentityService.updateHandle|updateHandle(studio.hypertext.atproto.identity.AtprotoDid;studio.hypertext.atproto.pds.UpdateHandleRequest){}[0]
 }
 
 abstract interface studio.hypertext.atproto.pds/PdsOAuthService { // studio.hypertext.atproto.pds/PdsOAuthService|null[0]
@@ -39,6 +40,8 @@ abstract interface studio.hypertext.atproto.pds/PdsRepoService { // studio.hyper
     abstract suspend fun getRecord(studio.hypertext.atproto.pds/GetRecordRequest): kotlin/Result<studio.hypertext.atproto.repo/RepoRecord?> // studio.hypertext.atproto.pds/PdsRepoService.getRecord|getRecord(studio.hypertext.atproto.pds.GetRecordRequest){}[0]
     abstract suspend fun listRecords(studio.hypertext.atproto.pds/ListRecordsRequest): kotlin/Result<studio.hypertext.atproto.pds/ListRecordsResponse> // studio.hypertext.atproto.pds/PdsRepoService.listRecords|listRecords(studio.hypertext.atproto.pds.ListRecordsRequest){}[0]
     abstract suspend fun putRecord(studio.hypertext.atproto.pds/PutRecordRequest): kotlin/Result<studio.hypertext.atproto.repo/RepoWriteResult> // studio.hypertext.atproto.pds/PdsRepoService.putRecord|putRecord(studio.hypertext.atproto.pds.PutRecordRequest){}[0]
+    open suspend fun applyWrites(studio.hypertext.atproto.pds/ApplyWritesRequest): kotlin/Result<studio.hypertext.atproto.pds/ApplyWritesResponse> // studio.hypertext.atproto.pds/PdsRepoService.applyWrites|applyWrites(studio.hypertext.atproto.pds.ApplyWritesRequest){}[0]
+    open suspend fun deleteRecordWithCommit(studio.hypertext.atproto.pds/DeleteRecordRequest): kotlin/Result<studio.hypertext.atproto.pds/DeleteRecordResponse> // studio.hypertext.atproto.pds/PdsRepoService.deleteRecordWithCommit|deleteRecordWithCommit(studio.hypertext.atproto.pds.DeleteRecordRequest){}[0]
 }
 
 abstract interface studio.hypertext.atproto.pds/PdsSessionService { // studio.hypertext.atproto.pds/PdsSessionService|null[0]
@@ -53,6 +56,262 @@ abstract interface studio.hypertext.atproto.pds/PdsSyncService { // studio.hyper
     abstract suspend fun getLatestCommit(studio.hypertext.atproto.pds/GetLatestCommitRequest): kotlin/Result<studio.hypertext.atproto.pds/GetLatestCommitResponse?> // studio.hypertext.atproto.pds/PdsSyncService.getLatestCommit|getLatestCommit(studio.hypertext.atproto.pds.GetLatestCommitRequest){}[0]
     abstract suspend fun getRepo(studio.hypertext.atproto.pds/GetRepoRequest): kotlin/Result<studio.hypertext.atproto.pds/RepoExportResponse?> // studio.hypertext.atproto.pds/PdsSyncService.getRepo|getRepo(studio.hypertext.atproto.pds.GetRepoRequest){}[0]
     abstract suspend fun getRepoStatus(studio.hypertext.atproto.pds/GetRepoStatusRequest): kotlin/Result<studio.hypertext.atproto.pds/GetRepoStatusResponse?> // studio.hypertext.atproto.pds/PdsSyncService.getRepoStatus|getRepoStatus(studio.hypertext.atproto.pds.GetRepoStatusRequest){}[0]
+    open suspend fun getBlocks(studio.hypertext.atproto.pds/GetBlocksRequest): kotlin/Result<studio.hypertext.atproto.pds/RepoExportResponse?> // studio.hypertext.atproto.pds/PdsSyncService.getBlocks|getBlocks(studio.hypertext.atproto.pds.GetBlocksRequest){}[0]
+    open suspend fun listBlobs(studio.hypertext.atproto.pds/ListBlobsRequest): kotlin/Result<studio.hypertext.atproto.pds/ListBlobsResponse> // studio.hypertext.atproto.pds/PdsSyncService.listBlobs|listBlobs(studio.hypertext.atproto.pds.ListBlobsRequest){}[0]
+}
+
+sealed interface studio.hypertext.atproto.pds/ApplyWriteOp { // studio.hypertext.atproto.pds/ApplyWriteOp|null[0]
+    abstract val collection // studio.hypertext.atproto.pds/ApplyWriteOp.collection|{}collection[0]
+        abstract fun <get-collection>(): studio.hypertext.atproto.syntax/Nsid // studio.hypertext.atproto.pds/ApplyWriteOp.collection.<get-collection>|<get-collection>(){}[0]
+
+    final class Create : studio.hypertext.atproto.pds/ApplyWriteOp { // studio.hypertext.atproto.pds/ApplyWriteOp.Create|null[0]
+        constructor <init>(studio.hypertext.atproto.syntax/Nsid, studio.hypertext.atproto.syntax/RecordKey? = ..., kotlinx.serialization.json/JsonObject) // studio.hypertext.atproto.pds/ApplyWriteOp.Create.<init>|<init>(studio.hypertext.atproto.syntax.Nsid;studio.hypertext.atproto.syntax.RecordKey?;kotlinx.serialization.json.JsonObject){}[0]
+
+        final val collection // studio.hypertext.atproto.pds/ApplyWriteOp.Create.collection|{}collection[0]
+            final fun <get-collection>(): studio.hypertext.atproto.syntax/Nsid // studio.hypertext.atproto.pds/ApplyWriteOp.Create.collection.<get-collection>|<get-collection>(){}[0]
+        final val recordKey // studio.hypertext.atproto.pds/ApplyWriteOp.Create.recordKey|{}recordKey[0]
+            final fun <get-recordKey>(): studio.hypertext.atproto.syntax/RecordKey? // studio.hypertext.atproto.pds/ApplyWriteOp.Create.recordKey.<get-recordKey>|<get-recordKey>(){}[0]
+        final val value // studio.hypertext.atproto.pds/ApplyWriteOp.Create.value|{}value[0]
+            final fun <get-value>(): kotlinx.serialization.json/JsonObject // studio.hypertext.atproto.pds/ApplyWriteOp.Create.value.<get-value>|<get-value>(){}[0]
+
+        final fun component1(): studio.hypertext.atproto.syntax/Nsid // studio.hypertext.atproto.pds/ApplyWriteOp.Create.component1|component1(){}[0]
+        final fun component2(): studio.hypertext.atproto.syntax/RecordKey? // studio.hypertext.atproto.pds/ApplyWriteOp.Create.component2|component2(){}[0]
+        final fun component3(): kotlinx.serialization.json/JsonObject // studio.hypertext.atproto.pds/ApplyWriteOp.Create.component3|component3(){}[0]
+        final fun copy(studio.hypertext.atproto.syntax/Nsid = ..., studio.hypertext.atproto.syntax/RecordKey? = ..., kotlinx.serialization.json/JsonObject = ...): studio.hypertext.atproto.pds/ApplyWriteOp.Create // studio.hypertext.atproto.pds/ApplyWriteOp.Create.copy|copy(studio.hypertext.atproto.syntax.Nsid;studio.hypertext.atproto.syntax.RecordKey?;kotlinx.serialization.json.JsonObject){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.pds/ApplyWriteOp.Create.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // studio.hypertext.atproto.pds/ApplyWriteOp.Create.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // studio.hypertext.atproto.pds/ApplyWriteOp.Create.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<studio.hypertext.atproto.pds/ApplyWriteOp.Create> { // studio.hypertext.atproto.pds/ApplyWriteOp.Create.$serializer|null[0]
+            final val descriptor // studio.hypertext.atproto.pds/ApplyWriteOp.Create.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // studio.hypertext.atproto.pds/ApplyWriteOp.Create.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // studio.hypertext.atproto.pds/ApplyWriteOp.Create.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): studio.hypertext.atproto.pds/ApplyWriteOp.Create // studio.hypertext.atproto.pds/ApplyWriteOp.Create.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, studio.hypertext.atproto.pds/ApplyWriteOp.Create) // studio.hypertext.atproto.pds/ApplyWriteOp.Create.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;studio.hypertext.atproto.pds.ApplyWriteOp.Create){}[0]
+        }
+
+        final object Companion { // studio.hypertext.atproto.pds/ApplyWriteOp.Create.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<studio.hypertext.atproto.pds/ApplyWriteOp.Create> // studio.hypertext.atproto.pds/ApplyWriteOp.Create.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class Delete : studio.hypertext.atproto.pds/ApplyWriteOp { // studio.hypertext.atproto.pds/ApplyWriteOp.Delete|null[0]
+        constructor <init>(studio.hypertext.atproto.syntax/Nsid, studio.hypertext.atproto.syntax/RecordKey) // studio.hypertext.atproto.pds/ApplyWriteOp.Delete.<init>|<init>(studio.hypertext.atproto.syntax.Nsid;studio.hypertext.atproto.syntax.RecordKey){}[0]
+
+        final val collection // studio.hypertext.atproto.pds/ApplyWriteOp.Delete.collection|{}collection[0]
+            final fun <get-collection>(): studio.hypertext.atproto.syntax/Nsid // studio.hypertext.atproto.pds/ApplyWriteOp.Delete.collection.<get-collection>|<get-collection>(){}[0]
+        final val recordKey // studio.hypertext.atproto.pds/ApplyWriteOp.Delete.recordKey|{}recordKey[0]
+            final fun <get-recordKey>(): studio.hypertext.atproto.syntax/RecordKey // studio.hypertext.atproto.pds/ApplyWriteOp.Delete.recordKey.<get-recordKey>|<get-recordKey>(){}[0]
+
+        final fun component1(): studio.hypertext.atproto.syntax/Nsid // studio.hypertext.atproto.pds/ApplyWriteOp.Delete.component1|component1(){}[0]
+        final fun component2(): studio.hypertext.atproto.syntax/RecordKey // studio.hypertext.atproto.pds/ApplyWriteOp.Delete.component2|component2(){}[0]
+        final fun copy(studio.hypertext.atproto.syntax/Nsid = ..., studio.hypertext.atproto.syntax/RecordKey = ...): studio.hypertext.atproto.pds/ApplyWriteOp.Delete // studio.hypertext.atproto.pds/ApplyWriteOp.Delete.copy|copy(studio.hypertext.atproto.syntax.Nsid;studio.hypertext.atproto.syntax.RecordKey){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.pds/ApplyWriteOp.Delete.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // studio.hypertext.atproto.pds/ApplyWriteOp.Delete.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // studio.hypertext.atproto.pds/ApplyWriteOp.Delete.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<studio.hypertext.atproto.pds/ApplyWriteOp.Delete> { // studio.hypertext.atproto.pds/ApplyWriteOp.Delete.$serializer|null[0]
+            final val descriptor // studio.hypertext.atproto.pds/ApplyWriteOp.Delete.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // studio.hypertext.atproto.pds/ApplyWriteOp.Delete.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // studio.hypertext.atproto.pds/ApplyWriteOp.Delete.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): studio.hypertext.atproto.pds/ApplyWriteOp.Delete // studio.hypertext.atproto.pds/ApplyWriteOp.Delete.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, studio.hypertext.atproto.pds/ApplyWriteOp.Delete) // studio.hypertext.atproto.pds/ApplyWriteOp.Delete.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;studio.hypertext.atproto.pds.ApplyWriteOp.Delete){}[0]
+        }
+
+        final object Companion { // studio.hypertext.atproto.pds/ApplyWriteOp.Delete.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<studio.hypertext.atproto.pds/ApplyWriteOp.Delete> // studio.hypertext.atproto.pds/ApplyWriteOp.Delete.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class Update : studio.hypertext.atproto.pds/ApplyWriteOp { // studio.hypertext.atproto.pds/ApplyWriteOp.Update|null[0]
+        constructor <init>(studio.hypertext.atproto.syntax/Nsid, studio.hypertext.atproto.syntax/RecordKey, kotlinx.serialization.json/JsonObject) // studio.hypertext.atproto.pds/ApplyWriteOp.Update.<init>|<init>(studio.hypertext.atproto.syntax.Nsid;studio.hypertext.atproto.syntax.RecordKey;kotlinx.serialization.json.JsonObject){}[0]
+
+        final val collection // studio.hypertext.atproto.pds/ApplyWriteOp.Update.collection|{}collection[0]
+            final fun <get-collection>(): studio.hypertext.atproto.syntax/Nsid // studio.hypertext.atproto.pds/ApplyWriteOp.Update.collection.<get-collection>|<get-collection>(){}[0]
+        final val recordKey // studio.hypertext.atproto.pds/ApplyWriteOp.Update.recordKey|{}recordKey[0]
+            final fun <get-recordKey>(): studio.hypertext.atproto.syntax/RecordKey // studio.hypertext.atproto.pds/ApplyWriteOp.Update.recordKey.<get-recordKey>|<get-recordKey>(){}[0]
+        final val value // studio.hypertext.atproto.pds/ApplyWriteOp.Update.value|{}value[0]
+            final fun <get-value>(): kotlinx.serialization.json/JsonObject // studio.hypertext.atproto.pds/ApplyWriteOp.Update.value.<get-value>|<get-value>(){}[0]
+
+        final fun component1(): studio.hypertext.atproto.syntax/Nsid // studio.hypertext.atproto.pds/ApplyWriteOp.Update.component1|component1(){}[0]
+        final fun component2(): studio.hypertext.atproto.syntax/RecordKey // studio.hypertext.atproto.pds/ApplyWriteOp.Update.component2|component2(){}[0]
+        final fun component3(): kotlinx.serialization.json/JsonObject // studio.hypertext.atproto.pds/ApplyWriteOp.Update.component3|component3(){}[0]
+        final fun copy(studio.hypertext.atproto.syntax/Nsid = ..., studio.hypertext.atproto.syntax/RecordKey = ..., kotlinx.serialization.json/JsonObject = ...): studio.hypertext.atproto.pds/ApplyWriteOp.Update // studio.hypertext.atproto.pds/ApplyWriteOp.Update.copy|copy(studio.hypertext.atproto.syntax.Nsid;studio.hypertext.atproto.syntax.RecordKey;kotlinx.serialization.json.JsonObject){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.pds/ApplyWriteOp.Update.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // studio.hypertext.atproto.pds/ApplyWriteOp.Update.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // studio.hypertext.atproto.pds/ApplyWriteOp.Update.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<studio.hypertext.atproto.pds/ApplyWriteOp.Update> { // studio.hypertext.atproto.pds/ApplyWriteOp.Update.$serializer|null[0]
+            final val descriptor // studio.hypertext.atproto.pds/ApplyWriteOp.Update.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // studio.hypertext.atproto.pds/ApplyWriteOp.Update.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // studio.hypertext.atproto.pds/ApplyWriteOp.Update.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): studio.hypertext.atproto.pds/ApplyWriteOp.Update // studio.hypertext.atproto.pds/ApplyWriteOp.Update.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, studio.hypertext.atproto.pds/ApplyWriteOp.Update) // studio.hypertext.atproto.pds/ApplyWriteOp.Update.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;studio.hypertext.atproto.pds.ApplyWriteOp.Update){}[0]
+        }
+
+        final object Companion { // studio.hypertext.atproto.pds/ApplyWriteOp.Update.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<studio.hypertext.atproto.pds/ApplyWriteOp.Update> // studio.hypertext.atproto.pds/ApplyWriteOp.Update.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // studio.hypertext.atproto.pds/ApplyWriteOp.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<studio.hypertext.atproto.pds/ApplyWriteOp> // studio.hypertext.atproto.pds/ApplyWriteOp.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // studio.hypertext.atproto.pds/ApplyWriteOp.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
+sealed interface studio.hypertext.atproto.pds/ApplyWriteResult { // studio.hypertext.atproto.pds/ApplyWriteResult|null[0]
+    final class CreateResult : studio.hypertext.atproto.pds/ApplyWriteResult { // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult|null[0]
+        constructor <init>(studio.hypertext.atproto.syntax/AtUri, kotlin/String, studio.hypertext.atproto.repo/RepoValidationStatus = ...) // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult.<init>|<init>(studio.hypertext.atproto.syntax.AtUri;kotlin.String;studio.hypertext.atproto.repo.RepoValidationStatus){}[0]
+
+        final val cid // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult.cid|{}cid[0]
+            final fun <get-cid>(): kotlin/String // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult.cid.<get-cid>|<get-cid>(){}[0]
+        final val uri // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult.uri|{}uri[0]
+            final fun <get-uri>(): studio.hypertext.atproto.syntax/AtUri // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult.uri.<get-uri>|<get-uri>(){}[0]
+        final val validationStatus // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult.validationStatus|{}validationStatus[0]
+            final fun <get-validationStatus>(): studio.hypertext.atproto.repo/RepoValidationStatus // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult.validationStatus.<get-validationStatus>|<get-validationStatus>(){}[0]
+
+        final fun component1(): studio.hypertext.atproto.syntax/AtUri // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult.component1|component1(){}[0]
+        final fun component2(): kotlin/String // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult.component2|component2(){}[0]
+        final fun component3(): studio.hypertext.atproto.repo/RepoValidationStatus // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult.component3|component3(){}[0]
+        final fun copy(studio.hypertext.atproto.syntax/AtUri = ..., kotlin/String = ..., studio.hypertext.atproto.repo/RepoValidationStatus = ...): studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult.copy|copy(studio.hypertext.atproto.syntax.AtUri;kotlin.String;studio.hypertext.atproto.repo.RepoValidationStatus){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult> { // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult.$serializer|null[0]
+            final val descriptor // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult) // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;studio.hypertext.atproto.pds.ApplyWriteResult.CreateResult){}[0]
+        }
+
+        final object Companion { // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult.Companion|null[0]
+            final val $childSerializers // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult.Companion.$childSerializers|{}$childSerializers[0]
+
+            final fun serializer(): kotlinx.serialization/KSerializer<studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult> // studio.hypertext.atproto.pds/ApplyWriteResult.CreateResult.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class UpdateResult : studio.hypertext.atproto.pds/ApplyWriteResult { // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult|null[0]
+        constructor <init>(studio.hypertext.atproto.syntax/AtUri, kotlin/String, studio.hypertext.atproto.repo/RepoValidationStatus = ...) // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult.<init>|<init>(studio.hypertext.atproto.syntax.AtUri;kotlin.String;studio.hypertext.atproto.repo.RepoValidationStatus){}[0]
+
+        final val cid // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult.cid|{}cid[0]
+            final fun <get-cid>(): kotlin/String // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult.cid.<get-cid>|<get-cid>(){}[0]
+        final val uri // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult.uri|{}uri[0]
+            final fun <get-uri>(): studio.hypertext.atproto.syntax/AtUri // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult.uri.<get-uri>|<get-uri>(){}[0]
+        final val validationStatus // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult.validationStatus|{}validationStatus[0]
+            final fun <get-validationStatus>(): studio.hypertext.atproto.repo/RepoValidationStatus // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult.validationStatus.<get-validationStatus>|<get-validationStatus>(){}[0]
+
+        final fun component1(): studio.hypertext.atproto.syntax/AtUri // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult.component1|component1(){}[0]
+        final fun component2(): kotlin/String // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult.component2|component2(){}[0]
+        final fun component3(): studio.hypertext.atproto.repo/RepoValidationStatus // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult.component3|component3(){}[0]
+        final fun copy(studio.hypertext.atproto.syntax/AtUri = ..., kotlin/String = ..., studio.hypertext.atproto.repo/RepoValidationStatus = ...): studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult.copy|copy(studio.hypertext.atproto.syntax.AtUri;kotlin.String;studio.hypertext.atproto.repo.RepoValidationStatus){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult> { // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult.$serializer|null[0]
+            final val descriptor // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult) // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;studio.hypertext.atproto.pds.ApplyWriteResult.UpdateResult){}[0]
+        }
+
+        final object Companion { // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult.Companion|null[0]
+            final val $childSerializers // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult.Companion.$childSerializers|{}$childSerializers[0]
+
+            final fun serializer(): kotlinx.serialization/KSerializer<studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult> // studio.hypertext.atproto.pds/ApplyWriteResult.UpdateResult.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // studio.hypertext.atproto.pds/ApplyWriteResult.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<studio.hypertext.atproto.pds/ApplyWriteResult> // studio.hypertext.atproto.pds/ApplyWriteResult.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // studio.hypertext.atproto.pds/ApplyWriteResult.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+
+    final object DeleteResult : kotlinx.serialization.internal/SerializerFactory, studio.hypertext.atproto.pds/ApplyWriteResult { // studio.hypertext.atproto.pds/ApplyWriteResult.DeleteResult|null[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.pds/ApplyWriteResult.DeleteResult.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // studio.hypertext.atproto.pds/ApplyWriteResult.DeleteResult.hashCode|hashCode(){}[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<studio.hypertext.atproto.pds/ApplyWriteResult.DeleteResult> // studio.hypertext.atproto.pds/ApplyWriteResult.DeleteResult.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // studio.hypertext.atproto.pds/ApplyWriteResult.DeleteResult.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+        final fun toString(): kotlin/String // studio.hypertext.atproto.pds/ApplyWriteResult.DeleteResult.toString|toString(){}[0]
+    }
+}
+
+final class studio.hypertext.atproto.pds/ApplyWritesRequest { // studio.hypertext.atproto.pds/ApplyWritesRequest|null[0]
+    constructor <init>(studio.hypertext.atproto.identity/AtprotoDid, kotlin.collections/List<studio.hypertext.atproto.pds/ApplyWriteOp>, kotlin/Boolean? = ..., kotlin/String? = ...) // studio.hypertext.atproto.pds/ApplyWritesRequest.<init>|<init>(studio.hypertext.atproto.identity.AtprotoDid;kotlin.collections.List<studio.hypertext.atproto.pds.ApplyWriteOp>;kotlin.Boolean?;kotlin.String?){}[0]
+
+    final val repo // studio.hypertext.atproto.pds/ApplyWritesRequest.repo|{}repo[0]
+        final fun <get-repo>(): studio.hypertext.atproto.identity/AtprotoDid // studio.hypertext.atproto.pds/ApplyWritesRequest.repo.<get-repo>|<get-repo>(){}[0]
+    final val swapCommit // studio.hypertext.atproto.pds/ApplyWritesRequest.swapCommit|{}swapCommit[0]
+        final fun <get-swapCommit>(): kotlin/String? // studio.hypertext.atproto.pds/ApplyWritesRequest.swapCommit.<get-swapCommit>|<get-swapCommit>(){}[0]
+    final val validate // studio.hypertext.atproto.pds/ApplyWritesRequest.validate|{}validate[0]
+        final fun <get-validate>(): kotlin/Boolean? // studio.hypertext.atproto.pds/ApplyWritesRequest.validate.<get-validate>|<get-validate>(){}[0]
+    final val writes // studio.hypertext.atproto.pds/ApplyWritesRequest.writes|{}writes[0]
+        final fun <get-writes>(): kotlin.collections/List<studio.hypertext.atproto.pds/ApplyWriteOp> // studio.hypertext.atproto.pds/ApplyWritesRequest.writes.<get-writes>|<get-writes>(){}[0]
+
+    final fun component1(): studio.hypertext.atproto.identity/AtprotoDid // studio.hypertext.atproto.pds/ApplyWritesRequest.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<studio.hypertext.atproto.pds/ApplyWriteOp> // studio.hypertext.atproto.pds/ApplyWritesRequest.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean? // studio.hypertext.atproto.pds/ApplyWritesRequest.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // studio.hypertext.atproto.pds/ApplyWritesRequest.component4|component4(){}[0]
+    final fun copy(studio.hypertext.atproto.identity/AtprotoDid = ..., kotlin.collections/List<studio.hypertext.atproto.pds/ApplyWriteOp> = ..., kotlin/Boolean? = ..., kotlin/String? = ...): studio.hypertext.atproto.pds/ApplyWritesRequest // studio.hypertext.atproto.pds/ApplyWritesRequest.copy|copy(studio.hypertext.atproto.identity.AtprotoDid;kotlin.collections.List<studio.hypertext.atproto.pds.ApplyWriteOp>;kotlin.Boolean?;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.pds/ApplyWritesRequest.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // studio.hypertext.atproto.pds/ApplyWritesRequest.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // studio.hypertext.atproto.pds/ApplyWritesRequest.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<studio.hypertext.atproto.pds/ApplyWritesRequest> { // studio.hypertext.atproto.pds/ApplyWritesRequest.$serializer|null[0]
+        final val descriptor // studio.hypertext.atproto.pds/ApplyWritesRequest.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // studio.hypertext.atproto.pds/ApplyWritesRequest.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // studio.hypertext.atproto.pds/ApplyWritesRequest.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): studio.hypertext.atproto.pds/ApplyWritesRequest // studio.hypertext.atproto.pds/ApplyWritesRequest.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, studio.hypertext.atproto.pds/ApplyWritesRequest) // studio.hypertext.atproto.pds/ApplyWritesRequest.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;studio.hypertext.atproto.pds.ApplyWritesRequest){}[0]
+    }
+
+    final object Companion { // studio.hypertext.atproto.pds/ApplyWritesRequest.Companion|null[0]
+        final val $childSerializers // studio.hypertext.atproto.pds/ApplyWritesRequest.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<studio.hypertext.atproto.pds/ApplyWritesRequest> // studio.hypertext.atproto.pds/ApplyWritesRequest.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class studio.hypertext.atproto.pds/ApplyWritesResponse { // studio.hypertext.atproto.pds/ApplyWritesResponse|null[0]
+    constructor <init>(studio.hypertext.atproto.pds/CommitMeta? = ..., kotlin.collections/List<studio.hypertext.atproto.pds/ApplyWriteResult>? = ...) // studio.hypertext.atproto.pds/ApplyWritesResponse.<init>|<init>(studio.hypertext.atproto.pds.CommitMeta?;kotlin.collections.List<studio.hypertext.atproto.pds.ApplyWriteResult>?){}[0]
+
+    final val commit // studio.hypertext.atproto.pds/ApplyWritesResponse.commit|{}commit[0]
+        final fun <get-commit>(): studio.hypertext.atproto.pds/CommitMeta? // studio.hypertext.atproto.pds/ApplyWritesResponse.commit.<get-commit>|<get-commit>(){}[0]
+    final val results // studio.hypertext.atproto.pds/ApplyWritesResponse.results|{}results[0]
+        final fun <get-results>(): kotlin.collections/List<studio.hypertext.atproto.pds/ApplyWriteResult>? // studio.hypertext.atproto.pds/ApplyWritesResponse.results.<get-results>|<get-results>(){}[0]
+
+    final fun component1(): studio.hypertext.atproto.pds/CommitMeta? // studio.hypertext.atproto.pds/ApplyWritesResponse.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<studio.hypertext.atproto.pds/ApplyWriteResult>? // studio.hypertext.atproto.pds/ApplyWritesResponse.component2|component2(){}[0]
+    final fun copy(studio.hypertext.atproto.pds/CommitMeta? = ..., kotlin.collections/List<studio.hypertext.atproto.pds/ApplyWriteResult>? = ...): studio.hypertext.atproto.pds/ApplyWritesResponse // studio.hypertext.atproto.pds/ApplyWritesResponse.copy|copy(studio.hypertext.atproto.pds.CommitMeta?;kotlin.collections.List<studio.hypertext.atproto.pds.ApplyWriteResult>?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.pds/ApplyWritesResponse.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // studio.hypertext.atproto.pds/ApplyWritesResponse.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // studio.hypertext.atproto.pds/ApplyWritesResponse.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<studio.hypertext.atproto.pds/ApplyWritesResponse> { // studio.hypertext.atproto.pds/ApplyWritesResponse.$serializer|null[0]
+        final val descriptor // studio.hypertext.atproto.pds/ApplyWritesResponse.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // studio.hypertext.atproto.pds/ApplyWritesResponse.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // studio.hypertext.atproto.pds/ApplyWritesResponse.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): studio.hypertext.atproto.pds/ApplyWritesResponse // studio.hypertext.atproto.pds/ApplyWritesResponse.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, studio.hypertext.atproto.pds/ApplyWritesResponse) // studio.hypertext.atproto.pds/ApplyWritesResponse.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;studio.hypertext.atproto.pds.ApplyWritesResponse){}[0]
+    }
+
+    final object Companion { // studio.hypertext.atproto.pds/ApplyWritesResponse.Companion|null[0]
+        final val $childSerializers // studio.hypertext.atproto.pds/ApplyWritesResponse.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<studio.hypertext.atproto.pds/ApplyWritesResponse> // studio.hypertext.atproto.pds/ApplyWritesResponse.Companion.serializer|serializer(){}[0]
+    }
 }
 
 final class studio.hypertext.atproto.pds/AuthorizationCodeTokenRequest { // studio.hypertext.atproto.pds/AuthorizationCodeTokenRequest|null[0]
@@ -384,6 +643,35 @@ final class studio.hypertext.atproto.pds/CidLink { // studio.hypertext.atproto.p
     }
 }
 
+final class studio.hypertext.atproto.pds/CommitMeta { // studio.hypertext.atproto.pds/CommitMeta|null[0]
+    constructor <init>(studio.hypertext.atproto.repo/Cid, studio.hypertext.atproto.syntax/Tid) // studio.hypertext.atproto.pds/CommitMeta.<init>|<init>(studio.hypertext.atproto.repo.Cid;studio.hypertext.atproto.syntax.Tid){}[0]
+
+    final val cid // studio.hypertext.atproto.pds/CommitMeta.cid|{}cid[0]
+        final fun <get-cid>(): studio.hypertext.atproto.repo/Cid // studio.hypertext.atproto.pds/CommitMeta.cid.<get-cid>|<get-cid>(){}[0]
+    final val rev // studio.hypertext.atproto.pds/CommitMeta.rev|{}rev[0]
+        final fun <get-rev>(): studio.hypertext.atproto.syntax/Tid // studio.hypertext.atproto.pds/CommitMeta.rev.<get-rev>|<get-rev>(){}[0]
+
+    final fun component1(): studio.hypertext.atproto.repo/Cid // studio.hypertext.atproto.pds/CommitMeta.component1|component1(){}[0]
+    final fun component2(): studio.hypertext.atproto.syntax/Tid // studio.hypertext.atproto.pds/CommitMeta.component2|component2(){}[0]
+    final fun copy(studio.hypertext.atproto.repo/Cid = ..., studio.hypertext.atproto.syntax/Tid = ...): studio.hypertext.atproto.pds/CommitMeta // studio.hypertext.atproto.pds/CommitMeta.copy|copy(studio.hypertext.atproto.repo.Cid;studio.hypertext.atproto.syntax.Tid){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.pds/CommitMeta.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // studio.hypertext.atproto.pds/CommitMeta.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // studio.hypertext.atproto.pds/CommitMeta.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<studio.hypertext.atproto.pds/CommitMeta> { // studio.hypertext.atproto.pds/CommitMeta.$serializer|null[0]
+        final val descriptor // studio.hypertext.atproto.pds/CommitMeta.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // studio.hypertext.atproto.pds/CommitMeta.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // studio.hypertext.atproto.pds/CommitMeta.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): studio.hypertext.atproto.pds/CommitMeta // studio.hypertext.atproto.pds/CommitMeta.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, studio.hypertext.atproto.pds/CommitMeta) // studio.hypertext.atproto.pds/CommitMeta.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;studio.hypertext.atproto.pds.CommitMeta){}[0]
+    }
+
+    final object Companion { // studio.hypertext.atproto.pds/CommitMeta.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<studio.hypertext.atproto.pds/CommitMeta> // studio.hypertext.atproto.pds/CommitMeta.Companion.serializer|serializer(){}[0]
+    }
+}
+
 final class studio.hypertext.atproto.pds/CreateAccountRequest { // studio.hypertext.atproto.pds/CreateAccountRequest|null[0]
     constructor <init>(kotlin/String? = ..., kotlin/String, kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ...) // studio.hypertext.atproto.pds/CreateAccountRequest.<init>|<init>(kotlin.String?;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.String?){}[0]
 
@@ -548,6 +836,32 @@ final class studio.hypertext.atproto.pds/DeleteRecordRequest { // studio.hyperte
     }
 }
 
+final class studio.hypertext.atproto.pds/DeleteRecordResponse { // studio.hypertext.atproto.pds/DeleteRecordResponse|null[0]
+    constructor <init>(studio.hypertext.atproto.pds/CommitMeta? = ...) // studio.hypertext.atproto.pds/DeleteRecordResponse.<init>|<init>(studio.hypertext.atproto.pds.CommitMeta?){}[0]
+
+    final val commit // studio.hypertext.atproto.pds/DeleteRecordResponse.commit|{}commit[0]
+        final fun <get-commit>(): studio.hypertext.atproto.pds/CommitMeta? // studio.hypertext.atproto.pds/DeleteRecordResponse.commit.<get-commit>|<get-commit>(){}[0]
+
+    final fun component1(): studio.hypertext.atproto.pds/CommitMeta? // studio.hypertext.atproto.pds/DeleteRecordResponse.component1|component1(){}[0]
+    final fun copy(studio.hypertext.atproto.pds/CommitMeta? = ...): studio.hypertext.atproto.pds/DeleteRecordResponse // studio.hypertext.atproto.pds/DeleteRecordResponse.copy|copy(studio.hypertext.atproto.pds.CommitMeta?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.pds/DeleteRecordResponse.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // studio.hypertext.atproto.pds/DeleteRecordResponse.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // studio.hypertext.atproto.pds/DeleteRecordResponse.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<studio.hypertext.atproto.pds/DeleteRecordResponse> { // studio.hypertext.atproto.pds/DeleteRecordResponse.$serializer|null[0]
+        final val descriptor // studio.hypertext.atproto.pds/DeleteRecordResponse.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // studio.hypertext.atproto.pds/DeleteRecordResponse.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // studio.hypertext.atproto.pds/DeleteRecordResponse.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): studio.hypertext.atproto.pds/DeleteRecordResponse // studio.hypertext.atproto.pds/DeleteRecordResponse.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, studio.hypertext.atproto.pds/DeleteRecordResponse) // studio.hypertext.atproto.pds/DeleteRecordResponse.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;studio.hypertext.atproto.pds.DeleteRecordResponse){}[0]
+    }
+
+    final object Companion { // studio.hypertext.atproto.pds/DeleteRecordResponse.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<studio.hypertext.atproto.pds/DeleteRecordResponse> // studio.hypertext.atproto.pds/DeleteRecordResponse.Companion.serializer|serializer(){}[0]
+    }
+}
+
 final class studio.hypertext.atproto.pds/DescribeRepoResponse { // studio.hypertext.atproto.pds/DescribeRepoResponse|null[0]
     constructor <init>(kotlin/String, studio.hypertext.atproto.identity/AtprotoDid, studio.hypertext.atproto.identity/DidDocument, kotlin.collections/List<studio.hypertext.atproto.syntax/Nsid>, kotlin/Boolean) // studio.hypertext.atproto.pds/DescribeRepoResponse.<init>|<init>(kotlin.String;studio.hypertext.atproto.identity.AtprotoDid;studio.hypertext.atproto.identity.DidDocument;kotlin.collections.List<studio.hypertext.atproto.syntax.Nsid>;kotlin.Boolean){}[0]
 
@@ -656,6 +970,37 @@ final class studio.hypertext.atproto.pds/GetBlobRequest { // studio.hypertext.at
     final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.pds/GetBlobRequest.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // studio.hypertext.atproto.pds/GetBlobRequest.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // studio.hypertext.atproto.pds/GetBlobRequest.toString|toString(){}[0]
+}
+
+final class studio.hypertext.atproto.pds/GetBlocksRequest { // studio.hypertext.atproto.pds/GetBlocksRequest|null[0]
+    constructor <init>(studio.hypertext.atproto.identity/AtprotoDid, kotlin.collections/List<studio.hypertext.atproto.repo/Cid>) // studio.hypertext.atproto.pds/GetBlocksRequest.<init>|<init>(studio.hypertext.atproto.identity.AtprotoDid;kotlin.collections.List<studio.hypertext.atproto.repo.Cid>){}[0]
+
+    final val cids // studio.hypertext.atproto.pds/GetBlocksRequest.cids|{}cids[0]
+        final fun <get-cids>(): kotlin.collections/List<studio.hypertext.atproto.repo/Cid> // studio.hypertext.atproto.pds/GetBlocksRequest.cids.<get-cids>|<get-cids>(){}[0]
+    final val did // studio.hypertext.atproto.pds/GetBlocksRequest.did|{}did[0]
+        final fun <get-did>(): studio.hypertext.atproto.identity/AtprotoDid // studio.hypertext.atproto.pds/GetBlocksRequest.did.<get-did>|<get-did>(){}[0]
+
+    final fun component1(): studio.hypertext.atproto.identity/AtprotoDid // studio.hypertext.atproto.pds/GetBlocksRequest.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<studio.hypertext.atproto.repo/Cid> // studio.hypertext.atproto.pds/GetBlocksRequest.component2|component2(){}[0]
+    final fun copy(studio.hypertext.atproto.identity/AtprotoDid = ..., kotlin.collections/List<studio.hypertext.atproto.repo/Cid> = ...): studio.hypertext.atproto.pds/GetBlocksRequest // studio.hypertext.atproto.pds/GetBlocksRequest.copy|copy(studio.hypertext.atproto.identity.AtprotoDid;kotlin.collections.List<studio.hypertext.atproto.repo.Cid>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.pds/GetBlocksRequest.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // studio.hypertext.atproto.pds/GetBlocksRequest.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // studio.hypertext.atproto.pds/GetBlocksRequest.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<studio.hypertext.atproto.pds/GetBlocksRequest> { // studio.hypertext.atproto.pds/GetBlocksRequest.$serializer|null[0]
+        final val descriptor // studio.hypertext.atproto.pds/GetBlocksRequest.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // studio.hypertext.atproto.pds/GetBlocksRequest.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // studio.hypertext.atproto.pds/GetBlocksRequest.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): studio.hypertext.atproto.pds/GetBlocksRequest // studio.hypertext.atproto.pds/GetBlocksRequest.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, studio.hypertext.atproto.pds/GetBlocksRequest) // studio.hypertext.atproto.pds/GetBlocksRequest.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;studio.hypertext.atproto.pds.GetBlocksRequest){}[0]
+    }
+
+    final object Companion { // studio.hypertext.atproto.pds/GetBlocksRequest.Companion|null[0]
+        final val $childSerializers // studio.hypertext.atproto.pds/GetBlocksRequest.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<studio.hypertext.atproto.pds/GetBlocksRequest> // studio.hypertext.atproto.pds/GetBlocksRequest.Companion.serializer|serializer(){}[0]
+    }
 }
 
 final class studio.hypertext.atproto.pds/GetLatestCommitRequest { // studio.hypertext.atproto.pds/GetLatestCommitRequest|null[0]
@@ -835,6 +1180,75 @@ final class studio.hypertext.atproto.pds/GetRepoStatusResponse { // studio.hyper
 
     final object Companion { // studio.hypertext.atproto.pds/GetRepoStatusResponse.Companion|null[0]
         final fun serializer(): kotlinx.serialization/KSerializer<studio.hypertext.atproto.pds/GetRepoStatusResponse> // studio.hypertext.atproto.pds/GetRepoStatusResponse.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class studio.hypertext.atproto.pds/ListBlobsRequest { // studio.hypertext.atproto.pds/ListBlobsRequest|null[0]
+    constructor <init>(studio.hypertext.atproto.identity/AtprotoDid, studio.hypertext.atproto.syntax/Tid? = ..., kotlin/Int = ..., kotlin/String? = ...) // studio.hypertext.atproto.pds/ListBlobsRequest.<init>|<init>(studio.hypertext.atproto.identity.AtprotoDid;studio.hypertext.atproto.syntax.Tid?;kotlin.Int;kotlin.String?){}[0]
+
+    final val cursor // studio.hypertext.atproto.pds/ListBlobsRequest.cursor|{}cursor[0]
+        final fun <get-cursor>(): kotlin/String? // studio.hypertext.atproto.pds/ListBlobsRequest.cursor.<get-cursor>|<get-cursor>(){}[0]
+    final val did // studio.hypertext.atproto.pds/ListBlobsRequest.did|{}did[0]
+        final fun <get-did>(): studio.hypertext.atproto.identity/AtprotoDid // studio.hypertext.atproto.pds/ListBlobsRequest.did.<get-did>|<get-did>(){}[0]
+    final val limit // studio.hypertext.atproto.pds/ListBlobsRequest.limit|{}limit[0]
+        final fun <get-limit>(): kotlin/Int // studio.hypertext.atproto.pds/ListBlobsRequest.limit.<get-limit>|<get-limit>(){}[0]
+    final val since // studio.hypertext.atproto.pds/ListBlobsRequest.since|{}since[0]
+        final fun <get-since>(): studio.hypertext.atproto.syntax/Tid? // studio.hypertext.atproto.pds/ListBlobsRequest.since.<get-since>|<get-since>(){}[0]
+
+    final fun component1(): studio.hypertext.atproto.identity/AtprotoDid // studio.hypertext.atproto.pds/ListBlobsRequest.component1|component1(){}[0]
+    final fun component2(): studio.hypertext.atproto.syntax/Tid? // studio.hypertext.atproto.pds/ListBlobsRequest.component2|component2(){}[0]
+    final fun component3(): kotlin/Int // studio.hypertext.atproto.pds/ListBlobsRequest.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // studio.hypertext.atproto.pds/ListBlobsRequest.component4|component4(){}[0]
+    final fun copy(studio.hypertext.atproto.identity/AtprotoDid = ..., studio.hypertext.atproto.syntax/Tid? = ..., kotlin/Int = ..., kotlin/String? = ...): studio.hypertext.atproto.pds/ListBlobsRequest // studio.hypertext.atproto.pds/ListBlobsRequest.copy|copy(studio.hypertext.atproto.identity.AtprotoDid;studio.hypertext.atproto.syntax.Tid?;kotlin.Int;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.pds/ListBlobsRequest.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // studio.hypertext.atproto.pds/ListBlobsRequest.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // studio.hypertext.atproto.pds/ListBlobsRequest.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<studio.hypertext.atproto.pds/ListBlobsRequest> { // studio.hypertext.atproto.pds/ListBlobsRequest.$serializer|null[0]
+        final val descriptor // studio.hypertext.atproto.pds/ListBlobsRequest.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // studio.hypertext.atproto.pds/ListBlobsRequest.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // studio.hypertext.atproto.pds/ListBlobsRequest.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): studio.hypertext.atproto.pds/ListBlobsRequest // studio.hypertext.atproto.pds/ListBlobsRequest.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, studio.hypertext.atproto.pds/ListBlobsRequest) // studio.hypertext.atproto.pds/ListBlobsRequest.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;studio.hypertext.atproto.pds.ListBlobsRequest){}[0]
+    }
+
+    final object Companion { // studio.hypertext.atproto.pds/ListBlobsRequest.Companion|null[0]
+        final const val DEFAULT_PAGE_SIZE // studio.hypertext.atproto.pds/ListBlobsRequest.Companion.DEFAULT_PAGE_SIZE|{}DEFAULT_PAGE_SIZE[0]
+            final fun <get-DEFAULT_PAGE_SIZE>(): kotlin/Int // studio.hypertext.atproto.pds/ListBlobsRequest.Companion.DEFAULT_PAGE_SIZE.<get-DEFAULT_PAGE_SIZE>|<get-DEFAULT_PAGE_SIZE>(){}[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<studio.hypertext.atproto.pds/ListBlobsRequest> // studio.hypertext.atproto.pds/ListBlobsRequest.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class studio.hypertext.atproto.pds/ListBlobsResponse { // studio.hypertext.atproto.pds/ListBlobsResponse|null[0]
+    constructor <init>(kotlin/String? = ..., kotlin.collections/List<studio.hypertext.atproto.repo/Cid>) // studio.hypertext.atproto.pds/ListBlobsResponse.<init>|<init>(kotlin.String?;kotlin.collections.List<studio.hypertext.atproto.repo.Cid>){}[0]
+
+    final val cids // studio.hypertext.atproto.pds/ListBlobsResponse.cids|{}cids[0]
+        final fun <get-cids>(): kotlin.collections/List<studio.hypertext.atproto.repo/Cid> // studio.hypertext.atproto.pds/ListBlobsResponse.cids.<get-cids>|<get-cids>(){}[0]
+    final val cursor // studio.hypertext.atproto.pds/ListBlobsResponse.cursor|{}cursor[0]
+        final fun <get-cursor>(): kotlin/String? // studio.hypertext.atproto.pds/ListBlobsResponse.cursor.<get-cursor>|<get-cursor>(){}[0]
+
+    final fun component1(): kotlin/String? // studio.hypertext.atproto.pds/ListBlobsResponse.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<studio.hypertext.atproto.repo/Cid> // studio.hypertext.atproto.pds/ListBlobsResponse.component2|component2(){}[0]
+    final fun copy(kotlin/String? = ..., kotlin.collections/List<studio.hypertext.atproto.repo/Cid> = ...): studio.hypertext.atproto.pds/ListBlobsResponse // studio.hypertext.atproto.pds/ListBlobsResponse.copy|copy(kotlin.String?;kotlin.collections.List<studio.hypertext.atproto.repo.Cid>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.pds/ListBlobsResponse.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // studio.hypertext.atproto.pds/ListBlobsResponse.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // studio.hypertext.atproto.pds/ListBlobsResponse.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<studio.hypertext.atproto.pds/ListBlobsResponse> { // studio.hypertext.atproto.pds/ListBlobsResponse.$serializer|null[0]
+        final val descriptor // studio.hypertext.atproto.pds/ListBlobsResponse.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // studio.hypertext.atproto.pds/ListBlobsResponse.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // studio.hypertext.atproto.pds/ListBlobsResponse.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): studio.hypertext.atproto.pds/ListBlobsResponse // studio.hypertext.atproto.pds/ListBlobsResponse.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, studio.hypertext.atproto.pds/ListBlobsResponse) // studio.hypertext.atproto.pds/ListBlobsResponse.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;studio.hypertext.atproto.pds.ListBlobsResponse){}[0]
+    }
+
+    final object Companion { // studio.hypertext.atproto.pds/ListBlobsResponse.Companion|null[0]
+        final val $childSerializers // studio.hypertext.atproto.pds/ListBlobsResponse.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<studio.hypertext.atproto.pds/ListBlobsResponse> // studio.hypertext.atproto.pds/ListBlobsResponse.Companion.serializer|serializer(){}[0]
     }
 }
 
@@ -1434,6 +1848,32 @@ final class studio.hypertext.atproto.pds/SessionResponse { // studio.hypertext.a
 
     final object Companion { // studio.hypertext.atproto.pds/SessionResponse.Companion|null[0]
         final fun serializer(): kotlinx.serialization/KSerializer<studio.hypertext.atproto.pds/SessionResponse> // studio.hypertext.atproto.pds/SessionResponse.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class studio.hypertext.atproto.pds/UpdateHandleRequest { // studio.hypertext.atproto.pds/UpdateHandleRequest|null[0]
+    constructor <init>(studio.hypertext.atproto.syntax/Handle) // studio.hypertext.atproto.pds/UpdateHandleRequest.<init>|<init>(studio.hypertext.atproto.syntax.Handle){}[0]
+
+    final val handle // studio.hypertext.atproto.pds/UpdateHandleRequest.handle|{}handle[0]
+        final fun <get-handle>(): studio.hypertext.atproto.syntax/Handle // studio.hypertext.atproto.pds/UpdateHandleRequest.handle.<get-handle>|<get-handle>(){}[0]
+
+    final fun component1(): studio.hypertext.atproto.syntax/Handle // studio.hypertext.atproto.pds/UpdateHandleRequest.component1|component1(){}[0]
+    final fun copy(studio.hypertext.atproto.syntax/Handle = ...): studio.hypertext.atproto.pds/UpdateHandleRequest // studio.hypertext.atproto.pds/UpdateHandleRequest.copy|copy(studio.hypertext.atproto.syntax.Handle){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // studio.hypertext.atproto.pds/UpdateHandleRequest.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // studio.hypertext.atproto.pds/UpdateHandleRequest.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // studio.hypertext.atproto.pds/UpdateHandleRequest.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<studio.hypertext.atproto.pds/UpdateHandleRequest> { // studio.hypertext.atproto.pds/UpdateHandleRequest.$serializer|null[0]
+        final val descriptor // studio.hypertext.atproto.pds/UpdateHandleRequest.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // studio.hypertext.atproto.pds/UpdateHandleRequest.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // studio.hypertext.atproto.pds/UpdateHandleRequest.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): studio.hypertext.atproto.pds/UpdateHandleRequest // studio.hypertext.atproto.pds/UpdateHandleRequest.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, studio.hypertext.atproto.pds/UpdateHandleRequest) // studio.hypertext.atproto.pds/UpdateHandleRequest.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;studio.hypertext.atproto.pds.UpdateHandleRequest){}[0]
+    }
+
+    final object Companion { // studio.hypertext.atproto.pds/UpdateHandleRequest.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<studio.hypertext.atproto.pds/UpdateHandleRequest> // studio.hypertext.atproto.pds/UpdateHandleRequest.Companion.serializer|serializer(){}[0]
     }
 }
 
