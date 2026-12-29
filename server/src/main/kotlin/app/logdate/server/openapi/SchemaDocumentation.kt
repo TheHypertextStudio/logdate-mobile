@@ -4,6 +4,7 @@ import app.logdate.server.openapi.schemadocs.AtProtoMigrationSchemaDocs
 import app.logdate.server.openapi.schemadocs.AtProtoSchemaDocs
 import app.logdate.server.openapi.schemadocs.AuthSchemaDocs
 import app.logdate.server.openapi.schemadocs.CloudSchemaDocs
+import app.logdate.server.openapi.schemadocs.ComAtprotoSpaceSchemaDocs
 import app.logdate.server.openapi.schemadocs.DeviceSchemaDocs
 import app.logdate.server.openapi.schemadocs.DiagnosticSchemaDocs
 import app.logdate.server.openapi.schemadocs.LocationHistorySchemaDocs
@@ -40,6 +41,7 @@ internal object SchemaDocumentation {
             AtProtoSchemaDocs.docs +
             AtProtoMigrationSchemaDocs.docs +
             SpaceSchemaDocs.docs +
+            ComAtprotoSpaceSchemaDocs.docs +
             SpaceMigrationSchemaDocs.docs
 }
 
