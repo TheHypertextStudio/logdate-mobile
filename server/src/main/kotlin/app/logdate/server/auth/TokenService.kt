@@ -68,6 +68,9 @@ interface TokenService {
     /** Every claim of a valid refresh token, full or linked device; null when invalid or expired. */
     fun decodeRefreshToken(token: String): AccessTokenClaims? = validateRefreshToken(token)?.let { AccessTokenClaims.full(it) }
 
+    /** The `iat` epoch-second timestamp of a verified access or refresh token, or null if unavailable. */
+    fun decodeTokenIssuedAtEpochSeconds(token: String): Long? = null
+
     /**
      * Generate a temporary session token for account creation flow.
      * These are very short-lived (15 minutes) and used during passkey registration.

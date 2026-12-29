@@ -42,11 +42,11 @@ class AccessTokenVerifier(
     ): AccessCheck {
         if (token == null) return AccessCheck.Missing
         val claims = tokenService.decodeAccessToken(token) ?: return AccessCheck.Invalid
-        val issuedAtSeconds = claims.issuedAtEpochSeconds
-        if (issuedAtSeconds != null && googleRiscRepository != null) {
+        if (googleRiscRepository != null) {
+            val issuedAtSeconds = tokenService.decodeTokenIssuedAtEpochSeconds(token)
             val accountUuid = Uuid.parseOrNull(claims.accountId)
             val revokedBefore = accountUuid?.let { googleRiscRepository.getSessionsRevokedBefore(it) }
-            if (revokedBefore != null && Instant.fromEpochSeconds(issuedAtSeconds) < revokedBefore) {
+            if (issuedAtSeconds != null && revokedBefore != null && Instant.fromEpochSeconds(issuedAtSeconds) < revokedBefore) {
                 return AccessCheck.SessionRevoked
             }
         }
