@@ -6,8 +6,6 @@ import app.logdate.client.media.audio.transcription.TimedUtterance
 import app.logdate.client.media.audio.transcription.TranscriptAccumulator
 import app.logdate.client.media.audio.transcription.TranscriptionResult
 import app.logdate.client.media.audio.transcription.TranscriptionSessionTerminalizer
-import com.k2fsa.sherpa.onnx.OnlineRecognizerResult
-import com.k2fsa.sherpa.onnx.OnlineStream
 import io.github.aakira.napier.Napier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -15,6 +13,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.atomic.AtomicInteger
 
 internal data class OnlineDecodeSnapshot(
@@ -97,7 +97,9 @@ internal class SherpaOnnxLiveDecoder(
     private val refiner: RollingClauseRefiner? = null,
     private val nowMs: () -> Long = { System.currentTimeMillis() },
 ) {
-    private val accumulatorLock = Any()
+    // Serializes accumulator mutations and progress emissions so a slower streaming
+    // draft snapshot cannot overwrite a newer refined clause from the worker loop.
+    private val accumulatorMutex = Mutex()
     private val preRollRing = FloatArray(PRE_ROLL_SAMPLES)
     private var preRollWritePos = 0
     private var preRollCount = 0
@@ -144,26 +146,22 @@ internal class SherpaOnnxLiveDecoder(
                                     timestampsSeconds = refined.timestamps,
                                 )
                             val remaining = (inFlightRefinements.decrementAndGet()).coerceAtLeast(0)
-                            val emission =
-                                synchronized(accumulatorLock) {
-                                    accumulator.replaceWithRefinedClause(
-                                        clauseId = item.clauseId,
-                                        refinedText = refined.text,
-                                        utterance = utterance,
-                                        nowMs = nowMs(),
-                                    )
-                                    buildProgressResult(isRefining = remaining > 0)
-                                }
-                            terminalizer.progress(emission)
+                            accumulatorMutex.withLock {
+                                accumulator.replaceWithRefinedClause(
+                                    clauseId = item.clauseId,
+                                    refinedText = refined.text,
+                                    utterance = utterance,
+                                    nowMs = nowMs(),
+                                )
+                                terminalizer.progress(buildProgressResult(isRefining = remaining > 0))
+                            }
                         } else {
                             val remaining = inFlightRefinements.decrementAndGet().coerceAtLeast(0)
                             if (remaining == 0) {
-                                val settled =
-                                    synchronized(accumulatorLock) {
-                                        accumulator.settleAllPending()
-                                        buildProgressResult(isRefining = false)
-                                    }
-                                terminalizer.progress(settled)
+                                accumulatorMutex.withLock {
+                                    accumulator.settleAllPending()
+                                    terminalizer.progress(buildProgressResult(isRefining = false))
+                                }
                             }
                         }
                     } catch (e: CancellationException) {
@@ -173,12 +171,10 @@ internal class SherpaOnnxLiveDecoder(
                         Napier.w("Rolling clause refinement failed; keeping streaming draft", e)
                         val remaining = inFlightRefinements.decrementAndGet().coerceAtLeast(0)
                         if (remaining == 0) {
-                            val settled =
-                                synchronized(accumulatorLock) {
-                                    accumulator.settleAllPending()
-                                    buildProgressResult(isRefining = false)
-                                }
-                            terminalizer.progress(settled)
+                            accumulatorMutex.withLock {
+                                accumulator.settleAllPending()
+                                terminalizer.progress(buildProgressResult(isRefining = false))
+                            }
                         }
                     }
                 }
@@ -247,7 +243,7 @@ internal class SherpaOnnxLiveDecoder(
                 val preRoll = drainPreRoll()
                 activeClauseStartSample = (frameStartSample - preRoll.size).coerceAtLeast(0L)
                 if (activeClauseId == null) {
-                    activeClauseId = synchronized(accumulatorLock) { accumulator.nextClauseId() }
+                    activeClauseId = accumulatorMutex.withLock { accumulator.nextClauseId() }
                 }
                 if (preRoll.isNotEmpty()) {
                     acceptWaveform(stream, preRoll)
@@ -281,7 +277,7 @@ internal class SherpaOnnxLiveDecoder(
         }
     }
 
-    private fun injectSilenceTailAndEndpoint(stream: LiveStreamHandle) {
+    private suspend fun injectSilenceTailAndEndpoint(stream: LiveStreamHandle) {
         var remaining = SILENCE_TAIL_SAMPLES
         while (remaining > 0) {
             val chunkLen = remaining.coerceAtMost(SILENCE_CHUNK.size)
@@ -316,34 +312,34 @@ internal class SherpaOnnxLiveDecoder(
         val result = streamBackend.getResult(stream)
         if (streamBackend.isEndpoint(stream)) {
             if (result.text.isNotBlank()) {
-                val emission = commitDraft(result)
-                terminalizer.progress(emission)
+                commitDraft(result, emit = true)
             }
             streamAcceptedSamples = 0L
             streamBackend.reset(stream)
         } else if (result.text.isNotBlank()) {
             val clauseId =
-                activeClauseId ?: synchronized(accumulatorLock) { accumulator.nextClauseId() }.also {
+                activeClauseId ?: accumulatorMutex.withLock { accumulator.nextClauseId() }.also {
                     activeClauseId = it
                 }
             val startMs = samplesToMs(activeClauseStartSample)
-            val emission =
-                synchronized(accumulatorLock) {
-                    accumulator.updateStreamingTail(
-                        clauseId = clauseId,
-                        text = result.text,
-                        startMs = startMs,
-                        nowMs = nowMs(),
-                    )
-                    buildProgressResult(isRefining = inFlightRefinements.get() > 0)
-                }
-            terminalizer.progress(emission)
+            accumulatorMutex.withLock {
+                accumulator.updateStreamingTail(
+                    clauseId = clauseId,
+                    text = result.text,
+                    startMs = startMs,
+                    nowMs = nowMs(),
+                )
+                terminalizer.progress(buildProgressResult(isRefining = inFlightRefinements.get() > 0))
+            }
         }
     }
 
-    private fun commitDraft(result: OnlineDecodeSnapshot): TranscriptionResult.Success {
+    private suspend fun commitDraft(
+        result: OnlineDecodeSnapshot,
+        emit: Boolean = false,
+    ): TranscriptionResult.Success {
         val clauseId =
-            activeClauseId ?: synchronized(accumulatorLock) { accumulator.nextClauseId() }
+            activeClauseId ?: accumulatorMutex.withLock { accumulator.nextClauseId() }
         val startMs = samplesToMs(activeClauseStartSample)
         val consumedMs = samplesToMs(streamAcceptedSamples)
         val utterance =
@@ -358,7 +354,7 @@ internal class SherpaOnnxLiveDecoder(
         pendingDraftClauseIds.addLast(clauseId)
         activeClauseId = null
         streamAcceptedSamples = 0L
-        return synchronized(accumulatorLock) {
+        return accumulatorMutex.withLock {
             accumulator.commitDraftClause(
                 clauseId = clauseId,
                 text = result.text,
@@ -366,11 +362,13 @@ internal class SherpaOnnxLiveDecoder(
                 willRefine = willRefine,
                 nowMs = nowMs(),
             )
-            buildProgressResult(isRefining = willRefine || inFlightRefinements.get() > 0)
+            buildProgressResult(isRefining = willRefine || inFlightRefinements.get() > 0).also { emission ->
+                if (emit) terminalizer.progress(emission)
+            }
         }
     }
 
-    private fun drainVadSegments() {
+    private suspend fun drainVadSegments() {
         while (!vadBackend.isEmpty()) {
             val segment = vadBackend.front()
             vadBackend.pop()
@@ -382,7 +380,7 @@ internal class SherpaOnnxLiveDecoder(
                 val clauseId =
                     pendingDraftClauseIds.removeFirstOrNull()
                         ?: activeClauseId
-                        ?: synchronized(accumulatorLock) { accumulator.nextClauseId() }
+                        ?: accumulatorMutex.withLock { accumulator.nextClauseId() }
                 val durationMs = samplesToMs(samples.size.toLong())
                 val startMs = (segment.endMs - durationMs).coerceAtLeast(0L)
                 val item =
@@ -462,76 +460,5 @@ internal class SherpaOnnxLiveDecoder(
         private const val REFINEMENT_QUEUE_CAPACITY = 64
         private val SILENCE_CHUNK = FloatArray(512)
         private const val MAX_BUFFERED_SAMPLES = 15L * 60 * SherpaOnnxRecognizerProvider.SAMPLE_RATE
-    }
-}
-
-internal class SherpaOnnxStreamHandle(
-    val stream: OnlineStream,
-) : LiveStreamHandle {
-    override fun acceptWaveform(
-        samples: FloatArray,
-        sampleRate: Int,
-    ) = stream.acceptWaveform(samples, sampleRate)
-
-    override fun inputFinished() = stream.inputFinished()
-
-    override fun release() = stream.release()
-}
-
-internal class SherpaOnnxStreamBackend(
-    private val provider: SherpaOnnxRecognizerProvider,
-) : LiveStreamBackend {
-    override fun isReady(stream: LiveStreamHandle): Boolean = provider.isReady((stream as SherpaOnnxStreamHandle).stream)
-
-    override fun decode(stream: LiveStreamHandle) = provider.decode((stream as SherpaOnnxStreamHandle).stream)
-
-    override fun getResult(stream: LiveStreamHandle): OnlineDecodeSnapshot =
-        provider.getResult((stream as SherpaOnnxStreamHandle).stream).toSnapshot()
-
-    override fun isEndpoint(stream: LiveStreamHandle): Boolean = provider.isEndpoint((stream as SherpaOnnxStreamHandle).stream)
-
-    override fun reset(stream: LiveStreamHandle) = provider.reset((stream as SherpaOnnxStreamHandle).stream)
-
-    private fun OnlineRecognizerResult.toSnapshot(): OnlineDecodeSnapshot =
-        OnlineDecodeSnapshot(
-            text = text,
-            tokens = tokens.toList(),
-            timestamps = timestamps.toList(),
-        )
-}
-
-internal class SherpaOnnxVadBackend(
-    private val provider: SherpaOnnxVadProvider,
-) : LiveVadBackend {
-    override fun acceptWaveform(samples: FloatArray) = provider.acceptWaveform(samples)
-
-    override fun isSpeechDetected(): Boolean = provider.isSpeechDetected()
-
-    override fun isEmpty(): Boolean = provider.isEmpty()
-
-    override fun front(): SpokenSegment {
-        val segment = provider.front()
-        return SpokenSegment(segment.start, segment.samples.copyOf())
-    }
-
-    override fun pop() = provider.pop()
-
-    override fun flush() = provider.flush()
-}
-
-internal class ParakeetRollingRefiner(
-    private val provider: SherpaOnnxOfflineRecognizerProvider,
-) : RollingClauseRefiner {
-    override val isAvailable: Boolean
-        get() = provider.isAvailable
-
-    override suspend fun refine(samples: FloatArray): RefinedClauseResult? {
-        if (!provider.ensureInitialized()) return null
-        val result = provider.transcribe(samples) ?: return null
-        return RefinedClauseResult(
-            text = result.text,
-            tokens = result.tokens.toList(),
-            timestamps = result.timestamps.toList(),
-        )
     }
 }

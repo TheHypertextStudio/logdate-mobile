@@ -46,7 +46,10 @@ internal class DesktopSherpaTranscriptionService(
 ) : TranscriptionService {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val fileTranscriptionMutex = Mutex()
-    private val accumulatorLock = Any()
+
+    // Serializes accumulator mutations and progress emissions so a slower streaming
+    // draft snapshot cannot overwrite a newer refined clause from the worker loop.
+    private val accumulatorMutex = Mutex()
     private val accumulator = TranscriptAccumulator()
     private val preRollBuffer = DesktopPreRollBuffer()
 
@@ -151,7 +154,7 @@ internal class DesktopSherpaTranscriptionService(
         return result
     }
 
-    private fun flushActiveLiveStream() {
+    private suspend fun flushActiveLiveStream() {
         val stream = liveStream ?: return
         vadProvider.flush()
         drainVadSegments()
@@ -165,8 +168,8 @@ internal class DesktopSherpaTranscriptionService(
         liveStream = null
     }
 
-    private fun buildFinalLiveResult(): TranscriptionResult =
-        synchronized(accumulatorLock) {
+    private suspend fun buildFinalLiveResult(): TranscriptionResult =
+        accumulatorMutex.withLock {
             accumulator.settleAllPending()
             val text = accumulator.build()
             if (text.isBlank()) {
@@ -206,7 +209,7 @@ internal class DesktopSherpaTranscriptionService(
         if (!wasSpeechDetected) {
             val preRoll = preRollBuffer.drain()
             activeClauseStartSample = (frameStart - preRoll.size).coerceAtLeast(0L)
-            if (activeClauseId == null) activeClauseId = synchronized(accumulatorLock) { accumulator.nextClauseId() }
+            if (activeClauseId == null) activeClauseId = accumulatorMutex.withLock { accumulator.nextClauseId() }
             if (preRoll.isNotEmpty()) {
                 stream.acceptWaveform(preRoll, SAMPLE_RATE)
                 streamAcceptedSamples += preRoll.size
@@ -218,20 +221,18 @@ internal class DesktopSherpaTranscriptionService(
         val result = onlineRecognizer.getResult(stream)
         if (onlineRecognizer.isEndpoint(stream)) {
             if (result.text.isNotBlank()) {
-                terminalizer.progress(commitDraft(result.text, result.tokens.toList(), result.timestamps.toList()))
+                commitDraft(result.text, result.tokens.toList(), result.timestamps.toList(), emit = true)
             }
             onlineRecognizer.reset(stream)
             streamAcceptedSamples = 0L
         } else if (result.text.isNotBlank()) {
             val clauseId =
-                activeClauseId ?: synchronized(accumulatorLock) { accumulator.nextClauseId() }.also { activeClauseId = it }
+                activeClauseId ?: accumulatorMutex.withLock { accumulator.nextClauseId() }.also { activeClauseId = it }
             val startMs = desktopSamplesToMs(activeClauseStartSample)
-            val emission =
-                synchronized(accumulatorLock) {
-                    accumulator.updateStreamingTail(clauseId, result.text, startMs, System.currentTimeMillis())
-                    buildProgress(inFlightRefinements.get() > 0)
-                }
-            terminalizer.progress(emission)
+            accumulatorMutex.withLock {
+                accumulator.updateStreamingTail(clauseId, result.text, startMs, System.currentTimeMillis())
+                terminalizer.progress(buildProgress(inFlightRefinements.get() > 0))
+            }
         }
     }
 
@@ -255,18 +256,19 @@ internal class DesktopSherpaTranscriptionService(
     private suspend fun finishEndpointedStream(stream: OnlineStream) {
         val result = onlineRecognizer.getResult(stream)
         if (result.text.isNotBlank()) {
-            terminalizer.progress(commitDraft(result.text, result.tokens.toList(), result.timestamps.toList()))
+            commitDraft(result.text, result.tokens.toList(), result.timestamps.toList(), emit = true)
         }
         onlineRecognizer.reset(stream)
         streamAcceptedSamples = 0L
     }
 
-    private fun commitDraft(
+    private suspend fun commitDraft(
         text: String,
         tokens: List<String>,
         timestamps: List<Float>,
+        emit: Boolean = false,
     ): TranscriptionResult.Success {
-        val clauseId = activeClauseId ?: synchronized(accumulatorLock) { accumulator.nextClauseId() }
+        val clauseId = activeClauseId ?: accumulatorMutex.withLock { accumulator.nextClauseId() }
         val utterance =
             TimedTranscriptBuilder.buildUtterance(
                 text,
@@ -279,13 +281,15 @@ internal class DesktopSherpaTranscriptionService(
         pendingClauseIds.addLast(clauseId)
         activeClauseId = null
         streamAcceptedSamples = 0L
-        return synchronized(accumulatorLock) {
+        return accumulatorMutex.withLock {
             accumulator.commitDraftClause(clauseId, text, utterance, willRefine, System.currentTimeMillis())
-            buildProgress(willRefine || inFlightRefinements.get() > 0)
+            buildProgress(willRefine || inFlightRefinements.get() > 0).also { emission ->
+                if (emit) terminalizer.progress(emission)
+            }
         }
     }
 
-    private fun drainVadSegments() {
+    private suspend fun drainVadSegments() {
         while (!vadProvider.isEmpty()) {
             val segment = vadProvider.front()
             vadProvider.pop()
@@ -296,7 +300,7 @@ internal class DesktopSherpaTranscriptionService(
             val clauseId =
                 pendingClauseIds.removeFirstOrNull()
                     ?: activeClauseId
-                    ?: synchronized(accumulatorLock) { accumulator.nextClauseId() }
+                    ?: accumulatorMutex.withLock { accumulator.nextClauseId() }
             val item =
                 PendingDesktopSegment(
                     clauseId = clauseId,
@@ -312,24 +316,22 @@ internal class DesktopSherpaTranscriptionService(
         try {
             val result = if (offlineRecognizer.ensureInitialized()) offlineRecognizer.transcribe(item.samples) else null
             val remaining = inFlightRefinements.decrementAndGet().coerceAtLeast(0)
-            val emission =
-                synchronized(accumulatorLock) {
-                    if (result != null && result.text.isNotBlank()) {
-                        val utterance =
-                            TimedTranscriptBuilder.buildUtterance(
-                                text = result.text,
-                                utteranceStartMs = item.startMs,
-                                utteranceConsumedMs = item.durationMs,
-                                tokens = result.tokens.toList(),
-                                timestampsSeconds = result.timestamps.toList(),
-                            )
-                        accumulator.replaceWithRefinedClause(item.clauseId, result.text, utterance, System.currentTimeMillis())
-                    } else if (remaining == 0) {
-                        accumulator.settleAllPending()
-                    }
-                    buildProgress(remaining > 0)
+            accumulatorMutex.withLock {
+                if (result != null && result.text.isNotBlank()) {
+                    val utterance =
+                        TimedTranscriptBuilder.buildUtterance(
+                            text = result.text,
+                            utteranceStartMs = item.startMs,
+                            utteranceConsumedMs = item.durationMs,
+                            tokens = result.tokens.toList(),
+                            timestampsSeconds = result.timestamps.toList(),
+                        )
+                    accumulator.replaceWithRefinedClause(item.clauseId, result.text, utterance, System.currentTimeMillis())
+                } else if (remaining == 0) {
+                    accumulator.settleAllPending()
                 }
-            terminalizer.progress(emission)
+                terminalizer.progress(buildProgress(remaining > 0))
+            }
         } catch (e: CancellationException) {
             inFlightRefinements.decrementAndGet()
             throw e
@@ -390,8 +392,8 @@ internal class DesktopSherpaTranscriptionService(
         vadProvider.release()
     }
 
-    private fun resetLiveState() {
-        synchronized(accumulatorLock) { accumulator.reset() }
+    private suspend fun resetLiveState() {
+        accumulatorMutex.withLock { accumulator.reset() }
         preRollBuffer.clear()
         wasSpeechDetected = false
         totalSamples = 0L
