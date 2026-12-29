@@ -293,8 +293,8 @@ internal object XrpcRepoDocs {
             "Get a record",
             """
             `com.atproto.repo.getRecord`. Fetches one record by repository, collection and record key. A
-            *collection* is a lexicon ID such as `studio.hypertext.logdate.content`; the *record key* is the
-            record's ID within it. Records are returned as the JSON the writer stored, plus the `at://` URI and
+            *collection* is a lexicon ID such as `app.logdate.actor.profile` or `site.standard.document`; the
+            *record key* is the record's ID within it. Records are returned as the JSON the writer stored, plus the `at://` URI and
             the CID (content hash) of this version. Unless the repository is public, only its owner can read it: send
             their access token. Asking for any other repository answers exactly as if it did not exist. Public records
             are the exception: with `ATPROTO_FIREHOSE_ENABLED` on, anyone can read a record in a public collection

@@ -129,9 +129,12 @@ LogDate use what a person already has elsewhere without turning their private li
 [social model](../feature-design/social-model.md#pull-in-never-push-flow-by-flow) states what each
 flow reads and writes.
 
-The server does not depend on the OAuth client library in
-[`shared/atproto-oauth-client`](../../shared/atproto-oauth-client/README.md), so it has no session
-with any other server to write through, and nothing reads from or writes to another service.
+The server wires the confidential OAuth client library in
+[`shared/atproto-oauth-client`](../../shared/atproto-oauth-client/README.md) through
+[`BlueskyOAuthRuntime`](../../server/src/main/kotlin/app/logdate/server/bluesky/BlueskyOAuthRuntime.kt)
+for external identity sign-in and optional connected accounts (`LOGDATE_ATPROTO_CONNECTION_ENABLED`),
+enforcing strict DPoP nonces and re-authorization after a PDS change. It never posts or follows
+automatically on the person's behalf.
 
 ## A public identity is each person's choice
 
@@ -139,9 +142,15 @@ Every LogDate account gets a DID and a handle the first time it needs them, usua
 that identity is private by default. The handle does not resolve for anyone outside LogDate, and
 the server never confirms to an outside caller that the account exists. Making the identity public
 is the person's own explicit, informed decision, and the rule is that nothing is ever sent to the
-public PLC directory without it. Sending is off unless an operator sets
-`ATPROTO_PLC_PUBLISH_ENABLED`, and once that setting is on, two places in the server still send
-without asking.
+public PLC directory without it. Automatic publication via `ATPROTO_PLC_PUBLISH_ENABLED=true` is
+refused at server startup in
+[`Application.kt`](../../server/src/main/kotlin/app/logdate/server/Application.kt). Consent-based
+publication flows live in
+[`PlcPublicationRoutes`](../../server/src/main/kotlin/app/logdate/server/routes/PlcPublicationRoutes.kt)
+(`/api/v1/identity/publication`) and are currently mounted only in rehearsal mode
+(`LOGDATE_PLC_PUBLICATION_REHEARSAL=true`) against a disposable database, strict passkeys, a loopback
+directory, and no relays. Production PLC publication, external PDS federation, and firehose switches
+remain off by default and gated behind environment flags and centralized account-level beta access.
 
 Accounts do not become public identities automatically, for two reasons. Publishing to the PLC
 directory is permanent: the directory only appends, and an identity sent there by mistake can be corrected but
@@ -163,11 +172,14 @@ backfilled nothing, because provisioning an identity never established consent. 
 and not a yes-or-no flag means consent given for one identity does not carry over if the account's
 identity ever changes.
 
-Sign-in is passkey-only for the same reason identities are guarded. An identity that other services
-can reach must not be protected by a secret someone can guess or reuse, so the server's
-`com.atproto.server.createSession` and `createAccount` methods refuse every request before reading
-it. [Passkey OAuth sign-in](../reference/atproto-oauth-sign-in.md) describes the page other apps
-send people to instead.
+Sign-in is passkey-only by default. `com.atproto.server.createAccount` refuses every request before
+reading it, and `com.atproto.server.createSession` refuses every request unless the server is
+running with app-password rehearsal enabled via
+[`AtprotoAppPasswordRoutes`](../../server/src/main/kotlin/app/logdate/server/routes/AtprotoAppPasswordRoutes.kt)
+(`/api/v1/identity/app-passwords`), which requires a published identity, a fresh passkey assertion,
+and `LOGDATE_PLC_PUBLICATION_REHEARSAL=true`.
+[Passkey OAuth sign-in](../reference/atproto-oauth-sign-in.md) describes the page other apps send
+people to instead.
 
 ## People who already have an identity on another server
 
@@ -255,17 +267,17 @@ that sign in with OAuth are not affected. Whether a given app offers OAuth sign-
 other than its own is that app's decision, so check the app's behavior
 before concluding that the server is at fault.
 
-Sign-in is also not the whole of compatibility. The protocol defines more for a PDS than sign-in
-and record storage, and general-purpose apps are written against those parts: an answer from
-`getSession` for an OAuth token, stored preferences, short-lived tokens for other services,
-forwarding of a request to the service that builds the app's views (the `atproto-proxy` request
-header), batched writes, handle changes, and the methods for moving an account between servers.
-The server answers only the methods listed in
-[the repository event stream reference](../reference/repository-event-stream.md) together with its
-repository, server and handle-resolution methods, and its OAuth scopes are `atproto` and
-`transition:generic`. An app that calls a method outside that set fails against a LogDate-hosted
-identity even when its OAuth sign-in works, so check the method list before suspecting the identity
-or the sign-in.
+Sign-in is also not the whole of compatibility. The server implements `com.atproto.server.getSession`
+for both legacy `Bearer` session tokens and DPoP-bound OAuth tokens (omitting `email` and
+`emailConfirmed` on OAuth responses), local Bluesky preferences (`app.bsky.actor.getPreferences` and
+`app.bsky.actor.putPreferences`), short-lived service-auth JWTs
+(`com.atproto.server.getServiceAuth`), and `atproto-proxy` forwarding for `app.bsky.*`, `chat.bsky.*`,
+and `com.atproto.moderation.createReport` via
+[`XrpcServiceProxyRoutes`](../../server/src/main/kotlin/app/logdate/server/routes/XrpcServiceProxyRoutes.kt)
+when not in rehearsal mode. Batched writes (`applyWrites`), handle changes, and account migration
+methods are not implemented. Check the method list in
+[the repository event stream reference](../reference/repository-event-stream.md) and the OpenAPI
+reference before concluding that the identity or sign-in is at fault.
 
 ## Choices that become permanent once an identity is public
 
