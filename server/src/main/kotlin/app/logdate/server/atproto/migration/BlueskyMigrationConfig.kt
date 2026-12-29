@@ -3,10 +3,10 @@ package app.logdate.server.atproto.migration
 import app.logdate.server.config.RuntimeProfile
 
 /**
- * Runtime switches and conservative quotas for inbound Bluesky-to-LogDate migration.
+ * Runtime switches and conservative quotas for inbound AT Protocol PDS account migration.
  *
  * Disabled globally by default so end users never see migration or external PDS flows until an
- * operator enables the switch and explicitly grants `atproto_bluesky_migration` beta access.
+ * operator enables the switch and explicitly grants `atproto_account_migration` beta access.
  */
 data class BlueskyMigrationConfig(
     val enabled: Boolean = false,
@@ -20,7 +20,7 @@ data class BlueskyMigrationConfig(
     }
 
     companion object {
-        const val ENABLED_ENV_VAR: String = "LOGDATE_BLUESKY_MIGRATION_ENABLED"
+        const val ENABLED_ENV_VAR: String = "LOGDATE_ATPROTO_MIGRATION_ENABLED"
         const val MAX_REPO_BYTES_ENV_VAR: String = "LOGDATE_MIGRATION_MAX_REPO_BYTES"
         const val ALLOW_LOOPBACK_ENV_VAR: String = "LOGDATE_MIGRATION_ALLOW_LOOPBACK_SOURCE_PDS"
         const val DEFAULT_MAX_REPO_BYTES: Long = 50L * 1024L * 1024L

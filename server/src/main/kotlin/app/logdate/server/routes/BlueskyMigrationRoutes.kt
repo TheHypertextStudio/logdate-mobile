@@ -42,10 +42,11 @@ import kotlinx.serialization.SerializationException
 import kotlin.uuid.ExperimentalUuidApi
 
 /**
- * Guided Bluesky-to-LogDate migration REST API mounted under `/api/v1/identity/migrate-from-bluesky`.
+ * Guided Atmosphere PDS-to-LogDate migration REST API mounted under `/api/v1/identity/migration`.
  *
- * Every endpoint requires owner-only LogDate auth, the global `LOGDATE_BLUESKY_MIGRATION_ENABLED`
- * flag, and an active `atproto_bluesky_migration` account beta grant.
+ * Supports migrating from Bluesky, photo-sharing apps, or any AT Protocol PDS. Every endpoint
+ * requires owner-only LogDate auth, the global `LOGDATE_ATPROTO_MIGRATION_ENABLED` flag, and an
+ * active `atproto_account_migration` account beta grant.
  */
 internal fun Route.blueskyMigrationRoutes(
     accounts: AccountRepository,
@@ -54,7 +55,7 @@ internal fun Route.blueskyMigrationRoutes(
     betaAccess: AccountBetaAccessService?,
 ) {
     val gate = BlueskyMigrationGate(accounts, tokens, migrationService, betaAccess)
-    route("/identity/migrate-from-bluesky") {
+    route("/identity/migration") {
         registerInspectRoute(gate)
         registerStageRoute(gate)
         registerCompleteRoute(gate)
@@ -151,7 +152,7 @@ private class BlueskyMigrationGate(
             call.respondIdentityApiError(
                 HttpStatusCode.NotImplemented,
                 "MIGRATION_UNAVAILABLE",
-                "Bluesky migration is unavailable on this server.",
+                "AT Protocol account migration is unavailable on this server.",
             )
             return null
         }
@@ -160,7 +161,7 @@ private class BlueskyMigrationGate(
             call.respondIdentityApiError(
                 HttpStatusCode.Forbidden,
                 "MIGRATION_UNAVAILABLE",
-                "Bluesky migration is not enabled for this account.",
+                "AT Protocol account migration is not enabled for this account.",
             )
             return null
         }
@@ -186,7 +187,7 @@ private suspend fun ApplicationCall.handleMigrationFailures(block: suspend () ->
             }
         respondIdentityApiError(status, error.code, error.message)
     } catch (error: Exception) {
-        Napier.e("Unexpected Bluesky migration failure", error)
+        Napier.e("Unexpected AT Protocol account migration failure", error)
         respondIdentityApiError(HttpStatusCode.InternalServerError, "MIGRATION_FAILED", "Could not complete migration step.")
     }
 }

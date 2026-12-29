@@ -2,7 +2,7 @@ package app.logdate.server.openapi.schemadocs
 
 import app.logdate.server.openapi.SchemaDoc
 
-/** Prose for the guided Bluesky-to-LogDate migration API schemas. */
+/** Prose for the guided Atmosphere PDS-to-LogDate account migration API schemas. */
 internal object BlueskyMigrationSchemaDocs {
     val docs: Map<String, SchemaDoc> =
         mapOf(
@@ -11,13 +11,13 @@ internal object BlueskyMigrationSchemaDocs {
                     "Whether migration moves only the DID/handle or also copies repository records and blobs.",
                     enumValues =
                         mapOf(
-                            "identity_only" to "Move the DID and handle without copying Bluesky repository records or blobs.",
+                            "identity_only" to "Move the DID and handle without copying the source PDS repository records or blobs.",
                             "full_repo" to "Also import repository records and referenced blobs up to the configured byte limit.",
                         ),
                 ),
             "BlueskyMigrationPhase" to
                 SchemaDoc(
-                    "Current step of a guided Bluesky-to-LogDate migration session.",
+                    "Current step of a guided Atmosphere PDS-to-LogDate migration session.",
                     enumValues =
                         mapOf(
                             "inspected" to "Source identity and repository metadata were verified.",
@@ -41,17 +41,17 @@ internal object BlueskyMigrationSchemaDocs {
                 ),
             "BlueskyMigrationInspectRequest" to
                 SchemaDoc(
-                    "Transient credentials used to inspect a Bluesky account before migration.",
+                    "Transient credentials used to inspect an existing Atmosphere account before migration.",
                     mapOf(
                         "handle" to "The AT Protocol handle being migrated.",
                         "sourcePdsUrl" to "Optional HTTPS origin of the source PDS; inferred from the DID document when omitted.",
-                        "identifier" to "Source PDS login identifier (handle, email, or DID).",
+                        "identifier" to "Optional source PDS login identifier; defaults to the normalized handle when omitted or blank.",
                         "password" to "Source PDS password or app password; never persisted or logged.",
                     ),
                 ),
             "BlueskyMigrationInspectData" to
                 SchemaDoc(
-                    "Summary returned after inspecting a source Bluesky account.",
+                    "Summary returned after inspecting a source AT Protocol account.",
                     mapOf(
                         "migrationId" to "Ephemeral migration session identifier owned by this account.",
                         "did" to "Resolved DID of the source account.",
@@ -70,7 +70,7 @@ internal object BlueskyMigrationSchemaDocs {
                 ),
             "BlueskyMigrationInspectResponse" to
                 SchemaDoc(
-                    "Response envelope for inspecting a Bluesky account.",
+                    "Response envelope for inspecting an AT Protocol account.",
                     mapOf(
                         "success" to "Whether the request succeeded.",
                         "data" to "Inspection summary and migration session identifier.",
@@ -78,7 +78,7 @@ internal object BlueskyMigrationSchemaDocs {
                 ),
             "BlueskyMigrationStageRequest" to
                 SchemaDoc(
-                    "Request to stage a previously inspected Bluesky migration.",
+                    "Request to stage a previously inspected AT Protocol account migration.",
                     mapOf(
                         "migrationId" to "Ephemeral migration session identifier returned by inspect.",
                         "mode" to "Transfer mode (`identity_only` by default).",
@@ -103,7 +103,7 @@ internal object BlueskyMigrationSchemaDocs {
                 ),
             "BlueskyMigrationStageResponse" to
                 SchemaDoc(
-                    "Response envelope for staging a Bluesky migration.",
+                    "Response envelope for staging an AT Protocol account migration.",
                     mapOf(
                         "success" to "Whether the request succeeded.",
                         "data" to "Staging outcome and confirmation challenge.",
@@ -111,7 +111,7 @@ internal object BlueskyMigrationSchemaDocs {
                 ),
             "BlueskyMigrationCompleteRequest" to
                 SchemaDoc(
-                    "Confirmation tokens required to complete a staged Bluesky migration.",
+                    "Confirmation tokens required to complete a staged AT Protocol account migration.",
                     mapOf(
                         "migrationId" to "Ephemeral migration session identifier.",
                         "plcToken" to "One-time PLC confirmation token sent by the source PDS; never persisted or logged.",
@@ -138,7 +138,7 @@ internal object BlueskyMigrationSchemaDocs {
                 ),
             "BlueskyMigrationCompleteResponse" to
                 SchemaDoc(
-                    "Response envelope for completing a Bluesky migration.",
+                    "Response envelope for completing an AT Protocol account migration.",
                     mapOf(
                         "success" to "Whether the request succeeded.",
                         "data" to "Final migration outcome.",
@@ -146,7 +146,7 @@ internal object BlueskyMigrationSchemaDocs {
                 ),
             "BlueskyMigrationStatusData" to
                 SchemaDoc(
-                    "Live phase and summary counters for a Bluesky migration session.",
+                    "Live phase and summary counters for an AT Protocol account migration session.",
                     mapOf(
                         "migrationId" to "Ephemeral migration session identifier.",
                         "did" to "DID associated with the migration.",
@@ -167,7 +167,7 @@ internal object BlueskyMigrationSchemaDocs {
                 ),
             "BlueskyMigrationStatusResponse" to
                 SchemaDoc(
-                    "Response envelope for reading Bluesky migration status.",
+                    "Response envelope for reading AT Protocol account migration status.",
                     mapOf(
                         "success" to "Whether the request succeeded.",
                         "data" to "Current migration status snapshot.",

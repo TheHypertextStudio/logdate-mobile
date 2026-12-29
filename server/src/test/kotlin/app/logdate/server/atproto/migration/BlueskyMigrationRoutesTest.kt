@@ -100,7 +100,7 @@ class BlueskyMigrationRoutesTest {
         assertFalse(defaults.enabled)
         assertEquals(50L * 1024L * 1024L, defaults.maxRepoBytes)
         assertFalse(defaults.allowLoopbackSourcePds)
-        assertTrue(AccountBetaFeature.ATPROTO_BLUESKY_MIGRATION in AccountBetaFeature.WELL_KNOWN)
+        assertTrue(AccountBetaFeature.ATPROTO_ACCOUNT_MIGRATION in AccountBetaFeature.WELL_KNOWN)
 
         val prod =
             BlueskyMigrationConfig.fromEnvironment(
@@ -157,11 +157,11 @@ class BlueskyMigrationRoutesTest {
             val token = hOff.tokenFor(user.id)
             configure(hOff)
 
-            val noAuth = client.get("/api/v1/identity/migrate-from-bluesky/status")
+            val noAuth = client.get("/api/v1/identity/migration/status")
             assertEquals(HttpStatusCode.Unauthorized, noAuth.status)
 
             val disabled =
-                client.post("/api/v1/identity/migrate-from-bluesky/inspect") {
+                client.post("/api/v1/identity/migration/inspect") {
                     header(HttpHeaders.Authorization, "Bearer $token")
                     contentType(ContentType.Application.Json)
                     setBody("""{"handle":"alice.bsky.social","identifier":"alice.bsky.social","password":"pw"}""")
@@ -179,7 +179,7 @@ class BlueskyMigrationRoutesTest {
             configure(h)
 
             val forbidden =
-                client.post("/api/v1/identity/migrate-from-bluesky/inspect") {
+                client.post("/api/v1/identity/migration/inspect") {
                     header(HttpHeaders.Authorization, "Bearer $token")
                     contentType(ContentType.Application.Json)
                     setBody("""{"handle":"alice.bsky.social","identifier":"alice.bsky.social","password":"pw"}""")
@@ -202,20 +202,20 @@ class BlueskyMigrationRoutesTest {
             configure(h)
 
             val inspectResp =
-                client.post("/api/v1/identity/migrate-from-bluesky/inspect") {
+                client.post("/api/v1/identity/migration/inspect") {
                     header(HttpHeaders.Authorization, "Bearer $token")
                     contentType(ContentType.Application.Json)
                     setBody(
                         """
                         {
                           "handle": "${h.sourceHandle}",
-                          "identifier": "${h.sourceHandle}",
                           "password": "$sourcePassword"
                         }
                         """.trimIndent(),
                     )
                 }
             assertEquals(HttpStatusCode.OK, inspectResp.status, inspectResp.bodyAsText())
+            assertEquals(h.sourceHandle, h.sourcePds.lastIdentifier)
             assertEquals("no-store", inspectResp.headers[HttpHeaders.CacheControl])
             val inspectData =
                 json
@@ -230,7 +230,7 @@ class BlueskyMigrationRoutesTest {
 
             // Another account cannot read this migration session.
             val strangerRead =
-                client.get("/api/v1/identity/migrate-from-bluesky/$migrationId") {
+                client.get("/api/v1/identity/migration/$migrationId") {
                     header(HttpHeaders.Authorization, "Bearer $otherToken")
                 }
             assertEquals(HttpStatusCode.NotFound, strangerRead.status)
@@ -242,7 +242,7 @@ class BlueskyMigrationRoutesTest {
 
             // Stage in default identity_only mode: no CAR/blob copy occurs, recovery key is FIRST.
             val stageResp =
-                client.post("/api/v1/identity/migrate-from-bluesky/stage") {
+                client.post("/api/v1/identity/migration/stage") {
                     header(HttpHeaders.Authorization, "Bearer $token")
                     contentType(ContentType.Application.Json)
                     setBody("""{"migrationId":"$migrationId"}""")
@@ -275,7 +275,7 @@ class BlueskyMigrationRoutesTest {
 
             // Wrong challenge is rejected before PLC signing.
             val wrongChallenge =
-                client.post("/api/v1/identity/migrate-from-bluesky/complete") {
+                client.post("/api/v1/identity/migration/complete") {
                     header(HttpHeaders.Authorization, "Bearer $token")
                     contentType(ContentType.Application.Json)
                     setBody(completeJson(migrationId, plcEmailToken, "wrong-challenge"))
@@ -285,7 +285,7 @@ class BlueskyMigrationRoutesTest {
 
             // Valid completion updates PLC, account, activates LogDate PDS, deactivates source PDS.
             val completeResp =
-                client.post("/api/v1/identity/migrate-from-bluesky/complete") {
+                client.post("/api/v1/identity/migration/complete") {
                     header(HttpHeaders.Authorization, "Bearer $token")
                     contentType(ContentType.Application.Json)
                     setBody(completeJson(migrationId, plcEmailToken, challenge))
@@ -317,7 +317,7 @@ class BlueskyMigrationRoutesTest {
             assertNull(finalSession.passkeyChallenge)
 
             val statusResp =
-                client.get("/api/v1/identity/migrate-from-bluesky/status") {
+                client.get("/api/v1/identity/migration/status") {
                     header(HttpHeaders.Authorization, "Bearer $token")
                 }
             assertEquals(HttpStatusCode.OK, statusResp.status)
@@ -406,7 +406,7 @@ class BlueskyMigrationRoutesTest {
 
             // Cover malformed JSON handling, default status() call, config.maxSessions, and request redaction.
             val badJson =
-                client.post("/api/v1/identity/migrate-from-bluesky/inspect") {
+                client.post("/api/v1/identity/migration/inspect") {
                     header(HttpHeaders.Authorization, "Bearer $token")
                     contentType(ContentType.Application.Json)
                     setBody("{not-valid-json")
@@ -445,7 +445,7 @@ class BlueskyMigrationRoutesTest {
             val migrationId = inspectAndStage(token, h)
             val challenge = assertNotNull(h.sessionStore.findForAccount(account.id, migrationId)?.passkeyChallenge)
             val completeResp =
-                client.post("/api/v1/identity/migrate-from-bluesky/complete") {
+                client.post("/api/v1/identity/migration/complete") {
                     header(HttpHeaders.Authorization, "Bearer $token")
                     contentType(ContentType.Application.Json)
                     setBody(completeJson(migrationId, "valid-plc-token", challenge))
@@ -470,7 +470,7 @@ class BlueskyMigrationRoutesTest {
             configure(hOk)
 
             val inspect =
-                client.post("/api/v1/identity/migrate-from-bluesky/inspect") {
+                client.post("/api/v1/identity/migration/inspect") {
                     header(HttpHeaders.Authorization, "Bearer $token")
                     contentType(ContentType.Application.Json)
                     setBody("""{"handle":"${hOk.sourceHandle}","identifier":"${hOk.sourceHandle}","password":"pw"}""")
@@ -483,7 +483,7 @@ class BlueskyMigrationRoutesTest {
                     .jsonPrimitive.content
 
             val stage =
-                client.post("/api/v1/identity/migrate-from-bluesky/stage") {
+                client.post("/api/v1/identity/migration/stage") {
                     header(HttpHeaders.Authorization, "Bearer $token")
                     contentType(ContentType.Application.Json)
                     setBody("""{"migrationId":"$migrationId","mode":"full_repo"}""")
@@ -510,7 +510,7 @@ class BlueskyMigrationRoutesTest {
             configure(h)
 
             val inspect =
-                client.post("/api/v1/identity/migrate-from-bluesky/inspect") {
+                client.post("/api/v1/identity/migration/inspect") {
                     header(HttpHeaders.Authorization, "Bearer $token")
                     contentType(ContentType.Application.Json)
                     setBody("""{"handle":"${h.sourceHandle}","identifier":"${h.sourceHandle}","password":"pw"}""")
@@ -523,7 +523,7 @@ class BlueskyMigrationRoutesTest {
                     .jsonPrimitive.content
 
             val stage =
-                client.post("/api/v1/identity/migrate-from-bluesky/stage") {
+                client.post("/api/v1/identity/migration/stage") {
                     header(HttpHeaders.Authorization, "Bearer $token")
                     contentType(ContentType.Application.Json)
                     setBody("""{"migrationId":"$migrationId","mode":"full_repo"}""")
@@ -551,7 +551,7 @@ class BlueskyMigrationRoutesTest {
             configure(h)
 
             val claimed =
-                client.post("/api/v1/identity/migrate-from-bluesky/inspect") {
+                client.post("/api/v1/identity/migration/inspect") {
                     header(HttpHeaders.Authorization, "Bearer ${h.tokenFor(second.id)}")
                     contentType(ContentType.Application.Json)
                     setBody("""{"handle":"${h.sourceHandle}","identifier":"${h.sourceHandle}","password":"pw"}""")
@@ -561,7 +561,7 @@ class BlueskyMigrationRoutesTest {
 
             h.sourcePds.failCreateSession = true
             val authFail =
-                client.post("/api/v1/identity/migrate-from-bluesky/inspect") {
+                client.post("/api/v1/identity/migration/inspect") {
                     header(HttpHeaders.Authorization, "Bearer ${h.tokenFor(first.id)}")
                     contentType(ContentType.Application.Json)
                     setBody("""{"handle":"${h.sourceHandle}","identifier":"${h.sourceHandle}","password":"wrong"}""")
@@ -575,7 +575,7 @@ class BlueskyMigrationRoutesTest {
         h: Harness,
     ): String {
         val inspect =
-            client.post("/api/v1/identity/migrate-from-bluesky/inspect") {
+            client.post("/api/v1/identity/migration/inspect") {
                 header(HttpHeaders.Authorization, "Bearer $token")
                 contentType(ContentType.Application.Json)
                 setBody("""{"handle":"${h.sourceHandle}","identifier":"${h.sourceHandle}","password":"pw"}""")
@@ -588,7 +588,7 @@ class BlueskyMigrationRoutesTest {
                 .jsonObject["migrationId"]!!
                 .jsonPrimitive.content
         val stage =
-            client.post("/api/v1/identity/migrate-from-bluesky/stage") {
+            client.post("/api/v1/identity/migration/stage") {
                 header(HttpHeaders.Authorization, "Bearer $token")
                 contentType(ContentType.Application.Json)
                 setBody("""{"migrationId":"$migrationId"}""")
@@ -660,6 +660,7 @@ class BlueskyMigrationRoutesTest {
         var signPlcCalls = 0
         var deactivateCalls = 0
         var deleteSessionCalls = 0
+        var lastIdentifier: String? = null
         var failDeactivate = false
         var failCreateSession = false
         var estimatedRepoBytes: Long? = carBytes.size.toLong()
@@ -669,6 +670,7 @@ class BlueskyMigrationRoutesTest {
             identifier: String,
             password: String,
         ): BlueskySourceSession {
+            lastIdentifier = identifier
             if (failCreateSession) throw MigrationAuthFailedException("Invalid credentials")
             return BlueskySourceSession("source-access-jwt", "source-refresh-jwt", did, handle)
         }
@@ -909,7 +911,7 @@ class BlueskyMigrationRoutesTest {
                 )
             val ensured = identityService.ensureIdentity(account)
             if (grantBeta) {
-                betaAccess.grant(ensured.id, AccountBetaFeature.ATPROTO_BLUESKY_MIGRATION)
+                betaAccess.grant(ensured.id, AccountBetaFeature.ATPROTO_ACCOUNT_MIGRATION)
             }
             return ensured
         }
